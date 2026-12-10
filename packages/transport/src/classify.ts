@@ -29,7 +29,8 @@ const MESSAGES: Record<CodigoErroTransporte, string> = {
   certificado_ausente_ou_recusado: 'o servidor recusou a conexão por certificado ausente ou não aceito',
   certificado_nao_carregado: 'o certificado da identidade não está no contexto TLS',
   conexao_recusada: 'o servidor fechou ou recusou a conexão',
-  cadeia_servidor_nao_confiavel: 'a cadeia do servidor não fecha nas raízes da runtime + ICP-Brasil',
+  cadeia_servidor_nao_confiavel:
+    'a cadeia do servidor não fecha nas raízes da runtime + ICP-Brasil + raízes públicas complementares',
   nome_servidor_divergente: 'o certificado do servidor não é do host pedido',
   falha_tls: 'falha no handshake TLS',
   falha_rede: 'falha de rede',
@@ -45,7 +46,7 @@ const HINTS: Partial<Record<CodigoErroTransporte, string>> = {
   certificado_revogado: 'o certificado foi revogado pela AC: emita um novo',
   conexao_recusada: 'em MS e MT homologação, reset depois da requisição é falta de certificado',
   cadeia_servidor_nao_confiavel:
-    'o transporte soma o bundle ICP-Brasil do @sinete/cert; proxy corporativo pede confianca: "sistema"',
+    'o transporte soma o bundle ICP-Brasil e as raízes públicas complementares do @sinete/cert; AC nova pede atualizar o @sinete/cert ou passar acsAdicionais (com o sinete-signer, atualizar o binário ou passar acsAdicionais ao abrir a identidade); proxy corporativo pede confianca: "sistema"',
 };
 
 function collectText(err: unknown, depth = 0): string {

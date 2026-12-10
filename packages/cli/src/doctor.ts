@@ -13,7 +13,7 @@
 import { isIP } from 'node:net';
 import tls from 'node:tls';
 import type { CertificadoA1, ResultadoCadeia } from '@sinete/cert';
-import { abrirPfx, dersDoPem, ErroCertificado, lerCertificado, montarCadeia, pemTlsIcpBrasil } from '@sinete/cert';
+import { abrirPfx, dersDoPem, ErroCertificado, lerCertificado, montarCadeia, pemConfiancaTls } from '@sinete/cert';
 import type { Ambiente, Relogio, Uf } from '@sinete/core';
 import { ehErroSinete, relogioDoSistema, tpAmbDoAmbiente, ufPorSigla } from '@sinete/core';
 import type { EndpointResolvido, Transporte } from '@sinete/transport';
@@ -278,7 +278,7 @@ function handshake(
       servername: isIP(host) === 0 ? host : undefined,
       cert: cadeia,
       key: chave,
-      ca: [...tls.rootCertificates, ...pemTlsIcpBrasil(), ...extraCa],
+      ca: [...tls.rootCertificates, ...pemConfiancaTls(), ...extraCa],
       minVersion: 'TLSv1.2',
       rejectUnauthorized: true,
       ALPNProtocols: ['http/1.1'],

@@ -4,10 +4,10 @@
  * recusa, antes de abrir socket e com `ErroTransporteNaoSuportado`, os hosts cujo perfil medido exige uma dessas
  * coisas (SP, BA, PR, GO produção, SVAN, SVC-AN, AN, MT homologação e a Sefin da NFS-e).
  *
- * `caCerts` do Deno soma à loja padrão (verificado no S2), então basta passar o conjunto ICP-Brasil.
+ * `caCerts` do Deno soma à loja padrão (verificado no S2), então basta passar o conjunto ICP-Brasil e as raízes públicas complementares (`pemConfiancaTls`).
  */
 
-import { pemTlsIcpBrasil } from '@sinete/cert';
+import { pemConfiancaTls } from '@sinete/cert';
 import { ErroDeConfiguracao, ErroDeTempoEsgotado, ErroNaoSuportado } from '@sinete/core';
 import { classificarFalhaDeTransporte, erroHttp403 } from './classify.ts';
 import { assertSupported, audited, makeResponse, prepareRequest, sendViaHelper } from './common.ts';
@@ -64,7 +64,7 @@ export function criarTransporteDeno(opcoes: TransporteDenoOpcoes): Transporte {
       ? deno.createHttpClient({
           cert: id.cadeia,
           key: id.chave,
-          caCerts: [...pemTlsIcpBrasil(), ...(opcoes.acsAdicionais ?? [])],
+          caCerts: [...pemConfiancaTls(), ...(opcoes.acsAdicionais ?? [])],
           http1: true,
           http2: false,
         })

@@ -27,10 +27,13 @@ Leitura de PFX em JS (inclusive o legado RC2-40 + 3DES), escolha do certificado 
 - `lerCertificado`: Lê um certificado X.509 em DER. Lança `ErroCertificado('certificado_invalido')` se o DER não for um certificado. `lerCertificado(der: Uint8Array): CertificadoX509`
 - `montarCadeia`: Monta a cadeia do certificado até uma âncora, tentando todos os emissores candidatos (com retrocesso): a ordem dos certificados de entrada nunca esconde um caminho confiável, como o de uma intermediária com versão autoassinada e versão com certificação cruzada. `montarCadeia(folha: CertificadoX509 | Uint8Array, opcoes?: MontarCadeiaOpcoes): Promise<ResultadoCadeia>`
 - `nomesIguais`: Nomes distintos equivalentes (RFC 5280, 7.1): mesmos tipos de atributo na mesma ordem e valores iguais depois da normalização, independente do tipo de string usado na codificação (PrintableString contra UTF8String). `nomesIguais(a: NomeDistinto, b: NomeDistinto): boolean`
+- `pemConfiancaTls`: Tudo o que o sinete soma à loja da runtime para validar o servidor: o conjunto TLS da ICP-Brasil e as raízes públicas complementares. É o que o transporte usa; `acsAdicionais` entra depois, por conta de quem chama. `pemConfiancaTls(): string[]`
 - `pemDoCertificado`: Certificado em PEM (`CERTIFICATE`). `pemDoCertificado(cert: CertificadoX509 | Uint8Array): string`
 - `pemDoDer`: PEM com linhas de 64 colunas, como o OpenSSL escreve. `pemDoDer(der: Uint8Array, rotulo: string): string`
 - `pemTlsIcpBrasil`: Conjunto de confiança TLS (raízes + intermediárias vistas), em PEM, para somar à loja padrão da runtime. `pemTlsIcpBrasil(): string[]`
+- `pemTlsRaizesPublicas`: As raízes públicas complementares em PEM. `pemTlsRaizesPublicas(): string[]`
 - `podeEmitir`: O emissor na posição `depth` da cadeia (1 = emissor do titular) pode assinar o elo abaixo: é AC, tem `keyCertSign` quando declara KeyUsage e respeita o `pathLenConstraint` (intermediárias não autoemitidas abaixo dele). `podeEmitir(emissor: CertificadoX509, abaixo: readonly CertificadoX509[]): boolean`
+- `raizesPublicasComplementares`: As raízes públicas complementares, com o DER já decodificado. Cada chamada devolve cópias: os bytes de quem inspeciona nunca são os que o transporte usa, então alterar ou transferir um `der` não mexe na confiança de nenhuma conexão. `raizesPublicasComplementares(): readonly RaizPublicaComplementar[]`
 - `senhaNoFormatoLegado`: Variante da senha para PFX gerados por ferramentas antigas (OpenSSL 1.0 e afins), que convertiam cada byte UTF-8 da senha num caractere BMP em vez de converter o caractere (ADR 0003, pendência). `ç` vira `Ã§`. `senhaNoFormatoLegado(senha: string): string | undefined`
 - `validadeEm`: Validade de um certificado num instante. `validadeEm(cert: CertificadoX509, relogio: Relogio): Validade`
 
@@ -57,6 +60,7 @@ Leitura de PFX em JS (inclusive o legado RC2-40 + 3DES), escolha do certificado 
 - `NomeDistinto`: Membros: `texto`, `atributos`, `commonName`, `der`.
 - `OtherName`: `otherName` do SAN: OID e o valor já decodificado como texto. Membros: `oid`, `value`.
 - `OutraChavePublica`: Membros: `algoritmo`, `oid`.
+- `RaizPublicaComplementar`: Raízes públicas complementares como dado versionado. Membros: `id`, `subject`, `subjectCN`, `sha256`, `notBefore`, `notAfter`, `tipoDeChave`, `fonte`, `provadaPor`, `motivo`, `der`.
 - `ResultadoCadeia`: Membros: `situacao`, `cadeia`, `ancora`, `emissorAusente`, `vencidos`.
 - `SubjectAltNames`: Membros: `otherNames`, `emails`, `nomesDns`, `uris`, `enderecosIp`.
 
@@ -71,3 +75,4 @@ Leitura de PFX em JS (inclusive o legado RC2-40 + 3DES), escolha do certificado 
 - `ICP_BRASIL_BUNDLE`: `ICP_BRASIL_BUNDLE: DescricaoBundleIcp`
 - `ICP_OIDS`: `ICP_OIDS: { readonly pessoaFisicaTitular: '2.16.76.1.3.1'; readonly nomeResponsavel: '2.16.76.1.3.2'; readonly cnpj: '2.16.76.1.3.3'; readonly pessoaFisicaResponsavel: '2.16.76.1.3.4'; readonly tituloEleitor: '2.16.76.1.3.5'; readonly ceiP…`
 - `leitorPkcs12Forge`: Leitor padrão, com o node-forge. Tenta a senha como veio e, se tiver acento, a variante legada. `leitorPkcs12Forge: LeitorPkcs12`
+- `VERSAO_DAS_RAIZES_PUBLICAS`: Versão do dado (data da coleta, `AAAA.MM.DD`). `VERSAO_DAS_RAIZES_PUBLICAS: string`

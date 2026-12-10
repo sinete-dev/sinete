@@ -27,7 +27,7 @@ await transport.fechar();
 
 ## Decisões que valem aqui
 
-- ADR 0004: Node e Bun sobre `node:https` + `https.Agent` (HTTP/1.1, keep-alive, renegociação iniciada pelo servidor permitida, `sigalgs` opcional); Deno com `Deno.createHttpClient({ http2: false })` e `ErroTransporteNaoSuportado` nos hosts cujo perfil exige renegociação, só CBC ou só DHE. Confiança somada por conexão (`ca` = raízes da runtime + ICP-Brasil do `@sinete/cert`); proibidos `NODE_EXTRA_CA_CERTS`, `setDefaultCACertificates` e `rejectUnauthorized: false`.
+- ADR 0004: Node e Bun sobre `node:https` + `https.Agent` (HTTP/1.1, keep-alive, renegociação iniciada pelo servidor permitida, `sigalgs` opcional); Deno com `Deno.createHttpClient({ http2: false })` e `ErroTransporteNaoSuportado` nos hosts cujo perfil exige renegociação, só CBC ou só DHE. Confiança somada por conexão (`ca` = raízes da runtime + ICP-Brasil e raízes públicas complementares do `@sinete/cert`, via `pemConfiancaTls()`); proibidos `NODE_EXTRA_CA_CERTS`, `setDefaultCACertificates` e `rejectUnauthorized: false`.
 - ADR 0005 e ADR 0014: `IdentidadeTls` com `pem` (em processo) e `helper` (identidade aberta no helper nativo `sinete-signer`, pelo subpath `@sinete/transport/signer`).
 - Referência: `spikes/s2-tls/`.
 

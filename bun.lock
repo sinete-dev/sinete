@@ -91,7 +91,7 @@
       "version": "0.2.2",
       "dependencies": {
         "@sinete/core": "workspace:^",
-        "@sinete/ibs-cbs-dados": "workspace:^",
+        "@sinete/ibs-cbs-dados": "workspace:>=2026.9.3",
       },
       "devDependencies": {
         "@sinete/rejeicoes": "workspace:^",
@@ -124,7 +124,7 @@
       "dependencies": {
         "@sinete/core": "workspace:^",
         "@sinete/ibs-cbs": "workspace:^",
-        "@sinete/ibs-cbs-dados": "workspace:^",
+        "@sinete/ibs-cbs-dados": "workspace:>=2026.9.3",
         "@sinete/rejeicoes": "workspace:^",
         "@sinete/schemas": "workspace:^",
         "@sinete/transport": "workspace:^",
@@ -271,6 +271,10 @@
         "@sinete/core": "workspace:^",
         "@sinete/validators": "workspace:^",
       },
+    },
+    "tools/raizes-publicas": {
+      "name": "@sinete/tool-raizes-publicas",
+      "version": "0.0.0",
     },
     "tools/rejeicoes-data": {
       "name": "@sinete/tool-rejeicoes-data",
@@ -683,6 +687,8 @@
     "@sinete/tool-icp-bundle": ["@sinete/tool-icp-bundle@workspace:tools/icp-bundle"],
 
     "@sinete/tool-ie-crosscheck": ["@sinete/tool-ie-crosscheck@workspace:tools/ie-crosscheck"],
+
+    "@sinete/tool-raizes-publicas": ["@sinete/tool-raizes-publicas@workspace:tools/raizes-publicas"],
 
     "@sinete/tool-rejeicoes-data": ["@sinete/tool-rejeicoes-data@workspace:tools/rejeicoes-data"],
 
