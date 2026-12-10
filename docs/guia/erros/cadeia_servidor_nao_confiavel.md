@@ -8,7 +8,7 @@ O servidor da SEFAZ (Secretaria da Fazenda) pode ter trocado de autoridade certi
 
 ## Correção
 
-Atualize os pacotes `@sinete/*`: o conjunto de certificados ICP-Brasil e as raízes públicas complementares são distribuídos e versionados no `@sinete/cert`. Com proxy corporativo, passe os certificados da AC dele em formato PEM, como uma lista de strings em `acsAdicionais` do transporte. No emissor, configure essa opção ao criar o transporte na função passada à opção `transporte`. No comando `doctor`, use `--ac <arquivo.pem>`. Se o certificado do servidor estiver expirado ou a cadeia enviada estiver incompleta, a configuração precisa ser corrigida pelo responsável pelo servidor.
+Atualize os pacotes `@sinete/*`: o conjunto de certificados ICP-Brasil e as raízes públicas complementares são distribuídos e versionados no `@sinete/cert`. Com proxy corporativo, passe os certificados da AC dele em formato PEM, como uma lista de strings em `acsAdicionais` do transporte. No emissor, configure essa opção ao criar o transporte na função passada à opção `transporte`. No comando `doctor`, use `--ac <arquivo.pem>`. Com o `sinete-signer` (A3 ou identidade remota), as raízes vêm compiladas no binário: atualize o helper junto com os pacotes, ou passe a AC em `acsAdicionais` ao abrir a identidade (`abrirPkcs11` ou `abrirRemoto`), porque o `acsAdicionais` do `criarTransporte` não chega ao helper. Se o certificado do servidor estiver expirado ou a cadeia enviada estiver incompleta, a configuração precisa ser corrigida pelo responsável pelo servidor.
 
 ## Armadilha
 

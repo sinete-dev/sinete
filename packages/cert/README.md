@@ -53,7 +53,7 @@ Na cadeia, cada emissor precisa poder emitir (RFC 5280, 6.1.4): BasicConstraints
 
 ## Raízes públicas complementares
 
-`raizesPublicasComplementares()`, `pemTlsRaizesPublicas()` e `VERSAO_DAS_RAIZES_PUBLICAS`: raízes de AC pública que servidores DF-e já usam e que a loja embarcada das runtimes ainda não traz (hoje a geração Y da Let's Encrypt, Root YR e Root YE). O dado vive em `src/data/raizes-publicas.json`, gerado por `tools/raizes-publicas/build.ts`, que só aceita a raiz cuja assinatura cruzada publicada pela AC verifica contra uma raiz que a runtime já embarca. `pemConfiancaTls()` junta as duas fontes e é o que o `@sinete/transport` soma à loja da runtime.
+`raizesPublicasComplementares()`, `pemTlsRaizesPublicas()` e `VERSAO_DAS_RAIZES_PUBLICAS`: raízes de AC pública que servidores DF-e já usam e que a loja embarcada das runtimes ainda não traz (hoje a Root YR da geração Y da Let's Encrypt, vista no `www.nfe.fazenda.gov.br`). Só entra raiz de uma cadeia observada num servidor DF-e. O dado vive em `src/data/raizes-publicas.json`, gerado por `tools/raizes-publicas/build.ts`, que só aceita a raiz cuja assinatura cruzada publicada pela AC verifica contra uma raiz que a runtime já embarca. `pemConfiancaTls()` junta as duas fontes e é o que o `@sinete/transport` soma à loja da runtime.
 
 ## Erros
 

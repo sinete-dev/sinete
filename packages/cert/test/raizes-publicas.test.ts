@@ -20,9 +20,9 @@ describe('raízes públicas complementares', () => {
     }
   });
 
-  test("Root YR e Root YE da geração Y da Let's Encrypt", () => {
+  test("Root YR da geração Y da Let's Encrypt", () => {
     const raizes = raizesPublicasComplementares();
-    expect(raizes.map((c) => c.subjectCN)).toEqual(['Root YR', 'Root YE']);
+    expect(raizes.map((c) => c.subjectCN)).toEqual(['Root YR']);
     expect(raizesPublicasComplementares()).toBe(raizes);
   });
 

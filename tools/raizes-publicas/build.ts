@@ -14,7 +14,7 @@
  *   bun tools/raizes-publicas/build.ts --retrieved-at 2026-12-10
  *   bun tools/raizes-publicas/build.ts --retrieved-at 2026-12-10 --check   # só compara com o arquivo versionado
  */
-import { X509Certificate } from 'node:crypto';
+import { createHash, X509Certificate } from 'node:crypto';
 import path from 'node:path';
 import tls from 'node:tls';
 import { parseArgs } from 'node:util';
@@ -50,7 +50,10 @@ const certificados = [];
 for (const s of selecao.raizes) {
   const der = await baixar(s.url);
   const x = new X509Certificate(der);
-  if (x.fingerprint256 !== s.sha256) throw new Error(`${s.id}: SHA-256 ${x.fingerprint256} diverge de ${s.sha256}`);
+  // O pino vale para os bytes gravados (x.raw), não só para o certificado lido: uma resposta em PEM passaria no
+  // fingerprint do X509Certificate e gravaria texto no lugar do DER.
+  const sha256 = createHash('sha256').update(x.raw).digest('hex').toUpperCase().match(/../g)?.join(':');
+  if (sha256 !== s.sha256) throw new Error(`${s.id}: SHA-256 ${sha256} diverge de ${s.sha256}`);
   if (x.subject !== x.issuer || !x.verify(x.publicKey)) throw new Error(`${s.id}: não é autoassinada`);
   const ancora = embarcadas.find((c) => cn(c.subject) === s.cruzadaPor);
   if (!ancora) throw new Error(`${s.id}: ${s.cruzadaPor} não está na loja embarcada desta runtime`);
@@ -71,7 +74,7 @@ for (const s of selecao.raizes) {
     fonte: s.url,
     provadaPor: `${s.urlDaCruzada} (mesma chave, assinada pela ${s.cruzadaPor})`,
     motivo: s.motivo,
-    der: der.toString('base64'),
+    der: x.raw.toString('base64'),
   });
 }
 
