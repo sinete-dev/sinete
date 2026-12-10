@@ -58,7 +58,7 @@ const icpBrasilTLS = ${pems.map((p) => `\`${p.trim()}\n\``).join(' +\n\t')}
 
 // raizesPublicasTLS são as raízes de AC pública que servidores DF-e já usam e que a loja do sistema pode ainda não
 // trazer (geração Y da Let's Encrypt), as mesmas de pemTlsRaizesPublicas() do @sinete/cert.
-const raizesPublicasTLS = ${publicas.map((p) => `\`${p.trim()}\n\``).join(' +\n\t')}
+const raizesPublicasTLS = ${publicas.length === 0 ? '``' : publicas.map((p) => `\`${p.trim()}\n\``).join(' +\n\t')}
 `;
 
 if (check) {

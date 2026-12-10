@@ -33,7 +33,7 @@ Leitura de PFX em JS (inclusive o legado RC2-40 + 3DES), escolha do certificado 
 - `pemTlsIcpBrasil`: Conjunto de confiança TLS (raízes + intermediárias vistas), em PEM, para somar à loja padrão da runtime. `pemTlsIcpBrasil(): string[]`
 - `pemTlsRaizesPublicas`: As raízes públicas complementares em PEM. `pemTlsRaizesPublicas(): string[]`
 - `podeEmitir`: O emissor na posição `depth` da cadeia (1 = emissor do titular) pode assinar o elo abaixo: é AC, tem `keyCertSign` quando declara KeyUsage e respeita o `pathLenConstraint` (intermediárias não autoemitidas abaixo dele). `podeEmitir(emissor: CertificadoX509, abaixo: readonly CertificadoX509[]): boolean`
-- `raizesPublicasComplementares`: As raízes públicas complementares, com o DER já decodificado. `raizesPublicasComplementares(): readonly RaizPublicaComplementar[]`
+- `raizesPublicasComplementares`: As raízes públicas complementares, com o DER já decodificado. Cada chamada devolve cópias: os bytes de quem inspeciona nunca são os que o transporte usa, então alterar ou transferir um `der` não mexe na confiança de nenhuma conexão. `raizesPublicasComplementares(): readonly RaizPublicaComplementar[]`
 - `senhaNoFormatoLegado`: Variante da senha para PFX gerados por ferramentas antigas (OpenSSL 1.0 e afins), que convertiam cada byte UTF-8 da senha num caractere BMP em vez de converter o caractere (ADR 0003, pendência). `ç` vira `Ã§`. `senhaNoFormatoLegado(senha: string): string | undefined`
 - `validadeEm`: Validade de um certificado num instante. `validadeEm(cert: CertificadoX509, relogio: Relogio): Validade`
 

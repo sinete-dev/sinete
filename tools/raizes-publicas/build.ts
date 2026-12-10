@@ -81,7 +81,7 @@ for (const s of selecao.raizes) {
 const text = `${JSON.stringify(
   {
     $comment:
-      'Gerado por tools/raizes-publicas/build.ts; não edite à mão. Acrescentar ou tirar raiz é release minor do @sinete/cert.',
+      'Gerado por tools/raizes-publicas/build.ts; não edite à mão. O nível do release segue o ADR 0016, seção 3 (acrescentar uma AC é patch).',
     versaoDoFormato: 1,
     versao: retrievedAt.replace(/-/g, '.'),
     coletadoEm: retrievedAt,

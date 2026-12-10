@@ -37,8 +37,15 @@ export const VERSAO_DAS_RAIZES_PUBLICAS: string = data.versao;
 
 let cache: readonly RaizPublicaComplementar[] | undefined;
 
-/** As raízes públicas complementares, com o DER já decodificado. */
+/**
+ * As raízes públicas complementares, com o DER já decodificado. Cada chamada devolve cópias: os bytes de quem inspeciona
+ * nunca são os que o transporte usa, então alterar ou transferir um `der` não mexe na confiança de nenhuma conexão.
+ */
 export function raizesPublicasComplementares(): readonly RaizPublicaComplementar[] {
+  return internas().map((c) => ({ ...c, der: c.der.slice() }));
+}
+
+function internas(): readonly RaizPublicaComplementar[] {
   cache ??= data.certificados.map(
     (c): RaizPublicaComplementar => ({
       id: c.id,
@@ -59,7 +66,7 @@ export function raizesPublicasComplementares(): readonly RaizPublicaComplementar
 
 /** As raízes públicas complementares em PEM. */
 export function pemTlsRaizesPublicas(): string[] {
-  return raizesPublicasComplementares().map((c) => pemDoDer(c.der, 'CERTIFICATE'));
+  return internas().map((c) => pemDoDer(c.der, 'CERTIFICATE'));
 }
 
 /**

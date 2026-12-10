@@ -23,7 +23,13 @@ describe('raízes públicas complementares', () => {
   test("Root YR da geração Y da Let's Encrypt", () => {
     const raizes = raizesPublicasComplementares();
     expect(raizes.map((c) => c.subjectCN)).toEqual(['Root YR']);
-    expect(raizesPublicasComplementares()).toBe(raizes);
+    // Cópias a cada chamada: estragar o DER devolvido não muda o PEM que o transporte usa.
+    const antes = pemTlsRaizesPublicas();
+    const outra = raizesPublicasComplementares();
+    expect(outra).not.toBe(raizes);
+    expect(outra[0]?.der).not.toBe(raizes[0]?.der);
+    raizes[0]?.der.fill(0);
+    expect(pemTlsRaizesPublicas()).toEqual(antes);
   });
 
   test('SHA-256, validade e titular declarados conferem com o DER, e a raiz é autoassinada', () => {

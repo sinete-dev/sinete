@@ -167,7 +167,8 @@ func (g *Guard) Roots(extraPEM []string) (*x509.CertPool, error) {
 		if !pool.AppendCertsFromPEM([]byte(icpBrasilTLS)) {
 			return nil, fmt.Errorf("bundle ICP-Brasil compilado inválido")
 		}
-		if !pool.AppendCertsFromPEM([]byte(raizesPublicasTLS)) {
+		// Vazio quando nenhuma raiz pública complementar está selecionada: aí só valem a loja do sistema e a ICP-Brasil.
+		if raizesPublicasTLS != "" && !pool.AppendCertsFromPEM([]byte(raizesPublicasTLS)) {
 			return nil, fmt.Errorf("raízes públicas complementares compiladas inválidas")
 		}
 	}
