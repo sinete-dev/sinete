@@ -16,7 +16,7 @@
     },
     "packages/cert": {
       "name": "@sinete/cert",
-      "version": "0.2.2",
+      "version": "0.3.0",
       "dependencies": {
         "@sinete/core": "workspace:^",
         "node-forge": "^1.4.0",
@@ -27,7 +27,7 @@
     },
     "packages/cli": {
       "name": "@sinete/cli",
-      "version": "0.2.3",
+      "version": "0.2.4",
       "bin": {
         "sinete": "./dist/cli.js",
       },
@@ -59,7 +59,7 @@
     },
     "packages/emissor": {
       "name": "@sinete/emissor",
-      "version": "0.3.5",
+      "version": "0.3.6",
       "dependencies": {
         "@sinete/cert": "workspace:^",
         "@sinete/core": "workspace:^",
@@ -164,7 +164,7 @@
     },
     "packages/sefaz-sim": {
       "name": "@sinete/sefaz-sim",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "dependencies": {
         "@sinete/cert": "workspace:^",
         "@sinete/core": "workspace:^",
@@ -181,7 +181,7 @@
     },
     "packages/sinete": {
       "name": "sinete",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "bin": {
         "sinete": "./dist/cli.js",
       },
@@ -204,7 +204,7 @@
     },
     "packages/transport": {
       "name": "@sinete/transport",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "dependencies": {
         "@sinete/cert": "workspace:^",
         "@sinete/core": "workspace:^",

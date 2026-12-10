@@ -1,5 +1,11 @@
 # @sinete/cert
 
+## 0.3.0
+
+### Minor Changes
+
+- a593cbc: Raízes públicas complementares no conjunto de confiança TLS: a Root YR da geração Y da Let's Encrypt, que o Node 22 e o Ubuntu 22.04 ainda não embarcam. Desde dezembro de 2026 o `www.nfe.fazenda.gov.br` (recepção de eventos do Ambiente Nacional, onde vai a manifestação do destinatário) manda a cadeia YR2 sem a assinatura cruzada pela ISRG Root X1, e todo envio para ele falhava com `cadeia_servidor_nao_confiavel`. O `@sinete/cert` ganha `raizesPublicasComplementares()`, `pemTlsRaizesPublicas()` e `pemConfiancaTls()`, e o transporte de Node, Bun e Deno, o helper `sinete-signer` e o `doctor` passam a somar essas raízes.
+
 ## 0.2.2
 
 ### Patch Changes

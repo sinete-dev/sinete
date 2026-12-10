@@ -1,5 +1,13 @@
 # @sinete/sefaz-sim
 
+## 0.4.2
+
+### Patch Changes
+
+- Updated dependencies [a593cbc]
+  - @sinete/cert@0.3.0
+  - @sinete/transport@0.4.1
+
 ## 0.4.1
 
 ### Patch Changes
