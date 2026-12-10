@@ -20,7 +20,7 @@ export type CodigoErroTransporte =
   | 'certificado_nao_carregado'
   /** O servidor fechou ou recusou a conexão (TCP reset depois da requisição costuma ser falta de certificado). */
   | 'conexao_recusada'
-  /** A cadeia do servidor não fecha nas raízes da runtime + ICP-Brasil. */
+  /** A cadeia do servidor não fecha nas raízes da runtime + ICP-Brasil + raízes públicas complementares. */
   | 'cadeia_servidor_nao_confiavel'
   /** O certificado do servidor não é do host pedido. */
   | 'nome_servidor_divergente'

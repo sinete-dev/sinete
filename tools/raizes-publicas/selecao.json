@@ -1,0 +1,21 @@
+{
+  "$comment": "Raízes públicas que os servidores DF-e já usam e que a loja embarcada das runtimes ainda não traz. Cada uma entra com a assinatura cruzada que a prova a partir de uma raiz já embarcada (cruzadaPor).",
+  "raizes": [
+    {
+      "id": "lets-encrypt-root-yr",
+      "url": "https://letsencrypt.org/certs/gen-y/root-yr.der",
+      "urlDaCruzada": "https://letsencrypt.org/certs/gen-y/root-yr-by-x1.der",
+      "cruzadaPor": "ISRG Root X1",
+      "sha256": "E5:7B:7E:6F:15:0C:41:91:02:E8:D5:C0:55:72:9F:F9:67:B9:D1:A8:29:BF:00:CE:C8:9C:A6:04:EB:F4:A8:6F",
+      "motivo": "www.nfe.fazenda.gov.br (AN, RecepcaoEvento4 de produção) passou a mandar só folha e YR2, sem a cruzada pela ISRG Root X1; visto em 2026-12-10"
+    },
+    {
+      "id": "lets-encrypt-root-ye",
+      "url": "https://letsencrypt.org/certs/gen-y/root-ye.der",
+      "urlDaCruzada": "https://letsencrypt.org/certs/gen-y/root-ye-by-x2.der",
+      "cruzadaPor": "ISRG Root X2",
+      "sha256": "E1:4F:FC:AD:5B:00:25:73:10:06:CA:A4:3A:12:1A:22:D8:E9:70:0F:4F:B9:CF:85:2F:02:A7:08:AA:5D:56:66",
+      "motivo": "par ECDSA da Root YR na mesma geração Y da Let's Encrypt; um host que troque a chave RSA pela ECDSA cai no mesmo caso"
+    }
+  ]
+}
