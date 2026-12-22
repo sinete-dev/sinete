@@ -125,6 +125,16 @@ function nfse(
 
 export const MODULES: readonly ModuleSpec[] = [
   {
+    subpath: 'nfe/PL_010i',
+    documento: 'nfe',
+    pl: 'PL_010i_v1.03',
+    pacotes: ['nfe/PL_010i_v1.03'],
+    entries: ['nfe/PL_010i_v1.03/nfe_v4.00.xsd'],
+    roots: NFE_ROOTS,
+    description:
+      'NF-e 4.00 (NT 2025.002 v1.60, NT 2026.005 v1.01, NT 2026.006 v1.02 e NT 2026.008 v1.02): NFe, nfeProc, enviNFe, retEnviNFe, consReciNFe e retConsReciNFe.',
+  },
+  {
     subpath: 'nfe/PL_010f',
     documento: 'nfe',
     pl: 'PL_010f_v1.04',

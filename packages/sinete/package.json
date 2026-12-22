@@ -67,6 +67,10 @@
       "types": "./dist/schemas/index.d.ts",
       "default": "./dist/schemas/index.js"
     },
+    "./schemas/nfe/PL_010i": {
+      "types": "./dist/schemas/nfe/PL_010i.d.ts",
+      "default": "./dist/schemas/nfe/PL_010i.js"
+    },
     "./schemas/nfe/PL_010f": {
       "types": "./dist/schemas/nfe/PL_010f.d.ts",
       "default": "./dist/schemas/nfe/PL_010f.js"

@@ -72,6 +72,10 @@ Os módulos de cada documento e pacote de liberação ficam em subpaths (`@sinet
 - `VIGENCIAS`: A tabela inteira, como dado. `VIGENCIAS: Readonly<Record<FamiliaSchema, readonly EntradaDeVigencia[]>>`
 - `VIGENCIAS_ATUALIZADAS_EM`: Data de atualização da tabela. `VIGENCIAS_ATUALIZADAS_EM: string`
 
+## `@sinete/schemas/nfe/PL_010i`
+
+Código gerado do XSD oficial: um tipo e um descritor por tipo complexo, com o nome do schema, os elementos raiz e `schema` com a proveniência. Os tipos estão em `node_modules/@sinete/schemas/dist/nfe/PL_010i.d.ts`.
+
 ## `@sinete/schemas/nfe/PL_010f`
 
 Código gerado do XSD oficial: um tipo e um descritor por tipo complexo, com o nome do schema, os elementos raiz e `schema` com a proveniência. Os tipos estão em `node_modules/@sinete/schemas/dist/nfe/PL_010f.d.ts`.

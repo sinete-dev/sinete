@@ -40,6 +40,7 @@ import * as naoRealizada from '@sinete/schemas/nfe/evento-operacao-nao-realizada
 import * as inut from '@sinete/schemas/nfe/inutilizacao/PL_010d';
 import * as nfe010e from '@sinete/schemas/nfe/PL_010e';
 import * as nfe010f from '@sinete/schemas/nfe/PL_010f';
+import * as nfe010i from '@sinete/schemas/nfe/PL_010i';
 import * as status from '@sinete/schemas/nfe/status-servico/PL_009q';
 import * as nfse0209 from '@sinete/schemas/nfse/1.01-20260209';
 import * as nfse0727 from '@sinete/schemas/nfse/1.01-20260727';
@@ -56,6 +57,7 @@ export function runChecks() {
   };
   const modules = {
     'nfe/PL_010f': [nfe010f, ['NFeElement', 'nfeProcElement', 'enviNFeElement', 'retEnviNFeElement', 'consReciNFeElement', 'retConsReciNFeElement']],
+    'nfe/PL_010i': [nfe010i, ['NFeElement', 'nfeProcElement', 'enviNFeElement', 'retEnviNFeElement', 'consReciNFeElement', 'retConsReciNFeElement']],
     'nfe/PL_010e': [nfe010e, ['NFeElement', 'nfeProcElement']],
     'mdfe/3.00b': [mdfe, ['mdfeProcElement', 'MDFeElement']],
     'nfe/evento-cancelamento/PL_010d': [canc, ['envEventoElement', 'retEnvEventoElement', 'procEventoNFeElement']],
