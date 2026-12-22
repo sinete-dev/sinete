@@ -7,7 +7,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { relogioManual } from '@sinete/core';
 import { decodificarXml } from '@sinete/schemas';
-import { nfeProcElement } from '@sinete/schemas/nfe/PL_010f';
+import { nfeProcElement } from '@sinete/schemas/nfe/PL_010i';
 import type { CertificadoSintetico, ServidorSefazSim } from '@sinete/sefaz-sim';
 import { certificadoSintetico, criarSefazSim, iniciarServidorSefazSim, redirecionarParaSim } from '@sinete/sefaz-sim';
 import type { Transporte } from '@sinete/transport';

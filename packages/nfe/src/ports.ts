@@ -5,7 +5,7 @@
  */
 
 import type { Ambiente, Ocorrencia, Uf } from '@sinete/core';
-import type { TTribNFe } from '@sinete/schemas/nfe/PL_010f';
+import type { TTribNFe } from '@sinete/schemas/nfe/PL_010i';
 import type { Decimal } from './decimal.ts';
 import type { Instante } from './time.ts';
 

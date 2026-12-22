@@ -15,7 +15,7 @@ import * as dist from '@sinete/schemas/nfe/dist-dfe/PL_NFeDistDFe_104';
 import * as canc from '@sinete/schemas/nfe/evento-cancelamento/PL_010d';
 import * as cce from '@sinete/schemas/nfe/evento-cce/PL_010d';
 import * as inut from '@sinete/schemas/nfe/inutilizacao/PL_010d';
-import * as PL_010f from '@sinete/schemas/nfe/PL_010f';
+import * as PL_010i from '@sinete/schemas/nfe/PL_010i';
 import * as status from '@sinete/schemas/nfe/status-servico/PL_009q';
 import { contentTypeSoap12, envelopeSoap12, lerBodySoap } from '@sinete/transport';
 import { calcularDvCnpj, montarChaveAcesso } from '@sinete/validators';
@@ -41,8 +41,8 @@ import {
 /** Raiz de cada retorno: toda resposta do simulador é conferida contra o schema oficial. */
 export const RET_ROOTS: Readonly<Record<keyof typeof SERVICOS_NFE, ElementoRaiz<unknown>>> = {
   NfeStatusServico: status.retConsStatServElement,
-  NFeAutorizacao: PL_010f.retEnviNFeElement,
-  NFeRetAutorizacao: PL_010f.retConsReciNFeElement,
+  NFeAutorizacao: PL_010i.retEnviNFeElement,
+  NFeRetAutorizacao: PL_010i.retConsReciNFeElement,
   NfeConsultaProtocolo: consulta.retConsSitNFeElement,
   RecepcaoEvento: canc.retEnvEventoElement,
   NfeInutilizacao: inut.retInutNFeElement,

@@ -50,7 +50,7 @@ import { TEvento_infEvento as TEventoConfirmacao } from '@sinete/schemas/nfe/eve
 import { TEvento_infEvento as TEventoDesconhecimento } from '@sinete/schemas/nfe/evento-desconhecimento-operacao/PL_010d';
 import { TEvento_infEvento as TEventoNaoRealizada } from '@sinete/schemas/nfe/evento-operacao-nao-realizada/PL_010d';
 import { TInutNFe_infInut, TRetInutNFe } from '@sinete/schemas/nfe/inutilizacao/PL_010d';
-import { TRetConsReciNFe, TRetEnviNFe } from '@sinete/schemas/nfe/PL_010f';
+import { TRetConsReciNFe, TRetEnviNFe } from '@sinete/schemas/nfe/PL_010i';
 import { consStatServElement, TRetConsStatServ } from '@sinete/schemas/nfe/status-servico/PL_009q';
 import type { EndpointResolvido, NfeServico, Transporte } from '@sinete/transport';
 import { nfceEndpoint, nfeContingenciaDaUf, nfeEndpoint } from '@sinete/transport';

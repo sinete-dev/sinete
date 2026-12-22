@@ -12,8 +12,9 @@ import { atributoDe, lerXml } from '@sinete/core/xml';
 import type { ElementoRaiz } from '@sinete/schemas';
 import { serializarRaiz, VIGENCIAS } from '@sinete/schemas';
 import * as PL_010e from '@sinete/schemas/nfe/PL_010e';
-import type { TProtNFe, TRetConsReciNFe, TRetEnviNFe } from '@sinete/schemas/nfe/PL_010f';
 import * as PL_010f from '@sinete/schemas/nfe/PL_010f';
+import type { TProtNFe, TRetConsReciNFe, TRetEnviNFe } from '@sinete/schemas/nfe/PL_010i';
+import * as PL_010i from '@sinete/schemas/nfe/PL_010i';
 import { conferirAssinaturaDoDocumento } from '../certs.ts';
 import type { ContextoDoPedido, EstadoDeExecucao, Status, Svc } from '../context.ts';
 import { dh, omitirDigVal, prelude, status, svcAtual, tipoAutorizador, verAplic } from '../context.ts';
@@ -38,7 +39,11 @@ import { all, at, documento, req, text } from '../xmlutil.ts';
 import { distribuirAutorizacao } from './distribuicao.ts';
 
 type Tpl = { readonly enviNFeElement: ElementoRaiz<unknown>; readonly consReciNFeElement: ElementoRaiz<unknown> };
-const MODULOS: Readonly<Record<string, Tpl>> = { 'nfe/PL_010e': PL_010e, 'nfe/PL_010f': PL_010f };
+const MODULOS: Readonly<Record<string, Tpl>> = {
+  'nfe/PL_010e': PL_010e,
+  'nfe/PL_010f': PL_010f,
+  'nfe/PL_010i': PL_010i,
+};
 
 /**
  * PL aceitos: todos cuja vigência já começou no ambiente, do mais novo para o mais antigo (a SEFAZ convive com o PL
@@ -72,7 +77,7 @@ function retEnviNFe(
     dhRecbto: dh(ctx, ctx.agora),
     ...extra,
   } as TRetEnviNFe;
-  return serializarRaiz(PL_010f.retEnviNFeElement, value);
+  return serializarRaiz(PL_010i.retEnviNFeElement, value);
 }
 
 /**
@@ -365,7 +370,7 @@ export async function retAutorizacao(ctx: ContextoDoPedido): Promise<string> {
       dhRecbto: dh(ctx, ctx.agora),
       ...extra,
     };
-    return serializarRaiz(PL_010f.retConsReciNFeElement, value);
+    return serializarRaiz(PL_010i.retConsReciNFeElement, value);
   };
   if (!pre.ok) return ret(pre.status);
   // B24-10 (252) e 248 (UF do recibo diverge da UF autorizadora).

@@ -733,7 +733,10 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
 
   if (item.transferenciaDeCredito !== undefined) {
     const x = item.transferenciaDeCredito;
+    if (x.competApur !== undefined && !COMPET.test(x.competApur))
+      fail('entrada_invalida', `competApur inválido: ${x.competApur}; use AAAA-MM`, n);
     ibscbs.gTransfCred = {
+      ...(x.competApur === undefined ? {} : { competApur: x.competApur }),
       vIBS: dinheiro(decimalInput(x.vIBS, 'gTransfCred.vIBS', n)),
       vCBS: dinheiro(decimalInput(x.vCBS, 'gTransfCred.vCBS', n)),
     };
