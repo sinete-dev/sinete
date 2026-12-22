@@ -18,7 +18,7 @@ Os motivos possíveis em `detalhes.motivo` são:
 - `grupos_exclusivos`: foram informados grupos que não podem ser usados juntos.
 - `ccredpres_inexistente`: o código de crédito presumido (`cCredPres`) não existe nos dados consultados.
 - `ccredpres_fora_de_vigencia`: o crédito presumido não está vigente na data do fato gerador.
-- `dados_incompletos`: faltam dados necessários ao cálculo.
+- `dados_incompletos`: faltam dados necessários ao cálculo. É o caso da compra governamental num ano sem redutor fixado pelo Senado (art. 370 da LC 214/2025), como 2028: o cálculo não segue sem a redução.
 - `entrada_invalida`: a entrada contém um valor ou formato inválido.
 
 As regras vêm dos dados oficiais distribuídos em `@sinete/ibs-cbs-dados`, provenientes da Calculadora da Receita Federal do Brasil (RFB) e do Informe Técnico (IT) 2025.002. O motor consulta esses dados conforme a data do fato gerador.

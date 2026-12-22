@@ -36,8 +36,25 @@ describe('tabela oficial', () => {
     expect(official.referencia('2026-12-31').CBS.valor).toBe('0.9');
   });
 
-  // A CBS de 2027 e 2028 depende da resolução do Senado (art. 347): os testes de alíquota desconhecida usam 2029, sem
-  // norma, para a release que trouxer a CBS de 2027 não precisar mexer neles.
+  test('CBS de 2027: 10,5% da Resolução do Senado 61/2026 menos 0,1 ponto (art. 347), só em 2027', () => {
+    const cbs = (data: string) => official.nominal(data, place).CBS;
+    expect(cbs('2026-12-31')).toMatchObject({ situacao: 'oficial', valor: '0.9' });
+    for (const data of ['2027-01-01', '2027-12-31']) {
+      expect(cbs(data)).toMatchObject({
+        situacao: 'oficial',
+        valor: '10.4',
+        vigencia: { inicio: '2027-01-01', fim: '2027-12-31' },
+      });
+      expect(cbs(data).legal).toMatch(/art\. 347.*Resolução do Senado Federal nº 61/);
+      expect(ehSimulada(official.nominal(data, place))).toBe(false);
+      expect(official.referencia(data).CBS.valor).toBe('10.4');
+    }
+    // A resolução vale só para o exercício de 2027: 2028 espera a dela.
+    expect(cbs('2028-01-01')).toMatchObject({ situacao: 'desconhecida', valor: null });
+    expect(() => exigirAliquota(cbs('2028-01-01'), '2028-01-01')).toThrow(ErroAliquotaDesconhecida);
+  });
+
+  // Os testes de alíquota desconhecida abaixo usam 2029, sem norma, para não mudar a cada resolução.
   test('2027 e 2028: IBS 0,05% + 0,05% oficial (art. 344)', () => {
     const r = official.nominal('2027-01-01', place);
     expect(r.IBSUF).toMatchObject({ situacao: 'oficial', valor: '0.05' });

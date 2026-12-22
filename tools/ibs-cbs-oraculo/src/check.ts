@@ -6,6 +6,8 @@ import type { ProvedorDeAliquotas } from '@sinete/ibs-cbs/aliquotas';
 import type { Roc } from '@sinete/ibs-cbs/calcular';
 import { calcularEm } from '@sinete/ibs-cbs/calcular';
 import type { DatasetIbsCbs } from '@sinete/ibs-cbs-dados';
+import { carregarDataset } from '@sinete/ibs-cbs-dados';
+import { DATASET_EMBARCADO } from '@sinete/ibs-cbs-dados/embarcado';
 import type { Flat } from './compare.ts';
 import { diff, flattenOracle, flattenRoc, toApi } from './compare.ts';
 import type { OracleCase } from './generate.ts';
@@ -20,6 +22,21 @@ export interface CaseResult {
   readonly divergences: readonly Divergence[];
   /** Projeção plana da resposta da Calculadora, quando ela calculou. */
   readonly oracleFlat?: Flat;
+}
+
+/**
+ * O dataset do motor na comparação: o embarcado com o redutor de compras governamentais da Calculadora fixada (0, sem
+ * data de fim). O oficial vem de resolução do Senado (`tools/ibs-cbs-dados/redutor.json`), que ela ainda não tem; com
+ * os dois lados no mesmo redutor, a comparação confere o cálculo e a redistribuição do art. 473.
+ */
+export function datasetDaCalculadora(): DatasetIbsCbs {
+  return carregarDataset({
+    ...DATASET_EMBARCADO,
+    tabelas: {
+      ...DATASET_EMBARCADO.tabelas,
+      redutorCompraGov: [{ chave: '2026-01-01', pRedutor: '0', vigencia: { inicio: '2026-01-01', fim: null } }],
+    },
+  });
 }
 
 export function runEngine(c: OracleCase, dataset: DatasetIbsCbs, rates: ProvedorDeAliquotas): Side<Roc> {
