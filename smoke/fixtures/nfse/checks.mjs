@@ -47,6 +47,12 @@ export async function runChecks() {
   expect('id da DPS', r.valor.id === `DPS${SAO_PAULO}2${PRESTADOR}00001000000000000001`);
   expect('declaração UTF-8', r.valor.xml.startsWith('<?xml version="1.0" encoding="UTF-8"?><DPS'));
   expect('leiaute por vigência', r.valor.modulo === 'nfse/1.01-20260727');
+  const v102 = await montarDps(dps('01.01.01'), {
+    ambiente: 'homologacao',
+    tempo: contextoDeTempo({ emissao: relogioManual('2026-12-22T10:00:00-03:00') }),
+    versaoLeiaute: '1.02',
+  });
+  expect('leiaute 1.02', v102.ok && v102.valor.modulo === 'nfse/1.02-20261208');
 
   const ac = await certificadoSintetico({ relogio: clock, papel: 'ac' });
   const [servidor, titular] = await Promise.all([

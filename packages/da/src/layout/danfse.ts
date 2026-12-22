@@ -107,6 +107,11 @@ function endereco(e: EnderecoNfseView | undefined): string {
   return e ? [e.xLgr, e.nro, e.xCpl, e.xBairro].filter(Boolean).join(', ') : '';
 }
 
+/** Soma, ou vazio quando nenhum dos valores veio no documento. */
+function somaOuVazio(...vs: (string | undefined)[]): string {
+  return vs.some(Boolean) ? f.soma2(...vs) : '';
+}
+
 export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDanfse | undefined): Documento {
   const b = new DocBuilder({ logo: decodificarBase64(LOGO_NFSE_PNG_B64) });
   const c = new Canvas('Helvetica', 'Helvetica-Bold');
@@ -231,8 +236,11 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
     Boolean,
   );
   const calcBm = n.valores.vCalcBM || v.vRedBCBM;
-  const dedRed = n.valores.vCalcDR || v.vDR;
-  const totalDedRed = dedRed || ibs?.valores.vCalcReeRepRes ? f.soma2(dedRed, ibs?.valores.vCalcReeRepRes) : '';
+  // No 1.02, o ajuste do ISSQN é a soma do declarado com o calculado dos documentos, e o do IBS/CBS fica no bloco dele
+  // (NT SE/CGNFS-e 008/2026 v1.03.01, 2.4.5).
+  const v102 = n.modulo.startsWith('nfse/1.02');
+  const dedRed = v102 ? somaOuVazio(v.vDR, n.valores.vCalcDR) : n.valores.vCalcDR || v.vDR;
+  const totalDedRed = v102 ? dedRed : somaOuVazio(dedRed, ibs?.valores.vCalcReeRepRes);
   const linhaBm = [n.valores.tpBM, calcBm, totalDedRed, v.vDescIncond].some(Boolean);
   const issqnLinhas = 2 + (linhaRegime ? 1 : 0) + (linhaBm ? 1 : 0);
   // Tributação federal (2.1.9): a linha de PIS e COFINS sai até a competência de 2026 (nota 6).
@@ -587,7 +595,13 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
     y,
   );
   y += G.linha;
-  const exclusoes = ibs ? f.soma2(v.vDescIncond, iv?.vCalcReeRepRes, n.valores.vISSQN, v.vPis, v.vCofins) : '';
+  // Somatório literal da NT SE/CGNFS-e 008 v1.03 ("Ajustes da base de cálculo"): o ajuste do comércio exterior (1.02)
+  // entra somando, embora na fórmula do vBC ele aumente a base, e o resultado negativo sai sem o sinal.
+  const exclusoes = ibs
+    ? f
+        .soma2(v.vDescIncond, iv?.vCalcReeRepRes, n.valores.vISSQN, v.vPis, v.vCofins, v.vAjusteBCIBSCBSComExt)
+        .replace(/^-/, '')
+    : '';
   const trio = (...ps: (string | undefined)[]): string =>
     ibs ? ps.map((p) => (p ? `${f.num(p)}%` : TEXTOS_DANFSE.vazio)).join(' / ') : '';
   linha(

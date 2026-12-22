@@ -152,6 +152,16 @@ describe('MDF-e e NFS-e', () => {
       'https://sefin.producaorestrita.nfse.gov.br/API/SefinNacional',
     );
     expect(nfseEndpoint({ ambiente: 'producao', api: 'adn' }).host).toBe('adn.nfse.gov.br');
+    // Leiaute 1.02: endereço próprio só na produção, e só na Sefin e no ADN.
+    const v = (ambiente: 'producao' | 'homologacao', api: 'sefin' | 'adn' | 'parametrizacao'): string =>
+      nfseEndpoint({ ambiente, api, versao: '1.02' }).url;
+    expect(v('producao', 'sefin')).toBe('https://sefin.nfse.gov.br/v2');
+    expect(v('producao', 'adn')).toBe('https://adn.nfse.gov.br/v2');
+    expect(v('producao', 'parametrizacao')).toBe('https://adn.nfse.gov.br/parametrizacao');
+    expect(v('homologacao', 'sefin')).toBe('https://sefin.producaorestrita.nfse.gov.br/API/SefinNacional');
+    expect(nfseEndpoint({ ambiente: 'producao', api: 'sefin', versao: '1.01' }).url).toBe(
+      'https://sefin.nfse.gov.br/SefinNacional',
+    );
     expect(() => nfseEndpoint({ ambiente: 'producao', api: 'nada' as never })).toThrow(
       expect.objectContaining({ code: 'config_invalida' }),
     );
