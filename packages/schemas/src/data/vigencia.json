@@ -1,6 +1,6 @@
 {
   "descricao": "Vigência dos módulos gerados do @sinete/schemas por família de documento, em homologação e produção. Datas no fuso de Brasília (UTC-3), a partir de 00:00. null = sem data de início registrada (vale para qualquer data até a próxima entrada da família).",
-  "atualizadoEm": "2026-09-26",
+  "atualizadoEm": "2026-12-22",
   "familias": {
     "nfe": [
       {
@@ -167,6 +167,15 @@
         "homologacao": "2026-07-27",
         "producao": "2026-08-10",
         "fonte": "Notícia do Portal NFS-e de 28/07/2026 (\"Plataforma NFS-e disponibiliza novas evoluções em Produção Restrita e divulga cronograma de implantação\"): schemas atualizados para o CNPJ alfanumérico em produção restrita desde 27/07/2026 e em produção a partir de 10/08/2026."
+      }
+    ],
+    "nfse/1.02": [
+      {
+        "modulo": "nfse/1.02-20261208",
+        "pl": "NFSe_v1.02_20261208",
+        "homologacao": "2026-12-08",
+        "producao": "2026-12-08",
+        "fonte": "Notícia do Portal NFS-e de 04/12/2026, atualizada em 08/12/2026 (\"Releases 1, 2 e 3 da Nota Técnica 009 entram em produção em 08 de dezembro\"): leiaute 1.02 em endpoints novos, em paralelo ao 1.01, que segue em produção sem data de descontinuação. NFSe-ESQUEMAS_XSD v1.02 de 08/12/2026, o mesmo pacote na produção e na produção restrita."
       }
     ]
   }

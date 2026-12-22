@@ -43,6 +43,7 @@ Cada subpath é autocontido e exporta, com o mesmo identificador, o tipo TS e o 
 | `nfe/dist-dfe/PL_NFeDistDFe_104` | PL_NFeDistDFe_104 | `distDFeInt`, `retDistDFeInt`, `resNFe`, `resEvento` |
 | `nfse/1.01-20260209` | NFSe-ESQUEMAS_XSD-v1.01-20260209 (NFS-e Nacional) | `DPS`, `NFSe`, `pedRegEvento`, `evento` |
 | `nfse/1.01-20260727` | NFSe-ESQUEMAS_XSD-v1.01-20260727 (CNPJ alfanumérico) | as mesmas |
+| `nfse/1.02-20261208` | Esquemas XSD v1.02 de 08/12/2026 (NT SE/CGNFS-e 009) | as mesmas |
 
 Os módulos da NFS-e trazem em `schema.ajustes` as correções documentadas sobre o XSD oficial: o `TSSerieDPS` de 09/02/2026 declara `^0{0,4}\d{1,5}$`, e em regex de XSD `^` e `$` são literais, então nenhuma série passaria; o módulo usa `0{0,4}\d{1,5}`. A `ds:Signature` da NFS-e é opaca (`$any`), porque o xmldsig do W3C usa construções fora do subconjunto do gerador. O `TSChaveNFSe` de 27/07/2026 (`[0-9]{6}([0-9A-Z]{14})[0-9]{30}`) põe o trecho alfanumérico nas posições 7 a 20, e não nas 10 a 23 da inscrição federal; o módulo segue o XSD oficial sem correção, e chave com CNPJ alfanumérico pode ser recusada por ele.
 
@@ -80,6 +81,7 @@ As ocorrências seguem o `Ocorrencia` do core (`caminho`, `code`, `mensagem`) e 
 | `nfe/status-servico`, `nfe/dist-dfe` | PL_009q, PL_NFeDistDFe_104 | sem data | sem data | sem cronograma próprio publicado |
 | `nfse` | NFSe_v1.01_20260209 | 2026-02-09 | 2026-02-09 | Documentação Atual do Portal NFS-e (data do nome do pacote) |
 | `nfse` | NFSe_v1.01_20260727 | 2026-07-27 | 2026-08-10 | notícia do Portal NFS-e de 28/07/2026 |
+| `nfse/1.02` | NFSe_v1.02_20261208 | 2026-12-08 | 2026-12-08 | notícia do Portal NFS-e de 04/12/2026 |
 
 Na NFS-e, homologação é a produção restrita. A página de Documentação Atual (atualizada em 15/08/2026) ainda lista o pacote de 09/02/2026 como o de produção, enquanto a notícia de 28/07/2026 diz que os esquemas do CNPJ alfanumérico entraram em produção em 10/08/2026; a tabela segue a notícia. Datas de homologação das NT são "até" e podem variar por UF; a tabela registra a data da NT. Em 25/09/2026, produção usa o PL_010e e homologação usa o PL_010f.
 
