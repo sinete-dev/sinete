@@ -69,6 +69,57 @@ export function extrairPortalDfe(html: string): Item[] {
 const ARQUIVO = /\.(pdf|zip|xlsx?|docx?|odt|ods|xsd|csv)$/i;
 
 /**
+ * Desde dezembro de 2026 o gov.br serve a página pelo Volto: os documentos vêm no estado embutido (`window.__data`), e não
+ * mais como âncoras no HTML. Devolve um HTML equivalente ao do Plone, com o conteúdo da pasta (`items`) e o corpo
+ * (`blocks`), ou `undefined` se a página não é do Volto. Estado ilegível falha: não pode passar por página vazia.
+ */
+function corpoDoVolto(html: string, pagina: string): string | undefined {
+  const bruto = /window\.__data\s*=\s*(\{[\s\S]*?\});?<\/script>/.exec(html)?.[1];
+  if (bruto === undefined) return undefined;
+  // O estado é JavaScript serializado: `undefined` e `new Date("...")` não são JSON.
+  const estado = JSON.parse(bruto.replace(/([:[,])undefined\b/g, '$1null').replace(/new Date\(("[^"]*")\)/g, '$1')) as {
+    content?: { data?: { items?: unknown; blocks?: unknown } };
+  };
+  const conteudo = estado.content?.data;
+  if (!conteudo) throw new Error('página do Volto sem conteúdo no estado embutido');
+  const escapar = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const ancora = (url: string, titulo: string): string => `<a href="${escapar(url)}">${escapar(titulo)}</a>`;
+  const corpo: string[] = [];
+  const visitar = (v: unknown): void => {
+    if (Array.isArray(v)) {
+      for (const x of v) visitar(x);
+      return;
+    }
+    if (typeof v !== 'object' || v === null) return;
+    for (const [k, x] of Object.entries(v)) {
+      if (k === 'html' && typeof x === 'string') corpo.push(x);
+      else if ((k === 'url' || k === 'href' || k === '@id') && typeof x === 'string') {
+        corpo.push(
+          ancora(
+            x,
+            x
+              .replace(/\/@@.*$/, '')
+              .split('/')
+              .at(-1) ?? x,
+          ),
+        );
+      } else visitar(x);
+    }
+  };
+  visitar(conteudo.blocks);
+  // O documento padrão da pasta repete o nome dela (`rtc/rtc`): é a própria página.
+  const base = pagina.replace(/\/+$/, '');
+  const propria = new URL(`${base}/${base.split('/').at(-1)}`).pathname;
+  const itens = (Array.isArray(conteudo.items) ? conteudo.items : []) as { '@id'?: unknown; title?: unknown }[];
+  const pasta = itens.flatMap((i) =>
+    typeof i['@id'] === 'string' && new URL(i['@id'], pagina).pathname !== propria
+      ? [ancora(i['@id'], typeof i.title === 'string' ? i.title : '')]
+      : [],
+  );
+  return `${pasta.join('\n')}<div id="content-core">${corpo.join('\n')}</div>`;
+}
+
+/**
  * Página do gov.br (documentação da NFS-e Nacional): os links que ficam abaixo do caminho da própria página, que são
  * os arquivos e as subpáginas que ela publica. Menu e rodapé apontam para fora desse caminho e ficam de fora. Links
  * relativos resolvem como o navegador resolveria: pelo `<base href>` da página, ou pelo endereço dela. O Plone do
@@ -76,7 +127,8 @@ const ARQUIVO = /\.(pdf|zip|xlsx?|docx?|odt|ods|xsd|csv)$/i;
  * para ele: esse endereço é a própria página e fica de fora, senão uma página sem nenhum documento passaria por lida.
  * Dentro do corpo da página entra também o arquivo do mesmo site publicado em outra pasta, que a página cita.
  */
-export function extrairPaginaGovBr(html: string, pagina: string): Item[] {
+export function extrairPaginaGovBr(paginaHtml: string, pagina: string): Item[] {
+  const html = corpoDoVolto(paginaHtml, pagina) ?? paginaHtml;
   const base = pagina.replace(/\/+$/, '');
   const declarado = /<base\b[^>]*href="([^"]+)"/i.exec(html)?.[1];
   let referencia = pagina;
@@ -101,7 +153,7 @@ export function extrairPaginaGovBr(html: string, pagina: string): Item[] {
     } catch {
       continue;
     }
-    url = url.replace(/\/(view|@@download\/file)$/, '');
+    url = url.replace(/\/(view|@@(?:download|display-file)\/file)$/, '');
     // A âncora de acessibilidade ("Ir para o conteúdo") aponta para a própria página e sobra como `${base}/`.
     const abaixo = url.startsWith(`${base}/`) && url.length > base.length + 1;
     const arquivoCitado = noCorpo(m.index) && new URL(url).host === host && ARQUIVO.test(url);

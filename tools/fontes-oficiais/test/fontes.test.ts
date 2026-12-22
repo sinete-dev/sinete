@@ -102,6 +102,26 @@ describe('extratores', () => {
     ]);
   });
 
+  test('gov.br: página do Volto, com os documentos no estado embutido', () => {
+    const pagina = 'https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc';
+    const caminho = '/nfse/pt-br/biblioteca/documentacao-tecnica/rtc';
+    const pagHtml = (dados: string) =>
+      `<nav><a href="${pagina}/">Menu</a></nav><script>window.__data=${dados};</script>`;
+    const html = pagHtml(
+      `{"a":undefined,"d":new Date("2026-12-22T00:00:00.000Z"),"content":{"data":{"items":[
+        {"@id":"${pagina}/rtc","title":"RTC"},
+        {"@id":"${pagina}/nt-011.pdf","title":"NT 011 \\u003Cv1.0\\u003E"}],
+        "blocks":{"x":{"@type":"html","html":"\\u003Ca href=\\"${caminho}/nt-011.pdf/@@display-file/file\\">Baixar\\u003C/a>"},
+        "y":{"@type":"slate","value":[{"type":"link","data":{"url":"/nfse/pt-br/nfs-e-via/nt-010.pdf"}}]}}}}}`,
+    );
+    expect(extrairPaginaGovBr(html, pagina)).toEqual([
+      { id: `${pagina}/nt-011.pdf`, titulo: 'NT 011 <v1.0>' },
+      { id: 'https://www.gov.br/nfse/pt-br/nfs-e-via/nt-010.pdf', titulo: 'nt-010.pdf' },
+    ]);
+    // Sem conteúdo no estado, falha: página de erro não pode passar por "tudo saiu".
+    expect(() => extrairPaginaGovBr(pagHtml('{"content":{}}'), pagina)).toThrow(/sem conteúdo/);
+  });
+
   test('gov.br: a NT SE/CGNFS-e 010 na página da RTC (trecho real da página, #40)', () => {
     const pagina = 'https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc';
     const html = readFileSync(path.join(import.meta.dir, 'fixtures/govbr-nfse-rtc.html'), 'utf8');
