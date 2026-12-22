@@ -139,7 +139,7 @@ describe('extratores', () => {
 
   test('gov.br: link do Volto para outra pasta sai com o texto dele, não com o nome do arquivo', () => {
     const pagina = 'https://www.gov.br/nfse/pt-br/doc/rtc';
-    const link = `{"type":"link","data":{"url":"/nfse/pt-br/via/nt-010.pdf"},"children":[{"text":"NT 010 "},{"text":"v1.00"}]}`;
+    const link = `{"type":"link","data":{"url":"/nfse/pt-br/via/nt-010.pdf"},"children":[{"type":"strong","children":[{"text":"NT 010 "}]},{"text":"v1.00"}]}`;
     const html = `<script>window.__data={"content":{"data":{"blocks":{"x":{"value":[{"children":[${link}]}]}}}}};</script>`;
     expect(extrairPaginaGovBr(html, pagina)).toEqual([
       { id: 'https://www.gov.br/nfse/pt-br/via/nt-010.pdf', titulo: 'NT 010 v1.00' },
