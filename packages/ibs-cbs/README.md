@@ -90,7 +90,7 @@ roc.total.IBSCBSTot.vBCIBSCBS; // '1000.00'
 
 ## Regras de validação da NT 2025.002 (`@sinete/ibs-cbs/validar`)
 
-Regras de validação da NT 2025.002-RTC v1.52 (grupos UB e W da NF-e e da NFC-e) que dá para conferir sem o banco da SEFAZ, como funções puras. Cada regra tem o id da NT, o cStat de rejeição (cruzado com o `@sinete/rejeicoes`), os modelos, a implantação por ambiente e a fonte. Serve para conferir um XML lido de fora ou a saída do `@sinete/ibs-cbs/calcular`, e é o segundo oráculo do motor no que a Calculadora da RFB não calcula.
+Regras de validação da NT 2025.002-RTC v1.61 (grupos UB e W da NF-e e da NFC-e) que dá para conferir sem o banco da SEFAZ, como funções puras. Cada regra tem o id da NT, o cStat de rejeição (cruzado com o `@sinete/rejeicoes`), os modelos, a implantação por ambiente e a fonte. Serve para conferir um XML lido de fora ou a saída do `@sinete/ibs-cbs/calcular`, e é o segundo oráculo do motor no que a Calculadora da RFB não calcula.
 
 ```ts
 import { relogioFixo, contextoDeTempo } from '@sinete/core';
@@ -103,23 +103,24 @@ const report = validar(doc, {
   tempo: contextoDeTempo({ emissao: relogioFixo('2026-10-10T12:00:00-03:00') }),
   ambiente: 'producao',
 });
-report.violacoes; // [{ regra: 'UB35-10', cStat: '1041', item: 1, message: '...', fonte: 'NT 2025.002 v1.52, UB35-10' }]
+report.violacoes; // [{ regra: 'UB35-10', cStat: '1041', item: 1, message: '...', fonte: 'NT 2025.002 v1.61, UB35-10' }]
 ```
 
 ### O que confere
 
 - UB12-10 a UB133-10: presença e vedação de grupos pelos indicadores da CST, do cClassTrib e do cCredPres; cClassTrib x tipo de nota de débito e crédito; alíquotas por ano de emissão; fórmulas de `vDif`, `pAliqEfet`, valores por ente, `vIBS`, tributação regular, compra governamental, crédito presumido, ZFM e estorno, com a tolerância da NT.
 - W34-10 a W59g-10: totais do `IBSCBSTot` como soma dos itens.
-- `NAO_IMPLEMENTADAS` lista o que ficou de fora e por quê (Imposto Seletivo, monofasia, composição da base UB16-10, `gALCZFMCBS`, `vItem`/`vNFTot`).
+- B25.1-30: tipos de nota de débito bloqueados (03 e 08).
+- `NAO_IMPLEMENTADAS` lista o que ficou de fora e por quê (Imposto Seletivo, monofasia, `gRedBC`, `indTransicao408`, `dPerda`, `xDecPag`, `gALCZFMCBS`, `vItem`/`vNFTot`).
 - As tabelas próprias da NT (tipo de nota x cClassTrib, alíquotas por ano de emissão, municípios da ZFM e das ALC) estão em `TABELAS_NT`, com o sha256 do PDF da NT.
 
 ### Os dois relógios
 
-O relógio de emissão decide quais regras já estão implantadas no ambiente (cronograma da NT por versão e, na UB12-10, por CRT) e as regras amarradas ao ano de emissão; o de fato gerador decide as tabelas do `@sinete/ibs-cbs-dados`. `ignorarAtivacao` avalia tudo, para se antecipar ao cronograma.
+O relógio de emissão decide quais regras já estão implantadas no ambiente (cronograma da NT por versão e, na UB12-10, por CRT) e as regras amarradas ao ano de emissão; o de fato gerador decide as tabelas do `@sinete/ibs-cbs-dados`. Quando a NT muda o texto de uma regra, a emissão anterior à mudança segue o texto antigo, e a regra removida deixa de ser avaliada na data em que saiu. `ignorarAtivacao` avalia tudo pelo texto mais novo, para se antecipar ao cronograma.
 
 ### Pontos em que a NT e a Calculadora não fecham
 
-- Compra governamental de 2027 e 2028: a NT 2025.002 v1.61 leva a redistribuição do art. 473 da LC 214/2025 para a alíquota nominal (UB18-20, UB37-20 e UB56-20, exceção 6), e a Calculadora (até a V0074) só para a efetiva. O motor segue a NT na NF-e: na compra da União, `pCBS` é a soma das três alíquotas e o IBS sai zerado. Na do Estado, do Distrito Federal ou do Município, o IBS dos dois entes vai para o contratante. Consórcio público e Comitê Gestor ficam sem redistribuição. A UB18-20 e a UB37-20, que valem a partir de 29/03/2027 em homologação, ainda não são conferidas.
+- Compra governamental de 2027 e 2028: a NT 2025.002 v1.61 leva a redistribuição do art. 473 da LC 214/2025 para a alíquota nominal (UB18-20, UB37-20 e UB56-20, exceção 6), e a Calculadora (até a V0074) só para a efetiva. O motor segue a NT na NF-e: na compra da União, `pCBS` é a soma das três alíquotas e o IBS sai zerado. Na do Estado, do Distrito Federal ou do Município, o IBS dos dois entes vai para o contratante. Consórcio público e Comitê Gestor ficam sem redistribuição. A UB18-20 e a UB37-20 conferem o IBS desses casos a partir de 29/03/2027 em homologação e 26/04/2027 em produção.
 - Compra governamental de 2029 em diante: a NT ainda não trata a parte da CBS transferida ao ente, que o motor aplica à efetiva, como a Calculadora. A UB28-10, a UB47-10 e a UB66-10 acusam esses casos.
 - cClassTrib que exige tributação regular com CST que exige `gRed` (200022 e 200024): a NT pede `gRed` com o `pRedAliq` da tabela; a Calculadora não emite o grupo (ou emite `pRedAliq` 0 na compra governamental). O motor segue a NT.
 

@@ -1,5 +1,5 @@
 /**
- * Regras de validação da NT 2025.002-RTC v1.52 (UB18-10, UB37-10 e UB56-20 já com a compra governamental de 2027 e 2028 da v1.61) (item 7, grupos UB e W) que dá para conferir sem banco de dados da
+ * Regras de validação da NT 2025.002-RTC v1.61 (item 7, grupos UB e W, mais a B25.1-30) que dá para conferir sem banco de dados da
  * SEFAZ: presença e vedação de grupos pelos indicadores de CST, cClassTrib e cCredPres, fórmulas de valores com a
  * tolerância da NT, alíquotas por ano de emissão, compatibilidade com o tipo de nota de débito e crédito e somas dos
  * totais. Cada regra tem o id da NT, o cStat de rejeição, os modelos, a implantação por ambiente e a fonte.
@@ -14,6 +14,7 @@ import type { DataIso, GCBS, GIBSMun, GIBSUF, GRed, IBSCBS } from '../calcular/i
 import { Decimal, enteDe } from '../calcular/index.ts';
 import ntData from './data/nt2025002.json' with { type: 'json' };
 import type {
+  Ambiente,
   Ativacao,
   DescricaoDaRegra,
   DocumentoDasRegras,
@@ -29,6 +30,9 @@ export interface ContextoDaRegra {
   readonly conteudo: ConteudoTributario;
   /** Data civil de emissão. */
   readonly emissao: DataIso;
+  readonly ambiente: Ambiente;
+  /** Aplica o texto mais novo de cada regra, sem olhar a data de emissão. */
+  readonly ignorarAtivacao?: boolean;
   readonly aliquotas?: ProvedorDeAliquotas;
 }
 
@@ -42,11 +46,22 @@ export interface Regra extends DescricaoDaRegra {
 export const TABELAS_NT: TabelasNt = ntData as TabelasNt;
 const nt: TabelasNt = TABELAS_NT;
 
-const SRC = 'NT 2025.002 v1.52';
+const SRC = 'NT 2025.002 v1.61';
 const V130: Ativacao = { homologacao: '2025-10-29', producao: '2025-11-10' };
 const V130B: Ativacao = { homologacao: '2025-11-24', producao: '2026-02-02' };
 const V140: Ativacao = { homologacao: '2026-07-01', producao: '2026-08-03' };
 const V151: Ativacao = { homologacao: '2026-09-01', producao: '2026-10-05' };
+const V160: Ativacao = { homologacao: '2026-12-07', producao: '2026-12-14' };
+const V160_LOTE3: Ativacao = { homologacao: '2027-03-29', producao: '2027-04-26' };
+/** "Imediato" no cronograma: a data de publicação da v1.61. */
+const V161: Ativacao = { homologacao: '2026-12-09', producao: '2026-12-09' };
+
+/** Regras que a NT removeu: a implantação original e o último dia em que valeram. */
+const REMOVIDAS: Readonly<Record<string, Ativacao>> = {
+  'UB62a-10': { ...V140, fim: { homologacao: '2026-12-08', producao: '2026-12-08' } },
+  'UB63-10': { ...V140, fim: { homologacao: '2026-12-08', producao: '2026-12-08' } },
+  'W35-10': { ...V130, fim: { homologacao: '2026-12-06', producao: '2026-12-13' } },
+};
 
 /** Implantação por regra, pelo cronograma da NT (versão em que a regra entrou ou mudou pela última vez). */
 const ACTIVATION: Readonly<Record<string, Ativacao>> = {
@@ -57,7 +72,7 @@ const ACTIVATION: Readonly<Record<string, Ativacao>> = {
       .map((id) => [id, V130B]),
   ),
   ...Object.fromEntries(
-    ['UB14-60', 'UB14-70', 'UB14-80', 'UB24-10', 'UB43-10', 'UB62-10', 'UB62a-10', 'UB63-10', 'UB82a-10']
+    ['UB14-60', 'UB14-70', 'UB14-80', 'UB24-10', 'UB43-10', 'UB62-10', 'UB82a-10']
       .concat(['UB123-10', 'UB127-10', 'UB133-10'])
       .map((id) => [id, V140]),
   ),
@@ -67,12 +82,24 @@ const ACTIVATION: Readonly<Record<string, Ativacao>> = {
       .concat(['UB116-10', 'UB131-20'])
       .map((id) => [id, V151]),
   ),
+  'B25.1-30': V160,
+  'UB122-12': V161,
+  ...Object.fromEntries(['UB18-20', 'UB37-20', 'UB122-20', 'UB122-30', 'UB122-40'].map((id) => [id, V160_LOTE3])),
+  ...REMOVIDAS,
 };
 
-/** UB12-10: obrigatoriedade do grupo IBSCBS por CRT (cronograma da v1.51 e observação 3 da regra). */
+/** O texto que a NT mudou em `mudanca` já vale para a emissão; antes disso a regra segue o texto anterior. */
+function emVigor(ctx: ContextoDaRegra, mudanca: Ativacao): boolean {
+  return ctx.ignorarAtivacao === true || mudanca[ctx.ambiente] <= ctx.emissao;
+}
+
+/**
+ * UB12-10: obrigatoriedade do grupo IBSCBS por CRT (cronograma da v1.51 e observação 3 da regra naquela versão). O MEI
+ * (CRT 4) fica de fora: não deve informar o grupo (NT 2026.005 v1.01, item 2.3).
+ */
 const UB12_ACTIVATION: readonly Ativacao[] = [
   { homologacao: '2026-07-01', producao: '2026-08-03', crt: [3] },
-  { homologacao: '2027-01-04', producao: '2027-01-04', crt: [1, 2, 4] },
+  { homologacao: '2027-01-04', producao: '2027-01-04', crt: [1, 2] },
 ];
 
 function activationOf(id: string): readonly Ativacao[] {
@@ -122,6 +149,16 @@ function rateRuleExempt(doc: DocumentoDasRegras): boolean {
   return doc.finNFe === 4 || ['03', '04', '06'].includes(doc.tpNFCredito ?? '');
 }
 
+/** CRT 2 fora do regime regular do IBS e da CBS: a CBS vai zerada (UB56-10 e UB56-20, exceção 4 da v1.60). */
+function sublimiteSemRegimeRegular(ctx: ContextoDaRegra): boolean {
+  return ctx.documento.crt === 2 && ctx.documento.tpRegimeIBSCBS === undefined && emVigor(ctx, V160);
+}
+
+/** Emissão de 2026 em homologação, que desde a v1.60 aceita também as alíquotas de 2027, para testes. */
+function aceitaAliquotasDe2027(ctx: ContextoDaRegra): boolean {
+  return ctx.ambiente === 'homologacao' && yearOf(ctx.emissao) === 2026 && emVigor(ctx, V160);
+}
+
 /** Exceção 2 da UB18-10, da UB37-10 e da UB56-20 na v1.61, mais larga que a da v1.52. */
 function rateRuleExempt161(doc: DocumentoDasRegras): boolean {
   return (
@@ -134,8 +171,7 @@ function rateRuleExempt161(doc: DocumentoDasRegras): boolean {
 
 /**
  * Ente contratante quando a nota é de compra governamental com a redistribuição do art. 473 na alíquota nominal: emissão
- * em 2027 ou 2028 e tpEnteGov de 1 a 4 (UB18-10, UB37-10 e exceção 6 da UB56-20).
- * A UB18-20 e a UB37-20, que conferem o IBS dessa nota, só valem a partir de 29/03/2027 e ainda não estão aqui.
+ * em 2027 ou 2028 e tpEnteGov de 1 a 4 (UB18-10, UB18-20, UB37-10, UB37-20 e exceção 6 da UB56-20).
  */
 function enteDaNominal(ctx: ContextoDaRegra): ReturnType<typeof enteDe> | undefined {
   const tp = ctx.documento.gCompraGov?.tpEnteGov;
@@ -282,7 +318,8 @@ function enteRules(e: EnteSpec): Regra[] {
       each(ctx, (it, g, ib, r) => {
         const red = (g as { gRed?: GRed }).gRed;
         if (r.cst?.grupos.gRed !== 'vedado' || !red) return;
-        if (ctx.documento.gCompraGov && dec(red.pRedAliq).isZero()) return;
+        // Até a v1.53 a compra governamental só escapava com pRedAliq zero, que a UB27-10 e análogas seguem conferindo.
+        if (ctx.documento.gCompraGov && (emVigor(ctx, V160) || dec(red.pRedAliq).isZero())) return;
         report(it.nItem, `CST ${ib.CST} não permite gRed no ${e.label}`);
       }),
     ),
@@ -339,15 +376,21 @@ function enteRules(e: EnteSpec): Regra[] {
         }),
       'Em compra governamental de 2027 e 2028 a redistribuição do art. 473 da LC 214/2025 já vem na alíquota nominal (v1.61: UB18-20, UB37-20 e UB56-20, exceção 6). De 2029 em diante a NT ainda não trata a parte transferida da CBS, que o @sinete/ibs-cbs/calcular aplica à alíquota efetiva, como a Calculadora da RFB: a regra acusa esses casos.',
     ),
-    rule(e.value[0], e.value[1], `v do ${e.label} = vBC x alíquota - vDif - vDevTrib`, BOTH, (ctx, report) =>
-      each(ctx, (it, g, ib) => {
-        const vDif = dec((g as { gDif?: { vDif: string } }).gDif?.vDif);
-        const vDev = dec((g as { gDevTrib?: { vDevTrib: string } }).gDevTrib?.vDevTrib);
-        const expected = dec(ib.gIBSCBS?.vBC).mul(effectiveRate(g, e)).div(HUNDRED).sub(vDif).sub(vDev);
-        if (!near(dec(e.v(g)), expected, '0.01')) {
-          report(it.nItem, `valor do ${e.label} ${e.v(g)}, calculado ${expected.toFixed(2)}`);
-        }
-      }),
+    rule(
+      e.value[0],
+      e.value[1],
+      `v do ${e.label} = vBC x alíquota - vDif - vDevTrib`,
+      BOTH,
+      (ctx, report) =>
+        each(ctx, (it, g, ib) => {
+          const vDif = dec((g as { gDif?: { vDif: string } }).gDif?.vDif);
+          const vDev = dec((g as { gDevTrib?: { vDevTrib: string } }).gDevTrib?.vDevTrib);
+          const expected = dec(ib.gIBSCBS?.vBC).mul(effectiveRate(g, e)).div(HUNDRED).sub(vDif).sub(vDev);
+          if (!near(dec(e.v(g)), expected, '0.01')) {
+            report(it.nItem, `valor do ${e.label} ${e.v(g)}, calculado ${expected.toFixed(2)}`);
+          }
+        }),
+      'A v1.60 desconta da base a redução do grupo gRedBC, que o @sinete/ibs-cbs ainda não modela: sem o grupo, a fórmula é a mesma.',
     ),
   ];
   return out;
@@ -363,9 +406,15 @@ function rateRule(id: string, cStat: string, e: EnteSpec, field: 'pIBSUF' | 'pIB
   return rule(id, cStat, `alíquota do ${e.label} pelo ano de emissão`, BOTH, (ctx, report) => {
     if (field === 'pCBS' ? rateRuleExempt(ctx.documento) : rateRuleExempt161(ctx.documento)) return;
     if (field !== 'pCBS' && enteDaNominal(ctx) !== undefined) return;
+    if (field === 'pCBS' && sublimiteSemRegimeRegular(ctx)) return;
     const row = rateByYear(yearOf(ctx.emissao));
     const expected = row?.[field];
     if (expected === null || expected === undefined) return;
+    const de2027 = aceitaAliquotasDe2027(ctx)
+      ? field === 'pCBS'
+        ? ctx.aliquotas?.referencia('2027-01-01').CBS.valor
+        : rateByYear(2027)?.[field]
+      : undefined;
     withIbscbs(ctx, (it, ib, r) => {
       const g = e.get(ib);
       if (!g) return;
@@ -375,7 +424,29 @@ function rateRule(id: string, cStat: string, e: EnteSpec, field: 'pIBSUF' | 'pIB
         return;
       }
       if (field === 'pCBS' && p.isZero() && cbsZeroAllowed(ctx.documento, it)) return;
+      if (de2027 !== undefined && de2027 !== null && p.eq(dec(de2027))) return;
       if (!p.eq(dec(expected))) report(it.nItem, `${field} ${e.p(g)}, esperado ${expected} (${row?.legal})`);
+    });
+  });
+}
+
+/** UB18-20 e UB37-20: o IBS dos dois entes vai inteiro para o contratante, e zero para os outros. */
+function rateRuleCompraGov(id: string, cStat: string, e: EnteSpec, contratante: 'estado' | 'municipio'): Regra {
+  return rule(id, cStat, `alíquota do ${e.label} na compra governamental de 2027 e 2028`, BOTH, (ctx, report) => {
+    const ente = enteDaNominal(ctx);
+    if (ente === undefined || rateRuleExempt161(ctx.documento)) return;
+    const row = rateByYear(yearOf(ctx.emissao));
+    const vigente = ente === contratante ? dec(row?.pIBSUF).add(dec(row?.pIBSMun)) : ZERO;
+    withIbscbs(ctx, (it, ib, r) => {
+      const g = e.get(ib);
+      if (!g) return;
+      const expected = needsRegular(r) ? ZERO : vigente;
+      if (!dec(e.p(g)).eq(expected)) {
+        report(
+          it.nItem,
+          `alíquota do ${e.label} ${e.p(g)}, esperado ${expected.toString()} com tpEnteGov ${ctx.documento.gCompraGov?.tpEnteGov}`,
+        );
+      }
     });
   });
 }
@@ -419,18 +490,43 @@ function groupPresence(
 
 const perdaEmEstoque = (ctx: ContextoDaRegra): boolean => ctx.documento.tpNFDebito === '07';
 
+/** Exceções da UB13-30: até a v1.53, só a perda em estoque. */
+function semGrupoPrincipal(ctx: ContextoDaRegra): boolean {
+  if (perdaEmEstoque(ctx)) return true;
+  if (!emVigor(ctx, V160)) return false;
+  const d = ctx.documento;
+  return (
+    d.finNFe === 4 ||
+    ['03', '06'].includes(d.tpNFCredito ?? '') ||
+    d.tpNFDebito === '09' ||
+    (d.crt === 1 && d.tpRegimeIBSCBS === undefined)
+  );
+}
+
 export const REGRAS: readonly Regra[] = [
-  rule('UB12-10', '1115', 'grupo IBSCBS obrigatório no item', BOTH, (ctx, report) => {
-    const d = ctx.documento;
-    if (
-      (d.finNFe === 4 || d.finNFe === 2) &&
-      d.emissaoReferenciada !== undefined &&
-      d.emissaoReferenciada < '2027-01-01'
-    )
-      return;
-    for (const it of d.itens)
-      if (!it.IBSCBS && !it.combustivelMonofasico) report(it.nItem, 'grupo IBSCBS não informado');
+  rule('B25.1-30', '1289', 'tipo de nota de débito bloqueado', NFE, (ctx, report) => {
+    const { finNFe, tpNFDebito } = ctx.documento;
+    if (finNFe === 6 && ['03', '08'].includes(tpNFDebito ?? ''))
+      report(undefined, `tpNFDebito ${tpNFDebito} bloqueado`);
   }),
+  rule(
+    'UB12-10',
+    '1115',
+    'grupo IBSCBS obrigatório no item',
+    BOTH,
+    (ctx, report) => {
+      const d = ctx.documento;
+      if (
+        (d.finNFe === 4 || d.finNFe === 2) &&
+        d.emissaoReferenciada !== undefined &&
+        d.emissaoReferenciada < '2027-01-01'
+      )
+        return;
+      for (const it of d.itens)
+        if (!it.IBSCBS && !it.combustivelMonofasico) report(it.nItem, 'grupo IBSCBS não informado');
+    },
+    'A NT se contradiz sobre a produção: o cronograma da v1.51 dá 03/08/2026, e a observação 2 da regra diz "implementação futura para produção". O pacote segue o cronograma. A data do Simples Nacional (04/01/2027) vem da v1.51 e não aparece mais na v1.61.',
+  ),
   rule('UB13-10', '1020', 'CST do IBS/CBS existente', BOTH, (ctx, report) =>
     withIbscbs(ctx, (it, ib, r) => {
       if (!r.cst) report(it.nItem, `CST ${ib.CST} inexistente em ${ctx.conteudo.dataDeReferencia}`);
@@ -453,7 +549,7 @@ export const REGRAS: readonly Regra[] = [
     (r) => r.cst?.grupos.gIBSCBS,
     (ib) => !!ib.gIBSCBS,
     'obrigatorio',
-    perdaEmEstoque,
+    semGrupoPrincipal,
   ),
   groupPresence(
     'UB13-44',
@@ -509,9 +605,10 @@ export const REGRAS: readonly Regra[] = [
   rule('UB14-70', '1200', 'tipo de nota de débito compatível com o cClassTrib', NFE, (ctx, report) => {
     const row = nt.tpNFDebito.find((x) => x.codigo === ctx.documento.tpNFDebito);
     if (!row?.cClassTrib) return;
+    const aceitos = [row.cClassTrib, ...(emVigor(ctx, V160) ? (row.outrosClassTrib ?? []) : [])];
     withIbscbs(ctx, (it, ib) => {
-      if (ib.cClassTrib !== row.cClassTrib)
-        report(it.nItem, `tpNFDebito ${row.codigo} exige cClassTrib ${row.cClassTrib}`);
+      if (!aceitos.includes(ib.cClassTrib))
+        report(it.nItem, `tpNFDebito ${row.codigo} exige cClassTrib ${aceitos.join(' ou ')}`);
     });
   }),
   rule('UB14-80', '1201', 'tipo de nota de crédito compatível com o cClassTrib', NFE, (ctx, report) => {
@@ -525,6 +622,8 @@ export const REGRAS: readonly Regra[] = [
   rateRule('UB18-10', '1026', UF, 'pIBSUF'),
   rateRule('UB37-10', '1036', MUN, 'pIBSMun'),
   rateRule('UB56-10', '1037', CBS, 'pCBS'),
+  rateRuleCompraGov('UB18-20', '1313', UF, 'estado'),
+  rateRuleCompraGov('UB37-20', '1314', MUN, 'municipio'),
   rule(
     'UB56-20',
     '1037',
@@ -532,6 +631,7 @@ export const REGRAS: readonly Regra[] = [
     BOTH,
     (ctx, report) => {
       if (yearOf(ctx.emissao) < 2027 || rateRuleExempt161(ctx.documento) || !ctx.aliquotas) return;
+      if (sublimiteSemRegimeRegular(ctx)) return;
       const rate = ctx.aliquotas.referencia(ctx.emissao).CBS;
       if (rate.valor === null) return;
       // Exceção 6 (v1.61): na compra da União, a CBS leva também as alíquotas do IBS dos dois entes.
@@ -544,7 +644,7 @@ export const REGRAS: readonly Regra[] = [
         if (!dec(g.pCBS).eq(expected)) report(it.nItem, `pCBS ${g.pCBS}, vigente ${expected.toString()}`);
       });
     },
-    'A alíquota vigente vem do ProvedorDeAliquotas informado em validar(); sem provedor, ou com a alíquota ainda desconhecida, a regra não é avaliada.',
+    'A alíquota vigente vem do ProvedorDeAliquotas informado em validar(); sem provedor, ou com a alíquota ainda desconhecida, a regra não é avaliada. O zero do gALCZFMCBS e do indTransicao408 (exceções 3 e 5) ainda não é reconhecido: o @sinete/ibs-cbs não modela os dois campos.',
   ),
   ...ENTES.flatMap(enteRules),
   rule('UB24-10', '1111', 'devolução do IBS da UF não permitida', BOTH, (ctx, report) =>
@@ -569,10 +669,18 @@ export const REGRAS: readonly Regra[] = [
       if (!dec(g.vIBS).eq(expected)) report(it.nItem, `vIBS ${g.vIBS}, soma ${expected.toFixed(2)}`);
     }),
   ),
-  rule('UB62-10', '1187', 'devolução da CBS vedada na NFC-e', [65], (ctx, report) =>
-    withIbscbs(ctx, (it, ib) => {
-      if (ib.gIBSCBS?.gCBS.gDevTrib) report(it.nItem, 'gDevTrib da CBS informado na NFC-e');
-    }),
+  rule(
+    'UB62-10',
+    '1187',
+    'devolução da CBS não permitida',
+    BOTH,
+    (ctx, report) => {
+      if (ctx.documento.modelo === 55 && !emVigor(ctx, V161)) return;
+      withIbscbs(ctx, (it, ib) => {
+        if (ib.gIBSCBS?.gCBS.gDevTrib) report(it.nItem, 'gDevTrib informado na CBS');
+      });
+    },
+    'Até a v1.60 a vedação era só da NFC-e.',
   ),
   rule('UB62a-10', '1188', 'percentual de devolução da CBS obrigatório', NFE, (ctx, report) =>
     withIbscbs(ctx, (it, ib) => {
@@ -656,16 +764,25 @@ export const REGRAS: readonly Regra[] = [
       if (ib.gIBSCBS?.gTribCompraGov) report(it.nItem, 'gTribCompraGov sem gCompraGov');
     });
   }),
-  rule('UB106-30', '1133', 'transferência de crédito exige nota de débito', NFE, (ctx, report) =>
+  rule('UB106-30', '1133', 'transferência de crédito exige nota de débito ou de crédito', NFE, (ctx, report) =>
     withIbscbs(ctx, (it, ib) => {
-      if (ib.gTransfCred && ctx.documento.finNFe !== 6) report(it.nItem, 'gTransfCred com finNFe diferente de 6');
+      const aceitas = emVigor(ctx, V160) ? [5, 6] : [6];
+      if (ib.gTransfCred && !aceitas.includes(ctx.documento.finNFe))
+        report(it.nItem, `gTransfCred com finNFe ${ctx.documento.finNFe}, aceito só com ${aceitas.join(' ou ')}`);
     }),
   ),
-  rule('UB106-31', '1168', 'transferência de crédito exige tpNFDebito 01 ou 05', NFE, (ctx, report) =>
-    withIbscbs(ctx, (it, ib) => {
-      if (ib.gTransfCred && !['01', '05'].includes(ctx.documento.tpNFDebito ?? ''))
-        report(it.nItem, 'gTransfCred sem tpNFDebito 01 ou 05');
-    }),
+  rule(
+    'UB106-31',
+    '1168',
+    'transferência de crédito exige tpNFDebito 01 ou 05, ou tpNFCredito 05',
+    NFE,
+    (ctx, report) =>
+      withIbscbs(ctx, (it, ib) => {
+        const { tpNFDebito, tpNFCredito } = ctx.documento;
+        const naSucessao = tpNFCredito === '05' && emVigor(ctx, V160);
+        if (ib.gTransfCred && !['01', '05'].includes(tpNFDebito ?? '') && !naSucessao)
+          report(it.nItem, 'gTransfCred em tipo de nota que não transfere crédito');
+      }),
   ),
   rule('UB106-40', '1129', 'transferência de crédito com valor', NFE, (ctx, report) =>
     withIbscbs(ctx, (it, ib) => {
@@ -729,7 +846,11 @@ export const REGRAS: readonly Regra[] = [
   ),
   rule('UB120-20', '1175', 'cClassTrib veda crédito presumido', NFE, (ctx, report) =>
     withIbscbs(ctx, (it, ib, r) => {
-      if (ib.gCredPresOper && r.ct?.grupos.gCredPresOper === 'vedado' && !it.bemMovelUsado) {
+      const suframa =
+        ctx.documento.ISUFEmit !== undefined &&
+        [7, 10, 11, 13].includes(ib.gCredPresOper?.cCredPres ?? 0) &&
+        emVigor(ctx, V161);
+      if (ib.gCredPresOper && r.ct?.grupos.gCredPresOper === 'vedado' && !it.bemMovelUsado && !suframa) {
         report(it.nItem, `cClassTrib ${ib.cClassTrib} não permite gCredPresOper`);
       }
     }),
@@ -739,6 +860,33 @@ export const REGRAS: readonly Regra[] = [
       if (ib.gCredPresOper && !ctx.conteudo.credPres(ib.gCredPresOper.cCredPres)) {
         report(it.nItem, `cCredPres ${ib.gCredPresOper.cCredPres} inexistente`);
       }
+    }),
+  ),
+  rule('UB122-12', '1368', 'cCredPres apropriado pela nota', NFE, (ctx, report) =>
+    withIbscbs(ctx, (it, ib) => {
+      const cCredPres = ib.gCredPresOper?.cCredPres;
+      if (cCredPres === undefined) return;
+      if (ctx.conteudo.credPres(cCredPres)?.registro.viaDocumento === false)
+        report(it.nItem, `cCredPres ${cCredPres} não se apropria pela nota`);
+    }),
+  ),
+  rule('UB122-20', '1322', 'cCredPres 3 exige cClassTrib 410016', NFE, (ctx, report) =>
+    withIbscbs(ctx, (it, ib) => {
+      if (ib.gCredPresOper?.cCredPres === 3 && ib.cClassTrib !== '410016')
+        report(it.nItem, `cCredPres 3 com cClassTrib ${ib.cClassTrib}`);
+    }),
+  ),
+  rule('UB122-30', '1322', 'cClassTrib 410016 exige cCredPres 3', NFE, (ctx, report) =>
+    withIbscbs(ctx, (it, ib) => {
+      const cCredPres = ib.gCredPresOper?.cCredPres;
+      if (cCredPres !== undefined && cCredPres !== 3 && ib.cClassTrib === '410016')
+        report(it.nItem, `cClassTrib 410016 com cCredPres ${cCredPres}`);
+    }),
+  ),
+  rule('UB122-40', '1323', 'cCredPres 4 exige indBemMovelUsado 1', NFE, (ctx, report) =>
+    withIbscbs(ctx, (it, ib) => {
+      if (ib.gCredPresOper?.cCredPres === 4 && it.bemMovelUsado === false)
+        report(it.nItem, 'cCredPres 4 sem indBemMovelUsado 1');
     }),
   ),
   ...(
@@ -990,7 +1138,12 @@ function totalRules(): Regra[] {
 /** Regras da NT que este pacote ainda não confere, com o motivo. */
 export const NAO_IMPLEMENTADAS: readonly NaoImplementada[] = [
   { id: 'UB11-10', motivo: 'Imposto Seletivo: implementação futura na NT e fora do @sinete/ibs-cbs/calcular.' },
-  { id: 'UB16-10', motivo: 'Composição da base: "implementação futura, aguardando orientação normativa" na NT.' },
+  { id: 'UB12-05', motivo: 'Grupo IBSCBS em nota de ajuste: implementação futura em produção na NT.' },
+  { id: 'UB16a-10 a UB16c-10', motivo: 'Grupo gRedBC (redução da base) ainda não modelado.' },
+  { id: 'UB56a-10, UB56a-20', motivo: 'Campo indTransicao408 ainda não modelado.' },
+  { id: 'UB116-40', motivo: 'Depende do grupo ICMS do item, fora do documento validado.' },
+  { id: 'UB118a-10 a UB118a-40', motivo: 'Campo dPerda ainda não modelado.' },
+  { id: 'UB122a-05 a UB122a-20', motivo: 'Campo xDecPag ainda não modelado.' },
   { id: 'UB13-39', motivo: 'Tributação monofásica ainda não suportada no @sinete/ibs-cbs.' },
   { id: 'UB13-40', motivo: 'Tributação monofásica (implementação futura na NT).' },
   {
@@ -1000,11 +1153,6 @@ export const NAO_IMPLEMENTADAS: readonly NaoImplementada[] = [
   {
     id: 'UB14-50',
     motivo: 'Depende da tabela de índice de mistura do biocombustível por código ANP, fora do dataset.',
-  },
-  {
-    id: 'UB18-20, UB37-20',
-    motivo:
-      'Nominal do IBS na compra governamental de 2027 e 2028 (NT 2025.002 v1.61): homologação em 29/03/2027 e produção em 26/04/2027. A UB18-10 e a UB37-10 não conferem esses casos.',
   },
   { id: 'UB66a-10', motivo: 'Grupo gALCZFMCBS (CBS zero em áreas incentivadas) ainda não modelado.' },
   { id: 'UB66a-20', motivo: 'Grupo gALCZFMCBS ainda não modelado.' },

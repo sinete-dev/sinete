@@ -304,6 +304,8 @@ function calcularCom(
       modelo: op.modelo as 55 | 65,
       crt: Number(nota.emitente.CRT) as 1 | 2 | 3 | 4,
       finNFe: Number(nota.finNFe) as 1 | 2 | 3 | 4 | 5 | 6,
+      ...(nota.emitente.tpRegimeIBSCBS === undefined ? {} : { tpRegimeIBSCBS: nota.emitente.tpRegimeIBSCBS }),
+      ...(nota.emitente.ISUFEmit === undefined ? {} : { ISUFEmit: nota.emitente.ISUFEmit }),
       ...(nota.tpNFDebito === undefined ? {} : { tpNFDebito: nota.tpNFDebito }),
       ...(nota.tpNFCredito === undefined ? {} : { tpNFCredito: nota.tpNFCredito }),
       munEmitente: nota.emitente.cMun,

@@ -1,6 +1,6 @@
 {
   "versaoDoFormato": 1,
-  "versao": "2026.10.06",
+  "versao": "2026.12.22",
   "geradoPor": "tools/rejeicoes-data/build.ts",
   "fontes": [
     {
@@ -10,16 +10,16 @@
       "citacao": "MOC 7.0 Anexo I",
       "url": "https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=ndIjl+iEFdE=",
       "sha256": "5eb4cf2010b10b0b62f78197c4eb64025f24535d4c6e61158bc7806dd008f55d",
-      "coletadoEm": "2026-10-06"
+      "coletadoEm": "2026-12-22"
     },
     {
       "id": "nt2025002",
       "titulo": "NT 2025.002-RTC: Reforma Tributária do Consumo, IBS, CBS e IS na NF-e e na NFC-e",
-      "versao": "1.40",
-      "citacao": "NT 2025.002 v1.40",
-      "url": "https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=04BIflQt1aY=",
-      "sha256": "4af56d5fae5eceaad63bb67f663dad4fd599f5bd9482d5474b419a97710193f0",
-      "coletadoEm": "2026-10-06"
+      "versao": "1.61",
+      "citacao": "NT 2025.002 v1.61",
+      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=YtdheW9Fohk=",
+      "sha256": "33ad7fa015878a9e0f1e7a84b93828e5cca39bdc1e87a26249726fa99f7b883f",
+      "coletadoEm": "2026-12-22"
     },
     {
       "id": "nt2025001",
@@ -28,7 +28,7 @@
       "citacao": "NT 2025.001 v1.03",
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=NvuzQGYd6E8=",
       "sha256": "333b69f71debe5040585b677b574bb13b39362aa7934b904edc59cdf83cded02",
-      "coletadoEm": "2026-10-06"
+      "coletadoEm": "2026-12-22"
     },
     {
       "id": "nt2024003",
@@ -37,25 +37,25 @@
       "citacao": "NT 2024.003 v1.10",
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=iamjHzm+4/I=",
       "sha256": "d7609f48772db2ccbff6784b3e51a138433733ddff3deba84640622f82397966",
-      "coletadoEm": "2026-10-06"
+      "coletadoEm": "2026-12-22"
     },
     {
       "id": "nt2023002",
       "titulo": "NT 2023.002: Emitente Pessoa Física (CPF) com Inscrição Estadual, NFC-e",
-      "versao": "1.01",
-      "citacao": "NT 2023.002 v1.01",
-      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=T3QyeMfpios=",
-      "sha256": "b0cb9528bfaa6e0b5ac2986c879898eebcbb9457e97fcf0af985a00659649031",
-      "coletadoEm": "2026-10-06"
+      "versao": "1.02",
+      "citacao": "NT 2023.002 v1.02",
+      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=DCFRgnlk4g8=",
+      "sha256": "e375b487fdb38c0f114dbc9fd4a0b109151d0a21e1770d738f5c5f9597758202",
+      "coletadoEm": "2026-12-22"
     },
     {
       "id": "nt2026007",
       "titulo": "NT 2026.007: Emissão por Contribuinte exclusivo do IBS/CBS",
-      "versao": "1.10",
-      "citacao": "NT 2026.007 v1.10",
-      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=fpJlwzhffcQ=",
-      "sha256": "4a9d9de64504f4091c55e3e8a2d499116d4bac1a2009a874a7b9ce26d9fe8b10",
-      "coletadoEm": "2026-10-06"
+      "versao": "1.11",
+      "citacao": "NT 2026.007 v1.11",
+      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=HXzgTeht+5Q=",
+      "sha256": "b13006ce48488111ac077356e137817545957db6748cdf41a3eeea21818dd4e8",
+      "coletadoEm": "2026-12-22"
     },
     {
       "id": "nt2026002",
@@ -64,10 +64,46 @@
       "citacao": "NT 2026.002 v1.11",
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=m8aACnFLK/Y=",
       "sha256": "72c033b2c7490710f61488a14d0bb3d7bb54e5345aa8d33d6ff2c270c228f046",
-      "coletadoEm": "2026-10-06"
+      "coletadoEm": "2026-12-22"
+    },
+    {
+      "id": "nt2026005",
+      "titulo": "NT 2026.005: Tributação do Simples Nacional na NF-e e na NFC-e",
+      "versao": "1.01",
+      "citacao": "NT 2026.005 v1.01",
+      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=zSgnErINMF8=",
+      "sha256": "1fc8ba27a0aff4037aaad2a1a2af0f884f8b16d8f8ffc4d0be3b0468325ad897",
+      "coletadoEm": "2026-12-22"
+    },
+    {
+      "id": "nt2026006",
+      "titulo": "NT 2026.006: Vinculação com a Transação de Pagamento do DF-e",
+      "versao": "1.02",
+      "citacao": "NT 2026.006 v1.02",
+      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=G/xTZsy3NEA=",
+      "sha256": "4d039fe427cb386f8c8eb55d1d580a2e83d01c02a7fe3eaedf6b4a358dc8eb1d",
+      "coletadoEm": "2026-12-22"
+    },
+    {
+      "id": "nt2026008",
+      "titulo": "NT 2026.008: Valor líquido do produto e ICMS previsto no pagamento antecipado",
+      "versao": "1.02",
+      "citacao": "NT 2026.008 v1.02",
+      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=rOcNQUi7Alw=",
+      "sha256": "49d4da8503c3e2bb6eee29c010dd9ad2d19baa1d416656687a3e3010e363d12e",
+      "coletadoEm": "2026-12-22"
+    },
+    {
+      "id": "nt2026011",
+      "titulo": "NT 2026.011: Eventos da Reforma Tributária do Consumo na NF-e e na NFC-e",
+      "versao": "1.00",
+      "citacao": "NT 2026.011 v1.00",
+      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=lCYgbVn2A/A=",
+      "sha256": "d74a49a2a8260f776ff45bc1f1e0bd2663b76a92f81d1fb8d2c448420e545196",
+      "coletadoEm": "2026-12-22"
     }
   ],
-  "notas": "União da tabela 4.4.2/4.4.3 do Anexo I com os códigos das regras de validação do Anexo I e da NT 2025.002, os códigos de outras NT listados em `adicionais` da curadoria (regra conferida no PDF) os códigos novos das tabelas de mensagens da NT 2025.001 e da NT 2023.002 (NFC-e) e os códigos novos das regras de validação da NT 2026.007 (contribuinte exclusivo do IBS/CBS). Mensagem oficial sem ajuste (placeholders como [nItem: 999] mantidos). `modelos` vem das regras; sem regra localizada, 55 e 65. `categoria` é heurística sobre a mensagem, com correções manuais na curadoria. `causaProvavel` e `comoCorrigir` só onde houve curadoria, com a regra citada em `referencia`.",
+  "notas": "União da tabela 4.4.2/4.4.3 do Anexo I com os códigos das regras de validação do Anexo I e da NT 2025.002, os códigos de outras NT listados em `adicionais` da curadoria (regra conferida no PDF) os códigos novos das tabelas de mensagens da NT 2025.001 e da NT 2023.002 (NFC-e) e os códigos novos das regras de validação das NT 2026.005, 2026.006, 2026.007, 2026.008 e 2026.011. Código com a regra removida fica, com `revogacao`. Mensagem oficial sem ajuste (placeholders como [nItem: 999] mantidos). `modelos` vem das regras; sem regra localizada, 55 e 65. `categoria` é heurística sobre a mensagem, com correções manuais na curadoria. `causaProvavel` e `comoCorrigir` só onde houve curadoria, com a regra citada em `referencia`.",
   "rejeicoes": [
     {
       "codigo": "108",
@@ -106,11 +142,25 @@
       "efeito": "rejeicao",
       "mensagem": "Enviado lote com mais de 1 NFC-e",
       "modelos": ["65"],
-      "fonte": "NT 2023.002 v1.01, item 7",
+      "fonte": "NT 2023.002 v1.02, item 8",
       "regras": [
         {
           "documento": "nt2023002",
           "id": "GAP03a-4"
+        }
+      ],
+      "categoria": "regra-negocio"
+    },
+    {
+      "codigo": "129",
+      "efeito": "rejeicao",
+      "mensagem": "A autorização deve ser solicitada de forma síncrona.",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2023.002 v1.02, item 8",
+      "regras": [
+        {
+          "documento": "nt2023002",
+          "id": "GAP03a-6"
         }
       ],
       "categoria": "regra-negocio"
@@ -129,7 +179,7 @@
       "efeito": "rejeicao",
       "mensagem": "NFC-e não pode ser emitida por contribuinte exclusivo do IBS/CBS.",
       "modelos": ["65"],
-      "fonte": "NT 2026.007 v1.10, regra C17-42",
+      "fonte": "NT 2026.007 v1.11, regra C17-42",
       "regras": [
         {
           "documento": "nt2026007",
@@ -143,7 +193,7 @@
       "efeito": "rejeicao",
       "mensagem": "Obrigatório informar CNPJ do emitente para contribuinte exclusivo do IBS/CBS.",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra C17-43",
+      "fonte": "NT 2026.007 v1.11, regra C17-43",
       "regras": [
         {
           "documento": "nt2026007",
@@ -157,7 +207,7 @@
       "efeito": "rejeicao",
       "mensagem": "Proibido informar IEST para contribuinte exclusivo do IBS/CBS",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra C18-50",
+      "fonte": "NT 2026.007 v1.11, regra C18-50",
       "regras": [
         {
           "documento": "nt2026007",
@@ -171,7 +221,7 @@
       "efeito": "rejeicao",
       "mensagem": "Operação não permitida para contribuinte exclusivo do IBS/CBS. [nItem:999]",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra I08-191",
+      "fonte": "NT 2026.007 v1.11, regra I08-191",
       "regras": [
         {
           "documento": "nt2026007",
@@ -185,7 +235,7 @@
       "efeito": "rejeicao",
       "mensagem": "Proibido informar ICMS para contribuinte exclusivo do IBS/CBS [nItem:999]",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra N01-10",
+      "fonte": "NT 2026.007 v1.11, regra N01-10",
       "regras": [
         {
           "documento": "nt2026007",
@@ -199,7 +249,7 @@
       "efeito": "rejeicao",
       "mensagem": "Grupo IBS/CBS obrigatório para contribuinte exclusivo do IBS/CBS [nItem:999]",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra UB12-11",
+      "fonte": "NT 2026.007 v1.11, regra UB12-11",
       "regras": [
         {
           "documento": "nt2026007",
@@ -213,7 +263,7 @@
       "efeito": "rejeicao",
       "mensagem": "Emitente possui inscrição estadual ativa no cadastro da UF",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra 1C17-02",
+      "fonte": "NT 2026.007 v1.11, regra 1C17-02",
       "regras": [
         {
           "documento": "nt2026007",
@@ -227,7 +277,7 @@
       "efeito": "rejeicao",
       "mensagem": "Emitente com situação irregular na UF",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra 1C17-04",
+      "fonte": "NT 2026.007 v1.11, regra 1C17-04",
       "regras": [
         {
           "documento": "nt2026007",
@@ -241,7 +291,7 @@
       "efeito": "rejeicao",
       "mensagem": "IE do Local de Retirada com situação irregular na UF",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra 5AF15-11",
+      "fonte": "NT 2026.007 v1.11, regra 5AF15-11",
       "regras": [
         {
           "documento": "nt2026007",
@@ -255,7 +305,7 @@
       "efeito": "rejeicao",
       "mensagem": "UF de autorização não permitida para contribuinte exclusivo do IBS/CBS",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra C17-11",
+      "fonte": "NT 2026.007 v1.11, regra C17-11",
       "regras": [
         {
           "documento": "nt2026007",
@@ -269,7 +319,7 @@
       "efeito": "rejeicao",
       "mensagem": "IE do local de retirada não está ativa na UF",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra 5AF15-12",
+      "fonte": "NT 2026.007 v1.11, regra 5AF15-12",
       "regras": [
         {
           "documento": "nt2026007",
@@ -283,7 +333,7 @@
       "efeito": "rejeicao",
       "mensagem": "IE do local de retirada não informada",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra 5AF17-10",
+      "fonte": "NT 2026.007 v1.11, regra 5AF17-10",
       "regras": [
         {
           "documento": "nt2026007",
@@ -297,7 +347,7 @@
       "efeito": "rejeicao",
       "mensagem": "CNPJ do Local de Retirada com situação irregular na UF",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra 5AF17-20",
+      "fonte": "NT 2026.007 v1.11, regra 5AF17-20",
       "regras": [
         {
           "documento": "nt2026007",
@@ -311,7 +361,7 @@
       "efeito": "rejeicao",
       "mensagem": "CNPJ do Autor de Evento com situação irregular na Receita Federal",
       "modelos": ["55", "65"],
-      "fonte": "NT 2026.007 v1.10, regra 1P10-32",
+      "fonte": "NT 2026.007 v1.11, regra 1P10-32",
       "regras": [
         {
           "documento": "nt2026007",
@@ -325,7 +375,7 @@
       "efeito": "rejeicao",
       "mensagem": "IE do local de entrega não cadastrada",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra 5BG15-10",
+      "fonte": "NT 2026.007 v1.11, regra 5BG15-10",
       "regras": [
         {
           "documento": "nt2026007",
@@ -339,7 +389,7 @@
       "efeito": "rejeicao",
       "mensagem": "IE do Local de Entrega com situação irregular na UF",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra 5BG15-11",
+      "fonte": "NT 2026.007 v1.11, regra 5BG15-11",
       "regras": [
         {
           "documento": "nt2026007",
@@ -353,7 +403,7 @@
       "efeito": "rejeicao",
       "mensagem": "IE do local de Entrega não está ativa na UF",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra 5BG15-12",
+      "fonte": "NT 2026.007 v1.11, regra 5BG15-12",
       "regras": [
         {
           "documento": "nt2026007",
@@ -367,7 +417,7 @@
       "efeito": "rejeicao",
       "mensagem": "IE do local de Entrega não informada",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra 5BG17-10",
+      "fonte": "NT 2026.007 v1.11, regra 5BG17-10",
       "regras": [
         {
           "documento": "nt2026007",
@@ -381,7 +431,7 @@
       "efeito": "rejeicao",
       "mensagem": "CNPJ do Local de Entrega com situação irregular na UF",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra 5BG17-20",
+      "fonte": "NT 2026.007 v1.11, regra 5BG17-20",
       "regras": [
         {
           "documento": "nt2026007",
@@ -395,7 +445,7 @@
       "efeito": "rejeicao",
       "mensagem": "CNPJ [XX.XXX.XXX/XXXX-DV] do emitente não cadastrado na Receita Federal",
       "modelos": ["55", "65"],
-      "fonte": "NT 2026.007 v1.10, regra 12C02-10",
+      "fonte": "NT 2026.007 v1.11, regra 12C02-10",
       "regras": [
         {
           "documento": "nt2026007",
@@ -409,7 +459,7 @@
       "efeito": "rejeicao",
       "mensagem": "CNPJ [XX.XXX.XXX/XXXX-DV] do emitente com situação irregular na Receita Federal",
       "modelos": ["55", "65"],
-      "fonte": "NT 2026.007 v1.10, regra 12C02-20",
+      "fonte": "NT 2026.007 v1.11, regra 12C02-20",
       "regras": [
         {
           "documento": "nt2026007",
@@ -423,7 +473,7 @@
       "efeito": "rejeicao",
       "mensagem": "Código Regime Tributário do emitente diverge do cadastro na Receita Federal",
       "modelos": ["55", "65"],
-      "fonte": "NT 2026.007 v1.10, regra 12C21-20",
+      "fonte": "NT 2026.007 v1.11, regra 12C21-20",
       "regras": [
         {
           "documento": "nt2026007",
@@ -437,7 +487,7 @@
       "efeito": "rejeicao",
       "mensagem": "CNPJ [XX.XXX.XXX/XXXX-DV] do destinatário não cadastrado na Receita Federal",
       "modelos": ["55", "65"],
-      "fonte": "NT 2026.007 v1.10, regra 12E02-10",
+      "fonte": "NT 2026.007 v1.11, regra 12E02-10",
       "regras": [
         {
           "documento": "nt2026007",
@@ -451,7 +501,7 @@
       "efeito": "rejeicao",
       "mensagem": "CNPJ [XX.XXX.XXX/XXXX-DV] do Destinatário com situação irregular na Receita Federal",
       "modelos": ["55", "65"],
-      "fonte": "NT 2026.007 v1.10, regra 12E02-20",
+      "fonte": "NT 2026.007 v1.11, regra 12E02-20",
       "regras": [
         {
           "documento": "nt2026007",
@@ -465,7 +515,7 @@
       "efeito": "rejeicao",
       "mensagem": "CNPJ [XX.XXX.XXX/XXXX-DV] do Local de Retirada não cadastrado na Receita Federal",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra 12F02-10",
+      "fonte": "NT 2026.007 v1.11, regra 12F02-10",
       "regras": [
         {
           "documento": "nt2026007",
@@ -479,7 +529,7 @@
       "efeito": "rejeicao",
       "mensagem": "CNPJ [XX.XXX.XXX/XXXX-DV] do Local de Retirada com situação irregular na Receita Federal",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra 12F02-20",
+      "fonte": "NT 2026.007 v1.11, regra 12F02-20",
       "regras": [
         {
           "documento": "nt2026007",
@@ -493,7 +543,7 @@
       "efeito": "rejeicao",
       "mensagem": "CNPJ [XX.XXX.XXX/XXXX-DV] do Local de Entrega não cadastrado na Receita Federal",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra 12G02-10",
+      "fonte": "NT 2026.007 v1.11, regra 12G02-10",
       "regras": [
         {
           "documento": "nt2026007",
@@ -507,7 +557,7 @@
       "efeito": "rejeicao",
       "mensagem": "CNPJ [XX.XXX.XXX/XXXX-DV] do Local de Entrega com situação irregular na Receita Federal",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra 12G02-20",
+      "fonte": "NT 2026.007 v1.11, regra 12G02-20",
       "regras": [
         {
           "documento": "nt2026007",
@@ -521,7 +571,7 @@
       "efeito": "rejeicao",
       "mensagem": "CNPJ [XX.XXX.XXX/XXXX-DV] do Autor de Evento não cadastrado na Receita Federal",
       "modelos": ["55", "65"],
-      "fonte": "NT 2026.007 v1.10, regra 1P10-30",
+      "fonte": "NT 2026.007 v1.11, regra 1P10-30",
       "regras": [
         {
           "documento": "nt2026007",
@@ -535,7 +585,7 @@
       "efeito": "rejeicao",
       "mensagem": "Evento de NF-e de contribuinte exclusivo do IBS/CBS deve ser autorizado na SVRS",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra 1P10-40",
+      "fonte": "NT 2026.007 v1.11, regra 1P10-40",
       "regras": [
         {
           "documento": "nt2026007",
@@ -739,12 +789,16 @@
       "codigo": "215",
       "efeito": "rejeicao",
       "mensagem": "Falha no schema XML",
-      "modelos": ["55", "65"],
+      "modelos": ["55"],
       "fonte": "MOC 7.0 Anexo I, tabela 4.4.2",
       "regras": [
         {
           "documento": "moc70-anexo1",
           "id": "D01"
+        },
+        {
+          "documento": "nt2025002",
+          "id": "UB122a-05"
         }
       ],
       "categoria": "schema",
@@ -894,6 +948,10 @@
       "regras": [
         {
           "documento": "moc70-anexo1",
+          "id": "B09-20"
+        },
+        {
+          "documento": "nt2025002",
           "id": "B09-20"
         }
       ],
@@ -1398,6 +1456,10 @@
       "regras": [
         {
           "documento": "moc70-anexo1",
+          "id": "3BA02-20"
+        },
+        {
+          "documento": "nt2025002",
           "id": "3BA02-20"
         }
       ],
@@ -2137,6 +2199,10 @@
         {
           "documento": "moc70-anexo1",
           "id": "I08-140"
+        },
+        {
+          "documento": "nt2025002",
+          "id": "I08-140"
         }
       ],
       "categoria": "regra-negocio",
@@ -2526,6 +2592,10 @@
       "regras": [
         {
           "documento": "moc70-anexo1",
+          "id": "UA01-10"
+        },
+        {
+          "documento": "nt2025002",
           "id": "UA01-10"
         }
       ],
@@ -3629,10 +3699,10 @@
       "efeito": "rejeicao",
       "mensagem": "Cancelamento de Evento inexistente",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra 1P06-10",
+      "fonte": "NT 2026.011 v1.00, regra 1P06-10",
       "regras": [
         {
-          "documento": "nt2025002",
+          "documento": "nt2026011",
           "id": "1P06-10"
         }
       ],
@@ -3643,10 +3713,10 @@
       "efeito": "rejeicao",
       "mensagem": "Protocolo do Evento difere do cadastrado",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra 1P24-10",
+      "fonte": "NT 2026.011 v1.00, regra 1P24-10",
       "regras": [
         {
-          "documento": "nt2025002",
+          "documento": "nt2026011",
           "id": "1P24-10"
         }
       ],
@@ -3740,16 +3810,7 @@
       "mensagem": "Evento com Tipo de Autor incompatível",
       "modelos": ["55", "65"],
       "fonte": "MOC 7.0 Anexo I, tabela 4.4.2",
-      "regras": [
-        {
-          "documento": "nt2025002",
-          "id": "2P12-20"
-        },
-        {
-          "documento": "nt2025002",
-          "id": "2P12-30"
-        }
-      ],
+      "regras": [],
       "categoria": "regra-negocio"
     },
     {
@@ -4050,12 +4111,7 @@
       "mensagem": "Chave de Acesso inexistente [chNFe:99999999999999999999999999999999999999999999]",
       "modelos": ["55", "65"],
       "fonte": "MOC 7.0 Anexo I, tabela 4.4.2",
-      "regras": [
-        {
-          "documento": "nt2025002",
-          "id": "2P31-10"
-        }
-      ],
+      "regras": [],
       "categoria": "regra-negocio"
     },
     {
@@ -4167,6 +4223,10 @@
       "regras": [
         {
           "documento": "moc70-anexo1",
+          "id": "N12-70"
+        },
+        {
+          "documento": "nt2025002",
           "id": "N12-70"
         }
       ],
@@ -4706,6 +4766,34 @@
       "categoria": "cadastro"
     },
     {
+      "codigo": "545",
+      "efeito": "rejeicao",
+      "mensagem": "NF-e de devolução com valor total superior a NF-e devolvida",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra 3BA02-50",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "3BA02-50"
+        }
+      ],
+      "categoria": "regra-negocio"
+    },
+    {
+      "codigo": "546",
+      "efeito": "rejeicao",
+      "mensagem": "NF-e de devolução com valor do ICMS superior a NF-e devolvida",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra 3BA02-54",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "3BA02-54"
+        }
+      ],
+      "categoria": "regra-negocio"
+    },
+    {
       "codigo": "547",
       "efeito": "rejeicao",
       "mensagem": "Chave de Acesso referenciada com Dígito Verificador inválido[nOcor:nnn]",
@@ -4815,6 +4903,10 @@
       "regras": [
         {
           "documento": "moc70-anexo1",
+          "id": "C17-30"
+        },
+        {
+          "documento": "nt2025002",
           "id": "C17-30"
         }
       ],
@@ -4964,6 +5056,34 @@
       "categoria": "schema"
     },
     {
+      "codigo": "566",
+      "efeito": "rejeicao",
+      "mensagem": "NF-e de devolução com valor do FCP superior a NF-e devolvida",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra 3BA02-58",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "3BA02-58"
+        }
+      ],
+      "categoria": "regra-negocio"
+    },
+    {
+      "codigo": "567",
+      "efeito": "rejeicao",
+      "mensagem": "NF-e de devolução com valor do ICMS da UF Destino superior a NF-e devolvida",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra 3BA02-64",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "3BA02-64"
+        }
+      ],
+      "categoria": "regra-negocio"
+    },
+    {
       "codigo": "568",
       "efeito": "rejeicao",
       "mensagem": "Falha no schema XML – inexiste atributo versao na tag raiz do lote de NF-e",
@@ -5043,16 +5163,7 @@
       "mensagem": "O autor do evento diverge do emissor da NF-e",
       "modelos": ["55", "65"],
       "fonte": "MOC 7.0 Anexo I, tabela 4.4.2",
-      "regras": [
-        {
-          "documento": "nt2025002",
-          "id": "2P21-05"
-        },
-        {
-          "documento": "nt2025002",
-          "id": "2P21-30"
-        }
-      ],
+      "regras": [],
       "categoria": "regra-negocio",
       "causaProvavel": "O autor do evento não é o CNPJ ou CPF do emitente que está na chave de acesso.",
       "comoCorrigir": "Assine e informe o evento do emitente (cancelamento, CC-e) com o mesmo CNPJ ou CPF da chave; a série da chave diz se ele é CNPJ ou CPF.",
@@ -5064,12 +5175,7 @@
       "mensagem": "O autor do evento diverge do destinatário da NF-e",
       "modelos": ["55", "65"],
       "fonte": "MOC 7.0 Anexo I, tabela 4.4.2",
-      "regras": [
-        {
-          "documento": "nt2025002",
-          "id": "2P21-10"
-        }
-      ],
+      "regras": [],
       "categoria": "regra-negocio"
     },
     {
@@ -5115,6 +5221,20 @@
       "modelos": ["55", "65"],
       "fonte": "MOC 7.0 Anexo I, tabela 4.4.2",
       "regras": [],
+      "categoria": "regra-negocio"
+    },
+    {
+      "codigo": "581",
+      "efeito": "rejeicao",
+      "mensagem": "NF-e de devolução com valor do FCP da UF Destino superior a NF-e devolvida",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra 3BA02-68",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "3BA02-68"
+        }
+      ],
       "categoria": "regra-negocio"
     },
     {
@@ -5976,6 +6096,10 @@
         {
           "documento": "moc70-anexo1",
           "id": "BA19-34"
+        },
+        {
+          "documento": "nt2025002",
+          "id": "VC02-40"
         }
       ],
       "categoria": "regra-negocio"
@@ -6081,6 +6205,10 @@
       "regras": [
         {
           "documento": "moc70-anexo1",
+          "id": "3BA02-30"
+        },
+        {
+          "documento": "nt2025002",
           "id": "3BA02-30"
         }
       ],
@@ -6382,7 +6510,7 @@
       "codigo": "708",
       "efeito": "rejeicao",
       "mensagem": "NFC-e não pode referenciar documento fiscal",
-      "modelos": ["65"],
+      "modelos": ["55", "65"],
       "fonte": "MOC 7.0 Anexo I, tabela 4.4.2",
       "regras": [
         {
@@ -6392,6 +6520,10 @@
         {
           "documento": "nt2025002",
           "id": "VC02-04"
+        },
+        {
+          "documento": "nt2025002",
+          "id": "VC02-50"
         }
       ],
       "categoria": "regra-negocio"
@@ -7778,6 +7910,20 @@
       "categoria": "regra-negocio"
     },
     {
+      "codigo": "825",
+      "efeito": "rejeicao",
+      "mensagem": "Não permitido mais de um Evento deste tipo para a NF-e",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra 3P15-10",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "3P15-10"
+        }
+      ],
+      "categoria": "regra-negocio"
+    },
+    {
       "codigo": "827",
       "efeito": "rejeicao",
       "mensagem": "Obrigatório informar o tipo de autorização",
@@ -8061,11 +8207,15 @@
       "codigo": "865",
       "efeito": "rejeicao",
       "mensagem": "Total dos pagamentos menor que o total da nota",
-      "modelos": ["65"],
+      "modelos": ["55", "65"],
       "fonte": "MOC 7.0 Anexo I, tabela 4.4.2",
       "regras": [
         {
           "documento": "moc70-anexo1",
+          "id": "YA03-10"
+        },
+        {
+          "documento": "nt2025002",
           "id": "YA03-10"
         }
       ],
@@ -8080,6 +8230,10 @@
       "regras": [
         {
           "documento": "moc70-anexo1",
+          "id": "YA03-20"
+        },
+        {
+          "documento": "nt2025002",
           "id": "YA03-20"
         }
       ],
@@ -8108,6 +8262,10 @@
       "regras": [
         {
           "documento": "moc70-anexo1",
+          "id": "YA09-10"
+        },
+        {
+          "documento": "nt2025002",
           "id": "YA09-10"
         }
       ],
@@ -8984,7 +9142,7 @@
       "efeito": "rejeicao",
       "mensagem": "IE do local de retirada não cadastrada",
       "modelos": ["55"],
-      "fonte": "NT 2026.007 v1.10, regra 5AF15-10",
+      "fonte": "NT 2026.007 v1.11, regra 5AF15-10",
       "regras": [
         {
           "documento": "nt2026007",
@@ -9016,7 +9174,7 @@
       "efeito": "rejeicao",
       "mensagem": "Tipo de emissão incompatível com o Processo de Emissão",
       "modelos": ["65"],
-      "fonte": "NT 2023.002 v1.01, item 7",
+      "fonte": "NT 2023.002 v1.02, item 8",
       "regras": [
         {
           "documento": "nt2023002",
@@ -9028,9 +9186,9 @@
     {
       "codigo": "960",
       "efeito": "rejeicao",
-      "mensagem": "Obrigatório o preenchimento de Grupo de Tributação do ICMS monofásica sobre combustíveis. [nItem:999]",
+      "mensagem": "Obrigatório o preenchimento de Grupo de Tributação do ICMS monofásica sobre combustíveis. [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra N12-110",
+      "fonte": "NT 2025.002 v1.61, regra N12-110",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9044,16 +9202,16 @@
       "efeito": "rejeicao",
       "mensagem": "Enviado lote com mais de 1 NFC-e",
       "modelos": ["55", "65"],
-      "fonte": "NT 2023.002 v1.01, item 7",
+      "fonte": "NT 2023.002 v1.02, item 8",
       "regras": [],
       "categoria": "regra-negocio"
     },
     {
       "codigo": "966",
       "efeito": "rejeicao",
-      "mensagem": "Obrigatório o preenchimento da origem da mercadoria [nItem:nnn]",
+      "mensagem": "Obrigatório o preenchimento da origem da mercadoria [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra N11-10",
+      "fonte": "NT 2025.002 v1.61, regra N11-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9200,6 +9358,20 @@
       "categoria": "regra-negocio"
     },
     {
+      "codigo": "998",
+      "efeito": "rejeicao",
+      "mensagem": "Serviço Desativado",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2023.002 v1.02, item 8",
+      "regras": [
+        {
+          "documento": "nt2023002",
+          "id": "I01a"
+        }
+      ],
+      "categoria": "regra-negocio"
+    },
+    {
       "codigo": "999",
       "efeito": "rejeicao",
       "mensagem": "Erro não catalogado (informar a mensagem de erro capturado no tratamento da exceção)",
@@ -9216,7 +9388,7 @@
       "efeito": "rejeicao",
       "mensagem": "Município do fato gerador do IBS informado indevidamente",
       "modelos": ["65"],
-      "fonte": "NT 2025.002 v1.40, regra B25b-60",
+      "fonte": "NT 2025.002 v1.61, regra B25b-60",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9230,7 +9402,7 @@
       "efeito": "rejeicao",
       "mensagem": "NF-e com finalidade de débito ou crédito somente para IBS/CBS",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra B25-80",
+      "fonte": "NT 2025.002 v1.61, regra B25-80",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9240,14 +9412,14 @@
       "categoria": "reforma",
       "causaProvavel": "NF-e de crédito ou débito (finNFe=5 ou 6), ou com tpOperGov=2, trazendo grupos de ICMS, ISSQN, IPI, II, PIS, COFINS, ICMSUFDest ou impostoDevol, fora das exceções listadas na regra.",
       "comoCorrigir": "Nas notas de crédito e débito informe só IBS e CBS (e IS quando houver); retire os demais grupos de tributos.",
-      "referencia": "NT 2025.002 v1.40, RV B25-80"
+      "referencia": "NT 2025.002 v1.61, RV B25-80"
     },
     {
       "codigo": "1002",
       "efeito": "rejeicao",
       "mensagem": "NF-e sem informação de ICMS / ISSQN",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra B25-90",
+      "fonte": "NT 2025.002 v1.61, regra B25-90",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9257,14 +9429,14 @@
       "categoria": "reforma",
       "causaProvavel": "NF-e com finalidade diferente de crédito e débito sem o grupo ICMS nem o ISSQN no item.",
       "comoCorrigir": "Mantenha o grupo ICMS (ou ISSQN) dos itens; o IBS e a CBS entram além deles, não no lugar.",
-      "referencia": "NT 2025.002 v1.40, RV B25-90"
+      "referencia": "NT 2025.002 v1.61, RV B25-90"
     },
     {
       "codigo": "1003",
       "efeito": "rejeicao",
       "mensagem": "NF-e de crédito faz referência a documento fiscal diferente de NF-e modelo 55",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra B25-100",
+      "fonte": "NT 2025.002 v1.61, regra B25-100",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9278,7 +9450,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor total da NF-e com IBS / CBS / IS (vNFTot) não informado",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W60-05",
+      "fonte": "NT 2025.002 v1.61, regra W60-05",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9292,7 +9464,7 @@
       "efeito": "rejeicao",
       "mensagem": "Operação presencial fora do estabelecimento sem informação do município do fato gerador do IBS",
       "modelos": ["65"],
-      "fonte": "NT 2025.002 v1.40, regra B25b-70",
+      "fonte": "NT 2025.002 v1.61, regra B25b-70",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9306,11 +9478,11 @@
       "efeito": "rejeicao",
       "mensagem": "NFCe com grupo de compra governamental",
       "modelos": ["65"],
-      "fonte": "NT 2025.002 v1.40, regra B31-10",
+      "fonte": "NT 2025.002 v1.61, regra BB01-10",
       "regras": [
         {
           "documento": "nt2025002",
-          "id": "B31-10"
+          "id": "BB01-10"
         }
       ],
       "categoria": "reforma"
@@ -9320,7 +9492,7 @@
       "efeito": "rejeicao",
       "mensagem": "CST do IBS/CBS informado não permite informação de redução de alíquota municipal [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB45-10",
+      "fonte": "NT 2025.002 v1.61, regra UB45-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9334,21 +9506,25 @@
       "efeito": "rejeicao",
       "mensagem": "Nota de compra governamental e alíquota dos outros entes informada incorretamente",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra B32-10",
+      "fonte": "NT 2025.002 v1.61, regra BB02-10",
       "regras": [
         {
           "documento": "nt2025002",
-          "id": "B32-10"
+          "id": "BB02-10"
         }
       ],
-      "categoria": "reforma"
+      "categoria": "reforma",
+      "revogacao": {
+        "fonte": "NT 2025.002 v1.60",
+        "data": "2026-12-04"
+      }
     },
     {
       "codigo": "1009",
       "efeito": "rejeicao",
       "mensagem": "Não informado tipo de nota de débito",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra B25.1-20",
+      "fonte": "NT 2025.002 v1.61, regra B25.1-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9362,7 +9538,7 @@
       "efeito": "rejeicao",
       "mensagem": "NF-e com referenciamento de documento a nível de nota e a nível de item [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra VC02-05",
+      "fonte": "NT 2025.002 v1.61, regra VC02-05",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9376,7 +9552,7 @@
       "efeito": "rejeicao",
       "mensagem": "Não é permitido uso do Imposto Seletivo para esta classificação da operação [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB01-10",
+      "fonte": "NT 2025.002 v1.61, regra UB01-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9390,7 +9566,7 @@
       "efeito": "rejeicao",
       "mensagem": "É exigido o uso do Imposto Seletivo para esta classificação da operação [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB01-20",
+      "fonte": "NT 2025.002 v1.61, regra UB01-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9404,7 +9580,7 @@
       "efeito": "rejeicao",
       "mensagem": "É exigido o uso do Imposto Seletivo para esta classificação da operação para este NCM [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB01-30",
+      "fonte": "NT 2025.002 v1.61, regra UB01-30",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9418,7 +9594,7 @@
       "efeito": "rejeicao",
       "mensagem": "CST do Imposto Seletivo informado inexistente [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB02-10",
+      "fonte": "NT 2025.002 v1.61, regra UB02-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9432,7 +9608,7 @@
       "efeito": "rejeicao",
       "mensagem": "Classificação Tributária do Imposto Seletivo informada inexistente [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB03-10",
+      "fonte": "NT 2025.002 v1.61, regra UB03-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9446,7 +9622,7 @@
       "efeito": "rejeicao",
       "mensagem": "CST do Imposto Seletivo obriga informação de alíquota de Imposto Seletivo [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB06-10",
+      "fonte": "NT 2025.002 v1.61, regra UB06-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9460,7 +9636,7 @@
       "efeito": "rejeicao",
       "mensagem": "Obrigatório informação de alíquota específica de Imposto Seletivo [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB07-10",
+      "fonte": "NT 2025.002 v1.61, regra UB07-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9474,7 +9650,7 @@
       "efeito": "rejeicao",
       "mensagem": "Unidade tributável (uTrib) e Quantidade tributável (qTrib) do imposto seletivo não informados [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB08-10",
+      "fonte": "NT 2025.002 v1.61, regra UB08-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9488,7 +9664,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor do Imposto Seletivo difere do calculado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB11-10",
+      "fonte": "NT 2025.002 v1.61, regra UB11-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9502,7 +9678,7 @@
       "efeito": "rejeicao",
       "mensagem": "CST do IBS/CBS informado inexistente [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB13-10",
+      "fonte": "NT 2025.002 v1.61, regra UB13-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9512,15 +9688,15 @@
       "categoria": "reforma",
       "causaProvavel": "CST do IBS/CBS que não existe na tabela de CST do IBS e da CBS.",
       "comoCorrigir": "Use um CST da tabela vigente publicada no Portal da NF-e.",
-      "referencia": "NT 2025.002 v1.40, RV UB13-10",
+      "referencia": "NT 2025.002 v1.61, RV UB13-10",
       "orientacao": "Escolha um CST do IBS/CBS que exista na tabela vigente. Faça o ajuste na configuração tributária do produto ou da operação."
     },
     {
       "codigo": "1021",
       "efeito": "rejeicao",
-      "mensagem": "Grupo IBS/CBS informado indevidamente [nItem: 999]",
+      "mensagem": "Grupo gIBSCBS informado indevidamente [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB13-20",
+      "fonte": "NT 2025.002 v1.61, regra UB13-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9530,14 +9706,14 @@
       "categoria": "reforma",
       "causaProvavel": "Grupo gIBSCBS informado com um CST cujo indicador não permite IBS/CBS (ind_gIBSCBS=0).",
       "comoCorrigir": "Confira na tabela de indicadores de CST se o CST exige o grupo; com ind_gIBSCBS=0 retire o gIBSCBS.",
-      "referencia": "NT 2025.002 v1.40, RV UB13-20"
+      "referencia": "NT 2025.002 v1.61, RV UB13-20"
     },
     {
       "codigo": "1022",
       "efeito": "rejeicao",
-      "mensagem": "Grupo IBS/CBS não informado [nItem: 999]",
+      "mensagem": "Grupo gIBSCBS não informado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB13-30",
+      "fonte": "NT 2025.002 v1.61, regra UB13-30",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9546,15 +9722,15 @@
       ],
       "categoria": "reforma",
       "causaProvavel": "CST cujo indicador exige IBS/CBS (ind_gIBSCBS=1) sem o grupo gIBSCBS no item.",
-      "comoCorrigir": "Informe o grupo gIBSCBS com base, alíquotas e valores do IBS UF, IBS Municipal e CBS.",
-      "referencia": "NT 2025.002 v1.40, RV UB13-30"
+      "comoCorrigir": "Fora das exceções da regra (devolução, retorno por recusa, perda em estoque e Simples Nacional fora do regime regular), informe o grupo gIBSCBS com base, alíquotas e valores do IBS UF, IBS Municipal e CBS.",
+      "referencia": "NT 2025.002 v1.61, RV UB13-30"
     },
     {
       "codigo": "1023",
       "efeito": "rejeicao",
       "mensagem": "Classificação Tributária do IBS/CBS informada inexistente [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB14-10",
+      "fonte": "NT 2025.002 v1.61, regra UB14-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9564,7 +9740,7 @@
       "categoria": "reforma",
       "causaProvavel": "cClassTrib que não existe na tabela de classificação tributária do IBS e da CBS.",
       "comoCorrigir": "Use um cClassTrib da tabela vigente publicada no Portal da NF-e; a tabela muda com frequência na transição.",
-      "referencia": "NT 2025.002 v1.40, RV UB14-10",
+      "referencia": "NT 2025.002 v1.61, RV UB14-10",
       "orientacao": "Escolha para o item uma classificação tributária do IBS/CBS que conste na tabela vigente. Consulte a versão atual, pois a tabela muda com frequência durante a transição."
     },
     {
@@ -9572,7 +9748,7 @@
       "efeito": "rejeicao",
       "mensagem": "Classificação Tributária do IBS e da CBS incompatível com o CST informado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB14-20",
+      "fonte": "NT 2025.002 v1.61, regra UB14-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9582,7 +9758,7 @@
       "categoria": "reforma",
       "causaProvavel": "O cClassTrib informado não pertence ao CST informado.",
       "comoCorrigir": "Os 3 primeiros dígitos do cClassTrib correspondem ao CST na tabela; escolha o par CST e cClassTrib da mesma linha da tabela.",
-      "referencia": "NT 2025.002 v1.40, RV UB14-20",
+      "referencia": "NT 2025.002 v1.61, RV UB14-20",
       "orientacao": "Escolha o CST e a classificação tributária do IBS/CBS na mesma linha da tabela. Confira se os três primeiros dígitos da classificação correspondem ao CST informado."
     },
     {
@@ -9590,7 +9766,7 @@
       "efeito": "rejeicao",
       "mensagem": "cClassTrib do IBS/CBS não permitido neste modelo de DFe [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB14-25",
+      "fonte": "NT 2025.002 v1.61, regra UB14-25",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9604,7 +9780,7 @@
       "efeito": "rejeicao",
       "mensagem": "Alíquota do IBS da UF inválida [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB18-10",
+      "fonte": "NT 2025.002 v1.61, regra UB18-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9613,15 +9789,15 @@
       ],
       "categoria": "reforma",
       "causaProvavel": "pIBSUF diferente da alíquota do ano da emissão: 0,1% em 2025 e 2026, 0,05% em 2027 e 2028.",
-      "comoCorrigir": "Use a alíquota de teste do ano da data de emissão (Art. 343 e 344 da LC 214/2025).",
-      "referencia": "NT 2025.002 v1.40, RV UB18-10"
+      "comoCorrigir": "Use a alíquota de teste do ano da data de emissão (Art. 343 e 344 da LC 214/2025). Na compra governamental de 2027 e 2028, com tpEnteGov de 1 a 4, a regra não se aplica: o IBS dos dois entes vai para o contratante (UB18-20 e UB37-20).",
+      "referencia": "NT 2025.002 v1.61, RV UB18-10"
     },
     {
       "codigo": "1027",
       "efeito": "rejeicao",
       "mensagem": "NF referenciada informada indevidamente",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra B25-65",
+      "fonte": "NT 2025.002 v1.61, regra B25-65",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9635,7 +9811,7 @@
       "efeito": "rejeicao",
       "mensagem": "CST do IBS/CBS informado não permite informação de redução de alíquota da CBS [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB64-10",
+      "fonte": "NT 2025.002 v1.61, regra UB64-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9649,7 +9825,7 @@
       "efeito": "rejeicao",
       "mensagem": "CST do IBS/CBS informado não permite informação de diferimento Estadual [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB22-10",
+      "fonte": "NT 2025.002 v1.61, regra UB22-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9663,7 +9839,7 @@
       "efeito": "rejeicao",
       "mensagem": "CST do IBS/CBS informado obriga informação de diferimento Estadual [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB22-20",
+      "fonte": "NT 2025.002 v1.61, regra UB22-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9677,7 +9853,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor do Diferimento da UF difere do calculado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB23-10",
+      "fonte": "NT 2025.002 v1.61, regra UB23-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9691,7 +9867,7 @@
       "efeito": "rejeicao",
       "mensagem": "CST do IBS/CBS informado não permite informação de redução de alíquota Estadual [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB26-10",
+      "fonte": "NT 2025.002 v1.61, regra UB26-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9705,7 +9881,7 @@
       "efeito": "rejeicao",
       "mensagem": "Não informado o grupo de redução de alíquota Estadual [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB26-20",
+      "fonte": "NT 2025.002 v1.61, regra UB26-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9719,7 +9895,7 @@
       "efeito": "rejeicao",
       "mensagem": "Percentual de redução de alíquota da UF não é válido para este cClassTrib [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB27-10",
+      "fonte": "NT 2025.002 v1.61, regra UB27-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9733,7 +9909,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor da Alíquota Efetiva do IBS da UF calculado incorretamente [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB28-10",
+      "fonte": "NT 2025.002 v1.61, regra UB28-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9747,7 +9923,7 @@
       "efeito": "rejeicao",
       "mensagem": "Alíquota do IBS do Município inválida [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB37-10",
+      "fonte": "NT 2025.002 v1.61, regra UB37-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9756,15 +9932,15 @@
       ],
       "categoria": "reforma",
       "causaProvavel": "pIBSMun diferente da alíquota do ano da emissão: 0% em 2025 e 2026, 0,05% em 2027 e 2028.",
-      "comoCorrigir": "Use a alíquota do ano da data de emissão (Art. 343 e 344 da LC 214/2025).",
-      "referencia": "NT 2025.002 v1.40, RV UB37-10"
+      "comoCorrigir": "Use a alíquota do ano da data de emissão (Art. 343 e 344 da LC 214/2025). Na compra governamental de 2027 e 2028, com tpEnteGov de 1 a 4, a regra não se aplica: o IBS dos dois entes vai para o contratante (UB18-20 e UB37-20).",
+      "referencia": "NT 2025.002 v1.61, RV UB37-10"
     },
     {
       "codigo": "1037",
       "efeito": "rejeicao",
       "mensagem": "Alíquota da CBS inválida [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB56-10",
+      "fonte": "NT 2025.002 v1.61, regra UB56-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9777,15 +9953,15 @@
       ],
       "categoria": "reforma",
       "causaProvavel": "pCBS diferente de 0,9% em documento emitido em 2025 ou 2026, fora das exceções (tributação regular, tpNFCredito=04, ZFM/ALC).",
-      "comoCorrigir": "Use pCBS de 0,9% em 2026 (Art. 346 da LC 214/2025) ou zero nas exceções da regra; a partir de 2027 vale a alíquota vigente.",
-      "referencia": "NT 2025.002 v1.40, RV UB56-10 e UB56-20"
+      "comoCorrigir": "Use pCBS de 0,9% em 2026 (Art. 346 da LC 214/2025) ou zero nas exceções da regra; a partir de 2027 vale a alíquota vigente, somada à do IBS na compra governamental da União em 2027 e 2028.",
+      "referencia": "NT 2025.002 v1.61, RV UB56-10 e UB56-20"
     },
     {
       "codigo": "1038",
       "efeito": "rejeicao",
       "mensagem": "DFeReferenciado não informado [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra VC02-10",
+      "fonte": "NT 2025.002 v1.61, regra VC02-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9799,7 +9975,7 @@
       "efeito": "rejeicao",
       "mensagem": "nItem do DFeReferenciado informado indevidamente [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra VC03-10",
+      "fonte": "NT 2025.002 v1.61, regra VC03-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9813,7 +9989,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor do Tributo Regular da UF difere do calculado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB72-10",
+      "fonte": "NT 2025.002 v1.61, regra UB72-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9827,7 +10003,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor do IBS da UF difere do calculado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB35-10",
+      "fonte": "NT 2025.002 v1.61, regra UB35-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9836,15 +10012,15 @@
       ],
       "categoria": "reforma",
       "causaProvavel": "vIBSUF diferente de vBC x pIBSUF / 100 menos diferimento e devolução, fora da tolerância de 0,01; com redução, a alíquota é a efetiva.",
-      "comoCorrigir": "Calcule vIBSUF = vBC x (pIBSUF ou pAliqEfet) / 100 - vDif - vDevTrib, arredondado em 2 casas.",
-      "referencia": "NT 2025.002 v1.40, RV UB35-10"
+      "comoCorrigir": "Calcule vIBSUF = (vBC - vRedBCIBS) x (pIBSUF ou pAliqEfet) / 100 - vDif - vDevTrib, arredondado em 2 casas.",
+      "referencia": "NT 2025.002 v1.61, RV UB35-10"
     },
     {
       "codigo": "1042",
       "efeito": "rejeicao",
-      "mensagem": "NF-e com referenciamento a nível de item informado indevidamente",
+      "mensagem": "NF-e com referenciamento a nível de item informado indevidamente [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra VC02-07",
+      "fonte": "NT 2025.002 v1.61, regra VC02-07",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9858,7 +10034,7 @@
       "efeito": "rejeicao",
       "mensagem": "Índice de mistura do Biocombustível inferior ao obrigatório para esta Classificação Tributária do IBS e CBS [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB14-30",
+      "fonte": "NT 2025.002 v1.61, regra UB14-30",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9872,7 +10048,7 @@
       "efeito": "rejeicao",
       "mensagem": "CST do IBS/CBS informado obriga informação de diferimento Municipal [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB40-10",
+      "fonte": "NT 2025.002 v1.61, regra UB40-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9886,7 +10062,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor do Diferimento do Município difere do calculado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB42-10",
+      "fonte": "NT 2025.002 v1.61, regra UB42-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9900,7 +10076,7 @@
       "efeito": "rejeicao",
       "mensagem": "Percentual de redução de alíquota do Município não é válido para este cClassTrib [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB46-10",
+      "fonte": "NT 2025.002 v1.61, regra UB46-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9914,7 +10090,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor da Alíquota Efetiva do IBS do Município calculado incorretamente [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB47-10",
+      "fonte": "NT 2025.002 v1.61, regra UB47-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9928,7 +10104,7 @@
       "efeito": "rejeicao",
       "mensagem": "nItem do DFeReferenciado não informado [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra VC03-20",
+      "fonte": "NT 2025.002 v1.61, regra VC03-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9942,15 +10118,11 @@
       "efeito": "rejeicao",
       "mensagem": "Não é permitido o uso de Crédito Presumido na NFC-e modelo 65 [nItem: 999]",
       "modelos": ["65"],
-      "fonte": "NT 2025.002 v1.40, regra UB120-10",
+      "fonte": "NT 2025.002 v1.61, regra UB120-10",
       "regras": [
         {
           "documento": "nt2025002",
           "id": "UB120-10"
-        },
-        {
-          "documento": "nt2025002",
-          "id": "2P12-10"
         }
       ],
       "categoria": "reforma"
@@ -9960,15 +10132,11 @@
       "efeito": "rejeicao",
       "mensagem": "Crédito Presumido para a CBS informado indevidamente [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB127-10",
+      "fonte": "NT 2025.002 v1.61, regra UB127-10",
       "regras": [
         {
           "documento": "nt2025002",
           "id": "UB127-10"
-        },
-        {
-          "documento": "nt2025002",
-          "id": "2P30-10"
         }
       ],
       "categoria": "reforma"
@@ -9978,7 +10146,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor do Tributo Regular do Município difere do calculado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB72b-10",
+      "fonte": "NT 2025.002 v1.61, regra UB72b-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -9992,7 +10160,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor do IBS Municipal difere do calculado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB54-10",
+      "fonte": "NT 2025.002 v1.61, regra UB54-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10006,15 +10174,11 @@
       "efeito": "rejeicao",
       "mensagem": "Crédito Presumido para o IBS informado indevidamente [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB123-10",
+      "fonte": "NT 2025.002 v1.61, regra UB123-10",
       "regras": [
         {
           "documento": "nt2025002",
           "id": "UB123-10"
-        },
-        {
-          "documento": "nt2025002",
-          "id": "2P26-10"
         }
       ],
       "categoria": "reforma"
@@ -10024,15 +10188,11 @@
       "efeito": "rejeicao",
       "mensagem": "Crédito Presumido para o IBS não informado [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB123-20",
+      "fonte": "NT 2025.002 v1.61, regra UB123-20",
       "regras": [
         {
           "documento": "nt2025002",
           "id": "UB123-20"
-        },
-        {
-          "documento": "nt2025002",
-          "id": "2P26-20"
         }
       ],
       "categoria": "reforma"
@@ -10042,15 +10202,11 @@
       "efeito": "rejeicao",
       "mensagem": "Código de Crédito Presumido (cCredPres) da Operação inexistente [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB122-10",
+      "fonte": "NT 2025.002 v1.61, regra UB122-10",
       "regras": [
         {
           "documento": "nt2025002",
           "id": "UB122-10"
-        },
-        {
-          "documento": "nt2025002",
-          "id": "2P25a-10"
         }
       ],
       "categoria": "reforma"
@@ -10060,7 +10216,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor do Crédito Presumido em condição suspensiva do IBS informado indevidamente [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB126-10",
+      "fonte": "NT 2025.002 v1.61, regra UB126-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10081,22 +10237,22 @@
           "id": "UB14-40"
         }
       ],
-      "categoria": "reforma"
+      "categoria": "reforma",
+      "revogacao": {
+        "fonte": "NT 2025.002 v1.52",
+        "data": "2026-10-01"
+      }
     },
     {
       "codigo": "1058",
       "efeito": "rejeicao",
       "mensagem": "Crédito Presumido para a CBS não informado [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB127-20",
+      "fonte": "NT 2025.002 v1.61, regra UB127-20",
       "regras": [
         {
           "documento": "nt2025002",
           "id": "UB127-20"
-        },
-        {
-          "documento": "nt2025002",
-          "id": "2P30-10"
         }
       ],
       "categoria": "reforma"
@@ -10106,7 +10262,7 @@
       "efeito": "rejeicao",
       "mensagem": "Índice de mistura do Biocombustível superior ao obrigatório para esta Classificação Tributária do IBS e CBS [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB14-50",
+      "fonte": "NT 2025.002 v1.61, regra UB14-50",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10120,7 +10276,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor do Crédito Presumido da CBS informado indevidamente [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB130-10",
+      "fonte": "NT 2025.002 v1.61, regra UB130-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10134,7 +10290,7 @@
       "efeito": "rejeicao",
       "mensagem": "CST do IBS/CBS informado obriga informação de diferimento da CBS [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB59-10",
+      "fonte": "NT 2025.002 v1.61, regra UB59-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10148,7 +10304,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor do Diferimento da CBS difere do calculado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB61-10",
+      "fonte": "NT 2025.002 v1.61, regra UB61-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10162,7 +10318,7 @@
       "efeito": "rejeicao",
       "mensagem": "Percentual de redução de alíquota da CBS não é válido para este cClassTrib [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB65-10",
+      "fonte": "NT 2025.002 v1.61, regra UB65-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10176,7 +10332,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor da Alíquota Efetiva da CBS calculado incorretamente [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB66-10",
+      "fonte": "NT 2025.002 v1.61, regra UB66-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10190,7 +10346,7 @@
       "efeito": "rejeicao",
       "mensagem": "Classificação Tributária do IBS e da CBS informada obriga informação da tributação regular [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB68-10",
+      "fonte": "NT 2025.002 v1.61, regra UB68-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10204,7 +10360,7 @@
       "efeito": "rejeicao",
       "mensagem": "CST do IBS e da CBS informado no grupo de tributação regular inexistente [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB69-10",
+      "fonte": "NT 2025.002 v1.61, regra UB69-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10218,7 +10374,7 @@
       "efeito": "rejeicao",
       "mensagem": "Classificação Tributária do IBS e da CBS informada no grupo de tributação regular inexistente [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB70-10",
+      "fonte": "NT 2025.002 v1.61, regra UB70-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10232,7 +10388,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor do Tributo Regular da CBS difere do calculado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB72d-10",
+      "fonte": "NT 2025.002 v1.61, regra UB72d-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10246,7 +10402,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor da CBS difere do calculado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB67-10",
+      "fonte": "NT 2025.002 v1.61, regra UB67-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10255,19 +10411,19 @@
       ],
       "categoria": "reforma",
       "causaProvavel": "vCBS diferente de vBC x pCBS / 100 menos diferimento e devolução, fora da tolerância de 0,01; com redução, a alíquota é a efetiva.",
-      "comoCorrigir": "Calcule vCBS = vBC x (pCBS ou pAliqEfet) / 100 - vDif - vDevTrib, arredondado em 2 casas.",
-      "referencia": "NT 2025.002 v1.40, RV UB67-10"
+      "comoCorrigir": "Calcule vCBS = (vBC - vRedBCCBS) x (pCBS ou pAliqEfet) / 100 - vDif - vDevTrib, arredondado em 2 casas.",
+      "referencia": "NT 2025.002 v1.61, RV UB67-10"
     },
     {
       "codigo": "1070",
       "efeito": "rejeicao",
       "mensagem": "Valor do IBS monofásico difere do calculado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB104-10",
+      "fonte": "NT 2025.002 v1.61, regra UB105a-10",
       "regras": [
         {
           "documento": "nt2025002",
-          "id": "UB104-10"
+          "id": "UB105a-10"
         }
       ],
       "categoria": "reforma"
@@ -10277,11 +10433,11 @@
       "efeito": "rejeicao",
       "mensagem": "Valor da CBS monofásico difere do calculado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB105-10",
+      "fonte": "NT 2025.002 v1.61, regra UB105b-10",
       "regras": [
         {
           "documento": "nt2025002",
-          "id": "UB105-10"
+          "id": "UB105b-10"
         }
       ],
       "categoria": "reforma"
@@ -10291,7 +10447,7 @@
       "efeito": "rejeicao",
       "mensagem": "DFe/Item referenciado em duplicidade [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra VC02-20",
+      "fonte": "NT 2025.002 v1.61, regra VC02-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10305,7 +10461,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total de IS informado indevidamente",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W31-10",
+      "fonte": "NT 2025.002 v1.61, regra W31-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10319,7 +10475,7 @@
       "efeito": "rejeicao",
       "mensagem": "Não informado o grupo de redução de alíquota Municipal [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB45-20",
+      "fonte": "NT 2025.002 v1.61, regra UB45-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10333,7 +10489,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total do Imposto Seletivo difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W33-10",
+      "fonte": "NT 2025.002 v1.61, regra W33-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10347,7 +10503,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total da BC do IBS e da CBS difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W35-10",
+      "fonte": "NT 2025.002 v1.61, regra W35-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10357,14 +10513,18 @@
       "categoria": "reforma",
       "causaProvavel": "O total da base do IBS e da CBS difere da soma de gIBSCBS/vBC dos itens.",
       "comoCorrigir": "Some o vBC do IBS/CBS de todos os itens com o mesmo arredondamento usado nos itens.",
-      "referencia": "NT 2025.002 v1.40, RV W35-10"
+      "referencia": "NT 2025.002 v1.40, RV W35-10",
+      "revogacao": {
+        "fonte": "NT 2025.002 v1.60",
+        "data": "2026-12-04"
+      }
     },
     {
       "codigo": "1077",
       "efeito": "rejeicao",
       "mensagem": "Total de Diferimento do IBS UF difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W38-10",
+      "fonte": "NT 2025.002 v1.61, regra W38-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10378,7 +10538,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total Devolvido do IBS UF difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W39-10",
+      "fonte": "NT 2025.002 v1.61, regra W39-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10392,7 +10552,7 @@
       "efeito": "rejeicao",
       "mensagem": "Não informado o grupo de redução de alíquota da CBS [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB64-20",
+      "fonte": "NT 2025.002 v1.61, regra UB64-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10406,7 +10566,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total de IBS UF difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W41-10",
+      "fonte": "NT 2025.002 v1.61, regra W41-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10420,7 +10580,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total de Diferimento do IBS Municipal difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W43-10",
+      "fonte": "NT 2025.002 v1.61, regra W43-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10434,7 +10594,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total Devolvido do IBS Municipal difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W44-10",
+      "fonte": "NT 2025.002 v1.61, regra W44-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10448,7 +10608,7 @@
       "efeito": "rejeicao",
       "mensagem": "CST do IBS/CBS informado não permite informação de diferimento Municipal [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB40-20",
+      "fonte": "NT 2025.002 v1.61, regra UB40-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10462,7 +10622,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total de IBS Municipal difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W46-10",
+      "fonte": "NT 2025.002 v1.61, regra W46-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10476,7 +10636,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total do IBS difere da soma do vIBS dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W47-10",
+      "fonte": "NT 2025.002 v1.61, regra W47-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10490,7 +10650,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total de Crédito Presumido do IBS UF difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W48-10",
+      "fonte": "NT 2025.002 v1.61, regra W48-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10504,7 +10664,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total de Crédito Presumido da CBS difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W56a-10",
+      "fonte": "NT 2025.002 v1.61, regra W56a-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10518,7 +10678,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total de Diferimento da CBS difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W53-10",
+      "fonte": "NT 2025.002 v1.61, regra W53-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10532,7 +10692,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total Devolvido da CBS difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W54-10",
+      "fonte": "NT 2025.002 v1.61, regra W54-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10546,7 +10706,7 @@
       "efeito": "rejeicao",
       "mensagem": "CST do IBS/CBS informado não permite informação de diferimento da CBS [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB59-20",
+      "fonte": "NT 2025.002 v1.61, regra UB59-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10560,7 +10720,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total de CBS difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W56-10",
+      "fonte": "NT 2025.002 v1.61, regra W56-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10574,7 +10734,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total do IBS monofásico difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W58-10",
+      "fonte": "NT 2025.002 v1.61, regra W58-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10588,7 +10748,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total da CBS monofásica difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W59-10",
+      "fonte": "NT 2025.002 v1.61, regra W59-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10602,7 +10762,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total da NFe difere da soma do total dos itens da Nota",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W60-10",
+      "fonte": "NT 2025.002 v1.61, regra W60-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10616,7 +10776,7 @@
       "efeito": "rejeicao",
       "mensagem": "Chave de acesso referenciada deve existir e não estar cancelada [nRef: xxx]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra 3BA02-70",
+      "fonte": "NT 2025.002 v1.61, regra 3BA02-70",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10637,7 +10797,11 @@
           "id": "2P24-10"
         }
       ],
-      "categoria": "reforma"
+      "categoria": "reforma",
+      "revogacao": {
+        "fonte": "NT 2025.002 v1.60",
+        "data": "2026-12-04"
+      }
     },
     {
       "codigo": "1097",
@@ -10651,7 +10815,11 @@
           "id": "2P25-10"
         }
       ],
-      "categoria": "reforma"
+      "categoria": "reforma",
+      "revogacao": {
+        "fonte": "NT 2025.002 v1.60",
+        "data": "2026-12-04"
+      }
     },
     {
       "codigo": "1098",
@@ -10665,22 +10833,22 @@
           "id": "2P26-10"
         }
       ],
-      "categoria": "reforma"
+      "categoria": "reforma",
+      "revogacao": {
+        "fonte": "NT 2025.002 v1.60",
+        "data": "2026-12-04"
+      }
     },
     {
       "codigo": "1099",
       "efeito": "rejeicao",
       "mensagem": "Não é permitido o uso do código indicador do local da operação de fornecimento na NFC-e modelo 65",
       "modelos": ["65"],
-      "fonte": "NT 2025.002 v1.40, regra B25d-10",
+      "fonte": "NT 2025.002 v1.61, regra B25d-10",
       "regras": [
         {
           "documento": "nt2025002",
           "id": "B25d-10"
-        },
-        {
-          "documento": "nt2025002",
-          "id": "2P28-10"
         }
       ],
       "categoria": "reforma"
@@ -10697,7 +10865,11 @@
           "id": "2P29-10"
         }
       ],
-      "categoria": "reforma"
+      "categoria": "reforma",
+      "revogacao": {
+        "fonte": "NT 2025.002 v1.60",
+        "data": "2026-12-04"
+      }
     },
     {
       "codigo": "1101",
@@ -10711,22 +10883,22 @@
           "id": "2P28-10"
         }
       ],
-      "categoria": "reforma"
+      "categoria": "reforma",
+      "revogacao": {
+        "fonte": "NT 2025.002 v1.60",
+        "data": "2026-12-04"
+      }
     },
     {
       "codigo": "1102",
       "efeito": "rejeicao",
       "mensagem": "Código indicador do local de operação de fornecimento não permitido neste modelo de DFe",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra B25d-20",
+      "fonte": "NT 2025.002 v1.61, regra B25d-20",
       "regras": [
         {
           "documento": "nt2025002",
           "id": "B25d-20"
-        },
-        {
-          "documento": "nt2025002",
-          "id": "VC02-15"
         }
       ],
       "categoria": "reforma"
@@ -10736,7 +10908,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor da Base de cálculo do Imposto Seletivo difere do somatório dos valores que a compõem [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB05-10",
+      "fonte": "NT 2025.002 v1.61, regra UB05-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10757,14 +10929,18 @@
           "id": "UB16-10"
         }
       ],
-      "categoria": "reforma"
+      "categoria": "reforma",
+      "revogacao": {
+        "fonte": "NT 2025.002 v1.60",
+        "data": "2026-12-04"
+      }
     },
     {
       "codigo": "1105",
       "efeito": "rejeicao",
       "mensagem": "Valor total do Item (vItem) difere do somatório dos valores que o compõem [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra VB01-10",
+      "fonte": "NT 2025.002 v1.61, regra VB01-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10782,7 +10958,7 @@
       "efeito": "rejeicao",
       "mensagem": "Não informado grupo de combustível para cClassTrib de Combustível [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra LA01-30",
+      "fonte": "NT 2025.002 v1.61, regra LA01-30",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10796,7 +10972,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor do Crédito Presumido do IBS não pode ser superior a vProd [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB125-10",
+      "fonte": "NT 2025.002 v1.61, regra UB125-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10808,13 +10984,13 @@
     {
       "codigo": "1108",
       "efeito": "rejeicao",
-      "mensagem": "Não informada a Tributação Monofásica Retida Anteriormente [nItem: 999]",
+      "mensagem": "Não informada a Tributação Monofásica Retida Anteriormente do IBS Ad Rem [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB94-10",
+      "fonte": "NT 2025.002 v1.61, regra UB88-10",
       "regras": [
         {
           "documento": "nt2025002",
-          "id": "UB94-10"
+          "id": "UB88-10"
         }
       ],
       "categoria": "reforma"
@@ -10822,13 +10998,13 @@
     {
       "codigo": "1109",
       "efeito": "rejeicao",
-      "mensagem": "Informada indevidamente a Tributação Monofásica Retida anteriormente [nItem: 999]",
+      "mensagem": "Informada indevidamente a Tributação Monofásica Retida Anteriormente do IBS Ad Rem [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB94-20",
+      "fonte": "NT 2025.002 v1.61, regra UB88-20",
       "regras": [
         {
           "documento": "nt2025002",
-          "id": "UB94-20"
+          "id": "UB88-20"
         }
       ],
       "categoria": "reforma"
@@ -10838,15 +11014,11 @@
       "efeito": "rejeicao",
       "mensagem": "Local de Retirada não informado",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra B25d-30",
+      "fonte": "NT 2025.002 v1.61, regra B25d-30",
       "regras": [
         {
           "documento": "nt2025002",
           "id": "B25d-30"
-        },
-        {
-          "documento": "nt2025002",
-          "id": "2P12-10"
         }
       ],
       "categoria": "reforma"
@@ -10856,15 +11028,11 @@
       "efeito": "rejeicao",
       "mensagem": "Grupo de Devolução do IBS da UF informado indevidamente [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB24-10",
+      "fonte": "NT 2025.002 v1.61, regra UB24-10",
       "regras": [
         {
           "documento": "nt2025002",
           "id": "UB24-10"
-        },
-        {
-          "documento": "nt2025002",
-          "id": "2P31-20"
         }
       ],
       "categoria": "reforma"
@@ -10874,15 +11042,11 @@
       "efeito": "rejeicao",
       "mensagem": "Grupo de Devolução do IBS do Município informado indevidamente [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB43-10",
+      "fonte": "NT 2025.002 v1.61, regra UB43-10",
       "regras": [
         {
           "documento": "nt2025002",
           "id": "UB43-10"
-        },
-        {
-          "documento": "nt2025002",
-          "id": "2P32-10"
         }
       ],
       "categoria": "reforma"
@@ -10892,10 +11056,10 @@
       "efeito": "rejeicao",
       "mensagem": "Autor do Evento de Cancelamento diverge do Autor do Evento a ser cancelado",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra 1P10-10",
+      "fonte": "NT 2026.011 v1.00, regra 1P10-10",
       "regras": [
         {
-          "documento": "nt2025002",
+          "documento": "nt2026011",
           "id": "1P10-10"
         }
       ],
@@ -10906,7 +11070,7 @@
       "efeito": "rejeicao",
       "mensagem": "Classificação Tributária do IBS e da CBS informada não permite informação da tributação regular [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB68-11",
+      "fonte": "NT 2025.002 v1.61, regra UB68-11",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10918,9 +11082,9 @@
     {
       "codigo": "1115",
       "efeito": "rejeicao",
-      "mensagem": "IBS/CBS não informado [nItem: 999]",
+      "mensagem": "Grupo IBSCBS não informado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB12-10",
+      "fonte": "NT 2025.002 v1.61, regra UB12-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10932,9 +11096,9 @@
     {
       "codigo": "1116",
       "efeito": "rejeicao",
-      "mensagem": "Grupo IBS/CBS Monofásico não informado [nItem: 999]",
+      "mensagem": "Grupo gIBSCBSMono não informado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB13-40",
+      "fonte": "NT 2025.002 v1.61, regra UB13-40",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10948,7 +11112,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total de IS não informado",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W31-20",
+      "fonte": "NT 2025.002 v1.61, regra W31-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10962,7 +11126,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total de IBS e CBS informado indevidamente",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W34-10",
+      "fonte": "NT 2025.002 v1.61, regra W34-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10976,7 +11140,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total de IBS e CBS não informado",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W34-20",
+      "fonte": "NT 2025.002 v1.61, regra W34-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -10988,9 +11152,9 @@
     {
       "codigo": "1120",
       "efeito": "rejeicao",
-      "mensagem": "Total do IBS monofásico sujeito à retenção difere da soma dos itens",
+      "mensagem": "Total do IBS monofásico sujeito a retenção difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W59a-10",
+      "fonte": "NT 2025.002 v1.61, regra W59a-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11002,9 +11166,9 @@
     {
       "codigo": "1121",
       "efeito": "rejeicao",
-      "mensagem": "Total da CBS monofásica sujeita à retenção difere da soma dos itens",
+      "mensagem": "Total da CBS monofásica sujeita a retenção difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W59b-10",
+      "fonte": "NT 2025.002 v1.61, regra W59b-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11018,7 +11182,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total do IBS monofásico retido anteriormente difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W59c-10",
+      "fonte": "NT 2025.002 v1.61, regra W59c-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11032,7 +11196,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total da CBS monofásica retida anteriormente difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W59d-10",
+      "fonte": "NT 2025.002 v1.61, regra W59d-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11046,7 +11210,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor do Crédito Presumido da CBS não pode ser superior a vProd [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB129-10",
+      "fonte": "NT 2025.002 v1.61, regra UB129-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11058,13 +11222,13 @@
     {
       "codigo": "1125",
       "efeito": "rejeicao",
-      "mensagem": "Não informada a Tributação Monofásica de Combustível [nItem: 999]",
+      "mensagem": "Não informada a Tributação Monofásica Padrão de Combustível do IBS Ad Rem [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB84a-10",
+      "fonte": "NT 2025.002 v1.61, regra UB86-10",
       "regras": [
         {
           "documento": "nt2025002",
-          "id": "UB84a-10"
+          "id": "UB86-10"
         }
       ],
       "categoria": "reforma"
@@ -11072,13 +11236,13 @@
     {
       "codigo": "1126",
       "efeito": "rejeicao",
-      "mensagem": "Informada Tributação Monofásica de Combustível indevidamente [nItem: 999]",
+      "mensagem": "Informada indevidamente a Tributação Monofásica Padrão de Combustível do IBS Ad Rem [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB84a-20",
+      "fonte": "NT 2025.002 v1.61, regra UB86-20",
       "regras": [
         {
           "documento": "nt2025002",
-          "id": "UB84a-20"
+          "id": "UB86-20"
         }
       ],
       "categoria": "reforma"
@@ -11086,13 +11250,13 @@
     {
       "codigo": "1127",
       "efeito": "rejeicao",
-      "mensagem": "Não informada a Tributação Monofásica de Combustível com Retenção [nItem: 999]",
+      "mensagem": "Não informada a Tributação Monofásica de Combustível com Retenção do IBS Ad Rem [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB90-10",
+      "fonte": "NT 2025.002 v1.61, regra UB87-10",
       "regras": [
         {
           "documento": "nt2025002",
-          "id": "UB90-10"
+          "id": "UB87-10"
         }
       ],
       "categoria": "reforma"
@@ -11100,13 +11264,13 @@
     {
       "codigo": "1128",
       "efeito": "rejeicao",
-      "mensagem": "Informada indevidamente a Tributação Monofásica de Combustível com Retenção [nItem: 999]",
+      "mensagem": "Informada indevidamente a Tributação Monofásica de Combustível com Retenção do IBS Ad Rem [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB90-20",
+      "fonte": "NT 2025.002 v1.61, regra UB87-20",
       "regras": [
         {
           "documento": "nt2025002",
-          "id": "UB90-20"
+          "id": "UB87-20"
         }
       ],
       "categoria": "reforma"
@@ -11116,7 +11280,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor do IBS ou da CBS deve ser maior que zero na transferência de crédito. [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB106-40",
+      "fonte": "NT 2025.002 v1.61, regra UB106-40",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11130,7 +11294,7 @@
       "efeito": "rejeicao",
       "mensagem": "Mais de um documento fiscal referenciado [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra VC02-30",
+      "fonte": "NT 2025.002 v1.61, regra VC02-30",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11142,9 +11306,9 @@
     {
       "codigo": "1131",
       "efeito": "rejeicao",
-      "mensagem": "Grupo de transferência de crédito informado indevidamente [nItem: 999]",
+      "mensagem": "Grupo de transferência de crédito incompatível com o CST [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB13-44",
+      "fonte": "NT 2025.002 v1.61, regra UB13-44",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11158,7 +11322,7 @@
       "efeito": "rejeicao",
       "mensagem": "Grupo de transferência de crédito não informado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB13-45",
+      "fonte": "NT 2025.002 v1.61, regra UB13-45",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11170,9 +11334,9 @@
     {
       "codigo": "1133",
       "efeito": "rejeicao",
-      "mensagem": "Finalidade de Emissão da Nota Fiscal incompatível com o CST [nItem: 999]",
+      "mensagem": "Finalidade de Emissão da Nota Fiscal incompatível com o Grupo de Transferência de Crédito [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB106-30",
+      "fonte": "NT 2025.002 v1.61, regra UB106-30",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11186,7 +11350,7 @@
       "efeito": "rejeicao",
       "mensagem": "CST do IBS/CBS informado não permite informação do grupo para apropriação de crédito presumido de IBS sobre o saldo devedor na ZFM [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB131-20",
+      "fonte": "NT 2025.002 v1.61, regra UB131-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11200,7 +11364,7 @@
       "efeito": "rejeicao",
       "mensagem": "CST do IBS/CBS informado exige a informação do grupo para apropriação de crédito presumido de IBS sobre o saldo devedor na ZFM [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB131-30",
+      "fonte": "NT 2025.002 v1.61, regra UB131-30",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11214,7 +11378,7 @@
       "efeito": "rejeicao",
       "mensagem": "Não é possível repetir o Tipo de Classificação para o cálculo do crédito presumido na ZFM neste DFe [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB133-10",
+      "fonte": "NT 2025.002 v1.61, regra UB133-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11228,7 +11392,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor total do Item (vItem) não informado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra VB01-05",
+      "fonte": "NT 2025.002 v1.61, regra VB01-05",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11242,7 +11406,7 @@
       "efeito": "rejeicao",
       "mensagem": "Não é permitido o uso de Crédito Presumido ZFM na NFC-e modelo 65 [nItem: 999]",
       "modelos": ["65"],
-      "fonte": "NT 2025.002 v1.40, regra UB131-10",
+      "fonte": "NT 2025.002 v1.61, regra UB131-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11256,7 +11420,7 @@
       "efeito": "rejeicao",
       "mensagem": "Tipo de nota de débito informado indevidamente",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra B25.1-10",
+      "fonte": "NT 2025.002 v1.61, regra B25.1-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11266,11 +11430,29 @@
       "categoria": "reforma"
     },
     {
+      "codigo": "1140",
+      "efeito": "rejeicao",
+      "mensagem": "NF-e de recebimento de pagamento do ente governamental sem nota de fornecimento referenciada",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra B34-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "B34-10"
+        }
+      ],
+      "categoria": "reforma",
+      "revogacao": {
+        "fonte": "NT 2025.002 v1.60",
+        "data": "2026-12-04"
+      }
+    },
+    {
       "codigo": "1141",
       "efeito": "rejeicao",
       "mensagem": "Grupo de informações da composição do valor do IBS e da CBS em compras governamentais não informado [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB82a-10",
+      "fonte": "NT 2025.002 v1.61, regra UB82a-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11284,7 +11466,7 @@
       "efeito": "rejeicao",
       "mensagem": "Soma dos valores de IBS e CBS em compras governamentais divergente [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB82a-20",
+      "fonte": "NT 2025.002 v1.61, regra UB82a-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11296,9 +11478,9 @@
     {
       "codigo": "1143",
       "efeito": "rejeicao",
-      "mensagem": "NF-e referenciada de pagamento antecipado deve ser do tipo débito, pagamento antecipado",
+      "mensagem": "NF-e referenciada de pagamento antecipado deve ser do tipo débito, pagamento antecipado [nOcor:nnn]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra 11BC01-30",
+      "fonte": "NT 2025.002 v1.61, regra 11BC01-30",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11312,7 +11494,7 @@
       "efeito": "rejeicao",
       "mensagem": "Grupo de informações da composição do valor do IBS e da CBS em compras governamentais informado indevidamente [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB82a-30",
+      "fonte": "NT 2025.002 v1.61, regra UB82a-30",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11326,7 +11508,7 @@
       "efeito": "rejeicao",
       "mensagem": "Tipo de nota de crédito só pode ser usado a partir de janeiro/2029.",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra B25.2-30",
+      "fonte": "NT 2025.002 v1.61, regra B25.2-30",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11338,10 +11520,14 @@
     {
       "codigo": "1146",
       "efeito": "rejeicao",
-      "mensagem": "NF-e referenciada de pagamento antecipado informada indevidamente",
+      "mensagem": "Nota Fiscal de Antecipação de Pagamento referenciada indevidamente [nItem: 999]",
       "modelos": ["65"],
-      "fonte": "NT 2025.002 v1.40, regra 11BC01-10",
+      "fonte": "NT 2025.002 v1.61, regra VD01-10",
       "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "VD01-10"
+        },
         {
           "documento": "nt2025002",
           "id": "11BC01-10"
@@ -11352,9 +11538,9 @@
     {
       "codigo": "1147",
       "efeito": "rejeicao",
-      "mensagem": "NF-e referenciada de pagamento antecipado inexistente",
+      "mensagem": "NF-e referenciada de pagamento antecipado inexistente ou cancelada [nOcor:nnn]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra 11BC01-20",
+      "fonte": "NT 2025.002 v1.61, regra 11BC01-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11366,9 +11552,9 @@
     {
       "codigo": "1148",
       "efeito": "rejeicao",
-      "mensagem": "Não informada a Tributação Monofásica de Combustível com diferimento [nItem: 999]",
+      "mensagem": "Não informado o grupo de informações sobre mistura de EAC com gasolina A em percentual inferior ou superior ao obrigatório da CBS Monofásica Ad Rem [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB99-10",
+      "fonte": "NT 2025.002 v1.61, regra UB99-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11380,9 +11566,9 @@
     {
       "codigo": "1149",
       "efeito": "rejeicao",
-      "mensagem": "Informada Tributação Monofásica de Combustível com diferimento indevidamente [nItem: 999]",
+      "mensagem": "Informado indevidamente o grupo de informações sobre mistura de EAC com gasolina A em percentual inferior ou superior ao obrigatório da CBS Monofásica Ad Rem [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB99-20",
+      "fonte": "NT 2025.002 v1.61, regra UB99-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11396,7 +11582,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor do IBS do Item (vIBS) difere do calculado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB54a-10",
+      "fonte": "NT 2025.002 v1.61, regra UB54a-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11408,9 +11594,9 @@
     {
       "codigo": "1151",
       "efeito": "rejeicao",
-      "mensagem": "Grupo IBS/CBS Monofásico informado indevidamente [nItem: 999]",
+      "mensagem": "Grupo gIBSCBSMono informado indevidamente [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB13-39",
+      "fonte": "NT 2025.002 v1.61, regra UB13-39",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11424,21 +11610,25 @@
       "efeito": "rejeicao",
       "mensagem": "Tipo de Operação incompatível com NF-e de Crédito do tipo Retorno",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra B25.2-40",
+      "fonte": "NT 2025.002 v1.61, regra B25.2-40",
       "regras": [
         {
           "documento": "nt2025002",
           "id": "B25.2-40"
         }
       ],
-      "categoria": "reforma"
+      "categoria": "reforma",
+      "revogacao": {
+        "fonte": "NT 2025.002 v1.60",
+        "data": "2026-12-04"
+      }
     },
     {
       "codigo": "1153",
       "efeito": "rejeicao",
       "mensagem": "NFC-e com data de previsão de entrega",
       "modelos": ["65"],
-      "fonte": "NT 2025.002 v1.40, regra B10a-10",
+      "fonte": "NT 2025.002 v1.61, regra B10a-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11452,7 +11642,7 @@
       "efeito": "rejeicao",
       "mensagem": "Data de previsão de entrega posterior ao permitido",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra B10a-20",
+      "fonte": "NT 2025.002 v1.61, regra B10a-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11466,7 +11656,7 @@
       "efeito": "rejeicao",
       "mensagem": "Data de previsão de entrega anterior ao permitido",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra B10a-30",
+      "fonte": "NT 2025.002 v1.61, regra B10a-30",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11480,7 +11670,7 @@
       "efeito": "rejeicao",
       "mensagem": "Data de previsão de entrega não permitida para a finalidade de emissão informada",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra B10a-40",
+      "fonte": "NT 2025.002 v1.61, regra B10a-40",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11494,7 +11684,7 @@
       "efeito": "rejeicao",
       "mensagem": "Data de previsão de entrega não permitida para a modalidade de frete informada",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra B10a-50",
+      "fonte": "NT 2025.002 v1.61, regra B10a-50",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11508,7 +11698,7 @@
       "efeito": "rejeicao",
       "mensagem": "Tipo de Nota de Crédito não permite o grupo para apropriação de crédito presumido de IBS sobre o saldo devedor na ZFM [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB131-40",
+      "fonte": "NT 2025.002 v1.61, regra UB131-40",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11522,7 +11712,7 @@
       "efeito": "rejeicao",
       "mensagem": "Tipo de Nota de Crédito exige o grupo para apropriação de crédito presumido de IBS sobre o saldo devedor na ZFM [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB131-50",
+      "fonte": "NT 2025.002 v1.61, regra UB131-50",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11536,7 +11726,7 @@
       "efeito": "rejeicao",
       "mensagem": "Ano e mês referência do período de apuração superior ao ano e mês atual [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB132-10",
+      "fonte": "NT 2025.002 v1.61, regra UB132-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11550,7 +11740,7 @@
       "efeito": "rejeicao",
       "mensagem": "Tipo de Operação incompatível com NF-e de Crédito",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra B25-110",
+      "fonte": "NT 2025.002 v1.61, regra B25-110",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11564,7 +11754,7 @@
       "efeito": "rejeicao",
       "mensagem": "Tipo de Operação incompatível com NF-e de Débito",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra B25-120",
+      "fonte": "NT 2025.002 v1.61, regra B25-120",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11578,7 +11768,7 @@
       "efeito": "rejeicao",
       "mensagem": "Tipo de nota de crédito informado indevidamente",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra B25.2-10",
+      "fonte": "NT 2025.002 v1.61, regra B25.2-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11592,7 +11782,7 @@
       "efeito": "rejeicao",
       "mensagem": "Não informado tipo de nota de crédito",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra B25.2-20",
+      "fonte": "NT 2025.002 v1.61, regra B25.2-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11606,7 +11796,7 @@
       "efeito": "rejeicao",
       "mensagem": "Não é permitido informar a classificação para subapuração do IBS na ZFM na NFC-e modelo 65 [nItem: 999]",
       "modelos": ["65"],
-      "fonte": "NT 2025.002 v1.40, regra I05k-10",
+      "fonte": "NT 2025.002 v1.61, regra I05k-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11620,7 +11810,7 @@
       "efeito": "rejeicao",
       "mensagem": "Classificação para subapuração do IBS na ZFM informado indevidamente. [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra I05k-20",
+      "fonte": "NT 2025.002 v1.61, regra I05k-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11634,7 +11824,7 @@
       "efeito": "rejeicao",
       "mensagem": "Classificação para subapuração do IBS na ZFM não informada [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra I05k-30",
+      "fonte": "NT 2025.002 v1.61, regra I05k-30",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11646,9 +11836,9 @@
     {
       "codigo": "1168",
       "efeito": "rejeicao",
-      "mensagem": "Tipo de Nota de Débito incompatível com o CST [nItem: 999]",
+      "mensagem": "Tipo de Nota de Débito ou Crédito incompatível com o Grupo de Transferência de Crédito [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB106-31",
+      "fonte": "NT 2025.002 v1.61, regra UB106-31",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11662,7 +11852,7 @@
       "efeito": "rejeicao",
       "mensagem": "Grupo de Ajuste de Competência informado indevidamente [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB112-10",
+      "fonte": "NT 2025.002 v1.61, regra UB112-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11676,7 +11866,7 @@
       "efeito": "rejeicao",
       "mensagem": "Grupo de Ajuste de Competência não informado [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB112-20",
+      "fonte": "NT 2025.002 v1.61, regra UB112-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11690,7 +11880,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor do IBS ou da CBS deve ser maior que zero no ajuste de competência [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB112-30",
+      "fonte": "NT 2025.002 v1.61, regra UB112-30",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11704,7 +11894,7 @@
       "efeito": "rejeicao",
       "mensagem": "Grupo de Estorno de Crédito informado indevidamente [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB116-10",
+      "fonte": "NT 2025.002 v1.61, regra UB116-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11718,7 +11908,7 @@
       "efeito": "rejeicao",
       "mensagem": "Grupo de Estorno de Crédito não informado [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB116-20",
+      "fonte": "NT 2025.002 v1.61, regra UB116-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11732,7 +11922,7 @@
       "efeito": "rejeicao",
       "mensagem": "Valor do IBS ou da CBS deve ser maior que zero no estorno de crédito [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB116-30",
+      "fonte": "NT 2025.002 v1.61, regra UB116-30",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11746,7 +11936,7 @@
       "efeito": "rejeicao",
       "mensagem": "Grupo de Crédito Presumido na Operação informado indevidamente [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB120-20",
+      "fonte": "NT 2025.002 v1.61, regra UB120-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11760,7 +11950,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total do IBS estornado difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W59f-10",
+      "fonte": "NT 2025.002 v1.61, regra W59f-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11774,7 +11964,7 @@
       "efeito": "rejeicao",
       "mensagem": "Total da CBS estornada difere da soma dos itens",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra W59g-10",
+      "fonte": "NT 2025.002 v1.61, regra W59g-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11788,10 +11978,10 @@
       "efeito": "rejeicao",
       "mensagem": "Órgão do Autor do Evento de Cancelamento diverge do órgão do Autor do Evento a ser cancelado",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra 1P20-10",
+      "fonte": "NT 2026.011 v1.00, regra 1P20-10",
       "regras": [
         {
-          "documento": "nt2025002",
+          "documento": "nt2026011",
           "id": "1P20-10"
         }
       ],
@@ -11800,9 +11990,9 @@
     {
       "codigo": "1179",
       "efeito": "rejeicao",
-      "mensagem": "CFOP inválido para Nota Fiscal de devolução ou de retorno de mercadoria emitida por MEI",
+      "mensagem": "CFOP inválido para Nota Fiscal de devolução ou de retorno de mercadoria emitida por MEI [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra I08-141",
+      "fonte": "NT 2025.002 v1.61, regra I08-141",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11816,7 +12006,7 @@
       "efeito": "rejeicao",
       "mensagem": "Município do Emitente não pertence à área incentivada - CBS",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra C22-10",
+      "fonte": "NT 2025.002 v1.61, regra C22-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11830,7 +12020,7 @@
       "efeito": "rejeicao",
       "mensagem": "Inscrição do emitente na Suframa com dígito verificador inválido",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra C22-20",
+      "fonte": "NT 2025.002 v1.61, regra C22-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11843,8 +12033,8 @@
       "codigo": "1187",
       "efeito": "rejeicao",
       "mensagem": "Grupo de Devolução da CBS informado indevidamente [nItem: 999]",
-      "modelos": ["65"],
-      "fonte": "NT 2025.002 v1.40, regra UB62-10",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB62-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11858,35 +12048,43 @@
       "efeito": "rejeicao",
       "mensagem": "Percentual de devolução da CBS não informado [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB62a-10",
+      "fonte": "NT 2025.002 v1.61, regra UB62a-10",
       "regras": [
         {
           "documento": "nt2025002",
           "id": "UB62a-10"
         }
       ],
-      "categoria": "reforma"
+      "categoria": "reforma",
+      "revogacao": {
+        "fonte": "NT 2025.002 v1.61",
+        "data": "2026-12-09"
+      }
     },
     {
       "codigo": "1189",
       "efeito": "rejeicao",
       "mensagem": "Valor da CBS devolvida difere do calculado [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB63-10",
+      "fonte": "NT 2025.002 v1.61, regra UB63-10",
       "regras": [
         {
           "documento": "nt2025002",
           "id": "UB63-10"
         }
       ],
-      "categoria": "reforma"
+      "categoria": "reforma",
+      "revogacao": {
+        "fonte": "NT 2025.002 v1.61",
+        "data": "2026-12-09"
+      }
     },
     {
       "codigo": "1190",
       "efeito": "rejeicao",
       "mensagem": "Inscrição do emitente na Suframa não informado",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB66a-10",
+      "fonte": "NT 2025.002 v1.61, regra UB66a-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11900,7 +12098,7 @@
       "efeito": "rejeicao",
       "mensagem": "Grupo de operações em áreas incentivadas (ALC/ZFM) - CBS (alíquota zero) não permitido [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB66a-20",
+      "fonte": "NT 2025.002 v1.61, regra UB66a-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11914,7 +12112,7 @@
       "efeito": "rejeicao",
       "mensagem": "Número do processo na Suframa não informado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB66c-10",
+      "fonte": "NT 2025.002 v1.61, regra UB66c-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11928,11 +12126,11 @@
       "efeito": "rejeicao",
       "mensagem": "Emitente das NFe Referenciadas deve ser o mesmo em todos os itens [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra VC02-40",
+      "fonte": "NT 2025.002 v1.61, regra VC02-60",
       "regras": [
         {
           "documento": "nt2025002",
-          "id": "VC02-40"
+          "id": "VC02-60"
         }
       ],
       "categoria": "reforma"
@@ -11940,13 +12138,13 @@
     {
       "codigo": "1194",
       "efeito": "rejeicao",
-      "mensagem": "Destintário da NF-e deve ser o igual ao Emitente da NF referenciada [nItem: 999]",
+      "mensagem": "Destinatário da NF-e deve ser igual ao Emitente da NF referenciada [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra VC02-50",
+      "fonte": "NT 2025.002 v1.61, regra VC02-70",
       "regras": [
         {
           "documento": "nt2025002",
-          "id": "VC02-50"
+          "id": "VC02-70"
         }
       ],
       "categoria": "reforma"
@@ -11956,7 +12154,7 @@
       "efeito": "rejeicao",
       "mensagem": "Referenciado indevidamente DFe anterior em operação com ente governamental na operação de fornecimento com pagamento posterior",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-10",
+      "fonte": "NT 2025.002 v1.61, regra BB05-10",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11970,7 +12168,7 @@
       "efeito": "rejeicao",
       "mensagem": "Não referenciado DFe anterior em operação com ente governamental na operação de recebimento do pagamento com fornecimento já realizado",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-20",
+      "fonte": "NT 2025.002 v1.61, regra BB05-20",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11984,7 +12182,7 @@
       "efeito": "rejeicao",
       "mensagem": "Referenciado mais de um DFe anterior em operação com ente governamental na operação de recebimento do pagamento com fornecimento já realizado",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-30",
+      "fonte": "NT 2025.002 v1.61, regra BB05-30",
       "regras": [
         {
           "documento": "nt2025002",
@@ -11998,7 +12196,7 @@
       "efeito": "rejeicao",
       "mensagem": "Não referenciado DFe anterior em operação com ente governamental na operação de fornecimento com pagamento já realizado",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-40",
+      "fonte": "NT 2025.002 v1.61, regra BB05-40",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12012,7 +12210,7 @@
       "efeito": "rejeicao",
       "mensagem": "Referenciado indevidamente DFe anterior em operação com ente governamental na operação de recebimento do pagamento com fornecimento posterior",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-50",
+      "fonte": "NT 2025.002 v1.61, regra BB05-50",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12026,7 +12224,7 @@
       "efeito": "rejeicao",
       "mensagem": "cClassTrib incompatível com o tipo de Nota de Débito [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB14-70",
+      "fonte": "NT 2025.002 v1.61, regra UB14-70",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12040,7 +12238,7 @@
       "efeito": "rejeicao",
       "mensagem": "cClassTrib incompatível com o tipo de Nota de Crédito [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB14-80",
+      "fonte": "NT 2025.002 v1.61, regra UB14-80",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12054,7 +12252,7 @@
       "efeito": "rejeicao",
       "mensagem": "cClassTrib incompatível com a finalidade da nota ou com o tipo de Nota de Débito ou Crédito [nItem: 999]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra UB14-60",
+      "fonte": "NT 2025.002 v1.61, regra UB14-60",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12068,7 +12266,7 @@
       "efeito": "rejeicao",
       "mensagem": "DFe referenciado em operação com ente governamental com tamanho inválido [nOcor:nnn]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-60",
+      "fonte": "NT 2025.002 v1.61, regra BB05-60",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12082,7 +12280,7 @@
       "efeito": "rejeicao",
       "mensagem": "DFe referenciado em operação com ente governamental com Dígito Verificador inválido [nOcor:nnn]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-70",
+      "fonte": "NT 2025.002 v1.61, regra BB05-70",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12096,7 +12294,7 @@
       "efeito": "rejeicao",
       "mensagem": "DFe referenciado em operação com ente governamental com UF inválida [nOcor:nnn]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-80",
+      "fonte": "NT 2025.002 v1.61, regra BB05-80",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12110,7 +12308,7 @@
       "efeito": "rejeicao",
       "mensagem": "DFe referenciado em operação com ente governamental com Ano inválido [nOcor:nnn]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-90",
+      "fonte": "NT 2025.002 v1.61, regra BB05-90",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12124,7 +12322,7 @@
       "efeito": "rejeicao",
       "mensagem": "DFe referenciado em operação com ente governamental com Mês inválido [nOcor:nnn]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-100",
+      "fonte": "NT 2025.002 v1.61, regra BB05-100",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12138,7 +12336,7 @@
       "efeito": "rejeicao",
       "mensagem": "DFe referenciado em operação com ente governamental com CNPJ/CPF inválido [nOcor:nnn]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-110",
+      "fonte": "NT 2025.002 v1.61, regra BB05-110",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12152,7 +12350,7 @@
       "efeito": "rejeicao",
       "mensagem": "DFe referenciado em operação com ente governamental com Modelo inválido [nOcor:nnn]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-120",
+      "fonte": "NT 2025.002 v1.61, regra BB05-120",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12166,7 +12364,7 @@
       "efeito": "rejeicao",
       "mensagem": "DFe referenciado em operação com ente governamental com Número inválido [nOcor:nnn]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-130",
+      "fonte": "NT 2025.002 v1.61, regra BB05-130",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12180,7 +12378,7 @@
       "efeito": "rejeicao",
       "mensagem": "DFe referenciado em operação com ente governamental em duplicidade [nOcor:nnn]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-140",
+      "fonte": "NT 2025.002 v1.61, regra BB05-140",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12194,7 +12392,7 @@
       "efeito": "rejeicao",
       "mensagem": "DFe referenciado em operação com ente governamental com a mesma Chave de Acesso da Nota Fiscal atual [nOcor:nnn]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-150",
+      "fonte": "NT 2025.002 v1.61, regra BB05-150",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12208,7 +12406,7 @@
       "efeito": "rejeicao",
       "mensagem": "DFe referenciado em operação com ente governamental com tipo de emissão inválido [nOcor:nnn]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-160",
+      "fonte": "NT 2025.002 v1.61, regra BB05-160",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12222,7 +12420,7 @@
       "efeito": "rejeicao",
       "mensagem": "DFe referenciado em operação com ente governamental deve existir e não estar cancelada [nOcor:nnn]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-170",
+      "fonte": "NT 2025.002 v1.61, regra BB05-170",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12236,7 +12434,7 @@
       "efeito": "rejeicao",
       "mensagem": "DFe referenciado em operação com ente governamental deve possuir o mesmo CNPJ base ou CPF do emitente do documento [nOcor:nnn]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-180",
+      "fonte": "NT 2025.002 v1.61, regra BB05-180",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12250,7 +12448,7 @@
       "efeito": "rejeicao",
       "mensagem": "DFe referenciado em operação com ente governamental deve ser de fornecimento com pagamento posterior [nOcor:nnn]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-190",
+      "fonte": "NT 2025.002 v1.61, regra BB05-190",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12264,7 +12462,7 @@
       "efeito": "rejeicao",
       "mensagem": "DFe referenciado em operação com ente governamental deve ser de recebimento do pagamento com fornecimento posterior [nOcor:nnn]",
       "modelos": ["55"],
-      "fonte": "NT 2025.002 v1.40, regra BB05-200",
+      "fonte": "NT 2025.002 v1.61, regra BB05-200",
       "regras": [
         {
           "documento": "nt2025002",
@@ -12278,11 +12476,2091 @@
       "efeito": "rejeicao",
       "mensagem": "Valor da CBS para operação fora de áreas ou regimes incentivado difere do calculado [nItem: 999]",
       "modelos": ["55", "65"],
-      "fonte": "NT 2025.002 v1.40, regra UB66e-10",
+      "fonte": "NT 2025.002 v1.61, regra UB66e-10",
       "regras": [
         {
           "documento": "nt2025002",
           "id": "UB66e-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1219",
+      "efeito": "rejeicao",
+      "mensagem": "Tributação Monofásica Ad Rem do IBS informada indevidamente [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB85a-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB85a-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1220",
+      "efeito": "rejeicao",
+      "mensagem": "Não informada Tributação Monofásica Ad Rem do IBS [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB85a-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB85a-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1221",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do IBS Monofásico Padrão Ad Rem difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB86c-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB86c-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1222",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do IBS Monofásico Ad Rem com Retenção difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB87c-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB87c-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1223",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do IBS Monofásico Ad Rem retido anteriormente difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB88a-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB88a-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1224",
+      "efeito": "rejeicao",
+      "mensagem": "Não informado o grupo de informações sobre mistura de EAC com gasolina A em percentual inferior ou superior ao obrigatório do IBS Monofásico Ad Rem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB89-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB89-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1225",
+      "efeito": "rejeicao",
+      "mensagem": "Informado indevidamente o grupo de informações sobre mistura de EAC com gasolina A em percentual inferior ou superior ao obrigatório do IBS Monofásico Ad Rem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB89-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB89-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1226",
+      "efeito": "rejeicao",
+      "mensagem": "Quantidade de Biocombustível (EAC) a recolher ou a ressarcir do IBS Monofásico Ad Rem difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB89a-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB89a-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1227",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do IBS Monofásico Ad Rem correspondente a diferença em relação ao pBioObrigatorio difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB89b-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB89b-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1228",
+      "efeito": "rejeicao",
+      "mensagem": "Tributação Monofásica Ad Valorem do IBS informada indevidamente [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB90-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB90-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1229",
+      "efeito": "rejeicao",
+      "mensagem": "Não informada Tributação Monofásica Ad Valorem do IBS [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB90-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB90-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1230",
+      "efeito": "rejeicao",
+      "mensagem": "Não informada a Tributação Monofásica Padrão de Combustível do IBS Ad Valorem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB91-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB91-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1231",
+      "efeito": "rejeicao",
+      "mensagem": "Informada indevidamente a Tributação Monofásica Padrão de Combustível do IBS Ad Valorem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB91-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB91-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1232",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do IBS Monofásico Padrão Ad Valorem Estadual difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB91c-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB91c-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1233",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do IBS Monofásico Padrão Ad Valorem Municipal difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB91e-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB91e-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1234",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do IBS Monofásico Padrão Ad Valorem difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB91f-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB91f-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1235",
+      "efeito": "rejeicao",
+      "mensagem": "Não informada a Tributação Monofásica de Combustível com Retenção do IBS Ad Valorem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB92-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB92-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1236",
+      "efeito": "rejeicao",
+      "mensagem": "Informada indevidamente a Tributação Monofásica de Combustível com Retenção do IBS Ad Valorem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB92-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB92-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1237",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do IBS Monofásico Ad Valorem com Retenção difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB92c-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB92c-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1238",
+      "efeito": "rejeicao",
+      "mensagem": "Não informada a Tributação Monofásica Retida Anteriormente do IBS Ad Valorem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB93-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB93-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1239",
+      "efeito": "rejeicao",
+      "mensagem": "Informada indevidamente a Tributação Monofásica Retida Anteriormente do IBS Ad Valorem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB93-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB93-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1240",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do IBS Monofásico Ad Valorem retido anteriormente difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB93a-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB93a-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1241",
+      "efeito": "rejeicao",
+      "mensagem": "Não informado o grupo de informações sobre mistura de EAC com gasolina A em percentual inferior ou superior ao obrigatório do IBS Monofásico Ad Valorem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB94-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB94-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1242",
+      "efeito": "rejeicao",
+      "mensagem": "Informado indevidamente o grupo de informações sobre mistura de EAC com gasolina A em percentual inferior ou superior ao obrigatório do IBS Monofásico Ad Valorem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB94-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB94-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1243",
+      "efeito": "rejeicao",
+      "mensagem": "Quantidade de Biocombustível (EAC) a recolher ou a ressarcir do IBS Monofásico Ad Valorem difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB94a-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB94a-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1244",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do IBS Monofásico Ad Valorem correspondente a diferença em relação ao pBioObrigatorio difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB94b-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB94b-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1245",
+      "efeito": "rejeicao",
+      "mensagem": "Tributação Monofásica Ad Rem da CBS informada indevidamente [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB95a-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB95a-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1246",
+      "efeito": "rejeicao",
+      "mensagem": "Não informada Tributação Monofásica Ad Rem da CBS [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB95a-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB95a-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1247",
+      "efeito": "rejeicao",
+      "mensagem": "Não informada a Tributação Monofásica Padrão de Combustível da CBS Ad Rem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB96-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB96-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1248",
+      "efeito": "rejeicao",
+      "mensagem": "Informada indevidamente a Tributação Monofásica Padrão de Combustível da CBS Ad Rem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB96-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB96-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1249",
+      "efeito": "rejeicao",
+      "mensagem": "Valor da CBS Monofásica Padrão Ad Rem difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB96c-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB96c-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1250",
+      "efeito": "rejeicao",
+      "mensagem": "Não informada a Tributação Monofásica de Combustível com Retenção da CBS Ad Rem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB97-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB97-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1251",
+      "efeito": "rejeicao",
+      "mensagem": "Informada indevidamente a Tributação Monofásica de Combustível com Retenção da CBS Ad Rem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB97-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB97-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1252",
+      "efeito": "rejeicao",
+      "mensagem": "Valor da CBS Monofásica Ad Rem com Retenção difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB97c-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB97c-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1253",
+      "efeito": "rejeicao",
+      "mensagem": "Não informada a Tributação Monofásica Retida Anteriormente da CBS Ad Rem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB98-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB98-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1254",
+      "efeito": "rejeicao",
+      "mensagem": "Informada indevidamente a Tributação Monofásica Retida Anteriormente da CBS Ad Rem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB98-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB98-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1255",
+      "efeito": "rejeicao",
+      "mensagem": "Valor da CBS Monofásica Ad Rem retido anteriormente difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB98a-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB98a-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1256",
+      "efeito": "rejeicao",
+      "mensagem": "Quantidade de Biocombustível (EAC) a recolher ou a ressarcir da CBS Monofásica Ad Rem difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB99a-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB99a-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1257",
+      "efeito": "rejeicao",
+      "mensagem": "Valor da CBS Monofásica Ad Rem correspondente a diferença em relação ao pBioObrigatorio difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB99b-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB99b-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1258",
+      "efeito": "rejeicao",
+      "mensagem": "Tributação Monofásica Ad Valorem da CBS informada indevidamente [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB100-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB100-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1259",
+      "efeito": "rejeicao",
+      "mensagem": "Não informada Tributação Monofásica Ad Valorem da CBS [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB100-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB100-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1260",
+      "efeito": "rejeicao",
+      "mensagem": "Não informada a Tributação Monofásica Padrão de Combustível da CBS Ad Valorem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB101-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB101-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1261",
+      "efeito": "rejeicao",
+      "mensagem": "Informada indevidamente a Tributação Monofásica Padrão de Combustível da CBS Ad Valorem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB101-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB101-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1262",
+      "efeito": "rejeicao",
+      "mensagem": "Valor da CBS Monofásica Padrão Ad Valorem difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB101c-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB101c-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1263",
+      "efeito": "rejeicao",
+      "mensagem": "Não informada a Tributação Monofásica de Combustível com Retenção da CBS Ad Valorem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB102-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB102-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1264",
+      "efeito": "rejeicao",
+      "mensagem": "Informada indevidamente a Tributação Monofásica de Combustível com Retenção da CBS Ad Valorem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB102-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB102-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1265",
+      "efeito": "rejeicao",
+      "mensagem": "Valor da CBS Monofásica Ad Valorem com Retenção difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB102c-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB102c-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1266",
+      "efeito": "rejeicao",
+      "mensagem": "Não informada a Tributação Monofásica Retida Anteriormente da CBS Ad Valorem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB103-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB103-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1267",
+      "efeito": "rejeicao",
+      "mensagem": "Informada indevidamente a Tributação Monofásica Retida Anteriormente da CBS Ad Valorem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB103-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB103-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1268",
+      "efeito": "rejeicao",
+      "mensagem": "Valor da CBS Monofásica Ad Valorem retido anteriormente difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB103a-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB103a-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1269",
+      "efeito": "rejeicao",
+      "mensagem": "Não informado o grupo de informações sobre mistura de EAC com gasolina A em percentual inferior ou superior ao obrigatório da CBS Monofásica Ad Valorem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB104-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB104-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1270",
+      "efeito": "rejeicao",
+      "mensagem": "Informado indevidamente o grupo de informações sobre mistura de EAC com gasolina A em percentual inferior ou superior ao obrigatório da CBS Monofásica Ad Valorem [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB104-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB104-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1271",
+      "efeito": "rejeicao",
+      "mensagem": "Quantidade de Biocombustível (EAC) a recolher ou a ressarcir da CBS Monofásica Ad Valorem difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB104a-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB104a-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1272",
+      "efeito": "rejeicao",
+      "mensagem": "Valor da CBS Monofásica Ad Valorem correspondente a diferença em relação ao pBioObrigatorio difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB104b-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB104b-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1273",
+      "efeito": "rejeicao",
+      "mensagem": "Meio de pagamento inválido [nPag: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.006 v1.02, regra YC05-10",
+      "regras": [
+        {
+          "documento": "nt2026006",
+          "id": "YC05-10"
+        },
+        {
+          "documento": "nt2026006",
+          "id": "P26-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1274",
+      "efeito": "rejeicao",
+      "mensagem": "CNPJ do recebedor do pagamento inválido [nPag: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.006 v1.02, regra YC06-10",
+      "regras": [
+        {
+          "documento": "nt2026006",
+          "id": "YC06-10"
+        },
+        {
+          "documento": "nt2026006",
+          "id": "P27-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1275",
+      "efeito": "rejeicao",
+      "mensagem": "Grupo de totais do IBS e da CBS para o Simples Nacional não informado",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.005 v1.01, regra W59h-10",
+      "regras": [
+        {
+          "documento": "nt2026005",
+          "id": "W59h-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1276",
+      "efeito": "rejeicao",
+      "mensagem": "Grupo de totais do IBS e da CBS para o Simples Nacional informado indevidamente",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.005 v1.01, regra W59h-20",
+      "regras": [
+        {
+          "documento": "nt2026005",
+          "id": "W59h-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1277",
+      "efeito": "rejeicao",
+      "mensagem": "Total do IBS para o Simples Nacional difere da soma dos itens",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.005 v1.01, regra W59i-10",
+      "regras": [
+        {
+          "documento": "nt2026005",
+          "id": "W59i-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1278",
+      "efeito": "rejeicao",
+      "mensagem": "Valor Líquido do Produto não informado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.008 v1.02, regra I11c-10",
+      "regras": [
+        {
+          "documento": "nt2026008",
+          "id": "I11c-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1279",
+      "efeito": "rejeicao",
+      "mensagem": "Valor Líquido do Produto difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.008 v1.02, regra I11c-20",
+      "regras": [
+        {
+          "documento": "nt2026008",
+          "id": "I11c-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1280",
+      "efeito": "rejeicao",
+      "mensagem": "Grupo do ICMS Previsto no Pagamento Antecipado informado indevidamente [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.008 v1.02, regra NB01-10",
+      "regras": [
+        {
+          "documento": "nt2026008",
+          "id": "NB01-10"
+        },
+        {
+          "documento": "nt2026008",
+          "id": "NB01-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1281",
+      "efeito": "rejeicao",
+      "mensagem": "Grupo do ICMS Previsto no Pagamento Antecipado não informado [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2026.008 v1.02, regra NB01-30",
+      "regras": [
+        {
+          "documento": "nt2026008",
+          "id": "NB01-30"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1282",
+      "efeito": "rejeicao",
+      "mensagem": "Total Líquido não informado",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.008 v1.02, regra W01a-10",
+      "regras": [
+        {
+          "documento": "nt2026008",
+          "id": "W01a-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1283",
+      "efeito": "rejeicao",
+      "mensagem": "Total Líquido difere do somatório dos itens",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.008 v1.02, regra W01a-20",
+      "regras": [
+        {
+          "documento": "nt2026008",
+          "id": "W01a-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1284",
+      "efeito": "rejeicao",
+      "mensagem": "Total da CBS para o Simples Nacional difere da soma dos itens",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.005 v1.01, regra W59j-10",
+      "regras": [
+        {
+          "documento": "nt2026005",
+          "id": "W59j-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1289",
+      "efeito": "rejeicao",
+      "mensagem": "Tipo de nota de débito bloqueado",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra B25.1-30",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "B25.1-30"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1290",
+      "efeito": "rejeicao",
+      "mensagem": "Grupo de notas de antecipação de pagamento do cabeçalho informado indevidamente.",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra BC01-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "BC01-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1291",
+      "efeito": "rejeicao",
+      "mensagem": "CPF adicional do Emitente informado indevidamente",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra C24-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "C24-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1292",
+      "efeito": "rejeicao",
+      "mensagem": "CPF adicional do Emitente inválido",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra C24-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "C24-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1293",
+      "efeito": "rejeicao",
+      "mensagem": "CNPJ adicional do Emitente informado indevidamente",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra C25-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "C25-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1294",
+      "efeito": "rejeicao",
+      "mensagem": "CNPJ adicional do Emitente inválido",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra C25-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "C25-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1295",
+      "efeito": "rejeicao",
+      "mensagem": "Não é permitido o uso do Grupo de informações de Contranota de Produtor Rural na NFC-e modelo 65",
+      "modelos": ["65"],
+      "fonte": "NT 2025.002 v1.61, regra C26-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "C26-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1296",
+      "efeito": "rejeicao",
+      "mensagem": "Grupo de informações de Contranota de Produtor Rural informado indevidamente",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra C26-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "C26-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1297",
+      "efeito": "rejeicao",
+      "mensagem": "Indicador do tipo de operação da contranota de produtor rural exige Nota Fiscal referenciada de saída",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra C27-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "C27-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1298",
+      "efeito": "rejeicao",
+      "mensagem": "CNPJ Base ou CPF do Emitente da NF-e Referenciada difere do CNPJ Base ou CPF do Destinatário da NF-e atual",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra C27-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "C27-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1299",
+      "efeito": "rejeicao",
+      "mensagem": "CPF adicional do Destinatário informado indevidamente",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra E22-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "E22-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1300",
+      "efeito": "rejeicao",
+      "mensagem": "CPF adicional do Destinatário inválido",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra E22-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "E22-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1301",
+      "efeito": "rejeicao",
+      "mensagem": "CNPJ adicional do Destinatário informado indevidamente",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra E23-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "E23-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1302",
+      "efeito": "rejeicao",
+      "mensagem": "CNPJ adicional do Destinatário inválido",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra E23-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "E23-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1303",
+      "efeito": "rejeicao",
+      "mensagem": "Número do DPI não permitido na NFC-e modelo 65 [nItem: 999]",
+      "modelos": ["65"],
+      "fonte": "NT 2025.002 v1.61, regra I07-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "I07-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1304",
+      "efeito": "rejeicao",
+      "mensagem": "Número do DPI inválido [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra I07-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "I07-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1305",
+      "efeito": "rejeicao",
+      "mensagem": "Grupo do Imposto de Importação não informado [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra I07-30",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "I07-30"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1306",
+      "efeito": "rejeicao",
+      "mensagem": "Indicador de Bem Móvel Usado não permitido na NFC-e modelo 65 [nItem: 999]",
+      "modelos": ["65"],
+      "fonte": "NT 2025.002 v1.61, regra I17c-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "I17c-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1307",
+      "efeito": "rejeicao",
+      "mensagem": "Grupo IBSCBS informado indevidamente [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB12-05",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB12-05"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1308",
+      "efeito": "rejeicao",
+      "mensagem": "Grupo de Redução da Base de Cálculo informado indevidamente [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra UB16a-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB16a-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1309",
+      "efeito": "rejeicao",
+      "mensagem": "Grupo de Redução da Base de Cálculo não informado [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra UB16a-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB16a-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1310",
+      "efeito": "rejeicao",
+      "mensagem": "Nenhum valor informado no Grupo de Redução da Base de Cálculo do IBS e CBS [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra UB16a-30",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB16a-30"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1311",
+      "efeito": "rejeicao",
+      "mensagem": "Valor da Redução da Base de Cálculo do IBS maior que a base de cálculo do IBS [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra UB16b-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB16b-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1312",
+      "efeito": "rejeicao",
+      "mensagem": "Valor da Redução da Base de Cálculo da CBS maior que a base de cálculo da CBS [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra UB16c-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB16c-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1313",
+      "efeito": "rejeicao",
+      "mensagem": "Alíquota do IBS da UF inválida na compra governamental [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB18-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB18-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1314",
+      "efeito": "rejeicao",
+      "mensagem": "Alíquota do IBS do Município inválida na compra governamental [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2025.002 v1.61, regra UB37-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB37-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1315",
+      "efeito": "rejeicao",
+      "mensagem": "Indicador de enquadramento no Artigo 408 da LC 214/25 informado indevidamente [nItem: 999]",
+      "modelos": ["65"],
+      "fonte": "NT 2025.002 v1.61, regra UB56a-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB56a-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1316",
+      "efeito": "rejeicao",
+      "mensagem": "Indicador de enquadramento no Artigo 408 da LC 214/25 não permitido para a finalidade de emissão informada [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra UB56a-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB56a-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1317",
+      "efeito": "rejeicao",
+      "mensagem": "Nota de Perda em Estoque sem informação de estorno de crédito e sem informação de ICMS [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra UB116-40",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB116-40"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1318",
+      "efeito": "rejeicao",
+      "mensagem": "Data da perda não informada [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra UB118a-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB118a-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1319",
+      "efeito": "rejeicao",
+      "mensagem": "Data da perda informada indevidamente [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra UB118a-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB118a-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1320",
+      "efeito": "rejeicao",
+      "mensagem": "Data da perda menor que a data permitida [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra UB118a-30",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB118a-30"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1321",
+      "efeito": "rejeicao",
+      "mensagem": "Data da perda maior que a data atual [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra UB118a-40",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB118a-40"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1322",
+      "efeito": "rejeicao",
+      "mensagem": "cClassTrib incompatível com o cCredPres informado [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra UB122-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB122-20"
+        },
+        {
+          "documento": "nt2025002",
+          "id": "UB122-30"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1323",
+      "efeito": "rejeicao",
+      "mensagem": "cCredPres informado exige indBemMovelUsado igual a 1 [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra UB122-40",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB122-40"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1324",
+      "efeito": "rejeicao",
+      "mensagem": "Declaração de pagamento ao fornecedor informada indevidamente [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra UB122a-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB122a-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1325",
+      "efeito": "rejeicao",
+      "mensagem": "Declaração de pagamento ao fornecedor não informada [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra UB122a-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB122a-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1326",
+      "efeito": "rejeicao",
+      "mensagem": "Informado mais de uma ocorrência do grupo DFeReferenciado [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra VC01-60",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "VC01-60"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1327",
+      "efeito": "rejeicao",
+      "mensagem": "DFeReferenciado não informado para IBS/CBS na Nota de Perda em Estoque [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra VC01-70",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "VC01-70"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1328",
+      "efeito": "rejeicao",
+      "mensagem": "DFe referenciado no item com a mesma Chave de Acesso do DFe atual [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra VC02-02",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "VC02-02"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1329",
+      "efeito": "rejeicao",
+      "mensagem": "Chave de Acesso do DFe referenciado no item inválida [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra VC02-03",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "VC02-03"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1330",
+      "efeito": "rejeicao",
+      "mensagem": "Emitente da NF-e deve ser igual ao Emitente da NF referenciada [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra VC02-72",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "VC02-72"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1331",
+      "efeito": "rejeicao",
+      "mensagem": "Indicador do tributo a ser estornado do DF-e referenciado informado indevidamente [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra VC04-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "VC04-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1332",
+      "efeito": "rejeicao",
+      "mensagem": "Indicador do tributo a ser estornado do DF-e referenciado não informado [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra VC04-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "VC04-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1333",
+      "efeito": "rejeicao",
+      "mensagem": "Indicador do tributo a ser estornado do DF-e referenciado exige grupo IBSCBS [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra VC04-30",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "VC04-30"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1334",
+      "efeito": "rejeicao",
+      "mensagem": "Indicador do tributo a ser estornado do DF-e referenciado incompatível com o cClassTrib [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra VC04-32",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "VC04-32"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1335",
+      "efeito": "rejeicao",
+      "mensagem": "Indicador do tributo a ser estornado do DF-e referenciado exige grupo ICMS [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra VC04-40",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "VC04-40"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1336",
+      "efeito": "rejeicao",
+      "mensagem": "Indicador do tributo a ser estornado do DF-e referenciado incompatível com o grupo IBSCBS [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra VC04-50",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "VC04-50"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1337",
+      "efeito": "rejeicao",
+      "mensagem": "Indicador do tributo a ser estornado do DF-e referenciado incompatível com o grupo ICMS [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra VC04-60",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "VC04-60"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1338",
+      "efeito": "rejeicao",
+      "mensagem": "Informada Nota Fiscal de Antecipação de Pagamento no item e no cabeçalho [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra VD01-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "VD01-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1339",
+      "efeito": "rejeicao",
+      "mensagem": "Informado mais de uma vez uma mesma chave de acesso de Antecipação de Pagamento [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra VD03-05",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "VD03-05"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1340",
+      "efeito": "rejeicao",
+      "mensagem": "Nota Fiscal de Antecipação de Pagamento com Chave de Acesso inválida [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra VD03-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "VD03-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1341",
+      "efeito": "rejeicao",
+      "mensagem": "Chave de Acesso da Nota Fiscal de Antecipação de Pagamento com modelo diferente de 55 [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra VD03-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "VD03-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1342",
+      "efeito": "rejeicao",
+      "mensagem": "Referenciada Nota Fiscal de antecipação de pagamento com a mesma Chave de Acesso da Nota Fiscal atual [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra VD03-30",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "VD03-30"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1343",
+      "efeito": "rejeicao",
+      "mensagem": "DF-e Referenciado inexistente ou cancelado [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra 3VC02-10",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "3VC02-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1344",
+      "efeito": "rejeicao",
+      "mensagem": "NF-e de devolução referencia outra NF-e de devolução ou nota de débito ou nota de crédito ou nota cancelada [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra 3VC02-20",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "3VC02-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1345",
+      "efeito": "rejeicao",
+      "mensagem": "Grupo de informações de Contranota de Produtor Rural não informado",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra 5E17-90",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "5E17-90"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1346",
+      "efeito": "rejeicao",
+      "mensagem": "Informado grupo de informações de Contranota de Produtor Rural para Destinatário não Produtor Rural",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra 5E17-100",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "5E17-100"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1347",
+      "efeito": "rejeicao",
+      "mensagem": "Autor do evento incompatível com a operação",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra 2P21-30",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "2P21-30"
+        },
+        {
+          "documento": "nt2026011",
+          "id": "2P21-40"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1348",
+      "efeito": "rejeicao",
+      "mensagem": "Chave de Acesso referenciada inválida [nOcor:nnn]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra P30a-10",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "P30a-10"
+        },
+        {
+          "documento": "nt2026011",
+          "id": "P26-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1349",
+      "efeito": "rejeicao",
+      "mensagem": "Nota referenciada não é de antecipação de pagamento [nOcor:nnn]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra 3P26-10",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "3P26-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1350",
+      "efeito": "rejeicao",
+      "mensagem": "Chave de Acesso do idEvento difere da Chave de Acesso da NF-e",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra P23-10",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "P23-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1351",
+      "efeito": "rejeicao",
+      "mensagem": "Tipo de Evento do idEvento não permitido",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra P23-20",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "P23-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1352",
+      "efeito": "rejeicao",
+      "mensagem": "Evento informado não existe ou está cancelado",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra 3P23-10",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "3P23-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1353",
+      "efeito": "rejeicao",
+      "mensagem": "Evento incompatível com o tipo da NF-e",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra 2P21-50",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "2P21-50"
+        },
+        {
+          "documento": "nt2026011",
+          "id": "2P12-10"
+        },
+        {
+          "documento": "nt2026011",
+          "id": "2P21-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1354",
+      "efeito": "rejeicao",
+      "mensagem": "Evento não disponível",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra P01-01",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "P01-01"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1355",
+      "efeito": "rejeicao",
+      "mensagem": "Ambiente de Autorização difere de Ambiente Nacional",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra P23-10",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "P23-10"
+        },
+        {
+          "documento": "nt2026011",
+          "id": "P23-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1356",
+      "efeito": "rejeicao",
+      "mensagem": "Ambiente de Autorização difere de SVRS",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra P23-30",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "P23-30"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1357",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do IBS maior que zero em ano anterior a 2029",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra P25-10",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "P25-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1358",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do crédito presumido do IBS difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra P29-10",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "P29-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1359",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do crédito presumido da CBS difere do calculado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra P32-10",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "P32-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1360",
+      "efeito": "rejeicao",
+      "mensagem": "NF-e emitida há mais de 5 anos",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra 2P21-60",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "2P21-60"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1361",
+      "efeito": "rejeicao",
+      "mensagem": "Nota referenciada na nota de devolução/recusa não é anterior a 2027",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra 2P21-70",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "2P21-70"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1362",
+      "efeito": "rejeicao",
+      "mensagem": "Código IBGE da UF repetido",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra P25-10",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "P25-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1363",
+      "efeito": "rejeicao",
+      "mensagem": "Código IBGE do Município repetido",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra P26-10",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "P26-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1364",
+      "efeito": "rejeicao",
+      "mensagem": "Código da União repetido",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra P27-10",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "P27-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1365",
+      "efeito": "rejeicao",
+      "mensagem": "A soma dos percentuais de participação deve ser 100",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra P28-10",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "P28-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1366",
+      "efeito": "rejeicao",
+      "mensagem": "Código do Órgão do Autor do Evento não autorizado",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra P20-10",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "P20-10"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1367",
+      "efeito": "rejeicao",
+      "mensagem": "CNPJ não autorizado",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.011 v1.00, regra P20-20",
+      "regras": [
+        {
+          "documento": "nt2026011",
+          "id": "P20-20"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1368",
+      "efeito": "rejeicao",
+      "mensagem": "Código de Crédito Presumido (cCredPres) da Operação não permitido [nItem: 999]",
+      "modelos": ["55"],
+      "fonte": "NT 2025.002 v1.61, regra UB122-12",
+      "regras": [
+        {
+          "documento": "nt2025002",
+          "id": "UB122-12"
         }
       ],
       "categoria": "reforma"

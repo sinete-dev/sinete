@@ -31,15 +31,16 @@ r.dica; // { causaProvavel, comoCorrigir, fonte: 'MOC 7.0 Anexo I, RV 2B08-20' }
 | `efeito` | `rejeicao` ou `denegacao` (301, 302 e 303: o número fica consumido) |
 | `mensagem` | mensagem oficial sem o prefixo "Rejeição:", com os marcadores do documento; `mensagens` quando o documento dá mais de uma para o mesmo código (640, 641, 701, 721) |
 | `modelos` | `55` e/ou `65`, das regras em que o código aparece; sem regra localizada, os dois |
-| `fonte` | documento e tabela ou regra de origem (`MOC 7.0 Anexo I, tabela 4.4.2`, `NT 2025.002 v1.40, regra UB13-10`) |
+| `fonte` | documento e tabela ou regra de origem (`MOC 7.0 Anexo I, tabela 4.4.2`, `NT 2025.002 v1.61, regra UB13-10`) |
 | `regras` | todas as regras de validação que emitem o código, com o documento |
 | `categoria` | `schema`, `assinatura`, `certificado`, `cadastro`, `regra-negocio`, `duplicidade` ou `reforma` |
 | `causaProvavel`, `comoCorrigir`, `referencia` | curadoria manual, sempre com a regra citada; ausente nos demais códigos |
 | `orientacao` | texto para quem emite a nota (produtor, contador, atendente): uma ou duas frases, sem termo de integração, com o que aconteceu e o que mudar na nota, no cadastro ou junto à SEFAZ; só nos códigos curados em que a correção está na mão de quem emite (falhas do sistema emissor, como schema, assinatura, duplicidade por reenvio e cálculo, ficam sem ela) |
+| `revogacao` | presente quando a NT removeu a regra: `fonte` (a versão que removeu) e `data` (a publicação dela); o código fica para ler retornos antigos |
 
 ## De onde vem
 
-`src/data/rejeicoes.json` é gerado por [`tools/rejeicoes-data`](../../tools/rejeicoes-data/README.md) a partir do MOC 7.0 Anexo I (tabelas 4.4.2 e 4.4.3 e corpo das regras de validação) e da NT 2025.002 v1.40 (regras da reforma tributária, faixa 1000 em diante), mais os códigos de outras NT que a curadoria lista em `adicionais` (853 da NT 2025.001 v1.03, 836 da NT 2024.003 v1.10) e os códigos da NFC-e que só as tabelas de mensagens da NT 2025.001 v1.03 (QR Code versão 3) e da NT 2023.002 v1.01 (lote de uma NFC-e) trazem, com o sha256 de cada PDF conferido e a linha da regra achada no texto. A categoria é uma heurística sobre a mensagem, corrigida à mão na curadoria quando precisa. Não edite o JSON à mão: mude a curadoria ou o builder e gere de novo.
+`src/data/rejeicoes.json` é gerado por [`tools/rejeicoes-data`](../../tools/rejeicoes-data/README.md) a partir do MOC 7.0 Anexo I (tabelas 4.4.2 e 4.4.3 e corpo das regras de validação) e da NT 2025.002 v1.61 (regras da reforma tributária, faixa 1000 em diante), mais as regras das NT 2026.005 v1.01 (Simples Nacional), 2026.006 v1.02 (transação de pagamento), 2026.007 v1.11 (contribuinte exclusivo do IBS/CBS), 2026.008 v1.02 (valor líquido) e 2026.011 v1.00 (eventos), mais os códigos de outras NT que a curadoria lista em `adicionais` (853 da NT 2025.001 v1.03, 836 da NT 2024.003 v1.10) e os códigos da NFC-e que só as tabelas de mensagens da NT 2025.001 v1.03 (QR Code versão 3) e da NT 2023.002 v1.02 (lote de uma NFC-e) trazem, com o sha256 de cada PDF conferido e a linha da regra achada no texto. A categoria é uma heurística sobre a mensagem, corrigida à mão na curadoria quando precisa. Não edite o JSON à mão: mude a curadoria ou o builder e gere de novo.
 
 ## MDF-e (`@sinete/rejeicoes/mdfe`)
 
@@ -47,7 +48,7 @@ Os códigos do MDF-e colidem com os da NF-e com outro significado (611 e 686 sã
 
 `src/data/rejeicoes-mdfe.json` é gerado por `tools/rejeicoes-data/mdfe.ts`. O MDF-e não tem tabela consolidada como a 4.4.2: o catálogo é a união das regras de validação do MOC MDF-e 3.00b (Anexo I, grupo F; Visão Geral, grupos A a K e consumo indevido) e das NT 2024.001 v1.02, 2024.002 v1.01, 2025.001 v1.03 e 2026.001 v1.00 (a NT 2023.001 só desliga regras e não traz código novo). Código que aparece em regras com textos diferentes traz todos em `mensagens` (o 684 do MOC e o da NT 2026.001; o 524 e o 525, que a NT 2024.001 usa no encerramento por terceiro e a 2024.002 na prestação parcial).
 
-Fora do catálogo por ora: os `cStat` de sucesso e processamento (tabela 4.4.1 da NF-e; no MDF-e, 100, 101, 132, 135 e afins), as rejeições de CT-e e as NT da NF-e posteriores à 2025.002 v1.40, fora os códigos avulsos de `adicionais`.
+Fora do catálogo por ora: os `cStat` de sucesso e processamento (tabela 4.4.1 da NF-e; no MDF-e, 100, 101, 132, 135 e afins), as rejeições de CT-e e as NT da NF-e que não estão em `TABELA_REJEICOES.fontes`.
 
 ## NFS-e Nacional (`@sinete/rejeicoes/nfse`)
 

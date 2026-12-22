@@ -354,6 +354,32 @@ describe('calculadoraIbsCbs', () => {
     expect(todas.itens).toHaveLength(1);
   });
 
+  test('regime do IBS e da CBS e inscrição na Suframa do emitente chegam às regras', async () => {
+    const vistos: unknown[] = [];
+    const espia: Regra = {
+      id: 'TESTE-20',
+      cStat: '9999',
+      titulo: 'regra de teste',
+      modelos: [55],
+      ativacao: [{ homologacao: '2020-01-01', producao: '2020-01-01' }],
+      fonte: 'teste',
+      conferir: (ctx) => {
+        vistos.push([ctx.documento.tpRegimeIBSCBS, ctx.documento.ISUFEmit]);
+      },
+    };
+    const calc = calculadoraIbsCbs({ dataset, aliquotas: rates, regras: { regras: [espia] } });
+    const emitente = { UF: 'AM', cMun: '1302603', CRT: '2' } as const;
+    await calc.calcular({ nota: nota({ emitente }), itens: [item()] });
+    await calc.calcular({
+      nota: nota({ emitente: { ...emitente, tpRegimeIBSCBS: '1', ISUFEmit: '200000000' } }),
+      itens: [item()],
+    });
+    expect(vistos).toEqual([
+      [undefined, undefined],
+      ['1', '200000000'],
+    ]);
+  });
+
   test('sem opções: dataset embarcado importado sob demanda e alíquotas oficiais, mesmo resultado', async () => {
     const semOpcoes = calculadoraIbsCbs().calcular({ nota: nota(), itens: [item()] });
     expect(semOpcoes).toBeInstanceOf(Promise);

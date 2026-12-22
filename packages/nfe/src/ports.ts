@@ -67,7 +67,14 @@ export interface PedidoIbsCbsNota {
   readonly tpNFCredito?: string;
   readonly indFinal: '0' | '1';
   readonly indPres: string;
-  readonly emitente: { readonly UF: Uf; readonly cMun: string; readonly CRT: string };
+  readonly emitente: {
+    readonly UF: Uf;
+    readonly cMun: string;
+    readonly CRT: string;
+    /** Regime de apuração do IBS e da CBS (C21a), usado pelas regras do Simples Nacional. */
+    readonly tpRegimeIBSCBS?: '1' | '2' | '3' | '4';
+    readonly ISUFEmit?: string;
+  };
   /** Local de destino da operação (entrega, destinatário ou `cMunFGIBS`, nessa ordem de precedência do leiaute). */
   readonly destino?: { readonly UF: Uf | 'EX'; readonly cMun: string };
   readonly cMunFGIBS?: string;

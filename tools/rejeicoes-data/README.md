@@ -31,8 +31,8 @@ A tabela 4.4.2 do Anexo I não é exaustiva, então o catálogo é a união de c
 1. **Anexo I, tabelas 4.4.2 e 4.4.3**: código e mensagem oficial, juntando as linhas de continuação. É a mensagem que vale quando o código está na tabela. A tabela repete alguns códigos com mensagens diferentes; todas ficam em `messages`.
 2. **Anexo I, regras de validação (item 4)**: cada linha `<regra> <modelo> ... Obrig.|Facul. <código> Rej.|Den. Rejeição: ...` dá o id da regra e os modelos. Códigos que só existem aqui (108, 109, 491, 492, 493, 764, 776) entram com a mensagem da regra.
 3. **NT 2025.002, itens 7 e 8**: o mesmo formato sem a coluna de efeito. A mensagem quebra em várias linhas na coluna "Descrição Erro" e é reconstituída pela posição da coluna, atravessando quebra de página; quando o "Rejeição:" fica numa linha acima do código (regra I08-141), o builder busca até 3 linhas acima.
-4. **NT 2025.001 (item 90.1) e NT 2023.002 (item 7), tabelas de mensagens**: só os códigos que as três leituras acima não trazem (QR Code versão 3 e lote de NFC-e, por exemplo), com a mensagem da tabela e o id e os modelos da regra de validação da própria NT. Cada documento declara em `sources.json` (`mensagens`) o título da tabela e o trecho das regras.
-5. **NT só com regras de validação (NT 2026.007)**: a NT não tem tabela de mensagens; o builder lê o trecho de regras declarado em `regras` (`de`, `ate` opcional) com o mesmo leitor do Anexo I e da NT 2025.002, e entram só os códigos que as leituras acima não trazem. `ignorar` tira, com o motivo, código que a NT traz mas que fica para outra fonte. O 942 (RV 5AF15-10) entra por aqui apesar de fora da faixa nova da NT (156 a 188): é o código que a SEFAZ já usava para a IE do local de retirada não cadastrada, e nenhuma outra fonte do catálogo dá outro sentido a ele (issue #48).
+4. **NT 2025.001 (item 90.1) e NT 2023.002 (item 8), tabelas de mensagens**: só os códigos que as três leituras acima não trazem (QR Code versão 3 e lote de NFC-e, por exemplo), com a mensagem da tabela e o id e os modelos da regra de validação da própria NT. Cada documento declara em `sources.json` (`mensagens`) o título da tabela e o trecho das regras.
+5. **NT só com regras de validação (NT 2026.005, 2026.006, 2026.007, 2026.008 e 2026.011)**: a NT não tem tabela de mensagens; o builder lê o trecho de regras declarado em `regras` (`de`, `ate` opcional) com o mesmo leitor do Anexo I e da NT 2025.002, e entram só os códigos que as leituras acima não trazem. `ignorar` tira, com o motivo, código que a NT traz mas que fica para outra fonte. O 942 (RV 5AF15-10) entra por aqui apesar de fora da faixa nova da NT (156 a 188): é o código que a SEFAZ já usava para a IE do local de retirada não cadastrada, e nenhuma outra fonte do catálogo dá outro sentido a ele (issue #48).
 
 Linha só com id (célula de id em duas linhas, como B32-10/BB02-10) não encerra a mensagem; lista de valores (`1=União`), `Observação`, `Nota:` e `Exceção` na coluna da descrição encerram.
 
@@ -44,7 +44,11 @@ Contra o catálogo que o integrador em produção usava antes (810 códigos, mes
 
 ## Códigos de outras NT (`adicionais`)
 
-O builder não lê NT inteiras além da 2025.002. Um código de outra NT entra por `adicionais` na curadoria, com a mensagem, a regra, os modelos e o documento, que precisa estar em `sources.json` (sha256 conferido). O builder confere que a linha da regra, com o código, existe no texto do PDF, e recusa código que já está no catálogo. Entraram assim o 853 (NT 2025.001 v1.03, RV Y09-40) e o 836 (NT 2024.003 v1.10, RV ZF05-10), que apareceram em rejeições reais de um integrador em produção.
+Fora das NT com `mensagens` ou `regras` em `sources.json`, o builder não lê a NT inteira. Um código de outra NT entra por `adicionais` na curadoria, com a mensagem, a regra, os modelos e o documento, que precisa estar em `sources.json` (sha256 conferido). O builder confere que a linha da regra, com o código, existe no texto do PDF, e recusa código que já está no catálogo. Entraram assim o 853 (NT 2025.001 v1.03, RV Y09-40) e o 836 (NT 2024.003 v1.10, RV ZF05-10), que apareceram em rejeições reais de um integrador em produção.
+
+## Regras removidas (`revogadas`)
+
+Uma rejeição revogada continua no catálogo (ADR 0016, seção 3). A curadoria lista o código em `revogadas`, com a versão que removeu a regra e a data de publicação dela. O `pdftotext` não distingue texto riscado: o código riscado no PDF continua sendo lido e só ganha a marca. O que saiu do texto precisa também da `entrada` completa (mensagem, modelos, fonte e regras), copiada do catálogo anterior. Ao trocar a versão de uma NT, confira na lista de regras removidas do cronograma e no diff do JSON se algum código sumiu.
 
 ## Checagem de corte
 

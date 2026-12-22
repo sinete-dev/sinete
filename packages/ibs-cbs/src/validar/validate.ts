@@ -23,13 +23,16 @@ export interface ValidarOpcoes {
   readonly deslocamentoMin?: number;
   /** Alíquotas vigentes, para a UB56-20 (a partir de 2027). */
   readonly aliquotas?: ProvedorDeAliquotas;
-  /** Avalia todas as regras, inclusive as ainda não implantadas na data de emissão (para se antecipar). */
+  /**
+   * Avalia todas as regras pelo texto mais novo da NT, inclusive as ainda não implantadas na data de emissão (para se
+   * antecipar). As que a NT removeu ficam de fora.
+   */
   readonly ignorarAtivacao?: boolean;
   /** Regras avaliadas; padrão: `REGRAS`. */
   readonly regras?: readonly Regra[];
 }
 
-/** A regra está implantada para o documento na data de emissão e no ambiente. */
+/** A regra está implantada para o documento na data de emissão e no ambiente, e a NT ainda não a removeu. */
 export function ativa(
   regra: DescricaoDaRegra,
   documento: DocumentoDasRegras,
@@ -38,7 +41,8 @@ export function ativa(
 ): boolean {
   if (!regra.modelos.includes(documento.modelo)) return false;
   const window = regra.ativacao.find((a) => a.crt === undefined || a.crt.includes(documento.crt));
-  return window !== undefined && window[ambiente] <= emissao;
+  if (window === undefined || window[ambiente] > emissao) return false;
+  return window.fim === undefined || emissao <= window.fim[ambiente];
 }
 
 export function validar(documento: DocumentoDasRegras, opcoes: ValidarOpcoes): RelatorioDeValidacao {
@@ -54,6 +58,8 @@ export function validar(documento: DocumentoDasRegras, opcoes: ValidarOpcoes): R
     documento: documento,
     conteudo: opcoes.dataset.em(factDate),
     emissao: emission,
+    ambiente: opcoes.ambiente,
+    ignorarAtivacao: opcoes.ignorarAtivacao === true,
     ...(opcoes.aliquotas ? { aliquotas: opcoes.aliquotas } : {}),
   };
   const violations: Violacao[] = [];
@@ -61,7 +67,7 @@ export function validar(documento: DocumentoDasRegras, opcoes: ValidarOpcoes): R
   const inactive: string[] = [];
   for (const rule of opcoes.regras ?? REGRAS) {
     const active = opcoes.ignorarAtivacao
-      ? rule.modelos.includes(documento.modelo)
+      ? rule.modelos.includes(documento.modelo) && !rule.ativacao.every((a) => a.fim !== undefined)
       : ativa(rule, documento, opcoes.ambiente, emission);
     if (!active) {
       inactive.push(rule.id);

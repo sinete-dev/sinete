@@ -26,7 +26,7 @@ describe('catálogo', () => {
       for (const m of r.modelos) expect(['55', '65']).toContain(m);
       expect(CATEGORIAS_REJEICAO).toContain(r.categoria);
       expect(r.fonte).toMatch(
-        /^(MOC 7\.0 Anexo I|NT 2025\.002 v1\.40|NT 2025\.001 v1\.03|NT 2024\.003 v1\.10|NT 2026\.007 v1\.10|NT 2026\.002 v1\.11), (tabela 4\.4\.[23]|regra \S+)$|^(NT 2025\.001 v1\.03, item 90\.1|NT 2023\.002 v1\.01, item 7)$/,
+        /^(MOC 7\.0 Anexo I|NT 2025\.002 v1\.(?:40|61)|NT 2025\.001 v1\.03|NT 2024\.003 v1\.10|NT 2026\.002 v1\.11|NT 2026\.005 v1\.01|NT 2026\.00[68] v1\.02|NT 2026\.007 v1\.11|NT 2026\.011 v1\.00), (tabela 4\.4\.[23]|regra \S+)$|^(NT 2025\.001 v1\.03, item 90\.1|NT 2023\.002 v1\.02, item 8)$/,
       );
       for (const rule of r.regras) expect(docs.has(rule.documento), `${r.codigo} ${rule.documento}`).toBe(true);
       // curadoria vem sempre completa e com a regra citada
@@ -51,7 +51,7 @@ describe('catálogo', () => {
     expect(rejeicaoPorCodigo('233')?.mensagem).toBe('IE do destinatário não cadastrada');
     expect(rejeicaoPorCodigo('1037')?.mensagem).toBe('Alíquota da CBS inválida [nItem: 999]');
     expect(rejeicaoPorCodigo('1179')?.mensagem).toBe(
-      'CFOP inválido para Nota Fiscal de devolução ou de retorno de mercadoria emitida por MEI',
+      'CFOP inválido para Nota Fiscal de devolução ou de retorno de mercadoria emitida por MEI [nItem: 999]',
     );
     expect(rejeicaoPorCodigo('1154')?.mensagem).toBe('Data de previsão de entrega posterior ao permitido');
     expect(rejeicaoPorCodigo('640')?.mensagens).toHaveLength(2);
@@ -145,7 +145,7 @@ describe('consulta e enriquecimento', () => {
     const p = criarPendente({ cStat: '105', xMotivo: 'Lote em processamento' });
     expect(completarResultado(p)).toBe(p);
     const r = completarResultado(criarRecusado({ cStat: '1037', xMotivo: 'Rejeição: Alíquota da CBS inválida' }));
-    expect(r.tipo === 'recusado' && r.dica?.fonte).toBe('NT 2025.002 v1.40, RV UB56-10 e UB56-20');
+    expect(r.tipo === 'recusado' && r.dica?.fonte).toBe('NT 2025.002 v1.61, RV UB56-10 e UB56-20');
   });
 });
 
@@ -162,7 +162,22 @@ describe('dica da 327 (RV I08-140)', () => {
   });
 });
 
-describe('contribuinte exclusivo do IBS/CBS (NT 2026.007 v1.10)', () => {
+describe('rejeições revogadas', () => {
+  test('ficam no catálogo, com a versão que removeu a regra', () => {
+    const revogadas = REJEICOES.filter((r) => r.revogacao !== undefined).map((r) => r.codigo);
+    expect(revogadas).toEqual('1008 1057 1076 1096 1097 1098 1100 1101 1104 1140 1152 1188 1189'.split(' '));
+    expect(rejeicaoPorCodigo('1188')?.revogacao).toEqual({ fonte: 'NT 2025.002 v1.61', data: '2026-12-09' });
+    expect(rejeicaoPorCodigo('1057')?.mensagem).toStartWith('Finalidade da NFe informada incorretamente');
+    expect(rejeicaoPorCodigo('1020')?.revogacao).toBeUndefined();
+  });
+
+  test('códigos das NT de dezembro de 2026', () => {
+    for (const c of ['1275', '1283', '1313', '1355', '1368'])
+      expect(rejeicaoPorCodigo(c)?.categoria, c).toBe('reforma');
+  });
+});
+
+describe('contribuinte exclusivo do IBS/CBS (NT 2026.007 v1.11)', () => {
   const NOVOS = [
     '156',
     '157',
@@ -199,7 +214,7 @@ describe('contribuinte exclusivo do IBS/CBS (NT 2026.007 v1.10)', () => {
   test('as 30 rejeições novas estão no catálogo, com a regra da NT', () => {
     for (const c of NOVOS) {
       const r = rejeicaoPorCodigo(c);
-      expect(r?.fonte).toStartWith('NT 2026.007 v1.10, regra ');
+      expect(r?.fonte).toStartWith('NT 2026.007 v1.11, regra ');
       expect(r?.regras.some((x) => x.documento === 'nt2026007')).toBe(true);
     }
     const daNt = REJEICOES.filter((r) => r.fonte.startsWith('NT 2026.007'));

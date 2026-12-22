@@ -68,6 +68,7 @@ type Entry = {
   comoCorrigir?: string;
   referencia?: string;
   orientacao?: string;
+  revogacao?: { fonte: string; data: string };
 };
 
 const here = import.meta.dir;
@@ -97,6 +98,18 @@ const curadoria = (await Bun.file(path.join(here, 'curadoria.json')).json()) as 
   adicionais?: Record<
     string,
     { message: string; doc: string; rule: string; modelos: string[]; effect: 'rejeicao' | 'denegacao' }
+  >;
+  /**
+   * Códigos cujas regras a fonte removeu: ficam no catálogo, porque documento já emitido pode trazê-los (ADR 0016,
+   * seção 3). `data` é a publicação da versão que removeu. `entrada` só para o código que sumiu do texto do PDF.
+   */
+  revogadas?: Record<
+    string,
+    {
+      fonte: string;
+      data: string;
+      entrada?: { message: string; modelos: string[]; source: string; rules: Rule[] };
+    }
   >;
   /** Mensagens que a checagem de corte aponta mas estão assim no PDF oficial, com a justificativa. */
   sanityAllow?: Record<string, string>;
@@ -433,6 +446,19 @@ for (const d of sources.documents.filter((x) => x.regras !== undefined)) {
   }
 }
 
+// 3d. Revogadas: marca as que ainda estão no texto (riscadas) e devolve ao catálogo as que saíram dele.
+for (const [code, r] of Object.entries(curadoria.revogadas ?? {})) {
+  const revogacao = { fonte: r.fonte, data: r.data };
+  const atual = entries.get(code);
+  if (r.entrada === undefined) {
+    if (!atual) throw new Error(`curadoria.revogadas: ${code} fora do catálogo e sem \`entrada\``);
+    atual.revogacao = revogacao;
+    continue;
+  }
+  if (atual) throw new Error(`curadoria.revogadas: ${code} voltou ao texto das fontes; tire a \`entrada\``);
+  entries.set(code, { code, effect: 'rejeicao', ...r.entrada, category: 'regra-negocio', revogacao });
+}
+
 const unknownCurated = Object.keys(curadoria.entries).filter((c) => !entries.has(c));
 if (unknownCurated.length > 0) {
   console.error(`rejeicoes-data: curadoria cita códigos fora do catálogo: ${unknownCurated.join(', ')}`);
@@ -448,7 +474,12 @@ if (orientacaoSolta.length > 0) {
   );
   process.exit(1);
 }
-const ntCodes = new Set(ntRules.map((r) => r.code));
+// Códigos da reforma: os da NT 2025.002 e os das NT que saíram dela (Simples Nacional, transação de pagamento, valor
+// líquido e eventos).
+const DOCS_DA_REFORMA = new Set(['nt2025002', 'nt2026005', 'nt2026006', 'nt2026008', 'nt2026011']);
+const ntCodes = new Set(
+  [...entries.values()].filter((e) => e.rules.some((r) => DOCS_DA_REFORMA.has(r.doc))).map((e) => e.code),
+);
 // A saída tem o tipo do pacote: um membro renomeado no `@sinete/rejeicoes` quebra a compilação aqui, e não o JSON.
 const result: Rejeicao[] = [...entries.values()]
   .sort((a, b) => Number(a.code) - Number(b.code))
@@ -469,6 +500,7 @@ const result: Rejeicao[] = [...entries.values()]
       ...(c.comoCorrigir ? { comoCorrigir: c.comoCorrigir } : {}),
       ...(c.referencia ? { referencia: c.referencia } : {}),
       ...(c.orientacao ? { orientacao: c.orientacao } : {}),
+      ...(e.revogacao ? { revogacao: e.revogacao } : {}),
     };
   });
 
@@ -512,7 +544,7 @@ const data: DescricaoTabelaRejeicoes & { geradoPor: string; notas: string; rejei
     coletadoEm: sources.retrievedAt,
   })),
   notas:
-    'União da tabela 4.4.2/4.4.3 do Anexo I com os códigos das regras de validação do Anexo I e da NT 2025.002, os códigos de outras NT listados em `adicionais` da curadoria (regra conferida no PDF) os códigos novos das tabelas de mensagens da NT 2025.001 e da NT 2023.002 (NFC-e) e os códigos novos das regras de validação da NT 2026.007 (contribuinte exclusivo do IBS/CBS). Mensagem oficial sem ajuste (placeholders como [nItem: 999] mantidos). `modelos` vem das regras; sem regra localizada, 55 e 65. `categoria` é heurística sobre a mensagem, com correções manuais na curadoria. `causaProvavel` e `comoCorrigir` só onde houve curadoria, com a regra citada em `referencia`.',
+    'União da tabela 4.4.2/4.4.3 do Anexo I com os códigos das regras de validação do Anexo I e da NT 2025.002, os códigos de outras NT listados em `adicionais` da curadoria (regra conferida no PDF) os códigos novos das tabelas de mensagens da NT 2025.001 e da NT 2023.002 (NFC-e) e os códigos novos das regras de validação das NT 2026.005, 2026.006, 2026.007, 2026.008 e 2026.011. Código com a regra removida fica, com `revogacao`. Mensagem oficial sem ajuste (placeholders como [nItem: 999] mantidos). `modelos` vem das regras; sem regra localizada, 55 e 65. `categoria` é heurística sobre a mensagem, com correções manuais na curadoria. `causaProvavel` e `comoCorrigir` só onde houve curadoria, com a regra citada em `referencia`.',
   rejeicoes: result,
 };
 // Formatado pelo Biome do repo, para o `bun run format` não reescrever o arquivo gerado.

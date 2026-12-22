@@ -20,7 +20,10 @@ export interface ItemDasRegras {
   readonly vProd?: Dec;
   /** Combustível da tabela de tributação monofásica (UB12-10, exceção 2). */
   readonly combustivelMonofasico?: boolean;
-  /** `indBemMovelUsado=1` (UB120-20, exceção). */
+  /**
+   * `indBemMovelUsado=1` (UB120-20, exceção 1, e UB122-40). Informe `false` quando souber que não é: sem o campo, a
+   * UB122-40 não é conferida.
+   */
   readonly bemMovelUsado?: boolean;
 }
 
@@ -30,6 +33,10 @@ export interface DocumentoDasRegras {
   readonly crt: 1 | 2 | 3 | 4;
   /** `finNFe`: 1 normal, 2 complementar, 3 ajuste, 4 devolução, 5 nota de crédito, 6 nota de débito. */
   readonly finNFe: 1 | 2 | 3 | 4 | 5 | 6;
+  /** `tpRegimeIBSCBS` (NT 2026.005): sem ele, o Simples Nacional não está no regime regular (UB13-30, UB56-10 e UB56-20). */
+  readonly tpRegimeIBSCBS?: string;
+  /** Inscrição do emitente na Suframa (UB120-20, exceção 2). */
+  readonly ISUFEmit?: string;
   readonly tpNFDebito?: string;
   readonly tpNFCredito?: string;
   /** Data de emissão da NF-e referenciada, na devolução ou complementar (UB12-10, exceção 1). */
@@ -42,10 +49,12 @@ export interface DocumentoDasRegras {
   readonly IBSCBSTot?: IBSCBSTot;
 }
 
-/** A partir de quando a regra vale, por ambiente, pela data de emissão. */
+/** Quando a regra vale, por ambiente, pela data de emissão. */
 export interface Ativacao {
   readonly homologacao: DataIso;
   readonly producao: DataIso;
+  /** Último dia em que a regra vale, quando a NT a removeu. */
+  readonly fim?: { readonly homologacao: DataIso; readonly producao: DataIso };
   /** Só para estes CRT (UB12-10). */
   readonly crt?: readonly (1 | 2 | 3 | 4)[];
 }
@@ -60,7 +69,7 @@ export interface DescricaoDaRegra {
   readonly modelos: readonly Modelo[];
   /** Uma ou mais janelas: a primeira que casar com o CRT vale. */
   readonly ativacao: readonly Ativacao[];
-  /** `NT 2025.002 v1.51, UB35-10`. */
+  /** `NT 2025.002 v1.61, UB35-10`. */
   readonly fonte: string;
   /** Interpretação adotada onde o texto da NT não fecha a questão. */
   readonly nota?: string;
@@ -108,6 +117,8 @@ export interface TabelasNt {
     readonly codigo: string;
     readonly descricao: string;
     readonly cClassTrib: string | null;
+    /** Outros cClassTrib aceitos no tipo desde a v1.60. */
+    readonly outrosClassTrib?: readonly string[];
   }[];
   readonly tpNFCredito: readonly {
     readonly codigo: string;

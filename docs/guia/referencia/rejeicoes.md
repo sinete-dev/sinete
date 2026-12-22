@@ -6,7 +6,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 
 `@sinete/rejeicoes`: catálogo de rejeições e denegações da SEFAZ para NF-e e NFC-e.
 
-O catálogo vive em `data/rejeicoes.json`, gerado por `tools/rejeicoes-data` a partir dos PDFs oficiais (MOC 7.0 Anexo I e NT 2025.002, mais códigos avulsos das NT 2025.001 e 2024.003) com sha256 conferido, mais a curadoria manual de causa provável e correção. Este módulo só consulta a tabela e preenche o `DicaRejeicao` do `ResultadoSefaz` do `@sinete/core`.
+O catálogo vive em `data/rejeicoes.json`, gerado por `tools/rejeicoes-data` a partir dos PDFs oficiais (MOC 7.0 Anexo I, NT 2025.002 e as demais NT listadas em `TABELA_REJEICOES.fontes`) com sha256 conferido, mais a curadoria manual de causa provável e correção. Este módulo só consulta a tabela e preenche o `DicaRejeicao` do `ResultadoSefaz` do `@sinete/core`.
 
 ### Funções
 
@@ -20,7 +20,7 @@ O catálogo vive em `data/rejeicoes.json`, gerado por `tools/rejeicoes-data` a p
 - `DescricaoTabelaRejeicoes`: Membros: `versaoDoFormato`, `versao`, `fontes`.
 - `FonteRejeicao` (estende `FonteDeDados`): Membros: `id`, `versao`, `citacao`, `sha256`.
 - `RegraRejeicao`: Regra de validação em que o código aparece. Membros: `documento`, `id`.
-- `Rejeicao`: Membros: `codigo`, `efeito`, `mensagem`, `mensagens`, `modelos`, `fonte`, `regras`, `categoria`, `causaProvavel`, `comoCorrigir`, `referencia`, `orientacao`.
+- `Rejeicao`: Membros: `codigo`, `efeito`, `mensagem`, `mensagens`, `modelos`, `fonte`, `regras`, `categoria`, `causaProvavel`, `comoCorrigir`, `referencia`, `orientacao`, `revogacao`.
 
 ### Tipos
 
