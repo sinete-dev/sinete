@@ -23,6 +23,7 @@ import * as naoRealizada from '../src/nfe/evento-operacao-nao-realizada/PL_010d.
 import * as inut from '../src/nfe/inutilizacao/PL_010d.ts';
 import * as nfe010e from '../src/nfe/PL_010e.ts';
 import * as nfe010f from '../src/nfe/PL_010f.ts';
+import * as nfe010i from '../src/nfe/PL_010i.ts';
 import * as status from '../src/nfe/status-servico/PL_009q.ts';
 import * as nfse0209 from '../src/nfse/1.01-20260209.ts';
 import * as nfse0727 from '../src/nfse/1.01-20260727.ts';
@@ -33,6 +34,7 @@ const NFE = 'http://www.portalfiscal.inf.br/nfe';
 const MDFE = 'http://www.portalfiscal.inf.br/mdfe';
 
 const MODULES: Record<string, { schema: DescricaoModuloSchema }> = {
+  'nfe/PL_010i': nfe010i,
   'nfe/PL_010f': nfe010f,
   'nfe/PL_010e': nfe010e,
   'mdfe/3.00b': mdfe,

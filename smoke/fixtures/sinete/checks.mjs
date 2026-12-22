@@ -75,6 +75,8 @@ import * as m_u_schemas_nfe_PL_010e from 'sinete/schemas/nfe/PL_010e';
 import * as m_p_schemas_nfe_PL_010e from '@sinete/schemas/nfe/PL_010e';
 import * as m_u_schemas_nfe_PL_010f from 'sinete/schemas/nfe/PL_010f';
 import * as m_p_schemas_nfe_PL_010f from '@sinete/schemas/nfe/PL_010f';
+import * as m_u_schemas_nfe_PL_010i from 'sinete/schemas/nfe/PL_010i';
+import * as m_p_schemas_nfe_PL_010i from '@sinete/schemas/nfe/PL_010i';
 import * as m_u_schemas_nfe_consulta_cadastro_PL_010d from 'sinete/schemas/nfe/consulta-cadastro/PL_010d';
 import * as m_p_schemas_nfe_consulta_cadastro_PL_010d from '@sinete/schemas/nfe/consulta-cadastro/PL_010d';
 import * as m_u_schemas_nfe_consulta_protocolo_PL_010d from 'sinete/schemas/nfe/consulta-protocolo/PL_010d';
@@ -150,6 +152,7 @@ const PARES = [
   ['schemas/mdfe/servicos/3.00b', m_u_schemas_mdfe_servicos_3_00b, m_p_schemas_mdfe_servicos_3_00b],
   ['schemas/nfe/PL_010e', m_u_schemas_nfe_PL_010e, m_p_schemas_nfe_PL_010e],
   ['schemas/nfe/PL_010f', m_u_schemas_nfe_PL_010f, m_p_schemas_nfe_PL_010f],
+  ['schemas/nfe/PL_010i', m_u_schemas_nfe_PL_010i, m_p_schemas_nfe_PL_010i],
   ['schemas/nfe/consulta-cadastro/PL_010d', m_u_schemas_nfe_consulta_cadastro_PL_010d, m_p_schemas_nfe_consulta_cadastro_PL_010d],
   ['schemas/nfe/consulta-protocolo/PL_010d', m_u_schemas_nfe_consulta_protocolo_PL_010d, m_p_schemas_nfe_consulta_protocolo_PL_010d],
   ['schemas/nfe/dist-dfe/PL_NFeDistDFe_104', m_u_schemas_nfe_dist_dfe_PL_NFeDistDFe_104, m_p_schemas_nfe_dist_dfe_PL_NFeDistDFe_104],

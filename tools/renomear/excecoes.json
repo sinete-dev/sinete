@@ -902,7 +902,7 @@
   {
     "arquivo": "tools/xsd-codegen/src/modules.ts",
     "nome": "entries",
-    "trecho": "function nfse(pacote: string): Pick<ModuleSpec, 'documento' | 'pacotes' | 'entries' | 'roots' | 'opaqueElements'> {",
+    "trecho": "): Pick<ModuleSpec, 'documento' | 'pacotes' | 'entries' | 'roots' | 'opaqueElements'> {",
     "motivo": "nomes do XSD (`element`, `pattern`, `length`) e do codegen, ou texto do xmllint"
   },
   {

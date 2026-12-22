@@ -24,6 +24,7 @@ Cada subpath é autocontido e exporta, com o mesmo identificador, o tipo TS e o 
 
 | Subpath | Pacote oficial | Raízes |
 |---|---|---|
+| `nfe/PL_010i` | PL_010i_v1.03 | as mesmas do `nfe/PL_010f` |
 | `nfe/PL_010f` | PL_010f_v1.04 | `NFe`, `nfeProc`, `enviNFe`, `retEnviNFe`, `consReciNFe`, `retConsReciNFe` |
 | `nfe/PL_010e` | PL_010e_v1.02 | as mesmas |
 | `mdfe/3.00b` | PL_MDFe_300b_NT012025_1.05 | `mdfeProc`, `MDFe` (infModal ligado a `rodo`, `aereo`, `aquav`, `ferrov`), `retMDFe` |
