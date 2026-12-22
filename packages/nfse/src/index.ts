@@ -1,5 +1,5 @@
 /**
- * `@sinete/nfse`: NFS-e Nacional (Sefin Nacional e ADN), leiaute 1.01.
+ * `@sinete/nfse`: NFS-e Nacional (Sefin Nacional e ADN), leiautes 1.01 (padrão) e 1.02 (`versaoLeiaute`).
  *
  * Entrada do domínio (`DadosDps`), montagem validada no XSD vigente (`montarDps`, que já inclui a declaração UTF-8
  * exigida pela Sefin), assinatura por splice (`assinarDps`), pedidos de evento (`montarPedidoCancelamento`) e o cliente
@@ -14,11 +14,13 @@ export { assinarDps, DECLARACAO_XML, montarDps } from './build.ts';
 export type {
   ClienteNfse,
   ClienteNfseOpcoes,
+  ConsultaNfseOpcoes,
   EnvioOpcoes,
   EventoRegistrado,
   FiltroEventos,
   NfseConsultada,
   NfseGerada,
+  NfseLida,
   ResolucaoEnvio,
 } from './client.ts';
 export { criarClienteNfse, resolverEnvioSemResposta } from './client.ts';
@@ -41,8 +43,8 @@ export type {
 } from './evento.ts';
 export { assinarPedidoEvento, montarPedidoAnaliseFiscal, montarPedidoCancelamento } from './evento.ts';
 export { comprimirGzipBase64, descomprimirGzipBase64 } from './gzip.ts';
-export type { LeiauteNfse } from './leiaute.ts';
-export { leiauteVigente, NFSE_NS, VERSAO_LEIAUTE } from './leiaute.ts';
+export type { LeiauteNfse, LeiauteNfse102, VersaoLeiauteNfse } from './leiaute.ts';
+export { leiauteVigente, leiauteVigente102, NFSE_NS, VERSAO_LEIAUTE } from './leiaute.ts';
 export type {
   ClassificacaoIbsCbs,
   DadosDps,

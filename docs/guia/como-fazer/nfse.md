@@ -1,6 +1,6 @@
 # Como emitir a NFS-e Nacional
 
-A NFS-e Nacional (Nota Fiscal de Serviço eletrônica, leiaute 1.01) é emitida a partir da DPS (Declaração de Prestação de Serviço), que o emitente assina e envia à Sefin Nacional, o serviço nacional de autorização, por uma API REST. A Sefin gera a NFS-e e devolve seu XML. O sinete monta e valida a DPS contra o XSD vigente, o esquema que define a estrutura do XML, e insere a assinatura sem reserializar o documento. Quando a resposta do envio se perde, consulta a DPS para verificar se houve emissão. As NFS-e municipais de leiaute próprio ficam fora do sinete.
+A NFS-e Nacional (Nota Fiscal de Serviço eletrônica, leiaute 1.01, ou 1.02 por opção) é emitida a partir da DPS (Declaração de Prestação de Serviço), que o emitente assina e envia à Sefin Nacional, o serviço nacional de autorização, por uma API REST. A Sefin gera a NFS-e e devolve seu XML. O sinete monta e valida a DPS contra o XSD vigente, o esquema que define a estrutura do XML, e insere a assinatura sem reserializar o documento. Quando a resposta do envio se perde, consulta a DPS para verificar se houve emissão. As NFS-e municipais de leiaute próprio ficam fora do sinete.
 
 ## Emitir
 
@@ -80,6 +80,7 @@ A API de geração do DANFSe (Documento Auxiliar da NFS-e) do ADN (Ambiente de D
 ## Armadilhas
 
 - **Outra DPS para o mesmo número.** Depois de uma resposta perdida, uma DPS com o mesmo identificador e outro conteúdo não é um reenvio: a Sefin já pode ter gerado a NFS-e da primeira. Retome pelos bytes gravados, chamando `emitir` com a mesma `ref`, a referência da transmissão definida pela aplicação.
+- **Leiaute 1.02.** Está em produção desde 08/12/2026, em paralelo ao 1.01, e o portal recomenda a adequação até 01/01/2027. Passe `versaoLeiaute: '1.02'` ao `criarEmissorNfse`. Uma DPS 1.01 pendente continua sendo retomada no endereço do 1.01. No 1.02, a dedução e o reembolso vão juntos em `valores.ajusteBC`, e o destinatário pode ir fora do grupo `ibsCbs`.
 - **`cTribNac` com e sem pontos.** A DPS aceita `01.01.01` ou `010101` e grava os seis dígitos. A API de parâmetros municipais do ADN exige nove dígitos com pontos (`01.01.01.000`) e responde HTTP 400 quando recebe o código sem pontos. Os métodos de `emissor.cliente.parametros` fazem essa conversão: aceitam os dois formatos de seis dígitos e acrescentam o código municipal `000`, ou recebem diretamente o formato de nove dígitos com pontos.
 - **Valor com mais de duas casas.** Casas adicionais que exigiriam arredondamento geram a ocorrência `valor_casas`. Zeros excedentes em texto, como em `'1500.000'`, são aceitos e removidos. Para números, há tolerância apenas ao ruído da representação binária, sem arredondamento silencioso de valores com precisão maior.
 

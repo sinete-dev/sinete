@@ -147,3 +147,7 @@ Código gerado do XSD oficial: um tipo e um descritor por tipo complexo, com o n
 ## `@sinete/schemas/nfse/1.01-20260727`
 
 Código gerado do XSD oficial: um tipo e um descritor por tipo complexo, com o nome do schema, os elementos raiz e `schema` com a proveniência. Os tipos estão em `node_modules/@sinete/schemas/dist/nfse/1.01-20260727.d.ts`.
+
+## `@sinete/schemas/nfse/1.02-20261208`
+
+Código gerado do XSD oficial: um tipo e um descritor por tipo complexo, com o nome do schema, os elementos raiz e `schema` com a proveniência. Os tipos estão em `node_modules/@sinete/schemas/dist/nfse/1.02-20261208.d.ts`.

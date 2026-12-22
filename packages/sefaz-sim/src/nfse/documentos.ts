@@ -7,6 +7,7 @@
 
 import type { Assinador } from '@sinete/core';
 import { assinarXml, codificarBase64, decodificarBase64 } from '@sinete/core/xml';
+import type { ComplexType } from '@sinete/schemas';
 import { serializar } from '@sinete/schemas';
 import type {
   TCDPS,
@@ -22,8 +23,28 @@ import {
   TCInfNFSe as TCInfNFSeDesc,
   TCPedRegEvt as TCPedRegEvtDesc,
 } from '@sinete/schemas/nfse/1.01-20260727';
+import * as v102 from '@sinete/schemas/nfse/1.02-20261208';
 import type { AliquotasIbsCbsSim, ContribuinteNfseSim } from './dados.ts';
 import { ufDoMunicipio } from './dados.ts';
+
+interface Descricoes {
+  readonly dps: ComplexType<TCDPS>;
+  readonly infNfse: ComplexType<TCInfNFSe>;
+  readonly infEvento: typeof TCInfEvento;
+  readonly pedido: ComplexType<TCPedRegEvt>;
+}
+
+const V101: Descricoes = { dps: TCDPSDesc, infNfse: TCInfNFSeDesc, infEvento: TCInfEvento, pedido: TCPedRegEvtDesc };
+
+/** Descrições do 1.02. O simulador só preenche campos comuns às duas versões, então os tipos do 1.01 servem. */
+const V102: Descricoes = {
+  dps: v102.TCDPS,
+  infNfse: v102.TCInfNFSe,
+  infEvento: v102.TCInfEvento,
+  pedido: v102.TCPedRegEvt,
+} as unknown as Descricoes;
+
+const descricoes = (versao: string): Descricoes => (versao === '1.02' ? V102 : V101);
 
 export const NFSE_NS = 'http://www.sped.fazenda.gov.br/nfse';
 
@@ -167,7 +188,9 @@ function ibsCbsDe(g: GeracaoNfse, cLoc: string, xLoc: string): TCRTCIBSCBS {
 /** NFS-e assinada pela Sefin simulada. */
 export async function gerarNfse(g: GeracaoNfse): Promise<string> {
   // Marcador: o serializer grava uma DPS mínima no lugar e a DPS recebida entra por splice, sem reserializar.
-  const marcador: TCDPS = { versao: '1.01', infDPS: g.dps.infDPS };
+  const versao = g.dps.versao;
+  const d = descricoes(versao);
+  const marcador: TCDPS = { versao, infDPS: g.dps.infDPS };
   const inf: TCInfNFSe = {
     Id: `NFS${g.chave}`,
     xLocEmi: g.xLocEmi,
@@ -189,11 +212,11 @@ export async function gerarNfse(g: GeracaoNfse): Promise<string> {
       : { IBSCBS: ibsCbsDe(g, g.cLocIncid ?? g.dps.infDPS.cLocEmi, g.xLocIncid ?? g.xLocEmi) }),
     DPS: marcador,
   };
-  const corpo = serializar(TCInfNFSeDesc, 'infNFSe', inf, NFSE_NS);
-  const dpsSerializada = serializar(TCDPSDesc, 'DPS', marcador, NFSE_NS);
+  const corpo = serializar(d.infNfse, 'infNFSe', inf, NFSE_NS);
+  const dpsSerializada = serializar(d.dps, 'DPS', marcador, NFSE_NS);
   const i = corpo.lastIndexOf(dpsSerializada);
   const infXml = corpo.slice(0, i) + g.dpsXml + corpo.slice(i + dpsSerializada.length);
-  const xml = `<NFSe xmlns="${NFSE_NS}" versao="1.01">${infXml}</NFSe>`;
+  const xml = `<NFSe xmlns="${NFSE_NS}" versao="${versao}">${infXml}</NFSe>`;
   return assinarXml(xml, { id: `NFS${g.chave}` }, g.signer);
 }
 
@@ -210,9 +233,11 @@ export interface GeracaoEvento {
 
 /** Evento (Anexo II) com o pedido embutido e a assinatura da Sefin simulada. */
 export async function gerarEvento(g: GeracaoEvento): Promise<string> {
-  const marcador: TCPedRegEvt = { versao: '1.01', infPedReg: g.pedido.infPedReg };
+  const versao = g.pedido.versao;
+  const d = descricoes(versao);
+  const marcador: TCPedRegEvt = { versao, infPedReg: g.pedido.infPedReg };
   const corpo = serializar(
-    TCInfEvento,
+    d.infEvento,
     'infEvento',
     {
       Id: g.id,
@@ -225,10 +250,10 @@ export async function gerarEvento(g: GeracaoEvento): Promise<string> {
     },
     NFSE_NS,
   );
-  const pedidoSerializado = serializar(TCPedRegEvtDesc, 'pedRegEvento', marcador, NFSE_NS);
+  const pedidoSerializado = serializar(d.pedido, 'pedRegEvento', marcador, NFSE_NS);
   const i = corpo.lastIndexOf(pedidoSerializado);
   const inf = corpo.slice(0, i) + g.pedidoXml + corpo.slice(i + pedidoSerializado.length);
-  return assinarXml(`<evento xmlns="${NFSE_NS}" versao="1.01">${inf}</evento>`, { id: g.id }, g.signer);
+  return assinarXml(`<evento xmlns="${NFSE_NS}" versao="${versao}">${inf}</evento>`, { id: g.id }, g.signer);
 }
 
 /** Tira a declaração XML do começo do documento recebido. */

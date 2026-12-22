@@ -8,8 +8,15 @@ import type { RelogioManual } from '@sinete/core';
 import { ErroDeValidacao, relogioManual } from '@sinete/core';
 import * as danfse from '@sinete/da/nfse';
 import type { NfseSim, ServidorSim } from '@sinete/sefaz-sim';
-import { criarNfseSim, iniciarServidorSim, pfxSintetico, redirecionarNfseParaSim } from '@sinete/sefaz-sim';
+import {
+  certificadoSintetico,
+  criarNfseSim,
+  iniciarServidorSim,
+  pfxSintetico,
+  redirecionarNfseParaSim,
+} from '@sinete/sefaz-sim';
 import { criarTransporte, ErroTransporte } from '@sinete/transport';
+import { calcularDvCnpj } from '@sinete/validators';
 import type { Desfecho, TransmissaoStore } from '../src/index.ts';
 import type { BancoMemoria } from '../src/memoria.ts';
 import { criarBancoMemoria, criarMemoriaStore } from '../src/memoria.ts';
@@ -115,6 +122,30 @@ function gerada(d: Desfecho | undefined): Extract<DesfechoNfse, { tipo: 'autoriz
 }
 
 describe('criarEmissorNfse contra a NFS-e simulada, HTTPS com mTLS', () => {
+  test('leiaute 1.02 com CNPJ alfanumérico: emite, gera o DANFSe e cancela', async () => {
+    const CNPJ = `12ABC34501DE${calcularDvCnpj('12ABC34501DE')}`;
+    const cert = await certificadoSintetico({
+      relogio: relogioManual(EMISSAO),
+      papel: 'titular',
+      cnpj: CNPJ,
+      emissor: c.ac,
+    });
+    const s = await cenario({ pfx: pfxSintetico(cert, SENHA, { cadeia: [c.ac] }), versaoLeiaute: '1.02', da: danfse });
+    s.clock.avancar(Date.parse('2026-12-22T10:00:00-03:00') - s.clock.agora().getTime());
+    const { prestador, ...nota } = dps();
+    const d = gerada(await s.emissor.emitir('alfa', { ...nota, prestador: { CNPJ, regTrib: prestador.regTrib } }));
+    expect(d.id).toContain(CNPJ);
+    expect(d.proc).toContain('<DPS xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.02">');
+    const canc = await s.emissor.cancelar({
+      chave: d.protocolo.chaveAcesso,
+      cMotivo: '1',
+      xMotivo: 'Erro na emissão da nota de teste',
+    });
+    if (canc.tipo !== 'registrado') throw new Error(`esperava registrado, veio ${canc.tipo}`);
+    expect(canc.procEvento).toContain('versao="1.02"');
+    expect((await s.emissor.pdfCancelado(d.proc, canc.procEvento)).length).toBeGreaterThan(1000);
+  });
+
   test('emitir gera a NFS-e com a DPS gravada; consulta, DANFSe, substituição e cancelamento', async () => {
     // O `@sinete/da/nfse` real, com um espião que guarda o documento e as opções de cada render.
     const renders: { readonly opcoes: Record<string, unknown>; readonly doc: danfse.Documento }[] = [];

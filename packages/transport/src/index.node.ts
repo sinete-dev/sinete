@@ -35,6 +35,7 @@ export type {
   NfeAutorizador,
   NfeServico,
   NfseApi,
+  NfseVersaoLeiaute,
   PedidoHttpDoHelper,
   PedidoParaPolitica,
   PedidoTransporte,

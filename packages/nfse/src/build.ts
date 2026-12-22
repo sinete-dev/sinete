@@ -1,5 +1,5 @@
 /**
- * Montagem da DPS: entrada do domínio (`DadosDps`) para o XML canônico do leiaute 1.01 vigente, validado no XSD antes
+ * Montagem da DPS: entrada do domínio (`DadosDps`) para o XML canônico do leiaute vigente (1.01, ou 1.02 com `versaoLeiaute`), validado no XSD antes
  * de devolver, e assinatura por splice (`assinarDps`).
  *
  * O XML sai com a declaração `<?xml version="1.0" encoding="UTF-8"?>`: a Sefin Nacional recusa sem ela (E1229,
@@ -20,12 +20,19 @@ import type {
   TCTribMunicipal,
   TCTribTotal,
 } from '@sinete/schemas/nfse/1.01-20260727';
+import type {
+  TCInfDPS as TCInfDPS102,
+  TCInfoValores as TCInfoValores102,
+  TCRTCInfoIBSCBS as TCRTCInfoIBSCBS102,
+  TCServ as TCServ102,
+} from '@sinete/schemas/nfse/1.02-20261208';
 import { cnpjValido, cpfValido } from '@sinete/validators';
 import type { InscricaoFederal } from './codigos.ts';
 import { cTribNacDps, idDps } from './codigos.ts';
-import { leiauteVigente, VERSAO_LEIAUTE } from './leiaute.ts';
-import type { DadosDps, IbsCbsDps, Pessoa, Prestador } from './model.ts';
-import { conferirTextosDaEntrada } from './textos.ts';
+import type { VersaoLeiauteNfse } from './leiaute.ts';
+import { leiauteVigente, leiauteVigente102, versaoLeiauteDe } from './leiaute.ts';
+import type { DadosDps, IbsCbsDps, Prestador } from './model.ts';
+import { CAMPOS, CAMPOS_102, conferirTextosDaEntrada } from './textos.ts';
 import { formatarValor } from './valores.ts';
 import { VERSAO_PACOTE } from './versao-gerada.ts';
 
@@ -39,6 +46,11 @@ export interface MontarDpsOpcoes {
   readonly ambiente: Ambiente;
   /** Relógios de emissão (`dhEmi`, escolha do leiaute) e de fato gerador (`dCompet` padrão). */
   readonly tempo: ContextoDeTempo;
+  /**
+   * Versão do leiaute da DPS. Padrão `1.01`. A `1.02` (NT SE/CGNFS-e 009) vai, em produção, para outro endereço da
+   * Sefin: o cliente o escolhe pela versão da própria DPS.
+   */
+  readonly versaoLeiaute?: VersaoLeiauteNfse;
   /** Versão do aplicativo (`verAplic`, até 20 caracteres). Padrão `sinete <versão do @sinete/nfse>` (`formatarVerProc`). */
   readonly verAplic?: string;
   /** Fuso do `dhEmi` e da competência padrão, em minutos. Padrão -180 (Brasília). */
@@ -54,6 +66,8 @@ export interface DpsMontada {
   readonly ambiente: Ambiente;
   /** Subpath do módulo de schema usado (`nfse/1.01-20260727`). */
   readonly modulo: string;
+  /** Versão do leiaute (atributo `versao` da DPS). */
+  readonly versaoLeiaute: VersaoLeiauteNfse;
   readonly dhEmi: string;
   readonly dCompet: string;
 }
@@ -98,21 +112,33 @@ function texto(v: string | number | bigint, pattern: RegExp, path: string, issue
   return s;
 }
 
-function ibsCbsDps(g: IbsCbsDps, issues: Ocorrencia[]): TCRTCInfoIBSCBS {
-  const c = g.classificacao;
-  const dif = c.diferimento;
+type Diferimento = { pDifUF: string; pDifMun: string; pDifCBS: string };
+
+function diferimentoDe(g: IbsCbsDps, issues: Ocorrencia[]): Diferimento | undefined {
+  const dif = g.classificacao.diferimento;
+  if (dif === undefined) return undefined;
   const pct = (v: string | number, campo: string): string =>
     formatarValor(v, `ibsCbs.classificacao.diferimento.${campo}`, issues) ?? '0';
   return {
+    pDifUF: pct(dif.pDifUF, 'pDifUF'),
+    pDifMun: pct(dif.pDifMun, 'pDifMun'),
+    pDifCBS: pct(dif.pDifCBS, 'pDifCBS'),
+  };
+}
+
+function ibsCbsDps(g: IbsCbsDps, issues: Ocorrencia[]): TCRTCInfoIBSCBS {
+  const c = g.classificacao;
+  const gDif = diferimentoDe(g, issues);
+  return {
     finNFSe: g.finNFSe ?? '0',
     ...(g.indFinal === undefined ? {} : { indFinal: g.indFinal }),
-    cIndOp: g.cIndOp,
+    cIndOp: g.cIndOp ?? '',
     ...(g.tpOper === undefined ? {} : { tpOper: g.tpOper }),
     ...(g.refNFSe === undefined ? {} : { gRefNFSe: { refNFSe: [...g.refNFSe] } }),
     ...(g.tpEnteGov === undefined ? {} : { tpEnteGov: g.tpEnteGov }),
     indDest: g.indDest,
     ...(g.destinatario === undefined ? {} : { dest: g.destinatario }),
-    ...(g.imovel === undefined ? {} : { imovel: g.imovel }),
+    ...(g.imovel === undefined ? {} : { imovel: g.imovel as NonNullable<TCRTCInfoIBSCBS['imovel']> }),
     valores: {
       ...(g.reembolsos === undefined ? {} : { gReeRepRes: g.reembolsos }),
       trib: {
@@ -121,22 +147,76 @@ function ibsCbsDps(g: IbsCbsDps, issues: Ocorrencia[]): TCRTCInfoIBSCBS {
           cClassTrib: c.cClassTrib,
           ...(c.cCredPres === undefined ? {} : { cCredPres: c.cCredPres }),
           ...(c.tributacaoRegular === undefined ? {} : { gTribRegular: c.tributacaoRegular }),
-          ...(dif === undefined
-            ? {}
-            : {
-                gDif: {
-                  pDifUF: pct(dif.pDifUF, 'pDifUF'),
-                  pDifMun: pct(dif.pDifMun, 'pDifMun'),
-                  pDifCBS: pct(dif.pDifCBS, 'pDifCBS'),
-                },
-              }),
+          ...(gDif === undefined ? {} : { gDif }),
         },
       },
     },
   };
 }
 
-function servico(input: DadosDps, issues: Ocorrencia[]): TCServ {
+/**
+ * Grupo `IBSCBS` do 1.02: a finalidade e o destinatário subiram para o `infDPS`, e o CST e o cClassTrib, para `trib`. O
+ * `gIBSCBS` só leva os grupos opcionais, então sai apenas com algum deles.
+ */
+function ibsCbsDps102(g: IbsCbsDps, issues: Ocorrencia[]): TCRTCInfoIBSCBS102 {
+  const c = g.classificacao;
+  const gDif = diferimentoDe(g, issues);
+  const gIBSCBS = {
+    ...(c.cCredPres === undefined ? {} : { cCredPres: c.cCredPres }),
+    ...(c.tributacaoRegular === undefined ? {} : { gTribRegular: c.tributacaoRegular }),
+    ...(gDif === undefined ? {} : { gDif }),
+  };
+  return {
+    ...(g.indFinal === undefined ? {} : { indFinal: g.indFinal }),
+    ...(g.cIndOp === undefined ? {} : { cIndOp: g.cIndOp }),
+    ...(g.tpOper === undefined ? {} : { tpOper: g.tpOper }),
+    ...(g.refNFSe === undefined ? {} : { gRefNFSe: { refNFSe: [...g.refNFSe] } }),
+    ...(g.tpEnteGov === undefined ? {} : { tpEnteGov: g.tpEnteGov }),
+    ...(g.imovel === undefined ? {} : { imovel: g.imovel as NonNullable<TCRTCInfoIBSCBS102['imovel']> }),
+    ...(g.bensMoveis === undefined ? {} : { bensMoveis: [...g.bensMoveis] }),
+    ...(g.condominios === undefined ? {} : { condominios: g.condominios }),
+    valores: {
+      trib: {
+        CST: c.CST,
+        cClassTrib: c.cClassTrib,
+        ...(Object.keys(gIBSCBS).length === 0 ? {} : { gIBSCBS }),
+      },
+    },
+  };
+}
+
+/** Campos da entrada que só existem numa versão do leiaute, com o que usar na outra. */
+const EXCLUSIVOS: Readonly<Record<VersaoLeiauteNfse, readonly (readonly [string, string])[]>> = {
+  '1.01': [
+    ['valores.deducaoReducao', 'no 1.02, use valores.ajusteBC'],
+    ['ibsCbs.reembolsos', 'no 1.02, use valores.ajusteBC com os documentos de tpAjusteBC 101 a 105 e 199'],
+  ],
+  '1.02': [
+    ['valores.ajusteBC', 'no 1.01, use valores.deducaoReducao ou ibsCbs.reembolsos'],
+    ['indDest', 'no 1.01, use ibsCbs.indDest'],
+    ['destinatario', 'no 1.01, use ibsCbs.destinatario'],
+    ['ibsCbs.bensMoveis', 'o 1.01 não tem o grupo'],
+    ['ibsCbs.condominios', 'o 1.01 não tem o grupo'],
+  ],
+};
+
+function conferirVersao(entrada: DadosDps, versao: VersaoLeiauteNfse, issues: Ocorrencia[]): void {
+  const outra = versao === '1.01' ? '1.02' : '1.01';
+  for (const [caminho, dica] of EXCLUSIVOS[outra]) {
+    let v: unknown = entrada;
+    for (const k of caminho.split('.')) v = (v as Record<string, unknown> | undefined)?.[k];
+    if (v !== undefined)
+      issues.push({ caminho, code: 'campo_proibido', mensagem: `só existe no leiaute ${outra}: ${dica}` });
+  }
+  if (versao === '1.01' && entrada.ibsCbs !== undefined && entrada.ibsCbs.cIndOp === undefined)
+    issues.push({
+      caminho: 'ibsCbs.cIndOp',
+      code: 'campo_obrigatorio',
+      mensagem: 'o leiaute 1.01 exige o código indicador da operação',
+    });
+}
+
+function servico(input: DadosDps, issues: Ocorrencia[]): TCServ & TCServ102 {
   const s = input.servico;
   let cTribNac = s.cTribNac;
   try {
@@ -157,7 +237,8 @@ function servico(input: DadosDps, issues: Ocorrencia[]): TCServ {
     ...(s.obra === undefined ? {} : { obra: s.obra }),
     ...(s.atvEvento === undefined ? {} : { atvEvento: s.atvEvento }),
     ...(s.infoCompl === undefined ? {} : { infoCompl: s.infoCompl }),
-  };
+    // O comércio exterior tem uma forma em cada versão: a errada para na serialização ou no XSD.
+  } as TCServ & TCServ102;
 }
 
 /**
@@ -199,7 +280,7 @@ function totalTributos(input: DadosDps, issues: Ocorrencia[]): TCTribTotal {
   return t;
 }
 
-function valores(input: DadosDps, issues: Ocorrencia[]): TCInfoValores {
+function valores(input: DadosDps, issues: Ocorrencia[]): TCInfoValores & TCInfoValores102 {
   const v = input.valores;
   const money = (x: string | number | undefined, campo: string): string | undefined =>
     x === undefined ? undefined : formatarValor(x, `valores.${campo}`, issues);
@@ -229,6 +310,7 @@ function valores(input: DadosDps, issues: Ocorrencia[]): TCInfoValores {
           },
         }),
     ...(v.deducaoReducao === undefined ? {} : { vDedRed: v.deducaoReducao }),
+    ...(v.ajusteBC === undefined ? {} : { vAjusteBC: v.ajusteBC }),
     trib: {
       tribMun,
       ...(input.tributacao.federal === undefined ? {} : { tribFed: input.tributacao.federal }),
@@ -247,7 +329,12 @@ export async function montarDps(entrada: DadosDps, opcoes: MontarDpsOpcoes): Pro
   const verAplic = opcoes.verAplic ?? formatarVerProc('sinete', VERSAO_PACOTE);
   if (verAplic.length === 0 || verAplic.length > 20)
     throw new ErroDeConfiguracao('verAplic precisa ter de 1 a 20 caracteres');
-  const { vigencia, leiaute } = leiauteVigente(opcoes.ambiente, opcoes.tempo.emissao);
+  const versao = versaoLeiauteDe(opcoes.versaoLeiaute);
+  const { vigencia, leiaute } =
+    versao === '1.02'
+      ? leiauteVigente102(opcoes.ambiente, opcoes.tempo.emissao)
+      : leiauteVigente(opcoes.ambiente, opcoes.tempo.emissao);
+  const raiz = leiaute.DPSElement as ElementoRaiz<unknown>;
   const dhEmi = formatarDataHoraComFuso(opcoes.tempo.emissao.agora(), offset);
   const dCompet = entrada.dCompet ?? formatarDataHoraComFuso(opcoes.tempo.fatoGerador.agora(), offset).slice(0, 10);
   if (dCompet > dhEmi.slice(0, 10)) {
@@ -257,6 +344,7 @@ export async function montarDps(entrada: DadosDps, opcoes: MontarDpsOpcoes): Pro
       mensagem: 'a data de competência não pode ser posterior à data de emissão (E0015)',
     });
   }
+  conferirVersao(entrada, versao, issues);
   const serie = texto(entrada.serie, /^(?:\d{1,4}|[0-8]\d{4})$/, 'serie', issues);
   const nDPS = texto(entrada.nDPS, /^[1-9]\d{0,14}$/, 'nDPS', issues);
   conferirDocumento(entrada.prestador as Doc, 'prestador', issues);
@@ -271,7 +359,7 @@ export async function montarDps(entrada: DadosDps, opcoes: MontarDpsOpcoes): Pro
       issues.push({ caminho: 'cLocEmi', code: 'campo_invalido', mensagem: (e as Error).message });
     }
   }
-  const inf: TCInfDPS = {
+  const comum = {
     Id: id,
     tpAmb: tpAmbDoAmbiente(opcoes.ambiente),
     dhEmi,
@@ -285,19 +373,31 @@ export async function montarDps(entrada: DadosDps, opcoes: MontarDpsOpcoes): Pro
     cLocEmi: entrada.cLocEmi,
     ...(entrada.substituicao === undefined ? {} : { subst: entrada.substituicao }),
     prest: entrada.prestador as Prestador,
-    ...(entrada.tomador === undefined ? {} : { toma: entrada.tomador as Pessoa }),
-    ...(entrada.intermediario === undefined ? {} : { interm: entrada.intermediario as Pessoa }),
+    ...(entrada.tomador === undefined ? {} : { toma: entrada.tomador }),
+    ...(entrada.intermediario === undefined ? {} : { interm: entrada.intermediario }),
     serv: servico(entrada, issues),
     valores: valores(entrada, issues),
-    ...(entrada.ibsCbs === undefined ? {} : { IBSCBS: ibsCbsDps(entrada.ibsCbs, issues) }),
   };
-  conferirTextosDaEntrada(entrada, leiaute.DPSElement.tipo as ComplexType, issues);
+  const g = entrada.ibsCbs;
+  const dest = entrada.destinatario ?? g?.destinatario;
+  // No 1.01, o nome do tomador e do intermediário é obrigatório: quem falta aparece na validação do XSD.
+  const inf: TCInfDPS | TCInfDPS102 =
+    versao === '1.02'
+      ? {
+          ...comum,
+          finNFSe: g?.finNFSe ?? '0',
+          indDest: entrada.indDest ?? g?.indDest ?? '0',
+          ...(dest === undefined ? {} : { dest }),
+          ...(g === undefined ? {} : { IBSCBS: ibsCbsDps102(g, issues) }),
+        }
+      : ({ ...comum, ...(g === undefined ? {} : { IBSCBS: ibsCbsDps(g, issues) }) } as TCInfDPS);
+  conferirTextosDaEntrada(entrada, raiz.tipo as ComplexType, issues, versao === '1.02' ? CAMPOS_102 : CAMPOS);
   // Tudo o que foi conferido até aqui é da entrada (ADR 0011); daqui para baixo, do XML montado.
   if (issues.length > 0)
     return { ok: false, ocorrencias: issues.map((i) => ({ ...i, origem: i.origem ?? 'entrada' })) };
   let corpo: string;
   try {
-    corpo = serializarRaiz(leiaute.DPSElement, { versao: VERSAO_LEIAUTE, infDPS: inf });
+    corpo = serializarRaiz(raiz, { versao, infDPS: inf });
   } catch (e) {
     if (!(e instanceof ErroSerializacao)) throw e;
     return {
@@ -306,9 +406,12 @@ export async function montarDps(entrada: DadosDps, opcoes: MontarDpsOpcoes): Pro
     };
   }
   const xml = DECLARACAO_XML + corpo;
-  const schema = validarNoSchema(leiaute.DPSElement, xml);
+  const schema = validarNoSchema(raiz, xml);
   if (schema.length > 0) return { ok: false, ocorrencias: schema };
-  return { ok: true, valor: { xml, id, ambiente: opcoes.ambiente, modulo: vigencia.modulo, dhEmi, dCompet } };
+  return {
+    ok: true,
+    valor: { xml, id, ambiente: opcoes.ambiente, modulo: vigencia.modulo, versaoLeiaute: versao, dhEmi, dCompet },
+  };
 }
 
 /**

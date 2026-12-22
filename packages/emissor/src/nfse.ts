@@ -28,6 +28,7 @@ import type {
   RejeicaoNfse,
   ResolucaoEnvio,
   ResultadoNfse,
+  VersaoLeiauteNfse,
 } from '@sinete/nfse';
 import {
   assinarDps,
@@ -60,6 +61,11 @@ export type DesfechoNfse = Desfecho<NfseGerada, BrutoNfse>;
 export type DesfechoCancelamentoNfse = DesfechoEvento<EventoRegistrado, ResultadoNfse<EventoRegistrado> | undefined>;
 
 export interface PerfilNfseOpcoes {
+  /**
+   * Versão do leiaute das DPS novas, dos pedidos de evento e das consultas. Padrão `1.01`. A retomada de uma DPS já
+   * gravada segue a versão dela, então a troca pode ser feita com DPS pendentes.
+   */
+  readonly versaoLeiaute?: VersaoLeiauteNfse;
   /** Opções da montagem além de ambiente e relógio (versão do aplicativo, fuso). */
   readonly montagem?: Omit<Partial<MontarDpsOpcoes>, 'ambiente'>;
   /** Opções do cliente além das que o emissor preenche (cache de parâmetros, endpoints). */
@@ -104,7 +110,7 @@ const NFSE_NS = 'http://www.sped.fazenda.gov.br/nfse';
 
 /** Id da DPS assinada, lido do atributo `Id` do `infDPS`. */
 function idDe(xml: string): string {
-  const id = /<infDPS\b[^>]*\bId="(DPS[0-9]+)"/.exec(xml)?.[1];
+  const id = /<infDPS\b[^>]*\bId="(DPS[0-9A-Z]+)"/.exec(xml)?.[1];
   if (id === undefined) throw new ErroDeConfiguracao('DPS assinada sem o Id do infDPS');
   return id;
 }
@@ -240,12 +246,14 @@ export function perfilNfse(
         relogio: ctx.relogio,
         ...(ctx.logger === undefined ? {} : { logger: ctx.logger }),
         ...(ctx.timeoutMs === undefined ? {} : { timeoutMs: ctx.timeoutMs }),
+        ...(opcoes.versaoLeiaute === undefined ? {} : { versaoLeiaute: opcoes.versaoLeiaute }),
         ...opcoes.cliente,
       });
     },
     async assinar(dps: DadosDps, ctx: ContextoEmissor): Promise<{ readonly id: string; readonly xml: string }> {
       const r = await montarDps(dps, {
         tempo: contextoDeTempo({ emissao: ctx.relogio }),
+        ...(opcoes.versaoLeiaute === undefined ? {} : { versaoLeiaute: opcoes.versaoLeiaute }),
         ...opcoes.montagem,
         ambiente: ctx.ambiente,
       });
