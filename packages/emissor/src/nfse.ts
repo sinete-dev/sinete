@@ -64,8 +64,11 @@ export type DesfechoCancelamentoNfse = DesfechoEvento<EventoRegistrado, Resultad
 export interface PerfilNfseOpcoes {
   /**
    * Versão do leiaute das DPS novas, dos pedidos de evento e das consultas. Padrão `1.01`. A retomada de uma DPS já
-   * gravada segue a versão dela, então a troca pode ser feita com DPS pendentes. Para consultar ou cancelar uma nota que
-   * saiu na outra versão, passe `versaoLeiaute` na chamada.
+   * gravada segue a versão dela, então a troca pode ser feita com DPS pendentes, desde que todos os processos que usam o
+   * mesmo store (servidores, jobs de retomada) já rodem uma release que conhece o 1.02. Uma release anterior retomaria a
+   * DPS 1.02 no endereço do 1.01 e poderia descartar os bytes de uma nota emitida: atualize todos primeiro e ligue o
+   * 1.02 num segundo deploy. Para consultar ou cancelar uma nota que saiu na outra versão, passe `versaoLeiaute` na
+   * chamada.
    */
   readonly versaoLeiaute?: VersaoLeiauteNfse;
   /** Opções da montagem além de ambiente e relógio (versão do aplicativo, fuso). */
