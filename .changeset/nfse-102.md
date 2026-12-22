@@ -1,5 +1,4 @@
 ---
-'@sinete/schemas': minor
 '@sinete/transport': minor
 '@sinete/nfse': minor
 '@sinete/emissor': minor
@@ -14,6 +13,6 @@ NFS-e Nacional: leiaute 1.02 (NT SE/CGNFS-e 009), em produção desde 08/12/2026
 - Na entrada, `valores.ajusteBC`, `indDest`, `destinatario`, `ibsCbs.bensMoveis` e `ibsCbs.condominios` são do 1.02, e `valores.deducaoReducao` e `ibsCbs.reembolsos`, do 1.01. O campo da outra versão volta como `campo_proibido`. `ibsCbs.cIndOp` passa a ser opcional no tipo, e a montagem o exige no 1.01.
 - `NfseGerada.nfse` e `NfseConsultada.nfse` passam a ser `NfseLida`, a união das duas formas. Quem lê campos que mudaram de lugar precisa conferir a `versao`.
 - `lerChaveNfse` aceita letras nas 4 últimas posições do código numérico.
-- Schemas: módulo `nfse/1.02-20261208` e família de vigência `nfse/1.02`. Transporte: `versao` no `nfseEndpoint`.
+- Transporte: `versao` no `nfseEndpoint`.
 - DANFSe: lê a NFS-e 1.02, com o total de ajustes do ISSQN e do IBS/CBS da NT 008 v1.03.01.
 - Correção no emissor: a DPS de prestador com CNPJ alfanumérico lançava erro depois do envio, na emissão e na retomada, por causa das letras no Id.
