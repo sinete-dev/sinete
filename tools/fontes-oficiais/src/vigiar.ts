@@ -14,6 +14,7 @@ import { appendFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Estado, Leitura, Mudanca } from './comparar.ts';
 import { comparar, mudou, proximoEstado, relatorio } from './comparar.ts';
+import { TLS_DOS_PORTAIS } from './confianca.ts';
 import type { Item } from './extrair.ts';
 import {
   extrairNormasDoSenado,
@@ -41,6 +42,7 @@ async function baixar(url: string, metodo: 'GET' | 'HEAD' = 'GET'): Promise<Resp
   for (let i = 0; i < 10; i++) {
     const r = await fetch(atual, {
       method: metodo,
+      tls: TLS_DOS_PORTAIS,
       redirect: 'manual',
       signal: AbortSignal.timeout(PRAZO_MS),
       headers: {
