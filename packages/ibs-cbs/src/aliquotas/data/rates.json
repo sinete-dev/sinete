@@ -1,5 +1,5 @@
 {
-  "conhecidoEm": "2026-09-30",
+  "conhecidoEm": "2026-12-11",
   "fontes": [
     {
       "data": "2026-09-30",
@@ -26,6 +26,12 @@
       "id": "lc214-2025",
       "titulo": "Lei Complementar nº 214, de 16 de janeiro de 2025",
       "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm"
+    },
+    {
+      "data": "2026-12-11",
+      "id": "resolucao-senado-2026-12-11",
+      "titulo": "Resolução do Senado Federal nº 61, de 10/12/2026 (DOU de 11/12/2026, seção 1, página 4)",
+      "url": "https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html"
     }
   ],
   "padrao": [],
@@ -64,15 +70,26 @@
       }
     },
     {
+      "aliquota": "10.4",
+      "fontes": ["resolucao-senado-2026-12-11", "lc214-2025"],
+      "legal": "LC 214/2025, art. 347: alíquota de referência de 10,5% fixada pela Resolução do Senado Federal nº 61, de 10/12/2026, reduzida em 0,1 ponto percentual",
+      "situacao": "oficial",
+      "tributo": "CBS",
+      "vigencia": {
+        "fim": "2027-12-31",
+        "inicio": "2027-01-01"
+      }
+    },
+    {
       "aliquota": null,
       "fontes": ["lc214-2025", "it-2026.002-v1.00-aliquotas-cbs"],
       "legal": "LC 214/2025, art. 347: alíquota de referência fixada pelo Senado (art. 14, I, e §§ 2º e 3º) reduzida em 0,1 ponto percentual",
-      "nota": "Aguarda a resolução do Senado Federal; o IT 2026.002 publica 'aguarda legislação' para 2027.",
+      "nota": "Aguarda a resolução do Senado Federal para 2028: a de nº 61/2026 fixou a alíquota de referência só para o exercício de 2027.",
       "situacao": "desconhecida",
       "tributo": "CBS",
       "vigencia": {
         "fim": "2028-12-31",
-        "inicio": "2027-01-01"
+        "inicio": "2028-01-01"
       }
     },
     {
@@ -135,5 +152,5 @@
     }
   ],
   "versaoDoFormato": 2,
-  "versaoDosDados": "2026.09"
+  "versaoDosDados": "2026.12"
 }

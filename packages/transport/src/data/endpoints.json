@@ -1537,6 +1537,15 @@
       "adnContribuintes": "https://adn.nfse.gov.br/contribuintes",
       "parametrizacao": "https://adn.nfse.gov.br/parametrizacao",
       "cnc": "https://adn.nfse.gov.br/cnc"
+    },
+    "leiaute102": {
+      "fonteAtualizadaEm": "2026-12-18",
+      "coletadoEm": "2026-12-22",
+      "producaoRestrita": {},
+      "producao": {
+        "sefin": "https://sefin.nfse.gov.br/v2",
+        "adn": "https://adn.nfse.gov.br/v2"
+      }
     }
   }
 }

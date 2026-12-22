@@ -1,1 +1,4 @@
-[{ "chave": "2026-01-01", "pRedutor": "0", "vigencia": { "fim": null, "inicio": "2026-01-01" } }]
+[
+  { "chave": "2026-01-01", "pRedutor": "0", "vigencia": { "fim": "2026-12-31", "inicio": "2026-01-01" } },
+  { "chave": "2027-01-01", "pRedutor": "39.7", "vigencia": { "fim": "2027-12-31", "inicio": "2027-01-01" } }
+]

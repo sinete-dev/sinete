@@ -43,6 +43,34 @@
       "expectHits": true
     },
     {
+      "id": "redistribuicao-na-aliquota-nominal",
+      "kind": "engine-choice",
+      "match": {
+        "outcome": "diff",
+        "gov": true,
+        "yearFrom": 2027,
+        "yearTo": 2028,
+        "path": "^item\\d+\\.gIBSCBS\\.(gIBSUF\\.pIBSUF|gIBSMun\\.pIBSMun|gCBS\\.pCBS)$"
+      },
+      "reason": "Em 2027 e 2028 a NT pede a redistribuição do art. 473 na alíquota nominal da NF-e: pCBS com a soma das três na compra da União, pIBSUF ou pIBSMun com a soma do IBS na do Estado, do Distrito Federal ou do Município, e zero nos demais. A V0059 da Calculadora é anterior e redistribui só a efetiva, com a nominal de cada ente.",
+      "source": "NT 2025.002 v1.61, UB18-10, UB18-20, UB37-10, UB37-20 e UB56-20 (exceção 6)",
+      "expectHits": false
+    },
+    {
+      "id": "compra-governamental-por-ente-e-por-efetiva",
+      "kind": "engine-choice",
+      "match": {
+        "outcome": "diff",
+        "gov": true,
+        "yearFrom": 2027,
+        "yearTo": 2028,
+        "path": "^item\\d+\\.gIBSCBS\\.((gIBSUF|gIBSMun|gCBS)\\.(gRed\\.pAliqEfet|vIBSUF|vIBSMun|vCBS|gDif\\.vDif)|vIBS|gTribCompraGov\\.vTrib(IBSUF|IBSMun|CBS))$|^total\\."
+      },
+      "reason": "Consequência da entrada anterior. A efetiva é a nominal redistribuída com as reduções, arredondada uma vez, e não a soma das efetivas de cada ente: com redutor ou redução, pode diferir na quarta casa. Para consórcio público e Comitê Gestor (tpEnteGov 5 e 6), a NT mantém a alíquota de cada ente, e o motor não redistribui; a Calculadora os trata como Município.",
+      "source": "NT 2025.002 v1.61, UB18-10, UB28-10, UB37-10, UB47-10 e UB66-10",
+      "expectHits": false
+    },
+    {
       "id": "diferimento-na-compra-governamental",
       "kind": "engine-choice",
       "match": {

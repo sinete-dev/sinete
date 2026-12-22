@@ -28,6 +28,7 @@ export type {
   NfeAutorizador,
   NfeServico,
   NfseApi,
+  NfseVersaoLeiaute,
   PerfilTls,
   UrlsConsultaNfce,
 } from './endpoints.ts';

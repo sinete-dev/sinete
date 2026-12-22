@@ -76,7 +76,7 @@ Esse contrato inclui a gravação idempotente do resultado em `aoDecidir`. Leia 
 | NF-e (55) | Montagem tipada, totais em decimal exato, autorização síncrona e assíncrona, consultas, cancelamento, CC-e, manifestação do destinatário, inutilização, consulta cadastro, SVC e Distribuição DF-e | EPEC e FS-DA |
 | NFC-e (65) | Autorização, cancelamento, QR Code v2 e v3, contingência off-line e DANFC-e | Regras específicas de cada UF, como listas de CFOP e CST aceitos |
 | MDF-e (58, leiaute 3.00b) | Rodoviário para carga própria, produtor rural com e-CPF e prestador de transporte; QR Code, contingência off-line, encerramento, cancelamento e consulta de não encerrados | Outros modais |
-| NFS-e Nacional (leiaute 1.01) | DPS tipada, emissão síncrona na Sefin Nacional, substituição, consultas, eventos e cancelamento com recuperação de evento já registrado | NFS-e municipais com leiaute próprio |
+| NFS-e Nacional (leiautes 1.01 e 1.02) | DPS tipada, emissão síncrona na Sefin Nacional, substituição, consultas, eventos e cancelamento com recuperação de evento já registrado | NFS-e municipais com leiaute próprio |
 | IBS/CBS | Alíquotas por fato gerador, cálculo e validação da NT 2025.002, determinação de CST e cClassTrib pelos fatos do negócio; uso em qualquer DF-e | Monofasia e Imposto Seletivo, que retornam erro em vez de valor zerado |
 | Documentos auxiliares | DANFE retrato, paisagem e simplificado, DANFC-e, DAMDFE, DACCe e DANFSe v2 em PDF e HTML | Sem pendência registrada |
 | Certificados | PFX A1, cadeia ICP-Brasil e assinatura XML; A3 em token PKCS#11, A3 em nuvem de PSC e chave não exportável pelo helper | Uso de A3 sem o helper |

@@ -38,13 +38,21 @@ export const CAMPOS: readonly CampoDeTexto[] = [
   ['servico.infoCompl', 'infDPS.serv.infoCompl'],
 ];
 
+/** Os do 1.02, que levou o destinatário para o `infDPS`. */
+export const CAMPOS_102: readonly CampoDeTexto[] = [...CAMPOS, ['destinatario', 'infDPS.dest']];
+
 /**
  * Confere os textos da entrada: em qualquer campo, o caractere que o XML não representa; nos campos da tabela, o tipo
  * do elemento no leiaute. Tudo sai como `campo_invalido` com o caminho da entrada; o campo que já tem ocorrência de
  * outra conferência da entrada não ganha outra.
  */
-export function conferirTextosDaEntrada(entrada: DadosDps, dps: ComplexType, issues: Ocorrencia[]): void {
+export function conferirTextosDaEntrada(
+  entrada: DadosDps,
+  dps: ComplexType,
+  issues: Ocorrencia[],
+  campos: readonly CampoDeTexto[] = CAMPOS,
+): void {
   const pular = new Set(issues.map((i) => i.caminho));
-  for (const t of conferirTextos(entrada, dps, CAMPOS, pular))
+  for (const t of conferirTextos(entrada, dps, campos, pular))
     issues.push({ caminho: t.caminho, code: 'campo_invalido', mensagem: t.mensagem });
 }
