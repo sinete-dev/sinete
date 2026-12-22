@@ -27,8 +27,8 @@ import type {
   TNFe_infNFe_total_ICMSTot,
   TNFe_infNFe_total_ISSQNtot,
   TTribNFe,
-} from '@sinete/schemas/nfe/PL_010f';
-import { TIS as TISCt, TNFe_infNFeSupl, TTribNFe as TTribNFeCt } from '@sinete/schemas/nfe/PL_010f';
+} from '@sinete/schemas/nfe/PL_010i';
+import { TIS as TISCt, TNFe_infNFeSupl, TTribNFe as TTribNFeCt } from '@sinete/schemas/nfe/PL_010i';
 import { lerChaveAcesso, lerCnpj, lerCpf, lerIe, montarChaveAcesso } from '@sinete/validators';
 import arredondamento from '../data/arredondamento.json' with { type: 'json' };
 import produtorRural from '../data/produtor-rural.json' with { type: 'json' };
@@ -41,6 +41,7 @@ import { Issues } from '../issues.ts';
 import type {
   DadosNfe,
   Destinatario,
+  DfeReferenciado,
   DocumentoPessoa,
   Emitente,
   Endereco,
@@ -156,7 +157,7 @@ export interface NfeMontada {
   readonly nfce?: NfceSupl;
   /** Pacote de liberação usado (escolhido pela vigência). */
   readonly pl: EntradaDeVigencia;
-  /** O objeto tipado, na forma do PL_010f (o mais novo que o pacote conhece). */
+  /** O objeto tipado, na forma do PL_010i (o mais novo que o pacote conhece). */
   readonly infNFe: TNFe_infNFe;
   /** `<NFe xmlns="...">` com o `infNFe` canônico, sem assinatura, já validado contra o schema. */
   readonly xml: string;
@@ -398,6 +399,7 @@ interface ItemMontado {
   readonly temUfDest: boolean;
   readonly temTotTrib: boolean;
   readonly issqnOpcionais: Record<string, Decimal>;
+  readonly vProdLiq: Decimal | undefined;
 }
 
 function montarItem(ctx: Ctx, item: Item, n: number, normal: boolean, semIe: boolean): ItemMontado {
@@ -408,6 +410,15 @@ function montarItem(ctx: Ctx, item: Item, n: number, normal: boolean, semIe: boo
   const vUnCom = ctx.req(p.vUnCom, `${pp}.vUnCom`, D1110V);
   // RV I11 (rejeição 629) só vale para a NF-e normal (finNFe 1); nas demais o vProd informado prevalece.
   const vProd = (normal ? ctx.calc : ctx.base).call(ctx, p.vProd, qCom.times(vUnCom), `${pp}.vProd`, D1302, 'produto');
+  // NT 2026.008: vUnComLiq e vProdLiq andam juntos (sequência I11a), e a I11c-20 confere a conta na NF-e normal.
+  const vUnComLiq = ctx.opt(p.vUnComLiq, `${pp}.vUnComLiq`, D1110V);
+  let vProdLiq: Decimal | undefined;
+  if (vUnComLiq !== undefined) {
+    const calculado = qCom.times(vUnComLiq);
+    vProdLiq = (normal ? ctx.calc : ctx.base).call(ctx, p.vProdLiq, calculado, `${pp}.vProdLiq`, D1302, 'produto');
+  } else if (p.vProdLiq !== undefined) {
+    ctx.issues.add(`${pp}.vUnComLiq`, 'campo_obrigatorio', 'vProdLiq informado exige vUnComLiq');
+  }
   const uTrib = p.uTrib ?? p.uCom;
   const qTrib = p.qTrib === undefined ? qCom : ctx.req(p.qTrib, `${pp}.qTrib`, D1104V);
   let vUnTrib: Decimal;
@@ -449,11 +460,14 @@ function montarItem(ctx: Ctx, item: Item, n: number, normal: boolean, semIe: boo
     gCred: p.gCred,
     tpCredPresIBSZFM: p.tpCredPresIBSZFM,
     EXTIPI: p.EXTIPI,
+    nDPI: p.nDPI,
     CFOP: digits(p.CFOP),
     uCom: p.uCom,
     qCom: ctx.s(qCom, D1104V),
     vUnCom: ctx.s(vUnCom, D1110V),
     vProd: ctx.s(vProd, D1302),
+    vUnComLiq: vUnComLiq === undefined ? undefined : ctx.s(vUnComLiq, D1110V),
+    vProdLiq: vProdLiq === undefined ? undefined : ctx.s(vProdLiq, D1302),
     cEANTrib: p.cEANTrib ?? cEAN,
     cBarraTrib: p.cBarraTrib,
     uTrib,
@@ -465,6 +479,7 @@ function montarItem(ctx: Ctx, item: Item, n: number, normal: boolean, semIe: boo
     vOutro: ctx.so(vOutro, D1302_OPC),
     indTot: p.indTot ?? '1',
     indBemMovelUsado: p.indBemMovelUsado,
+    cAtivSN: p.cAtivSN,
     DI: p.DI,
     detExport: p.detExport,
     xPed: p.xPed,
@@ -580,12 +595,29 @@ function montarItem(ctx: Ctx, item: Item, n: number, normal: boolean, semIe: boo
   if (item.infAdProd !== undefined) det.infAdProd = item.infAdProd;
   if (item.obsItem !== undefined) det.obsItem = item.obsItem;
   if (item.DFeReferenciado !== undefined) {
-    const r = lerChaveAcesso(item.DFeReferenciado.chaveAcesso, { caminho: `${path}.DFeReferenciado.chaveAcesso` });
-    if (!r.ok) ctx.issues.list.push(r.erro);
-    det.DFeReferenciado = clean({
-      chaveAcesso: r.ok ? r.valor.chave : item.DFeReferenciado.chaveAcesso,
-      nItem: item.DFeReferenciado.nItem === undefined ? undefined : String(item.DFeReferenciado.nItem),
-    });
+    const lista = 'chaveAcesso' in item.DFeReferenciado ? undefined : item.DFeReferenciado;
+    const refs = lista ?? [item.DFeReferenciado as DfeReferenciado];
+    if (refs.length > 0) {
+      det.DFeReferenciado = refs.map((ref, i) => {
+        const caminho = `${path}.DFeReferenciado${lista === undefined ? '' : `[${i}]`}.chaveAcesso`;
+        const r = lerChaveAcesso(ref.chaveAcesso, { caminho });
+        if (!r.ok) ctx.issues.list.push(r.erro);
+        return clean({
+          chaveAcesso: r.ok ? r.valor.chave : ref.chaveAcesso,
+          nItem: ref.nItem === undefined ? undefined : String(ref.nItem),
+          indRefPerda: ref.indRefPerda,
+        });
+      });
+    }
+  }
+  if (item.gPagAntecipado !== undefined && item.gPagAntecipado.length > 0) {
+    det.gPagAntecipado = {
+      gRefNFe: item.gPagAntecipado.map((chave, i) => {
+        const r = lerChaveAcesso(chave, { caminho: `${path}.gPagAntecipado[${i}]` });
+        if (!r.ok) ctx.issues.list.push(r.erro);
+        return { refNFe: r.ok ? r.valor.chave : chave };
+      }),
+    };
   }
   return {
     det: det as unknown as TNFe_infNFe_det,
@@ -597,6 +629,7 @@ function montarItem(ctx: Ctx, item: Item, n: number, normal: boolean, semIe: boo
     temUfDest: imp.icmsUfDest !== undefined,
     temTotTrib: vTotTrib !== undefined,
     issqnOpcionais,
+    vProdLiq,
   };
 }
 
@@ -689,7 +722,10 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     IM: e.IM,
     CNAE: e.CNAE,
     CRT: e.CRT,
+    tpRegimeIBSCBS: e.tpRegimeIBSCBS,
     ISUFEmit: e.ISUFEmit,
+    gIdentificacaoAdicional: e.gIdentificacaoAdicional,
+    gContranotaPR: e.gContranotaPR,
   });
 
   // Destinatário (grupo E): obrigatório na NF-e (RV E01-10); na NFC-e, só na entrega a domicílio (E01-20, conferida
@@ -737,6 +773,8 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       ISUF: d.ISUF,
       IM: d.IM,
       email: d.email,
+      cCIBObra: d.cCIBObra,
+      gIdentificacaoAdicional: d.gIdentificacaoAdicional,
     });
   }
 
@@ -1078,6 +1116,9 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     vTotTrib: itens.some((m) => m.temTotTrib) ? S(soma((m) => m.v.vTotTrib)) : undefined,
   }) as TNFe_infNFe_total_ICMSTot;
   const total: Record<string, unknown> = { ICMSTot };
+  // W01a (NT 2026.008): obrigatório quando algum item traz o valor líquido (W01a-10), e é a soma dos itens (W01a-20).
+  const liquidos = itens.flatMap((m) => (m.vProdLiq === undefined ? [] : [m.vProdLiq]));
+  if (liquidos.length > 0) total.vProdLiqTot = S(liquidos.reduce((a, b) => a.plus(b), Decimal.ZERO));
   if (itens.some((m) => m.issqn)) {
     const iss = itens.filter((m) => m.issqn);
     const so = (x: Decimal): string | undefined => ctx.so(x, D1302_OPC);
@@ -1356,6 +1397,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     transp,
     cobr,
     pag,
+    gPgtoVinc: entrada.gPgtoVinc,
     infIntermed: entrada.infIntermed,
     infAdic,
     exporta: entrada.exporta,

@@ -11,7 +11,7 @@ import type {
   TNFe_infNFe_det_imposto_ISSQN,
   TNFe_infNFe_det_imposto_PIS,
   TNFe_infNFe_det_imposto_PISST,
-} from '@sinete/schemas/nfe/PL_010f';
+} from '@sinete/schemas/nfe/PL_010i';
 import type { DecimalInput } from '../decimal.ts';
 import { Decimal } from '../decimal.ts';
 import { D0302A04, D1104, D1104V, D1204, D1204V, D1302, D1302_OPC } from '../format.ts';

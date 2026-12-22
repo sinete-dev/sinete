@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { relogioFixo } from '@sinete/core';
-import type { TTribNFe } from '@sinete/schemas/nfe/PL_010f';
+import type { TTribNFe } from '@sinete/schemas/nfe/PL_010i';
 import { ibsCbsDoItem, somaCampo, totalIbsCbs } from '../../src/build/ibscbs.ts';
 import { camposForaDoPl, escolherPl } from '../../src/build/pl.ts';
 import { Issues } from '../../src/issues.ts';

@@ -57,7 +57,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `ConsultaNfe`: Situação da NF-e na consulta protocolo. Membros: `chNFe`, `situacao`, `protocolo`, `eventos`, `digValConfere`.
 - `ConsultaReciboOpcoes` (estende `EnvioOpcoes`): Opções da consulta de um recibo. Membros: `mod`.
 - `Contingencia`: Forma de emissão (B22) fora do normal. Membros: `tpEmis`, `dhCont`, `xJust`.
-- `DadosNfe`: Entrada completa de uma NF-e. Membros: `modelo`, `serie`, `nNF`, `natOp`, `tpNF`, `finNFe`, `tpNFDebito`, `tpNFCredito`, `idDest`, `indFinal`, `indPres`, `indIntermed`, `cMunFG`, `cMunFGIBS`, `tpImp`, `dhSaiEnt`, `dPrevEntrega`, `cNF`, `contingencia`, `referenciadas`, `gCompraGov`, `gPagAntecipado`, `emitente`, `destinatario`, `retirada`, `entrega`, `autXML`, `itens`, `transporte`, `cobranca`, `pagamento`, `infIntermed`, `informacoesAdicionais`, `exporta`, `compra`, `cana`, `respTec`, `agropecuario`.
+- `DadosNfe`: Entrada completa de uma NF-e. Membros: `modelo`, `serie`, `nNF`, `natOp`, `tpNF`, `finNFe`, `tpNFDebito`, `tpNFCredito`, `idDest`, `indFinal`, `indPres`, `indIntermed`, `cMunFG`, `cMunFGIBS`, `tpImp`, `dhSaiEnt`, `dPrevEntrega`, `cNF`, `contingencia`, `referenciadas`, `gCompraGov`, `gPagAntecipado`, `emitente`, `destinatario`, `retirada`, `entrega`, `autXML`, `itens`, `transporte`, `cobranca`, `pagamento`, `gPgtoVinc`, `infIntermed`, `informacoesAdicionais`, `exporta`, `compra`, `cana`, `respTec`, `agropecuario`.
 - `Desoneracao` (estende `MotivoDesoneracaoIcms>`): Desoneração do ICMS: valor e motivo andam juntos (RV N27a/N28). Membros: `vICMSDeson`, `motDesICMS`, `indDeduzDeson`.
 - `DesoneracaoSt`: Desoneração do ICMS-ST (N33a/N33b): 3 uso na agropecuária; 9 outros; 12 fomento agropecuário. Membros: `vICMSSTDeson`, `motDesICMSST`.
 - `DetalhePagamento`: Membros: `indPag`, `tPag`, `xPag`, `vPag`, `dPag`, `CNPJPag`, `UFPag`, `card`.
@@ -104,7 +104,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `InutilizacaoPedido`: Membros: `ano`, `serie`, `nNFIni`, `nNFFin`, `xJust`, `mod`, `autor`.
 - `IpiNaoTributado`: IPI não tributado (O08). Membros: `CST`.
 - `Issqn`: ISSQN (grupo U), NF-e conjugada. `vISSQN` padrão `vBC × vAliq / 100`. Membros: `vBC`, `vAliq`, `vISSQN`, `cMunFG`, `cListServ`, `vDeducao`, `vOutro`, `vDescIncond`, `vDescCond`, `vISSRet`, `indISS`, `cServico`, `cMun`, `cPais`, `nProcesso`, `indIncentivo`.
-- `Item`: Item da nota (grupo H). Membros: `produto`, `impostos`, `impostoDevol`, `infAdProd`, `obsItem`, `DFeReferenciado`.
+- `Item`: Item da nota (grupo H). Membros: `produto`, `impostos`, `impostoDevol`, `infAdProd`, `obsItem`, `DFeReferenciado`, `gPagAntecipado`.
 - `ManifestacaoPedido`: Membros: `chave`, `tipo`, `xJust`, `autor`.
 - `MontarNfeOpcoes`: Membros: `ambiente`, `tempo`, `ibsCbs`, `deslocamentoMin`, `verProc`, `arredondamento`, `respTec`, `exigencias`, `aleatorio`, `pagamentoIgualTotal`, `qrCode`, `urlQrCode`, `urlChave`.
 - `NfceSupl`: O que a montagem deixa pronto para o `infNFeSupl` da NFC-e. Membros: `versao`, `urlChave`, `base`, `parametros`, `assinar`.
@@ -113,7 +113,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `PedidoIbsCbsItem`: Um item classificado, com os valores que a calculadora pode precisar para a base do IBS/CBS. Membros: `nItem`, `CST`, `cClassTrib`, `indDoacao`, `cCredPres`, `gTribRegular`, `vBC`, `NCM`, `CFOP`, `uTrib`, `qTrib`, `vProd`, `vDesc`, `vFrete`, `vSeg`, `vOutro`, `vICMS`, `vICMSST`, `vFCP`, `vFCPST`, `vIPI`, `vPIS`, `vCOFINS`, `vII`, `vISSQN`, `vICMSUFDest`, `vFCPUFDest`.
 - `PedidoIbsCbsNota`: Dados da nota que decidem a regra aplicável (local da operação, vigência, compra governamental). Membros: `fatoGerador`, `emissao`, `ambiente`, `mod`, `tpNF`, `finNFe`, `tpNFDebito`, `tpNFCredito`, `indFinal`, `indPres`, `emitente`, `destino`, `cMunFGIBS`, `compraGov`.
 - `PoliticaRecibo` (estende `ConsultaReciboOpcoes`): Política de consulta do recibo (autorização assíncrona). Membros: `maxTentativas`, `esperaMinimaMs`, `multiplicador`, `esperaMaximaMs`.
-- `Produto`: Produto ou serviço do item (grupo I). Membros: `cProd`, `cEAN`, `cBarra`, `xProd`, `NCM`, `NVE`, `CEST`, `indEscala`, `CNPJFab`, `cBenef`, `gCred`, `tpCredPresIBSZFM`, `EXTIPI`, `CFOP`, `uCom`, `qCom`, `vUnCom`, `vProd`, `cEANTrib`, `cBarraTrib`, `uTrib`, `qTrib`, `vUnTrib`, `vFrete`, `vSeg`, `vDesc`, `vOutro`, `indTot`, `indBemMovelUsado`, `DI`, `detExport`, `xPed`, `nItemPed`, `nFCI`, `rastro`, `infProdNFF`, `infProdEmb`, `especifico`.
+- `Produto`: Produto ou serviço do item (grupo I). Membros: `cProd`, `cEAN`, `cBarra`, `xProd`, `NCM`, `NVE`, `CEST`, `indEscala`, `CNPJFab`, `cBenef`, `gCred`, `tpCredPresIBSZFM`, `EXTIPI`, `nDPI`, `CFOP`, `uCom`, `qCom`, `vUnCom`, `vProd`, `vUnComLiq`, `vProdLiq`, `cEANTrib`, `cBarraTrib`, `uTrib`, `qTrib`, `vUnTrib`, `vFrete`, `vSeg`, `vDesc`, `vOutro`, `indTot`, `indBemMovelUsado`, `cAtivSN`, `DI`, `detExport`, `xPed`, `nItemPed`, `nFCI`, `rastro`, `infProdNFF`, `infProdEmb`, `especifico`.
 - `ProtocoloNfe`: Protocolo de uma NF-e (autorização ou denegação). Membros: `chNFe`, `cStat`, `xMotivo`, `nProt`, `dhRecbto`, `digVal`, `verAplic`, `protNFe`, `nfeProc`.
 - `RecusadoInutilizacao` (estende `Recusado`): Recusa da inutilização; no 563 com protocolo, `anterior` traz o protocolo da faixa já inutilizada. Membros: `anterior`.
 - `ResponsavelTecnico`: Responsável técnico (grupo ZD, NT 2018.005). O `hashCSRT` é calculado pelo builder a partir do CSRT (nunca vai para o XML): Base64(SHA-1(CSRT + chave de acesso)). Membros: `CNPJ`, `xContato`, `email`, `fone`, `csrt`.
@@ -143,7 +143,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `FinNFe`: Finalidade (B25): 1 normal; 2 complementar; 3 ajuste; 4 devolução; 5 nota de crédito; 6 nota de débito. `type FinNFe = '1' | '2' | '3' | '4' | '5' | '6'`
 - `GrupoIbsCbs`: Grupo `IBSCBS` do item, como o `@sinete/nfe` o recebe. `type GrupoIbsCbs = RespostaIbsCbs['itens'][number]['IBSCBS']`
 - `IbsCbsItem`: IBS/CBS do item: pela classificação (a calculadora injetada devolve o grupo) ou já calculado (grupo do schema pronto, por exemplo vindo de outro sistema). `type IbsCbsItem = { readonly classificacao: ClassificacaoIbsCbs; readonly grupo?: never; } | { readonly grupo: TTribNFe; readonly classificacao?: never; }`
-- `Icms`: Tributação do ICMS do item: um grupo por CST (regime normal) ou CSOSN (Simples Nacional). `type Icms = Icms00 | Icms02 | Icms10 | Icms15 | Icms20 | Icms30 | Icms40 | Icms51 | Icms53 | Icms60 | Icms61 | Icms70 | Icms90 | IcmsPartilha | IcmsRepasseSt | IcmsSn101 | IcmsSn102 | IcmsSn201 | IcmsSn202 | IcmsSn500 | IcmsSn900`
+- `Icms`: Tributação do ICMS do item: um grupo por CST (regime normal) ou CSOSN (Simples Nacional).
 - `IndIEDest`: Indicador da IE do destinatário (E16a): 1 contribuinte do ICMS; 2 contribuinte isento de inscrição (não informar a IE); 9 não contribuinte. `type IndIEDest = '1' | '2' | '9'`
 - `Instante`: Instante no tempo, como os relógios do `@sinete/core` o devolvem (o tipo `Date`, sem tocar no global). `type Instante = ReturnType<Relogio['agora']>`
 - `Ipi`: `type Ipi = (IpiTributado | IpiNaoTributado) & { /** Código de enquadramento legal; `999` quando não há. */ readonly cEnq: string; readonly CNPJProd?: string; readonly cSelo?: string; readonly qSelo?: string; }`
@@ -168,9 +168,9 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `ResultadoInutilizacao`: `type ResultadoInutilizacao = Exclude<ResultadoSefaz<Inutilizacao, never>, Recusado> | RecusadoInutilizacao`
 - `ResultadoMontagemNfe`: `type ResultadoMontagemNfe = { readonly ok: true; readonly valor: NfeMontada; } | { readonly ok: false; readonly ocorrencias: readonly Ocorrencia[]; }`
 - `RoundingMode`: Decimal exato para os valores da NF-e. Nada de `number` nas contas: um valor é `coef × 10^-scale` com `coef` em `bigint`, então soma, subtração e multiplicação são exatas e só o arredondamento, feito de propósito e com o modo escolhido, descarta dígitos. `type RoundingMode = 'HALF_EVEN' | 'HALF_UP' | 'DOWN'`
-- `TCIBS_NFe`: reexportado de `@sinete/schemas/nfe/PL_010f` (veja a referência dele).
-- `TMonofasia`: reexportado de `@sinete/schemas/nfe/PL_010f` (veja a referência dele).
-- `TTribNFe`: reexportado de `@sinete/schemas/nfe/PL_010f` (veja a referência dele).
+- `TCIBS_NFe`: reexportado de `@sinete/schemas/nfe/PL_010i` (veja a referência dele).
+- `TMonofasia`: reexportado de `@sinete/schemas/nfe/PL_010i` (veja a referência dele).
+- `TTribNFe`: reexportado de `@sinete/schemas/nfe/PL_010i` (veja a referência dele).
 
 ### Constantes
 

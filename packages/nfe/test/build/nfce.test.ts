@@ -14,7 +14,7 @@ import {
   primeiroFilho,
 } from '@sinete/core/xml';
 import { validar } from '@sinete/schemas';
-import { TNFe_infNFeSupl } from '@sinete/schemas/nfe/PL_010f';
+import { TNFe_infNFeSupl } from '@sinete/schemas/nfe/PL_010i';
 import { assinarParametros, hashQrCodeV2, hexDoDigestValue } from '../../src/build/nfce.ts';
 import type { DadosNfe, MontarNfeOpcoes, NfeMontada, ResultadoMontagemNfe } from '../../src/index.ts';
 import {

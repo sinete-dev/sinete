@@ -1,6 +1,6 @@
 /**
  * NF-e (modelo 55) e NFC-e (modelo 65) lidas do `nfeProc` autorizado, ou do `NFe` assinado quando o documento
- * auxiliar sai antes da autorização (contingência). Leitura pelo PL_010f, o mais novo: ele cobre os grupos de IBS/CBS
+ * auxiliar sai antes da autorização (contingência). Leitura pelo PL_010i, o mais novo: ele cobre os grupos de IBS/CBS
  * (NT 2025.002) e o decoder tolerante aceita documentos de PL anteriores.
  */
 
@@ -12,8 +12,8 @@ import type {
   TNFe_infNFe,
   TNFe_infNFe_det,
   TNfeProc,
-} from '@sinete/schemas/nfe/PL_010f';
-import { NFeElement, nfeProcElement } from '@sinete/schemas/nfe/PL_010f';
+} from '@sinete/schemas/nfe/PL_010i';
+import { NFeElement, nfeProcElement } from '@sinete/schemas/nfe/PL_010i';
 import { ErroDa } from '../errors.ts';
 import type { Rec } from './xml.ts';
 import { choice, decodeAs, parse, str, vista } from './xml.ts';

@@ -77,6 +77,7 @@ As ocorrências seguem o `Ocorrencia` do core (`caminho`, `code`, `mensagem`) e 
 |---|---|---|---|---|
 | `nfe` | PL_010e_v1.02 | 2026-07-01 | 2026-08-03 | NT 2025.002 v1.51, cronograma da versão 1.40 |
 | `nfe` | PL_010f_v1.04 | 2026-09-01 | 2026-11-03 | NT 2025.002 v1.51 (versão 1.50) e NT 2026.007 v1.10 |
+| `nfe` | PL_010i_v1.03 | 2026-12-07 | 2026-12-14 | NT 2025.002 v1.61 (versão 1.60), NT 2026.005 v1.01, NT 2026.006 v1.02 e NT 2026.008 v1.02 |
 | `mdfe`, `mdfe/eventos`, `mdfe/servicos` | 3.00b (NT 2025.001) | 2025-07-01 | 2025-10-06 | NT MDF-e 2025.001 v1.03 e aviso do portal |
 | eventos, inutilização, consultas | PL_010d_v1.03 | 2026-06-15 | 2026-07-01 | NT 2026.004 v1.01 (CNPJ alfanumérico) |
 | `nfe/status-servico`, `nfe/dist-dfe` | PL_009q, PL_NFeDistDFe_104 | sem data | sem data | sem cronograma próprio publicado |
@@ -84,7 +85,7 @@ As ocorrências seguem o `Ocorrencia` do core (`caminho`, `code`, `mensagem`) e 
 | `nfse` | NFSe_v1.01_20260727 | 2026-07-27 | 2026-08-10 | notícia do Portal NFS-e de 28/07/2026 |
 | `nfse/1.02` | NFSe_v1.02_20261208 | 2026-12-08 | 2026-12-08 | notícia do Portal NFS-e de 04/12/2026 |
 
-Na NFS-e, homologação é a produção restrita. A página de Documentação Atual (atualizada em 15/08/2026) ainda lista o pacote de 09/02/2026 como o de produção, enquanto a notícia de 28/07/2026 diz que os esquemas do CNPJ alfanumérico entraram em produção em 10/08/2026; a tabela segue a notícia. Datas de homologação das NT são "até" e podem variar por UF; a tabela registra a data da NT. Em 25/09/2026, produção usa o PL_010e e homologação usa o PL_010f.
+Na NFS-e, homologação é a produção restrita. A página de Documentação Atual (atualizada em 15/08/2026) ainda lista o pacote de 09/02/2026 como o de produção, enquanto a notícia de 28/07/2026 diz que os esquemas do CNPJ alfanumérico entraram em produção em 10/08/2026; a tabela segue a notícia. Datas de homologação das NT são "até" e podem variar por UF; a tabela registra a data da NT. Desde 14/12/2026, homologação e produção usam o PL_010i.
 
 ## Conformidade
 
