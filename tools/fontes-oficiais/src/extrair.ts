@@ -135,7 +135,7 @@ function corpoDoVolto(html: string, pagina: string, lotes: readonly unknown[]): 
     if (typeof v !== 'object' || v === null) return;
     // Link do texto: o endereço fica em `data.url` e o rótulo, em `children`.
     const link = v as { type?: unknown; data?: { url?: unknown }; children?: unknown };
-    const rotulo = link.type === 'link' ? textoDoBloco(link.children) : '';
+    const rotulo = link.type === 'link' ? textoDoBloco(link.children).trim() : '';
     if (rotulo !== '' && typeof link.data?.url === 'string') {
       corpo.push(ancora(link.data.url, rotulo));
       return;
@@ -169,7 +169,7 @@ function corpoDoVolto(html: string, pagina: string, lotes: readonly unknown[]): 
 
 /** Texto de um trecho dos blocos do Volto (`{ text }` e `{ children }` aninhados). */
 function textoDoBloco(v: unknown): string {
-  if (Array.isArray(v)) return v.map(textoDoBloco).join('').trim();
+  if (Array.isArray(v)) return v.map(textoDoBloco).join('');
   if (typeof v !== 'object' || v === null) return '';
   const n = v as { text?: unknown; children?: unknown };
   return typeof n.text === 'string' ? n.text : textoDoBloco(n.children);
