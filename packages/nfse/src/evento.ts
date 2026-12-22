@@ -9,18 +9,22 @@
 import type { Ambiente, Assinador, Ocorrencia, Relogio } from '@sinete/core';
 import { ErroDeConfiguracao, formatarVerProc, tpAmbDoAmbiente } from '@sinete/core';
 import { assinarXml } from '@sinete/core/xml';
+import type { ElementoRaiz } from '@sinete/schemas';
 import { ErroSerializacao, serializarRaiz } from '@sinete/schemas';
 import type { TCInfPedReg, TSCodJustAnaliseFiscalCanc, TSCodJustCanc } from '@sinete/schemas/nfse/1.01-20260727';
 import { DECLARACAO_XML, dataHora, validarNoSchema } from './build.ts';
 import type { InscricaoFederal } from './codigos.ts';
 import { idPedidoEvento, lerChaveNfse, TIPOS_EVENTO } from './codigos.ts';
-import { leiauteVigente, VERSAO_LEIAUTE } from './leiaute.ts';
+import type { VersaoLeiauteNfse } from './leiaute.ts';
+import { leiauteVigente, leiauteVigente102, versaoLeiauteDe } from './leiaute.ts';
 import { VERSAO_PACOTE } from './versao-gerada.ts';
 
 export interface PedidoEventoOpcoes {
   readonly ambiente: Ambiente;
   /** Relógio de emissão: `dhEvento` e escolha do leiaute. */
   readonly relogio: Relogio;
+  /** Versão do leiaute do pedido. Padrão `1.01`. */
+  readonly versaoLeiaute?: VersaoLeiauteNfse;
   /** Versão do aplicativo (`verAplic`, até 20 caracteres). Padrão `sinete <versão do @sinete/nfse>` (`formatarVerProc`). */
   readonly verAplic?: string;
   /** Fuso do `dhEvento` em minutos. Padrão -180. */
@@ -73,7 +77,13 @@ function montar(
   const verAplic = options.verAplic ?? formatarVerProc('sinete', VERSAO_PACOTE);
   if (verAplic.length === 0 || verAplic.length > 20)
     throw new ErroDeConfiguracao('verAplic precisa ter de 1 a 20 caracteres');
-  const { vigencia, leiaute } = leiauteVigente(options.ambiente, options.relogio);
+  const versao = versaoLeiauteDe(options.versaoLeiaute);
+  const { vigencia, leiaute } =
+    versao === '1.02'
+      ? leiauteVigente102(options.ambiente, options.relogio)
+      : leiauteVigente(options.ambiente, options.relogio);
+  // Os eventos que o sinete monta têm a mesma forma nas duas versões.
+  const raiz = leiaute.pedRegEventoElement as ElementoRaiz<{ versao: string; infPedReg: TCInfPedReg }>;
   const id = idPedidoEvento(chave, tpEvento);
   const inf = {
     Id: id,
@@ -86,13 +96,13 @@ function montar(
   } as TCInfPedReg;
   let corpo: string;
   try {
-    corpo = serializarRaiz(leiaute.pedRegEventoElement, { versao: VERSAO_LEIAUTE, infPedReg: inf });
+    corpo = serializarRaiz(raiz, { versao, infPedReg: inf });
   } catch (e) {
     if (!(e instanceof ErroSerializacao)) throw e;
     return { ok: false, ocorrencias: [{ caminho: e.caminho, code: 'schema', mensagem: e.message }] };
   }
   const xml = DECLARACAO_XML + corpo;
-  const schema = validarNoSchema(leiaute.pedRegEventoElement, xml);
+  const schema = validarNoSchema(raiz, xml);
   if (schema.length > 0) return { ok: false, ocorrencias: schema };
   return { ok: true, valor: { xml, id, chave, tpEvento, modulo: vigencia.modulo } };
 }

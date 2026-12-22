@@ -4,7 +4,7 @@ O cálculo precisa de uma alíquota do IBS (Imposto sobre Bens e Serviços) ou d
 
 ## Causa
 
-A data do fato gerador, o evento que dá origem à obrigação tributária, cai num período sem alíquota conhecida pela biblioteca. Na tabela incluída no pacote, a CBS de 2027 e 2028 está marcada como desconhecida: a referência legal registrada é o art. 347 da Lei Complementar 214/2025, que prevê a alíquota de referência fixada pelo Senado reduzida em 0,1 ponto percentual. A partir de 2029, tanto as alíquotas do IBS quanto a da CBS estão marcadas como desconhecidas. Nenhuma alíquota desconhecida vira zero.
+A data do fato gerador, o evento que dá origem à obrigação tributária, cai num período sem alíquota conhecida pela biblioteca. Na tabela incluída no pacote, a CBS de 2028 está marcada como desconhecida: o art. 347 da Lei Complementar 214/2025 prevê a alíquota de referência fixada pelo Senado reduzida em 0,1 ponto percentual, e a Resolução do Senado Federal 61/2026 fixou só a de 2027 (referência de 10,5%, CBS de 10,4%). Versões do `@sinete/ibs-cbs` anteriores à 0.2.3 não conhecem a CBS de 2027. A partir de 2029, tanto as alíquotas do IBS quanto a da CBS estão marcadas como desconhecidas. Nenhuma alíquota desconhecida vira zero.
 
 O erro também ocorre quando a classificação tributária exige uma alíquota fixa ou uniforme setorial e esse valor não consta no conjunto de dados usado pelo cálculo.
 

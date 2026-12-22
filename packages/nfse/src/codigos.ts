@@ -84,11 +84,12 @@ export interface ChaveNfse {
   readonly nNFSe: string;
   /** Ano e mês da emissão, `AAMM`. */
   readonly anoMes: string;
+  /** Código numérico (9 posições). No leiaute 1.02, as 4 últimas podem ter letras. */
   readonly cNum: string;
   readonly dv: string;
 }
 
-const CHAVE = /^(\d{7})(\d)([12])([0-9A-Z]{14})(\d{13})(\d{4})(\d{9})(\d)$/;
+const CHAVE = /^(\d{7})(\d)([12])([0-9A-Z]{14})(\d{13})(\d{4})(\d{5}[0-9A-Z]{4})(\d)$/;
 
 /** Lê a chave de 50 posições. Lança `ErroDeConfiguracao` se a estrutura não bate; o DV não é conferido (ver o topo). */
 export function lerChaveNfse(chave: string): ChaveNfse {

@@ -35,7 +35,7 @@ describe('diff semântico entre versões', () => {
     const removed = ct.shift() as { chave: string };
     ct.push({ ...target, chave: 'CBS_IBS:299999:2027-01-01', codigo: '299999' });
     touch(next, 'classTrib');
-    (next.manifesto as { versaoDosDados: string }).versaoDosDados = '2026.10';
+    (next.manifesto as { versaoDosDados: string }).versaoDosDados = '2027.01';
     (next.manifesto as { versaoDoFormato: number }).versaoDoFormato = 3;
 
     const d = compararDatasets(DATASET_EMBARCADO, next);
@@ -51,7 +51,7 @@ describe('diff semântico entre versões', () => {
     expect(kinds.descricao).toBe('texto');
     expect(t?.tipos['fim-de-vigencia']).toBe(1);
     const md = formatarDiferenca(d, 2);
-    expect(md).toContain('# ibs-cbs-dados 2026.09 -> 2026.10');
+    expect(md).toContain('# ibs-cbs-dados 2026.12 -> 2027.01');
     expect(md).toContain('mudança de formato');
     expect(md).toContain('incluído `CBS_IBS:299999:2027-01-01`');
     expect(formatarDiferenca(d)).toContain('vigencia.fim: null -> "2027-12-31"');

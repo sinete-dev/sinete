@@ -37,17 +37,21 @@ import {
   textoDe,
   XMLDSIG_NS,
 } from '@sinete/core/xml';
+import type { ElementoRaiz } from '@sinete/schemas';
 import { decodificarXml } from '@sinete/schemas';
 import type { TCNFSe } from '@sinete/schemas/nfse/1.01-20260727';
 import { NFSeElement } from '@sinete/schemas/nfse/1.01-20260727';
+import type { TCNFSe as TCNFSe102 } from '@sinete/schemas/nfse/1.02-20261208';
+import { NFSeElement as NFSeElement102 } from '@sinete/schemas/nfse/1.02-20261208';
 import type { EndpointResolvido, NfseApi, RespostaTransporte, Transporte } from '@sinete/transport';
 import { nfseEndpoint } from '@sinete/transport';
 import { lerChaveNfse } from './codigos.ts';
 import situacoes from './data/situacoes.json' with { type: 'json' };
-import type { AnaliseFiscalPedido, CancelamentoPedido } from './evento.ts';
+import type { AnaliseFiscalPedido, CancelamentoPedido, PedidoEventoOpcoes } from './evento.ts';
 import { assinarPedidoEvento, montarPedidoAnaliseFiscal, montarPedidoCancelamento } from './evento.ts';
 import { comprimirGzipBase64, descomprimirGzipBase64, gunzipBase64Duplo } from './gzip.ts';
-import { NFSE_NS } from './leiaute.ts';
+import type { VersaoLeiauteNfse } from './leiaute.ts';
+import { NFSE_NS, versaoLeiauteDe } from './leiaute.ts';
 import type { CacheParametros, ParametrosMunicipais } from './parametros.ts';
 import { criarParametrosMunicipais } from './parametros.ts';
 import type { MensagemNfse, ResultadoNfse } from './respostas.ts';
@@ -69,18 +73,27 @@ export interface ClienteNfseOpcoes {
   readonly cacheParametros?: CacheParametros | false;
   /** Validade de uma consulta de parâmetro com resposta. Padrão: 6 horas. */
   readonly validadeParametrosMs?: number;
+  /**
+   * Versão do leiaute das consultas e dos pedidos de evento que o cliente monta. Padrão `1.01`. O envio de uma DPS ou de
+   * um pedido pronto segue sempre a versão do próprio documento, então uma DPS gravada em 1.01 continua indo para o
+   * endereço do 1.01 depois da troca.
+   */
+  readonly versaoLeiaute?: VersaoLeiauteNfse;
   /** Sobrepõe a base de uma API (padrão: `nfseEndpoint` do `@sinete/transport`). */
-  readonly endpoint?: (api: NfseApi, ambiente: Ambiente) => EndpointResolvido;
+  readonly endpoint?: (api: NfseApi, ambiente: Ambiente, versao: VersaoLeiauteNfse) => EndpointResolvido;
   /** `verAplic` repassado ao `cancelar` e ao `solicitarAnaliseFiscal`; sem valor, cada um usa seu próprio padrão. */
   readonly verAplic?: string;
 }
+
+/** Leitura da NFS-e: a forma do 1.01 ou a do 1.02, pela `versao` do documento. */
+export type NfseLida = TCNFSe | TCNFSe102;
 
 /** NFS-e gerada pela Sefin. `xml` é a string recebida, nunca reserializada; `nfse` é a leitura tolerante dela. */
 export interface NfseGerada {
   readonly chaveAcesso: string;
   readonly idDps: string;
   readonly xml: string;
-  readonly nfse: TCNFSe;
+  readonly nfse: NfseLida;
   readonly nNFSe: string;
   readonly dhProc: string;
   readonly alertas: readonly MensagemNfse[];
@@ -92,7 +105,7 @@ export interface NfseGerada {
 export interface NfseConsultada {
   readonly chaveAcesso: string;
   readonly xml: string;
-  readonly nfse: TCNFSe;
+  readonly nfse: NfseLida;
 }
 
 /** Evento registrado (`evento` do Anexo II), com o XML como veio. */
@@ -122,6 +135,14 @@ export interface EnvioOpcoes {
   readonly signal?: AbortSignal;
 }
 
+/**
+ * Opções de uma operação sobre uma nota já emitida (consulta, evento). `versaoLeiaute` é a versão da própria nota e troca,
+ * só nessa chamada, a do cliente: informe quando a nota saiu na outra versão, porque o endereço e o schema são outros.
+ */
+export interface OperacaoNfseOpcoes extends EnvioOpcoes {
+  readonly versaoLeiaute?: VersaoLeiauteNfse;
+}
+
 export interface ClienteNfse {
   /** As opções com que o cliente foi criado, como `ClienteNfe.opcoes` e `ClienteMdfe.opcoes`. */
   readonly opcoes: ClienteNfseOpcoes;
@@ -135,30 +156,43 @@ export interface ClienteNfse {
    */
   substituir(dpsAssinada: string, opcoes?: EnvioOpcoes): Promise<ResultadoNfse<NfseGerada>>;
   /** NFS-e pela chave, ou `undefined` se a Sefin responder 404. */
-  consultar(chave: string, opcoes?: EnvioOpcoes): Promise<NfseConsultada | undefined>;
+  consultar(chave: string, opcoes?: OperacaoNfseOpcoes): Promise<NfseConsultada | undefined>;
   /** Chave da NFS-e gerada a partir da DPS de Id `idDps`, ou `undefined` se a DPS não gerou NFS-e. */
   consultarDps(
     idDps: string,
-    opcoes?: EnvioOpcoes,
+    opcoes?: OperacaoNfseOpcoes,
   ): Promise<{ readonly idDps: string; readonly chaveAcesso: string } | undefined>;
   /** Registra um pedido de evento já assinado. */
   registrarEvento(pedidoAssinado: string, opcoes?: EnvioOpcoes): Promise<ResultadoNfse<EventoRegistrado>>;
   /** Monta, assina (com `opcoes.assinador`) e registra o cancelamento (e101101). */
-  cancelar(pedido: CancelamentoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoNfse<EventoRegistrado>>;
+  cancelar(pedido: CancelamentoPedido, opcoes?: OperacaoNfseOpcoes): Promise<ResultadoNfse<EventoRegistrado>>;
   /** Monta, assina e registra a solicitação de análise fiscal para cancelamento (e101103). */
-  solicitarAnaliseFiscal(pedido: AnaliseFiscalPedido, opcoes?: EnvioOpcoes): Promise<ResultadoNfse<EventoRegistrado>>;
+  solicitarAnaliseFiscal(
+    pedido: AnaliseFiscalPedido,
+    opcoes?: OperacaoNfseOpcoes,
+  ): Promise<ResultadoNfse<EventoRegistrado>>;
   /**
    * Evento de um tipo e de uma sequência (`GET /nfse/{chave}/eventos/{tipo}/{seq}`), ou lista vazia se a Sefin
    * responder 404. A Sefin real não lista os eventos sem os dois (ver `FiltroEventos`).
    */
-  consultarEventos(chave: string, filtro: FiltroEventos, opcoes?: EnvioOpcoes): Promise<readonly EventoRegistrado[]>;
+  consultarEventos(
+    chave: string,
+    filtro: FiltroEventos,
+    opcoes?: OperacaoNfseOpcoes,
+  ): Promise<readonly EventoRegistrado[]>;
   readonly parametros: ParametrosMunicipais;
 }
 
 interface DpsLida {
   readonly id: string;
   readonly tpAmb: string;
+  readonly versao: VersaoLeiauteNfse;
   readonly substituta: boolean;
+}
+
+/** Versão do leiaute no atributo `versao` do documento. */
+function versaoDe(root: ElementoXml): VersaoLeiauteNfse {
+  return atributoDe(root, 'versao') === '1.02' ? '1.02' : '1.01';
 }
 
 function lerDps(xml: string): DpsLida {
@@ -180,6 +214,7 @@ function lerDps(xml: string): DpsLida {
   return {
     id: atributoDe(inf, 'Id') ?? '',
     tpAmb: tpAmb === undefined ? '' : textoDe(tpAmb),
+    versao: versaoDe(root),
     substituta: primeiroFilho(inf, 'subst', NFSE_NS) !== undefined,
   };
 }
@@ -217,7 +252,7 @@ function conferirChave(chave: string): void {
 }
 
 /** Desfecho `autorizado` da NFS-e gerada, com o `cStat` do documento e o texto da tabela de situações. */
-function geradaAutorizada(nfse: TCNFSe, v: Omit<NfseGerada, 'nfse' | 'nNFSe' | 'dhProc'>): Autorizado<NfseGerada> {
+function geradaAutorizada(nfse: NfseLida, v: Omit<NfseGerada, 'nfse' | 'nNFSe' | 'dhProc'>): Autorizado<NfseGerada> {
   const inf = nfse.infNFSe;
   const cStat = inf.cStat;
   const xMotivo = (situacoes.nfse as Record<string, string>)[cStat] ?? 'NFS-e gerada';
@@ -228,11 +263,13 @@ function geradaAutorizada(nfse: TCNFSe, v: Omit<NfseGerada, 'nfse' | 'nNFSe' | '
 export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfse {
   const { transporte: transport, ambiente } = opcoesDoCliente;
   const logger = opcoesDoCliente.logger ?? loggerSilencioso;
-  const endpointDe = (api: NfseApi): EndpointResolvido =>
+  const versaoPadrao = versaoLeiauteDe(opcoesDoCliente.versaoLeiaute);
+  const endpointDe = (api: NfseApi, versao: VersaoLeiauteNfse): EndpointResolvido =>
     (
       opcoesDoCliente.endpoint ??
-      ((a: NfseApi, amb: Ambiente): EndpointResolvido => nfseEndpoint({ ambiente: amb, api: a }))
-    )(api, ambiente);
+      ((a: NfseApi, amb: Ambiente, v: VersaoLeiauteNfse): EndpointResolvido =>
+        nfseEndpoint({ ambiente: amb, api: a, versao: v }))
+    )(api, ambiente, versao);
   const tpAmb = tpAmbDoAmbiente(ambiente);
 
   async function enviar(
@@ -241,8 +278,9 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
     corpo: Record<string, string> | undefined,
     opcoes: EnvioOpcoes | undefined,
     operacao: string,
+    versao: VersaoLeiauteNfse = versaoPadrao,
   ): Promise<RespostaTransporte> {
-    const endpoint = endpointDe(api);
+    const endpoint = endpointDe(api, versao);
     const url = `${endpoint.url.replace(/\/+$/, '')}${caminho}`;
     const started = opcoesDoCliente.relogio.agora().getTime();
     const res = await transport.enviar({
@@ -276,11 +314,12 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
     });
   }
 
-  async function nfseDe(json: Record<string, unknown>, operacao: string): Promise<{ xml: string; nfse: TCNFSe }> {
+  async function nfseDe(json: Record<string, unknown>, operacao: string): Promise<{ xml: string; nfse: NfseLida }> {
     const xml = await descomprimirGzipBase64(exigirTexto(json, 'nfseXmlGZipB64', operacao), 'nfseXmlGZipB64');
-    let decoded: ReturnType<typeof decodificarXml<TCNFSe>>;
+    let decoded: ReturnType<typeof decodificarXml<NfseLida>>;
     try {
-      decoded = decodificarXml(NFSeElement, xml);
+      const raiz = versaoDe(lerXml(xml).raiz) === '1.02' ? NFSeElement102 : NFSeElement;
+      decoded = decodificarXml(raiz as ElementoRaiz<NfseLida>, xml);
     } catch (cause) {
       throw new ErroRespostaInvalida(`${operacao}: NFS-e não é XML bem formado`, { cause });
     }
@@ -302,7 +341,14 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
       });
     }
     if (operacao === 'substituir' && !lida.substituta) throw new ErroDeConfiguracao('DPS substituta sem o grupo subst');
-    const res = await enviar('sefin', '/nfse', { dpsXmlGZipB64: await comprimirGzipBase64(dps) }, opcoes, operacao);
+    const res = await enviar(
+      'sefin',
+      '/nfse',
+      { dpsXmlGZipB64: await comprimirGzipBase64(dps) },
+      opcoes,
+      operacao,
+      lida.versao,
+    );
     const json = lerJson(res.texto());
     if (res.status >= 400 && res.status < 500) return rejeicao(json, res.status, operacao);
     if ((res.status !== 200 && res.status !== 201) || json === undefined) throw foraDoContrato(operacao, res);
@@ -344,7 +390,7 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
     const chave = textoDe(ch);
     conferirChave(chave);
     const body = { pedidoRegistroEventoXmlGZipB64: await comprimirGzipBase64(pedido) };
-    const res = await enviar('sefin', `/nfse/${chave}/eventos`, body, opcoes, 'evento');
+    const res = await enviar('sefin', `/nfse/${chave}/eventos`, body, opcoes, 'evento', versaoDe(root));
     const json = lerJson(res.texto());
     if (res.status >= 400 && res.status < 500) return rejeicao(json, res.status, 'evento');
     if ((res.status !== 200 && res.status !== 201) || json === undefined) throw foraDoContrato('evento', res);
@@ -360,15 +406,16 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
     return opcoesDoCliente.assinador;
   }
 
-  const eventoOpts = {
+  const eventoOpts = (opcoes: OperacaoNfseOpcoes | undefined): PedidoEventoOpcoes => ({
     ambiente,
+    versaoLeiaute: opcoes?.versaoLeiaute ?? versaoPadrao,
     relogio: opcoesDoCliente.relogio,
     ...(opcoesDoCliente.verAplic === undefined ? {} : { verAplic: opcoesDoCliente.verAplic }),
-  };
+  });
 
   const parametros = criarParametrosMunicipais({
     transporte: transport,
-    endpoint: endpointDe('parametrizacao'),
+    endpoint: endpointDe('parametrizacao', versaoPadrao),
     relogio: opcoesDoCliente.relogio,
     logger,
     ...(opcoesDoCliente.cacheParametros === undefined ? {} : { cache: opcoesDoCliente.cacheParametros }),
@@ -384,9 +431,9 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
     substituir: (dps: string, opcoes?: EnvioOpcoes): Promise<ResultadoNfse<NfseGerada>> =>
       emitirDps(dps, opcoes, 'substituir'),
 
-    async consultar(chave: string, opcoes?: EnvioOpcoes): Promise<NfseConsultada | undefined> {
+    async consultar(chave: string, opcoes?: OperacaoNfseOpcoes): Promise<NfseConsultada | undefined> {
       conferirChave(chave);
-      const res = await enviar('sefin', `/nfse/${chave}`, undefined, opcoes, 'consultar');
+      const res = await enviar('sefin', `/nfse/${chave}`, undefined, opcoes, 'consultar', opcoes?.versaoLeiaute);
       if (res.status === 404) return undefined;
       const json = lerJson(res.texto());
       if (res.status !== 200 || json === undefined) throw foraDoContrato('consultar', res);
@@ -398,10 +445,10 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
 
     async consultarDps(
       idDps: string,
-      opcoes?: EnvioOpcoes,
+      opcoes?: OperacaoNfseOpcoes,
     ): Promise<{ readonly idDps: string; readonly chaveAcesso: string } | undefined> {
       if (!/^DPS\d{8}[0-9A-Z]{14}\d{20}$/.test(idDps)) throw new ErroDeConfiguracao(`Id de DPS inválido: ${idDps}`);
-      const res = await enviar('sefin', `/dps/${idDps}`, undefined, opcoes, 'consultarDps');
+      const res = await enviar('sefin', `/dps/${idDps}`, undefined, opcoes, 'consultarDps', opcoes?.versaoLeiaute);
       if (res.status === 404) return undefined;
       const json = lerJson(res.texto());
       if (res.status !== 200 || json === undefined) throw foraDoContrato('consultarDps', res);
@@ -412,17 +459,17 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
 
     registrarEvento: registrar,
 
-    async cancelar(pedido: CancelamentoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoNfse<EventoRegistrado>> {
-      const r = montarPedidoCancelamento(pedido, eventoOpts);
+    async cancelar(pedido: CancelamentoPedido, opcoes?: OperacaoNfseOpcoes): Promise<ResultadoNfse<EventoRegistrado>> {
+      const r = montarPedidoCancelamento(pedido, eventoOpts(opcoes));
       if (!r.ok) throw new ErroDeValidacao('pedido de cancelamento inválido', r.ocorrencias);
       return registrar(await assinarPedidoEvento(r.valor, assinante()), opcoes);
     },
 
     async solicitarAnaliseFiscal(
       pedido: AnaliseFiscalPedido,
-      opcoes?: EnvioOpcoes,
+      opcoes?: OperacaoNfseOpcoes,
     ): Promise<ResultadoNfse<EventoRegistrado>> {
-      const r = montarPedidoAnaliseFiscal(pedido, eventoOpts);
+      const r = montarPedidoAnaliseFiscal(pedido, eventoOpts(opcoes));
       if (!r.ok) throw new ErroDeValidacao('pedido de análise fiscal inválido', r.ocorrencias);
       return registrar(await assinarPedidoEvento(r.valor, assinante()), opcoes);
     },
@@ -430,7 +477,7 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
     async consultarEventos(
       chave: string,
       filtro: FiltroEventos,
-      opcoes?: EnvioOpcoes,
+      opcoes?: OperacaoNfseOpcoes,
     ): Promise<readonly EventoRegistrado[]> {
       conferirChave(chave);
       const { tpEvento, nSeqEvento } = filtro ?? ({} as Partial<FiltroEventos>);
@@ -450,6 +497,7 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
         undefined,
         opcoes,
         'consultarEventos',
+        opcoes?.versaoLeiaute,
       );
       // 404 é "evento não registrado", com qualquer corpo. O caminho completo é o único que a Sefin atende, então o
       // 404 não vem de rota errada; e o corpo do 404 de evento inexistente não foi observado (o do caminho sem a
@@ -534,14 +582,16 @@ export async function resolverEnvioSemResposta(
   anterior?: ResultadoNfse<NfseGerada>,
   opcoes?: EnvioOpcoes,
 ): Promise<ResolucaoEnvio> {
-  const { id, tpAmb } = lerDps(dpsAssinada);
+  const { id, tpAmb, versao } = lerDps(dpsAssinada);
+  // A consulta vai ao endereço para onde esta DPS foi, mesmo que o cliente já esteja na outra versão.
+  const consulta: OperacaoNfseOpcoes = { ...opcoes, versaoLeiaute: versao };
   // O Id da DPS não carrega o ambiente: série e número repetidos em produção e em homologação dariam outra NFS-e.
   if (tpAmb !== tpAmbDoAmbiente(cliente.ambiente)) {
     throw new ErroDeConfiguracao(
       `DPS com tpAmb ${tpAmb} num cliente de ${cliente.ambiente}: consulte no ambiente da DPS`,
     );
   }
-  const dps = await cliente.consultarDps(id, opcoes);
+  const dps = await cliente.consultarDps(id, consulta);
   if (dps === undefined) {
     if (anterior?.tipo === 'recusado' && situacoes.duplicidade.codigos.includes(anterior.cStat)) {
       return {
@@ -551,7 +601,7 @@ export async function resolverEnvioSemResposta(
     }
     return { acao: 'reenviar', dpsAssinada };
   }
-  const nfse = await cliente.consultar(dps.chaveAcesso, opcoes);
+  const nfse = await cliente.consultar(dps.chaveAcesso, consulta);
   if (nfse === undefined) {
     return {
       acao: 'indefinida',

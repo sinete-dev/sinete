@@ -6,12 +6,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { aliquotasOficiais } from '@sinete/ibs-cbs/aliquotas';
-import { carregarDataset } from '@sinete/ibs-cbs-dados';
-import { DATASET_EMBARCADO } from '@sinete/ibs-cbs-dados/embarcado';
 import { unpackCalculadora } from '../../ibs-cbs-dados/src/artifact.ts';
 import { defaultCacheDir, ensureFile } from '../../ibs-cbs-dados/src/fetch.ts';
 import type { CaseResult } from './check.ts';
-import { compareCase, runEngine, runOracle } from './check.ts';
+import { compareCase, datasetDaCalculadora, runEngine, runOracle } from './check.ts';
 import { ensureImage, loadPin, startOracle } from './container.ts';
 import { checkData, collectData } from './data.ts';
 import type { OracleCase } from './generate.ts';
@@ -62,7 +60,7 @@ if (!api) {
 
 let exitCode = 0;
 try {
-  const dataset = carregarDataset(DATASET_EMBARCADO);
+  const dataset = datasetDaCalculadora();
   const rates = aliquotasOficiais();
   const nom = loadNomenclatures(db);
   const gen = generator(dataset, nom, seed);

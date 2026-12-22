@@ -24,10 +24,12 @@ import type {
   MontarDpsOpcoes,
   NfseConsultada,
   NfseGerada,
+  OperacaoNfseOpcoes,
   RecuperacaoEvento,
   RejeicaoNfse,
   ResolucaoEnvio,
   ResultadoNfse,
+  VersaoLeiauteNfse,
 } from '@sinete/nfse';
 import {
   assinarDps,
@@ -60,6 +62,15 @@ export type DesfechoNfse = Desfecho<NfseGerada, BrutoNfse>;
 export type DesfechoCancelamentoNfse = DesfechoEvento<EventoRegistrado, ResultadoNfse<EventoRegistrado> | undefined>;
 
 export interface PerfilNfseOpcoes {
+  /**
+   * Versão do leiaute das DPS novas, dos pedidos de evento e das consultas. Padrão `1.01`. A retomada de uma DPS já
+   * gravada segue a versão dela, então a troca pode ser feita com DPS pendentes, desde que todos os processos que usam o
+   * mesmo store (servidores, jobs de retomada) já rodem uma release que conhece o 1.02. Uma release anterior retomaria a
+   * DPS 1.02 no endereço do 1.01 e poderia descartar os bytes de uma nota emitida: atualize todos primeiro e ligue o
+   * 1.02 num segundo deploy. Para consultar ou cancelar uma nota que saiu na outra versão, passe `versaoLeiaute` na
+   * chamada.
+   */
+  readonly versaoLeiaute?: VersaoLeiauteNfse;
   /** Opções da montagem além de ambiente e relógio (versão do aplicativo, fuso). */
   readonly montagem?: Omit<Partial<MontarDpsOpcoes>, 'ambiente'>;
   /** Opções do cliente além das que o emissor preenche (cache de parâmetros, endpoints). */
@@ -104,7 +115,7 @@ const NFSE_NS = 'http://www.sped.fazenda.gov.br/nfse';
 
 /** Id da DPS assinada, lido do atributo `Id` do `infDPS`. */
 function idDe(xml: string): string {
-  const id = /<infDPS\b[^>]*\bId="(DPS[0-9]+)"/.exec(xml)?.[1];
+  const id = /<infDPS\b[^>]*\bId="(DPS[0-9A-Z]+)"/.exec(xml)?.[1];
   if (id === undefined) throw new ErroDeConfiguracao('DPS assinada sem o Id do infDPS');
   return id;
 }
@@ -240,12 +251,14 @@ export function perfilNfse(
         relogio: ctx.relogio,
         ...(ctx.logger === undefined ? {} : { logger: ctx.logger }),
         ...(ctx.timeoutMs === undefined ? {} : { timeoutMs: ctx.timeoutMs }),
+        ...(opcoes.versaoLeiaute === undefined ? {} : { versaoLeiaute: opcoes.versaoLeiaute }),
         ...opcoes.cliente,
       });
     },
     async assinar(dps: DadosDps, ctx: ContextoEmissor): Promise<{ readonly id: string; readonly xml: string }> {
       const r = await montarDps(dps, {
         tempo: contextoDeTempo({ emissao: ctx.relogio }),
+        ...(opcoes.versaoLeiaute === undefined ? {} : { versaoLeiaute: opcoes.versaoLeiaute }),
         ...opcoes.montagem,
         ambiente: ctx.ambiente,
       });
@@ -281,15 +294,18 @@ export interface EmissorNfse extends Emissor<DadosDps, ClienteNfse, NfseGerada, 
    * nova NFS-e e registra sozinha o cancelamento por substituição da anterior.
    */
   substituir(ref: string, dps: DadosDps, opcoes?: EmitirOpcoes): Promise<DesfechoNfse>;
-  /** NFS-e pela chave, ou `undefined` se a Sefin não a conhece. Passagem direta para `cliente.consultar` (ADR 0010). */
-  consultar(chave: string, opcoes?: EnvioOpcoes): Promise<NfseConsultada | undefined>;
+  /**
+   * NFS-e pela chave, ou `undefined` se a Sefin não a conhece. Passagem direta para `cliente.consultar` (ADR 0010). Aqui, no
+   * `cancelar` e no `pdfPorChave`, `opcoes.versaoLeiaute` é a versão da nota, quando ela saiu na outra versão.
+   */
+  consultar(chave: string, opcoes?: OperacaoNfseOpcoes): Promise<NfseConsultada | undefined>;
   /**
    * Cancela (101101). Sem resposta, ou com E0840 (evento já vinculado à NFS-e), confirma pela consulta do e101101 se
    * a Sefin registrou o cancelamento (`recuperado: true`). Nunca conclui pelo código sozinho. `opcoes.signal` cancela:
    * antes de o pedido sair, lança o `cancelado`; depois, o desfecho é `pendente` com `motivo: 'sem-resposta'`, sem a
    * consulta.
    */
-  cancelar(pedido: CancelamentoNfseEmissor, opcoes?: EnvioOpcoes): Promise<DesfechoCancelamentoNfse>;
+  cancelar(pedido: CancelamentoNfseEmissor, opcoes?: OperacaoNfseOpcoes): Promise<DesfechoCancelamentoNfse>;
   /**
    * PDF do DANFSe v2 a partir do XML da NFS-e: o `proc` do desfecho autorizado, o que o `aoDecidir` guardou (`opcoes`
    * são as do `danfse` do `@sinete/da/nfse`). Nada vai à rede.
@@ -314,8 +330,8 @@ export interface EmissorNfse extends Emissor<DadosDps, ClienteNfse, NfseGerada, 
 /** Opções do DANFSe quando o emissor põe a marca: a marca sai do evento, não das opções. */
 export type MarcaDanfseAutomatica = Omit<PdfNfseOpcoes, 'cancelamento' | 'substituicao'>;
 
-/** Opções do `pdfPorChave`: as do DANFSe com a marca automática e o `signal` das consultas. */
-export interface PdfPorChaveOpcoes extends MarcaDanfseAutomatica, EnvioOpcoes {}
+/** Opções do `pdfPorChave`: as do DANFSe com a marca automática, e o `signal` e a versão da nota nas consultas. */
+export interface PdfPorChaveOpcoes extends MarcaDanfseAutomatica, OperacaoNfseOpcoes {}
 
 /**
  * Abre o PFX e devolve o emissor da NFS-e. Nada vai à rede até a primeira operação que precisa dela; o certificado
@@ -341,7 +357,7 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
   async function recuperar(
     chave: string,
     falha: { readonly erro: unknown } | RejeicaoNfse,
-    env: EnvioOpcoes | undefined,
+    env: OperacaoNfseOpcoes | undefined,
   ): Promise<DesfechoCancelamentoNfse> {
     const bruto = 'erro' in falha ? undefined : falha;
     if (abortado(env?.signal)) {
@@ -367,7 +383,7 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
     return eventoRecusado<EventoRegistrado, ResultadoNfse<EventoRegistrado>>(falha, falha);
   }
 
-  async function cancelar(p: CancelamentoNfseEmissor, env?: EnvioOpcoes): Promise<DesfechoCancelamentoNfse> {
+  async function cancelar(p: CancelamentoNfseEmissor, env?: OperacaoNfseOpcoes): Promise<DesfechoCancelamentoNfse> {
     const autor = p.autor ?? titular;
     if (autor === undefined)
       throw new ErroDeConfiguracao('informe o autor do cancelamento: o certificado não traz CNPJ nem CPF');
@@ -402,7 +418,7 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
       }
       return base.emitir(ref, dps, o);
     },
-    consultar: (chave: string, env?: EnvioOpcoes): Promise<NfseConsultada | undefined> =>
+    consultar: (chave: string, env?: OperacaoNfseOpcoes): Promise<NfseConsultada | undefined> =>
       base.cliente.consultar(chave, env),
     cancelar,
     pdf: (nfse: string, o?: PdfNfseOpcoes): Promise<Uint8Array> => render(nfse, o),
@@ -410,8 +426,11 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
       return render(nfse, { ...o, [opcaoDoEvento(evento)]: evento });
     },
     async pdfPorChave(chave: string, opcoesPdf?: PdfPorChaveOpcoes): Promise<Uint8Array | undefined> {
-      const { signal, ...o } = opcoesPdf ?? {};
-      const env: EnvioOpcoes | undefined = signal === undefined ? undefined : { signal };
+      const { signal, versaoLeiaute, ...o } = opcoesPdf ?? {};
+      const env: OperacaoNfseOpcoes = {
+        ...(signal === undefined ? {} : { signal }),
+        ...(versaoLeiaute === undefined ? {} : { versaoLeiaute }),
+      };
       const nfse = await base.cliente.consultar(chave, env);
       if (nfse === undefined) return undefined;
       const achados = await Promise.all(

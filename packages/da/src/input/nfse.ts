@@ -3,27 +3,33 @@
  * esquemas (1.01 de 20260209 ou de 20260727, com CNPJ alfanumérico) sai da tabela de vigências do `@sinete/schemas`
  * pela data e pelo ambiente da própria DPS (`dhEmi` e `tpAmb`), como manda o ADR 0002 para documento recebido, e não
  * de tentativa. Os dois módulos têm a mesma forma; a visão abaixo só lê campos, então vale para os dois.
+ *
+ * O 1.02 (NT SE/CGNFS-e 009) convive com o 1.01, então quem o escolhe é a `versao` do documento, não a data. A visão é a
+ * mesma: o que mudou de lugar ou de nome volta ao campo equivalente (`view`).
  */
 
 import { relogioFixo } from '@sinete/core';
 import type { ElementoXml } from '@sinete/core/xml';
-import { primeiroFilho, textoDe } from '@sinete/core/xml';
+import { atributoDe, primeiroFilho, textoDe } from '@sinete/core/xml';
 import type { ElementoRaiz } from '@sinete/schemas';
 import { selecionarPl } from '@sinete/schemas';
 import * as v20260209 from '@sinete/schemas/nfse/1.01-20260209';
 import * as v20260727 from '@sinete/schemas/nfse/1.01-20260727';
+import * as v20261208 from '@sinete/schemas/nfse/1.02-20261208';
 import { ErroDa } from '../errors.ts';
 import type { Rec } from './xml.ts';
 import { decodeAs, parse, str, vista } from './xml.ts';
 
 const NS = 'http://www.sped.fazenda.gov.br/nfse';
 const ANTIGO = 'nfse/1.01-20260209';
+const V102 = 'nfse/1.02-20261208';
 
 const MODULOS: Readonly<
   Record<string, { readonly NFSeElement: ElementoRaiz<unknown>; readonly eventoElement: ElementoRaiz<unknown> }>
 > = {
   'nfse/1.01-20260209': v20260209 as never,
   'nfse/1.01-20260727': v20260727 as never,
+  [V102]: v20261208 as never,
 };
 
 export interface EnderecoNfseView {
@@ -131,7 +137,10 @@ export interface NfseView {
         | 'vServ'
         | 'vDescIncond'
         | 'vDescCond'
+        /** No 1.02, o ajuste da base do ISSQN por valor (`vAjusteBCISSQN`). */
         | 'vDR'
+        /** Só no 1.02: ajuste da base do IBS e da CBS no comércio exterior. Pode ser negativo. */
+        | 'vAjusteBCIBSCBSComExt'
         | 'tribISSQN'
         | 'cPaisResult'
         | 'tpImunidade'
@@ -232,7 +241,12 @@ function view(n: Rec, modulo: string): NfseView {
   const piscofins = rec(tribFed.piscofins);
   const totTrib = rec(trib.totTrib);
   const dIbs = infDps.IBSCBS === undefined ? undefined : rec(infDps.IBSCBS);
-  const gIbs = rec(rec(rec(dIbs?.valores).trib).gIBSCBS);
+  const v102 = modulo === V102;
+  // No 1.02, o CST e o cClassTrib ficam em `trib`; a finalidade e o destinatário, no `infDPS`, com ou sem o IBSCBS.
+  const dTrib = rec(rec(dIbs?.valores).trib);
+  const gIbs = v102 ? dTrib : rec(dTrib.gIBSCBS);
+  const dDest = v102 ? infDps : dIbs;
+  const ajuste = rec(val.vAjusteBC);
   const nIbs = inf.IBSCBS === undefined ? undefined : rec(inf.IBSCBS);
   const nVal = rec(nIbs?.valores);
   const nTot = rec(nIbs?.totCIBS);
@@ -268,22 +282,19 @@ function view(n: Rec, modulo: string): NfseView {
         ...pick(ender, ['xLgr', 'nro', 'xCpl', 'xBairro'] as const),
       },
     },
-    valores: pick(rec(inf.valores), [
-      'vCalcDR',
-      'tpBM',
-      'vCalcBM',
-      'vBC',
-      'pAliqAplic',
-      'vISSQN',
-      'vTotalRet',
-      'vLiq',
-    ] as const),
+    valores: {
+      ...pick(rec(inf.valores), ['tpBM', 'vCalcBM', 'vBC', 'pAliqAplic', 'vISSQN', 'vTotalRet', 'vLiq'] as const),
+      vCalcDR: s(rec(inf.valores), v102 ? 'vCalcAjusteBCISSQN' : 'vCalcDR'),
+    },
     ...(nIbs
       ? {
           ibscbs: {
             ...pick(nIbs, ['cLocalidadeIncid', 'xLocalidadeIncid'] as const),
             valores: {
-              ...pick(nVal, ['vBC', 'vCalcReeRepRes'] as const),
+              vBC: s(nVal, 'vBC'),
+              vCalcReeRepRes: v102
+                ? s(nVal, 'vCalcAjusteBCIBSCBS') || s(nVal, 'vCalcAjusteBCLocImoveis')
+                : s(nVal, 'vCalcReeRepRes'),
               ...pick(rec(nVal.uf), ['pIBSUF', 'pRedAliqUF', 'pAliqEfetUF'] as const),
               ...pick(rec(nVal.mun), ['pIBSMun', 'pRedAliqMun', 'pAliqEfetMun'] as const),
               ...pick(rec(nVal.fed), ['pCBS', 'pRedAliqCBS', 'pAliqEfetCBS'] as const),
@@ -320,7 +331,8 @@ function view(n: Rec, modulo: string): NfseView {
       valores: {
         vServ: s(rec(val.vServPrest), 'vServ'),
         ...pick(rec(val.vDescCondIncond), ['vDescIncond', 'vDescCond'] as const),
-        vDR: s(rec(val.vDedRed), 'vDR'),
+        vDR: v102 ? s(ajuste, 'vAjusteBCISSQN') : s(rec(val.vDedRed), 'vDR'),
+        vAjusteBCIBSCBSComExt: s(ajuste, 'vAjusteBCIBSCBSComExt'),
         ...pick(tribMun, ['tribISSQN', 'cPaisResult', 'tpImunidade', 'tpRetISSQN'] as const),
         ...pick(exig, ['tpSusp', 'nProcesso'] as const),
         vRedBCBM: s(rec(tribMun.BM), 'vRedBCBM'),
@@ -332,12 +344,13 @@ function view(n: Rec, modulo: string): NfseView {
         ...pick(rec(totTrib.pTotTrib), ['pTotTribFed', 'pTotTribEst', 'pTotTribMun'] as const),
         ...pick(totTrib, ['pTotTribSN', 'indTotTrib'] as const),
       },
-      ...(dIbs
+      ...(dDest
         ? {
             ibscbs: {
-              ...pick(dIbs, ['finNFSe', 'cIndOp', 'indDest'] as const),
-              ...(dIbs.dest === undefined ? {} : { dest: pessoa(dIbs.dest) as PessoaNfseView }),
-              inscImobFisc: s(rec(dIbs.imovel), 'inscImobFisc'),
+              ...pick(dDest, ['finNFSe', 'indDest'] as const),
+              cIndOp: s(rec(dIbs), 'cIndOp'),
+              ...(dDest.dest === undefined ? {} : { dest: pessoa(dDest.dest) as PessoaNfseView }),
+              inscImobFisc: v102 ? inscricaoDaUnidade(dIbs) : s(rec(rec(dIbs).imovel), 'inscImobFisc'),
               ...pick(gIbs, ['CST', 'cClassTrib'] as const),
             },
           }
@@ -352,8 +365,15 @@ function texto(el: ElementoXml | undefined, ...caminho: string[]): string {
   return e ? textoDe(e).trim() : '';
 }
 
+/** Inscrição imobiliária no 1.02: a da unidade, quando é uma só (o campo do DANFSe não comporta a lista). */
+function inscricaoDaUnidade(ibs: Rec | undefined): string {
+  const u = rec(rec(ibs).imovel).gUnidImob;
+  const unidades = Array.isArray(u) ? u : [];
+  return unidades.length === 1 ? s(rec(unidades[0]), 'inscImobFisc') : '';
+}
+
 /**
- * Módulo de schema pela data e pelo ambiente da DPS (ADR 0002, decisão 6). A data que decide é a da emissão da DPS;
+ * Módulo de schema do 1.01 pela data e pelo ambiente da DPS (ADR 0002, decisão 6). A data que decide é a da emissão da DPS;
  * documento de antes da primeira vigência registrada (leiaute 1.00) ou sem data legível é lido pelo pacote mais
  * antigo, que o decoder tolerante aceita.
  */
@@ -373,7 +393,7 @@ export function readNfse(xml: string): NfseView {
   const doc = parse(xml);
   const inf = primeiroFilho(doc.raiz, 'infNFSe', NS);
   const dps = inf ? primeiroFilho(primeiroFilho(inf, 'DPS', NS) ?? inf, 'infDPS', NS) : undefined;
-  const m = modulo(dps);
+  const m = atributoDe(doc.raiz, 'versao') === '1.02' ? V102 : modulo(dps);
   const mod = MODULOS[m] ?? v20260209;
   const { value } = decodeAs<Rec>(doc, [mod.NFSeElement as never], 'NFSe');
   if (!value.infNFSe) throw new ErroDa('campo_ausente', 'NFS-e sem infNFSe');
@@ -388,14 +408,14 @@ export interface EventoNfseView {
 
 /**
  * Lê o `evento` registrado pela Sefin (com o `pedRegEvento` dentro) e confere o tipo. O envelope do evento tem a
- * mesma forma nos dois pacotes de esquemas e só a chave e o nome do grupo são lidos, então basta o módulo mais novo,
+ * mesma forma em todos os pacotes de esquemas e só a chave e o nome do grupo são lidos, então basta o módulo mais novo,
  * cujos patterns aceitam também a chave com CNPJ alfanumérico: `tipos` são os nomes dos grupos
  * aceitos (`e101101`, `e105102`...). O pedido sem registro (`pedRegEvento` sozinho) não prova o evento e é
  * `documento_inesperado`; o evento de outro tipo é `evento_incompativel`.
  */
 export function readEventoNfse(xml: string, tipos: readonly string[]): EventoNfseView {
   const doc = parse(xml);
-  const { value } = decodeAs<Rec>(doc, [v20260727.eventoElement as never], 'evento da NFS-e');
+  const { value } = decodeAs<Rec>(doc, [v20261208.eventoElement as never], 'evento da NFS-e');
   const ped = rec(rec(rec(rec(value.infEvento).pedRegEvento).infPedReg));
   const tipo = Object.keys(ped).find((k) => /^e\d{6}$/.test(k)) ?? '';
   if (!tipos.includes(tipo)) {

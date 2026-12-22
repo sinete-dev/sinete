@@ -8,9 +8,10 @@ import { contextoDeTempo, relogioManual } from '@sinete/core';
 import { camposSemElemento } from '@sinete/schemas';
 import * as v20260209 from '@sinete/schemas/nfse/1.01-20260209';
 import * as v20260727 from '@sinete/schemas/nfse/1.01-20260727';
+import * as v20261208 from '@sinete/schemas/nfse/1.02-20261208';
 import type { DadosDps } from '../src/index.ts';
 import { montarDps, rotuloDoCaminho } from '../src/index.ts';
-import { CAMPOS } from '../src/textos.ts';
+import { CAMPOS, CAMPOS_102 } from '../src/textos.ts';
 import { dps, EMISSAO, PRESTADOR, TOMADOR } from './helpers.ts';
 
 const opcoes = { ambiente: 'homologacao', tempo: contextoDeTempo({ emissao: relogioManual(EMISSAO) }) } as const;
@@ -42,6 +43,7 @@ describe('montarDps: texto conferido na entrada', () => {
   test('todo campo da tabela tem elemento nos dois pacotes de esquemas', () => {
     expect(camposSemElemento(v20260209.DPSElement.tipo, CAMPOS)).toEqual([]);
     expect(camposSemElemento(v20260727.DPSElement.tipo, CAMPOS)).toEqual([]);
+    expect(camposSemElemento(v20261208.DPSElement.tipo, CAMPOS_102)).toEqual([]);
   });
 
   test('tamanho, em branco e caractere fora do tipo', async () => {

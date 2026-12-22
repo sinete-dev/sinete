@@ -7,7 +7,7 @@
  * tipo e a sequência, que é o único caminho que a Sefin atende (ADR 0004, rodada 4).
  */
 
-import type { ClienteNfse, EnvioOpcoes, EventoRegistrado } from './client.ts';
+import type { ClienteNfse, EventoRegistrado, OperacaoNfseOpcoes } from './client.ts';
 
 /** Resultado da recuperação: o evento registrado, ou que a consulta não o mostrou. */
 export type RecuperacaoEvento =
@@ -19,14 +19,14 @@ export type RecuperacaoEvento =
  * sempre a 1), que a Sefin registrou para ela. Serve depois de um pedido de evento sem resposta ou recusado com E0840:
  * nunca conclua que o evento existe só pelo código do pedido. `registrado: false` quer dizer que a Sefin respondeu sem
  * esse evento; falha de rede, resposta fora do contrato e `opcoes.signal` cancelado lançam, como no `consultarEventos`,
- * e nunca viram `registrado: false`.
+ * e nunca viram `registrado: false`. Para nota da outra versão do leiaute, informe `opcoes.versaoLeiaute`.
  */
 export async function recuperarEventoRegistrado(
   cliente: ClienteNfse,
   chave: string,
   tpEvento: string,
   nSeqEvento = 1,
-  opcoes?: EnvioOpcoes,
+  opcoes?: OperacaoNfseOpcoes,
 ): Promise<RecuperacaoEvento> {
   const eventos = await cliente.consultarEventos(chave, { tpEvento, nSeqEvento }, opcoes);
   const achado = eventos.find(

@@ -8325,11 +8325,11 @@
         "item1.CST": "200",
         "item1.cClassTrib": "200036",
         "item1.gIBSCBS.vBC": "1.20",
-        "item1.gIBSCBS.gIBSUF.pIBSUF": "0.05",
+        "item1.gIBSCBS.gIBSUF.pIBSUF": "0.10",
         "item1.gIBSCBS.gIBSUF.gRed.pRedAliq": "60.00",
         "item1.gIBSCBS.gIBSUF.gRed.pAliqEfet": "0.04",
         "item1.gIBSCBS.gIBSUF.vIBSUF": "0.00",
-        "item1.gIBSCBS.gIBSMun.pIBSMun": "0.05",
+        "item1.gIBSCBS.gIBSMun.pIBSMun": "0.00",
         "item1.gIBSCBS.gIBSMun.gRed.pRedAliq": "60.00",
         "item1.gIBSCBS.gIBSMun.gRed.pAliqEfet": "0.00",
         "item1.gIBSCBS.gIBSMun.vIBSMun": "0.00",
@@ -8361,7 +8361,20 @@
         "total.gCBS.vCredPres": "0.00",
         "total.gCBS.vCredPresCondSus": "0.00"
       },
-      "divergences": []
+      "divergences": [
+        {
+          "path": "item1.gIBSCBS.gIBSUF.pIBSUF",
+          "ours": "0.10",
+          "theirs": "0.05",
+          "ledger": "redistribuicao-na-aliquota-nominal"
+        },
+        {
+          "path": "item1.gIBSCBS.gIBSMun.pIBSMun",
+          "ours": "0.00",
+          "theirs": "0.05",
+          "ledger": "redistribuicao-na-aliquota-nominal"
+        }
+      ]
     },
     {
       "id": "s1-108",

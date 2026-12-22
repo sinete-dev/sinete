@@ -13,7 +13,7 @@
  *   3. lê as planilhas oficiais do IT 2025.002 (cClassTrib e cCredPres) e do IT 2026.002 (alíquotas da CBS), também
  *      por hash, junta com a Calculadora e confronta as divergências com `conflicts.json`;
  *   4. grava `packages/ibs-cbs-dados/src/data/*.json` + `manifest.json` e `packages/ibs-cbs/src/aliquotas/data/rates.json`, em JSON
- *      canônico; com `--check`, não grava e falha se o resultado diferir do versionado.
+ *      canônico, com as tabelas curadas (`rates.json` e `redutor.json`) pelo mesmo código do `curadoria.ts`; com `--check`, não grava e falha se o resultado diferir do versionado.
  *
  * Requer `unzip`, `tar`, `gunzip`, `shasum` e `sqlite3` no PATH.
  *
@@ -23,28 +23,27 @@
  */
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { $ } from 'bun';
-import type {
-  FonteDoDataset,
-  ManifestoDoDataset,
-  NomeDaTabela,
-  TabelasDoDataset,
-} from '../../packages/ibs-cbs-dados/src/types.ts';
-import type { CalculadoraPin } from './src/artifact.ts';
+import type { TabelasDoDataset } from '../../packages/ibs-cbs-dados/src/types.ts';
 import { dbFromSourceZip, layerDiffId, rebuildFromFlyway, unpackCalculadora } from './src/artifact.ts';
 import type { CalcTables } from './src/calculadora.ts';
 import { extractCalculadora } from './src/calculadora.ts';
+import type { AliquotasCuradas, ItPin, RedutorCurado, Sources } from './src/curadoria.ts';
+import {
+  diferentes,
+  fonteDaCalculadora,
+  fonteDoIt,
+  saidas,
+  sha256DoDataset,
+  tabelaDoRedutor,
+} from './src/curadoria.ts';
 import { defaultCacheDir, ensureFile } from './src/fetch.ts';
 import { readItClassTrib, readItCredPres } from './src/it.ts';
-import { canonicalPretty, sha256, tabelaCanonica } from './src/lib.ts';
+import { tabelaCanonica } from './src/lib.ts';
 import type { LedgerEntry } from './src/merge.ts';
 import { merge, reconcile } from './src/merge.ts';
 import { readXlsx } from './src/xlsx.ts';
 
 const here = import.meta.dir;
-const root = path.resolve(here, '../..');
-const dataDir = path.join(root, 'packages/ibs-cbs-dados/src/data');
-const ratesFile = path.join(root, 'packages/ibs-cbs/src/aliquotas/data/rates.json');
 
 const { values: args } = parseArgs({
   options: {
@@ -59,33 +58,6 @@ const { values: args } = parseArgs({
   },
 });
 
-interface ItPin {
-  readonly id: string;
-  readonly title: string;
-  readonly version: string;
-  readonly date: string;
-  readonly url: string;
-  readonly filename: string;
-  readonly sha256: string;
-}
-interface Sources {
-  readonly calculadora: CalculadoraPin;
-  readonly it: { readonly classTrib: ItPin; readonly credPres: ItPin; readonly aliquotasCbs: ItPin };
-}
-interface CuratedRate {
-  readonly tributo: string;
-  readonly vigencia: { readonly inicio: string; readonly fim: string | null };
-  readonly situacao: 'oficial' | 'desconhecida';
-  readonly aliquota: string | null;
-  readonly legal: string;
-  readonly nota?: string;
-  readonly fontes: readonly string[];
-}
-interface CuratedRates {
-  readonly fontesLegais: readonly { id: string; titulo: string; url: string }[];
-  readonly referencia: readonly CuratedRate[];
-}
-
 const log = (msg: string): void => console.error(`ibs-cbs-dados: ${msg}`);
 const fail = (msg: string): never => {
   console.error(`ibs-cbs-dados: FALHOU: ${msg}`);
@@ -94,7 +66,7 @@ const fail = (msg: string): never => {
 
 const sources = (await Bun.file(path.join(here, 'sources.json')).json()) as Sources;
 const ledger = ((await Bun.file(path.join(here, 'conflicts.json')).json()) as { entries: LedgerEntry[] }).entries;
-const curatedRates = (await Bun.file(path.join(here, 'rates.json')).json()) as CuratedRates;
+const curatedRates = (await Bun.file(path.join(here, 'rates.json')).json()) as AliquotasCuradas;
 const cacheDir = args.cache ?? defaultCacheDir();
 const pin = sources.calculadora;
 
@@ -189,32 +161,7 @@ for (const c of curatedRates.referencia.filter((x) => x.fontes.includes('calcula
 }
 
 // 4. saída
-const calcSource: FonteDoDataset = {
-  id: pin.id,
-  tipo: 'CALCULADORA_OFFLINE',
-  titulo: pin.title,
-  versao: pin.versao.versaoDb,
-  data: pin.versao.dataVersaoDb,
-  url: pin.url,
-  sha256: pin.zipSha256,
-  pins: {
-    'calculadora.tar.gz': pin.entries['calculadora.tar.gz'] ?? '',
-    'codigo-fonte-backend.zip': pin.entries['codigo-fonte-backend.zip'] ?? '',
-    dockerLayerDiffId: pin.dockerLayerDiffId,
-    [pin.db.pathInTar]: pin.db.sha256,
-    versaoApp: pin.versao.versaoApp,
-  },
-  notas: pin.versao.descricaoVersaoDb,
-};
-const itSource = (p: ItPin): FonteDoDataset => ({
-  id: p.id,
-  tipo: 'IT',
-  titulo: p.title,
-  versao: p.version,
-  data: p.date,
-  url: p.url,
-  sha256: p.sha256,
-});
+const redutorCurado = (await Bun.file(path.join(here, 'redutor.json')).json()) as RedutorCurado;
 const tables: TabelasDoDataset = {
   cst: merged.cst,
   classTrib: merged.classTrib,
@@ -228,97 +175,21 @@ const tables: TabelasDoDataset = {
   atores: shipped.atores,
   atorClassTrib: shipped.atorClassTrib,
   tiposDfe: shipped.tiposDfe,
-  redutorCompraGov: shipped.redutorCompraGov,
+  redutorCompraGov: tabelaDoRedutor(redutorCurado, shipped.redutorCompraGov),
   transferenciaCbs: shipped.transferenciaCbs,
 };
-for (const [name, records] of Object.entries(tables) as [NomeDaTabela, readonly { chave: string }[]][]) {
-  const keys = new Set(records.map((r) => r.chave));
-  if (keys.size !== records.length) fail(`tabela ${name} com chave repetida`);
-}
-const files: Record<string, string> = {};
-const tableManifest = (Object.keys(tables) as NomeDaTabela[]).map((name) => {
-  const body = tabelaCanonica(tables[name]);
-  files[`${name}.json`] = body;
-  return { nome: name, registros: tables[name].length, sha256: sha256(body) };
+const outputs = await saidas({
+  tabelas: tables,
+  fontes: [fonteDaCalculadora(pin), fonteDoIt(it.classTrib), fonteDoIt(it.credPres), redutorCurado.fonte],
+  aliquotas: curatedRates,
+  pins: sources,
 });
-const dataSources = [calcSource, itSource(it.classTrib), itSource(it.credPres)];
-const knownAt =
-  dataSources
-    .map((s) => s.data)
-    .sort()
-    .at(-1) ?? '';
-const manifest: ManifestoDoDataset = {
-  versaoDoFormato: 2,
-  versaoDosDados: knownAt.slice(0, 7).replace('-', '.'),
-  conhecidoEm: knownAt,
-  fontes: dataSources,
-  tabelas: tableManifest,
-  sha256DoDataset: sha256(tableManifest.map((t) => `${t.sha256}  ${t.nome}`).join('\n')),
-};
-files['manifest.json'] = canonicalPretty(manifest);
-
-const rateSourceIds = new Map<string, unknown>([
-  [
-    'calculadora',
-    {
-      id: pin.id,
-      titulo: pin.title,
-      versao: pin.versao.versaoDb,
-      data: pin.versao.dataVersaoDb,
-      url: pin.url,
-      sha256: pin.zipSha256,
-    },
-  ],
-  [
-    'it-aliquotas-cbs',
-    {
-      id: it.aliquotasCbs.id,
-      titulo: it.aliquotasCbs.title,
-      versao: it.aliquotasCbs.version,
-      data: it.aliquotasCbs.date,
-      url: it.aliquotasCbs.url,
-      sha256: it.aliquotasCbs.sha256,
-    },
-  ],
-  ...curatedRates.fontesLegais.map((s) => [s.id, s] as const),
-]);
-const usedSources = [...new Set(curatedRates.referencia.flatMap((r) => r.fontes))].sort();
-for (const s of usedSources) if (!rateSourceIds.has(s)) fail(`rates.json cita a fonte ${s}, que não existe`);
-const ratesOut = canonicalPretty({
-  versaoDoFormato: 2,
-  versaoDosDados: manifest.versaoDosDados,
-  conhecidoEm: knownAt,
-  fontes: usedSources.map((s) => rateSourceIds.get(s)),
-  referencia: curatedRates.referencia.map((r) => ({
-    ...r,
-    fontes: r.fontes.map((s) => {
-      const src = rateSourceIds.get(s) as { id?: string };
-      return src.id ?? s;
-    }),
-  })),
-  padrao: [],
-});
-
-// Formatado pelo Biome do repo (como o tools/rejeicoes-data), para o `bun run format` não reescrever o gerado. Os hashes
-// do manifest são do JSON canônico de cada tabela, não dos bytes do arquivo, então a formatação não os altera.
-const biome = path.join(root, 'node_modules/.bin/biome');
-const formatted = async (file: string, body: string): Promise<string> =>
-  await $`${biome} format --stdin-file-path=${file} < ${new Response(body)}`.cwd(root).quiet().text();
-const outputs: [string, string][] = await Promise.all(
-  [
-    ...Object.entries(files).map(([f, body]) => [path.join(dataDir, f), body] as [string, string]),
-    [ratesFile, ratesOut] as [string, string],
-  ].map(async ([file, body]) => [file, await formatted(file, body)] as [string, string]),
-);
+const datasetSha = sha256DoDataset(outputs);
 if (args.check) {
-  const differ: string[] = [];
-  for (const [file, body] of outputs) {
-    const f = Bun.file(file);
-    if (!(await f.exists()) || (await f.text()) !== body) differ.push(path.relative(root, file));
-  }
+  const differ = await diferentes(outputs);
   if (differ.length) fail(`dados versionados diferem do gerado: ${differ.join(', ')}`);
-  log(`--check ok: ${outputs.length} arquivos idênticos (sha256DoDataset ${manifest.sha256DoDataset.slice(0, 12)})`);
+  log(`--check ok: ${outputs.length} arquivos idênticos (sha256DoDataset ${datasetSha.slice(0, 12)})`);
 } else {
   for (const [file, body] of outputs) await Bun.write(file, body);
-  log(`gravados ${outputs.length} arquivos; sha256DoDataset ${manifest.sha256DoDataset}`);
+  log(`gravados ${outputs.length} arquivos; sha256DoDataset ${datasetSha}`);
 }

@@ -1,0 +1,25 @@
+{
+  "comentario": "Redutor de compras governamentais (LC 214/2025, arts. 370 e 472) por vigência do fato gerador, no lugar do que a Calculadora traz: ela tem 0 sem data de fim, que só é verdade em 2026, porque a redução do art. 472 começa em 2027. Ano sem redutor fixado pelo Senado fica fora da tabela, nunca com 0: o motor recusa a compra governamental em vez de calcular sem a redução.",
+  "fonte": {
+    "id": "resolucao-senado-61-2026",
+    "tipo": "LEI",
+    "titulo": "Resolução do Senado Federal nº 61, de 10/12/2026 (DOU de 11/12/2026, seção 1, página 4): alíquota de referência da CBS e redutor das compras governamentais de 2027",
+    "versao": "RSF-61-2026",
+    "data": "2026-12-11",
+    "url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?jornal=515&pagina=4&data=11/12/2026&captchafield=firstAccess",
+    "sha256": "2efb248b2e4ce04d5e0fdc77040f28aa29f28273c56984e35748f449c6d970de",
+    "notas": "O sha256 é o do PDF da página do DOU."
+  },
+  "redutor": [
+    {
+      "vigencia": { "inicio": "2026-01-01", "fim": "2026-12-31" },
+      "pRedutor": "0",
+      "legal": "LC 214/2025, art. 472, I: a redução começa em 2027"
+    },
+    {
+      "vigencia": { "inicio": "2027-01-01", "fim": "2027-12-31" },
+      "pRedutor": "39.7",
+      "legal": "Resolução do Senado Federal nº 61/2026, art. 2º (LC 214/2025, arts. 370, § 1º, e 472, I)"
+    }
+  ]
+}

@@ -23,7 +23,7 @@ import { formatInstant, parseDateTime } from '../time.ts';
 import type { NfseSimOpcoes } from './dados.ts';
 import { aliquotaEm, codigoServico, convenioDe, resolverConfig, servicoDo } from './dados.ts';
 import { gerarEvento, gerarNfse, gunzipB64, gzipB64, montarChave, semDeclaracao } from './documentos.ts';
-import { leiauteNfseEm } from './leiaute.ts';
+import { leiauteNfseEm, versaoDoDocumento } from './leiaute.ts';
 import type { DpsFatos, EventoNfseFatos, EventoNfseRegistro, NfseRegistro, NfseSimRegras } from './regras.ts';
 import { mensagemDe, NFSE_REGRAS_PADRAO } from './regras.ts';
 
@@ -251,7 +251,7 @@ export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
     const r = await recepcao(request, 'dpsXmlGZipB64');
     if (!r.ok) return r.res;
     const { doc, xml } = r;
-    const leiaute = leiauteNfseEm(config.ambiente, now);
+    const leiaute = leiauteNfseEm(config.ambiente, now, versaoDoDocumento(doc));
     if (doc.raiz.local !== 'DPS') return erros(400, [{ codigo: 'E1242' }]);
     const schema = leiaute.validar('dps', doc);
     if (schema.length > 0) return erros(400, [{ codigo: 'E1235', complemento: schema.slice(0, 3).join('; ') }]);
@@ -400,7 +400,7 @@ export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
     detalhe: { readonly chSubstituta: string; readonly cMotivo: string; readonly xMotivo?: string },
     now: number,
   ): Promise<void> {
-    const leiaute = leiauteNfseEm(config.ambiente, now);
+    const leiaute = leiauteNfseEm(config.ambiente, now, versaoDoDocumento(lerXml(nfse.xml)));
     const seq = seqDe(nfse.chave, tpEvento);
     const pedidoXml = await leiaute.pedidoDaSefin({
       chave: nfse.chave,
@@ -445,7 +445,7 @@ export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
     const r = await recepcao(request, 'pedidoRegistroEventoXmlGZipB64');
     if (!r.ok) return r.res;
     const { doc, xml } = r;
-    const leiaute = leiauteNfseEm(config.ambiente, now);
+    const leiaute = leiauteNfseEm(config.ambiente, now, versaoDoDocumento(doc));
     if (doc.raiz.local !== 'pedRegEvento') return erros(400, [{ codigo: 'E1242' }]);
     const schema = leiaute.validar('pedRegEvento', doc);
     if (schema.length > 0) return erros(400, [{ codigo: 'E1235', complemento: schema.slice(0, 3).join('; ') }]);

@@ -5,8 +5,11 @@ import { DATASET_EMBARCADO } from '@sinete/ibs-cbs-dados/embarcado';
 import { aliquotasOficiais, comAliquotasInformadas, ErroAliquotaDesconhecida } from '../../src/aliquotas/index.ts';
 import type { ItemClassificado, OperacaoClassificada, Roc } from '../../src/calcular/index.ts';
 import { calcular, calcularEm, Decimal, ErroClassificacao, ErroRegimeNaoSuportado } from '../../src/calcular/index.ts';
+import { datasetDaCalculadora } from '../dataset-da-calculadora.ts';
 
 const dataset = carregarDataset(DATASET_EMBARCADO);
+/** Redutor 0 em qualquer data: para conferir a redistribuição do art. 473 sozinha, com contas de cabeça. */
+const semRedutor = datasetDaCalculadora();
 const rates = aliquotasOficiais();
 const place = { uf: 'RS', cMun: '4314902' };
 const op = (items: ItemClassificado[], extra: Partial<OperacaoClassificada> = {}): OperacaoClassificada => ({
@@ -15,8 +18,8 @@ const op = (items: ItemClassificado[], extra: Partial<OperacaoClassificada> = {}
   itens: items,
   ...extra,
 });
-const at = (o: OperacaoClassificada, date = '2026-09-25'): Roc =>
-  calcularEm(o, { dataset, aliquotas: rates, data: date });
+const at = (o: OperacaoClassificada, date = '2026-09-25', dados = dataset): Roc =>
+  calcularEm(o, { dataset: dados, aliquotas: rates, data: date });
 const simulate = (cbs: string) => ({ CBS: cbs, IBSUF: '0.05', IBSMun: '0.05', motivo: 'teste de simulação' });
 
 function classificationError(fn: () => unknown): ErroClassificacao {
@@ -216,12 +219,13 @@ describe('compras governamentais', () => {
         compraGovernamental: { tpEnteGov },
       }),
       '2027-03-10',
+      semRedutor,
     ).itens[0]?.IBSCBS.gIBSCBS;
 
   test('2027, União: CBS fica com tudo e o IBS zera (art. 473)', () => {
     const g = gov2027(1);
-    expect(g?.gCBS).toEqual({ pCBS: '8.80', gRed: { pRedAliq: '0.00', pAliqEfet: '8.90' }, vCBS: '89.00' });
-    expect(g?.gIBSUF).toEqual({ pIBSUF: '0.05', gRed: { pRedAliq: '0.00', pAliqEfet: '0.00' }, vIBSUF: '0.00' });
+    expect(g?.gCBS).toEqual({ pCBS: '8.90', gRed: { pRedAliq: '0.00', pAliqEfet: '8.90' }, vCBS: '89.00' });
+    expect(g?.gIBSUF).toEqual({ pIBSUF: '0.00', gRed: { pRedAliq: '0.00', pAliqEfet: '0.00' }, vIBSUF: '0.00' });
     expect(g?.gTribCompraGov?.vTribCBS).toBe('88.00');
   });
 
@@ -235,13 +239,47 @@ describe('compras governamentais', () => {
     }
   });
 
-  test('2027, Município, consórcio e CGIBS: IBS municipal recebe o estadual', () => {
-    for (const tp of [4, 5, 6] as const) {
-      const g = gov2027(tp);
-      expect(g?.gIBSMun.gRed?.pAliqEfet).toBe('0.10');
-      expect(g?.gIBSMun.vIBSMun).toBe('1.00');
-      expect(g?.gIBSUF.vIBSUF).toBe('0.00');
+  test('2027, Município: IBS municipal recebe o estadual; consórcio e CGIBS ficam sem redistribuição', () => {
+    const g = gov2027(4);
+    expect(g?.gIBSMun.gRed?.pAliqEfet).toBe('0.10');
+    expect(g?.gIBSMun.vIBSMun).toBe('1.00');
+    expect(g?.gIBSUF.vIBSUF).toBe('0.00');
+    for (const tp of [5, 6] as const) {
+      const c = gov2027(tp);
+      expect([c?.gIBSMun.vIBSMun, c?.gIBSUF.vIBSUF, c?.gCBS.vCBS]).toEqual(['0.50', '0.50', '88.00']);
     }
+  });
+
+  // Resolução do Senado 61/2026: redutor de 39,7% em 2027, sobre a nominal já redistribuída (NT 2025.002 v1.61).
+  // União: 10,5 x 0,603 = 6,3315. Estado e Município: CBS 10,4 x 0,603 = 6,2712 e IBS 0,1 x 0,603 = 0,0603.
+  test.each([
+    [1, '10.50', { CBS: ['6.3315', '63.32'], IBSUF: ['0.00', '0.00'], IBSMun: ['0.00', '0.00'] }],
+    [2, '10.40', { CBS: ['6.2712', '62.71'], IBSUF: ['0.0603', '0.60'], IBSMun: ['0.00', '0.00'] }],
+    [4, '10.40', { CBS: ['6.2712', '62.71'], IBSUF: ['0.00', '0.00'], IBSMun: ['0.0603', '0.60'] }],
+  ] as const)('2027 com as alíquotas e o redutor oficiais, ente %p', (tpEnteGov, pCBS, esperado) => {
+    const o = op([{ n: 1, cst: '000', cClassTrib: '000001', base: '1000.00' }], { compraGovernamental: { tpEnteGov } });
+    for (const data of ['2027-01-01', '2027-12-31']) {
+      const roc = at(o, data);
+      expect(roc.oper?.gCompraGov.pRedutor).toBe('39.70');
+      expect(roc.simulado).toBe(false);
+      const g = roc.itens[0]?.IBSCBS.gIBSCBS;
+      expect(g?.gCBS.pCBS).toBe(pCBS);
+      expect({
+        CBS: [g?.gCBS.gRed?.pAliqEfet, g?.gCBS.vCBS],
+        IBSUF: [g?.gIBSUF.gRed?.pAliqEfet, g?.gIBSUF.vIBSUF],
+        IBSMun: [g?.gIBSMun.gRed?.pAliqEfet, g?.gIBSMun.vIBSMun],
+      }).toEqual(esperado as never);
+    }
+  });
+
+  test('ano sem redutor fixado (2028): recusa em vez de calcular sem a redução, mesmo com alíquota informada', () => {
+    const o = op([{ n: 1, cst: '000', cClassTrib: '000001', base: '1000.00', aliquotasInformadas: simulate('8.8') }], {
+      compraGovernamental: { tpEnteGov: 1 },
+    });
+    const e = classificationError(() => at(o, '2028-01-01'));
+    expect(e.motivo).toBe('dados_incompletos');
+    expect(e.message).toMatch(/redutor.*2028-01-01/);
+    expect(at(o, '2026-12-31').oper?.gCompraGov.pRedutor).toBe('0.00');
   });
 
   test('compra governamental com tributação regular: principal zerado, regular com o valor efetivo', () => {
@@ -257,7 +295,21 @@ describe('compras governamentais', () => {
 });
 
 describe('alíquotas desconhecidas e simulação', () => {
-  // 2029: ano sem nenhuma alíquota publicada (a CBS de 2027 e 2028 sai com a resolução do Senado).
+  test('CBS nas viradas de ano: 0,9% em 2026, 10,4% em 2027 e desconhecida em 2028', () => {
+    const cbs = (data: string) => {
+      const roc = at(op([{ n: 1, cst: '200', cClassTrib: '200036', base: '1000.00' }]), data);
+      expect(roc.simulado).toBe(false);
+      return roc.itens[0]?.IBSCBS.gIBSCBS?.gCBS;
+    };
+    // 200036: redução de 60%, que alcança também o 0,1 ponto do art. 347 (§ 1º, I): 10,4 x 0,4 = 4,16.
+    expect(cbs('2026-12-31')).toEqual({ pCBS: '0.90', gRed: { pRedAliq: '60.00', pAliqEfet: '0.36' }, vCBS: '3.60' });
+    const de2027 = { pCBS: '10.40', gRed: { pRedAliq: '60.00', pAliqEfet: '4.16' }, vCBS: '41.60' };
+    expect(cbs('2027-01-01')).toEqual(de2027);
+    expect(cbs('2027-12-31')).toEqual(de2027);
+    expect(() => cbs('2028-01-01')).toThrow(ErroAliquotaDesconhecida);
+  });
+
+  // 2029: ano sem nenhuma alíquota publicada.
   test('ano sem alíquota publicada: ErroAliquotaDesconhecida, nunca zero', () => {
     expect(() => at(op([{ n: 1, cst: '000', cClassTrib: '000001', base: '1.00' }]), '2029-01-01')).toThrow(
       ErroAliquotaDesconhecida,
@@ -654,6 +706,7 @@ describe('compra governamental a partir de 2027 com diferimento e devolução', 
         gov,
       ),
       '2027-03-01',
+      semRedutor,
     );
     const g = roc.itens[0]?.IBSCBS.gIBSCBS;
     expect(g?.gIBSUF.gDif).toEqual({ pDif: '50.00', vDif: '0.00' });
@@ -728,6 +781,7 @@ describe('compra governamental com transferência da CBS (a partir de 2029)', ()
         { compraGovernamental: { tpEnteGov: 2 } },
       ),
       '2029-03-01',
+      semRedutor,
     );
     const g = roc.itens[0]?.IBSCBS.gIBSCBS;
     for (const [pct, v] of [
@@ -761,6 +815,7 @@ describe('arredondamento da redistribuição preserva o total', () => {
         { compraGovernamental: { tpEnteGov: 2 } },
       ),
       '2029-01-01',
+      semRedutor,
     );
     const it = roc.itens[0]?.IBSCBS;
     const g = it?.gIBSCBS;

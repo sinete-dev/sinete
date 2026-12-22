@@ -18,15 +18,13 @@ import { parseArgs } from 'node:util';
 import type { TabelaDeAliquotas } from '@sinete/ibs-cbs/aliquotas';
 import { aliquotasOficiais } from '@sinete/ibs-cbs/aliquotas';
 import type { ItemClassificado, Roc } from '@sinete/ibs-cbs/calcular';
-import { carregarDataset } from '@sinete/ibs-cbs-dados';
-import { DATASET_EMBARCADO } from '@sinete/ibs-cbs-dados/embarcado';
 import { $ } from 'bun';
 import { unpackCalculadora } from '../../ibs-cbs-dados/src/artifact.ts';
 import { defaultCacheDir, ensureFile } from '../../ibs-cbs-dados/src/fetch.ts';
 import type { LinhaDeReferencia } from './aliquota.ts';
 import { aplicarAliquota, cbsNominalDe2027e2028, percentualDaTabela } from './aliquota.ts';
 import type { Side } from './check.ts';
-import { compareCase, runEngine, runOracle } from './check.ts';
+import { compareCase, datasetDaCalculadora, runEngine, runOracle } from './check.ts';
 import { diff, flattenRoc } from './compare.ts';
 import { ensureImage, loadPin, startOracle } from './container.ts';
 import type { OracleCase } from './generate.ts';
@@ -131,7 +129,7 @@ const d = await $`git diff --no-index --no-color ${CURADA} ${arquivoNovo}`.cwd(r
 console.log(`## Diff de tools/ibs-cbs-dados/rates.json\n\n\`\`\`diff\n${d.trim()}\n\`\`\`\n`);
 
 // 2. Casos dentro da vigência.
-const dataset = carregarDataset(DATASET_EMBARCADO);
+const dataset = datasetDaCalculadora();
 const PERFIS: readonly [string, string, string][] = [
   ['000', '000001', '10059010'],
   ['200', '200036', '10059010'],

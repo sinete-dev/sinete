@@ -1,5 +1,5 @@
 {
-  "conhecidoEm": "2026-09-30",
+  "conhecidoEm": "2026-12-11",
   "fontes": [
     {
       "data": "2026-09-30",
@@ -35,9 +35,19 @@
       "titulo": "IT 2025.002 v1.60: Tabela de Código de Crédito Presumido do IBS e CBS (cCredPres)",
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=TpJZSmm9U1c=",
       "versao": "v1.60"
+    },
+    {
+      "data": "2026-12-11",
+      "id": "resolucao-senado-61-2026",
+      "notas": "O sha256 é o do PDF da página do DOU.",
+      "sha256": "2efb248b2e4ce04d5e0fdc77040f28aa29f28273c56984e35748f449c6d970de",
+      "tipo": "LEI",
+      "titulo": "Resolução do Senado Federal nº 61, de 10/12/2026 (DOU de 11/12/2026, seção 1, página 4): alíquota de referência da CBS e redutor das compras governamentais de 2027",
+      "url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?jornal=515&pagina=4&data=11/12/2026&captchafield=firstAccess",
+      "versao": "RSF-61-2026"
     }
   ],
-  "sha256DoDataset": "f88dd50fda2b3b65368789d477fd0fc90b7586e2137b9f4c4c2ceca66016f8c2",
+  "sha256DoDataset": "92c5359a1f78c3028f78fea1f53c400c398ddfb431ee91f9a57821b0b0d86e29",
   "tabelas": [
     {
       "nome": "cst",
@@ -101,8 +111,8 @@
     },
     {
       "nome": "redutorCompraGov",
-      "registros": 1,
-      "sha256": "26f63dc68ba2fe381acb2abef707115482418cb456af96c690a17b3d4323de3c"
+      "registros": 2,
+      "sha256": "6c363ad6a7d01a414e764243290d03c5390f381754d389f0fd24ff74d8d5d8b6"
     },
     {
       "nome": "transferenciaCbs",
@@ -111,5 +121,5 @@
     }
   ],
   "versaoDoFormato": 2,
-  "versaoDosDados": "2026.09"
+  "versaoDosDados": "2026.12"
 }

@@ -107,6 +107,30 @@ describe('calculadoraIbsCbs', () => {
     expect(igual.ocorrencias).toBeUndefined();
   });
 
+  test('nas viradas de ano, a nota sai com a CBS oficial e sem alíquota informada', async () => {
+    const calc = calculadoraIbsCbs({ dataset, aliquotas: rates });
+    const semRegras = calculadoraIbsCbs({ dataset, aliquotas: rates, regras: false });
+    const em = async (dia: string, compraGov?: { tpEnteGov: string; pRedutor: Decimal; tpOperGov: string }) => {
+      const quando = relogioFixo(`${dia}T12:00:00-03:00`).agora();
+      // Sem as regras da NT só na compra governamental: a fórmula de pAliqEfet delas não tem o art. 473 (README).
+      const r = await (compraGov ? semRegras : calc).calcular({
+        nota: nota({ fatoGerador: quando, emissao: quando, ...(compraGov ? { compraGov } : {}) }),
+        itens: [item()],
+      });
+      expect(r.aliquotasInformadas).toBeUndefined();
+      return r.ocorrencias?.map((o) => o.code) ?? r.itens[0]?.IBSCBS.gIBSCBS?.gCBS.pCBS;
+    };
+    expect(await em('2026-12-31')).toBe('0.90');
+    expect(await em('2027-01-01')).toBe('10.40');
+    expect(await em('2027-12-31')).toBe('10.40');
+    expect(await em('2028-01-01')).toEqual(['ibscbs_aliquota_desconhecida']);
+    // A nota da compra governamental de 2027 informa o redutor de 39,7% (Resolução do Senado 61/2026).
+    const gov = (pRedutor: string) => ({ tpEnteGov: '1', pRedutor: Decimal.of(pRedutor), tpOperGov: '1' });
+    // União: a nominal da CBS leva a soma do IBS (NT 2025.002 v1.61).
+    expect(await em('2027-01-04', gov('39.70'))).toBe('10.50');
+    expect(await em('2027-01-04', gov('0'))).toEqual(['ibscbs_redutor_divergente']);
+  });
+
   test('base: vBC do item, senão a função das opções; sem as duas, ocorrência em vez de base presumida', async () => {
     const semVbc = item({ nItem: 2 });
     const { vBC: _, ...sem } = semVbc;
