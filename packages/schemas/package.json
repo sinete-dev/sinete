@@ -97,6 +97,10 @@
       "types": "./dist/nfse/1.01-20260727.d.ts",
       "default": "./dist/nfse/1.01-20260727.js"
     },
+    "./nfse/1.02-20261208": {
+      "types": "./dist/nfse/1.02-20261208.d.ts",
+      "default": "./dist/nfse/1.02-20261208.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
