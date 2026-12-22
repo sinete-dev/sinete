@@ -595,7 +595,8 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
     y,
   );
   y += G.linha;
-  // O ajuste do comércio exterior (1.02) pode deixar a soma negativa: a NT manda imprimir sem o sinal.
+  // Somatório literal da NT SE/CGNFS-e 008 v1.03 ("Ajustes da base de cálculo"): o ajuste do comércio exterior (1.02)
+  // entra somando, embora na fórmula do vBC ele aumente a base, e o resultado negativo sai sem o sinal.
   const exclusoes = ibs
     ? f
         .soma2(v.vDescIncond, iv?.vCalcReeRepRes, n.valores.vISSQN, v.vPis, v.vCofins, v.vAjusteBCIBSCBSComExt)

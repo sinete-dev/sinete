@@ -10,8 +10,15 @@
 import type { Ambiente, Assinador, ContextoDeTempo, Ocorrencia, Relogio } from '@sinete/core';
 import { ErroDeConfiguracao, formatarDataHoraComFuso, formatarVerProc, tpAmbDoAmbiente } from '@sinete/core';
 import { assinarXml, ErroXml } from '@sinete/core/xml';
-import type { ComplexType, ElementoRaiz } from '@sinete/schemas';
-import { ErroSerializacao, serializarRaiz, validarRaiz } from '@sinete/schemas';
+import type { ComplexType, ElementoRaiz, Particle } from '@sinete/schemas';
+import {
+  ErroSerializacao,
+  ehComplexType,
+  ehElementParticle,
+  ehWildcard,
+  serializarRaiz,
+  validarRaiz,
+} from '@sinete/schemas';
 import type {
   TCInfDPS,
   TCInfoValores,
@@ -190,6 +197,9 @@ const EXCLUSIVOS: Readonly<Record<VersaoLeiauteNfse, readonly (readonly [string,
   '1.01': [
     ['valores.deducaoReducao', 'no 1.02, use valores.ajusteBC'],
     ['ibsCbs.reembolsos', 'no 1.02, use valores.ajusteBC com os documentos de tpAjusteBC 101 a 105 e 199'],
+    ['servico.comExt.vServMoeda', 'no 1.02, use nFatura e vFatura'],
+    ['servico.comExt.nDI', 'no 1.02, use nDUIMP'],
+    ['servico.comExt.nRE', 'no 1.02, use nDUE'],
   ],
   '1.02': [
     ['valores.ajusteBC', 'no 1.01, use valores.deducaoReducao ou ibsCbs.reembolsos'],
@@ -197,6 +207,12 @@ const EXCLUSIVOS: Readonly<Record<VersaoLeiauteNfse, readonly (readonly [string,
     ['destinatario', 'no 1.01, use ibsCbs.destinatario'],
     ['ibsCbs.bensMoveis', 'o 1.01 não tem o grupo'],
     ['ibsCbs.condominios', 'o 1.01 não tem o grupo'],
+    ['servico.comExt.nFatura', 'o 1.01 não tem o campo'],
+    ['servico.comExt.vFatura', 'no 1.01, use vServMoeda'],
+    ['servico.comExt.nDUIMP', 'no 1.01, use nDI'],
+    ['servico.comExt.nDUE', 'no 1.01, use nRE'],
+    ['servico.comExt.nContCambio', 'o 1.01 não tem o campo'],
+    ['servico.atvEvento.cMun', 'o 1.01 não tem o campo'],
   ],
 };
 
@@ -214,6 +230,47 @@ function conferirVersao(entrada: DadosDps, versao: VersaoLeiauteNfse, issues: Oc
       code: 'campo_obrigatorio',
       mensagem: 'o leiaute 1.01 exige o código indicador da operação',
     });
+}
+
+/**
+ * Aponta cada campo do `infDPS` montado que o leiaute não declara. O serializer ignora o que não conhece, então um grupo
+ * repassado com um campo a mais perderia o dado em silêncio, com o XML ainda válido no XSD.
+ */
+function camposForaDoLeiaute(
+  ct: ComplexType,
+  valor: unknown,
+  caminho: string,
+  versao: string,
+  issues: Ocorrencia[],
+): void {
+  if (typeof valor !== 'object' || valor === null) return;
+  const filhos = new Map<string, ComplexType | undefined>();
+  let livre = false;
+  const visitar = (p: Particle): void => {
+    if (ehWildcard(p)) livre = true;
+    else if (ehElementParticle(p)) filhos.set(p.e, ehComplexType(p.t) ? p.t : undefined);
+    else for (const i of p.i) visitar(i);
+  };
+  if (ct.c) visitar(ct.c);
+  if (livre) return;
+  const atributos = new Set((ct.a ?? []).map((a) => a.a));
+  for (const [k, v] of Object.entries(valor)) {
+    if (v === undefined || k === '$attrs' || k === '$text' || atributos.has(k)) continue;
+    const p = `${caminho}.${k}`;
+    if (!filhos.has(k)) {
+      issues.push({
+        caminho: p,
+        code: 'campo_proibido',
+        mensagem: `o campo não existe no leiaute ${versao} da DPS`,
+        origem: 'montagem',
+      });
+      continue;
+    }
+    const filho = filhos.get(k);
+    if (filho === undefined) continue;
+    if (Array.isArray(v)) for (const [i, x] of v.entries()) camposForaDoLeiaute(filho, x, `${p}[${i}]`, versao, issues);
+    else camposForaDoLeiaute(filho, v, p, versao, issues);
+  }
 }
 
 function servico(input: DadosDps, issues: Ocorrencia[]): TCServ & TCServ102 {
@@ -237,7 +294,7 @@ function servico(input: DadosDps, issues: Ocorrencia[]): TCServ & TCServ102 {
     ...(s.obra === undefined ? {} : { obra: s.obra }),
     ...(s.atvEvento === undefined ? {} : { atvEvento: s.atvEvento }),
     ...(s.infoCompl === undefined ? {} : { infoCompl: s.infoCompl }),
-    // O comércio exterior tem uma forma em cada versão: a errada para na serialização ou no XSD.
+    // O comércio exterior tem uma forma em cada versão: `conferirVersao` recusa os campos da outra.
   } as TCServ & TCServ102;
 }
 
@@ -380,13 +437,21 @@ export async function montarDps(entrada: DadosDps, opcoes: MontarDpsOpcoes): Pro
   };
   const g = entrada.ibsCbs;
   const dest = entrada.destinatario ?? g?.destinatario;
+  const indDest = entrada.indDest ?? g?.indDest ?? (dest === undefined ? '0' : '1');
+  if (versao === '1.02' && dest !== undefined && indDest === '0')
+    issues.push({
+      caminho: entrada.destinatario === undefined ? 'ibsCbs.destinatario' : 'destinatario',
+      code: 'campo_proibido',
+      mensagem:
+        'indDest 0 diz que o destinatário é o próprio tomador: informe indDest 1 ou tire o destinatário (E0910)',
+    });
   // No 1.01, o nome do tomador e do intermediário é obrigatório: quem falta aparece na validação do XSD.
   const inf: TCInfDPS | TCInfDPS102 =
     versao === '1.02'
       ? {
           ...comum,
           finNFSe: g?.finNFSe ?? '0',
-          indDest: entrada.indDest ?? g?.indDest ?? '0',
+          indDest,
           ...(dest === undefined ? {} : { dest }),
           ...(g === undefined ? {} : { IBSCBS: ibsCbsDps102(g, issues) }),
         }
@@ -395,6 +460,9 @@ export async function montarDps(entrada: DadosDps, opcoes: MontarDpsOpcoes): Pro
   // Tudo o que foi conferido até aqui é da entrada (ADR 0011); daqui para baixo, do XML montado.
   if (issues.length > 0)
     return { ok: false, ocorrencias: issues.map((i) => ({ ...i, origem: i.origem ?? 'entrada' })) };
+  const fora: Ocorrencia[] = [];
+  camposForaDoLeiaute(raiz.tipo as ComplexType, { versao, infDPS: inf }, 'DPS', versao, fora);
+  if (fora.length > 0) return { ok: false, ocorrencias: fora };
   let corpo: string;
   try {
     corpo = serializarRaiz(raiz, { versao, infDPS: inf });

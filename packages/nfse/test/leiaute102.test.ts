@@ -104,6 +104,54 @@ describe('montagem', () => {
     ]);
   });
 
+  test('comércio exterior e evento: o campo da outra versão nunca some em silêncio', async () => {
+    const comum = {
+      mdPrestacao: '1',
+      vincPrest: '0',
+      tpMoeda: '220',
+      mecAFComexP: '01',
+      mecAFComexT: '01',
+      movTempBens: '1',
+      mdic: '0',
+    } as const;
+    const com = (comExt: object, atvEvento?: object): DadosDps => {
+      const base = dps();
+      return { ...base, servico: { ...base.servico, comExt, ...(atvEvento && { atvEvento }) } } as DadosDps;
+    };
+    const caminhos = async (e: DadosDps, o: MontarDpsOpcoes): Promise<unknown> => {
+      const r = await montarDps(e, o);
+      return r.ok ? [] : r.ocorrencias.map((x) => [x.caminho, x.code, x.origem]);
+    };
+    const V101: MontarDpsOpcoes = { ambiente: 'homologacao', tempo: tempo() };
+    const de101 = { ...comum, vServMoeda: '1000.00', nDI: '123456789012' };
+    const de102 = { ...comum, vFatura: '1000.00', nFatura: '1234' };
+    expect(await caminhos(com(de101), V101)).toEqual([]);
+    expect(await caminhos(com(de102), V102)).toEqual([]);
+    expect(await caminhos(com(de101), V102)).toEqual([
+      ['servico.comExt.vServMoeda', 'campo_proibido', 'entrada'],
+      ['servico.comExt.nDI', 'campo_proibido', 'entrada'],
+    ]);
+    const evento = { xNome: 'FEIRA', dtIni: '2026-12-01', dtFim: '2026-12-02', idAtvEvt: '1', cMun: '3550308' };
+    expect(await caminhos(com(de102, evento), V101)).toEqual([
+      ['servico.comExt.nFatura', 'campo_proibido', 'entrada'],
+      ['servico.comExt.vFatura', 'campo_proibido', 'entrada'],
+      ['servico.atvEvento.cMun', 'campo_proibido', 'entrada'],
+    ]);
+    // Rede para o resto: campo que nenhum leiaute tem, num grupo repassado.
+    expect(await caminhos(com({ ...de102, inventado: 'x' }), V102)).toEqual([
+      ['DPS.infDPS.serv.comExt.inventado', 'campo_proibido', 'montagem'],
+    ]);
+  });
+
+  test('destinatário sem indDest vira 1, e indDest 0 com destinatário é recusado', async () => {
+    const destinatario = { CNPJ: OUTRO, xNome: 'DESTINATARIO SINTETICO LTDA' };
+    expect(await xmlDe(dps({ destinatario }))).toContain('<indDest>1</indDest><dest>');
+    for (const e of [dps({ destinatario, indDest: '0' }), dps({ destinatario, ibsCbs: IBS })]) {
+      const r = await montarDps(e, V102);
+      expect(r.ok ? [] : r.ocorrencias).toMatchObject([{ caminho: 'destinatario', code: 'campo_proibido' }]);
+    }
+  });
+
   test('padrão continua no 1.01; o 1.02 não existe antes de 08/12/2026', async () => {
     const r = await montarDps(dps(), { ambiente: 'producao', tempo: tempo() });
     expect(r.ok && r.valor).toMatchObject({ versaoLeiaute: '1.01', modulo: 'nfse/1.01-20260727' });

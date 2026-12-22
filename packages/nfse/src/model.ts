@@ -194,7 +194,7 @@ export interface DadosDps {
   readonly intermediario?: Pessoa;
   /**
    * Só no 1.02: destinatário diferente do tomador (`1`) ou o próprio tomador (`0`), que o leiaute passou a exigir em toda
-   * DPS. Padrão: o de `ibsCbs`, e sem ele `0`.
+   * DPS. Padrão: o de `ibsCbs`, e sem ele `1` com `destinatario` e `0` sem.
    */
   readonly indDest?: TSRTCIndDest;
   /** Só no 1.02: destinatário na DPS sem `ibsCbs`. Padrão: o de `ibsCbs`. */
