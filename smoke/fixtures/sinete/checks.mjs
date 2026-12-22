@@ -103,6 +103,8 @@ import * as m_u_schemas_nfse_1_01_20260209 from 'sinete/schemas/nfse/1.01-202602
 import * as m_p_schemas_nfse_1_01_20260209 from '@sinete/schemas/nfse/1.01-20260209';
 import * as m_u_schemas_nfse_1_01_20260727 from 'sinete/schemas/nfse/1.01-20260727';
 import * as m_p_schemas_nfse_1_01_20260727 from '@sinete/schemas/nfse/1.01-20260727';
+import * as m_u_schemas_nfse_1_02_20261208 from 'sinete/schemas/nfse/1.02-20261208';
+import * as m_p_schemas_nfse_1_02_20261208 from '@sinete/schemas/nfse/1.02-20261208';
 import * as m_u_transport from 'sinete/transport';
 import * as m_p_transport from '@sinete/transport';
 import * as m_u_transport_signer from 'sinete/transport/signer';
@@ -162,6 +164,7 @@ const PARES = [
   ['schemas/nfe/status-servico/PL_009q', m_u_schemas_nfe_status_servico_PL_009q, m_p_schemas_nfe_status_servico_PL_009q],
   ['schemas/nfse/1.01-20260209', m_u_schemas_nfse_1_01_20260209, m_p_schemas_nfse_1_01_20260209],
   ['schemas/nfse/1.01-20260727', m_u_schemas_nfse_1_01_20260727, m_p_schemas_nfse_1_01_20260727],
+  ['schemas/nfse/1.02-20261208', m_u_schemas_nfse_1_02_20261208, m_p_schemas_nfse_1_02_20261208],
   ['transport', m_u_transport, m_p_transport],
   ['transport/signer', m_u_transport_signer, m_p_transport_signer],
   ['validators', m_u_validators, m_p_validators],

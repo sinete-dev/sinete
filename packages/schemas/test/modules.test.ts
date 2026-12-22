@@ -26,6 +26,7 @@ import * as nfe010f from '../src/nfe/PL_010f.ts';
 import * as status from '../src/nfe/status-servico/PL_009q.ts';
 import * as nfse0209 from '../src/nfse/1.01-20260209.ts';
 import * as nfse0727 from '../src/nfse/1.01-20260727.ts';
+import * as nfse1208 from '../src/nfse/1.02-20261208.ts';
 
 const repo = path.resolve(import.meta.dir, '../../..');
 const NFE = 'http://www.portalfiscal.inf.br/nfe';
@@ -51,6 +52,7 @@ const MODULES: Record<string, { schema: DescricaoModuloSchema }> = {
   'nfe/dist-dfe/PL_NFeDistDFe_104': dist,
   'nfse/1.01-20260209': nfse0209,
   'nfse/1.01-20260727': nfse0727,
+  'nfse/1.02-20261208': nfse1208,
 };
 
 describe('módulos gerados', () => {

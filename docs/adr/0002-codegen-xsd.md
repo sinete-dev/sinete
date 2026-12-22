@@ -167,6 +167,8 @@ O desenho acima virou `tools/xsd-codegen` e `@sinete/schemas`, com o parser e o 
 
 ## NFS-e Nacional no M6 (26/set/2026)
 
+Emenda de 22/12/2026: o módulo `nfse/1.02-20261208` (NT SE/CGNFS-e 009) entrou numa família de vigência própria, `nfse/1.02`. O 1.01 e o 1.02 convivem em produção, em endereços diferentes, então a data não basta para escolher: quem emite pede a versão, e quem lê usa o atributo `versao` do documento.
+
 A pendência da NFS-e virou os módulos `nfse/1.01-20260209` e `nfse/1.01-20260727` (DPS, NFSe, pedRegEvento e evento), gerados dos XSD oficiais com `SOURCE.md` e sha256, sem mudar o desenho. O que apareceu:
 
 - **XSD oficial com erro.** O `TSSerieDPS` de 09/02/2026 declara `^0{0,4}\d{1,5}$`. Em regex de XSD, `^` e `$` são literais, então nenhuma série passa num validador conforme (o spike do ADR 0004 viu isso no libxml2). O gerador ganhou `patches`: a correção é dado em `src/modules.ts`, com o pattern oficial, o usado e o motivo, e sai no `schema.patches` e no cabeçalho do módulo. Um patch que não casa aborta a geração, então uma versão corrigida do XSD obriga a tirar o patch.
