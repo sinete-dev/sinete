@@ -10,6 +10,7 @@ import {
   extrairPortalDfe,
   extrairPortalNfe,
   extrairProcessosDoSenado,
+  lotesRestantes,
 } from '../src/extrair.ts';
 import type { Fonte } from '../src/fontes.ts';
 import { FONTES } from '../src/fontes.ts';
@@ -99,6 +100,49 @@ describe('extratores', () => {
     // Sem o marcador do corpo, vale só o caminho da página.
     expect(extrairPaginaGovBr(html.replace('content-core', 'outro'), pagina)).toEqual([
       { id: `${pagina}/nt-009.pdf`, titulo: 'NT 009' },
+    ]);
+  });
+
+  test('gov.br: página do Volto, com os documentos no estado embutido', () => {
+    const pagina = 'https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc';
+    const caminho = '/nfse/pt-br/biblioteca/documentacao-tecnica/rtc';
+    const pagHtml = (dados: string) =>
+      `<nav><a href="${pagina}/">Menu</a></nav><script>window.__data=${dados};</script>`;
+    const html = pagHtml(
+      `{"a":undefined,"d":new Date("2026-12-22T00:00:00.000Z"),"content":{"data":{"items":[
+        {"@id":"${pagina}/rtc","title":"RTC"},
+        {"@id":"${pagina}/nt-011.pdf","title":"NT 011 \\u003Cv1.0\\u003E"}],
+        "blocks":{"x":{"@type":"html","html":"\\u003Ca href=\\"${caminho}/nt-011.pdf/@@display-file/file\\">Baixar\\u003C/a>"},
+        "y":{"@type":"slate","value":[{"type":"link","data":{"url":"/nfse/pt-br/nfs-e-via/nt-010.pdf"}}]}}}}}`,
+    );
+    expect(extrairPaginaGovBr(html, pagina)).toEqual([
+      { id: `${pagina}/nt-011.pdf`, titulo: 'NT 011 <v1.0>' },
+      { id: 'https://www.gov.br/nfse/pt-br/nfs-e-via/nt-010.pdf', titulo: 'nt-010.pdf' },
+    ]);
+    // Sem conteúdo no estado, falha: página de erro não pode passar por "tudo saiu".
+    expect(() => extrairPaginaGovBr(pagHtml('{"content":{}}'), pagina)).toThrow(/sem conteúdo/);
+  });
+
+  test('gov.br: pasta do Volto em lotes é lida inteira, e a incompleta falha', () => {
+    const pagina = 'https://www.gov.br/nfse/pt-br/doc/rtc';
+    const html =
+      `<script>window.env={"apiPath":"https:\\u002F\\u002Fwww.gov.br\\u002Fnfse"};</script>` +
+      `<script>window.__data={"content":{"data":{"items_total":3,"items":[{"@id":"${pagina}/a.pdf","title":"A"},` +
+      `{"@id":"${pagina}/b.pdf","title":"B"}]}}};</script>`;
+    expect(lotesRestantes(html, pagina)).toEqual(['https://www.gov.br/nfse/++api++/pt-br/doc/rtc?b_start=2&b_size=2']);
+    expect(() => extrairPaginaGovBr(html, pagina)).toThrow('a pasta tem 3 itens e só 2 foram lidos');
+    const lote = { items: [{ '@id': `${pagina}/c.pdf`, title: 'C' }] };
+    expect(extrairPaginaGovBr(html, pagina, [lote]).map((i) => i.titulo)).toEqual(['A', 'B', 'C']);
+    expect(() => lotesRestantes(html.replace('apiPath', 'outro'), pagina)).toThrow(/onde está a API/);
+    expect(lotesRestantes('<a href="x.pdf">X</a>', pagina)).toEqual([]);
+  });
+
+  test('gov.br: link do Volto para outra pasta sai com o texto dele, não com o nome do arquivo', () => {
+    const pagina = 'https://www.gov.br/nfse/pt-br/doc/rtc';
+    const link = `{"type":"link","data":{"url":"/nfse/pt-br/via/nt-010.pdf"},"children":[{"text":"NT 010 "},{"text":"v1.00"}]}`;
+    const html = `<script>window.__data={"content":{"data":{"blocks":{"x":{"value":[{"children":[${link}]}]}}}}};</script>`;
+    expect(extrairPaginaGovBr(html, pagina)).toEqual([
+      { id: 'https://www.gov.br/nfse/pt-br/via/nt-010.pdf', titulo: 'NT 010 v1.00' },
     ]);
   });
 

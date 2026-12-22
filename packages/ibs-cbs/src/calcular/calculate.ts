@@ -472,7 +472,9 @@ function nominalRedistribuida(
       .mul(Decimal.ONE.sub(r.pDif ?? Decimal.ZERO))
       .setScale(ESCALA_INTERNA, 'HALF_EVEN');
   }
-  const maior = [...results].sort((a, b) => b.aliq.cmp(a.aliq))[0] as TribCalc;
+  // O resíduo do arredondamento vai para o tributo de maior alíquota efetiva: um zerado pela redução ficaria negativo.
+  const peso = (r: TribCalc): Decimal => r.aliq.mul(Decimal.ONE.sub(r.pRed ?? Decimal.ZERO));
+  const maior = [...results].sort((a, b) => peso(b).cmp(peso(a)))[0] as TribCalc;
   const residuo = sum(results.map((r) => eff[r.t].vTrib)).sub(sum(results.map((r) => partes[r.t])));
   partes[maior.t] = partes[maior.t].add(residuo);
   return partes;

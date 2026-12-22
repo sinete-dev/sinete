@@ -1001,6 +1001,11 @@ export const NAO_IMPLEMENTADAS: readonly NaoImplementada[] = [
     id: 'UB14-50',
     motivo: 'Depende da tabela de índice de mistura do biocombustível por código ANP, fora do dataset.',
   },
+  {
+    id: 'UB18-20, UB37-20',
+    motivo:
+      'Nominal do IBS na compra governamental de 2027 e 2028 (NT 2025.002 v1.61): homologação em 29/03/2027 e produção em 26/04/2027. A UB18-10 e a UB37-10 não conferem esses casos.',
+  },
   { id: 'UB66a-10', motivo: 'Grupo gALCZFMCBS (CBS zero em áreas incentivadas) ainda não modelado.' },
   { id: 'UB66a-20', motivo: 'Grupo gALCZFMCBS ainda não modelado.' },
   { id: 'UB66c-10', motivo: 'Grupo gALCZFMCBS ainda não modelado.' },

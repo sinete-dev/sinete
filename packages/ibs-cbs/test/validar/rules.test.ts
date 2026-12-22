@@ -10,7 +10,17 @@ import { calcularEm } from '../../src/calcular/index.ts';
 import type { DocumentoDasRegras, ItemDasRegras } from '../../src/validar/index.ts';
 import { ativa, documentoDoRoc, NAO_IMPLEMENTADAS, REGRAS, TABELAS_NT, validar } from '../../src/validar/index.ts';
 
-const dataset = carregarDataset(DATASET_EMBARCADO);
+// Redutor hipotético em 2029, ainda sem resolução do Senado: sem ele, o cálculo da compra governamental é recusado.
+const dataset = carregarDataset({
+  ...DATASET_EMBARCADO,
+  tabelas: {
+    ...DATASET_EMBARCADO.tabelas,
+    redutorCompraGov: [
+      ...DATASET_EMBARCADO.tabelas.redutorCompraGov,
+      { chave: '2029-01-01', pRedutor: '0', vigencia: { inicio: '2029-01-01', fim: null } },
+    ],
+  },
+});
 const rates = aliquotasOficiais();
 const place = { uf: 'RS', cMun: '4314902' };
 

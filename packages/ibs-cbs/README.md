@@ -39,9 +39,9 @@ const sim = comAliquotasInformadas(p, [{ tributo: 'CBS', valor: '8.8', motivo: '
 
 ### Estados
 
-- `oficial`: vem de lei ou ato publicado, com dispositivo legal e fonte. 2026: CBS 0,9%, IBS da UF 0,1%, IBS municipal 0% (LC 214/2025, arts. 343 e 346). 2027 e 2028: IBS da UF e municipal 0,05% cada (LC 214/2025, art. 344).
+- `oficial`: vem de lei ou ato publicado, com dispositivo legal e fonte. 2026: CBS 0,9%, IBS da UF 0,1%, IBS municipal 0% (LC 214/2025, arts. 343 e 346). 2027 e 2028: IBS da UF e municipal 0,05% cada (LC 214/2025, art. 344). 2027: CBS 10,4%, a referência de 10,5% da Resolução do Senado Federal 61/2026 menos 0,1 ponto percentual (LC 214/2025, art. 347).
 - `informada`: informada pelo usuário com motivo obrigatório (`comAliquotasInformadas`, ou `aliquotasInformadas` no item do `@sinete/ibs-cbs/calcular`). O cálculo que usa uma delas sai marcado como simulado.
-- `desconhecida`: ainda não publicada (CBS de 2027 e 2028, que é a referência do Senado menos 0,1 ponto percentual pelo art. 347, e tudo de 2029 em diante). Nunca vira zero: quem precisa do número recebe `ErroAliquotaDesconhecida` (`ibscbs_aliquota_desconhecida`).
+- `desconhecida`: ainda não publicada (CBS de 2028, que espera a resolução do Senado para o ano, e tudo de 2029 em diante). Nunca vira zero: quem precisa do número recebe `ErroAliquotaDesconhecida` (`ibscbs_aliquota_desconhecida`).
 
 A tabela (`TABELA_ALIQUOTAS`) é gerada pelo `tools/ibs-cbs-dados/extract.ts` a partir da Calculadora e de `tools/ibs-cbs-dados/rates.json` (curadoria com fonte legal); `ErroDadosDeAliquotas` (`ibscbs_aliquotas_invalidas`) recusa tabela ou sobreposição malformada.
 
@@ -72,7 +72,7 @@ roc.total.IBSCBSTot.vBCIBSCBS; // '1000.00'
 - Crédito presumido em bem móvel usado (`creditoPresumido.bemMovelUsado`, `indBemMovelUsado=1`) vale mesmo com cClassTrib que veda o grupo (UB120-20, exceção).
 - Os totais somam os valores de 2 casas dos itens, como exigem as regras W da NT; a Calculadora soma os valores internos. A diferença (até meio centavo por parcela) está no ledger do oráculo.
 - Alíquotas efetivas entram no cálculo com a precisão em que saem no XML (4 casas no percentual), para `v = vBC x pAliqEfet` fechar com o que foi emitido; com as alíquotas oficiais isso não muda nada.
-- Compra governamental: redutor dos arts. 370 e 472 e, a partir de 2027, a redistribuição entre entes do art. 473 da LC 214/2025, com `gTribCompraGov` antes da redistribuição. O diferimento acompanha a redistribuição (exige o mesmo `pDif` nos três tributos); devolução de tributos com compra governamental a partir de 2027 é recusada, sem regra publicada.
+- Compra governamental: redutor dos arts. 370 e 472 (39,7% em 2027, Resolução do Senado Federal 61/2026; num ano sem redutor fixado, como 2028, o cálculo é recusado com `dados_incompletos`) e, a partir de 2027, a redistribuição entre entes do art. 473 da LC 214/2025, com `gTribCompraGov` antes da redistribuição. O diferimento acompanha a redistribuição (exige o mesmo `pDif` nos três tributos); devolução de tributos com compra governamental a partir de 2027 é recusada, sem regra publicada.
 - Tributação regular (suspensão, diferimento integral e afins): o grupo principal sai zerado e `gTribRegular` leva a tributação do cClassTrib regular. Se a CST do cClassTrib principal exige `gRed` (UB26-20), o grupo vai com o `pRedAliq` da tabela e alíquota efetiva zero; a Calculadora não o emite, e a divergência está no ledger.
 
 ### Erros

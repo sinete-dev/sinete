@@ -1,5 +1,5 @@
 {
-  "comentario": "Alíquotas de referência do @sinete/ibs-cbs/aliquotas por tributo e vigência (tempo do fato gerador). As linhas de 2026 são conferidas contra a Calculadora (ALIQUOTA_REFERENCIA) e, para a CBS, contra a planilha do IT 2026.002: divergência falha a extração. As de 2027 em diante saem da lei; 'desconhecida' é estado explícito até o ato oficial ser publicado, nunca um default.",
+  "comentario": "Alíquotas de referência do @sinete/ibs-cbs/aliquotas por tributo e vigência (tempo do fato gerador). As linhas de 2026 são conferidas contra a Calculadora (ALIQUOTA_REFERENCIA) e, para a CBS, contra a planilha do IT 2026.002: divergência falha a extração. As de 2027 em diante saem da lei e das resoluções do Senado; 'desconhecida' é estado explícito até o ato oficial ser publicado, nunca um default.",
   "fontesLegais": [
     {
       "id": "lc214-2025",
@@ -10,6 +10,12 @@
       "id": "it-2025.002-v1.60",
       "titulo": "IT 2025.002 v1.60, item 05 (Alíquotas padrão do IBS e da CBS)",
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=jxTMMQeEVM8="
+    },
+    {
+      "id": "resolucao-senado-2026-12-11",
+      "titulo": "Resolução do Senado Federal nº 61, de 10/12/2026 (DOU de 11/12/2026, seção 1, página 4)",
+      "url": "https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html",
+      "data": "2026-12-11"
     }
   ],
   "referencia": [
@@ -50,12 +56,23 @@
       "tributo": "CBS",
       "vigencia": {
         "inicio": "2027-01-01",
+        "fim": "2027-12-31"
+      },
+      "situacao": "oficial",
+      "aliquota": "10.4",
+      "legal": "LC 214/2025, art. 347: alíquota de referência de 10,5% fixada pela Resolução do Senado Federal nº 61, de 10/12/2026, reduzida em 0,1 ponto percentual",
+      "fontes": ["resolucao-senado-2026-12-11", "lc214-2025"]
+    },
+    {
+      "tributo": "CBS",
+      "vigencia": {
+        "inicio": "2028-01-01",
         "fim": "2028-12-31"
       },
       "situacao": "desconhecida",
       "aliquota": null,
       "legal": "LC 214/2025, art. 347: alíquota de referência fixada pelo Senado (art. 14, I, e §§ 2º e 3º) reduzida em 0,1 ponto percentual",
-      "nota": "Aguarda a resolução do Senado Federal; o IT 2026.002 publica 'aguarda legislação' para 2027.",
+      "nota": "Aguarda a resolução do Senado Federal para 2028: a de nº 61/2026 fixou a alíquota de referência só para o exercício de 2027.",
       "fontes": ["lc214-2025", "it-aliquotas-cbs"]
     },
     {

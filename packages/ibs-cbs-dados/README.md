@@ -1,6 +1,6 @@
 # @sinete/ibs-cbs-dados
 
-Dados oficiais do IBS e da CBS, versionados e com proveniência: CST, cClassTrib (tratamentos, reduções, alíquotas fixas, vínculo com cada DF-e, fundamentação na LC 214/2025, tudo com vigência), cCredPres, expressões de cálculo, aplicabilidade de NCM e NBS por anexo, atores, tipos de DF-e, redutor de compras governamentais e transferência da CBS. Extraído do SQLite da Calculadora offline da RFB e do IT 2025.002, fixados por hash (ADR 0007). Puro: roda em Node, Bun, Deno e no browser.
+Dados oficiais do IBS e da CBS, versionados e com proveniência: CST, cClassTrib (tratamentos, reduções, alíquotas fixas, vínculo com cada DF-e, fundamentação na LC 214/2025, tudo com vigência), cCredPres, expressões de cálculo, aplicabilidade de NCM e NBS por anexo, atores, tipos de DF-e, redutor de compras governamentais e transferência da CBS. Extraído do SQLite da Calculadora offline da RFB e do IT 2025.002, fixados por hash (ADR 0007); o redutor de compras governamentais vem da resolução do Senado (39,7% em 2027, Resolução 61/2026), e ano sem redutor fixado fica fora da tabela. Puro: roda em Node, Bun, Deno e no browser.
 
 Status: pré-alfa, API instável até a 1.0.
 
@@ -8,7 +8,7 @@ Status: pré-alfa, API instável até a 1.0.
 import { datasetEmbarcado } from '@sinete/ibs-cbs-dados/embarcado';
 
 const ds = datasetEmbarcado();
-ds.versaoDoConteudo; // '2026.09+V0059+v1.60+v1.60#f88dd50fda2b'
+ds.versaoDoConteudo; // '2026.12+V0059+v1.60+v1.60+RSF-61-2026#92c5359a1f78'
 const at = ds.em('2026-10-10'); // visão na data do fato gerador
 const rice = at.classTrib('200003');
 at.reducao(rice!, 'CBS'); // '100'

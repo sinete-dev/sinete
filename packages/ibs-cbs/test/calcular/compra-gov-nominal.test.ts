@@ -12,12 +12,15 @@ import { calcularEm, ErroClassificacao } from '../../src/calcular/index.ts';
 import type { RelatorioDeValidacao } from '../../src/validar/index.ts';
 import { documentoDoRoc, validar } from '../../src/validar/index.ts';
 
-// Os valores da Resolução do Senado 61/2026, informados aqui para o teste não depender da tabela embarcada.
+// Os valores da Resolução do Senado 61/2026, mantidos depois de 2027: sem eles, 2028 e 2029 são recusados.
 const dataset = carregarDataset({
   ...DATASET_EMBARCADO,
   tabelas: {
     ...DATASET_EMBARCADO.tabelas,
-    redutorCompraGov: [{ chave: '2027-01-01', pRedutor: '39.7', vigencia: { inicio: '2027-01-01', fim: null } }],
+    redutorCompraGov: [
+      { chave: '2026-01-01', pRedutor: '0', vigencia: { inicio: '2026-01-01', fim: '2026-12-31' } },
+      { chave: '2027-01-01', pRedutor: '39.7', vigencia: { inicio: '2027-01-01', fim: null } },
+    ],
   },
 });
 const aliquotas = comAliquotasInformadas(aliquotasOficiais(), [{ tributo: 'CBS', valor: '10.4', motivo: 'teste' }]);
@@ -110,8 +113,7 @@ describe('redistribuição na alíquota nominal', () => {
       itens: [item('000001', '1000.00', { aliquotasInformadas: informadas })],
     });
     const em = (modelo: number, data: string) => {
-      const dados = carregarDataset(DATASET_EMBARCADO);
-      const g = calcularEm(op(modelo), { dataset: dados, aliquotas, data }).itens[0]?.IBSCBS.gIBSCBS;
+      const g = calcularEm(op(modelo), { dataset, aliquotas, data }).itens[0]?.IBSCBS.gIBSCBS;
       return [g?.gCBS.pCBS, g?.gIBSUF.pIBSUF, g?.gIBSUF.vIBSUF];
     };
     expect(em(55, '2026-12-31')).toEqual(['10.40', '0.05', '0.50']);
@@ -149,6 +151,7 @@ describe('regras da NT', () => {
       ...DATASET_EMBARCADO,
       tabelas: {
         ...DATASET_EMBARCADO.tabelas,
+        redutorCompraGov: dataset.tabelas.redutorCompraGov,
         classTrib: DATASET_EMBARCADO.tabelas.classTrib.map((c) =>
           c.codigo === '200036'
             ? { ...c, reducoes: c.reducoes.map((r) => (r.tributo === 'CBS' ? { ...r, pRed: '100' } : r)) }
@@ -156,18 +159,20 @@ describe('regras da NT', () => {
         ),
       },
     });
-    const em = (tpEnteGov: TpEnteGov) =>
+    const em = (tpEnteGov: TpEnteGov, base = '1000.00') =>
       calcularEm(
         {
           modelo: 55,
           local: { uf: 'SP', cMun: '3550308' },
           compraGovernamental: { tpEnteGov },
-          itens: [item('200036', '1000.00')],
+          itens: [item('200036', base)],
         },
         { dataset: mexido, aliquotas, data: '2027-06-01' },
       ).itens[0]?.IBSCBS.gIBSCBS;
     expect(() => em(1)).toThrow(ErroClassificacao);
     expect(() => em(1)).toThrow(/percentual de redução diferente/);
-    expect(em(2)).toMatchObject({ gCBS: { vCBS: '0.00' }, gIBSUF: { pIBSUF: '0.10', gRed: { pAliqEfet: '0.04' } } });
+    expect(em(2)).toMatchObject({ gCBS: { vCBS: '0.00' }, gIBSUF: { pIBSUF: '0.10', gRed: { pAliqEfet: '0.0241' } } });
+    // O resíduo do arredondamento fica no IBS, nunca na CBS zerada.
+    expect(em(2, '98765432.10')?.gTribCompraGov).toMatchObject({ pAliqCBS: '0.00', vTribCBS: '0.00' });
   });
 });
