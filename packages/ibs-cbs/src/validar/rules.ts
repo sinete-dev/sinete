@@ -9,8 +9,9 @@
  */
 import type { ConteudoTributario, RegistroClassTrib, RegistroCst, RegistroTratamento } from '@sinete/ibs-cbs-dados';
 import type { ProvedorDeAliquotas } from '../aliquotas/index.ts';
+import { REDISTRIBUICAO_NA_NOMINAL } from '../calcular/govpurchase.ts';
 import type { DataIso, GCBS, GIBSMun, GIBSUF, GRed, IBSCBS } from '../calcular/index.ts';
-import { Decimal, enteDe, REDISTRIBUICAO_NA_NOMINAL } from '../calcular/index.ts';
+import { Decimal, enteDe } from '../calcular/index.ts';
 import ntData from './data/nt2025002.json' with { type: 'json' };
 import type {
   Ativacao,

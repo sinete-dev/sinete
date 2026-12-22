@@ -21,8 +21,6 @@ export type { ValoresCompraGov } from './govpurchase.ts';
 export {
   enteDe,
   REDISTRIBUICAO_A_PARTIR_DE,
-  REDISTRIBUICAO_NA_NOMINAL,
-  redistribuiNaNominal,
   redistribuir,
 } from './govpurchase.ts';
 export type {
