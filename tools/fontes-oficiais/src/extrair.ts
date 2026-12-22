@@ -68,20 +68,62 @@ export function extrairPortalDfe(html: string): Item[] {
 /** Extensão de arquivo publicado (documento, planilha, pacote de esquemas). */
 const ARQUIVO = /\.(pdf|zip|xlsx?|docx?|odt|ods|xsd|csv)$/i;
 
+/** Pasta do gov.br como a API do Plone a serializa. `items` vem em lotes: `items_total` diz quantos são no total. */
+interface PastaDoVolto {
+  readonly items?: unknown;
+  readonly items_total?: unknown;
+  readonly blocks?: unknown;
+}
+
+const itensDaPasta = (p: PastaDoVolto): { '@id'?: unknown; title?: unknown }[] =>
+  Array.isArray(p.items) ? p.items : [];
+
 /**
  * Desde dezembro de 2026 o gov.br serve a página pelo Volto: os documentos vêm no estado embutido (`window.__data`), e não
- * mais como âncoras no HTML. Devolve um HTML equivalente ao do Plone, com o conteúdo da pasta (`items`) e o corpo
- * (`blocks`), ou `undefined` se a página não é do Volto. Estado ilegível falha: não pode passar por página vazia.
+ * mais como âncoras no HTML. `undefined` se a página não é do Volto. Estado ilegível falha: não pode passar por página
+ * vazia.
  */
-function corpoDoVolto(html: string, pagina: string): string | undefined {
+function pastaDoVolto(html: string): PastaDoVolto | undefined {
   const bruto = /window\.__data\s*=\s*(\{[\s\S]*?\});?<\/script>/.exec(html)?.[1];
   if (bruto === undefined) return undefined;
   // O estado é JavaScript serializado: `undefined` e `new Date("...")` não são JSON.
   const estado = JSON.parse(bruto.replace(/([:[,])undefined\b/g, '$1null').replace(/new Date\(("[^"]*")\)/g, '$1')) as {
-    content?: { data?: { items?: unknown; blocks?: unknown } };
+    content?: { data?: PastaDoVolto };
   };
   const conteudo = estado.content?.data;
   if (!conteudo) throw new Error('página do Volto sem conteúdo no estado embutido');
+  return conteudo;
+}
+
+/**
+ * Endereços da API com os lotes que a página do Volto não traz. O HTML embute só o primeiro lote da pasta (25 itens) e
+ * ignora `b_start`. Lista vazia quando a página já tem tudo ou não é do Volto.
+ */
+export function lotesRestantes(html: string, pagina: string): string[] {
+  const pasta = pastaDoVolto(html);
+  if (pasta === undefined) return [];
+  const lote = itensDaPasta(pasta).length;
+  const total = Number(pasta.items_total ?? lote);
+  if (total <= lote) return [];
+  const bruto = /"apiPath":("[^"]*")/.exec(html)?.[1];
+  const site = bruto === undefined ? '' : (JSON.parse(bruto) as string);
+  if (lote === 0 || site === '' || !pagina.startsWith(`${site}/`))
+    throw new Error(`a página traz ${lote} de ${total} itens e não diz onde está a API do site`);
+  const urls: string[] = [];
+  for (let inicio = lote; inicio < total; inicio += lote)
+    urls.push(`${site}/++api++${pagina.slice(site.length).replace(/\/+$/, '')}?b_start=${inicio}&b_size=${lote}`);
+  return urls;
+}
+
+/** HTML equivalente ao do Plone, com o conteúdo da pasta (`items`, de todos os lotes) e o corpo (`blocks`). */
+function corpoDoVolto(html: string, pagina: string, lotes: readonly unknown[]): string | undefined {
+  const conteudo = pastaDoVolto(html);
+  if (conteudo === undefined) return undefined;
+  const itens = [conteudo, ...(lotes as PastaDoVolto[])].flatMap(itensDaPasta);
+  const lidos = new Set(itens.map((i) => i['@id'])).size;
+  const total = Number(conteudo.items_total ?? lidos);
+  // Lista incompleta não pode passar por lida: o documento que falta ficaria sem aviso.
+  if (lidos < total) throw new Error(`a pasta tem ${total} itens e só ${lidos} foram lidos`);
   const escapar = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const ancora = (url: string, titulo: string): string => `<a href="${escapar(url)}">${escapar(titulo)}</a>`;
   const corpo: string[] = [];
@@ -91,6 +133,13 @@ function corpoDoVolto(html: string, pagina: string): string | undefined {
       return;
     }
     if (typeof v !== 'object' || v === null) return;
+    // Link do texto: o endereço fica em `data.url` e o rótulo, em `children`.
+    const link = v as { type?: unknown; data?: { url?: unknown }; children?: unknown };
+    const rotulo = link.type === 'link' ? textoDoBloco(link.children) : '';
+    if (rotulo !== '' && typeof link.data?.url === 'string') {
+      corpo.push(ancora(link.data.url, rotulo));
+      return;
+    }
     for (const [k, x] of Object.entries(v)) {
       if (k === 'html' && typeof x === 'string') corpo.push(x);
       else if ((k === 'url' || k === 'href' || k === '@id') && typeof x === 'string') {
@@ -110,7 +159,6 @@ function corpoDoVolto(html: string, pagina: string): string | undefined {
   // O documento padrão da pasta repete o nome dela (`rtc/rtc`): é a própria página.
   const base = pagina.replace(/\/+$/, '');
   const propria = new URL(`${base}/${base.split('/').at(-1)}`).pathname;
-  const itens = (Array.isArray(conteudo.items) ? conteudo.items : []) as { '@id'?: unknown; title?: unknown }[];
   const pasta = itens.flatMap((i) =>
     typeof i['@id'] === 'string' && new URL(i['@id'], pagina).pathname !== propria
       ? [ancora(i['@id'], typeof i.title === 'string' ? i.title : '')]
@@ -119,16 +167,25 @@ function corpoDoVolto(html: string, pagina: string): string | undefined {
   return `${pasta.join('\n')}<div id="content-core">${corpo.join('\n')}</div>`;
 }
 
+/** Texto de um trecho dos blocos do Volto (`{ text }` e `{ children }` aninhados). */
+function textoDoBloco(v: unknown): string {
+  if (Array.isArray(v)) return v.map(textoDoBloco).join('').trim();
+  if (typeof v !== 'object' || v === null) return '';
+  const n = v as { text?: unknown; children?: unknown };
+  return typeof n.text === 'string' ? n.text : textoDoBloco(n.children);
+}
+
 /**
  * Página do gov.br (documentação da NFS-e Nacional): os links que ficam abaixo do caminho da própria página, que são
  * os arquivos e as subpáginas que ela publica. Menu e rodapé apontam para fora desse caminho e ficam de fora. Links
  * relativos resolvem como o navegador resolveria: pelo `<base href>` da página, ou pelo endereço dela. O Plone do
  * gov.br publica a página como um documento dentro da pasta (o `og:url`), e o logo e os botões de compartilhar apontam
  * para ele: esse endereço é a própria página e fica de fora, senão uma página sem nenhum documento passaria por lida.
- * Dentro do corpo da página entra também o arquivo do mesmo site publicado em outra pasta, que a página cita.
+ * Dentro do corpo da página entra também o arquivo do mesmo site publicado em outra pasta, que a página cita. `lotes`
+ * são as respostas da API nos endereços de `lotesRestantes`.
  */
-export function extrairPaginaGovBr(paginaHtml: string, pagina: string): Item[] {
-  const html = corpoDoVolto(paginaHtml, pagina) ?? paginaHtml;
+export function extrairPaginaGovBr(paginaHtml: string, pagina: string, lotes: readonly unknown[] = []): Item[] {
+  const html = corpoDoVolto(paginaHtml, pagina, lotes) ?? paginaHtml;
   const base = pagina.replace(/\/+$/, '');
   const declarado = /<base\b[^>]*href="([^"]+)"/i.exec(html)?.[1];
   let referencia = pagina;

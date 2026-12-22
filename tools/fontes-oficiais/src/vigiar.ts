@@ -22,6 +22,7 @@ import {
   extrairPortalDfe,
   extrairPortalNfe,
   extrairProcessosDoSenado,
+  lotesRestantes,
 } from './extrair.ts';
 import type { Fonte } from './fontes.ts';
 import { FONTES } from './fontes.ts';
@@ -92,6 +93,12 @@ async function pinCalculadora(): Promise<PinCalculadora> {
   return s.calculadora;
 }
 
+async function lerPaginaGovBr(corpo: string, pagina: string): Promise<Item[]> {
+  const lotes: unknown[] = [];
+  for (const url of lotesRestantes(corpo, pagina)) lotes.push(await (await baixar(url)).json());
+  return extrairPaginaGovBr(corpo, pagina, lotes);
+}
+
 async function ler(fonte: Fonte): Promise<readonly Item[]> {
   if (fonte.extrator === 'calculadora') {
     const { downloadUrl } = (await (await baixar(fonte.url)).json()) as { downloadUrl?: string };
@@ -116,7 +123,7 @@ async function ler(fonte: Fonte): Promise<readonly Item[]> {
       ? extrairPortalNfe(corpo)
       : fonte.extrator === 'portal-dfe'
         ? extrairPortalDfe(corpo)
-        : extrairPaginaGovBr(corpo, fonte.url);
+        : await lerPaginaGovBr(corpo, fonte.url);
   // Página que responde sem nenhum item é mudança de leiaute ou página de erro, não "tudo saiu".
   if (itens.length === 0) throw new Error('nenhum item reconhecido na página (o leiaute mudou?)');
   return itens;

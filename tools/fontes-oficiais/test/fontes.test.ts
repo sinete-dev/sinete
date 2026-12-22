@@ -10,6 +10,7 @@ import {
   extrairPortalDfe,
   extrairPortalNfe,
   extrairProcessosDoSenado,
+  lotesRestantes,
 } from '../src/extrair.ts';
 import type { Fonte } from '../src/fontes.ts';
 import { FONTES } from '../src/fontes.ts';
@@ -120,6 +121,29 @@ describe('extratores', () => {
     ]);
     // Sem conteúdo no estado, falha: página de erro não pode passar por "tudo saiu".
     expect(() => extrairPaginaGovBr(pagHtml('{"content":{}}'), pagina)).toThrow(/sem conteúdo/);
+  });
+
+  test('gov.br: pasta do Volto em lotes é lida inteira, e a incompleta falha', () => {
+    const pagina = 'https://www.gov.br/nfse/pt-br/doc/rtc';
+    const html =
+      `<script>window.env={"apiPath":"https:\\u002F\\u002Fwww.gov.br\\u002Fnfse"};</script>` +
+      `<script>window.__data={"content":{"data":{"items_total":3,"items":[{"@id":"${pagina}/a.pdf","title":"A"},` +
+      `{"@id":"${pagina}/b.pdf","title":"B"}]}}};</script>`;
+    expect(lotesRestantes(html, pagina)).toEqual(['https://www.gov.br/nfse/++api++/pt-br/doc/rtc?b_start=2&b_size=2']);
+    expect(() => extrairPaginaGovBr(html, pagina)).toThrow('a pasta tem 3 itens e só 2 foram lidos');
+    const lote = { items: [{ '@id': `${pagina}/c.pdf`, title: 'C' }] };
+    expect(extrairPaginaGovBr(html, pagina, [lote]).map((i) => i.titulo)).toEqual(['A', 'B', 'C']);
+    expect(() => lotesRestantes(html.replace('apiPath', 'outro'), pagina)).toThrow(/onde está a API/);
+    expect(lotesRestantes('<a href="x.pdf">X</a>', pagina)).toEqual([]);
+  });
+
+  test('gov.br: link do Volto para outra pasta sai com o texto dele, não com o nome do arquivo', () => {
+    const pagina = 'https://www.gov.br/nfse/pt-br/doc/rtc';
+    const link = `{"type":"link","data":{"url":"/nfse/pt-br/via/nt-010.pdf"},"children":[{"text":"NT 010 "},{"text":"v1.00"}]}`;
+    const html = `<script>window.__data={"content":{"data":{"blocks":{"x":{"value":[{"children":[${link}]}]}}}}};</script>`;
+    expect(extrairPaginaGovBr(html, pagina)).toEqual([
+      { id: 'https://www.gov.br/nfse/pt-br/via/nt-010.pdf', titulo: 'NT 010 v1.00' },
+    ]);
   });
 
   test('gov.br: a NT SE/CGNFS-e 010 na página da RTC (trecho real da página, #40)', () => {
