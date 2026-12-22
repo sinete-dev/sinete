@@ -245,14 +245,12 @@ function camposForaDoLeiaute(
 ): void {
   if (typeof valor !== 'object' || valor === null) return;
   const filhos = new Map<string, ComplexType | undefined>();
-  let livre = false;
   const visitar = (p: Particle): void => {
-    if (ehWildcard(p)) livre = true;
+    if (ehWildcard(p)) filhos.set('$any', undefined);
     else if (ehElementParticle(p)) filhos.set(p.e, ehComplexType(p.t) ? p.t : undefined);
     else for (const i of p.i) visitar(i);
   };
   if (ct.c) visitar(ct.c);
-  if (livre) return;
   const atributos = new Set((ct.a ?? []).map((a) => a.a));
   for (const [k, v] of Object.entries(valor)) {
     if (v === undefined || k === '$attrs' || k === '$text' || atributos.has(k)) continue;
