@@ -8,6 +8,7 @@ Gera o dataset do `@sinete/ibs-cbs-dados` (`packages/ibs-cbs-dados/src/data/`) e
 bun tools/ibs-cbs-dados/extract.ts                   # baixa (ou lê do cache), confere os hashes e grava os JSON
 bun tools/ibs-cbs-dados/extract.ts --check           # não grava; falha se o gerado diferir do versionado
 bun tools/ibs-cbs-dados/extract.ts --check --verify-layer   # também confere o diff_id da camada da imagem do oráculo
+bun tools/ibs-cbs-dados/curadoria.ts [--check]       # refaz só as tabelas curadas e o manifesto, sem o zip da Calculadora
 bun tools/ibs-cbs-dados/diff.ts                      # diff semântico: git:HEAD x árvore de trabalho
 bun tools/ibs-cbs-dados/diff.ts git:main packages/ibs-cbs-dados/src/data --json
 ```
@@ -23,6 +24,9 @@ Requer `unzip`, `tar`, `gunzip`, `shasum` e `sqlite3`. O cache fica em `$SINETE_
 1. Extrai as tabelas do SQLite embarcado e, por um segundo caminho, de um SQLite reconstruído das migrações Flyway do código-fonte do mesmo zip. Os dois precisam dar os mesmos JSON (`--skip-flyway` pula, só para desenvolvimento). Desde a V0058 o `codigo-fonte-backend.zip` não traz mais as migrações, só o próprio `.db`; o pin diz isso em `segundoCaminho` (`db-do-codigo-fonte`), e o segundo caminho passa a conferir que o `.db` do código-fonte é o mesmo do rootfs, o que não é uma reconstrução independente.
 2. Junta as planilhas do IT e confronta com a Calculadora: divergência fora de `conflicts.json` falha, e entrada de `conflicts.json` que deixou de divergir também. Em conflito o dataset segue a Calculadora; cada entrada diz por que isso não muda cálculo nem XML.
 3. Grava JSON canônico (chaves ordenadas, decimais como string), formatado pelo Biome do repo, com `manifest.json` (fontes, hashes, `sha256DoDataset` sobre o JSON canônico). A formatação não muda os hashes.
-4. `rates.json` é a curadoria das alíquotas com fonte legal (as de teste de 2026, o IBS de 2027 e 2028 da LC 214/2025, o resto `desconhecida`).
+4. `rates.json` é a curadoria das alíquotas com fonte legal (as de teste de 2026, o IBS de 2027 e 2028 da LC 214/2025, a CBS de 2027 da Resolução do Senado 61/2026, o resto `desconhecida`).
+5. `redutor.json` é a curadoria do redutor de compras governamentais (LC 214/2025, arts. 370 e 472), no lugar da linha da Calculadora, que traz 0 sem data de fim. Ano sem redutor fixado fica fora. Se uma Calculadora nova trouxer valor diferente de 0 que contrarie a curadoria, o extrator falha.
+
+O `curadoria.ts` grava os passos 4 e 5 com o mesmo código do extrator, sobre as outras tabelas versionadas (que ele confere contra os hashes do manifesto). Existe porque a URL oficial só guarda a Calculadora corrente: sem o zip fixado no cache, uma resolução do Senado não teria como entrar.
 
 `diff.ts` lê cada lado de um diretório ou de `git:<ref>` e usa o `compararDatasets` do pacote: registros incluídos, removidos e alterados por tabela, com o tipo da mudança.

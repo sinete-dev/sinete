@@ -6,15 +6,15 @@
  */
 import { describe, expect, test } from 'bun:test';
 import { contextoDeTempo, relogioFixo } from '@sinete/core';
-import { carregarDataset } from '@sinete/ibs-cbs-dados';
-import { DATASET_EMBARCADO } from '@sinete/ibs-cbs-dados/embarcado';
+import { datasetEmbarcado } from '@sinete/ibs-cbs-dados/embarcado';
 import { aliquotasOficiais } from '../../src/aliquotas/index.ts';
 import type { OperacaoClassificada } from '../../src/calcular/index.ts';
 import { calcularEm } from '../../src/calcular/index.ts';
 import { documentoDoRoc, REGRAS, validar } from '../../src/validar/index.ts';
 import fixture from '../calcular/fixtures/oracle-cases.json' with { type: 'json' };
+import { datasetDaCalculadora } from '../dataset-da-calculadora.ts';
 
-const dataset = carregarDataset(DATASET_EMBARCADO);
+const dataset = datasetDaCalculadora();
 const rates = aliquotasOficiais();
 
 /** Regras que o `Roc` sozinho não tem como satisfazer, e o motivo. */
@@ -192,6 +192,34 @@ describe('motor x regras da NT nos casos gravados', () => {
       expect(unexpected).toEqual([]);
     });
   }
+
+  // Com a tabela oficial inteira (CBS de 10,4% e redutor de 39,7%, sem nada informado), nem as regras de alíquota por ano
+  // de emissão ficam de fora: só a fórmula de pAliqEfet da NT na compra governamental, que não tem o art. 473.
+  test.each([undefined, 1, 2, 4] as const)('2027 com a tabela oficial, compra governamental %p', (tpEnteGov) => {
+    const oficial = datasetEmbarcado();
+    const op: OperacaoClassificada = {
+      modelo: 55,
+      local: { uf: 'DF', cMun: '5300108' },
+      ...(tpEnteGov === undefined ? {} : { compraGovernamental: { tpEnteGov } }),
+      itens: ['000001', '200036', '200038', '200014', '515001', '410999'].map((cClassTrib, i) => ({
+        n: i + 1,
+        cst: cClassTrib.slice(0, 3),
+        cClassTrib,
+        base: '12345.65',
+      })),
+    };
+    const roc = calcularEm(op, { dataset: oficial, aliquotas: rates, data: '2027-01-04' });
+    expect(roc.simulado).toBe(false);
+    const report = validar(documentoDoRoc(roc, { modelo: 55, crt: 3, finNFe: 1 }), {
+      dataset: oficial,
+      tempo: contextoDeTempo({ emissao: relogioFixo('2027-01-04T12:00:00-03:00') }),
+      ambiente: 'producao',
+      ignorarAtivacao: true,
+      aliquotas: rates,
+    });
+    expect(report.avaliadas).toContain('UB56-20');
+    expect(report.violacoes.filter((v) => !(tpEnteGov !== undefined && GOV_2027.has(v.regra)))).toEqual([]);
+  });
 
   test('crédito presumido em bem móvel usado passa pela UB120-20', () => {
     const credit = { cCredPres: 4, vBCCredPres: '100.00', ibs: { pCredPres: '0.05' }, cbs: { pCredPres: '1' } };

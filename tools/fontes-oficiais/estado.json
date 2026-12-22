@@ -2409,7 +2409,12 @@
     "senado-resolucoes-aliquota-referencia": {
       "titulo": "Senado Federal: resoluções sobre a alíquota de referência do IBS/CBS",
       "url": "https://legis.senado.leg.br/dadosabertos/legislacao/lista.json?tipo=RSF",
-      "itens": []
+      "itens": [
+        {
+          "id": "https://legis.senado.leg.br/norma/44612226",
+          "titulo": "Resolução do Senado Federal nº 61 de 10/12/2026: Fixa a alíquota de referência da Contribuição Social sobre Bens e Serviços (CBS) e o redutor a ser aplicado sobre as alíquotas da CBS nas operações contratadas pela administração pública direta, por autarquias e por fundações públicas, inclusive suas importações, para o exercício de 2027."
+        }
+      ]
     },
     "senado-projetos-aliquota-referencia": {
       "titulo": "Senado Federal: projetos de resolução em tramitação sobre a alíquota de referência do IBS/CBS",

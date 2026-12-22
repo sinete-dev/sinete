@@ -44,7 +44,7 @@ describe('pacote e manifest', () => {
     expect(m.tabelas.map((t) => t.nome)).toEqual([...NOMES_DAS_TABELAS]);
     expect(m.conhecidoEm).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(ds.versaoDoConteudo).toBe(versaoDoConteudo(m));
-    expect(ds.versaoDoConteudo).toMatch(/^2026\.09\+V0059\+v1\.60\+v1\.60#[0-9a-f]{12}$/);
+    expect(ds.versaoDoConteudo).toMatch(/^2026\.12\+V0059\+v1\.60\+v1\.60\+RSF-61-2026#[0-9a-f]{12}$/);
   });
 
   test('datasetEmbarcado carrega uma vez', () => {
@@ -146,7 +146,10 @@ describe('visão por data de fato gerador', () => {
     expect(c.anexo('ZZ/99')).toBeUndefined();
     expect(c.tipoDfe(55)?.sigla).toBe('NF-e');
     expect(c.tipoDfe(1)).toBeUndefined();
-    expect(c.redutorCompraGov()).toBe('0');
+    // Redutor de 2027 da Resolução do Senado 61/2026; sem redutor fixado, o ano fica fora da tabela (nunca 0).
+    expect(
+      ['2026-01-01', '2026-12-31', '2027-01-01', '2027-12-31', '2028-01-01'].map((d) => ds.em(d).redutorCompraGov()),
+    ).toEqual(['0', '0', '39.7', '39.7', undefined]);
     expect(c.percentualTransferenciaCbs()).toBe('0');
     expect(ds.em('2033-06-01').percentualTransferenciaCbs()).toBe('100');
   });
