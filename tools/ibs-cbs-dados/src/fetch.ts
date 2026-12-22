@@ -8,6 +8,7 @@ import { createReadStream, existsSync } from 'node:fs';
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { TLS_DOS_PORTAIS } from '../../fontes-oficiais/src/confianca.ts';
 
 export function defaultCacheDir(): string {
   const base = process.env.XDG_CACHE_HOME || path.join(homedir(), '.cache');
@@ -38,6 +39,7 @@ async function fetchWithCookies(url: string): Promise<Response> {
     const cookieHeader = [...cookies].map(([k, v]) => `${k}=${v}`).join('; ');
     const res = await fetch(current, {
       redirect: 'manual',
+      tls: TLS_DOS_PORTAIS,
       headers: cookieHeader ? { cookie: cookieHeader } : {},
     });
     for (const sc of res.headers.getSetCookie()) {
