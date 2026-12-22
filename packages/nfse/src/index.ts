@@ -14,13 +14,13 @@ export { assinarDps, DECLARACAO_XML, montarDps } from './build.ts';
 export type {
   ClienteNfse,
   ClienteNfseOpcoes,
-  ConsultaNfseOpcoes,
   EnvioOpcoes,
   EventoRegistrado,
   FiltroEventos,
   NfseConsultada,
   NfseGerada,
   NfseLida,
+  OperacaoNfseOpcoes,
   ResolucaoEnvio,
 } from './client.ts';
 export { criarClienteNfse, resolverEnvioSemResposta } from './client.ts';

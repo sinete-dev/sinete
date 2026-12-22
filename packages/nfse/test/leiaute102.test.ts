@@ -12,6 +12,7 @@ import {
   lerChaveNfse,
   montarDps,
   montarPedidoCancelamento,
+  recuperarEventoRegistrado,
   resolverEnvioSemResposta,
 } from '../src/index.ts';
 import type { Cenario, Certs } from './helpers.ts';
@@ -248,6 +249,47 @@ describe('envio', () => {
       'https://sefin.nfse.gov.br/v2/nfse',
       'https://sefin.nfse.gov.br/SefinNacional/dps',
       'https://sefin.nfse.gov.br/v2/dps',
+    ]);
+  });
+
+  test('evento e consulta seguem a versão da nota informada na chamada, nos dois sentidos', async () => {
+    const envios: { url: string; corpo: string }[] = [];
+    const s = await novo();
+    const criar = (versaoLeiaute: '1.01' | '1.02'): ReturnType<typeof criarClienteNfse> =>
+      criarClienteNfse({
+        ...s.client.opcoes,
+        ambiente: 'producao',
+        versaoLeiaute,
+        transporte: {
+          ...s.transport,
+          enviar: (p) => {
+            envios.push({ url: p.url, corpo: String(p.corpo ?? '') });
+            return Promise.reject(new Error('sem rede'));
+          },
+        },
+      });
+    const comum = { autor: { CNPJ: PRESTADOR }, cMotivo: '1', xMotivo: 'Erro na descrição do serviço' } as const;
+    // Chave com letras: só o schema do 1.02 a aceita.
+    const nova = `${SAO_PAULO}22${PRESTADOR}0000000000001261212345AB9Z7`;
+    const no101 = criar('1.01');
+    await expect(no101.cancelar({ ...comum, chave: nova })).rejects.toThrow('pedido de cancelamento inválido');
+    expect(envios).toEqual([]);
+    const v102 = { versaoLeiaute: '1.02' } as const;
+    await expect(no101.cancelar({ ...comum, chave: nova }, v102)).rejects.toThrow('sem rede');
+    await expect(no101.solicitarAnaliseFiscal({ ...comum, chave: nova }, v102)).rejects.toThrow('sem rede');
+    await expect(recuperarEventoRegistrado(no101, nova, '101101', 1, v102)).rejects.toThrow('sem rede');
+
+    const antiga = `${SAO_PAULO}22${PRESTADOR}000000000000126121234567897`;
+    const no102 = criar('1.02');
+    const v101 = { versaoLeiaute: '1.01' } as const;
+    await expect(no102.cancelar({ ...comum, chave: antiga }, v101)).rejects.toThrow('sem rede');
+    await expect(no102.cancelar({ ...comum, chave: antiga })).rejects.toThrow('sem rede');
+    expect(envios.map((e) => e.url.replace(/^https:\/\/sefin\.nfse\.gov\.br\/([^/]+)\/nfse\/[^/]+/, '$1'))).toEqual([
+      'v2/eventos',
+      'v2/eventos',
+      'v2/eventos/101101/1',
+      'SefinNacional/eventos',
+      'v2/eventos',
     ]);
   });
 

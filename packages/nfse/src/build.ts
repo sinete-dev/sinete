@@ -459,7 +459,8 @@ export async function montarDps(entrada: DadosDps, opcoes: MontarDpsOpcoes): Pro
   if (issues.length > 0)
     return { ok: false, ocorrencias: issues.map((i) => ({ ...i, origem: i.origem ?? 'entrada' })) };
   const fora: Ocorrencia[] = [];
-  camposForaDoLeiaute(raiz.tipo as ComplexType, { versao, infDPS: inf }, 'DPS', versao, fora);
+  // Só no 1.02: no 1.01, campo a mais num grupo repassado sempre foi ignorado, e recusar agora pararia quem já emite.
+  if (versao === '1.02') camposForaDoLeiaute(raiz.tipo as ComplexType, { versao, infDPS: inf }, 'DPS', versao, fora);
   if (fora.length > 0) return { ok: false, ocorrencias: fora };
   let corpo: string;
   try {

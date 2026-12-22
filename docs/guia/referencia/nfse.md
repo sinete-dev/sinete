@@ -29,7 +29,7 @@ Entrada do domínio (`DadosDps`), montagem validada no XSD vigente (`montarDps`,
 - `montarDps`: Monta e valida a DPS. Nunca lança por dado de entrada: tudo o que impede a DPS vira `Ocorrencia` (formato, documento com DV errado, competência depois da emissão, schema). Lança `ErroDeConfiguracao` só por opção inválida. `montarDps(entrada: DadosDps, opcoes: MontarDpsOpcoes): Promise<ResultadoMontagemDps>`
 - `montarPedidoAnaliseFiscal`: Pedido de análise fiscal para cancelamento (e101103). `montarPedidoAnaliseFiscal(p: AnaliseFiscalPedido, opcoes: PedidoEventoOpcoes): ResultadoPedidoEvento`
 - `montarPedidoCancelamento`: Pedido de cancelamento da NFS-e (e101101). `montarPedidoCancelamento(p: CancelamentoPedido, opcoes: PedidoEventoOpcoes): ResultadoPedidoEvento`
-- `recuperarEventoRegistrado`: Consulta os eventos da chave e devolve o evento `tpEvento`, na sequência `nSeqEvento` (o cancelamento, e101101, é sempre a 1), que a Sefin registrou para ela. `recuperarEventoRegistrado(cliente: ClienteNfse, chave: string, tpEvento: string, nSeqEvento?: number, opcoes?: EnvioOpcoes): Promise<RecuperacaoEvento>`
+- `recuperarEventoRegistrado`: Consulta os eventos da chave e devolve o evento `tpEvento`, na sequência `nSeqEvento` (o cancelamento, e101101, é sempre a 1), que a Sefin registrou para ela. `recuperarEventoRegistrado(cliente: ClienteNfse, chave: string, tpEvento: string, nSeqEvento?: number, opcoes?: OperacaoNfseOpcoes): Promise<RecuperacaoEvento>`
 - `resolverEnvioSemResposta`: Depois de um envio sem resposta (timeout, conexão caída) ou recusado com E0014, descobre se a DPS gerou NFS-e: consulta pelo Id da DPS e, achando a chave, lê a NFS-e. `resolverEnvioSemResposta(cliente: ClienteNfse, dpsAssinada: string, anterior?: ResultadoNfse<NfseGerada>, opcoes?: EnvioOpcoes): Promise<ResolucaoEnvio>`
 - `rotuloDoCaminho`: Rótulo em português do caminho de uma ocorrência da DPS: `Grupo, Campo` quando os dois são conhecidos (`Tomador, CNPJ`), só um deles quando falta o outro, e `Dados da DPS` quando nenhum é. `rotuloDoCaminho(caminho: string): string`
 
@@ -43,7 +43,6 @@ Entrada do domínio (`DadosDps`), montagem validada no XSD vigente (`montarDps`,
 - `ClassificacaoIbsCbs`: Classificação do IBS e da CBS do serviço (grupo `IBSCBS/valores/trib`). Membros: `CST`, `cClassTrib`, `cCredPres`, `tributacaoRegular`, `diferimento`.
 - `ClienteNfse`: Membros: `opcoes`, `ambiente`, `autorizar()`, `substituir()`, `consultar()`, `consultarDps()`, `registrarEvento()`, `cancelar()`, `solicitarAnaliseFiscal()`, `consultarEventos()`, `parametros`.
 - `ClienteNfseOpcoes`: Membros: `transporte`, `ambiente`, `relogio`, `assinador`, `logger`, `timeoutMs`, `cacheParametros`, `validadeParametrosMs`, `versaoLeiaute`, `endpoint`, `verAplic`.
-- `ConsultaNfseOpcoes` (estende `EnvioOpcoes`): Opções de uma consulta: `versaoLeiaute` troca, só nela, a do cliente. Membros: `versaoLeiaute`.
 - `ConvenioMunicipal`: Convênio do município com o Sistema Nacional NFS-e. Membros: `aderenteAmbienteNacional`, `aderenteEmissorNacional`, `situacaoEmissaoPadraoContribuintesRFB`, `aderenteMAN`, `permiteAproveitamentoDeCreditos`, `bruto`.
 - `DadosDps`: Membros: `serie`, `nDPS`, `dCompet`, `tpEmit`, `cMotivoEmisTI`, `chNFSeRej`, `cLocEmi`, `substituicao`, `prestador`, `tomador`, `intermediario`, `indDest`, `destinatario`, `servico`, `valores`, `tributacao`, `ibsCbs`.
 - `DpsMontada`: DPS montada e validada, pronta para assinar. Membros: `xml`, `id`, `ambiente`, `modulo`, `versaoLeiaute`, `dhEmi`, `dCompet`.
@@ -60,6 +59,7 @@ Entrada do domínio (`DadosDps`), montagem validada no XSD vigente (`montarDps`,
 - `MontarDpsOpcoes`: Membros: `ambiente`, `tempo`, `versaoLeiaute`, `verAplic`, `deslocamentoMin`.
 - `NfseConsultada`: NFS-e lida numa consulta por chave. Membros: `chaveAcesso`, `xml`, `nfse`.
 - `NfseGerada`: NFS-e gerada pela Sefin. `xml` é a string recebida, nunca reserializada; `nfse` é a leitura tolerante dela. Membros: `chaveAcesso`, `idDps`, `xml`, `nfse`, `nNFSe`, `dhProc`, `alertas`, `dataHoraProcessamento`, `versaoAplicativo`.
+- `OperacaoNfseOpcoes` (estende `EnvioOpcoes`): Opções de uma operação sobre uma nota já emitida (consulta, evento). `versaoLeiaute` é a versão da própria nota e troca, só nessa chamada, a do cliente: informe quando a nota saiu na outra versão, porque o endereço e o schema são outros. Membros: `versaoLeiaute`.
 - `ParametrosMunicipais`: Membros: `convenio()`, `aliquota()`, `historicoAliquotas()`, `regimesEspeciais()`, `retencoes()`, `beneficio()`, `limparCache()`.
 - `ParametrosOpcoes`: Membros: `transporte`, `endpoint`, `relogio`, `cache`, `validadeMs`, `validadeNaoEncontradoMs`, `timeoutMs`, `logger`.
 - `PedidoEventoMontado`: Membros: `xml`, `id`, `chave`, `tpEvento`, `modulo`.

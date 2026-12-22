@@ -170,7 +170,7 @@ Diferenças que vêm do protocolo: a chave da NFS-e só existe depois da geraç�
 - `EmissorNfseOpcoes` (estende `EmissorOpcoes<NfseGerada, BrutoNfse>, PerfilNfseOpcoes`): Membros: `da`.
 - `ModuloDanfse`: O que o emissor precisa do `@sinete/da`: o módulo `@sinete/da/nfse` serve como está. Membros: `danfse()`, `gerarPdf()`.
 - `PdfNfseOpcoes`: Opções do `pdf` da NFS-e: as do `danfse` do `@sinete/da/nfse`. Membros: `cancelamento`, `substituicao`, `canhoto`, `nomeMunicipio`.
-- `PdfPorChaveOpcoes` (estende `MarcaDanfseAutomatica, EnvioOpcoes`): Opções do `pdfPorChave`: as do DANFSe com a marca automática e o `signal` das consultas.
+- `PdfPorChaveOpcoes` (estende `MarcaDanfseAutomatica, OperacaoNfseOpcoes`): Opções do `pdfPorChave`: as do DANFSe com a marca automática, e o `signal` e a versão da nota nas consultas.
 - `PerfilNfseOpcoes`: Membros: `versaoLeiaute`, `montagem`, `cliente`.
 
 ### Tipos

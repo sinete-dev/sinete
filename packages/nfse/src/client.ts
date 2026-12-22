@@ -47,7 +47,7 @@ import type { EndpointResolvido, NfseApi, RespostaTransporte, Transporte } from 
 import { nfseEndpoint } from '@sinete/transport';
 import { lerChaveNfse } from './codigos.ts';
 import situacoes from './data/situacoes.json' with { type: 'json' };
-import type { AnaliseFiscalPedido, CancelamentoPedido } from './evento.ts';
+import type { AnaliseFiscalPedido, CancelamentoPedido, PedidoEventoOpcoes } from './evento.ts';
 import { assinarPedidoEvento, montarPedidoAnaliseFiscal, montarPedidoCancelamento } from './evento.ts';
 import { comprimirGzipBase64, descomprimirGzipBase64, gunzipBase64Duplo } from './gzip.ts';
 import type { VersaoLeiauteNfse } from './leiaute.ts';
@@ -135,8 +135,11 @@ export interface EnvioOpcoes {
   readonly signal?: AbortSignal;
 }
 
-/** Opções de uma consulta: `versaoLeiaute` troca, só nela, a do cliente. */
-export interface ConsultaNfseOpcoes extends EnvioOpcoes {
+/**
+ * Opções de uma operação sobre uma nota já emitida (consulta, evento). `versaoLeiaute` é a versão da própria nota e troca,
+ * só nessa chamada, a do cliente: informe quando a nota saiu na outra versão, porque o endereço e o schema são outros.
+ */
+export interface OperacaoNfseOpcoes extends EnvioOpcoes {
   readonly versaoLeiaute?: VersaoLeiauteNfse;
 }
 
@@ -153,18 +156,21 @@ export interface ClienteNfse {
    */
   substituir(dpsAssinada: string, opcoes?: EnvioOpcoes): Promise<ResultadoNfse<NfseGerada>>;
   /** NFS-e pela chave, ou `undefined` se a Sefin responder 404. */
-  consultar(chave: string, opcoes?: ConsultaNfseOpcoes): Promise<NfseConsultada | undefined>;
+  consultar(chave: string, opcoes?: OperacaoNfseOpcoes): Promise<NfseConsultada | undefined>;
   /** Chave da NFS-e gerada a partir da DPS de Id `idDps`, ou `undefined` se a DPS não gerou NFS-e. */
   consultarDps(
     idDps: string,
-    opcoes?: ConsultaNfseOpcoes,
+    opcoes?: OperacaoNfseOpcoes,
   ): Promise<{ readonly idDps: string; readonly chaveAcesso: string } | undefined>;
   /** Registra um pedido de evento já assinado. */
   registrarEvento(pedidoAssinado: string, opcoes?: EnvioOpcoes): Promise<ResultadoNfse<EventoRegistrado>>;
   /** Monta, assina (com `opcoes.assinador`) e registra o cancelamento (e101101). */
-  cancelar(pedido: CancelamentoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoNfse<EventoRegistrado>>;
+  cancelar(pedido: CancelamentoPedido, opcoes?: OperacaoNfseOpcoes): Promise<ResultadoNfse<EventoRegistrado>>;
   /** Monta, assina e registra a solicitação de análise fiscal para cancelamento (e101103). */
-  solicitarAnaliseFiscal(pedido: AnaliseFiscalPedido, opcoes?: EnvioOpcoes): Promise<ResultadoNfse<EventoRegistrado>>;
+  solicitarAnaliseFiscal(
+    pedido: AnaliseFiscalPedido,
+    opcoes?: OperacaoNfseOpcoes,
+  ): Promise<ResultadoNfse<EventoRegistrado>>;
   /**
    * Evento de um tipo e de uma sequência (`GET /nfse/{chave}/eventos/{tipo}/{seq}`), ou lista vazia se a Sefin
    * responder 404. A Sefin real não lista os eventos sem os dois (ver `FiltroEventos`).
@@ -172,7 +178,7 @@ export interface ClienteNfse {
   consultarEventos(
     chave: string,
     filtro: FiltroEventos,
-    opcoes?: ConsultaNfseOpcoes,
+    opcoes?: OperacaoNfseOpcoes,
   ): Promise<readonly EventoRegistrado[]>;
   readonly parametros: ParametrosMunicipais;
 }
@@ -400,12 +406,12 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
     return opcoesDoCliente.assinador;
   }
 
-  const eventoOpts = {
+  const eventoOpts = (opcoes: OperacaoNfseOpcoes | undefined): PedidoEventoOpcoes => ({
     ambiente,
-    versaoLeiaute: versaoPadrao,
+    versaoLeiaute: opcoes?.versaoLeiaute ?? versaoPadrao,
     relogio: opcoesDoCliente.relogio,
     ...(opcoesDoCliente.verAplic === undefined ? {} : { verAplic: opcoesDoCliente.verAplic }),
-  };
+  });
 
   const parametros = criarParametrosMunicipais({
     transporte: transport,
@@ -425,7 +431,7 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
     substituir: (dps: string, opcoes?: EnvioOpcoes): Promise<ResultadoNfse<NfseGerada>> =>
       emitirDps(dps, opcoes, 'substituir'),
 
-    async consultar(chave: string, opcoes?: ConsultaNfseOpcoes): Promise<NfseConsultada | undefined> {
+    async consultar(chave: string, opcoes?: OperacaoNfseOpcoes): Promise<NfseConsultada | undefined> {
       conferirChave(chave);
       const res = await enviar('sefin', `/nfse/${chave}`, undefined, opcoes, 'consultar', opcoes?.versaoLeiaute);
       if (res.status === 404) return undefined;
@@ -439,7 +445,7 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
 
     async consultarDps(
       idDps: string,
-      opcoes?: ConsultaNfseOpcoes,
+      opcoes?: OperacaoNfseOpcoes,
     ): Promise<{ readonly idDps: string; readonly chaveAcesso: string } | undefined> {
       if (!/^DPS\d{8}[0-9A-Z]{14}\d{20}$/.test(idDps)) throw new ErroDeConfiguracao(`Id de DPS inválido: ${idDps}`);
       const res = await enviar('sefin', `/dps/${idDps}`, undefined, opcoes, 'consultarDps', opcoes?.versaoLeiaute);
@@ -453,17 +459,17 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
 
     registrarEvento: registrar,
 
-    async cancelar(pedido: CancelamentoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoNfse<EventoRegistrado>> {
-      const r = montarPedidoCancelamento(pedido, eventoOpts);
+    async cancelar(pedido: CancelamentoPedido, opcoes?: OperacaoNfseOpcoes): Promise<ResultadoNfse<EventoRegistrado>> {
+      const r = montarPedidoCancelamento(pedido, eventoOpts(opcoes));
       if (!r.ok) throw new ErroDeValidacao('pedido de cancelamento inválido', r.ocorrencias);
       return registrar(await assinarPedidoEvento(r.valor, assinante()), opcoes);
     },
 
     async solicitarAnaliseFiscal(
       pedido: AnaliseFiscalPedido,
-      opcoes?: EnvioOpcoes,
+      opcoes?: OperacaoNfseOpcoes,
     ): Promise<ResultadoNfse<EventoRegistrado>> {
-      const r = montarPedidoAnaliseFiscal(pedido, eventoOpts);
+      const r = montarPedidoAnaliseFiscal(pedido, eventoOpts(opcoes));
       if (!r.ok) throw new ErroDeValidacao('pedido de análise fiscal inválido', r.ocorrencias);
       return registrar(await assinarPedidoEvento(r.valor, assinante()), opcoes);
     },
@@ -471,7 +477,7 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
     async consultarEventos(
       chave: string,
       filtro: FiltroEventos,
-      opcoes?: ConsultaNfseOpcoes,
+      opcoes?: OperacaoNfseOpcoes,
     ): Promise<readonly EventoRegistrado[]> {
       conferirChave(chave);
       const { tpEvento, nSeqEvento } = filtro ?? ({} as Partial<FiltroEventos>);
@@ -578,7 +584,7 @@ export async function resolverEnvioSemResposta(
 ): Promise<ResolucaoEnvio> {
   const { id, tpAmb, versao } = lerDps(dpsAssinada);
   // A consulta vai ao endereço para onde esta DPS foi, mesmo que o cliente já esteja na outra versão.
-  const consulta: ConsultaNfseOpcoes = { ...opcoes, versaoLeiaute: versao };
+  const consulta: OperacaoNfseOpcoes = { ...opcoes, versaoLeiaute: versao };
   // O Id da DPS não carrega o ambiente: série e número repetidos em produção e em homologação dariam outra NFS-e.
   if (tpAmb !== tpAmbDoAmbiente(cliente.ambiente)) {
     throw new ErroDeConfiguracao(

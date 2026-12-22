@@ -146,6 +146,19 @@ describe('criarEmissorNfse contra a NFS-e simulada, HTTPS com mTLS', () => {
     expect((await s.emissor.pdfCancelado(d.proc, canc.procEvento)).length).toBeGreaterThan(1000);
   });
 
+  test('nota 1.02 num emissor no 1.01: a versão da nota vai na chamada', async () => {
+    const s = await cenario({ montagem: { versaoLeiaute: '1.02' }, da: danfse });
+    s.clock.avancar(Date.parse('2026-12-22T10:00:00-03:00') - s.clock.agora().getTime());
+    const d = gerada(await s.emissor.emitir('v102', dps()));
+    const chave = d.protocolo.chaveAcesso;
+    const v102 = { versaoLeiaute: '1.02' } as const;
+    expect((await s.emissor.consultar(chave, v102))?.xml).toBe(d.proc);
+    const canc = await s.emissor.cancelar({ chave, cMotivo: '1', xMotivo: 'Erro na emissão da nota de teste' }, v102);
+    if (canc.tipo !== 'registrado') throw new Error(`esperava registrado, veio ${canc.tipo}`);
+    expect(canc.procEvento).toMatch(/<pedRegEvento[^>]* versao="1\.02"/);
+    expect((await s.emissor.pdfPorChave(chave, v102))?.length).toBeGreaterThan(1000);
+  });
+
   test('emitir gera a NFS-e com a DPS gravada; consulta, DANFSe, substituição e cancelamento', async () => {
     // O `@sinete/da/nfse` real, com um espião que guarda o documento e as opções de cada render.
     const renders: { readonly opcoes: Record<string, unknown>; readonly doc: danfse.Documento }[] = [];
