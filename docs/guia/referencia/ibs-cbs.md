@@ -226,6 +226,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 - `enteDe`: Ente equivalente para a redistribuição. `enteDe(tp: TpEnteGov): Ente`
 - `paraPercentual`: Fração (`0.009`) para percentual (`0.9`), sem arredondar (`movePointRight(2)`). `paraPercentual(fracao: Decimal): Decimal`
 - `percentual`: Percentual com 4 casas HALF_EVEN, sem zeros à direita e com no mínimo 2 casas (`'0.90'`, `'0.1234'`, `'60.00'`). `percentual(valor: Decimal): string`
+- `redistribuiNaNominal`: O documento (modelo e data do fato gerador) está no período da redistribuição pela alíquota nominal. `redistribuiNaNominal(modelo: number, data: DataIso): boolean`
 - `redistribuir`: Valores que cada ente efetivamente recebe. `transferPercent` é o percentual da CBS transferido ao ente contratante (`'0'` até 2028), já em fração de 8 casas. `redistribuir(valores: ValoresCompraGov, tp: TpEnteGov, data: DataIso, fracaoTransferida: Decimal): ValoresCompraGov`
 - `sum`: Soma de uma lista (zero para lista vazia). `sum(valores: readonly Decimal[]): Decimal`
 
@@ -283,6 +284,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 
 - `ESCALA_INTERNA`: Escala interna de todo resultado de expressão (`ArredondamentoUtils.PRECISAO_INTERNA`). `ESCALA_INTERNA = 8`
 - `REDISTRIBUICAO_A_PARTIR_DE`: Primeiro dia em que a redistribuição do art. 473 vale. `REDISTRIBUICAO_A_PARTIR_DE: DataIso`
+- `REDISTRIBUICAO_NA_NOMINAL`: Período e modelos em que o documento leva a redistribuição na alíquota nominal, e não só na efetiva: `pCBS`, `pIBSUF` e `pIBSMun` do ente contratante saem com a soma das alíquotas vigentes, os do IBS que não fica com ninguém saem com zero, e `pAliqEfet` é a nominal com as reduções, sem parcela própria do art. 473. `REDISTRIBUICAO_NA_NOMINAL: { readonly inicio: DataIso; readonly fim: DataIso; readonly modelos: readonly number[]; readonly entes: readonly TpEnteGov[]; }`
 - `VARIAVEIS_DAS_EXPRESSOES`: Variáveis que as expressões oficiais podem citar (`VariavelExpressao` da Calculadora). `VARIAVEIS_DAS_EXPRESSOES: readonly string[]`
 
 ## `@sinete/ibs-cbs/validar`

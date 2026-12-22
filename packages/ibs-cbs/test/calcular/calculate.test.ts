@@ -220,8 +220,8 @@ describe('compras governamentais', () => {
 
   test('2027, União: CBS fica com tudo e o IBS zera (art. 473)', () => {
     const g = gov2027(1);
-    expect(g?.gCBS).toEqual({ pCBS: '8.80', gRed: { pRedAliq: '0.00', pAliqEfet: '8.90' }, vCBS: '89.00' });
-    expect(g?.gIBSUF).toEqual({ pIBSUF: '0.05', gRed: { pRedAliq: '0.00', pAliqEfet: '0.00' }, vIBSUF: '0.00' });
+    expect(g?.gCBS).toEqual({ pCBS: '8.90', gRed: { pRedAliq: '0.00', pAliqEfet: '8.90' }, vCBS: '89.00' });
+    expect(g?.gIBSUF).toEqual({ pIBSUF: '0.00', gRed: { pRedAliq: '0.00', pAliqEfet: '0.00' }, vIBSUF: '0.00' });
     expect(g?.gTribCompraGov?.vTribCBS).toBe('88.00');
   });
 
@@ -235,12 +235,14 @@ describe('compras governamentais', () => {
     }
   });
 
-  test('2027, Município, consórcio e CGIBS: IBS municipal recebe o estadual', () => {
-    for (const tp of [4, 5, 6] as const) {
-      const g = gov2027(tp);
-      expect(g?.gIBSMun.gRed?.pAliqEfet).toBe('0.10');
-      expect(g?.gIBSMun.vIBSMun).toBe('1.00');
-      expect(g?.gIBSUF.vIBSUF).toBe('0.00');
+  test('2027, Município: IBS municipal recebe o estadual; consórcio e CGIBS ficam sem redistribuição', () => {
+    const g = gov2027(4);
+    expect(g?.gIBSMun.gRed?.pAliqEfet).toBe('0.10');
+    expect(g?.gIBSMun.vIBSMun).toBe('1.00');
+    expect(g?.gIBSUF.vIBSUF).toBe('0.00');
+    for (const tp of [5, 6] as const) {
+      const c = gov2027(tp);
+      expect([c?.gIBSMun.vIBSMun, c?.gIBSUF.vIBSUF, c?.gCBS.vCBS]).toEqual(['0.50', '0.50', '88.00']);
     }
   });
 

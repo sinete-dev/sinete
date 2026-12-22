@@ -35,7 +35,13 @@ import type { Variaveis } from './expression.ts';
 import { avaliar, ESCALA_INTERNA } from './expression.ts';
 import { dePercentual, dinheiro, paraPercentual, percentual } from './format.ts';
 import type { ValoresCompraGov } from './govpurchase.ts';
-import { REDISTRIBUICAO_A_PARTIR_DE, redistribuir } from './govpurchase.ts';
+import {
+  enteDe,
+  REDISTRIBUICAO_A_PARTIR_DE,
+  REDISTRIBUICAO_NA_NOMINAL,
+  redistribuiNaNominal,
+  redistribuir,
+} from './govpurchase.ts';
 import type {
   AliquotaAplicada,
   AliquotasInformadas,
@@ -409,6 +415,69 @@ function pctOut(x: Decimal, divided: boolean): Decimal {
   return divided ? paraPercentual(x) : x;
 }
 
+/**
+ * Redistribuição do art. 473 pela alíquota nominal (`REDISTRIBUICAO_NA_NOMINAL`): troca, em `entes` e `eff`, a nominal, a
+ * efetiva, o valor e o `vDif` de cada tributo pelos da nominal redistribuída. A soma das efetivas arredondadas de cada
+ * ente pode diferir na quarta casa da efetiva da soma, e a que a NT confere (UB66-10) é a segunda.
+ *
+ * Devolve os valores sem o art. 473 para o gTribCompraGov: calculados com a efetiva sem arredondar, e o resíduo no tributo
+ * de maior alíquota, para a soma fechar com a do item (UB82a-20) também em base alta.
+ */
+function nominalRedistribuida(
+  ctx: Ctx,
+  n: number,
+  results: readonly TribCalc[],
+  entes: Record<TributoDaAliquota, EnteOut>,
+  eff: Record<TributoDaAliquota, ValoresCompraGov[TributoDaAliquota]>,
+): Record<TributoDaAliquota, Decimal> {
+  const gov = ctx.gov as GovContext;
+  const por = (f: (r: TribCalc) => Decimal): ValoresCompraGov =>
+    Object.fromEntries(results.map((r) => [r.t, { pAliq: f(r), vTrib: Decimal.ZERO }])) as unknown as ValoresCompraGov;
+  // Só somam os tributos que vão para o mesmo ente: os três na União, os dois do IBS nos demais.
+  const somados = results.filter((r) => enteDe(gov.tp) === 'uniao' || r.t !== 'CBS');
+  const reducoes = new Set(somados.map((r) => (r.pRed ?? Decimal.ZERO).toString()));
+  if (reducoes.size !== 1) {
+    fail(
+      'entrada_invalida',
+      'percentual de redução diferente por tributo em compra governamental em 2027 e 2028: a redistribuição do art. 473 pela alíquota nominal não tem regra publicada para ele',
+      n,
+    );
+  }
+  const nominais = redistribuir(
+    por((r) => paraPercentual(r.aliq)),
+    gov.tp,
+    ctx.date,
+    gov.transfer,
+  );
+  const redutor = Decimal.ONE.sub(dePercentual(gov.pRedutor));
+  for (const r of results) {
+    const e = entes[r.t];
+    const nominal = nominais[r.t].pAliq;
+    const efetiva = nominal
+      .mul(Decimal.ONE.sub(r.pRed ?? Decimal.ZERO))
+      .mul(redutor)
+      .setScale(4, 'HALF_EVEN');
+    const bruto = r.base.mul(dePercentual(efetiva)).setScale(ESCALA_INTERNA, 'HALF_EVEN');
+    const vDif = r.pDif === undefined ? Decimal.ZERO : bruto.mul(r.pDif).setScale(ESCALA_INTERNA, 'HALF_EVEN');
+    if (e.gDif) e.gDif.vDif = vDif;
+    if (e.reg === undefined) e.p = nominal;
+    eff[r.t] = { pAliq: efetiva, vTrib: bruto.sub(vDif) };
+  }
+  const partes = {} as Record<TributoDaAliquota, Decimal>;
+  for (const r of results) {
+    partes[r.t] = r.base
+      .mul(dePercentual(paraPercentual(r.aliq)))
+      .mul(Decimal.ONE.sub(r.pRed ?? Decimal.ZERO))
+      .mul(redutor)
+      .mul(Decimal.ONE.sub(r.pDif ?? Decimal.ZERO))
+      .setScale(ESCALA_INTERNA, 'HALF_EVEN');
+  }
+  const maior = [...results].sort((a, b) => b.aliq.cmp(a.aliq))[0] as TribCalc;
+  const residuo = sum(results.map((r) => eff[r.t].vTrib)).sub(sum(results.map((r) => partes[r.t])));
+  partes[maior.t] = partes[maior.t].add(residuo);
+  return partes;
+}
+
 interface ResultadoDoItem {
   readonly roc: RocItem;
   readonly vDif: Record<TributoDaAliquota, Decimal>;
@@ -600,7 +669,10 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
       // valor acompanha na mesma proporção, para `v = vBC x pAliqEfet` fechar com o emitido (UB35-10, UB67-10).
       // A soma das alíquotas não muda com a redistribuição; o resíduo do arredondamento vai para o ente com a maior
       // alíquota, para o total do item continuar igual ao de gTribCompraGov (UB82a-20).
-      const raw = redistribuir(values, ctx.gov.tp, ctx.date, ctx.gov.transfer);
+      const naNominal = redistribuiNaNominal(ctx.op.modelo, ctx.date);
+      const redistributes =
+        ctx.date >= REDISTRIBUICAO_A_PARTIR_DE && (!naNominal || REDISTRIBUICAO_NA_NOMINAL.entes.includes(ctx.gov.tp));
+      const raw = redistributes ? redistribuir(values, ctx.gov.tp, ctx.date, ctx.gov.transfer) : values;
       const ratio = {} as Record<TributoDaAliquota, Decimal | undefined>;
       const eff = {} as Record<TributoDaAliquota, ValoresCompraGov[TributoDaAliquota]>;
       const rounded = {} as Record<TributoDaAliquota, Decimal>;
@@ -622,7 +694,6 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
         ratio[t] = k;
         eff[t] = { pAliq: q, vTrib: k ? vTrib.mul(k).setScale(ESCALA_INTERNA, 'HALF_EVEN') : vTrib };
       }
-      const redistributes = ctx.date >= REDISTRIBUICAO_A_PARTIR_DE;
       // Diferimento e devolução acompanham a redistribuição do art. 473: senão o gDif e o gDevTrib ficariam no ente de
       // origem, calculados sobre uma alíquota que ele não tem mais (UB23-10, UB24-10 e análogas). O vDif é linear e
       // se redistribui como o tributo, desde que o percentual seja o mesmo nos três; devolução não tem regra publicada.
@@ -652,6 +723,7 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
           if (g) g.vDif = k ? moved[t].vTrib.mul(k).setScale(ESCALA_INTERNA, 'HALF_EVEN') : moved[t].vTrib;
         }
       }
+      const partes = naNominal && redistributes ? nominalRedistribuida(ctx, n, results, entes, eff) : undefined;
       for (const t of TRIBUTOS_DAS_ALIQUOTAS) {
         const e = entes[t];
         const target = eff[t];
@@ -674,7 +746,7 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
       }
       const z = regular !== undefined;
       const p = (t: TributoDaAliquota): string => percentual(z ? Decimal.ZERO : values[t].pAliq);
-      const v = (t: TributoDaAliquota): string => dinheiro(z ? Decimal.ZERO : values[t].vTrib);
+      const v = (t: TributoDaAliquota): string => dinheiro(z ? Decimal.ZERO : (partes?.[t] ?? values[t].vTrib));
       compraGov = {
         pAliqIBSUF: p('IBSUF'),
         vTribIBSUF: v('IBSUF'),

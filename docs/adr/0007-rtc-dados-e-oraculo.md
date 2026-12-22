@@ -127,7 +127,7 @@ O que mudou do spike para o código mantido:
 
 ### Pontos em que a NT e a Calculadora não fecham
 
-- Compra governamental a partir de 2027: a fórmula de `pAliqEfet` da NT (UB28-10, UB47-10, UB66-10) não inclui a redistribuição do art. 473 da LC 214/2025; a Calculadora e o motor incluem. O `@sinete/ibs-cbs/validar` acusa esses casos, com nota na regra.
+- Compra governamental a partir de 2027: a fórmula de `pAliqEfet` da NT (UB28-10, UB47-10, UB66-10) não inclui a redistribuição do art. 473 da LC 214/2025; a Calculadora e o motor incluem. O `@sinete/ibs-cbs/validar` acusa esses casos, com nota na regra. Revisão de 22/dez/2026: a NT 2025.002 v1.60, em produção desde 14/12/2026, resolveu 2027 e 2028 pela alíquota nominal (UB56-20, exceção 6, UB18-10 e UB37-10, e depois UB18-20 e UB37-20). O motor passa a seguir a NT na NF-e desses anos e diverge da Calculadora V0059, com duas entradas no ledger. O valor do tributo de cada item da União, dos Estados, do Distrito Federal e dos Municípios só muda no arredondamento da quarta casa; o de consórcio público e Comitê Gestor deixa de ser redistribuído. De 2029 em diante nada muda.
 - 200022 e 200024 (tributação regular obrigatória, CST 200 com `gRed` obrigatório): a NT exige `gRed` com o `pRedAliq` da tabela (UB26-20, UB27-10 e análogas); a Calculadora não emite o grupo fora da compra governamental e emite `pRedAliq` 0 dentro dela. O motor segue a NT (`gRed` com o percentual da tabela e alíquota efetiva zero), e a diferença está no ledger (`gred-na-tributacao-regular`).
 
 ### Alíquotas
