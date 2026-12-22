@@ -167,6 +167,21 @@ function corpoDoVolto(html: string, pagina: string, lotes: readonly unknown[]): 
   return `${pasta.join('\n')}<div id="content-core">${corpo.join('\n')}</div>`;
 }
 
+/**
+ * Na página do Volto o mesmo documento aparece na pasta, com o título do objeto, e no corpo, com o rótulo que o editor
+ * escreveu. A revisão publicada no mesmo endereço pode mudar só um dos dois, então o título guarda ambos. O nome do
+ * arquivo só vale quando não há outro rótulo.
+ */
+function juntarRotulos(itens: readonly Item[]): Item[] {
+  const porId = new Map<string, Set<string>>();
+  for (const i of itens) porId.set(i.id, (porId.get(i.id) ?? new Set()).add(i.titulo));
+  return [...porId].map(([id, titulos]) => {
+    const rotulos = [...titulos].filter((t) => t !== id.split('/').at(-1));
+    const [primeiro, ...outros] = rotulos.length ? rotulos : [...titulos];
+    return { id, titulo: `${primeiro}${outros.length ? ` (na página: ${outros.join(', ')})` : ''}` };
+  });
+}
+
 /** Texto de um trecho dos blocos do Volto (`{ text }` e `{ children }` aninhados). */
 function textoDoBloco(v: unknown): string {
   if (Array.isArray(v)) return v.map(textoDoBloco).join('');
@@ -185,7 +200,8 @@ function textoDoBloco(v: unknown): string {
  * são as respostas da API nos endereços de `lotesRestantes`.
  */
 export function extrairPaginaGovBr(paginaHtml: string, pagina: string, lotes: readonly unknown[] = []): Item[] {
-  const html = corpoDoVolto(paginaHtml, pagina, lotes) ?? paginaHtml;
+  const volto = corpoDoVolto(paginaHtml, pagina, lotes);
+  const html = volto ?? paginaHtml;
   const base = pagina.replace(/\/+$/, '');
   const declarado = /<base\b[^>]*href="([^"]+)"/i.exec(html)?.[1];
   let referencia = pagina;
@@ -218,7 +234,7 @@ export function extrairPaginaGovBr(paginaHtml: string, pagina: string, lotes: re
     if (propria && url === decodificarEntidades(propria).replace(/\/+$/, '')) continue;
     itens.push({ id: url, titulo: texto(m[2] ?? '') || url.slice(base.length + 1) });
   }
-  return ordenar(itens);
+  return ordenar(volto === undefined ? itens : juntarRotulos(itens));
 }
 
 /** Texto sem acento, em minúsculas e com espaços simples, para casar termos de ementa escritos de qualquer jeito. */
