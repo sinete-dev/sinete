@@ -224,8 +224,8 @@ describe('compras governamentais', () => {
 
   test('2027, União: CBS fica com tudo e o IBS zera (art. 473)', () => {
     const g = gov2027(1);
-    expect(g?.gCBS).toEqual({ pCBS: '8.80', gRed: { pRedAliq: '0.00', pAliqEfet: '8.90' }, vCBS: '89.00' });
-    expect(g?.gIBSUF).toEqual({ pIBSUF: '0.05', gRed: { pRedAliq: '0.00', pAliqEfet: '0.00' }, vIBSUF: '0.00' });
+    expect(g?.gCBS).toEqual({ pCBS: '8.90', gRed: { pRedAliq: '0.00', pAliqEfet: '8.90' }, vCBS: '89.00' });
+    expect(g?.gIBSUF).toEqual({ pIBSUF: '0.00', gRed: { pRedAliq: '0.00', pAliqEfet: '0.00' }, vIBSUF: '0.00' });
     expect(g?.gTribCompraGov?.vTribCBS).toBe('88.00');
   });
 
@@ -239,29 +239,31 @@ describe('compras governamentais', () => {
     }
   });
 
-  test('2027, Município, consórcio e CGIBS: IBS municipal recebe o estadual', () => {
-    for (const tp of [4, 5, 6] as const) {
-      const g = gov2027(tp);
-      expect(g?.gIBSMun.gRed?.pAliqEfet).toBe('0.10');
-      expect(g?.gIBSMun.vIBSMun).toBe('1.00');
-      expect(g?.gIBSUF.vIBSUF).toBe('0.00');
+  test('2027, Município: IBS municipal recebe o estadual; consórcio e CGIBS ficam sem redistribuição', () => {
+    const g = gov2027(4);
+    expect(g?.gIBSMun.gRed?.pAliqEfet).toBe('0.10');
+    expect(g?.gIBSMun.vIBSMun).toBe('1.00');
+    expect(g?.gIBSUF.vIBSUF).toBe('0.00');
+    for (const tp of [5, 6] as const) {
+      const c = gov2027(tp);
+      expect([c?.gIBSMun.vIBSMun, c?.gIBSUF.vIBSUF, c?.gCBS.vCBS]).toEqual(['0.50', '0.50', '88.00']);
     }
   });
 
-  // Resolução do Senado 61/2026: redutor de 39,7% em 2027. CBS 10,4 x 0,603 = 6,2712; IBS 0,05 x 0,603 = 0,03015
-  // cada, que vai a 0,0302 (4 casas do gTribCompraGov) antes da soma do art. 473.
+  // Resolução do Senado 61/2026: redutor de 39,7% em 2027, sobre a nominal já redistribuída (NT 2025.002 v1.61).
+  // União: 10,5 x 0,603 = 6,3315. Estado e Município: CBS 10,4 x 0,603 = 6,2712 e IBS 0,1 x 0,603 = 0,0603.
   test.each([
-    [1, { CBS: ['6.3316', '63.32'], IBSUF: ['0.00', '0.00'], IBSMun: ['0.00', '0.00'] }],
-    [2, { CBS: ['6.2712', '62.71'], IBSUF: ['0.0604', '0.60'], IBSMun: ['0.00', '0.00'] }],
-    [4, { CBS: ['6.2712', '62.71'], IBSUF: ['0.00', '0.00'], IBSMun: ['0.0604', '0.60'] }],
-  ] as const)('2027 com as alíquotas e o redutor oficiais, ente %p', (tpEnteGov, esperado) => {
+    [1, '10.50', { CBS: ['6.3315', '63.32'], IBSUF: ['0.00', '0.00'], IBSMun: ['0.00', '0.00'] }],
+    [2, '10.40', { CBS: ['6.2712', '62.71'], IBSUF: ['0.0603', '0.60'], IBSMun: ['0.00', '0.00'] }],
+    [4, '10.40', { CBS: ['6.2712', '62.71'], IBSUF: ['0.00', '0.00'], IBSMun: ['0.0603', '0.60'] }],
+  ] as const)('2027 com as alíquotas e o redutor oficiais, ente %p', (tpEnteGov, pCBS, esperado) => {
     const o = op([{ n: 1, cst: '000', cClassTrib: '000001', base: '1000.00' }], { compraGovernamental: { tpEnteGov } });
     for (const data of ['2027-01-01', '2027-12-31']) {
       const roc = at(o, data);
       expect(roc.oper?.gCompraGov.pRedutor).toBe('39.70');
       expect(roc.simulado).toBe(false);
       const g = roc.itens[0]?.IBSCBS.gIBSCBS;
-      expect(g?.gCBS.pCBS).toBe('10.40');
+      expect(g?.gCBS.pCBS).toBe(pCBS);
       expect({
         CBS: [g?.gCBS.gRed?.pAliqEfet, g?.gCBS.vCBS],
         IBSUF: [g?.gIBSUF.gRed?.pAliqEfet, g?.gIBSUF.vIBSUF],

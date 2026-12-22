@@ -126,7 +126,8 @@ describe('calculadoraIbsCbs', () => {
     expect(await em('2028-01-01')).toEqual(['ibscbs_aliquota_desconhecida']);
     // A nota da compra governamental de 2027 informa o redutor de 39,7% (Resolução do Senado 61/2026).
     const gov = (pRedutor: string) => ({ tpEnteGov: '1', pRedutor: Decimal.of(pRedutor), tpOperGov: '1' });
-    expect(await em('2027-01-04', gov('39.70'))).toBe('10.40');
+    // União: a nominal da CBS leva a soma do IBS (NT 2025.002 v1.61).
+    expect(await em('2027-01-04', gov('39.70'))).toBe('10.50');
     expect(await em('2027-01-04', gov('0'))).toEqual(['ibscbs_redutor_divergente']);
   });
 

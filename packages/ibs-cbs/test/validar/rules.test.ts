@@ -10,7 +10,17 @@ import { calcularEm } from '../../src/calcular/index.ts';
 import type { DocumentoDasRegras, ItemDasRegras } from '../../src/validar/index.ts';
 import { ativa, documentoDoRoc, NAO_IMPLEMENTADAS, REGRAS, TABELAS_NT, validar } from '../../src/validar/index.ts';
 
-const dataset = carregarDataset(DATASET_EMBARCADO);
+// Redutor hipotético em 2029, ainda sem resolução do Senado: sem ele, o cálculo da compra governamental é recusado.
+const dataset = carregarDataset({
+  ...DATASET_EMBARCADO,
+  tabelas: {
+    ...DATASET_EMBARCADO.tabelas,
+    redutorCompraGov: [
+      ...DATASET_EMBARCADO.tabelas.redutorCompraGov,
+      { chave: '2029-01-01', pRedutor: '0', vigencia: { inicio: '2029-01-01', fim: null } },
+    ],
+  },
+});
 const rates = aliquotasOficiais();
 const place = { uf: 'RS', cMun: '4314902' };
 
@@ -408,15 +418,14 @@ describe('violações', () => {
     expect(run(govBad)).toEqual(expect.arrayContaining(['UB64-10', 'UB65-10']));
   });
 
-  test('compra governamental a partir de 2027: a fórmula da NT não tem a redistribuição do art. 473', () => {
-    const doc2027 = docOf(
-      [{ ...full, aliquotasInformadas: { CBS: '8.8', IBSUF: '0.05', IBSMun: '0.05', motivo: 'teste' } }],
-      {
-        date: '2027-02-02',
+  test('compra governamental: a fórmula da NT fecha em 2027 e não tem a redistribuição do art. 473 em 2029', () => {
+    const em = (date: string) =>
+      docOf([{ ...full, aliquotasInformadas: { CBS: '8.8', IBSUF: '0.05', IBSMun: '0.05', motivo: 'teste' } }], {
+        date,
         gov: 1,
-      },
-    );
-    expect(run(doc2027, '2027-02-02')).toEqual(['UB28-10', 'UB47-10', 'UB66-10']);
+      });
+    expect(run(em('2027-02-02'), '2027-02-02')).toEqual([]);
+    expect(run(em('2029-02-02'), '2029-02-02')).toEqual(['UB28-10', 'UB47-10', 'UB66-10']);
   });
 
   test('devolução de tributos', () => {
