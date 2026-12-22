@@ -14,7 +14,7 @@ bun tools/ibs-cbs-oraculo/run.ts --n 120 --seed 1 --pairs 250 --actors 30 --reco
 
 O relatório vai para `~/.local/state/sinete/ibs-cbs-oraculo/seed<S>-n<N>/report.json` (ou `--out`).
 
-`aliquota.ts` é o ensaio de uma alíquota publicada: aplica a CBS na tabela em memória, imprime o diff de `tools/ibs-cbs-dados/rates.json` e roda o motor e a Calculadora para a vigência. Ver "Quando a resolução do Senado sair", abaixo.
+`aliquota.ts` é o ensaio de uma alíquota publicada: aplica a CBS na tabela em memória, imprime o diff de `tools/ibs-cbs-dados/rates.json` e roda o motor e a Calculadora para a vigência. Ver "Quando sair a resolução do Senado de outro ano", abaixo.
 
 ```sh
 bun tools/ibs-cbs-oraculo/aliquota.ts --referencia 8.8 --inicio 2027-01-01 --fim 2027-12-31 --sem-oraculo   # só o motor, sem Docker

@@ -16,14 +16,14 @@ Página que responde sem nenhum item reconhecido conta como falha de leitura (le
 
 ## Alíquota de referência no Senado
 
-A CBS de 2027 e 2028 é a alíquota de referência fixada por resolução do Senado menos 0,1 ponto percentual (LC 214/2025, art. 347), e o `@sinete/ibs-cbs` recusa a nota com fato gerador em 2027 até ter esse número. Duas fontes vigiam a publicação, pelos dados abertos do Senado (`legis.senado.leg.br/dadosabertos`), que respondem em JSON e não dependem do leiaute de uma página:
+A CBS de 2027 e 2028 é a alíquota de referência fixada por resolução do Senado menos 0,1 ponto percentual (LC 214/2025, art. 347), e o `@sinete/ibs-cbs` recusa a nota com fato gerador num ano sem esse número (2027 já tem, pela Resolução 61/2026). Duas fontes vigiam a publicação, pelos dados abertos do Senado (`legis.senado.leg.br/dadosabertos`), que respondem em JSON e não dependem do leiaute de uma página:
 
 - `senado-resolucoes-aliquota-referencia`: todas as resoluções do Senado (`legislacao/lista.json?tipo=RSF`), filtradas pela ementa;
 - `senado-projetos-aliquota-referencia`: os projetos de resolução em tramitação (`processo?sigla=PRS&tramitando=S`), filtrados pela ementa. Avisa antes: o projeto aparece ao ser apresentado e sai da lista quando vira resolução.
 
 O filtro (`ementaDaAliquotaDeReferencia`) casa "alíquota(s) de referência", "Contribuição Social sobre Bens e Serviços", "Imposto sobre Bens e Serviços", CBS e IBS, sem acento e sem caixa. Em 01/10/2026 nenhuma das 6.578 resoluções nem dos 275 projetos em tramitação casava, e o estado inicial dessas duas fontes é a lista vazia: só uma publicação nova abre a issue. Aqui a lista vazia é o normal; falha de leitura é a resposta fora do envelope conhecido (um objeto de erro com HTTP 200, um envelope mudado) ou com registro sem os campos de identificação, e a fonte conta como não lida: o vigia não mexe na issue nem no estado. A busca do Diário Oficial da União ficou de fora: a página muda e bloqueia acesso automatizado, e a resolução entra nos dados abertos do Senado depois de publicada.
 
-Quando uma dessas fontes aparecer na issue, siga `tools/ibs-cbs-oraculo/README.md`, seção "Quando a resolução do Senado sair".
+Quando uma dessas fontes aparecer na issue, siga `tools/ibs-cbs-oraculo/README.md`, seção "Quando sair a resolução do Senado de outro ano".
 
 ## No CI
 

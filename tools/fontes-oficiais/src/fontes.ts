@@ -89,7 +89,7 @@ export const FONTES: readonly Fonte[] = [
     url: 'https://legis.senado.leg.br/dadosabertos/legislacao/lista.json?tipo=RSF',
     extrator: 'senado-normas',
     afeta:
-      '`tools/ibs-cbs-dados/rates.json` (CBS de 2027 e 2028 = referência menos 0,1 ponto, LC 214/2025, art. 347): release patch do `@sinete/ibs-cbs`, passos em `tools/ibs-cbs-oraculo/README.md`, seção "Quando a resolução do Senado sair"',
+      '`tools/ibs-cbs-dados/rates.json` (CBS de 2027 e 2028 = referência menos 0,1 ponto, LC 214/2025, art. 347) e `redutor.json` (compras governamentais, art. 370): versão nova do `@sinete/ibs-cbs-dados` e patch do `@sinete/ibs-cbs` e do `@sinete/nfe`, passos em `tools/ibs-cbs-oraculo/README.md`, seção "Quando sair a resolução do Senado de outro ano"',
   },
   {
     id: 'senado-projetos-aliquota-referencia',
@@ -97,7 +97,7 @@ export const FONTES: readonly Fonte[] = [
     url: 'https://legis.senado.leg.br/dadosabertos/processo?sigla=PRS&tramitando=S',
     extrator: 'senado-processos',
     afeta:
-      'aviso prévio da resolução: acompanhar a votação e preparar a release do `@sinete/ibs-cbs` (`tools/ibs-cbs-oraculo/README.md`, seção "Quando a resolução do Senado sair")',
+      'aviso prévio da resolução: acompanhar a votação e preparar a release do `@sinete/ibs-cbs` (`tools/ibs-cbs-oraculo/README.md`, seção "Quando sair a resolução do Senado de outro ano")',
   },
   {
     id: 'calculadora-rfb',

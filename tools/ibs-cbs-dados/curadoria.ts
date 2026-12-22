@@ -36,14 +36,19 @@ for (const t of manifesto.tabelas) {
 const redutor = await ler<RedutorCurado>(here, 'redutor.json');
 tabelas.redutorCompraGov = tabelaDoRedutor(redutor, []);
 const pins = await ler<Sources>(here, 'sources.json');
+const fontesExtraidas = [
+  fonteDaCalculadora(pins.calculadora),
+  fonteDoIt(pins.it.classTrib),
+  fonteDoIt(pins.it.credPres),
+];
+// Pin trocado sem reextrair daria um manifesto que cita uma fonte de onde as tabelas não saíram.
+for (const f of fontesExtraidas) {
+  if (!manifesto.fontes.some((m) => Bun.deepEquals(m, f)))
+    throw new Error(`o pin de "${f.titulo}" mudou desde a extração: refaça com o extract.ts`);
+}
 const outputs = await saidas({
   tabelas: tabelas as unknown as TabelasDoDataset,
-  fontes: [
-    fonteDaCalculadora(pins.calculadora),
-    fonteDoIt(pins.it.classTrib),
-    fonteDoIt(pins.it.credPres),
-    redutor.fonte,
-  ],
+  fontes: [...fontesExtraidas, redutor.fonte],
   aliquotas: await ler<AliquotasCuradas>(here, 'rates.json'),
   pins,
 });

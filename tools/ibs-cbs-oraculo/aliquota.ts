@@ -1,8 +1,8 @@
 /**
  * O dia da resolução do Senado: aplica uma alíquota publicada no `rates.json` em memória, confere o motor com ela contra
  * o próprio motor com a mesma alíquota informada e contra a Calculadora offline, e imprime o diff da tabela. Com
- * `--gravar`, grava `tools/ibs-cbs-dados/rates.json`; o resto do procedimento está no README, seção "Quando a
- * resolução do Senado sair".
+ * `--gravar`, grava `tools/ibs-cbs-dados/rates.json`; o resto do procedimento está no README, seção "Quando sair a
+ * resolução do Senado de outro ano".
  *
  *   bun tools/ibs-cbs-oraculo/aliquota.ts --referencia 8.8 --inicio 2027-01-01 --fim 2027-12-31 \
  *     --ato 'Resolução do Senado Federal nº N, de DD/MM/AAAA' --url https://... --data AAAA-MM-DD [--gravar]
