@@ -89,6 +89,6 @@ export async function osMontado(
   em?: string,
 ): Promise<CteOsMontado> {
   const r = await montarCteOs(dados, opcoes(o, em));
-  if (!r.ok) throw new Error(r.ocorrencias.map((i) => `${i.caminho}: ${i.mensagem}`).join('\n'));
+  if (!r.ok) throw new Error(JSON.stringify(r.ocorrencias));
   return r.valor;
 }
