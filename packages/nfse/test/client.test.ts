@@ -263,7 +263,7 @@ describe('consultas e eventos fora do contrato', () => {
     expect(lista[0]).toMatchObject({ chaveAcesso: CHAVE, tpEvento: '', nSeqEvento: '1', dhProc: '' });
     await expect(c.cancelar({ ...pedido, xMotivo: 'curto' })).rejects.toBeInstanceOf(ErroDeValidacao);
     await expect(c.solicitarAnaliseFiscal({ ...pedido, xMotivo: 'curto' })).rejects.toBeInstanceOf(ErroDeValidacao);
-    await expect(cliente(t).cancelar(pedido)).rejects.toThrow('options.signer');
+    await expect(cliente(t).cancelar(pedido)).rejects.toThrow('opcoes.assinador');
   });
 
   test('eventos no formato da Sefin real: arquivoXml em base64 do gzip em base64', async () => {

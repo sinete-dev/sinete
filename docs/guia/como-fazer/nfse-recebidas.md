@@ -100,7 +100,7 @@ A saída tem uma linha por documento e termina com `fim 3 3`.
 ## Documentos do lote
 
 - **`nfse`**: `xml` é a nota como veio e `nfse`, sua leitura. São lidas as versões 1.00, 1.01 e 1.02 do leiaute. Guarde o `xml`, sem reserializar.
-- **`evento`**: cancelamento (`101101`), substituição (`105102`) e os outros, com o código em `evento.tpEvento` e a nota em `evento.chaveAcesso`. A NFS-e não muda depois de emitida: o cancelamento chega como evento, com outro NSU.
+- **`evento`**: cancelamento (`101101`), substituição (`105102`), manifestação (`203202`, por exemplo) e os outros, com o código em `evento.tpEvento` e a nota em `evento.chaveAcesso`. A NFS-e não muda depois de emitida: o cancelamento chega como evento, com outro NSU.
 - **`outro`**: o que o sinete não sabe ler, como um tipo ou uma versão nova do leiaute, um arquivo que não abre ou uma chave que não confere. O lote continua e o cursor passa por ele. Guarde `xml`, ou `arquivoXml` quando não há `xml`, e o `motivo`, para reler depois de atualizar o pacote.
 
 A assinatura dos documentos não é conferida. Para isso, use `conferirAssinatura` de `sinete/core/xml`.
@@ -131,6 +131,7 @@ O código do fim da fila também diverge entre as fontes: E2220 no manual e E221
 
 ## Veja também
 
+- [Confirmar ou rejeitar uma NFS-e recebida](nfse-manifestacao.md).
 - [Emitir a NFS-e Nacional](nfse.md).
 - [Cancelamento](cancelamento.md).
 - Referência: [`@sinete/nfse`](../referencia/nfse.md) e [`@sinete/sefaz-sim`](../referencia/sefaz-sim.md).
