@@ -608,7 +608,24 @@
     },
     "5BG17-20": { "campo": "G02", "motivo": "A regra confere o CNPJ do local de entrega. O leiaute não tem G17." },
     "W04b-10": { "campo": "W04h", "motivo": "A regra cita W04b, mas o total do FCP (vFCP) é o W04h no leiaute." },
-    "B34-10": { "campo": null, "motivo": "Regra removida na v1.61 da NT 2025.002, e o campo não está mais no leiaute." }
+    "B34-10": {
+      "campo": null,
+      "motivo": "Regra removida na v1.61 da NT 2025.002, e o campo não está mais no leiaute."
+    },
+    "N12-84": {
+      "campo": "I05f",
+      "motivo": "A regra acusa o código de benefício fiscal (cBenef) do item não informado."
+    },
+    "N12-85": {
+      "campo": "I05f",
+      "motivo": "A regra acusa o código de benefício fiscal (cBenef) do item não informado."
+    },
+    "N18-10": { "campo": "N19", "motivo": "A regra acusa a margem de valor agregado da ST (pMVAST) não informada." },
+    "B25b-40": { "campo": "BA01", "motivo": "A regra acusa a nota referenciada (refNFe ou refNF) não informada." },
+    "B25b-70": {
+      "campo": "B12a",
+      "motivo": "A regra acusa o município do fato gerador do IBS (cMunFGIBS) não informado."
+    }
   },
   "codigoTrocado": {
     "1C03-10": {

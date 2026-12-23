@@ -221,9 +221,9 @@ export interface Produto {
   readonly uCom: string;
   /** Quantidade comercial, até 4 casas. */
   readonly qCom: DecimalInput;
-  /** Valor unitário comercial, até 10 casas. */
+  /** Valor unitário comercial, até 10 casas. Sem IBS, CBS e IS, que somam por fora no `vItem` (NT 2026.008 v1.02). */
   readonly vUnCom: DecimalInput;
-  /** Valor bruto; padrão `qCom × vUnCom` arredondado em 2 casas. */
+  /** Valor bruto, com o ICMS e sem IBS, CBS e IS; padrão `qCom × vUnCom` arredondado em 2 casas. */
   readonly vProd?: DecimalInput;
   /**
    * Valor unitário líquido, sem tributo nenhum (I11b, NT 2026.008), até 10 casas. Anda junto com `vProdLiq`. A partir do
@@ -327,7 +327,11 @@ export interface DesoneracaoSt {
   readonly motDesICMSST: '3' | '9' | '12';
 }
 
-/** Parte própria do ICMS. `vBC` padrão: valor da operação (vProd + vFrete + vSeg + vOutro - vDesc) já reduzido por `pRedBC`. */
+/**
+ * Parte própria do ICMS. `vBC` padrão: valor da operação (vProd + vFrete + vSeg + vOutro - vDesc) já reduzido por `pRedBC`,
+ * com IBS e CBS quando `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` os inclui. O `vBC` informado fica como veio. O `vBCST` da
+ * substituição tributária não segue a opção.
+ */
 export interface IcmsProprio {
   /** Padrão `'3'` (valor da operação). */
   readonly modBC?: ModBC;
@@ -791,6 +795,28 @@ export interface ClassificacaoIbsCbs {
    * as alíquotas e os valores da tributação regular.
    */
   readonly gTribRegular?: { readonly CSTReg: string; readonly cClassTribReg: string };
+  /**
+   * Redução da base na venda (`indBemMovelUsado` 2) e na revenda (3) de bens de capital usados (UB16a, LC 214/2025,
+   * arts. 406 e 407), já apurada. O `vBC` segue sendo a base cheia. Ao menos um dos dois valores.
+   */
+  readonly gRedBC?: { readonly vRedBCIBS?: DecimalInput; readonly vRedBCCBS?: DecimalInput };
+  /** Fornecimento ainda tributado pelo PIS e pela Cofins (UB56a, LC 214/2025, art. 408): a CBS do item sai zero. */
+  readonly indTransicao408?: '1';
+  /**
+   * CBS zero entre emitente e destinatário da mesma área incentivada (UB66a, LC 214/2025, arts. 451 e 466). Exige o
+   * `ISUFEmit` do emitente; no tipo 2 (operação industrial com processo na Suframa), também o `nProcSuframa`. A
+   * calculadora preenche a CBS que valeria fora da área.
+   */
+  readonly gALCZFMCBS?: { readonly tpALCZFMCBS: '1' | '2'; readonly nProcSuframa?: string };
+  /**
+   * Estorno de crédito (UB116), já apurado. Obrigatório na nota de débito de perda em estoque (`tpNFDebito` 07), que
+   * leva também o dia da perda (`dPerda`, `AAAA-MM-DD`).
+   */
+  readonly gEstornoCred?: {
+    readonly vIBSEstCred: DecimalInput;
+    readonly vCBSEstCred: DecimalInput;
+    readonly dPerda?: string;
+  };
 }
 
 /**

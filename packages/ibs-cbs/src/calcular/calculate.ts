@@ -24,11 +24,12 @@ import type {
   RegistroCst,
   RegistroTratamento,
 } from '@sinete/ibs-cbs-dados';
-import { DESLOCAMENTO_BRASILIA_MIN, dataCivil } from '@sinete/ibs-cbs-dados';
+import { DESLOCAMENTO_BRASILIA_MIN, dataCivil, ehDataIso } from '@sinete/ibs-cbs-dados';
 import type { ProvedorDeAliquotas, TributoDaAliquota } from '../aliquotas/index.ts';
 import { ErroAliquotaDesconhecida, exigirAliquota, TRIBUTOS_DAS_ALIQUOTAS } from '../aliquotas/index.ts';
 import { exigirFormatoDosDados } from '../formato.ts';
 import { Decimal, sum } from './decimal.ts';
+import { DECLARACAO_DE_PAGAMENTO } from './declaracao.ts';
 import type { MotivoErroClassificacao } from './errors.ts';
 import { ErroClassificacao, ErroRegimeNaoSuportado } from './errors.ts';
 import type { Variaveis } from './expression.ts';
@@ -47,12 +48,14 @@ import type {
   AliquotasInformadas,
   DataIso,
   EntradaDoRastro,
+  GALCZFMCBS,
   GCredPresOper,
   GCredPresTributo,
   GDevTrib,
   GDif,
   GIBSCBS,
   GRed,
+  GRedBC,
   GTribCompraGov,
   GTribRegular,
   IBSCBS,
@@ -212,11 +215,12 @@ function applyRate(
   t: TributoDaAliquota,
   informed: AliquotasInformadas | undefined,
   item: number,
+  zerada: boolean,
 ): RateChoice {
   const kind = c.tipoDeAliquota;
-  if (kind === 'Sem alíquota') {
+  if (kind === 'Sem alíquota' || (zerada && informed?.[t] === undefined)) {
     const applied: AliquotaAplicada = { tributo: t, valor: '0', situacao: 'oficial', origem: 'sem-aliquota' };
-    return { pct: Decimal.ZERO, divided: false, informed: false, applied };
+    return { pct: Decimal.ZERO, divided: zerada, informed: false, applied };
   }
   const inf = informed?.[t];
   if (inf !== undefined) {
@@ -271,7 +275,8 @@ function calcTributo(
   const n = item.n;
   const { treatment, classTrib } = calc;
   const expr = treatment.expressao;
-  const rate = applyRate(ctx, classTrib, t, item.aliquotasInformadas, n);
+  const zerada = t === 'CBS' && item.transicaoArt408 === true;
+  const rate = applyRate(ctx, classTrib, t, item.aliquotasInformadas, n, zerada);
   const aliqInput = rate.divided ? dePercentual(rate.pct) : rate.pct;
   const log = (field: string, formula: string, inputs: Record<string, Decimal | undefined>, result: Decimal): void => {
     const shown: Record<string, string> = {};
@@ -295,7 +300,9 @@ function calcTributo(
   const common: Record<string, Decimal | undefined> = { quantidade: quantity, percentualReducao: pRed };
 
   let aliq: Decimal;
-  if (rate.informed && !(expr.aliquota !== null && USES_ALIQUOTA.test(expr.aliquota))) {
+  if (zerada && !rate.informed) {
+    aliq = Decimal.ZERO;
+  } else if (rate.informed && !(expr.aliquota !== null && USES_ALIQUOTA.test(expr.aliquota))) {
     // Alíquota informada prevalece sobre expressão fixa ("0", "2.08/100"), como na Calculadora.
     aliq = aliqInput;
   } else if (expr.aliquota !== null) {
@@ -317,6 +324,16 @@ function calcTributo(
   let bc = avaliar(expr.baseCalculo, baseVars);
   if (bc.isNegative()) bc = Decimal.ZERO;
   log('baseCalculo', expr.baseCalculo, { baseCalculoInformada: base }, bc);
+  // O vBC do XML é a base cheia; a redução entra só na conta do valor (UB35-10, UB54-10 e UB67-10).
+  const cheia = bc;
+  const vRed = t === 'CBS' ? item.reducaoDaBase?.vRedBCCBS : item.reducaoDaBase?.vRedBCIBS;
+  if (vRed !== undefined) {
+    const campo = t === 'CBS' ? 'vRedBCCBS' : 'vRedBCIBS';
+    const red = decimalInput(vRed, campo, n);
+    bc = bc.sub(Decimal.parse(dinheiro(red)));
+    if (bc.isNegative()) fail('entrada_invalida', `${campo} ${vRed} maior que a base de cálculo`, n);
+    log('baseReduzida', `baseCalculo-${campo}`, { baseCalculo: cheia, [campo]: red }, bc);
+  }
 
   const tribVars: Variaveis = { ...baseVars, baseCalculo: bc };
   const calculated = avaliar(expr.tributoCalculado, tribVars);
@@ -376,7 +393,7 @@ function calcTributo(
     aliq,
     aliqEfet,
     pRed,
-    base: bc,
+    base: cheia,
     devido,
     pDif,
     vDif,
@@ -480,6 +497,65 @@ function nominalRedistribuida(
   return partes;
 }
 
+/** cCredPres que o emitente inscrito na Suframa pode usar com cClassTrib que veda o grupo (UB120-20, exceção 2). */
+const CRED_PRES_SUFRAMA: readonly number[] = [7, 10, 11, 13];
+
+/**
+ * `dPerda` informada (UB118a-20). A falta dela (UB118a-10), o ano (UB118a-30) e a comparação com o dia da emissão
+ * (UB118a-40) ficam no validador, que tem o cronograma e a data de emissão.
+ */
+function checkPerda(ctx: Ctx, dPerda: string | undefined, n: number): void {
+  if (dPerda === undefined) return;
+  if (ctx.op.tpNFDebito !== '07')
+    fail('grupo_vedado', 'data da perda (dPerda) só na nota de débito de perda em estoque (07)', n);
+  if (!ehDataIso(dPerda)) fail('entrada_invalida', `dPerda inválida: ${dPerda}; use AAAA-MM-DD`, n);
+}
+
+/** Grupos que mudam a base ou zeram a CBS: o que cada um exige, e as combinações que a NT não define. */
+function checkCbsZeroEReducao(ctx: Ctx, item: ItemClassificado, hasMain: boolean): void {
+  const n = item.n;
+  const { reducaoDaBase: red, areaIncentivada: area } = item;
+  const informados = [
+    ...(red === undefined ? [] : ['redução da base (gRedBC)']),
+    ...(area === undefined ? [] : ['CBS zero em área incentivada (gALCZFMCBS)']),
+    ...(item.transicaoArt408 === true ? ['transição do art. 408 (indTransicao408)'] : []),
+  ];
+  const [primeiro] = informados;
+  if (primeiro === undefined) return;
+  if (!hasMain) fail('grupo_vedado', `CST ${item.cst} não tem gIBSCBS: ${primeiro} não se aplica`, n);
+  if (ctx.op.modelo !== 55 && (red !== undefined || item.transicaoArt408 === true)) {
+    fail('grupo_vedado', `${primeiro} só na NF-e, modelo 55`, n);
+  }
+  if (red !== undefined && red.vRedBCIBS === undefined && red.vRedBCCBS === undefined) {
+    fail('entrada_invalida', 'redução da base (gRedBC) sem vRedBCIBS e sem vRedBCCBS (UB16a-30)', n);
+  }
+  if (area !== undefined) {
+    if (area.tpALCZFMCBS !== 1 && area.tpALCZFMCBS !== 2) {
+      fail('entrada_invalida', `tpALCZFMCBS inválido: ${String(area.tpALCZFMCBS)}`, n);
+    }
+    if (area.tpALCZFMCBS === 2 && /^0*$/.test(area.nProcSuframa ?? '')) {
+      fail('entrada_invalida', 'tpALCZFMCBS 2 exige o número do processo na Suframa (nProcSuframa, UB66c-10)', n);
+    }
+  }
+  const outro =
+    informados[1] ??
+    (item.regular === undefined ? undefined : 'tributação regular (gTribRegular)') ??
+    (ctx.gov === undefined ? undefined : 'compra governamental') ??
+    (item.devolucaoDeTributo === undefined ? undefined : 'devolução de tributos (gDevTrib)');
+  if (outro !== undefined) fail('entrada_invalida', `${primeiro} com ${outro}: não há regra publicada para os dois`, n);
+}
+
+/** O `vDif` da NT é sobre a base cheia e a alíquota emitida (UB23-10 e UB61-10), que estes grupos mudam. */
+function checkSemDiferimento(item: ItemClassificado): void {
+  if (item.reducaoDaBase !== undefined || item.areaIncentivada !== undefined) {
+    fail(
+      'entrada_invalida',
+      'diferimento com redução da base (gRedBC) ou CBS zero em área incentivada (gALCZFMCBS): não há regra publicada para os dois',
+      item.n,
+    );
+  }
+}
+
 interface ResultadoDoItem {
   readonly roc: RocItem;
   readonly vDif: Record<TributoDaAliquota, Decimal>;
@@ -534,7 +610,10 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
   checkGroup(reversalIndicator, item.estornoDeCredito !== undefined, 'gEstornoCred', ownerCt, n);
   const ownIndicator = classTrib.grupos.gCredPresOper === 'obrigatorio' ? 'permitido' : classTrib.grupos.gCredPresOper;
   // Bem móvel usado: a UB120-20 não se aplica, e o crédito presumido vale mesmo com cClassTrib que o veda.
-  const presumedIndicator = item.creditoPresumido?.bemMovelUsado === true ? 'permitido' : ownIndicator;
+  // Emitente na Suframa: a exceção 2 da mesma regra, só nos créditos da ZFM e das ALC.
+  const suframa =
+    item.creditoPresumido?.emitenteNaSuframa === true && CRED_PRES_SUFRAMA.includes(item.creditoPresumido.cCredPres);
+  const presumedIndicator = item.creditoPresumido?.bemMovelUsado === true || suframa ? 'permitido' : ownIndicator;
   checkGroup(presumedIndicator, item.creditoPresumido !== undefined, 'gCredPresOper', ownerCt, n);
   if (item.creditoPresumido !== undefined && item.creditoZfm !== undefined) {
     fail('grupos_exclusivos', 'gCredPresOper e gCredPresIBSZFM são exclusivos (UB119)', n);
@@ -543,6 +622,7 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
   if (!hasMain && (item.diferimento !== undefined || item.devolucaoDeTributo !== undefined)) {
     fail('grupo_vedado', `${owner} não tem gIBSCBS: diferimento e devolução não se aplicam`, n);
   }
+  checkCbsZeroEReducao(ctx, item, hasMain);
   if (g.gDif === 'vedado' && item.diferimento !== undefined) {
     fail('grupo_vedado', `${owner} não permite o grupo de diferimento (gDif)`, n);
   }
@@ -567,7 +647,20 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
       fail('ccredpres_fora_de_vigencia', `cCredPres ${pc.cCredPres} fora de vigência em ${ctx.date}`, n);
     }
     const vbc = decimalInput(pc.vBCCredPres, 'vBCCredPres', n);
-    const group: Record<string, unknown> = { vBCCredPres: dinheiro(vbc), cCredPres: pc.cCredPres };
+    const declara = pc.declaracaoDePagamento === true;
+    // A falta da declaração (UB122a-20) só passa a ser recusada em 2027: fica no validador, que tem o cronograma.
+    if (declara && !cp.registro.exigeDeclaracaoDePagamento) {
+      fail(
+        'grupo_vedado',
+        `cCredPres ${pc.cCredPres} não permite a declaração de pagamento ao fornecedor (xDecPag)`,
+        n,
+      );
+    }
+    const group: Record<string, unknown> = {
+      vBCCredPres: dinheiro(vbc),
+      cCredPres: pc.cCredPres,
+      ...(declara ? { xDecPag: DECLARACAO_DE_PAGAMENTO.comAcentos } : {}),
+    };
     const one = (which: 'ibs' | 'cbs'): Decimal[] | undefined => {
       const input = pc[which];
       const name = which === 'ibs' ? 'gIBSCredPres' : 'gCBSCredPres';
@@ -663,6 +756,30 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
       const rr = regularRed(r.t);
       if (rr !== undefined) entes[r.t].gRed = { pRedAliq: rr, pAliqEfet: Decimal.ZERO };
     }
+    if (results.some((r) => r.pDif !== undefined)) checkSemDiferimento(item);
+
+    // Área incentivada: a CBS do item é zero (UB56-20, exceção 3), e a que valeria fora dela vai no grupo (UB66e-10).
+    let gALCZFMCBS: GALCZFMCBS | undefined;
+    if (item.areaIncentivada !== undefined) {
+      const r = byT('CBS');
+      const efet = r.aliqEfet ?? r.aliq;
+      const nProc = item.areaIncentivada.nProcSuframa;
+      gALCZFMCBS = {
+        tpALCZFMCBS: item.areaIncentivada.tpALCZFMCBS,
+        ...(nProc === undefined ? {} : { nProcSuframa: nProc }),
+        pAliqEfetRegCBS: percentual(pctOut(efet, r.divided)),
+        vTribRegCBS: dinheiro(r.base.mul(dePercentual(pctOut(efet, r.divided))).setScale(ESCALA_INTERNA, 'HALF_EVEN')),
+      };
+      const e = entes.CBS;
+      e.p = Decimal.ZERO;
+      e.v = Decimal.ZERO;
+      if (e.gRed) e.gRed = { pRedAliq: e.gRed.pRedAliq, pAliqEfet: Decimal.ZERO };
+    }
+    const red = item.reducaoDaBase;
+    const gRedBC: GRedBC | undefined = red && {
+      ...(red.vRedBCIBS === undefined ? {} : { vRedBCIBS: dinheiro(decimalInput(red.vRedBCIBS, 'vRedBCIBS', n)) }),
+      ...(red.vRedBCCBS === undefined ? {} : { vRedBCCBS: dinheiro(decimalInput(red.vRedBCCBS, 'vRedBCCBS', n)) }),
+    };
 
     let compraGov: GTribCompraGov | undefined;
     if (ctx.gov) {
@@ -792,10 +909,17 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
     }
     const gIBSCBS: GIBSCBS = {
       vBC: dinheiro(byT('CBS').base),
+      ...(gRedBC ? { gRedBC } : {}),
       gIBSUF: { pIBSUF: percentual(uf.p), ...ufGroups, vIBSUF },
       gIBSMun: { pIBSMun: percentual(mun.p), ...munGroups, vIBSMun },
       vIBS: dinheiro(vIBS),
-      gCBS: { pCBS: percentual(cbs.p), ...fmt(cbs), vCBS: dinheiro(cbs.v) },
+      gCBS: {
+        pCBS: percentual(cbs.p),
+        ...(item.transicaoArt408 === true ? { indTransicao408: '1' } : {}),
+        ...fmt(cbs),
+        ...(gALCZFMCBS ? { gALCZFMCBS } : {}),
+        vCBS: dinheiro(cbs.v),
+      },
       ...(tribRegular ? { gTribRegular: tribRegular } : {}),
       ...(compraGov ? { gTribCompraGov: compraGov } : {}),
     };
@@ -828,9 +952,11 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
   }
   if (item.estornoDeCredito !== undefined) {
     const x = item.estornoDeCredito;
+    checkPerda(ctx, x.dPerda, n);
     ibscbs.gEstornoCred = {
       vIBSEstCred: dinheiro(decimalInput(x.vIBSEstCred, 'gEstornoCred.vIBSEstCred', n)),
       vCBSEstCred: dinheiro(decimalInput(x.vCBSEstCred, 'gEstornoCred.vCBSEstCred', n)),
+      ...(x.dPerda === undefined ? {} : { dPerda: x.dPerda }),
     };
   }
   if (item.creditoZfm !== undefined) {

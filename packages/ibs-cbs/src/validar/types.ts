@@ -25,6 +25,11 @@ export interface ItemDasRegras {
    * UB122-40 não é conferida.
    */
   readonly bemMovelUsado?: boolean;
+  /**
+   * `indBemMovelUsado` 2 (venda) ou 3 (revenda de bens de capital), que exige o `gRedBC` (UB16a-20). Informe `false`
+   * quando souber que não é: sem o campo, a UB16a-10 e a UB16a-20 não são conferidas.
+   */
+  readonly bemDeCapital?: boolean;
 }
 
 export interface DocumentoDasRegras {

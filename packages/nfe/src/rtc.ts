@@ -49,8 +49,8 @@ export interface CalculadoraIbsCbsOpcoes {
   /** Alíquotas. Padrão: `aliquotasOficiais()` do `@sinete/ibs-cbs/aliquotas`; troque por um provedor com alíquotas informadas. */
   readonly aliquotas?: ProvedorDeAliquotas;
   /**
-   * Base do IBS/CBS do item que não trouxe `vBC`, em texto com até 2 casas. A composição da base (NT 2025.002, UB16-10)
-   * ainda é "implementação futura, aguardando orientação normativa": sem esta função, item sem `vBC` vira ocorrência
+   * Base do IBS/CBS do item que não trouxe `vBC`, em texto com até 2 casas. A SEFAZ não confere a composição da base
+   * (a NT 2026.008 removeu a UB16-10), e o sinete não presume uma: sem esta função, item sem `vBC` vira ocorrência
    * `ibscbs_base_ausente` em vez de uma base presumida.
    */
   readonly base?: (item: PedidoIbsCbsItem, nota: PedidoIbsCbsNota) => string;
@@ -98,8 +98,17 @@ export function localDaOperacao(nota: PedidoIbsCbsNota): LocalDaOperacao {
 /** Converte o grupo do motor para o do leiaute: os códigos numéricos do motor viram texto. */
 function grupoDoLeiaute(g: IBSCBS, indDoacao: '1' | undefined): GrupoIbsCbs {
   const { gCredPresOper, gCredPresIBSZFM, ...resto } = g;
+  const zfm = resto.gIBSCBS?.gCBS.gALCZFMCBS;
   return {
     ...resto,
+    ...(resto.gIBSCBS === undefined || zfm === undefined
+      ? {}
+      : {
+          gIBSCBS: {
+            ...resto.gIBSCBS,
+            gCBS: { ...resto.gIBSCBS.gCBS, gALCZFMCBS: { ...zfm, tpALCZFMCBS: String(zfm.tpALCZFMCBS) } },
+          },
+        }),
     ...(indDoacao === undefined ? {} : { indDoacao }),
     ...(gCredPresOper === undefined
       ? {}
@@ -221,8 +230,7 @@ function calcularCom(
       issues.push({
         caminho: `${caminho(it.nItem)}.classificacao.vBC`,
         code: 'ibscbs_base_ausente',
-        mensagem:
-          'informe vBC do IBS/CBS ou CalculadoraIbsCbsOpcoes.base: a composição da base (UB16-10) ainda não tem regra publicada',
+        mensagem: 'informe vBC do IBS/CBS ou CalculadoraIbsCbsOpcoes.base: o sinete não presume a base',
         origem: 'entrada',
       });
       continue;
@@ -247,6 +255,32 @@ function calcularCom(
       ...(it.gTribRegular === undefined
         ? {}
         : { regular: { cst: it.gTribRegular.CSTReg, cClassTrib: it.gTribRegular.cClassTribReg } }),
+      ...(it.gRedBC === undefined
+        ? {}
+        : {
+            reducaoDaBase: {
+              ...(it.gRedBC.vRedBCIBS === undefined ? {} : { vRedBCIBS: it.gRedBC.vRedBCIBS.toFixed(2) }),
+              ...(it.gRedBC.vRedBCCBS === undefined ? {} : { vRedBCCBS: it.gRedBC.vRedBCCBS.toFixed(2) }),
+            },
+          }),
+      ...(it.indTransicao408 === undefined ? {} : { transicaoArt408: true }),
+      ...(it.gALCZFMCBS === undefined
+        ? {}
+        : {
+            areaIncentivada: {
+              tpALCZFMCBS: Number(it.gALCZFMCBS.tpALCZFMCBS) as 1 | 2,
+              ...(it.gALCZFMCBS.nProcSuframa === undefined ? {} : { nProcSuframa: it.gALCZFMCBS.nProcSuframa }),
+            },
+          }),
+      ...(it.gEstornoCred === undefined
+        ? {}
+        : {
+            estornoDeCredito: {
+              vIBSEstCred: it.gEstornoCred.vIBSEstCred.toFixed(2),
+              vCBSEstCred: it.gEstornoCred.vCBSEstCred.toFixed(2),
+              ...(it.gEstornoCred.dPerda === undefined ? {} : { dPerda: it.gEstornoCred.dPerda }),
+            },
+          }),
     });
   }
   if (issues.length > 0) return { itens: [], ocorrencias: issues };
@@ -264,6 +298,7 @@ function calcularCom(
               : {}),
           },
         }),
+    ...(nota.tpNFDebito === undefined ? {} : { tpNFDebito: nota.tpNFDebito }),
     itens: classificados,
   };
   const time = contextoDeTempo({ emissao: relogioFixo(nota.emissao), fatoGerador: relogioFixo(nota.fatoGerador) });
@@ -309,8 +344,14 @@ function calcularCom(
       ...(nota.tpNFDebito === undefined ? {} : { tpNFDebito: nota.tpNFDebito }),
       ...(nota.tpNFCredito === undefined ? {} : { tpNFCredito: nota.tpNFCredito }),
       munEmitente: nota.emitente.cMun,
-      ...(nota.destino === undefined ? {} : { munDestinatario: nota.destino.cMun }),
-      itens: itens.map((it) => ({ nItem: it.nItem, ncm: it.NCM, vProd: it.vProd.toFixed(2) })),
+      ...(nota.munDestinatario === undefined ? {} : { munDestinatario: nota.munDestinatario }),
+      itens: itens.map((it) => ({
+        nItem: it.nItem,
+        ncm: it.NCM,
+        vProd: it.vProd.toFixed(2),
+        bemMovelUsado: it.indBemMovelUsado === '1',
+        bemDeCapital: it.indBemMovelUsado === '2' || it.indBemMovelUsado === '3',
+      })),
     });
     const report = validar(doc, {
       dataset,

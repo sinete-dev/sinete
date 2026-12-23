@@ -2,7 +2,7 @@
   "descricao": "Parâmetros da reforma tributária no total do item e da nota. vItemSomaTributosDesde: a partir desta data do fato gerador (Brasília), vItem soma vIBS, vCBS, vIS e os totais monofásicos; antes dela, não soma (exceção de 2025 e 2026). notaDeDebitoBloqueada: tipos de nota de débito (tpNFDebito) que a SEFAZ não aceita, pela data de emissão em cada ambiente.",
   "atualizadoEm": "2026-12-23",
   "vItemSomaTributosDesde": "2027-01-01",
-  "fonte": "NT 2025.002 v1.51, RV VB01-10 e VB01-20, Exceção 1: em 2025 e 2026 não somar vIBS, vCBS, vIS, vTotIBSMonoItem e vTotCBSMonoItem.",
+  "fonte": "NT 2026.008 v1.02, RV VB01-10 e VB01-20: vItem soma vIBS, vCBS, vIS, vTotIBSMonoItem e vTotCBSMonoItem ao vProd, que não os contém. Exceção 1: em 2025 e 2026 não somar. A transcrição das duas regras na NT 2025.002 v1.61 repete 'contém vIBS, vCBS e vIS', riscado na 2026.008 v1.02.",
   "notaDeDebitoBloqueada": {
     "tipos": ["03", "08"],
     "homologacao": "2026-12-07",

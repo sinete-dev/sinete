@@ -364,6 +364,42 @@ describe('calculadoraIbsCbs', () => {
     expect([o?.caminho, o?.origem]).toEqual(['tpNFDebito', 'entrada']);
   });
 
+  test('perda em estoque (07): o estorno e a data da perda chegam ao grupo', async () => {
+    const em = relogioFixo('2027-05-03T12:00:00-03:00').agora();
+    const debito = nota({ fatoGerador: em, emissao: em, ambiente: 'producao', finNFe: '6', tpNFDebito: '07' });
+    const perda = (dPerda?: string) =>
+      item({
+        CST: '410',
+        cClassTrib: '410029',
+        gEstornoCred: {
+          vIBSEstCred: Decimal.of('1'),
+          vCBSEstCred: Decimal.of('104'),
+          ...(dPerda === undefined ? {} : { dPerda }),
+        },
+      });
+    const calc = calculadoraIbsCbs({ dataset });
+    const r = await calc.calcular({ nota: debito, itens: [perda('2027-04-30')] });
+    expect(r.ocorrencias).toBeUndefined();
+    expect(r.itens[0]?.IBSCBS.gEstornoCred).toEqual({
+      vIBSEstCred: '1.00',
+      vCBSEstCred: '104.00',
+      dPerda: '2027-04-30',
+    });
+    const sem = await calc.calcular({ nota: debito, itens: [perda()] });
+    expect(sem.ocorrencias?.map((o) => o.mensagem.split(' ')[0])).toEqual(['UB118a-10']);
+    // A UB118a-30 só vale em produção a partir de 22/03/2027: em janeiro, a perda de dezembro ainda passa.
+    const de2026 = async (quando: string) => {
+      const dia = relogioFixo(quando).agora();
+      const r = await calc.calcular({
+        nota: { ...debito, fatoGerador: dia, emissao: dia },
+        itens: [perda('2026-12-30')],
+      });
+      return (r.ocorrencias ?? []).map((o) => o.mensagem.split(' ')[0]);
+    };
+    expect(await de2026('2027-01-15T12:00:00-03:00')).toEqual([]);
+    expect(await de2026('2027-03-22T12:00:00-03:00')).toEqual(['UB118a-30']);
+  });
+
   test('regime do IBS e da CBS e inscrição na Suframa do emitente chegam às regras', async () => {
     const vistos: unknown[] = [];
     const espia: Regra = {
