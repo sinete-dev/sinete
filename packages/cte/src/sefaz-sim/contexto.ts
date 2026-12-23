@@ -1,0 +1,95 @@
+/** Estado, pedido e leitura de campos do simulador do CT-e. */
+
+import { ufPorCUf } from '@sinete/core';
+import type { ElementoXml } from '@sinete/core/xml';
+import { elementosFilhos, textoDe } from '@sinete/core/xml';
+import type { Documento } from '@sinete/sefaz-sim';
+import type { CteAutorizador, CteSvc } from '../endpoints.ts';
+import { cteAutorizadorDaUf, cteContingenciaDaUf } from '../endpoints.ts';
+import type { CteServicoCliente } from '../services/soap.ts';
+import type { Instante } from '../time.ts';
+import tabela from './motivos.json' with { type: 'json' };
+
+/** Quem responde: cada autorizador e cada SVC tem base própria. */
+export type AutorizadorCteSim = CteAutorizador | CteSvc;
+
+export interface RegistroCte {
+  readonly chave: string;
+  readonly autorizador: AutorizadorCteSim;
+  readonly emitente: Documento;
+  readonly serie: string;
+  readonly nCT: string;
+  readonly cCT: string;
+  /** `CTe` como recebido. */
+  readonly xml: string;
+  readonly digVal: string;
+  readonly nProt: string;
+  readonly dhRecbto: string;
+  /** `protCTe` devolvido na autorização, com o `xmlns`. */
+  readonly protCTe: string;
+  situacao: 'autorizado' | 'cancelado';
+}
+
+export interface EstadoCteSim {
+  readonly tpAmb: '1' | '2';
+  readonly ctes: Map<string, RegistroCte>;
+  /** cUF com a SVC ligada; com `ate`, o status responde 113 com a hora prevista. */
+  readonly svcAtiva: Map<string, { readonly ate?: string }>;
+  readonly paralisacao: Map<AutorizadorCteSim, '108' | '109'>;
+  readonly proximoProtocolo: (inicio: string) => string;
+}
+
+export interface PedidoCteSim {
+  readonly estado: EstadoCteSim;
+  readonly servico: CteServicoCliente;
+  readonly autorizador: AutorizadorCteSim;
+  /** Área de dados: o XML como fatia do corpo recebido, ou o texto compactado da recepção. */
+  readonly dados: string;
+  readonly agora: Instante;
+  readonly transmissorRecusado?: string;
+}
+
+export interface StatusSim {
+  readonly cStat: string;
+  readonly xMotivo: string;
+}
+
+const MOTIVOS: Readonly<Record<string, string>> = tabela.motivos;
+
+/** Mensagem oficial do código, com os marcadores trocados pelos valores. */
+export function statusSim(cStat: string, valores: Readonly<Record<string, string>> = {}): StatusSim {
+  let xMotivo = MOTIVOS[cStat];
+  if (xMotivo === undefined) throw new RangeError(`cStat ${cStat} sem mensagem no simulador do CT-e`);
+  for (const [nome, valor] of Object.entries(valores)) xMotivo = xMotivo.replace(`[${nome}]`, () => valor);
+  return { cStat, xMotivo };
+}
+
+export function ehSvc(a: AutorizadorCteSim): a is CteSvc {
+  return a === 'SVC-RS' || a === 'SVC-SP';
+}
+
+/** C07 e C08: o autorizador atende a UF. A SVC desligada para ela é outra regra (C09), que só vale na recepção. */
+export function naoAtende(p: PedidoCteSim, cUF: string): StatusSim | undefined {
+  const uf = ufPorCUf(cUF)?.sigla;
+  if (ehSvc(p.autorizador)) {
+    if (uf !== undefined && cteContingenciaDaUf(uf) === p.autorizador) return undefined;
+    return statusSim('513', { SVC: p.autorizador });
+  }
+  return uf !== undefined && cteAutorizadorDaUf(uf) === p.autorizador ? undefined : statusSim('410');
+}
+
+/** Primeiro elemento no caminho de nomes locais (`ide/cUF`). */
+export function em(el: ElementoXml | undefined, caminho: string): ElementoXml | undefined {
+  let atual = el;
+  for (const nome of caminho.split('/')) {
+    if (atual === undefined) return undefined;
+    atual = elementosFilhos(atual).find((c) => c.local === nome);
+  }
+  return atual;
+}
+
+/** Texto no caminho; vazio se o elemento faltar (o schema já garantiu os obrigatórios). */
+export function texto(el: ElementoXml | undefined, caminho: string): string {
+  const achado = em(el, caminho);
+  return achado === undefined ? '' : textoDe(achado);
+}

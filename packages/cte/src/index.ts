@@ -3,14 +3,27 @@
  *
  * - `montarCte`: a entrada do domínio (`DadosCte`, tipo normal, modal rodoviário) vira o `<CTe>` canônico validado
  *   contra o schema, com a chave de acesso e as regras do MOC conferidas antes de serializar.
+ * - `assinarCte`: QR Code e assinatura, por splice.
+ * - `criarClienteCte`: autorização síncrona, consulta e status sobre o `@sinete/transport`, com `resolverEnvioSemResposta`
+ *   para o envio sem resposta e a duplicidade.
  * - `rotuloDoCaminho`: o nome em português do campo de cada ocorrência.
  */
 
+export { assinarCte, comQrCode, qrCodeCte } from './assinar.ts';
 export type { CteMontado, MontarCteOpcoes, ResultadoMontagemCte } from './build/build.ts';
 export { CTE_NS, montarCte } from './build/build.ts';
 export { XNOME_HOMOLOGACAO } from './build/participantes.ts';
 export type { DecimalInput } from './decimal.ts';
 export { Decimal } from './decimal.ts';
+export type { BuscaEndpointCte, CteAutorizador, CteServico, CteSvc } from './endpoints.ts';
+export {
+  cteAutorizadorDaUf,
+  cteContingenciaDaUf,
+  cteEndpoint,
+  cteHostsDoAmbiente,
+  cteUrlQrCode,
+  emitidoNaSvc,
+} from './endpoints.ts';
 export type { CodigoOcorrenciaCte } from './issues.ts';
 export { CODIGOS_OCORRENCIA_CTE } from './issues.ts';
 export type {
@@ -53,3 +66,23 @@ export type {
   VeiculoNovo,
 } from './model.ts';
 export { rotuloDoCaminho } from './rotulo.ts';
+export type {
+  ClienteCte,
+  ClienteCteOpcoes,
+  ConsultaCte,
+  DestinoCte,
+  EnvioOpcoes,
+  ProtocoloCte,
+  ResultadoAutorizacao,
+  ResultadoConsulta,
+  StatusServico,
+  StatusServicoOpcoes,
+} from './services/cliente.ts';
+export { criarClienteCte } from './services/cliente.ts';
+export type { CStatClasseCte } from './services/cstat.ts';
+export { cstatEm } from './services/cstat.ts';
+export type { DocumentoAssinado } from './services/proc.ts';
+export { documentoAssinadoCte } from './services/proc.ts';
+export type { ResolucaoEnvio } from './services/resolver.ts';
+export { chaveDaDuplicidade, resolverEnvioSemResposta } from './services/resolver.ts';
+export type { CteServicoCliente } from './services/soap.ts';
