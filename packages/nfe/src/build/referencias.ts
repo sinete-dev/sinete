@@ -72,9 +72,10 @@ export function referencias(input: DadosNfe, contexto: ContextoDasReferencias, i
     const mesmoEmitente = finNFe === '2' || (credito && CREDITO_DO_MESMO_EMITENTE.has(tpNFCredito));
     const emitente = soAlfanumerico(input.emitente.CNPJ ?? input.emitente.CPF ?? '');
     refs.forEach((r, n) => {
-      const chave = 'refNFe' in r ? ler(r.refNFe) : undefined;
+      const [campo, valor] = 'refNFe' in r ? ['refNFe', r.refNFe] : 'refNFeSig' in r ? ['refNFeSig', r.refNFeSig] : [];
+      const chave = valor === undefined ? undefined : ler(valor);
       if (chave === undefined) return;
-      const caminho = `referenciadas[${n}].refNFe`;
+      const caminho = `referenciadas[${n}].${campo}`;
       if (credito && chave.mod !== '55' && !(tpNFCredito === '03' && chave.mod === '65'))
         issues.add(
           caminho,

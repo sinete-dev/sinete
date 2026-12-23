@@ -62,6 +62,7 @@ import { avisosDoCredito, creditoDoPedido } from './credito.ts';
 import { conferirDestinatario } from './destinatario.ts';
 import { tipoDaNota } from './finalidade.ts';
 import { gruposDaFinalidade } from './grupos.ts';
+import { gruposNovos } from './grupos-novos.ts';
 import {
   decimaisInvalidos,
   grupoInvalido,
@@ -1278,11 +1279,14 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   });
   // Tipo da nota e grupos do item contra a finalidade (ADR 0012): antes de parar nas ocorrências dos itens, porque a
   // calculadora recusa o item pela mesma causa.
-  gruposDaFinalidade(
-    entrada,
-    { nfce, finNFe: finNFeIn, dias: [dhEmi.slice(0, 10), diaBrasilia(agora)], ambiente: opcoes.ambiente },
-    issues,
-  );
+  const daEmissao = {
+    nfce,
+    finNFe: finNFeIn,
+    dias: [dhEmi.slice(0, 10), diaBrasilia(agora)],
+    ambiente: opcoes.ambiente,
+  };
+  gruposDaFinalidade(entrada, daEmissao, issues);
+  gruposNovos(entrada, daEmissao, issues);
   if (!nfce) tipoDaNota(entrada, finNFeIn, agora, issues);
   referencias(entrada, { finNFe: finNFeIn, semReferencia: nfce || tipo2, cUF }, issues);
   // Texto e tamanho dos campos de texto pelo tipo do PL, com o caminho da entrada (ADR 0011); o campo que outra

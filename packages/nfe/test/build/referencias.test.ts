@@ -72,6 +72,12 @@ describe('referência no cabeçalho', () => {
     // A devolução e a multa e juros referenciam a nota de outro emitente.
     for (const extra of [{ finNFe: '4' }, credito('01')] as const)
       expect(await recusas({ ...extra, ...cabecalho(chave({ emitente: OUTRO, cUF: '41' })) })).toEqual([]);
+    // A referência sigilosa zera só o cNF: emitente e UF continuam na chave.
+    const sigilosa = { referenciadas: [{ refNFeSig: chave({ emitente: OUTRO, cUF: '41', cNF: '00000000' }) }] };
+    expect(await recusas({ finNFe: '2', ...sigilosa })).toEqual([
+      'referenciadas[0].refNFeSig 269',
+      'referenciadas[0].refNFeSig 678',
+    ]);
     // Na nota avulsa, o CNPJ da chave é o da SEFAZ.
     expect(await recusas({ finNFe: '2', ...cabecalho(chave({ emitente: OUTRO, serie: 890 })) })).toEqual([]);
   });

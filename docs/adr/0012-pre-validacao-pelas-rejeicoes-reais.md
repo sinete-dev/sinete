@@ -182,7 +182,21 @@ A B25-80 (1001, nota só de IBS e CBS com outro tributo) e a LA01-30 (1106, comb
 
 **Só com IBS e CBS.** A NT avisa que as regras dela valem para o documento que tem esses campos. Por isso a devolução sem eles, que ainda pode citar várias notas no cabeçalho, não é recusada. A complementar é, porque o limite dela já era do MOC. A nota avulsa (séries 890 a 919) fica fora da comparação do emitente, porque a chave traz o CNPJ da SEFAZ.
 
+**Números das regras.** A NT 2025.002 v1.61 traz dois números para as do item: VC01-10, VC01-20 e VC01-40 são as antigas VC02-04, VC02-05 e VC02-07, que o catálogo de rejeições ainda usa. A rejeição é a mesma.
+
 **Fora daqui:** a referência que falta (254, 321 e 1038), que entra em outra mudança, a chave do CF-e, que o `@sinete/validators` ainda não lê, e tudo o que depende da nota referenciada.
+
+## Lote de 22/03/2027 (23/12/2026)
+
+O segundo lote da NT 2025.002 v1.60 passa a conferir os grupos que o PL_010i trouxe. `packages/nfe/src/build/grupos-novos.ts` confere o que sai do documento, e só a partir da data da NT em cada ambiente, que está em `data/reforma.json` (22/02/2027 em homologação e 22/03/2027 em produção):
+
+- **Segundo documento (C24, C25, E22 e E23, 1291 a 1294 e 1299 a 1302):** do mesmo tipo do primeiro, ou inválido.
+- **Contranota de produtor (C26 e C27, 1295 a 1298):** NF-e normal de entrada, com a nota do destinatário quando o `cIndOpCN` é 1, 2 ou 3. Se a referenciada é de saída, só a SEFAZ sabe.
+- **DPI (I07, 1303 a 1305):** fora da NFC-e, com o dígito certo e com o Imposto de Importação.
+- **`DFeReferenciado` (VC01-60, VC02-60 e VC04, 1326, 1193 e 1331 a 1335):** mais de um no item só na nota de débito 07, notas devolvidas do mesmo emitente, e `indRefPerda` com o tributo que ele estorna.
+- **Pagamento antecipado no item (VD01 e VD03, 1146, 1338, 1339 e 1341).**
+
+A data exige todas as leituras de fuso: a nota emitida na virada só é recusada quando seria recusada em qualquer uma.
 
 ## A barreira da recusa repetida (656)
 
