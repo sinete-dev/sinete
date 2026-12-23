@@ -13,6 +13,7 @@ import {
 } from '@sinete/core';
 import { codificarBase64 } from '@sinete/core/xml';
 import { gunzipBase64Duplo } from '../src/gzip.ts';
+import type { ManifestacaoPedido } from '../src/index.ts';
 import {
   codigoServicoParametrizacao,
   comprimirGzipBase64,
@@ -27,6 +28,7 @@ import {
   montarDps,
   montarPedidoAnaliseFiscal,
   montarPedidoCancelamento,
+  montarPedidoManifestacao,
 } from '../src/index.ts';
 import { documentosCompactados, documentosDosEventos, lerJson, mensagens, rejeicao } from '../src/respostas.ts';
 import { VERSAO_PACOTE } from '../src/versao-gerada.ts';
@@ -317,6 +319,30 @@ describe('pedido de evento', () => {
       opts,
     );
     expect(a.ok && a.valor.tpEvento).toBe('101103');
+    const manifestar = (papel: 'prestador' | 'tomador' | 'intermediario', extra: object): string => {
+      const r = montarPedidoManifestacao(
+        { chave: CHAVE, autor: { CNPJ: TOMADOR }, papel, ...extra } as ManifestacaoPedido,
+        opts,
+      );
+      if (!r.ok) return r.ocorrencias.map((o) => `${o.caminho}:${o.code}`).join();
+      return `${r.valor.tpEvento} ${/<(e\d{6})>.*<\/\1>/.exec(r.valor.xml)?.[0]}`;
+    };
+    const conf = (codigo: string, nome: string): string =>
+      `${codigo} <e${codigo}><xDesc>Manifestação de NFS-e - Confirmação do ${nome}</xDesc></e${codigo}>`;
+    expect(manifestar('prestador', { manifestacao: 'confirmacao' })).toBe(conf('202201', 'Prestador'));
+    expect(manifestar('tomador', { manifestacao: 'confirmacao' })).toBe(conf('203202', 'Tomador'));
+    expect(manifestar('intermediario', { manifestacao: 'confirmacao' })).toBe(conf('204203', 'Intermediário'));
+    expect(manifestar('prestador', { manifestacao: 'rejeicao', cMotivo: '1' })).toStartWith('202205 <e202205>');
+    expect(manifestar('intermediario', { manifestacao: 'rejeicao', cMotivo: '3' })).toStartWith('204207 <e204207>');
+    expect(manifestar('tomador', { manifestacao: 'rejeicao', cMotivo: '9', xMotivo: 'Motivo com mais de 15' })).toBe(
+      '203206 <e203206><xDesc>Manifestação de NFS-e - Rejeição do Tomador</xDesc><cMotivo>9</cMotivo>' +
+        '<xMotivo>Motivo com mais de 15</xMotivo></e203206>',
+    );
+    expect(manifestar('tomador', { manifestacao: 'rejeicao', cMotivo: '9' })).toBe('xMotivo:campo_obrigatorio');
+    expect(manifestar('tomador', { manifestacao: 'rejeicao', cMotivo: '7' })).toContain('schema');
+    expect(() => manifestar('toString' as never, { manifestacao: 'confirmacao' })).toThrow('papel inválido');
+    expect(() => manifestar('tomador', { manifestacao: 'ciencia' })).toThrow('manifestação inválida');
+
     const ruim = montarPedidoCancelamento({ chave: '1', autor: { CNPJ: PRESTADOR }, cMotivo: '1', xMotivo: 'x' }, opts);
     expect(!ruim.ok && ruim.ocorrencias[0]?.code).toBe('chave_invalida');
     const curto = montarPedidoCancelamento(
