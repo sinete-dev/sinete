@@ -36,12 +36,14 @@
       "paginas": 1
     },
     "fsda": {
-      "sha256": "c34df3169b7e836a135745af2c2c26d17e1dbcdfec5ab71f98088264af2b444e",
-      "paginas": 1
+      "sha256": "a326f3f2485bbb2b301bb8662cfb733ab52f31af974a5bf2a65f26e66b34e2c1",
+      "paginas": 1,
+      "poppler": "24.02.0"
     },
     "epec": {
-      "sha256": "4670549f80c0f8a6b935153354726297528b9b47ac9146e2041c0225902b131a",
-      "paginas": 1
+      "sha256": "d34f0c9f0bf58bba1b7a58a4015b9a5e23ad6cad8c73fdcb7304f20afcb478d8",
+      "paginas": 1,
+      "poppler": "24.02.0"
     },
     "paisagem": {
       "sha256": "06edf9b94a4bfbbf22e4562d304dfa6b58ba04d187e19308188a82b1dbfc7935",

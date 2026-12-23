@@ -71,6 +71,26 @@ export const CONTINGENCIA_OFFLINE: Fonte & {
 };
 
 /**
+ * Frases que o corpo do DANFE leva na contingência com a autorização por vir, por `tpEmis`, e as formas de emissão em
+ * que o motivo e o início da contingência são impressos. O MOC 7.0, Anexo III (2.1.2 e 2.1.4), traz as mesmas frases;
+ * na do EPEC, vale a redação do Ajuste.
+ */
+export const TEXTO_CONTINGENCIA: Fonte & {
+  readonly frase: Readonly<Record<string, string>>;
+  readonly simplificado: string;
+  readonly comMotivo: readonly string[];
+} = {
+  source: 'Ajuste SINIEF 07/05, cláusula décima primeira, §§ 3º (EPEC), 5º (FS-DA), 11 (motivo e início) e 13',
+  frase: {
+    '2': 'DANFE em Contingência - impresso em decorrência de problemas técnicos',
+    '4': 'DANFE impresso em contingência - EPEC regularmente recebido pela Secretaria da Receita Federal do Brasil',
+    '5': 'DANFE em Contingência - impresso em decorrência de problemas técnicos',
+  },
+  simplificado: 'DANFE Simplificado em Contingência',
+  comMotivo: ['2', '4', '5'],
+};
+
+/**
  * Textos das marcas d'água. "SEM VALOR FISCAL" é a frase do MOC 7.0, Anexo II, 3 (homologação), estendida ao documento
  * sem protocolo de autorização de uso, que a Visão Geral (2.3.1 e 2.3.2.1) não admite na emissão normal; o segundo
  * texto usa o nome do campo 2 (3.9.1). Contingência: "EMITIDA EM CONTINGÊNCIA" e "Pendente de autorização" (NT

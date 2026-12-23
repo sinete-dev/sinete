@@ -114,6 +114,7 @@ report.violacoes; // [{ regra: 'UB35-10', cStat: '1041', item: 1, message: '...'
 
 - UB12-10 a UB133-10: presença e vedação de grupos pelos indicadores da CST, do cClassTrib e do cCredPres; cClassTrib x tipo de nota de débito e crédito; alíquotas por ano de emissão; fórmulas de `vDif`, `pAliqEfet`, valores por ente, `vIBS`, tributação regular, compra governamental, crédito presumido, ZFM e estorno, com a tolerância da NT.
 - W34-10 a W59g-10: totais do `IBSCBSTot` como soma dos itens.
+- UB14-30, UB14-50, UB89a-10, UB94a-10, UB99a-10 e UB104a-10: mistura de etanol na gasolina (620004 e 620005) contra a tabela da IT 2025.004, quando o item traz `combustivel` (`cProdANP` e `pBio`) e o produto está nela. `misturaObrigatoria` devolve o percentual do dia.
 - B25.1-30: tipos de nota de débito bloqueados (03 e 08).
 - `NAO_IMPLEMENTADAS` lista o que ficou de fora e por quê (Imposto Seletivo, `vItem`/`vNFTot`, regras da monofasia que dependem da tabela de alíquotas ou de combustível e que a NT marca como implementação futura).
 - As tabelas próprias da NT (tipo de nota x cClassTrib, alíquotas por ano de emissão, municípios da ZFM e das ALC) estão em `TABELAS_NT`, com o sha256 do PDF da NT.

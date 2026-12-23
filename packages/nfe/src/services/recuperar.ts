@@ -11,6 +11,7 @@
 
 import type { DocumentoXml, ElementoXml } from '@sinete/core/xml';
 import { lerXml, primeiroFilho, textoDe } from '@sinete/core/xml';
+import { lerChaveAcesso } from '@sinete/validators';
 import type { ClienteNfe, EnvioOpcoes, EventoRegistrado, ResultadoConsulta } from './client.ts';
 import { cstatEm } from './outcome.ts';
 import { NFE_NS, recortarElemento } from './proc.ts';
@@ -83,11 +84,16 @@ export async function recuperarEventoRegistrado(
   opcoes?: EnvioOpcoes,
 ): Promise<RecuperacaoEvento> {
   const consulta = await cliente.consultar(chave, undefined, opcoes);
-  if (consulta.tipo !== 'autorizado' && consulta.tipo !== 'denegado') return { registrado: false, consulta };
+  // Com 124, a chave só tem o EPEC, e ele vem numa consulta recusada.
+  const eventos =
+    consulta.tipo === 'recusado' ? consulta.eventos : consulta.tipo === 'pendente' ? undefined : consulta.valor.eventos;
+  if (eventos === undefined) return { registrado: false, consulta };
+  const lida = lerChaveAcesso(chave, { conferirEmitente: false });
+  const daConsulta = lida.ok ? lida.valor.chave : chave;
   let achado: EventoRegistrado | undefined;
-  for (const xml of consulta.valor.eventos) {
+  for (const xml of eventos) {
     const e = lerProcEvento(xml);
-    if (e === undefined || e.chNFe !== consulta.valor.chNFe || e.tpEvento !== tpEvento) continue;
+    if (e === undefined || e.chNFe !== daConsulta || e.tpEvento !== tpEvento) continue;
     if (nSeqEvento !== undefined && Number(e.nSeqEvento) !== nSeqEvento) continue;
     if (achado === undefined || Number(e.nSeqEvento) > Number(achado.nSeqEvento)) achado = e;
   }

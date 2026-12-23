@@ -68,6 +68,8 @@ export interface RegistroEvento {
   readonly dhRegEvento: string;
   readonly nProt: string;
   readonly xEvento: string;
+  /** Campos do `detEvento`; no EPEC, também os do destinatário (`dest/UF`...). */
+  readonly det?: Readonly<Record<string, string>>;
   /** O elemento `evento` como recebido. */
   readonly xml: string;
   /** `retEvento` devolvido. */
@@ -290,6 +292,11 @@ export class SimState {
 
   eventosDa(chave: string): RegistroEvento[] {
     return this.eventos.filter((e) => e.chave === chave);
+  }
+
+  /** EPEC registrados do emitente (posições 7 a 20 da chave). */
+  epecsDo(emitente: string): RegistroEvento[] {
+    return this.eventos.filter((e) => e.tpEvento === '110140' && e.chave.slice(6, 20) === emitente);
   }
 
   /** Acrescenta um documento à fila do interessado e devolve o NSU gerado. */

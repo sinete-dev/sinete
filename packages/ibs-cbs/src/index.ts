@@ -169,4 +169,12 @@ export type {
   ValidarOpcoes,
   Violacao,
 } from './validar/index.ts';
-export { ativa, documentoDoRoc, NAO_IMPLEMENTADAS, REGRAS, TABELAS_NT, validar } from './validar/index.ts';
+export {
+  ativa,
+  documentoDoRoc,
+  misturaObrigatoria,
+  NAO_IMPLEMENTADAS,
+  REGRAS,
+  TABELAS_NT,
+  validar,
+} from './validar/index.ts';

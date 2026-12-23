@@ -103,6 +103,10 @@
       "types": "./dist/schemas/nfe/evento-cancelamento-substituicao/PL_010d.d.ts",
       "default": "./dist/schemas/nfe/evento-cancelamento-substituicao/PL_010d.js"
     },
+    "./schemas/nfe/evento-epec/PL_010d": {
+      "types": "./dist/schemas/nfe/evento-epec/PL_010d.d.ts",
+      "default": "./dist/schemas/nfe/evento-epec/PL_010d.js"
+    },
     "./schemas/nfe/evento-confirmacao-operacao/PL_010d": {
       "types": "./dist/schemas/nfe/evento-confirmacao-operacao/PL_010d.d.ts",
       "default": "./dist/schemas/nfe/evento-confirmacao-operacao/PL_010d.js"
