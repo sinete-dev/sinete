@@ -1,7 +1,8 @@
 /**
  * Serviços do MDF-e 3.00 (autorizador único, a SVRS) sobre o `@sinete/transport` e a assinatura do `@sinete/core/xml`:
  * status, autorização síncrona (área de dados em GZip e Base64), consulta da situação, consulta dos não encerrados e
- * eventos (cancelamento, encerramento, inclusão de condutor, inclusão de DF-e, pagamento da operação).
+ * eventos (cancelamento, encerramento, inclusão de condutor, inclusão de DF-e, pagamento da operação e confirmação do
+ * serviço de transporte pelo contratante).
  *
  * Todo desfecho que chega a uma resposta da SEFAZ é um `ResultadoSefaz` do core, com a dica do catálogo de rejeições do
  * MDF-e na rejeição. Os documentos processados (`mdfeProc`, `procEventoMDFe`) são montados por splice: o XML assinado
@@ -205,6 +206,19 @@ export interface PagamentoOperacaoPedido {
   readonly pagamentos: readonly PagamentoFrete[];
 }
 
+/** Confirmação do serviço de transporte pelo contratante (110117; MOC MDF-e 3.00b, Visão Geral, item 6.6). */
+export interface ConfirmacaoServicoPedido {
+  readonly chave: string;
+  readonly nProt: string;
+  /**
+   * Sequencial do evento para o MDF-e, de 1 a 99 (K01). É um só para todos os contratantes: a rejeição 631 pode dizer
+   * que outro contratante já usou o número, e o autor tenta de novo com o seguinte.
+   */
+  readonly nSeqEvento: number;
+  /** Contratante que confirma, um dos informados no MDF-e (K05, 748). É o autor, e o assinador do cliente é o dele. */
+  readonly contratante: AutorDocumento;
+}
+
 export interface ClienteMdfe {
   readonly opcoes: ClienteMdfeOpcoes;
   statusServico(opcoes?: EnvioOpcoes): Promise<ResultadoSefaz<StatusServico, never>>;
@@ -225,6 +239,8 @@ export interface ClienteMdfe {
   incluirCondutor(p: InclusaoCondutorPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
   incluirDFe(p: InclusaoDfePedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
   pagamentoOperacao(p: PagamentoOperacaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
+  /** O contratante confirma o serviço de transporte (110117), com o certificado dele. */
+  confirmarServicoTransporte(p: ConfirmacaoServicoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -337,7 +353,7 @@ interface EventoPedido {
   readonly nSeqEvento: number;
   /** Nome do elemento do evento dentro de `detEvento` e o conteúdo dele. */
   readonly detalhe: { readonly nome: keyof TEvento_infEvento_detEvento; readonly valor: Record<string, unknown> };
-  /** Autor que não é o emitente da chave (encerramento pelo transportador terceiro). */
+  /** Autor que não é o emitente da chave (encerramento pelo transportador terceiro, confirmação do contratante). */
   readonly autor?: { CNPJ: string } | { CPF: string };
   readonly signal: AbortSignal | undefined;
 }
@@ -694,6 +710,24 @@ export function criarClienteMdfe(opcoesDoCliente: ClienteMdfeOpcoes): ClienteMdf
             },
             infPag,
           },
+        },
+        signal: opcoes?.signal,
+      });
+    },
+
+    async confirmarServicoTransporte(p: ConfirmacaoServicoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento> {
+      const c = chaveValida(p.chave, 'chave');
+      if (!Number.isInteger(p.nSeqEvento) || p.nSeqEvento < 1 || p.nSeqEvento > 99) {
+        throw new ErroDeConfiguracao(`nSeqEvento da confirmação do serviço vai de 1 a 99 (K01): ${p.nSeqEvento}`);
+      }
+      return enviarEvento({
+        c,
+        tpEvento: '110117',
+        nSeqEvento: p.nSeqEvento,
+        autor: documentoAutor(p.contratante, 'contratante'),
+        detalhe: {
+          nome: 'evConfirmaServMDFe',
+          valor: { descEvento: 'Confirmacao Servico Transporte', nProt: nProtValido(p.nProt) },
         },
         signal: opcoes?.signal,
       });
