@@ -1,8 +1,8 @@
 /**
  * NFeRecepcaoEvento4 (MOC 7.0 Visão Geral, itens 5.8 a 5.11): cancelamento (110111), cancelamento por substituição
  * (110112), carta de correção (110110) na UF, e manifestação do destinatário (210200, 210210, 210220, 210240) no
- * Ambiente Nacional, com `cOrgao` 91. A solicitação de crédito presumido (211110, NT 2026.011) é da SVRS, que aqui é o
- * autorizador da UF. O EPEC (110140, NT 2014.001) também é do Ambiente Nacional e não tem NF-e.
+ * Ambiente Nacional, com `cOrgao` 91. Os eventos da reforma (211110, 211130 e 110001, NT 2026.011) são da SVRS, que aqui
+ * é o autorizador da UF. O EPEC (110140, NT 2014.001) também é do Ambiente Nacional e não tem NF-e.
  *
  * O lote é validado pelo schema genérico do envelope; cada evento, pelo schema do seu tipo (regras D04 a D06), todos
  * gerados dos XSD oficiais (o 110112 pelo e110112_v1.00.xsd do Evento_CancSubst_v1.01).
@@ -13,6 +13,7 @@ import { atributoDe, elementosFilhos, textoDe } from '@sinete/core/xml';
 import type { ElementoRaiz } from '@sinete/schemas';
 import { serializarRaiz, validarRaiz } from '@sinete/schemas';
 import * as canc from '@sinete/schemas/nfe/evento-cancelamento/PL_010d';
+import * as cancEvento from '@sinete/schemas/nfe/evento-cancelamento-evento/PL_010d';
 import * as cancSubst from '@sinete/schemas/nfe/evento-cancelamento-substituicao/PL_010d';
 import * as cce from '@sinete/schemas/nfe/evento-cce/PL_010d';
 import * as ciencia from '@sinete/schemas/nfe/evento-ciencia-operacao/PL_010d';
@@ -21,6 +22,7 @@ import * as credPres from '@sinete/schemas/nfe/evento-credito-presumido/PL_010d'
 import * as desconhecimento from '@sinete/schemas/nfe/evento-desconhecimento-operacao/PL_010d';
 import type { TRetEnvEvento, TRetEvento } from '@sinete/schemas/nfe/evento-epec/PL_010d';
 import * as epec from '@sinete/schemas/nfe/evento-epec/PL_010d';
+import * as imobilizacao from '@sinete/schemas/nfe/evento-imobilizacao/PL_010d';
 import * as naoRealizada from '@sinete/schemas/nfe/evento-operacao-nao-realizada/PL_010d';
 import { conferirAssinaturaDoDocumento } from '../certs.ts';
 import type { ContextoDoPedido, Status } from '../context.ts';
@@ -48,6 +50,8 @@ const X_EVENTO: Readonly<Record<string, string>> = {
   '210240': 'Operacao nao Realizada registrada',
   // A NT 2026.011 não dá o texto do retorno: é a descrição do evento, sem acento como as outras.
   '211110': 'Solicitacao de Apropriacao de credito presumido',
+  '211130': 'Imobilizacao de Item',
+  '110001': 'Cancelamento de Evento',
 };
 
 const SCHEMAS: Readonly<Record<string, ElementoRaiz<unknown>>> = {
@@ -60,6 +64,8 @@ const SCHEMAS: Readonly<Record<string, ElementoRaiz<unknown>>> = {
   '210220': desconhecimento.envEventoElement,
   '210240': naoRealizada.envEventoElement,
   '211110': credPres.envEventoElement,
+  '211130': imobilizacao.envEventoElement,
+  '110001': cancEvento.envEventoElement,
 };
 
 /**

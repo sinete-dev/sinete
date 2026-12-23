@@ -672,3 +672,83 @@ describe('solicitação de crédito presumido (211110, NT 2026.011)', () => {
     expect(s.caminhos).toEqual([]);
   });
 });
+
+describe('imobilização de item (211130) e cancelamento de evento (110001), NT 2026.011', () => {
+  const ITEM = { nItem: 1, vIBS: '1', vCBS: '9.5', qImobilizado: '0.5', uImobilizado: 'UN' };
+
+  async function comprada(): Promise<{ s: Cenario; chave: string; dest: ClienteNfe }> {
+    const s = await cenario();
+    const { chave, xml } = await s.emitir();
+    expect((await s.client.autorizar(xml)).tipo).toBe('autorizado');
+    const dest = s.cliente({ canal: c.destinatario, opcoes: { autor: { CNPJ: CNPJ_DEST } } });
+    return { s, chave, dest };
+  }
+
+  test('registra, cancela pelo número e pelo protocolo, e o segundo cancelamento é duplicidade', async () => {
+    const { chave, dest } = await comprada();
+    const um = await dest.informarImobilizacao({ chave, itens: [ITEM] });
+    const dois = await dest.informarImobilizacao({ chave, itens: [ITEM], nSeqEvento: 2 });
+    if (um.tipo !== 'autorizado' || dois.tipo !== 'autorizado') throw new Error(`${um.xMotivo} ${dois.xMotivo}`);
+    expect(um.valor.procEventoNFe).toContain(
+      '<descEvento>Imobilização de Item</descEvento><cOrgaoAutor>35</cOrgaoAutor><tpAutor>2</tpAutor>',
+    );
+    expect(um.valor.procEventoNFe).toContain(
+      '<gImobilizacao nItem="1"><vIBS>1.00</vIBS><vCBS>9.50</vCBS><gControleEstoque>' +
+        '<qImobilizado>0.5000</qImobilizado><uImobilizado>UN</uImobilizado></gControleEstoque></gImobilizacao>',
+    );
+    const alvo = { chave, tpEvento: '211130', nSeqEvento: 2 } as const;
+    const nProt = dois.valor.nProt as string;
+    expect((await dest.cancelarEvento({ ...alvo, nProt: um.valor.nProt as string })).cStat).toBe('460');
+    expect((await dest.cancelarEvento({ ...alvo, nProt, ufAutor: 'MT' })).cStat).toBe('1178');
+    expect((await dest.cancelarEvento({ ...alvo, nSeqEvento: 3, nProt })).cStat).toBe('459');
+    expect((await dest.cancelarEvento({ ...alvo, tpEvento: '211124', nProt })).cStat).toBe('459');
+    const r = await dest.cancelarEvento({ ...alvo, nProt });
+    if (r.tipo !== 'autorizado') throw new Error(r.xMotivo);
+    expect(r.valor.nSeqEvento).toBe('2');
+    expect(r.valor.procEventoNFe).toContain(`<tpEventoAut>211130</tpEventoAut><nProtEvento>${nProt}</nProtEvento>`);
+    expect((await dest.cancelarEvento({ ...alvo, nProt })).cStat).toBe('573');
+  });
+
+  test('só o destinatário informa (575), e só o autor cancela (1113)', async () => {
+    const { s, chave, dest } = await comprada();
+    expect((await s.client.informarImobilizacao({ chave, itens: [ITEM] })).cStat).toBe('575');
+    const r = await dest.informarImobilizacao({ chave, itens: [ITEM] });
+    if (r.tipo !== 'autorizado') throw new Error(r.xMotivo);
+    const pedido = { chave, tpEvento: '211130', nSeqEvento: 1, nProt: r.valor.nProt as string } as const;
+    expect((await s.client.cancelarEvento(pedido)).cStat).toBe('1113');
+  });
+
+  test('pedido inválido: junta as ocorrências e não envia', async () => {
+    const { s, chave, dest } = await comprada();
+    s.caminhos.length = 0;
+    const falhas = async (p: Promise<unknown>): Promise<string[]> => {
+      try {
+        await p;
+      } catch (e) {
+        if (e instanceof ErroDeValidacao) return e.ocorrencias.map((o) => `${o.caminho} ${o.code}`);
+        throw e;
+      }
+      throw new Error('deveria recusar');
+    };
+    expect(await falhas(dest.informarImobilizacao({ chave, itens: [] }))).toEqual(['itens itens_limite']);
+    expect(
+      await falhas(
+        dest.informarImobilizacao({
+          chave,
+          itens: [ITEM, ITEM, { nItem: 991, vIBS: '1.234', vCBS: '-1', qImobilizado: '0', uImobilizado: 'UNIDADE' }],
+        }),
+      ),
+    ).toEqual([
+      'itens[1].nItem campo_invalido',
+      'itens[2].nItem campo_invalido',
+      'itens[2].uImobilizado campo_invalido',
+      'itens[2].vIBS decimal_invalido',
+      'itens[2].vCBS decimal_invalido',
+      'itens[2].qImobilizado campo_invalido',
+    ]);
+    expect(
+      await falhas(dest.cancelarEvento({ chave, tpEvento: '211110' as '211130', nSeqEvento: 1, nProt: '123' })),
+    ).toEqual(['tpEvento campo_invalido', 'nProt campo_invalido']);
+    expect(s.caminhos).toEqual([]);
+  });
+});

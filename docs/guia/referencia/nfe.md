@@ -52,18 +52,19 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `Cadastro`: Membros: `UF`, `dhCons`, `infCad`.
 - `CalculadoraIbsCbs`: Calcula o IBS e a CBS dos itens classificados. O padrão é o `calculadoraIbsCbs`, sobre o `@sinete/ibs-cbs/calcular`; nos testes, um dublê com alíquotas fixas. A calculadora não vê o XML nem o resto da nota além do que está no pedido. Membros: `calcular()`.
 - `CalculadoraIbsCbsOpcoes`: Membros: `dataset`, `aliquotas`, `base`, `regras`, `deslocamentoMin`.
+- `CancelamentoDeEventoPedido` (estende `EventoRtcOpcoes`): Membros: `chave`, `tpEvento`, `nSeqEvento`, `nProt`, `ufAutor`, `autor`.
 - `CancelamentoPedido`: Membros: `chave`, `nProt`, `xJust`, `autor`.
 - `CancelamentoSubstituicaoPedido`: Membros: `chave`, `nProt`, `xJust`, `chNFeRef`, `cOrgaoAutor`, `tpAutor`, `verAplic`, `autor`.
 - `CartaCorrecaoPedido`: Membros: `chave`, `xCorrecao`, `nSeqEvento`, `autor`.
 - `ClassificacaoIbsCbs`: Classificação do item para IBS/CBS (NT 2025.002): o que o `CalculadoraIbsCbs` recebe. `CST` e `cClassTrib` vêm do cadastro do item (tabela de classificação tributária); o cálculo, as alíquotas e as reduções são da calculadora. Membros: `CST`, `cClassTrib`, `vBC`, `indDoacao`, `cCredPres`, `gCredPresOper`, `gTribRegular`, `gRedBC`, `gDif`, `indTransicao408`, `gALCZFMCBS`, `gEstornoCred`, `gIBSCBSMono`.
-- `ClienteNfe`: Membros: `opcoes`, `statusServico()`, `autorizar()`, `consultarRecibo()`, `aguardarRecibo()`, `consultar()`, `cancelar()`, `cancelarPorSubstituicao()`, `cartaCorrecao()`, `registrarEpec()`, `manifestar()`, `solicitarCreditoPresumido()`, `inutilizar()`, `consultarCadastro()`, `distribuicaoDFe()`.
+- `ClienteNfe`: Membros: `opcoes`, `statusServico()`, `autorizar()`, `consultarRecibo()`, `aguardarRecibo()`, `consultar()`, `cancelar()`, `cancelarPorSubstituicao()`, `cartaCorrecao()`, `registrarEpec()`, `manifestar()`, `solicitarCreditoPresumido()`, `informarImobilizacao()`, `cancelarEvento()`, `inutilizar()`, `consultarCadastro()`, `distribuicaoDFe()`.
 - `ClienteNfeOpcoes`: Membros: `transporte`, `assinador`, `ambiente`, `uf`, `relogio`, `logger`, `timeoutMs`, `deslocamentoMin`, `contingencia`, `autor`, `esperar`, `endpointNfce`, `idLote`, `contribuinteExclusivoIbsCbs`.
 - `Cobranca`: Cobrança (grupo Y). `fat.vLiq` padrão `vOrig - vDesc`. Os valores são os informados: quando IBS, CBS e IS somam no total, o que o cliente paga é o `vNFTot`, e a nota avisa se a cobrança for outra (`cobranca_difere_do_total`). Membros: `fatura`, `duplicatas`.
 - `ConsultaNfe`: Situação da NF-e na consulta protocolo. Membros: `chNFe`, `situacao`, `protocolo`, `eventos`, `digValConfere`.
 - `ConsultaReciboOpcoes` (estende `EnvioOpcoes`): Opções da consulta de um recibo. Membros: `mod`.
 - `Contingencia`: Forma de emissão (B22) fora do normal. Membros: `tpEmis`, `dhCont`, `xJust`.
 - `CreditoPresumidoIbsCbs`: Crédito presumido da operação (`gCredPresOper`, UB120), aproveitado por quem emite a nota. Membros: `cCredPres`, `vBCCredPres`, `gIBSCredPres`, `gCBSCredPres`, `declaracaoDePagamento`.
-- `CreditoPresumidoPedido`: Membros: `chave`, `tpAutor`, `itens`, `ufAutor`, `nSeqEvento`, `autor`, `cOrgao`, `verAplic`, `dataset`.
+- `CreditoPresumidoPedido` (estende `EventoRtcOpcoes`): Membros: `chave`, `tpAutor`, `itens`, `ufAutor`, `nSeqEvento`, `autor`, `dataset`.
 - `DadosNfe`: Entrada completa de uma NF-e. Membros: `modelo`, `serie`, `nNF`, `natOp`, `tpNF`, `finNFe`, `tpNFDebito`, `tpNFCredito`, `idDest`, `indFinal`, `indPres`, `indIntermed`, `cMunFG`, `cMunFGIBS`, `tpImp`, `dhSaiEnt`, `dPrevEntrega`, `cNF`, `contingencia`, `referenciadas`, `gCompraGov`, `gPagAntecipado`, `emitente`, `destinatario`, `retirada`, `entrega`, `autXML`, `itens`, `transporte`, `cobranca`, `pagamento`, `gPgtoVinc`, `infIntermed`, `informacoesAdicionais`, `exporta`, `compra`, `cana`, `respTec`, `agropecuario`.
 - `Desoneracao` (estende `MotivoDesoneracaoIcms>`): Desoneração do ICMS: valor e motivo andam juntos (RV N27a/N28). Membros: `vICMSDeson`, `motDesICMS`, `indDeduzDeson`.
 - `DesoneracaoSt`: Desoneração do ICMS-ST (N33a/N33b): 3 uso na agropecuária; 9 outros; 12 fomento agropecuário. Membros: `vICMSSTDeson`, `motDesICMSST`.
@@ -78,6 +79,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `EnvioOpcoes`: Opções de toda chamada que vai à rede. Membros: `signal`.
 - `EpecMontado`: EPEC montado e validado contra o schema, ainda sem assinatura. Membros: `chave`, `id`, `tpAmb`, `dhEvento`, `detEvento`, `xml`.
 - `EventoRegistrado`: Evento registrado (cStat 135, 136 ou 155). Membros: `chNFe`, `tpEvento`, `nSeqEvento`, `nProt`, `dhRegEvento`, `retEvento`, `procEventoNFe`.
+- `EventoRtcOpcoes`: O que os eventos da reforma tributária (NT 2026.011) têm em comum no pedido. Membros: `cOrgao`, `verAplic`.
 - `FormatoDecimal`: Membros: `nome`, `min`, `max`, `minimoAbaixoDeUm`, `naoNulo`, `digitosInteiros`.
 - `Icms00` (estende `IcmsBase, IcmsProprio`): Membros: `CST`, `pFCP`, `vFCP`.
 - `Icms02` (estende `IcmsBase`): Monofásico próprio sobre combustíveis. `vICMSMono` padrão `qBCMono × adRemICMS`. Membros: `CST`, `qBCMono`, `adRemICMS`, `vICMSMono`.
@@ -106,6 +108,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `IcmsSt`: ICMS retido por substituição tributária. Membros: `modBCST`, `pMVAST`, `pRedBCST`, `vBCST`, `pICMSST`, `vICMSST`, `vBCFCPST`, `pFCPST`, `vFCPST`, `vICMSDeducaoST`.
 - `IcmsStRetido`: ICMS-ST retido anteriormente (CST 60, CSOSN 500). Todos informativos. Membros: `vBCSTRet`, `pST`, `vICMSSubstituto`, `vICMSSTRet`, `vBCFCPSTRet`, `pFCPSTRet`, `vFCPSTRet`, `pRedBCEfet`, `vBCEfet`, `pICMSEfet`, `vICMSEfet`.
 - `IcmsUfDest`: ICMS de partilha para a UF de destino (NA, EC 87/2015), venda interestadual a não contribuinte. Os valores `vICMSUFDest` e `vFCPUFDest` são obrigatórios: a conta muda entre base única e base dupla conforme a UF de destino, e esse dado não está aqui. Membros: `vBCUFDest`, `vBCFCPUFDest`, `pFCPUFDest`, `pICMSUFDest`, `pICMSInter`, `pICMSInterPart`, `vFCPUFDest`, `vICMSUFDest`, `vICMSUFRemet`.
+- `ImobilizacaoPedido` (estende `EventoRtcOpcoes`): Membros: `chave`, `itens`, `ufAutor`, `nSeqEvento`, `autor`.
 - `ImpostoImportacao`: Imposto de importação (grupo P). Membros: `vBC`, `vDespAdu`, `vII`, `vIOF`.
 - `ImpostosItem`: Tributos do item (grupo M). ICMS ou ISSQN, exclusivos; o resto conforme a operação. Membros: `vTotTrib`, `icms`, `ipi`, `ii`, `issqn`, `pis`, `pisSt`, `cofins`, `cofinsSt`, `icmsUfDest`, `is`, `ibsCbs`.
 - `InformacoesAdicionais`: Informações adicionais (grupo Z). Membros: `infAdFisco`, `infCpl`, `obsCont`, `obsFisco`, `procRef`.
@@ -116,6 +119,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `Issqn`: ISSQN (grupo U), NF-e conjugada. `vISSQN` padrão `vBC × vAliq / 100`. Membros: `vBC`, `vAliq`, `vISSQN`, `cMunFG`, `cListServ`, `vDeducao`, `vOutro`, `vDescIncond`, `vDescCond`, `vISSRet`, `indISS`, `cServico`, `cMun`, `cPais`, `nProcesso`, `indIncentivo`.
 - `Item`: Item da nota (grupo H). Membros: `produto`, `impostos`, `impostoDevol`, `infAdProd`, `obsItem`, `DFeReferenciado`, `gPagAntecipado`.
 - `ItemDoCreditoPresumido`: Crédito presumido pedido para um item da NF-e. Membros: `nItem`, `cCredPres`, `vBCCredPres`, `gIBSCredPres`, `gCBSCredPres`.
+- `ItemImobilizado`: Item da NF-e de compra que passou ao ativo imobilizado. Membros: `nItem`, `vIBS`, `vCBS`, `qImobilizado`, `uImobilizado`.
 - `ManifestacaoPedido`: Membros: `chave`, `tipo`, `xJust`, `autor`.
 - `MonofasiaIbsCbs`: Monofasia de combustíveis (`gIBSCBSMono`, CST 620; NT 2025.002, UB84): o que quem emite informa, com os nomes do leiaute. Membros: `gIBSMonoAdRem`, `gIBSMonoAdValorem`, `gCBSMonoAdRem`, `gCBSMonoAdValorem`, `mistura`.
 - `MontarEpecOpcoes`: Membros: `relogio`, `verAplic`.
@@ -155,6 +159,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `DocumentoPessoa`: CNPJ (numérico ou alfanumérico) ou CPF, exclusivos. Aceitam máscara; o builder normaliza. `type DocumentoPessoa = { readonly CNPJ: string; readonly CPF?: never; } | { readonly CPF: string; readonly CNPJ?: never; }`
 - `Emitente`: Emitente (grupo C). Produtor rural pessoa física emite com CPF, nas séries 920 a 969.
 - `Espera`: Espera injetável (testes passam uma que não dorme). `type Espera = (ms: number, signal?: AbortSignal) => Promise<void>`
+- `EventoCancelavel`: Eventos que o 110001 cancela na SVRS e cujo autor é uma empresa (P23-10). Ficam de fora o 211122, que é do Ambiente Nacional, o 110300, da NT 2026.006, e os do Fisco. `type EventoCancelavel = '112120' | '112124' | '112130' | '112140' | '112160' | '211124' | '211130' | '211158' | '211170' | '211190'`
 - `ExigenciaRespTec`: `type ExigenciaRespTec = 'obrigatorio' | 'opcional'`
 - `Familia`: Famílias de campo com modo de arredondamento próprio (`data/arredondamento.json`). `type Familia = 'produto' | 'icms' | 'ipi' | 'pisCofins' | 'issqn' | 'ibsCbs'`
 - `FinNFe`: Finalidade (B25): 1 normal; 2 complementar; 3 ajuste; 4 devolução; 5 nota de crédito; 6 nota de débito. `type FinNFe = '1' | '2' | '3' | '4' | '5' | '6'`

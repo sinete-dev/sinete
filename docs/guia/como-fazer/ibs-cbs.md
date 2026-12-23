@@ -149,6 +149,34 @@ else console.log(r.cStat, r.xMotivo);
 - **Declaração de pagamento.** A NT traz o `xDecPag` também neste evento, para 05/04/2027, e a partir daí a SEFAZ recusa os códigos 01 e 03 sem ela (1325). O XSD publicado ainda não tem o campo, e o sinete não o escreve.
 - **O que não foi conferido.** Nada foi enviado à SEFAZ. A NT não diz qual `cOrgao` usar neste evento. O padrão é a UF de quem pede, e `cOrgao` no pedido o troca, se a recusa for 250 ou 657.
 
+## Imobilização de item
+
+Quem compra um bem e o integra ao ativo imobilizado informa isso num evento sobre a nota de compra (211130, NT 2026.011). É dele que a administração tributária conta o prazo do pedido de ressarcimento do crédito (LC 214/2025, art. 40, I).
+
+```ts
+import { criarClienteNfe } from 'sinete/nfe';
+import type { ClienteNfeOpcoes } from 'sinete/nfe';
+
+declare const opcoes: ClienteNfeOpcoes; // com `uf` e `autor` de quem compra
+declare const chave: string; // a da nota de compra autorizada
+
+const cliente = criarClienteNfe(opcoes);
+const r = await cliente.informarImobilizacao({
+  chave,
+  itens: [{ nItem: 1, vIBS: '1.00', vCBS: '9.00', qImobilizado: '1', uImobilizado: 'UN' }],
+});
+if (r.tipo !== 'autorizado') throw new Error(`${r.cStat} ${r.xMotivo}`);
+const { nProt } = r.valor; // guarde o protocolo e o número do evento: o cancelamento pede os dois
+
+// Só se foi engano:
+if (nProt !== undefined) await cliente.cancelarEvento({ chave, tpEvento: '211130', nSeqEvento: 1, nProt });
+```
+
+- **Os valores são seus.** `vIBS` e `vCBS` são os da parte imobilizada. Nenhuma regra da NT os compara com a nota, e o sinete também não.
+- **Mais de uma vez na mesma nota.** Cada evento leva o `nSeqEvento` seguinte. Sem resposta, reenvie com o mesmo número: 573 quer dizer que ele já está registrado.
+- **Cancelar.** Só quem registrou o evento cancela, com o número, o protocolo e a UF dele. `cancelarEvento` serve aos eventos da reforma que admitem cancelamento. A nota se cancela com `cancelar`, e a solicitação de crédito presumido não se cancela.
+- **O que não foi conferido.** Nada foi enviado à SEFAZ, e vale aqui a mesma dúvida do `cOrgao` da seção anterior.
+
 ## Monofasia de combustíveis
 
 Na CST 620, IBS e CBS vão em `classificacao.gIBSCBSMono`, com os nomes do leiaute. Você informa bases, quantidades e alíquotas. O sinete calcula os valores e os totais, e confere quais grupos o `cClassTrib` exige.
