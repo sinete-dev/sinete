@@ -314,6 +314,23 @@ describe('EPEC no AN (NT 2014.001 v1.41, item 3.9)', () => {
     expect(await eventoStat(await harness(), await epec(n, campos), 'an')).toBe(cStat);
   });
 
+  test('142 depois de 168 horas sem a NF-e, com as chaves pendentes no retorno', async () => {
+    const h = await harness();
+    const chaves: string[] = [];
+    for (const nNF of [1, 2]) {
+      const xml = await epec({ nNF });
+      chaves.push(tag(xml, 'chNFe') as string);
+      expect(await eventoStat(h, xml, 'an')).toBe('136');
+    }
+    h.clock.avancar(168 * 3_600_000 + 1000);
+    const dh = '2026-10-03T10:00:01-03:00';
+    const chave = (await nfe({ tpEmis: '4', nNF: 3, dhEmi: dh })).chave;
+    const novo = await evento({ chave, tpEvento: '110140', cOrgao: '91', dhEvento: dh, det: det.epec({ dhEmi: dh }) });
+    const r = await h.send('RecepcaoEvento', envEvento([novo]), { autorizador: 'an' });
+    expect(tags(r, 'cStat')).toEqual(['128', '142']);
+    expect(tags(r, 'chNFePend')).toEqual(chaves);
+  });
+
   test('número inutilizado: 662', async () => {
     const h = await harness();
     expect(tag(await h.send('NfeInutilizacao', await inutNFe({ ini: 7, fin: 7 })), 'cStat')).toBe('102');
