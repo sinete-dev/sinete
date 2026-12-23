@@ -1360,7 +1360,11 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       ? []
       : itens.filter((m, n) => {
           const ibsCbs = entrada.itens[n]?.impostos.ibsCbs;
-          if (ibsCbs?.grupo === undefined) return ibsCbs !== undefined;
+          if (ibsCbs?.grupo === undefined) {
+            // Item imune ou não tributado só leva CST e cClassTrib: não há alíquota nem valor da origem a repetir.
+            const g = (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS;
+            return g?.gIBSCBS !== undefined || g?.gIBSCBSMono !== undefined;
+          }
           return ibsCbsNoTotal(ibsCbs.grupo, m.faturamentoDireto)?.isZero() === false;
         });
   if (semOrigem.length > 0)

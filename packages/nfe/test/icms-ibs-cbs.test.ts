@@ -158,6 +158,7 @@ describe('na data em que IBS e CBS somam no total', () => {
       ...com({}, { vICMS: '18.00' }),
       finNFe: '2',
       referenciadas: [{ refNFe: '35260911222333000181550010000001231000000013' }],
+      origemIbsCbs: { fatoGerador: '2027-03-01' },
     } as DadosNfe;
     expect(await codigos(complementar)).toBeUndefined();
     expect(await codigos(com({}), NAO)).toBeUndefined();

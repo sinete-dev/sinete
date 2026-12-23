@@ -495,6 +495,16 @@ describe('devolução e retorno seguem a nota de origem (origemIbsCbs)', () => {
     }
   });
 
+  test('item não tributado não avisa: não há alíquota da origem a repetir', async () => {
+    for (const tipo of [DEVOLUCAO, { finNFe: '2' }]) {
+      const d = devolver(tipo);
+      const ibsCbs = { classificacao: { CST: '410', cClassTrib: '410001', vBC: '1000.00' } };
+      const itens = d.itens.map((i) => ({ ...i, impostos: { ...i.impostos, ibsCbs } }));
+      const r = await montar({ ...d, itens } as DadosNfe, '2027-03-15T10:00:00', undefined);
+      expect(r.avisos).toBeUndefined();
+    }
+  });
+
   test('origem incompleta, inválida ou em nota que não a usa: ocorrência no campo', async () => {
     const recusa = async (d: DadosNfe, erro: RegExp): Promise<void> =>
       expect(montar(d, '2027-01-20T10:00:00', '2026')).rejects.toThrow(erro);
