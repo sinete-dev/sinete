@@ -8,7 +8,7 @@ import type { DecimalInput, RoundingMode } from '../decimal.ts';
 import { Decimal } from '../decimal.ts';
 import type { FormatoDecimal } from '../format.ts';
 import { formatarDecimal, problemaDeFormato } from '../format.ts';
-import type { Issues } from '../issues.ts';
+import { Issues } from '../issues.ts';
 
 /** Famílias de campo com modo de arredondamento próprio (`data/arredondamento.json`). */
 export type Familia = 'produto' | 'icms' | 'ipi' | 'pisCofins' | 'issqn' | 'ibsCbs';
@@ -29,6 +29,11 @@ export class Ctx {
     this.issues = issues;
     this.modes = modes;
     this.conferir = conferir;
+  }
+
+  /** O mesmo contexto com um coletor à parte, para uma conta provisória ou refeita. */
+  semOcorrencias(): Ctx {
+    return new Ctx(new Issues(), this.modes, this.conferir);
   }
 
   /** Entrada opcional; inválida vira ocorrência e `undefined`. */

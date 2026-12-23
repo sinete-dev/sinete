@@ -59,14 +59,70 @@ Exemplo de um item vendido por 15,00 ao consumidor, com ICMS de 18%, CBS de 10,4
 | IBS e CBS | 1,18 | 1,16 de CBS, 0,01 de IBS da UF e 0,01 do Município |
 | `vNF` | 13,82 | sem IBS e CBS |
 | `vItem` e `vNFTot` | 15,00 | o que o cliente paga |
-| `vBC` do ICMS | 15,00 | informado na nota, veja abaixo |
+| `vBC` do ICMS | 15,00 | com `ibsCbsNaBaseDoIcms: true` |
 
 - **Preço cheio em `vUnCom`.** Com 15,00 no `vUnCom`, o total passaria de 15,00, porque os tributos somariam de novo. Na NFC-e paga com 15,00, a montagem recusa com `pagamento_invalido`. Na NF-e, a nota sai com o total maior.
 - **DANFE.** O documento mostra os preços já com os tributos, como o cliente os vê, e o XML continua sem eles (NT 2026.010, itens 4.8 a 4.13).
 - **`vUnComLiq` e `vProdLiq`.** São outro valor: o preço sem tributo nenhum, nem o ICMS. São opcionais por enquanto.
-- **Base do ICMS.** O sinete calcula o `vBC` do ICMS sobre `vProd` mais frete, seguro e outras despesas, menos o desconto, **sem IBS e CBS**. Os fiscos de São Paulo (Resposta à Consulta 33083/2026) e do Paraná (Consulta 48/2026) entendem que, a partir de 2027, os dois entram nessa base, e o assunto está em disputa na Justiça. Confirme com a contabilidade o que vale na sua UF. Para incluí-los, informe o `vBC` em `impostos.icms`, e o sinete calcula o ICMS sobre ele. O `vBC` informado é a base final: com `pRedBC`, passe-o já reduzido. Na substituição tributária, a base da ST (`st.vBCST`) é calculada à parte, também sem IBS e CBS. Se eles entram nela, informe o `vBCST`.
+- **Base do ICMS.** Sem escolha sua, o sinete a calcula sem IBS e CBS e devolve um aviso. Veja [a seção seguinte](#ibs-e-cbs-na-base-do-icms).
 
 A fonte é a NT 2026.008 v1.02 (novembro de 2026): na introdução, `vProd` é o valor "desconsiderados os valores de IBS, CBS e IS", e as regras VB01-10 e VB01-20 somam `vIBS`, `vCBS` e `vIS`. A primeira versão dela dizia que `vProd` conteria os tributos. Na v1.02 esse trecho aparece riscado, mas a NT 2025.002 v1.61 ainda o repete ao transcrever as duas regras. Elas ainda não têm data para começar a valer.
+
+## IBS e CBS na base do ICMS
+
+Quando IBS e CBS passam a ser cobrados, os dois podem entrar ou não na base do ICMS. A lei federal não diz isso com todas as letras, a regra é de cada estado, e há ações na Justiça. **A escolha é de quem emite**, com a contabilidade dele. O sinete recebe a escolha numa opção da montagem:
+
+```ts
+import { criarEmissorNfe } from 'sinete/emissor/nfe';
+
+const nfe = await criarEmissorNfe({
+  pfx,
+  senha,
+  ambiente: 'producao',
+  store,
+  aoDecidir,
+  montagem: { ibsCbsNaBaseDoIcms: true },
+});
+```
+
+| `ibsCbsNaBaseDoIcms` | Base do ICMS que o sinete calcula | Aviso |
+| --- | --- | --- |
+| `true` | valor da operação mais o IBS e a CBS do item | não |
+| `false` | valor da operação | não |
+| não informada | valor da operação | `icms_sem_ibs_cbs` |
+
+O valor da operação é `vProd` mais frete, seguro e outras despesas, menos o desconto.
+
+- **Quando vale.** Só na nota em que IBS e CBS somam no `vItem` e no `vNFTot`. Antes disso, a opção não muda nada e não há aviso.
+- **O aviso não recusa a nota.** Ele vem em `avisos` na nota montada, com os números dos itens, e o emissor o registra no log. Não aparece no item sem ICMS próprio, nem no item com `vBC` informado, em que a base já é escolha sua.
+- **O preço não muda.** O sinete não altera o `vProd`. Como o ICMS faz parte do preço, quem inclui IBS e CBS na base e quer manter o que recebe precisa recalcular o `vProd`. A conta que o Paraná publica: soma-se IBS e CBS ao preço sem tributos, e divide-se o resultado por 1 menos a alíquota do ICMS. O que se obtém é a base do ICMS, e o `vProd` é ela menos IBS e CBS.
+- **Base do IBS e da CBS.** Ela não inclui o ICMS. Se você usa a função `base` da calculadora, o sinete repete o cálculo até os dois valores fecharem entre si, e a função roda mais de uma vez. Se você informa o `vBC` da classificação, desconte dele o ICMS já com a nova base.
+- **Vários emitentes.** Informe a opção na `montagem` de cada emissor ou na de cada nota (`{ nfe, montagem }`).
+
+O que a opção alcança, e o que fica fora:
+
+| Caso | Com `true` |
+| --- | --- |
+| Redução de base (`pRedBC`) | a redução é aplicada sobre a base já com IBS e CBS |
+| Diferimento (CST 51 e 90) | `vICMSOp` e `vICMSDif` partem da nova base |
+| FCP da operação própria | usa a mesma base do ICMS |
+| `vBC` informado | fica como veio, e precisa chegar já reduzido |
+| Substituição tributária | fora. A base da ST por MVA continua sem IBS e CBS, e o `vICMSST` diminui, porque o ICMS próprio abatido é maior. Se eles entram na ST no seu estado, informe o `vBCST` |
+| DIFAL e FCP da UF de destino (`icmsUfDest`) | fora. Todos os valores do grupo são informados por você |
+| Imposto Seletivo | fora. A Lei Kandir o inclui na base do ICMS desde 01/01/2027 (art. 13, § 1º, III, acrescentado pela LC 227/2026), e o sinete ainda não o soma. No item com IS, informe o `vBC` |
+| Simples Nacional (CSOSN), partilha (`ICMSPart`) e ICMS monofásico | fora |
+
+O que as Fazendas já publicaram, conferido em 23/12/2026. A lista ajuda na conversa com a contabilidade e não muda o cálculo. Estado ausente significa que não encontramos documento oficial, e não que ele deixe os tributos fora:
+
+| UF | O que diz | Documento |
+| --- | --- | --- |
+| AL | incluem, menos em 2026 | [Instrução Normativa SEF 90/2025](https://diario.imprensaoficial.al.gov.br/apinova/api/editions/viewPdf/51247), de 30/12/2025 |
+| DF | incluem a partir de 2027 | [Aviso da Subsecretaria da Receita](https://www.sinj.df.gov.br/sinj/TextoArquivoDiario.aspx?id_file=cda5e732-d004-391a-a8a4-4ade6cc28092), DODF de 02/03/2026, página 106 |
+| PE | incluem como regra, menos em 2026 | [Resolução de Consulta 10/2026](https://www.sefaz.pe.gov.br/Legislacao/Tributaria/Documents/Legislacao/Resolu%C3%A7%C3%B5es%20de%20Consulta/2026/RC010_2026.pdf) |
+| PR | incluem a partir de 2027, com exemplo de cálculo para o regime normal | [Pergunta 2854](https://atendimento.fazenda.pr.gov.br/sacsefa/portal/assuntosReferente/56), que cita a Consulta 48/2026 |
+| RO | incluem a partir de 2027, em resposta que não vale como consulta formal | [Pedido de informação ao Estado](https://esic.cge.ro.gov.br/Pedido/Detalhes/a40064e8-0e69-460b-bfbc-9645f820abd6), respondido em 11/12/2025 |
+| SC | incluem a partir de 2027, a depender do Projeto de Lei Complementar 16/2025 | [Ofício GABS/SEF 596/2026 e Informação GETRI 113/2026](https://portalelegis.alesc.sc.gov.br/documentos/4jbbg), de julho de 2026 |
+| SP | incluem quando forem exigíveis | Respostas à Consulta [33083/2026](https://legislacao.fazenda.sp.gov.br/Paginas/RC33083_2026.aspx), de 04/02/2026, e [40123/2026](https://legislacao.fazenda.sp.gov.br/Paginas/RC40123_2026.aspx), de 06/11/2026 |
 
 ## Chegar ao CST e ao `cClassTrib`
 

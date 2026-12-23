@@ -7,6 +7,7 @@
  */
 
 export type {
+  AvisoNfe,
   ExigenciaRespTec,
   MontarNfeOpcoes,
   NfeMontada,

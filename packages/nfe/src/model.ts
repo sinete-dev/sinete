@@ -329,8 +329,8 @@ export interface DesoneracaoSt {
 
 /**
  * Parte própria do ICMS. `vBC` padrão: valor da operação (vProd + vFrete + vSeg + vOutro - vDesc) já reduzido por `pRedBC`,
- * sem IBS e CBS. Onde o fisco estadual os inclui na base a partir de 2027, informe o `vBC`, já
- * reduzido, e o `vBCST` da substituição tributária.
+ * com IBS e CBS quando `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` os inclui. O `vBC` informado fica como veio. O `vBCST` da
+ * substituição tributária não segue a opção.
  */
 export interface IcmsProprio {
   /** Padrão `'3'` (valor da operação). */
