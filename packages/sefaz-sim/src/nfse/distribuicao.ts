@@ -20,7 +20,26 @@ import { gzipB64 } from './documentos.ts';
 export type InscricaoSim = { readonly CNPJ: string } | { readonly CPF: string };
 
 /** Códigos da distribuição do ADN no simulador. */
-export type CodigoAdnSim = keyof typeof dados.mensagens;
+export type CodigoAdnSim =
+  | 'E2210'
+  | 'E2211'
+  | 'E2212'
+  | 'E2213'
+  | 'E2214'
+  | 'E2215'
+  | 'E2220'
+  | 'E2230'
+  | 'E2240'
+  | 'E2241'
+  | 'E2243'
+  | 'E2244'
+  | 'E2245'
+  | 'E2246'
+  | 'E2247'
+  | 'E999';
+
+// O JSON não vai para o d.ts: o tipo é escrito à mão, e esta constante confere que cada código tem mensagem.
+const MENSAGENS: Readonly<Record<CodigoAdnSim, string>> = dados.mensagens;
 
 export interface ProcuracaoSim {
   /** Quem outorgou: o dono dos documentos. */
@@ -71,6 +90,7 @@ export interface FilaAdn {
   distribuir(d: DocumentoParaDistribuir): number;
   fila(interessado: InscricaoSim): readonly DocumentoNaFilaSim[];
   recusar(codigo: CodigoAdnSim, vezes: number): void;
+  limparRecusas(): void;
   consultar(nsu: string, query: URLSearchParams, titular: Titular | undefined): Promise<RespostaSim>;
   eventos(chave: string, titular: Titular | undefined): Promise<RespostaSim>;
   /** Resposta de erro do certificado do canal. */
@@ -85,7 +105,7 @@ export function criarFilaAdn(o: {
   const tamanho = o.opcoes.tamanhoDoLote ?? dados.tamanhoDoLote.padrao;
   if (!Number.isSafeInteger(tamanho) || tamanho < 1) throw new ErroDeConfiguracao(`tamanhoDoLote inválido: ${tamanho}`);
   const filas = new Map<string, DocumentoNaFilaSim[]>();
-  const recusas: CodigoAdnSim[] = [];
+  const recusas: { readonly codigo: CodigoAdnSim; restantes: number }[] = [];
   const agora = (): number => o.relogio.agora().getTime();
   const filaDe = (chave: string): readonly DocumentoNaFilaSim[] => filas.get(chave) ?? [];
 
@@ -109,7 +129,7 @@ export function criarFilaAdn(o: {
 
   function erro(codigo: CodigoAdnSim, troca: readonly string[] = [], comTipo: boolean = true): RespostaSim {
     const vazio = dados.naoLocalizado.includes(codigo);
-    const Descricao = troca.reduce((m: string, v, i) => m.replace(`{${i}}`, v), dados.mensagens[codigo]);
+    const Descricao = troca.reduce((m: string, v, i) => m.replace(`{${i}}`, v), MENSAGENS[codigo]);
     return corpo(vazio ? 404 : 400, vazio ? 'NENHUM_DOCUMENTO_LOCALIZADO' : 'REJEICAO', {
       ...(comTipo ? { TipoConsulta: 'InscricaoCertificado' } : {}),
       Erros: [{ Codigo: codigo, Descricao }],
@@ -128,6 +148,15 @@ export function criarFilaAdn(o: {
       })),
     );
     return corpo(200, 'DOCUMENTOS_LOCALIZADOS', { ...extra, LoteDFe });
+  }
+
+  /** A próxima recusa forçada; `de` e `para` preenchem a mensagem do E2245. */
+  function recusaForcada(de: string, para: string, comTipo: boolean): RespostaSim | undefined {
+    const r = recusas[0];
+    if (r === undefined) return undefined;
+    r.restantes -= 1;
+    if (r.restantes <= 0) recusas.shift();
+    return erro(r.codigo, [de, para], comTipo);
   }
 
   /** De quem é a fila consultada e como o acesso foi autorizado, ou a recusa. */
@@ -165,12 +194,16 @@ export function criarFilaAdn(o: {
     },
     fila: (interessado: InscricaoSim): readonly DocumentoNaFilaSim[] => [...filaDe(chaveDe(interessado))],
     recusar(codigo: CodigoAdnSim, vezes: number): void {
-      for (let i = 0; i < vezes; i += 1) recusas.push(codigo);
+      if (vezes > 0) recusas.push({ codigo, restantes: vezes });
+    },
+    limparRecusas(): void {
+      recusas.length = 0;
     },
     erro,
     async consultar(nsu: string, query: URLSearchParams, titular: Titular | undefined): Promise<RespostaSim> {
-      const forcada = recusas.shift();
-      if (forcada !== undefined) return erro(forcada);
+      const dono = chaveDe(titular ?? {});
+      const forcada = recusaForcada(query.get('cnpjConsulta') || query.get('cpfConsulta') || dono, dono, true);
+      if (forcada !== undefined) return forcada;
       const acesso = autorizar(query, titular);
       if (!('chave' in acesso)) return acesso;
       const n = Number(nsu);
@@ -181,17 +214,18 @@ export function criarFilaAdn(o: {
       return lote(itens, { TipoConsulta: acesso.tipo });
     },
     async eventos(chave: string, titular: Titular | undefined): Promise<RespostaSim> {
-      const forcada = recusas.shift();
-      if (forcada !== undefined) return erro(forcada, [], false);
+      const consultante = chaveDe(titular ?? {});
+      const forcada = recusaForcada(consultante, consultante, false);
+      if (forcada !== undefined) return forcada;
       const comChave = [...filas].map(([dono, f]) => ({ dono, itens: f.filter((d) => d.chaveAcesso === chave) }));
       const conhecida = comChave.filter((f) => f.itens.length > 0);
       if (conhecida.length === 0) return erro('E2240', [], false);
-      const doTitular = conhecida.find(
-        (f) =>
-          titular === undefined ||
-          f.dono === chaveDe(titular) ||
-          (f.dono.length === 14 && titular.CNPJ?.slice(0, 8) === f.dono.slice(0, 8)),
-      );
+      // O NSU é de cada inscrição: a fila do próprio titular vem antes da de outro CNPJ da mesma raiz.
+      const doTitular =
+        titular === undefined
+          ? conhecida[0]
+          : (conhecida.find((f) => f.dono === consultante) ??
+            conhecida.find((f) => f.dono.length === 14 && titular.CNPJ?.slice(0, 8) === f.dono.slice(0, 8)));
       if (doTitular === undefined) return erro('E2241', [], false);
       const itens = doTitular.itens.filter((d) => d.tipoDocumento === 'EVENTO');
       return itens.length === 0 ? erro('E2240', [], false) : lote(itens, {});

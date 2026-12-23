@@ -73,6 +73,9 @@ describe('fila', () => {
     expect(erro(await pedir(s, rota))).toEqual([404, 'E2240', 'NENHUM_DOCUMENTO_LOCALIZADO']);
     s.distribuir({ interessado, chaveAcesso: CHAVE, tipoDocumento: 'EVENTO', xml: '<e/>' });
     expect(itens(await pedir(s, rota))).toMatchObject([{ NSU: 2, ChaveAcesso: CHAVE }]);
+    // A fila do próprio titular, com o NSU dela, vem antes da de outro CNPJ da mesma raiz.
+    s.distribuir({ interessado: { CNPJ: EMITENTE }, chaveAcesso: CHAVE, tipoDocumento: 'EVENTO', xml: '<e/>' });
+    expect(itens(await pedir(s, rota))).toMatchObject([{ NSU: 1 }]);
     expect(erro(await pedir(s, rota, c.terceiro.der))[1]).toBe('E2241');
     expect(erro(await pedir(s, `NFSe/${'9'.repeat(50)}/Eventos`))[1]).toBe('E2240');
   });
@@ -110,6 +113,13 @@ describe('acesso', () => {
     expect(erro(await pedir(s, 'DFe/0', c.vencido.der))).toEqual([400, 'E2213', 'REJEICAO']);
     s.recusarDistribuicao('E999');
     expect(erro(await pedir(s, 'DFe/0'))).toEqual([400, 'E999', 'REJEICAO']);
+    expect(erro(await pedir(s, 'DFe/0'))[1]).toBe('E2220');
+    s.recusarDistribuicao('E2245', Infinity);
+    for (const _ of [1, 2]) {
+      const r = await pedir(s, `DFe/0?cnpjConsulta=${TERCEIRO}`);
+      expect(String(r.corpo)).toContain(`Não há procuração da inscrição ${TERCEIRO} para a inscrição ${EMITENTE}.`);
+    }
+    s.limparFalhas();
     expect(erro(await pedir(s, 'DFe/0'))[1]).toBe('E2220');
     s.injetarFalha({ tipo: 'http', status: 429 }, { rota: 'distribuicaoDFe' });
     expect((await pedir(s, 'DFe/0')).status).toBe(429);

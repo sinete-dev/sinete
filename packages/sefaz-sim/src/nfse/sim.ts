@@ -83,7 +83,7 @@ export interface NfseSim {
   limparFalhas(): void;
   /** Põe um documento na fila de uma inscrição, como o de uma nota recebida de fora, e devolve o NSU. */
   distribuir(documento: DocumentoParaDistribuir): number;
-  /** As próximas `vezes` consultas da distribuição (padrão 1) voltam com o código, como E2211, E2243 ou E999. */
+  /** As próximas `vezes` consultas da distribuição (padrão 1; `Infinity` até `limparFalhas`) voltam com o código, como E2211, E2243 ou E999. */
   recusarDistribuicao(codigo: CodigoAdnSim, vezes?: number): void;
   readonly inspecao: InspecaoNfseSim;
 }
@@ -731,6 +731,7 @@ export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
     },
     limparFalhas(): void {
       faults.length = 0;
+      adn.limparRecusas();
     },
     distribuir: (documento: DocumentoParaDistribuir): number => adn.distribuir(documento),
     recusarDistribuicao: (codigo: CodigoAdnSim, vezes: number = 1): void => adn.recusar(codigo, vezes),

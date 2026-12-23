@@ -107,7 +107,7 @@ A NFS-e Nacional tem simulador próprio (`criarNfseSim`): Sefin Nacional (emiss�
 
 - `AtivacaoSvc`: Ativação da SVC para uma UF (NT 2013.007 v1.03, item 03): a SEFAZ de origem a ativa (`ativa`, 107 na consulta status), a desativa com aviso (`desativando` até `ate`, 113 na consulta status e a recepção ainda aceita; depois de `ate`, como `inativa`) ou a deixa desligada (`inativa`, 114 na consulta status e na recepção). `type AtivacaoSvc = { readonly situacao: 'ativa'; } | { readonly situacao: 'desativando'; readonly ate: ReturnType<Relogio['agora']>; } | { readonly situacao: 'inativa'; }`
 - `AutorizadorSim`: Autorizador simulado: SEFAZ da UF, SVC (contingência) ou Ambiente Nacional. `type AutorizadorSim = 'uf' | 'svc' | 'an'`
-- `CodigoAdnSim`: Códigos da distribuição do ADN no simulador. `type CodigoAdnSim = keyof typeof dados.mensagens`
+- `CodigoAdnSim`: Códigos da distribuição do ADN no simulador. `type CodigoAdnSim = 'E2210' | 'E2211' | 'E2212' | 'E2213' | 'E2214' | 'E2215' | 'E2220' | 'E2230' | 'E2240' | 'E2241' | 'E2243' | 'E2244' | 'E2245' | 'E2246' | 'E2247' | 'E999'`
 - `ConferenciaDaAssinatura`
 - `ConferenciaDoCertificado`: `type ConferenciaDoCertificado = { readonly ok: true; readonly identidade: IdentidadeDoCertificado; } | { readonly ok: false; readonly cStat: string; }`
 - `EfeitoSim`: O que fazer com a conexão: responder, derrubar ou deixar sem resposta até o cliente desistir. `type EfeitoSim = 'responder' | 'derrubar' | 'travar'`
