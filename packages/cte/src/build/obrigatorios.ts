@@ -145,16 +145,10 @@ export function semNulos<T>(v: T): T {
     const itens = v.map(semNulos);
     return itens.some((x, i) => x !== v[i]) ? (itens as T) : v;
   }
-  const pares = Object.entries(v).map(([k, x]) => [k, x, x === null ? undefined : semNulos(x)] as const);
-  const mudou = pares.filter(([, antes, depois]) => antes !== depois);
-  if (mudou.length === 0) return v;
-  const novos = mudou.map(
-    ([k, , value]) => [k, { value, enumerable: true, configurable: true, writable: true }] as const,
-  );
-  return Object.create(Object.getPrototypeOf(v), {
-    ...Object.getOwnPropertyDescriptors(v),
-    ...Object.fromEntries(novos),
-  });
+  const filhos = Object.entries(v).map(([k, x]) => [k, semNulos(x)] as const);
+  if (filhos.every(([k, x]) => x !== null && x === (v as Record<string, unknown>)[k])) return v;
+  const copia: T & object = Object.create(Object.getPrototypeOf(v));
+  return Object.assign(copia, Object.fromEntries(filhos.filter(([, x]) => x !== null)));
 }
 
 /** Os campos que faltam num grupo da entrada que é o próprio tipo do schema. */

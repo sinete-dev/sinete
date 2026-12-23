@@ -340,6 +340,13 @@ describe('campo nulo, de um JSON, vale o mesmo que o ausente', () => {
   }
 });
 
+test('entrada congelada com campo nulo', async () => {
+  const original = ENTRADAS.rodoviario as Entrada;
+  const remetente = Object.freeze({ ...(original as DadosCte).remetente, fone: null });
+  const e = Object.freeze({ ...original, remetente, substituicao: null }) as unknown as Entrada;
+  expect(await montar(e, original)).toEqual([]);
+});
+
 test('item vazio de uma lista é apontado', async () => {
   const original = ENTRADAS.rodoviario as Entrada;
   for (const vazio of [null, undefined]) {

@@ -371,6 +371,23 @@ describe('contingência automática', () => {
     return `${resumo(d)} tpEmis ${d.id.slice(34, 35)}`;
   };
 
+  test('campo nulo, de um JSON, não tira o CT-e da contingência', async () => {
+    const { c } = await foraDoAr({});
+    const nulos = { complementados: null, substituicao: null, contingencia: null, prestacoes: null } as never;
+    for (const n of [1, 2]) expect(await emitir(c, n, nulos)).toBe('recusado 108 tpEmis 1');
+    expect(await emitir(c, 3, nulos)).toBe('autorizado 100 tpEmis 7');
+    const comMontagem = await c.emissor.emitir('cte-4', { cte: cte({ nCT: '4', ...(nulos as object) }), montagem: {} });
+    expect(comMontagem.id.slice(34, 35)).toBe('7');
+  });
+
+  test('entrada sem o emitente é erro de validação, com o campo', async () => {
+    const { c } = await foraDoAr({});
+    const semEmitente = cte({ emitente: undefined } as never);
+    await expect(c.emissor.emitir('x', semEmitente)).rejects.toMatchObject({
+      ocorrencias: expect.arrayContaining([expect.objectContaining({ caminho: expect.stringMatching(/^emitente/) })]),
+    });
+  });
+
   test('no limite de falhas, com a SVC ligada, o CT-e novo sai por ela; com a SEFAZ de volta, sai normal', async () => {
     const { c, avisos } = await foraDoAr({});
     expect(await emitir(c, 1)).toBe('recusado 108 tpEmis 1');

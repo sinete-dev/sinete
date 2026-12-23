@@ -28,7 +28,7 @@ import { lerCteAssinado } from '../services/proc.ts';
 import type { ResolucaoEnvio } from '../services/resolver.ts';
 import { resolverEnvioSemResposta } from '../services/resolver.ts';
 import { abortado, causaDaPendencia, conteudoCte, falhaSemResposta } from './comum.ts';
-import { contingenciaCte } from './contingencia.ts';
+import { contingenciaCte, cteDaEntrada } from './contingencia.ts';
 
 /** De onde sai o desfecho do CT-e: a autorização ou a consulta da chave. */
 export type BrutoCte = ResultadoAutorizacao | ResultadoConsulta;
@@ -259,14 +259,13 @@ export function perfilCte(opcoes: PerfilCteOpcoes): PerfilDocumento<EntradaCte, 
     contingencia: contingenciaCte(cliente),
     criarCliente: (ctx: ContextoEmissor): ClienteCte => cliente(ctx, opcoes.uf),
     async assinar(entrada: EntradaCte, ctx: ContextoEmissor): Promise<{ readonly id: string; readonly xml: string }> {
-      const [cte, soDele] = 'montagem' in entrada ? [entrada.cte, entrada.montagem] : [entrada, undefined];
       const montagem: MontarCteOpcoes = {
         tempo: contextoDeTempo({ emissao: ctx.relogio }),
         ...opcoes.montagem,
-        ...soDele,
+        ...('montagem' in entrada ? entrada.montagem : {}),
         ambiente: ctx.ambiente,
       };
-      const r = await montar(cte, montagem);
+      const r = await montar(cteDaEntrada(entrada), montagem);
       if (!r.ok) throw new ErroDeValidacao('o CT-e não passou na validação', r.ocorrencias);
       return { id: r.valor.chave, xml: await assinarCte(r.valor, ctx.assinador) };
     },
