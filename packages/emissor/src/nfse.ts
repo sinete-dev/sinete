@@ -39,14 +39,23 @@ import {
   resolverEnvioSemResposta,
 } from '@sinete/nfse';
 import { conteudoDps } from './conteudo.ts';
-import { codigosDe, eventoNfseExiste, eventoRegistradoNfse, manterReenviado } from './cstat.ts';
+import type { VistoNaSefaz } from './cstat.ts';
+import { codigosDe, comVisto, eventoNfseExiste, eventoRegistradoNfse, manterReenviado } from './cstat.ts';
 import type { PdfNfseOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
 
 export type { PdfNfseOpcoes } from './da.ts';
 
 import type { Desfecho, DesfechoEvento } from './desfecho.ts';
-import type { ContextoEmissor, Emissor, EmissorOpcoes, EmitirOpcoes, PerfilDocumento } from './emissor.ts';
+import type {
+  ContextoEmissor,
+  Emissor,
+  EmissorComDescarte,
+  EmissorOpcoes,
+  EmitirOpcoes,
+  PerfilDocumento,
+  SituacaoNaSefaz,
+} from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
 import { eventoRecusado, eventoRegistrado } from './evento.ts';
 import type { EnvioOpcoes } from './sinal.ts';
@@ -161,6 +170,17 @@ export function perfilNfse(
 
   /** Envia; sem resposta ou E0014, resolve pela consulta da DPS. `reenvia` limita o reenvio a um. */
   async function autorizar(cli: ClienteNfse, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoNfse> {
+    const visto: VistoNaSefaz = {};
+    return comVisto(await enviarEResolver(cli, xml, reenvia, visto, env), visto);
+  }
+
+  async function enviarEResolver(
+    cli: ClienteNfse,
+    xml: string,
+    reenvia: boolean,
+    visto: VistoNaSefaz,
+    env?: EnvioOpcoes,
+  ): Promise<DesfechoNfse> {
     let r: ResultadoNfse<NfseGerada>;
     try {
       r = await cli.autorizar(xml, env);
@@ -171,7 +191,9 @@ export function perfilNfse(
     }
     if (r.tipo === 'autorizado') return gerada(idDe(xml), r);
     const dup = daLista(r, CODIGOS.duplicidade);
-    return dup === undefined ? recusado(idDe(xml), r) : resolver(cli, xml, dup, undefined, reenvia, env);
+    if (dup === undefined) return recusado(idDe(xml), r);
+    visto.resposta = dup;
+    return resolver(cli, xml, dup, undefined, reenvia, env);
   }
 
   async function resolver(
@@ -280,6 +302,13 @@ export function perfilNfse(
       if (!r.ok) throw new ErroDeValidacao('a DPS não passou na validação', r.ocorrencias);
       return { id: r.valor.id, xml: await assinarDps(r.valor, ctx.assinador) };
     },
+    async situacao(cli: ClienteNfse, xml: string, env?: EnvioOpcoes): Promise<SituacaoNaSefaz> {
+      // Daqui sai a decisão de apagar: a página 404 de uma rota fora do ar não prova que a DPS não consta.
+      const r = await resolverEnvioSemResposta(cli, xml, undefined, { ...env, ausenciaConfirmada: true });
+      // `divergente` e `indefinida` com chave: a Sefin tem uma NFS-e para esta DPS.
+      if (r.acao === 'reenviar') return { situacao: 'nao-consta' };
+      return { situacao: r.acao === 'indefinida' && r.chaveAcesso === undefined ? 'indefinida' : 'consta' };
+    },
     enviar: (cli: ClienteNfse, xml: string, modo: 'primeiro' | 'retomada', env?: EnvioOpcoes): Promise<DesfechoNfse> =>
       modo === 'primeiro' ? autorizar(cli, xml, true, env) : resolver(cli, xml, undefined, undefined, true, env),
   };
@@ -303,7 +332,7 @@ export interface EmissorNfseOpcoes extends EmissorOpcoes<NfseGerada, BrutoNfse>,
 /** Pedido de cancelamento do emissor: o autor, se faltar, é o titular do certificado. */
 export type CancelamentoNfseEmissor = Omit<CancelamentoPedido, 'autor'> & { readonly autor?: InscricaoFederal };
 
-export interface EmissorNfse extends Emissor<DadosDps, ClienteNfse, NfseGerada, BrutoNfse> {
+export interface EmissorNfse extends Emissor<DadosDps, ClienteNfse, NfseGerada, BrutoNfse>, EmissorComDescarte {
   /**
    * Emite a DPS substituta (com o grupo `substituicao`), com a mesma gravação e retomada do `emitir`. A Sefin gera a
    * nova NFS-e e registra sozinha o cancelamento por substituição da anterior.
@@ -428,6 +457,7 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
     emitir: base.emitir,
     assinar: base.assinar,
     retomar: base.retomar,
+    descartar: base.descartar,
     fechar: base.fechar,
     get cliente(): ClienteNfse {
       return base.cliente;

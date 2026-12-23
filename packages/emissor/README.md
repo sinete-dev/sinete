@@ -52,7 +52,7 @@ O `Desfecho` é uma união aberta: um caso novo pode entrar numa versão minor (
 `emitir(ref, entrada)` trava o documento `ref`, lê o que estiver gravado para ele e:
 
 - **sem bytes gravados**: monta, valida (entrada inválida lança `ErroDeValidacao`, antes de gravar; na NF-e, também o emitente de outro CNPJ-base ou CPF que o certificado, rejeição 213 ou 227), assina, grava os bytes no `store` e só então envia;
-- **com bytes gravados** (uma transmissão anterior ficou sem desfecho): retoma com eles e ignora a entrada. O documento nunca é montado de novo: remontar gera outro `cNF` e outro `dhEmi`, e a SEFAZ responde 539 ou autoriza um segundo documento para o mesmo número.
+- **com bytes gravados** (uma transmissão anterior ficou sem desfecho): retoma com eles e ignora a entrada. O desfecho traz `entradaIgnorada: true`, porque a entrada desta chamada não foi usada. O documento nunca é montado de novo: remontar gera outro `cNF` e outro `dhEmi`, e a SEFAZ responde 539 ou autoriza um segundo documento para o mesmo número.
 
 `entrada` também pode ser uma função que prepara a entrada só quando for montar, já com a trava e só sem bytes gravados: é onde o integrador confere que o documento ainda pode ser emitido e lê do banco o que vai na montagem, e o `meta` que ela devolve é o que fica gravado com os bytes. Numa retomada, nada disso roda.
 
@@ -101,6 +101,7 @@ A persistência é do integrador: o emissor não conhece o seu banco. A interfac
 - `travar(tipo, ref, prazoMs)` pega a trava se não houver outra em vigor (a vencida é assumida); `renovar` estende a própria trava ainda em vigor; `soltar` só solta a própria.
 - `gravar(trava, { xml, id, meta })` só com a trava em vigor e sem bytes já gravados; é onde a numeração do emitente é reservada, na mesma transação. `descartar` também exige a trava em vigor; `concluir` exige só o dono (o documento já foi guardado) e é idempotente.
 - `listarPendentes` e `registrarTentativa` servem à retomada automática.
+- `travarParado`, opcional, é o `travar` que só pega o documento parado há um tempo, num comando só. O `descartar` do emissor precisa dele e dos dois métodos de recusa abaixo.
 - `registrarRecusa` e `recusaRecente`, opcionais e sempre juntos, contam as recusas iguais de cada documento, para a barreira da recusa repetida e para a retomada espaçar o documento que volta sempre com a mesma rejeição, numa instrução atômica (dois processos que registram juntos não perdem uma). Guarde fora da linha dos bytes, que `soltar` apaga; a suíte de contrato confere os dois, e o adaptador que não os implementa passa `recusas: false`.
 
 **Prazo e renovação usam o relógio do banco, não o do processo.** Dois processos com relógios diferentes decidiriam de forma diferente se uma trava venceu. A interface recebe durações (`prazoMs`, `idadeMaximaMs`, `paradaHaMs`), nunca instantes calculados no processo, e o adaptador as compara com o `NOW()` do banco. Um esboço em SQL: a trava é `UPDATE ... SET token = ?, trava_ate = NOW(6) + INTERVAL ? SECOND WHERE tipo = ? AND ref = ? AND (trava_ate IS NULL OR trava_ate <= NOW(6))` (com `prazoMs / 1000`) e vale se afetou uma linha.

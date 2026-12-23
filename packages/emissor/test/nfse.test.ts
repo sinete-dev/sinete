@@ -278,6 +278,26 @@ describe('criarEmissorNfse contra a NFS-e simulada, HTTPS com mTLS', () => {
     expect(s.guardados.map((g) => g.ref)).toEqual(['nfse-3']);
   });
 
+  test('descartar: só apaga quando a Sefin não acha a DPS', async () => {
+    const s = await cenario({ timeoutMs: 400 });
+    s.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, { rota: 'emitir' });
+    s.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, { rota: 'consultarDps' });
+    const fora = await s.emissor.emitir('fora', dps({ nDPS: '21' }));
+    s.sim.injetarFalha({ tipo: 'travar', fase: 'depois' }, { rota: 'emitir' });
+    s.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, { rota: 'consultarDps' });
+    const dentro = await s.emissor.emitir('dentro', dps({ nDPS: '22' }));
+    expect([fora.tipo, dentro.tipo]).toEqual(['pendente', 'pendente']);
+    s.clock.avancar(6 * 60_000);
+    // O 404 que não é da Sefin (rota fora do ar) não prova que a DPS não consta.
+    s.sim.injetarFalha({ tipo: 'http', status: 404 }, { rota: 'consultarDps' });
+    expect(await s.emissor.descartar('fora')).toMatchObject({ tipo: 'mantido', motivo: 'sem-resposta' });
+    expect(await s.store.ler('nfse', 'fora')).toBeDefined();
+    s.clock.avancar(6 * 60_000);
+    expect(await s.emissor.descartar('fora')).toMatchObject({ tipo: 'descartado', registro: { id: fora.id } });
+    expect(await s.emissor.descartar('dentro')).toMatchObject({ tipo: 'mantido', motivo: 'consta' });
+    expect(await s.store.ler('nfse', 'dentro')).toBeDefined();
+  });
+
   test('não chegou, e envio cancelado depois de sair: a consulta da DPS decide', async () => {
     const s = await cenario({ timeoutMs: 400 });
     s.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, { rota: 'emitir' });

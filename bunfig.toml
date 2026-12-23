@@ -11,6 +11,7 @@ coverageSkipTestFiles = true
 # Um pacote que importa outro do workspace resolve pelo `dist` (build) do irmão; o limite é por arquivo, então o `dist`
 # fica fora da cobertura: cada pacote mede o próprio `src` nos próprios testes. Os scripts do helper Go, que os testes
 # do cliente importam para compilar o binário, também: são ferramenta de build, não código publicado.
-coveragePathIgnorePatterns = ["**/dist/**", "helpers/*/scripts/**"]
+# O `emissor-de-processo.ts` é auxiliar de teste e roda num processo filho, que esta medição não vê.
+coveragePathIgnorePatterns = ["**/dist/**", "helpers/*/scripts/**", "**/test/helpers/emissor-de-processo.ts"]
 coverageThreshold = { lines = 0.9, functions = 0.9 }
 coverageReporter = ["text"]

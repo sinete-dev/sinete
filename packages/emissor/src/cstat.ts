@@ -205,6 +205,59 @@ export function rejeicaoComBytes<P, B>(d: Desfecho<P, B>): { cStat: string; xMot
   return { cStat: d.cStat, xMotivo: d.xMotivo ?? '' };
 }
 
+const NA_FILA: ReadonlySet<string> = new Set([...tabela.nfe.loteEmProcessamento, ...tabela.mdfe.loteEmProcessamento]);
+
+/** Lote recebido ou em processamento (103, 105): não é rejeição, e a retomada não espaça por causa dele. */
+export const loteNaFila = (cStat: string): boolean => NA_FILA.has(cStat);
+
+/** Autorizado, sem o `digVal` que prova que é destes bytes. */
+const AUTORIZADO: ReadonlySet<string> = new Set(['100', '150']);
+
+/** O CT-e roda este emissor com um tipo que não está aqui: ele não tem `descartar`. */
+const DUPLICIDADE: Readonly<Partial<Record<TipoDocumento, ReadonlySet<string>>>> = {
+  nfe: codigosDe('nfe').duplicidade,
+  mdfe: codigosDe('mdfe').duplicidade,
+  nfse: codigosDe('nfse').duplicidade,
+};
+
+/**
+ * Com esta resposta ao envio, a SEFAZ tem o documento ou o tem na fila: o autorizado sem prova, a duplicidade e o lote.
+ * O "não consta" da consulta não basta para o `descartar` apagar. A recusa da consulta do recibo não entra pelo código,
+ * que também sai no envio (656, 280): quem lembra o lote é o recibo, com o 103.
+ */
+export const podeEstarNaSefaz = (tipo: TipoDocumento, cStat: string): boolean =>
+  AUTORIZADO.has(cStat) || DUPLICIDADE[tipo]?.has(cStat) === true || NA_FILA.has(cStat);
+
+/** O que uma chamada viu a SEFAZ dizer do documento, antes da consulta e do reenvio. */
+export interface VistoNaSefaz {
+  resposta?: { readonly cStat: string; readonly xMotivo: string };
+}
+
+/** Leva no pendente o que a chamada viu. O desfecho de dentro, do reenvio, é mais novo e vale antes. */
+export function comVisto<P, B>(d: Desfecho<P, B>, { resposta }: VistoNaSefaz): Desfecho<P, B> {
+  if (d.tipo !== 'pendente' || d.podeConstar !== undefined || resposta === undefined) return d;
+  return { ...d, podeConstar: { cStat: resposta.cStat, xMotivo: resposta.xMotivo } };
+}
+
+/** O que lembrar de um desfecho que deixou os bytes: a rejeição, e a resposta de que a SEFAZ tem o documento. */
+export interface Lembranca {
+  readonly cStat: string;
+  readonly xMotivo: string;
+  /** O código da resposta de que a SEFAZ tem o documento ou o tem na fila. A rejeição que veio depois não a desmente. */
+  readonly evidencia?: string;
+}
+
+export function respostaALembrar<P, B>(tipo: TipoDocumento, d: Desfecho<P, B>): Lembranca | undefined {
+  // A consulta da chave também responde que o lote está na fila, ou que o documento existe sem provar que é este.
+  const daResposta =
+    (d.tipo === 'pendente' || d.tipo === 'divergente') && d.cStat !== undefined && podeEstarNaSefaz(tipo, d.cStat)
+      ? { cStat: d.cStat, xMotivo: d.xMotivo ?? '' }
+      : undefined;
+  const visto = (d.tipo === 'pendente' ? d.podeConstar : undefined) ?? daResposta;
+  const lembrar = rejeicaoComBytes(d) ?? visto;
+  return lembrar === undefined || visto === undefined ? lembrar : { ...lembrar, evidencia: visto.cStat };
+}
+
 const PASSA_COM_O_TEMPO: Readonly<Partial<Record<TipoDocumento, ReadonlySet<string>>>> = {
   nfe: new Set(tabela.nfe.passaComOTempo),
   mdfe: new Set(tabela.mdfe.passaComOTempo),

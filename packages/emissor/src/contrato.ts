@@ -520,6 +520,25 @@ export function casosDoContrato(opcoes: ContratoOpcoes): readonly CasoContrato[]
       await a.concluir(t);
       if ((await a.registrarTentativa(g1, { alertar: false })).registrada) falha('tentativa contou depois de concluir');
     }),
+    caso('travarParado, se o store o tem: só com bytes, sem trava e parado, e um vence', async ({ a, b }, falha) => {
+      const parado = (s: TransmissaoStore, ref: string, ha: number): Promise<Trava | undefined> =>
+        s.travarParado?.('nfe', ref, LONGO, ha) ?? Promise.resolve(undefined);
+      if (a.travarParado === undefined) return;
+      if ((await parado(a, 'doc', 0)) !== undefined) falha('travou um documento que não existe');
+      const t = await travar(a, 'doc', P, falha);
+      await a.gravar(t, { xml: XML, id: ID, meta: {} });
+      if ((await parado(b, 'doc', 0)) !== undefined) falha('travou por cima de uma trava em vigor');
+      await a.soltar(t);
+      if ((await parado(b, 'doc', P)) !== undefined) falha('travou um documento mexido há menos do que o pedido');
+      await esperar(P * 1.5);
+      if ((await parado(b, 'doc', LONGO)) !== undefined) falha('não respeitou a duração pedida');
+      const dez = await Promise.all(Array.from({ length: 10 }, (_, i) => parado(i % 2 === 0 ? a : b, 'doc', P)));
+      const donos = dez.filter((x) => x !== undefined);
+      if (donos.length !== 1) falha(`dez ao mesmo tempo no documento parado: esperava 1 trava, vieram ${donos.length}`);
+      if (!(await b.renovar(donos[0] as Trava, LONGO))) falha('a trava devolvida não está em vigor');
+      await a.soltar(donos[0] as Trava);
+      if ((await parado(a, 'doc', P)) !== undefined) falha('a trava anterior não contou como atividade');
+    }),
     ...(opcoes.recusas === false ? [] : casosDeRecusa),
     ...(opcoes.contingencia === false ? [] : casosDeContingencia),
   ];

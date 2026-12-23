@@ -63,7 +63,7 @@ console.log(resumo.candidatas, resumo.desfechos, resumo.alertas, resumo.adiadas)
 ```
 
 - `usarEmissor` recebe o registro gravado (com o `meta` que você passou em `emitir(ref, entrada, { meta })`) e disponibiliza o emissor do certificado certo durante a função recebida. O emissor precisa usar o mesmo `store`. Guarde no `meta` o que você precisa para achar o certificado (o id do emitente, não a senha).
-- O quarto argumento do `aoAlertar`, `aviso`, traz o `motivo` e uma `mensagem` que diz o que fazer. `999-repetido` é o que mais importa: a SEFAZ devolve sempre o 999 (erro não catalogado), a consulta não mostra o documento, e **o número fica preso até uma pessoa decidir**. Ele alerta uma vez por gravação, na primeira execução que encontra a recusa repetida, mesmo que o alerta comum já tenha saído e que parte das tentativas tenha sido à mão, se o store guarda as recusas (`registrarRecusa` e `recusaRecente`). Se não guarda, alerta na primeira recusa dessas a partir das `alertarDepoisDe` tentativas, a mensagem avisa que pode ter sido a primeira, e um job que sobe um processo novo a cada execução repete o aviso, no máximo uma vez por `intervaloDepoisDoAlertaMs`, até a nota sair da retomada. Implemente os dois métodos para o aviso sair uma vez só. `reenvio-recusado` é o mesmo aperto com outra causa: o reenvio volta com 114 (a SVC foi desligada) ou E0046 (a nota substituída já está cancelada). O que fazer está em [o pendente que espera uma ação](#o-pendente-que-espera-uma-ação).
+- O quarto argumento do `aoAlertar`, `aviso`, traz o `motivo` e uma `mensagem` que diz o que fazer. `999-repetido` é o que mais importa: a SEFAZ devolve sempre o 999 (erro não catalogado), a consulta não mostra o documento, e **o número fica preso até uma pessoa decidir**. Ele alerta uma vez por gravação, na primeira execução que encontra a recusa repetida, mesmo que o alerta comum já tenha saído e que parte das tentativas tenha sido à mão, se o store guarda as recusas (`registrarRecusa` e `recusaRecente`). Se não guarda, alerta na primeira recusa dessas a partir das `alertarDepoisDe` tentativas, a mensagem avisa que pode ter sido a primeira, e um job que sobe um processo novo a cada execução repete o aviso, no máximo uma vez por `intervaloDepoisDoAlertaMs` (1 hora por padrão, até 24 avisos por dia), até a nota sair da retomada. Implemente os dois métodos para o aviso sair uma vez só. `reenvio-recusado` é o mesmo aperto com outra causa: o reenvio volta com 114 (a SVC foi desligada) ou E0046 (a nota substituída já está cancelada). O que fazer está em [o pendente que espera uma ação](#o-pendente-que-espera-uma-ação).
 - `aoAlertar` é obrigatório e é chamado uma vez por gravação, e mais uma se o número ficar preso (`999-repetido`, `reenvio-recusado`) depois do primeiro alerta: depois de `alertarDepoisDe` tentativas sem desfecho (3 por padrão), ou já na primeira quando o desfecho é `divergente`, porque tentar de novo não resolve a divergência. `ultimo` é o desfecho da última tentativa ou `{ erro }`, quando ela lançou, inclusive de dentro do `usarEmissor`: o erro conta como tentativa sem desfecho e não para o job. O erro do sinete vai inteiro para o JSON, com `code` e detalhes. Um `Error` comum vira `{}`, por isso o exemplo grava o texto dele. O alerta é marcado no store antes da chamada. Para entregar o alerta com novas tentativas, grave-o numa fila do próprio banco dentro do `aoAlertar` e entregue de lá. Se o próprio `aoAlertar` lançar um erro, a execução é interrompida e a marcação não é desfeita; essa falha precisa ser acompanhada pela aplicação.
 - `aoDecidir` e `jaGuardado`, quando passados, substituem os do emissor em cada retomada. `jaGuardado` verifica se o documento já foi salvo no seu sistema. O emissor do pool pode não ter `aoDecidir` próprio, desde que a função seja passada à retomada (veja [vários emitentes](varios-emitentes.md)).
 - `deveRetomar` é o seu filtro (uma configuração por emitente, por exemplo). O que ele recusa não conta no lote.
@@ -99,7 +99,7 @@ No documento impresso antes da autorização (NFC-e e MDF-e off-line, formulári
 | 280 a 285 | trocar o certificado de quem transmite |
 | 410 (244 no MDF-e) | conferir o endereço configurado ou a transmissão |
 | 203, 781, 179 | regularizar o emitente na SEFAZ ou na Receita |
-| 114 (NF-e em SVC) e E0046 (NFS-e que substitui outra) | uma pessoa decidir: esperar não resolve. Confirme que o documento não consta e descarte os bytes, como abaixo |
+| 114 (NF-e em SVC) e E0046 (NFS-e que substitui outra) | uma pessoa decidir: esperar não resolve. Libere o número com `descartar`, como abaixo |
 | 468 | registrar o EPEC, ou esperar a UF recebê-lo |
 | 462, 611, 662, 686, 712 (MDF-e) | encerrar o MDF-e anterior, ou incluir os documentos nele |
 | 528, 655, 671, 675 (MDF-e) | autorizar antes o documento da carga, ou esperar a SEFAZ recebê-lo |
@@ -137,18 +137,23 @@ await retomarPendentes({
 
 `segurar` grava a marca e avisa quem resolve. A marca é do par `tipo` e `ref`, como no store: só pela `ref`, segurar um MDF-e seguraria também a nota de mesma `ref`. Depois da ação, tire a marca e chame `emissor.retomar(ref)`. Não espere pela execução seguinte: a retomada automática ignora a gravação com mais de `idadeMaximaMs` (3 dias por padrão), e segurar o documento não renova essa idade. Ele ficaria sem autorização e sem alerta. Os bytes continuam no store, e `retomar` funciona em qualquer idade. O prazo legal de transmissão continua correndo enquanto o documento está seguro (veja `prazoContingencia`).
 
-Se o erro está no próprio documento (a chave errada de uma NF-e da carga, por exemplo), a retomada nunca vai resolver, e `emitir` ignora a entrada corrigida enquanto houver bytes gravados. Pegue a trava, confirme com `consultar` que a chave não consta (217) e só então descarte os bytes. Com a trava na mão, nenhuma retomada envia o mesmo XML no meio. Depois, emita o documento corrigido, com o mesmo número:
+Se o erro está no próprio documento (a chave errada de uma NF-e da carga, por exemplo, ou o 999 que se repete), a retomada nunca vai resolver. A recusa que não é da nota, como o 203 no reenvio de um envio sem resposta, também prende o número até a causa ser resolvida. Enquanto houver bytes gravados, `emitir` reenvia esses bytes e ignora a entrada corrigida. O desfecho diz isso com `entradaIgnorada: true`: mostre a quem está emitindo que a correção não foi usada.
+
+Para liberar o número, uma pessoa decide e chama `descartar`. Ele pega a trava, consulta a SEFAZ e só apaga os bytes se ela disser que o documento não consta. Não apague a linha do store à mão. O store precisa dos métodos opcionais `travarParado`, `registrarRecusa` e `recusaRecente` ([exemplo em SQL](store-sql.md)), que não pedem coluna nova. Sem eles, `descartar` lança `ErroDeConfiguracao`, que diz qual falta, e nada sai. Depois, emita o documento corrigido, com o mesmo número:
 
 ```ts
-const trava = await store.travar('mdfe', ref, 60_000);
-if (trava === undefined) throw new Error('documento em transmissão: tente de novo');
-try {
-  const gravado = await store.ler('mdfe', ref);
-  if (gravado !== undefined && (await emissor.consultar(gravado.id)).cStat === '217') await store.descartar(trava);
-} finally {
-  await store.soltar(trava);
+const r = await emissor.descartar(ref);
+if (r?.tipo === 'mantido') {
+  // consta e ultima-resposta: chame retomar(ref). Os outros motivos: tente de novo mais tarde.
+  console.log(r.motivo, r.cStat, r.xMotivo);
+} else if (r?.tipo === 'descartado') {
+  await emissor.emitir(ref, corrigida);
 }
 ```
+
+`undefined` quer dizer que não havia o que descartar. Outra pessoa ou a retomada pode ter acabado de decidir o documento: confira no seu sistema se ele já foi autorizado antes de emitir de novo.
+
+`mantido` com `motivo: 'recente'` quer dizer que há um envio em curso, ou que o último envio, à mão ou da retomada, tem menos de 5 minutos: a consulta ainda pode não mostrar um documento que acabou de entrar. `ultima-resposta` quer dizer que a consulta não acha o documento, mas uma resposta ao envio destes bytes, em `cStat`, disse que a SEFAZ o tem ou o tem na fila (duplicidade, lote recebido), e nada depois desmentiu. O lote recebido sem resultado vale 24 horas. A duplicidade não vence. Chame `retomar`, e a resposta nova decide. Se ela for sempre a mesma, confira a chave no portal da SEFAZ antes de qualquer outra coisa. Na NFS-e, `sem-resposta` inclui o 404 que não veio da Sefin, como a página de erro de uma rota fora do ar. Um `descartar` que chegou a consultar também conta: se ele voltou `mantido`, espere 5 minutos para tentar de novo. Não descarte um documento cujo papel já saiu em contingência com a mercadoria: ele precisa ser transmitido.
 
 ## Armadilhas
 

@@ -39,6 +39,12 @@ interface DesfechoBase {
   readonly documento: TipoDocumento;
   /** Identidade dos bytes: a chave de acesso na NF-e e no MDF-e, o Id da DPS na NFS-e. */
   readonly id: string;
+  /**
+   * Só no `emitir`: já havia bytes gravados para a `ref`, e o desfecho é o deles. **A entrada passada agora não foi
+   * usada nem conferida.** Se ela tem uma correção, resolva primeiro os gravados (`retomar`, ou `descartar` quando a
+   * SEFAZ não tem o documento) e emita de novo.
+   */
+  readonly entradaIgnorada?: true;
 }
 
 /** A SEFAZ autorizou estes bytes. `proc` é o documento com o protocolo, com os bytes gravados dentro. */
@@ -107,15 +113,21 @@ export interface DesfechoPendente<B = unknown> extends DesfechoBase {
   /** Status da última resposta, quando houve uma (a consulta indecisa, o recibo pendente). */
   readonly cStat?: string;
   readonly xMotivo?: string;
-  /** Número do recibo do lote, com `motivo: 'lote-em-processamento'`. */
+  /** Número do recibo do lote, quando a SEFAZ o recebeu e o resultado não veio. */
   readonly nRec?: string;
   /** Erro do envio ou da consulta, com `motivo: 'sem-resposta'`. */
   readonly causa?: unknown;
   /**
-   * A recusa que levou à consulta (a duplicidade, 204 ou 539, ou o erro não catalogado, 999), quando a consulta não decidiu: é o que o emitente precisa
-   * ver, mais que o motivo da pendência.
+   * A recusa que levou à consulta (a duplicidade, 204 ou 539, o erro não catalogado, 999, ou a autorização sem o
+   * `digVal`), quando a consulta não decidiu: é o que o emitente precisa ver, mais que o motivo da pendência.
    */
   readonly anterior?: { readonly cStat: string; readonly xMotivo: string };
+  /**
+   * A resposta, nesta mesma chamada, de que a SEFAZ tem o documento ou recebeu o lote dele (a duplicidade, o 103, a
+   * autorização sem o `digVal`), mesmo que a consulta ou o reenvio seguinte tenha respondido outra coisa. O
+   * `descartar` não apaga os bytes com ela.
+   */
+  readonly podeConstar?: { readonly cStat: string; readonly xMotivo: string };
   /**
    * A consulta respondeu que o documento não consta, e o `cStat` é a recusa do envio, que não basta para liberar o
    * número. Sem o campo, o `cStat` pode ser da própria consulta, e o documento pode existir.

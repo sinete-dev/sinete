@@ -119,6 +119,23 @@ export function criarMemoriaStore(opcoes: MemoriaOpcoes = {}): TransmissaoStore 
       return { tipo, ref, token };
     },
 
+    async travarParado(
+      tipo: TipoDocumento,
+      ref: string,
+      prazoMs: number,
+      paradaHaMs: number,
+    ): Promise<Trava | undefined> {
+      const t = agora();
+      const l = banco.linhas.get(chave(tipo, ref));
+      if (l?.gravado === undefined || (l.token !== undefined && l.travaAte > t)) return undefined;
+      if (t - l.atividadeEm < paradaHaMs) return undefined;
+      const token = proximo('trava');
+      l.token = token;
+      l.travaAte = t + prazoMs;
+      l.atividadeEm = t;
+      return { tipo, ref, token };
+    },
+
     async renovar(trava: Trava, prazoMs: number): Promise<boolean> {
       const l = banco.linhas.get(chave(trava.tipo, trava.ref));
       if (!emVigor(l, trava)) return false;

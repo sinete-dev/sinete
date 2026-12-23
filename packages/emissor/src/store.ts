@@ -116,6 +116,13 @@ export interface TransmissaoStore {
    * transmitindo. Uma trava vencida é assumida: o dono antigo perde o direito de gravar.
    */
   travar(tipo: TipoDocumento, ref: string, prazoMs: number): Promise<Trava | undefined>;
+  /**
+   * Opcional: o `travar` só do documento com bytes gravados, sem trava em vigor e parado há pelo menos `paradaHaMs`
+   * (nenhuma trava, gravação ou tentativa nesse intervalo, a medida do `listarPendentes`). `undefined`, sem mudar nada,
+   * se ele não está assim. A conferência e a trava vão no mesmo comando: separadas, um envio inteiro cabe entre as
+   * duas. O `descartar` do emissor precisa dele, porque apaga pela consulta, que pode não mostrar um envio recente.
+   */
+  travarParado?(tipo: TipoDocumento, ref: string, prazoMs: number, paradaHaMs: number): Promise<Trava | undefined>;
   /** Estende a própria trava ainda em vigor por mais `prazoMs`. `false`: perdida (venceu ou foi assumida). */
   renovar(trava: Trava, prazoMs: number): Promise<boolean>;
   /** Solta a trava, se ainda for dela; sem bytes gravados, não deixa nada para trás. */
@@ -162,7 +169,8 @@ export interface TransmissaoStore {
    * um `INSERT ... ON CONFLICT` com a conta no banco), para dois processos não perderem uma recusa.
    *
    * O `xMotivo` guardado é sempre o da última chamada, também quando ela só soma 1: a retomada marca nele que já avisou
-   * do número preso, e um store que ficasse com o primeiro a faria avisar de novo em outro processo.
+   * do número preso, e o emissor marca nele que a SEFAZ já disse que tem o documento. Um store que ficasse com o
+   * primeiro perderia as marcas.
    */
   registrarRecusa?(tipo: TipoDocumento, ref: string, recusa: Recusa, janelaMs: number): Promise<void>;
   /**

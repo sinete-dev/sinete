@@ -146,6 +146,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `PrevisaoEntregaPedido` (estende `EventoRtcOpcoes`): Membros: `chave`, `dPrevEntrega`, `ufAutor`, `nSeqEvento`, `autor`.
 - `Produto`: Produto ou serviço do item (grupo I). Membros: `cProd`, `cEAN`, `cBarra`, `xProd`, `NCM`, `NVE`, `CEST`, `indEscala`, `CNPJFab`, `cBenef`, `gCred`, `tpCredPresIBSZFM`, `EXTIPI`, `nDPI`, `CFOP`, `uCom`, `qCom`, `vUnCom`, `vProd`, `vUnComLiq`, `vProdLiq`, `cEANTrib`, `cBarraTrib`, `uTrib`, `qTrib`, `vUnTrib`, `vFrete`, `vSeg`, `vDesc`, `vOutro`, `indTot`, `indBemMovelUsado`, `cAtivSN`, `DI`, `detExport`, `xPed`, `nItemPed`, `nFCI`, `rastro`, `infProdNFF`, `infProdEmb`, `especifico`.
 - `ProtocoloNfe`: Protocolo de uma NF-e (autorização ou denegação). Membros: `chNFe`, `cStat`, `xMotivo`, `nProt`, `dhRecbto`, `digVal`, `verAplic`, `protNFe`, `nfeProc`.
+- `RecusadoAutorizacao` (estende `Recusado`): Rejeição da NF-e. `loteProcessado` quer dizer que ela veio no protocolo da nota, com o lote já julgado. Sem o campo, a recusa é do pedido (o envio ou a consulta do recibo), e um lote recebido antes ainda pode estar na fila. Membros: `loteProcessado`.
 - `RecusadoConsulta` (estende `Recusado`): Recusa da consulta. No 124 (a chave só tem o EPEC), `eventos` traz o `procEventoNFe` do EPEC. Membros: `eventos`.
 - `RecusadoEpec` (estende `Recusado`): Recusa do EPEC. No 142 (emitente bloqueado), `pendentes` traz as chaves dos EPEC sem NF-e, até 50 (`chNFePend`). Membros: `pendentes`.
 - `RecusadoInutilizacao` (estende `Recusado`): Recusa da inutilização; no 563 com protocolo, `anterior` traz o protocolo da faixa já inutilizada. Membros: `anterior`.
@@ -204,7 +205,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `Referenciada`: Documento referenciado no nível da nota (grupo BA).
 - `RefNfp`: NF de produtor em papel (modelo 04) ou avulsa (01) referenciada (BA10). O modelo 04 foi extinto pelo Ajuste SINIEF 10/2022; o builder só aceita a referência a notas emitidas antes do fim da vigência (`data/produtor-rural.json`).
 - `ResolucaoEnvio`: O que fazer com uma NF-e cujo envio ficou sem resposta ou voltou como duplicidade. `type ResolucaoEnvio = /** * A chave está decidida: autorizada (ou cancelada) com o mesmo conteúdo, e `resultado` traz o protocolo e o `nfeProc``
-- `ResultadoAutorizacao`: Desfecho da autorização: autorizada, denegada (número consumido), rejeitada ou pendente (recibo em `referencia`). `type ResultadoAutorizacao = ResultadoSefaz<ProtocoloNfe, ProtocoloNfe>`
+- `ResultadoAutorizacao`: Desfecho da autorização: autorizada, denegada (número consumido), rejeitada ou pendente (recibo em `referencia`). `type ResultadoAutorizacao = Exclude<ResultadoSefaz<ProtocoloNfe, ProtocoloNfe>, Recusado> | RecusadoAutorizacao`
 - `ResultadoConsulta`: `type ResultadoConsulta = Exclude<ResultadoSefaz<ConsultaNfe, ConsultaNfe>, Recusado> | RecusadoConsulta`
 - `ResultadoEpec`: `type ResultadoEpec = Exclude<ResultadoEvento, Recusado> | RecusadoEpec`
 - `ResultadoEvento`: `type ResultadoEvento = ResultadoSefaz<EventoRegistrado, never>`
