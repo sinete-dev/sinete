@@ -47,9 +47,8 @@
     "fonte": "MOC CT-e 4.00 Anexo I, regra G006 (670) e campo emit/CPF do leiaute (série de emitente pessoa física)"
   },
   "limites": {
-    "vTPrest": "9999999.99",
     "documentos": 2000,
-    "fonte": "MOC CT-e 4.00 Anexo I, regra G046 (650), que a SEFAZ pode aumentar por contribuinte; NT 2025.001 v1.14b, regra G045a (601)"
+    "fonte": "NT 2025.001 v1.14b, regra G045a (601)"
   },
   "complementados": {
     "maximo": 10,

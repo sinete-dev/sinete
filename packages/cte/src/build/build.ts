@@ -8,7 +8,6 @@
 import type { Ocorrencia } from '@sinete/core';
 import type { ComplexType, DescricaoModuloSchema } from '@sinete/schemas';
 import ibsCbs from '../data/ibs-cbs.json' with { type: 'json' };
-import regras from '../data/regras.json' with { type: 'json' };
 import { D1302, Decimal, formatarDecimal } from '../decimal.ts';
 import type { DadosCte, DadosCteNormal, Modal, Prestacao } from '../model.ts';
 import type { TCTe_infCte } from '../schemas/4.00.ts';
@@ -72,10 +71,7 @@ export interface Valores {
 }
 
 /** O total da prestação: o informado ou a soma dos componentes. */
-export function lerValores(
-  ctx: Ctx,
-  entrada: { readonly prestacao: Prestacao; readonly complementados?: unknown },
-): Valores {
+export function lerValores(ctx: Ctx, entrada: { readonly prestacao: Prestacao }): Valores {
   const p = entrada.prestacao;
   const componentes = (p.componentes ?? []).map((c, n) => ({
     xNome: c.xNome,
@@ -86,13 +82,6 @@ export function lerValores(
   }
   const vTPrest =
     ctx.num(p.vTPrest, 'prestacao.vTPrest', D1302) ?? componentes.reduce((soma, c) => soma.add(c.vComp), Decimal.ZERO);
-  // O limite não vale para o complementar.
-  if (entrada.complementados === undefined && vTPrest.cmp(Decimal.parse(regras.limites.vTPrest)) > 0) {
-    ctx.issues.regra('prestacao.vTPrest', 'campo_invalido', `valor acima de ${regras.limites.vTPrest}`, [
-      'G046',
-      '650',
-    ]);
-  }
   return { vTPrest, componentes };
 }
 

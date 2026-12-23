@@ -339,7 +339,6 @@ describe('montarCte: regras do MOC', () => {
       cte({ prestacao: { vTPrest: '100', vRec: '100.01' } }),
       ['prestacao.vRec 531'],
     ],
-    ['valor acima do teto (G046)', cte({ prestacao: { vTPrest: '10000000' } }), ['prestacao.vTPrest 650']],
     ['prestação sem valor', cte({ prestacao: {} }), ['prestacao.vTPrest campo_obrigatorio']],
     [
       'valor da carga ausente (G027)',

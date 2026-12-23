@@ -186,6 +186,16 @@ describe('IBS e CBS por prestação', () => {
     expect(m.infCte.total.IBSCBSTot?.vBCIBSCBS).toBe('0.00');
   });
 
+  test('a inscrição na Suframa falta uma vez só, e a área é de cada prestação', async () => {
+    const naArea = { ...ib('1000.00'), areaIncentivada: true };
+    const e = { prestacoes: prestacoes.map((p) => ({ ...p, ibsCbs: naArea })) };
+    expect(await achados(e)).toEqual([
+      'emitente.ISUFEmit campo_obrigatorio',
+      'prestacoes[0].ibsCbs.areaIncentivada combinacao_invalida',
+      'prestacoes[1].ibsCbs.areaIncentivada combinacao_invalida',
+    ]);
+  });
+
   test('o erro aponta a prestação', async () => {
     expect(await achados(daPrimeira({ ibsCbs: { CST: '999', cClassTrib: '000001' } }))).toEqual([
       'prestacoes[0].ibsCbs 002/311',
@@ -242,7 +252,6 @@ describe('regras da NT 2024.002', () => {
     ],
     ['CFOP de fora da UF do emitente', { CFOP: '6932' }, ['CFOP G047/954']],
     ['teto da soma', daPrimeira({ vPrest: '9999999.99' }), []],
-    ['acima do teto', { prestacoes: [{ ...primeira, vPrest: '9999999.99' }, segunda] }, ['prestacoes G041/650']],
     ['valor a receber', daPrimeira({ vRec: '4000.01' }), ['prestacoes G043/531']],
     [
       'ICMS',
