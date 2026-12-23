@@ -43,7 +43,7 @@ import {
 import type { CriarTransporteOpcoes, RespostaTransporte } from '@sinete/transport';
 import { criarTransporte, ErroPolitica, ErroTransporte } from '@sinete/transport';
 import { conteudoNfe } from '../src/conteudo.ts';
-import type { Desfecho, RegistroTransmissao, TransmissaoStore } from '../src/index.ts';
+import type { AvisoRetomada, Desfecho, RegistroTransmissao, TransmissaoStore } from '../src/index.ts';
 import {
   criarPoolDeEmissores,
   ErroRecusaRepetida,
@@ -485,6 +485,32 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(noSim(c, 83).map((x) => x.chave)).toEqual([d.id]);
       expect(await c.store.ler('nfe', 'nota-999')).toBeUndefined();
     });
+
+    for (const lembra of [true, false]) {
+      test(`999 repetido na retomada em lote, store ${lembra ? 'com' : 'sem'} memória de recusas: alerta com motivo próprio`, async () => {
+        const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+        const { registrarRecusa: _r, recusaRecente: _q, ...semMemoria } = c.store;
+        const store: TransmissaoStore = lembra ? c.store : semMemoria;
+        const d = await c.emissor.emitir('nota-999', n(85));
+        const avisos: { aviso: AvisoRetomada | undefined; tentativas: number }[] = [];
+        for (let i = 0; i < 3; i++) {
+          c.clock.avancar(10 * 60_000);
+          await retomarPendentes({
+            store,
+            relogio: c.clock,
+            usarEmissor: (_r, fn) => fn(c.emissor),
+            aoAlertar: (_r, _ultimo, tentativas, aviso) => {
+              avisos.push({ aviso, tentativas });
+            },
+          });
+        }
+        // Com a memória, o segundo 999 já alerta. Sem ela, vale o limite de tentativas da política.
+        expect(avisos.map((a) => [a.aviso?.motivo, a.tentativas])).toEqual([['999-repetido', lembra ? 1 : 3]]);
+        expect(avisos[0]?.aviso?.mensagem).toContain('número está preso');
+        expect(avisos[0]?.aviso?.mensagem).toContain('217');
+        expect((await c.store.ler('nfe', 'nota-999'))?.id).toBe(d.id);
+      });
+    }
 
     test('a nota não entrou: a retomada consulta, reenvia o mesmo XML, e ele é autorizado', async () => {
       let excecao = true;

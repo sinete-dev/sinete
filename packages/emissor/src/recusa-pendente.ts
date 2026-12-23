@@ -21,6 +21,15 @@ export async function resumo(xml: string): Promise<string> {
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** Quantas vezes seguidas a última rejeição destes bytes se repetiu; 0 quando o store não lembra. */
+export async function vezesDaRecusa(store: TransmissaoStore, registro: RegistroTransmissao): Promise<number> {
+  try {
+    return (await store.recusaRecente?.(registro.tipo, registro.ref, JANELA_RECUSA_PENDENTE_MS))?.vezes ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
 /**
  * Os bytes voltaram rejeitados vezes demais, e a última rejeição foi há pouco: a retomada espera. A conta é a maior entre
  * as rejeições iguais seguidas e as tentativas da gravação: um 999 no meio recomeça a primeira, e a limpeza da tabela de

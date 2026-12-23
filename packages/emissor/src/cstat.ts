@@ -126,6 +126,17 @@ export function manterIndefinido<P, B>(indefinido: ReadonlySet<string>, d: Desfe
   return d.tipo === 'recusado' && indefinido.has(d.cStat) ? pendenteDaRecusa(d) : d;
 }
 
+const SEM_VEREDITO: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
+  nfe: codigosDe('nfe').semVeredito,
+  mdfe: codigosDe('mdfe').semVeredito,
+  nfse: codigosDe('nfse').semVeredito,
+};
+
+/** Pendente pelo 999: a SEFAZ devolveu a exceção, e a consulta que respondeu não mostra o documento. */
+export function semVeredito(tipo: TipoDocumento, d: Desfecho): boolean {
+  return d.tipo === 'pendente' && d.cStat !== undefined && SEM_VEREDITO[tipo]?.has(d.cStat) === true;
+}
+
 function pendenteDaRecusa<P, B>(d: Extract<Desfecho<P, B>, { tipo: 'recusado' }>): Desfecho<P, B> {
   const { documento, id, cStat, xMotivo, bruto } = d;
   return { documento, tipo: 'pendente', id, motivo: 'consulta-indefinida', cStat, xMotivo, bruto };
