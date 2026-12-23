@@ -577,6 +577,29 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect([await job(c, 61), await job(c, 61)]).toEqual(['999-repetido', undefined]);
     });
 
+    test('store sem memória de recusas numa queda longa: um alerta comum, e uma tentativa por intervalo depois dele', async () => {
+      const c = await cenario();
+      const { registrarRecusa: _r, recusaRecente: _q, ...store } = c.store;
+      const emissor = await c.novoEmissor({ store });
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+      await emissor.emitir('nota-queda', n(92));
+      const avisos: [string | undefined, number][] = [];
+      for (let i = 0; i < 24; i++) {
+        c.clock.avancar(10 * 60_000);
+        await retomarPendentes({
+          store,
+          relogio: c.clock,
+          usarEmissor: (_r, fn) => fn(emissor),
+          aoAlertar: (_r, _u, tentativas, aviso) => {
+            avisos.push([aviso?.motivo, tentativas]);
+          },
+        });
+      }
+      expect(avisos).toEqual([['sem-desfecho', 3]]);
+      // Três tentativas até o alerta, aos 30 minutos, e depois uma por hora até as 4 horas.
+      expect((await store.ler('nfe', 'nota-queda'))?.tentativas).toBe(6);
+    });
+
     const semMemoria = (s: TransmissaoStore): TransmissaoStore => {
       const { registrarRecusa: _r, recusaRecente: _q, ...resto } = s;
       return resto;
@@ -590,21 +613,19 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       },
     });
     const UUID = '0f8fad5b-d9cb-469f-a165-70867728950e';
-    // O último número é quantos avisos saem em 50 horas.
     const configuracoes: readonly [
       string,
       (s: TransmissaoStore) => TransmissaoStore,
       Partial<EmissorNfeOpcoes>,
       boolean,
-      number,
     ][] = [
-      ['store sem memória de recusas, um processo', semMemoria, {}, false, 1],
-      ['store sem memória de recusas, um processo por execução', semMemoria, {}, true, 2],
-      ['recusaRepetida: false', (s) => s, { recusaRepetida: false }, true, 1],
-      ['store com a ref em 36 caracteres', comRefCurta, {}, true, 1],
+      ['store sem memória de recusas, um processo', semMemoria, {}, false],
+      ['store sem memória de recusas, um processo por execução', semMemoria, {}, true],
+      ['recusaRepetida: false', (s) => s, { recusaRepetida: false }, true],
+      ['store com a ref em 36 caracteres', comRefCurta, {}, true],
     ];
-    for (const [nome, adaptar, mais, processoNovo, avisos] of configuracoes) {
-      test(`o alerta comum já saiu na queda, ${nome}: o aviso do número preso sai ${avisos === 1 ? 'uma vez só' : 'no máximo uma vez por dia'}`, async () => {
+    for (const [nome, adaptar, mais, processoNovo] of configuracoes) {
+      test(`o alerta comum já saiu na queda, ${nome}: avisa do número preso uma vez só`, async () => {
         const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
         const doProcesso = adaptar(c.store);
         const store = (): TransmissaoStore => (processoNovo ? adaptar({ ...c.store }) : doProcesso);
@@ -632,7 +653,7 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
         c.sim.limparFalhas();
         const motivos: (string | undefined)[] = [];
         for (let i = 0; i < 50; i++) motivos.push(await execucao(61));
-        expect(motivos.filter((m) => m !== undefined)).toEqual(Array(avisos).fill('999-repetido'));
+        expect(motivos.filter((m) => m !== undefined)).toEqual(['999-repetido']);
         expect(await c.store.ler('nfe', UUID)).toBeDefined();
       });
     }
