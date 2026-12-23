@@ -117,6 +117,39 @@ describe('na data em que IBS e CBS somam no total', () => {
     expect(icmsDe(n)).toMatchObject({ vBC: '110.50', vICMS: '19.89', vBCST: '140.00', vICMSST: '5.31' });
   });
 
+  test('a retenção da ST que o sinete calcula diminui, e a nota avisa; com o valor informado, não', async () => {
+    const st = { modBCST: '4', pMVAST: '40', pICMSST: '18' } as const;
+    const com = (mais: object, icms: object = {}): DadosNfe =>
+      dados({ CST: '10', orig: '0', pICMS: '18', ...icms, st: { ...st, ...mais } } as Icms);
+    const codigos = async (d: DadosNfe, o: Parameters<typeof montar>[1] = INCLUI): Promise<unknown> =>
+      (await montar(d, o)).avisos?.map((a) => [a.code, a.itens]);
+    const avisa = [['icms_st_menor_com_ibs_cbs', [1]]];
+    expect(await codigos(com({}))).toEqual(avisa);
+    // A base da ST informada não basta: a dedução continua maior.
+    expect(await codigos(com({ vBCST: '140.00' }))).toEqual(avisa);
+    // O FCP da ST também é por diferença.
+    expect(await codigos(com({ vICMSST: '5.31', pFCPST: '2' }, { pFCP: '2' }))).toEqual(avisa);
+    expect(await codigos(com({ vICMSST: '5.31' }))).toBeUndefined();
+    expect(await codigos(com({ vICMSDeducaoST: '18.00' }))).toBeUndefined();
+    expect(await codigos(com({}, { vBC: '100.00' }))).toBeUndefined();
+    expect(await codigos(com({}), NAO)).toBeUndefined();
+    expect(await codigos(com({}), {})).toEqual([['icms_sem_ibs_cbs', [1]]]);
+  });
+
+  test('o arredondamento que alterna entre dois centavos para no estado repetido', async () => {
+    let chamadas = 0;
+    const base = (it: PedidoIbsCbsItem): string => {
+      chamadas++;
+      return it.vProd.minus(it.vICMS).toFixed(2);
+    };
+    const n = await montar(dados(CST00, { vUnCom: '9.97', vBC: undefined }), {
+      ...INCLUI,
+      ibsCbs: calculadoraIbsCbs({ base }),
+    });
+    expect(chamadas).toBeLessThan(6);
+    expect(['1.94', '1.95']).toContain((icmsDe(n) as { vICMS: string }).vICMS);
+  });
+
   test('vBC informado, sem ICMS próprio e Simples Nacional: a opção não muda nada e não há aviso', async () => {
     const casos: Icms[] = [
       { CST: '00', orig: '0', pICMS: '18', vBC: '105.00' },
