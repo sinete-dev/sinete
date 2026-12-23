@@ -10,7 +10,8 @@ import { decodificarXml, serializarRaiz, validarRaiz } from '@sinete/schemas';
 import * as cte from '../src/schemas/4.00.ts';
 import * as eventos from '../src/schemas/eventos/4.00.ts';
 import * as servicos from '../src/schemas/servicos/4.00.ts';
-import { CHAVE, CTE, cteXml, eventoXml, RODO } from './helpers/xml.ts';
+import * as simplificado from '../src/schemas/simplificado/4.00.ts';
+import { CHAVE, CTE, cteSimpXml, cteXml, eventoXml, RODO } from './helpers/xml.ts';
 
 const pl = path.resolve(import.meta.dir, '../../../tools/xsd-codegen/xsd/cte/PL_CTe_400_NT2026.005_RTC_SN_1.01');
 const temXmllint = Bun.which('xmllint') !== null;
@@ -74,6 +75,7 @@ describe('schemas do CT-e 4.00', () => {
     expect(pkg.private).toBe(true);
     const modulos: Record<string, { schema: DescricaoModuloSchema }> = {
       './schemas/4.00': cte,
+      './schemas/simplificado/4.00': simplificado,
       './schemas/eventos/4.00': eventos,
       './schemas/servicos/4.00': servicos,
     };
@@ -111,6 +113,17 @@ describe('schemas do CT-e 4.00', () => {
     const chave = '35261200AB12CD34EF00570010000000011000000010';
     const xml = cteXml().replaceAll(CHAVE, chave).replace('<emit><CNPJ>00000000000000', '<emit><CNPJ>00AB12CD34EF00');
     expect(validarRaiz(cte.CTeElement, xml)).toEqual([]);
+  });
+
+  test('CT-e Simplificado: válido, volta byte a byte, e só aceita três modais', () => {
+    const raiz = simplificado.CTeSimpElement;
+    for (const m of MODAIS.filter((x) => ['01', '02'].includes(x.modal))) {
+      const xml = cteSimpXml(m.xml, m.modal);
+      expect(validarRaiz(raiz, xml)).toEqual([]);
+      expect(serializarRaiz(raiz, decodificarXml(raiz, xml).valor)).toBe(xml);
+    }
+    expect(codigos(raiz, cteSimpXml(MODAIS.at(-1)?.xml, '01'))).toContain('elemento_desconhecido');
+    expect(codigos(raiz, cteSimpXml(RODO, '06'))).toContain('enumeracao');
   });
 
   for (const e of EVENTOS) {
@@ -175,6 +188,15 @@ describe('schemas do CT-e 4.00', () => {
     const vereditos = variantes.map((x) => xmllint('cte_v4.00.xsd', x));
     expect(variantes.map((x) => validarRaiz(cte.CTeElement, x).length === 0)).toEqual(vereditos);
     expect(vereditos).toEqual([true, false, false, false, false, false, false, true]);
+    const simples = [
+      cteSimpXml(),
+      cteSimpXml().replace('<tpCTe>5</tpCTe>', '<tpCTe>0</tpCTe>'),
+      cteSimpXml().replace(/<det nItem.*<\/det>/, ''),
+      cteSimpXml().replace('<vTRec>100.00</vTRec>', ''),
+    ];
+    const doSimplificado = simples.map((x) => xmllint('cteSimp_v4.00.xsd', x));
+    expect(simples.map((x) => validarRaiz(simplificado.CTeSimpElement, x).length === 0)).toEqual(doSimplificado);
+    expect(doSimplificado).toEqual([true, false, false, false]);
     for (const m of MODAIS) expect([m.modal, xmllint(m.arquivo, noNs(m.xml))]).toEqual([m.modal, true]);
     for (const e of EVENTOS) {
       expect([e.tp, xmllint(e.arquivo, noNs(e.xml))]).toEqual([e.tp, true]);

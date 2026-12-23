@@ -26,6 +26,10 @@
       "types": "./dist/schemas/4.00.d.ts",
       "default": "./dist/schemas/4.00.js"
     },
+    "./schemas/simplificado/4.00": {
+      "types": "./dist/schemas/simplificado/4.00.d.ts",
+      "default": "./dist/schemas/simplificado/4.00.js"
+    },
     "./schemas/eventos/4.00": {
       "types": "./dist/schemas/eventos/4.00.d.ts",
       "default": "./dist/schemas/eventos/4.00.js"
