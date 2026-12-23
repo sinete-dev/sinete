@@ -286,6 +286,7 @@ export async function montarCteSimplificado(
   const modal = modalDoGrupo(ctx, entrada, MODAIS_ACEITOS);
   if (modal === undefined) return falha();
   const { ufInicio, ufFim, prestacoes } = entrada;
+  const ufs = { inicio: ctx.uf(ufInicio, 'ufInicio'), fim: ctx.uf(ufFim, 'ufFim') };
   conferirCfop(ctx, entrada.CFOP, [ufInicio, ufFim, entrada.emitente.endereco.UF]);
   const abertura = abrirMontagem(ctx, entrada, opcoes);
   if (abertura === undefined) return falha();
@@ -305,8 +306,8 @@ export async function montarCteSimplificado(
   const vistas: Vistas = { nfe: new Map(), cte: new Map(), parcial: new Map() };
   const itens = prestacoes.map((p, n) => {
     const caminho = `prestacoes[${n}]`;
-    ctx.municipio({ cMun: p.inicio.cMun, UF: ufInicio }, `${caminho}.inicio`, ['G180', '456']);
-    ctx.municipio({ cMun: p.fim.cMun, UF: ufFim }, `${caminho}.fim`, ['G182', '414']);
+    if (ufs.inicio) ctx.municipio({ cMun: p.inicio.cMun, UF: ufInicio }, `${caminho}.inicio`, ['G180', '456']);
+    if (ufs.fim) ctx.municipio({ cMun: p.fim.cMun, UF: ufFim }, `${caminho}.fim`, ['G182', '414']);
     return {
       caminho,
       valores: lerValores(ctx, p, caminho),

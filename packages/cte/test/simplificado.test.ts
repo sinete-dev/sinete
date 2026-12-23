@@ -2,9 +2,12 @@
 import { describe, expect, test } from 'bun:test';
 import path from 'node:path';
 import { aliquotasOficiais, comAliquotasInformadas } from '@sinete/ibs-cbs/aliquotas';
+import { camposSemElemento } from '@sinete/schemas';
+import { CAMPOS_DO_SIMPLIFICADO } from '../src/build/textos.ts';
 import regrasDoSimplificado from '../src/data/regras-simplificado.json' with { type: 'json' };
 import type { CteSimplificadoMontado, DadosCteSimplificado, IbsCbs, MontarCteOpcoes } from '../src/index.ts';
 import { montarCteSimplificado, rotuloDoCaminho, XNOME_HOMOLOGACAO } from '../src/index.ts';
+import { TCTeSimp_infCte } from '../src/schemas/simplificado/4.00.ts';
 import { CNPJ_EMIT, CNPJ_TERCEIRO, CPF_1, CPF_2, CUIABA, chaveDoc, IE_MT, opcoes } from './helpers/cte.ts';
 import { AEREO, AQUAVIARIO, FLUXO } from './helpers/modais.ts';
 import type { ExtraSimplificado } from './helpers/simplificado.ts';
@@ -266,7 +269,7 @@ describe('regras da NT 2024.002', () => {
     [
       'UF do emitente',
       { emitente: { ...emitente, endereco: { ...CUIABA, UF: 'XX' } } },
-      ['CFOP G046/524', 'emitente.endereco.UF campo_invalido'],
+      ['emitente.endereco.UF campo_invalido'],
     ],
     [
       'texto',
@@ -318,6 +321,23 @@ describe('regras da NT 2024.002', () => {
     const doCpf = chaveDoc(1, '57', { emitente: CPF_2, serie: 920 });
     expect(await achados({ ...com({ chave: doCpf }), tomador: pessoa })).toEqual([]);
     expect(await achados({ ...com({ chave: anterior(1) }), tomador: pessoa })).toEqual([`${onde}[0].chave G026/944`]);
+  });
+
+  test('a UF inválida sai uma vez, no campo dela', async () => {
+    expect(await achados({ ufInicio: 'XX' })).toEqual(['ufInicio campo_invalido']);
+    expect(await achados({ ufFim: undefined })).toEqual(['ufFim campo_invalido']);
+    expect(rotuloDoCaminho('ufInicio')).toBe('UF de início');
+  });
+
+  test('todo campo da tabela de textos tem elemento no infCte', () => {
+    expect(camposSemElemento(TCTeSimp_infCte as never, CAMPOS_DO_SIMPLIFICADO)).toEqual([]);
+  });
+
+  test('o que só o schema pega aponta o grupo', async () => {
+    const balsas = ['BALSA 1', 'BALSA 2', 'BALSA 3', 'BALSA 4'];
+    const r = await montarCteSimplificado(simplificado({ aquaviario: { ...AQUAVIARIO, balsas } }), opcoes());
+    expect(r.ok ? [] : r.ocorrencias.map((o) => rotuloDoCaminho(o.caminho).split(',')[0])).toEqual(['Modal']);
+    expect(rotuloDoCaminho('/infCte/det[2]/vPrest')).toStartWith('Prestação 2');
   });
 
   test('a tabela só troca regra que o CT-e normal usa', async () => {

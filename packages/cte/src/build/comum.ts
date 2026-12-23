@@ -78,6 +78,7 @@ function conferirSerie(ctx: Ctx, serie: number, emitenteCpf: boolean): void {
   }
 }
 
+/** CFOP e as UFs dele. A UF inválida tem a ocorrência dela, e a regra que a compara não é avaliada. */
 export function conferirCfop(
   ctx: Ctx,
   CFOP: string,
@@ -87,6 +88,7 @@ export function conferirCfop(
     ctx.issues.regra('CFOP', 'cfop_invalido', `${CFOP} não é CFOP de transporte aceito no CT-e`, ['G049', '676']);
     return;
   }
+  if (![ini, fim, emit].every((uf) => uf === 'EX' || ehUf(uf))) return;
   const digito = fim === 'EX' ? '7' : ini === fim ? '5' : '6';
   if (!CFOP.startsWith(digito)) {
     ctx.issues.regra('CFOP', 'cfop_invalido', `de ${ini} para ${fim} o CFOP começa por ${digito}`, ['G050', '519']);
