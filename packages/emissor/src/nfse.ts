@@ -289,7 +289,8 @@ export function perfilNfse(
       return { id: r.valor.id, xml: await assinarDps(r.valor, ctx.assinador) };
     },
     async situacao(cli: ClienteNfse, xml: string, env?: EnvioOpcoes): Promise<SituacaoNaSefaz> {
-      const r = await resolverEnvioSemResposta(cli, xml, undefined, env);
+      // Daqui sai a decisão de apagar: a página 404 de uma rota fora do ar não prova que a DPS não consta.
+      const r = await resolverEnvioSemResposta(cli, xml, undefined, { ...env, ausenciaConfirmada: true });
       // `divergente` e `indefinida` com chave: a Sefin tem uma NFS-e para esta DPS.
       if (r.acao === 'reenviar') return { situacao: 'nao-consta' };
       return { situacao: r.acao === 'indefinida' && r.chaveAcesso === undefined ? 'indefinida' : 'consta' };

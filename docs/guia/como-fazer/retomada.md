@@ -151,7 +151,7 @@ if (r?.tipo === 'mantido') {
 }
 ```
 
-`mantido` com `motivo: 'recente'` quer dizer que há um envio em curso, ou que o último envio, à mão ou da retomada, tem menos de 5 minutos: a consulta ainda pode não mostrar um documento que acabou de entrar. Um `descartar` que chegou a consultar também conta: se ele voltou `mantido`, espere 5 minutos para tentar de novo. Não descarte um documento cujo papel já saiu em contingência com a mercadoria: ele precisa ser transmitido.
+`mantido` com `motivo: 'recente'` quer dizer que há um envio em curso, ou que o último envio, à mão ou da retomada, tem menos de 5 minutos: a consulta ainda pode não mostrar um documento que acabou de entrar. Na NFS-e, `sem-resposta` inclui o 404 que não veio da Sefin, como a página de erro de uma rota fora do ar. Um `descartar` que chegou a consultar também conta: se ele voltou `mantido`, espere 5 minutos para tentar de novo. Não descarte um documento cujo papel já saiu em contingência com a mercadoria: ele precisa ser transmitido.
 
 ## Armadilhas
 
