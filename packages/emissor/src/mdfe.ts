@@ -144,7 +144,7 @@ export function perfilMdfe(
     }
     switch (r.tipo) {
       case 'recusado':
-        // 999: a exceção pode ter vindo depois da autorização. Se a chave não consta, a recusa vale, sem reenvio.
+        // 999: a exceção pode ter vindo depois da autorização. Se a chave não consta, fica pendente, sem reenvio.
         if (CODIGOS.semVeredito.has(r.cStat)) return resolver(cli, xml, r, undefined, false, env);
         return CODIGOS.duplicidade.has(r.cStat) ? resolver(cli, xml, r, undefined, reenvia, env) : recusado(id, r, r);
       case 'autorizado': {

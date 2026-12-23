@@ -90,7 +90,7 @@ No documento impresso antes da autorização (NFC-e e MDF-e off-line, formulári
 
 | `cStat` | O que falta |
 |---|---|
-| 108, 109, 999, 286, 296 | esperar o serviço |
+| 108, 109, 999, 286, 296 | esperar o serviço. O 999 que se repete pode vir da própria nota: corrija e descarte os bytes, como abaixo |
 | 656 (678 no MDF-e) | esperar o fim do bloqueio, de até uma hora |
 | 703 e 558 (212 no MDF-e) | esperar a hora de emissão, que saiu adiantada, e acertar o relógio |
 | 280 a 285 | trocar o certificado de quem transmite |

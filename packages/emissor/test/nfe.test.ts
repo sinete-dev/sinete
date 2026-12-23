@@ -455,15 +455,18 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(await c.store.ler('nfe', 'nota-999')).toBeUndefined();
     });
 
-    test('a nota não consta: recusado, e os bytes saem', async () => {
+    test('a nota não consta: pendente, na emissão e na retomada, e os bytes ficam até alguém descartar', async () => {
       // O pedido cai antes de processar, e a resposta é a da exceção.
       const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
-      expect(await c.emissor.emitir('nota-999', n(81))).toMatchObject({ tipo: 'recusado', cStat: '999' });
+      const d = await c.emissor.emitir('nota-999', n(81));
+      expect(d).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat: '999' });
       expect(c.caminhos).toEqual(['/uf/ws/NFeAutorizacao4', '/uf/ws/NFeConsultaProtocolo4']);
-      expect(await c.store.ler('nfe', 'nota-999')).toBeUndefined();
+      // Repetido na retomada: o reenvio também pode ter sido gravado antes da exceção.
+      expect(await c.emissor.retomar('nota-999')).toMatchObject({ tipo: 'pendente', cStat: '999', id: d.id });
+      expect((await c.store.ler('nfe', 'nota-999'))?.id).toBe(d.id);
     });
 
-    test('a consulta não vê a nota recém-autorizada: recusado, e emitir de novo com o mesmo número acusa a que existe', async () => {
+    test('a consulta não vê a nota recém-autorizada: pendente, e a retomada guarda a que existe', async () => {
       let atrasada = true;
       const c = await cenario(
         {},
@@ -477,8 +480,10 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
         },
       );
       const d = await c.emissor.emitir('nota-999', n(83));
-      expect(d).toMatchObject({ tipo: 'recusado', cStat: '999' });
-      expect(await c.emissor.emitir('nota-999', n(83))).toMatchObject({ tipo: 'divergente', chaveRegistrada: d.id });
+      expect(d).toMatchObject({ tipo: 'pendente', cStat: '999' });
+      expect(autorizado(await c.emissor.retomar('nota-999')).id).toBe(d.id);
+      expect(noSim(c, 83).map((x) => x.chave)).toEqual([d.id]);
+      expect(await c.store.ler('nfe', 'nota-999')).toBeUndefined();
     });
 
     test('a consulta também não decide: pendente, com o 999 em anterior, e a retomada guarda', async () => {

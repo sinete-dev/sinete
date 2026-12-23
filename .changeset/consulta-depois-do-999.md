@@ -7,7 +7,7 @@
 
 Dois casos apagavam o XML de um documento que a SEFAZ ainda podia autorizar, e um terceiro dizia `recusado` de um documento que ela provavelmente tem:
 
-- **999 (erro não catalogado) na resposta do envio.** A exceção pode vir depois de a SEFAZ gravar a autorização. Agora o emissor consulta a chave na hora. Autorizada, o desfecho é `autorizado`. Se não consta, segue `recusado`. Se a consulta não decide, é `pendente`, com o 999 em `anterior`.
+- **999 (erro não catalogado) na resposta do envio.** A exceção pode vir depois de a SEFAZ gravar a autorização. Agora o emissor consulta a chave na hora. Autorizada, o desfecho é `autorizado`. Se não consta, é `pendente`, com o 999 em `cStat`, porque a consulta feita na hora pode não ver uma autorização recém-gravada. Se a consulta não decide, é `pendente`, com o 999 em `anterior`.
 - **Recusa do serviço no reenvio.** O envio fica sem resposta, a consulta diz que a chave não consta e o reenvio volta com um código que não é da nota. O primeiro envio ainda pode ser processado. Agora é `pendente`, com o `cStat` da recusa.
 - **Duplicidade que ninguém resolve.** O reenvio volta com 204 ou 539 e a consulta ainda não mostra a chave. Era `recusado`, com os bytes guardados. Agora é `pendente`, com o mesmo `cStat`. Com isso, `recusado` sempre vem com o XML descartado.
 
@@ -34,7 +34,7 @@ Códigos que podem vir em `pendente` nesta versão, somando as outras mudanças 
 
 | Situação | NF-e e NFC-e | MDF-e |
 | --- | --- | --- |
-| Primeira resposta em emissão normal ou SVC | 999, se a consulta da chave não decide | 999, se a consulta da chave não decide |
+| Primeira resposta em emissão normal ou SVC | 999, se a consulta não acha a chave | 999, se a consulta não acha a chave |
 | Reenvio depois de um envio sem resposta, em qualquer forma de emissão | 108, 109, 114, 179, 203, 280 a 286, 296, 410, 468, 558, 656, 703, 781, 999 | 108, 109, 203, 212, 244, 280 a 286, 296, 462, 528, 611, 655, 662, 671, 675, 678, 686, 712, 999 |
 | Reenvio com duplicidade, e a consulta não mostra a chave | 204, 539 | 204, 539 |
 | Impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC) | os mesmos do reenvio | os mesmos do reenvio |
@@ -43,6 +43,6 @@ Códigos que podem vir em `pendente` nesta versão, somando as outras mudanças 
 - O 114 só fica pendente na mesma chamada do envio sem resposta, ou no documento impresso.
 - Quando a consulta da chave não decide, o `cStat` é o dela, e pode ser outro.
 - Em emissão normal, 108, 109 e 656 (678 no MDF-e) na primeira resposta continuam `recusado`: a SEFAZ recusa antes de processar a nota.
-- **Limite do 999 seguido de "não consta":** o XML sai do store, e a consulta feita na hora pode não ver uma autorização recém-gravada. Emita de novo com o mesmo número. Se a nota do 999 entrou, a SEFAZ responde 204 ou 539 e o desfecho é `divergente`, com a chave registrada em `chaveRegistrada` quando ela a informa.
+- **O 999 que se repete não libera o número sozinho.** A retomada consulta e reenvia, e alerta como em todo `pendente`. Enquanto isso, `emitir` com a mesma `ref` ignora a entrada corrigida. Se o erro está na nota, confirme com `consultar` que a chave não consta (217), descarte os bytes com a trava e emita a corrigida. O exemplo está no guia da retomada.
 
 Fontes: MOC 7.0 Anexo I, tabela 4.4.2, itens 4.3.1 e 4.3.4 e regras B03 e B04.

@@ -6,7 +6,7 @@ import type { Desfecho, TipoDocumento } from './desfecho.ts';
 export interface CodigosDoDocumento {
   /** Duplicidade no envio: a consulta decide. */
   readonly duplicidade: ReadonlySet<string>;
-  /** Recusa que mantém os bytes: a duplicidade que a consulta não resolveu e o lote em processamento. */
+  /** Recusa que mantém os bytes: a duplicidade e o 999 que a consulta não resolveu, e o lote em processamento. */
   readonly indefinido: ReadonlySet<string>;
   /** Resposta a um pedido de evento que pode já estar registrado: a consulta confirma. */
   readonly eventoJaRegistrado: ReadonlySet<string>;
@@ -45,7 +45,7 @@ export function codigosDe(tipo: TipoDocumento): CodigosDoDocumento {
   const t = tabela[tipo];
   return {
     duplicidade: new Set(t.duplicidade),
-    indefinido: new Set([...t.duplicidade, ...t.loteEmProcessamento]),
+    indefinido: new Set([...t.duplicidade, ...t.loteEmProcessamento, ...t.semVeredito]),
     eventoJaRegistrado: new Set(t.eventoJaRegistrado),
     semVeredito: new Set(t.semVeredito),
     transitorio: new Set(t.transitorio),
