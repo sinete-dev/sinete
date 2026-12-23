@@ -48,7 +48,7 @@ import type {
   Sonda,
   SondaSvc,
 } from './contingencia.ts';
-import { codigosDe, codigosSvc } from './cstat.ts';
+import { codigosDe, codigosSvc, manterImpresso } from './cstat.ts';
 import type { PdfNfeOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
 
@@ -505,8 +505,18 @@ export function perfilNfe(
       }
       return { id: r.valor.chave, xml: await assinarNfe(r.valor, ctx.assinador) };
     },
-    enviar: (cli: ClienteNfe, xml: string, modo: 'primeiro' | 'retomada', env?: EnvioOpcoes): Promise<DesfechoNfe> =>
-      modo === 'primeiro' ? autorizar(cli, xml, true, env) : resolver(cli, xml, undefined, undefined, true, env),
+    enviar: async (
+      cli: ClienteNfe,
+      xml: string,
+      modo: 'primeiro' | 'retomada',
+      env?: EnvioOpcoes,
+    ): Promise<DesfechoNfe> =>
+      manterImpresso(
+        'nfe',
+        await (modo === 'primeiro'
+          ? autorizar(cli, xml, true, env)
+          : resolver(cli, xml, undefined, undefined, true, env)),
+      ),
   };
 }
 

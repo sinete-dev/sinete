@@ -31,9 +31,15 @@ O campo `cStat` contém o código de situação da resposta fiscal. O emissor us
 
 Os `cStat` indefinidos são as recusas que não provam que o número está livre: a duplicidade que nem a consulta nem o reenvio resolveram e os códigos de lote em processamento. Na NF-e e no MDF-e, o Manifesto Eletrônico de Documentos Fiscais, são 103 e 105 da recepção em lote e 204 e 539 da duplicidade. Na NFS-e, é E0014, que indica que a DPS já gerou uma nota. As fontes são o MOC 7.0, Anexo I, tabela 4.4.1 e regras 204 e 539; o MOC MDF-e 3.00b, Visão Geral 4.2.6 e Anexo I, F81 e F82; e o Anexo I da NFS-e Nacional v1.01. A tabela está em `src/data/cstat.json` do `@sinete/emissor`. Descartar os bytes nesses casos liberaria o número com um documento possivelmente autorizado.
 
+## O papel que sai antes da autorização
+
+A NFC-e e o MDF-e off-line, a NF-e em formulário de segurança e a NF-e com EPEC são impressos antes de a SEFAZ autorizar. O papel leva a chave dos bytes gravados, e só eles autorizam essa chave. Por isso, nesses documentos (`tpEmis` 2, 4, 5 e 9 na NF-e e na NFC-e, 2 no MDF-e), a recusa do serviço não descarta nada. Paralisação (108 e 109), consumo indevido (656, ou 678 no MDF-e) e erro não catalogado (999, na NF-e e na NFC-e) saem como `pendente`, com o `cStat`, e a retomada manda o mesmo XML depois.
+
+Em emissão normal e na SVC, ninguém tem o papel antes da autorização. A mesma resposta sai como `recusado`, os bytes são descartados e o número pode ser emitido de novo.
+
 ## `pendente` não é erro
 
-`pendente` quer dizer "tente de novo depois, com os mesmos bytes", e é o que a [retomada](../como-fazer/retomada.md) faz. O motivo explica a pendência: `sem-resposta` traz o erro em `causa`; `consulta-indefinida` indica uma consulta que não decidiu, por exemplo por serviço paralisado ou consumo indevido; `lote-em-processamento` indica, na NF-e, que o processamento não terminou durante a espera e traz o recibo em `nRec`, quando disponível; `contingencia` indica uma NFC-e, a Nota Fiscal de Consumidor Eletrônica, emitida off-line e gravada sem envio enquanto o autorizador do estado está indisponível, na [contingência automática](../como-fazer/contingencia.md#contingência-automática). A tela pode mostrar "em processamento"; o que ela não pode é oferecer "emitir de novo" com outra referência.
+`pendente` quer dizer "tente de novo depois, com os mesmos bytes", e é o que a [retomada](../como-fazer/retomada.md) faz. O motivo explica a pendência: `sem-resposta` traz o erro em `causa`; `consulta-indefinida` indica uma resposta que não decidiu, por exemplo por serviço paralisado ou consumo indevido; `lote-em-processamento` indica, na NF-e, que o processamento não terminou durante a espera e traz o recibo em `nRec`, quando disponível; `contingencia` indica uma NFC-e, a Nota Fiscal de Consumidor Eletrônica, emitida off-line e gravada sem envio enquanto o autorizador do estado está indisponível, na [contingência automática](../como-fazer/contingencia.md#contingência-automática). A tela pode mostrar "em processamento"; o que ela não pode é oferecer "emitir de novo" com outra referência.
 
 ## O que fazer com `divergente`
 

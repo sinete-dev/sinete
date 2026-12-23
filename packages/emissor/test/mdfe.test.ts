@@ -194,6 +194,43 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     expect(recepcoes(d)).toBe(2);
   });
 
+  for (const cStat of ['108', '109'] as const) {
+    test(`off-line (tpEmis 2) com o serviço em ${cStat}: os bytes ficam no envio e na retomada, e autorizam depois`, async () => {
+      let sim: SefazSim | undefined;
+      // Só a recepção para: depois da consulta, que diz 217, o reenvio encontra o serviço paralisado.
+      const c = await cenario({ montagem: { tpEmis: '2' } }, (caminho) => {
+        if (caminho.endsWith('/MDFeConsulta')) sim?.definirParalisacaoMdfe(cStat);
+      });
+      c.sim.definirParalisacaoMdfe(cStat);
+      const d = await c.emissor.emitir('mdfe-6', cargaPropria({ nMDF: 6 }));
+      expect(d).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat });
+      const gravado = await c.store.ler('mdfe', 'mdfe-6');
+      if (gravado === undefined) throw new Error('os bytes foram descartados');
+      expect(gravado.id).toBe(d.id);
+
+      sim = c.sim;
+      sim.definirParalisacaoMdfe(undefined);
+      expect(await c.emissor.retomar('mdfe-6')).toMatchObject({ tipo: 'pendente', cStat });
+      expect(recepcoes(c)).toBe(2);
+      expect((await c.store.ler('mdfe', 'mdfe-6'))?.xml).toBe(gravado.xml);
+
+      sim.definirParalisacaoMdfe(undefined);
+      sim = undefined;
+      const r = autorizado(await c.emissor.retomar('mdfe-6'));
+      expect(r.proc).toContain(gravado.xml.replace(/^<\?xml[^>]*\?>/, ''));
+    });
+  }
+
+  test('emissão normal com o serviço paralisado: recusado, e os bytes saem', async () => {
+    const c = await cenario();
+    c.sim.definirParalisacaoMdfe('108');
+    expect(await c.emissor.emitir('mdfe-7', cargaPropria({ nMDF: 7 }))).toMatchObject({
+      tipo: 'recusado',
+      cStat: '108',
+    });
+    expect(await c.store.ler('mdfe', 'mdfe-7')).toBeUndefined();
+  });
+
   test('encerrado ou cancelado fora: guarda com situacaoAtual', async () => {
     const c = await cenario();
     c.sim.injetarFalha({ tipo: 'derrubar', fase: 'depois' }, { servico: 'MDFeRecepcaoSinc', vezes: 1 });

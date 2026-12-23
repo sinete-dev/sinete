@@ -1,7 +1,7 @@
 /** Leitura de `data/cstat.json`: os códigos que o emissor trata de forma própria em cada documento. */
 
 import tabela from './data/cstat.json' with { type: 'json' };
-import type { TipoDocumento } from './desfecho.ts';
+import type { Desfecho, TipoDocumento } from './desfecho.ts';
 
 export interface CodigosDoDocumento {
   /** Duplicidade no envio: a consulta decide. */
@@ -64,4 +64,23 @@ const TRANSITORIOS: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
  */
 export function ehTransitorio(tipo: TipoDocumento, cStat: string): boolean {
   return TRANSITORIOS[tipo].has(cStat);
+}
+
+const IMPRESSOS = {
+  nfe: { tpEmis: new Set(tabela.nfe.impressoSemAutorizacao), consumoIndevido: new Set(tabela.nfe.consumoIndevido) },
+  mdfe: { tpEmis: new Set(tabela.mdfe.impressoSemAutorizacao), consumoIndevido: new Set(tabela.mdfe.consumoIndevido) },
+} as const;
+
+/**
+ * O documento impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC) já circula com a
+ * chave dos bytes gravados. A recusa do serviço (paralisado, erro não catalogado, consumo indevido) não decide nada
+ * sobre ele e vira pendência, com os bytes no store, para a retomada mandar o mesmo XML (ADR 0010, ajuste 9). Nos outros
+ * `tpEmis` ninguém tem o papel, e o desfecho fica como veio. O `tpEmis` é o 35º dígito da chave.
+ */
+export function manterImpresso<P, B>(tipo: 'nfe' | 'mdfe', d: Desfecho<P, B>): Desfecho<P, B> {
+  if (d.tipo !== 'recusado') return d;
+  const { tpEmis, consumoIndevido } = IMPRESSOS[tipo];
+  if (!tpEmis.has(d.id.charAt(34)) || !(ehTransitorio(tipo, d.cStat) || consumoIndevido.has(d.cStat))) return d;
+  const { documento, id, cStat, xMotivo, bruto } = d;
+  return { documento, tipo: 'pendente', id, motivo: 'consulta-indefinida', cStat, xMotivo, bruto };
 }

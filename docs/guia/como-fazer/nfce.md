@@ -81,7 +81,7 @@ if (d.tipo === 'pendente') {
 }
 ```
 
-Ao informar a contingência manualmente, como no exemplo, o emissor tenta enviar a nota na hora. Se a SEFAZ autorizar, o desfecho será `autorizado`; uma resposta também pode indicar rejeição. Se o envio e as consultas posteriores não resolverem a situação, o desfecho será `pendente`. Os bytes ficam gravados para a [retomada](retomada.md).
+Ao informar a contingência manualmente, como no exemplo, o emissor tenta enviar a nota na hora. Se a SEFAZ autorizar, o desfecho será `autorizado`; uma resposta também pode indicar rejeição da nota. Se a recusa é do serviço, como o 108 e o 109 (paralisado), o 656 (consumo indevido) ou o 999 (erro não catalogado), o desfecho é `pendente`, com o `cStat`, porque a nota já pode estar com o consumidor. Se o envio e as consultas posteriores não resolverem a situação, o desfecho será `pendente`. Os bytes ficam gravados para a [retomada](retomada.md).
 
 Com a [contingência automática](contingencia.md#contingência-automática), depois das falhas previstas na política e da consulta ao status do autorizador, o emissor pode colocar as novas NFC-e em `tpEmis` 9. Enquanto esse modo estiver ativo, grava as notas sem tentar enviá-las naquele momento. A contingência off-line é decisão do emitente e não depende de ativação pela SEFAZ.
 

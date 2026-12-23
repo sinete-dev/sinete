@@ -14,16 +14,18 @@ import * as da from '@sinete/da/nfce';
 import * as daNfe from '@sinete/da/nfe';
 import type { DadosNfe } from '@sinete/nfe';
 import { urlsNfce } from '@sinete/nfe';
-import type { CertificadoSintetico, SefazSim } from '@sinete/sefaz-sim';
+import type { CertificadoSintetico, ContextoAutorizacao, RegraSim, SefazSim } from '@sinete/sefaz-sim';
 import {
   certificadoSintetico,
   criarSefazSim,
   iniciarServidorSefazSim,
   pfxSintetico,
+  REGRAS_PADRAO,
   redirecionarParaSim,
 } from '@sinete/sefaz-sim';
 import { criarTransporte, ErroTransporte } from '@sinete/transport';
 import type { Desfecho } from '../src/index.ts';
+import { retomarPendentes } from '../src/index.ts';
 import { criarBancoMemoria, criarMemoriaStore } from '../src/memoria.ts';
 import type { DesfechoNfe, EmissorNfe, EmissorNfeOpcoes } from '../src/nfe.ts';
 import { criarEmissorNfe } from '../src/nfe.ts';
@@ -67,6 +69,8 @@ const nfce = (nNF: number, extra: Partial<DadosNfe> = {}): DadosNfe => {
 interface Cenario {
   readonly clock: RelogioManual;
   readonly sim: SefazSim;
+  /** Com `cStat`, a autorização recusa tudo com ele e a consulta segue no ar. */
+  readonly recusa: { cStat: string | undefined };
   readonly emissor: EmissorNfe;
   readonly store: ReturnType<typeof criarMemoriaStore>;
   novoEmissor(extra?: Partial<EmissorNfeOpcoes>): Promise<EmissorNfe>;
@@ -74,7 +78,14 @@ interface Cenario {
 
 async function cenario(extra: Partial<EmissorNfeOpcoes> = {}): Promise<Cenario> {
   const clock = relogioManual(EMISSAO);
+  const recusa: Cenario['recusa'] = { cStat: undefined };
+  const recusar: RegraSim<ContextoAutorizacao> = {
+    id: 'TESTE',
+    fonte: 'recusa forçada pelo teste',
+    conferir: () => (recusa.cStat === undefined ? undefined : { cStat: recusa.cStat }),
+  };
   const sim = criarSefazSim({
+    regras: { ...REGRAS_PADRAO, autorizacao: [recusar, ...REGRAS_PADRAO.autorizacao] },
     relogio: clock,
     uf: 'SP',
     cadastro: [{ UF: 'SP', IE: IE_SP, CNPJ: CNPJ_EMIT, xNome: 'EMPRESA SINTETICA LTDA' }],
@@ -108,7 +119,7 @@ async function cenario(extra: Partial<EmissorNfeOpcoes> = {}): Promise<Cenario> 
     for (const e of emissores) await e.fechar();
     await server.fechar();
   });
-  return { clock, sim, emissor, store: criarMemoriaStore({ relogio: clock, banco }), novoEmissor };
+  return { clock, sim, recusa, emissor, store: criarMemoriaStore({ relogio: clock, banco }), novoEmissor };
 }
 
 function autorizado(d: Desfecho | undefined): Extract<DesfechoNfe, { tipo: 'autorizado' }> {
@@ -184,5 +195,60 @@ describe('NFC-e pelo criarEmissorNfe', () => {
     expect(r.id).toBe(gravado.id);
     expect(r.proc).toContain(gravado.xml.replace(/^<\?xml[^>]*\?>/, ''));
     expect(await c.store.ler('nfe', 'cupom-3')).toBeUndefined();
+  });
+
+  describe('off-line com a recusa do serviço: a nota já está com o consumidor, e o XML dela fica', () => {
+    const offline = nfce(4, {
+      contingencia: { tpEmis: '9', dhCont: new Date(EMISSAO), xJust: 'FALHA DE COMUNICACAO COM A SEFAZ AUTORIZADORA' },
+    });
+    for (const cStat of ['108', '109', '656', '999']) {
+      test(`${cStat} no envio direto: pendente, e a retomada autoriza os mesmos bytes`, async () => {
+        const c = await cenario();
+        c.recusa.cStat = cStat;
+        const d = await c.emissor.emitir('cupom-4', offline);
+        expect(d).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat });
+        const gravado = await c.store.ler('nfe', 'cupom-4');
+        if (gravado === undefined) throw new Error('os bytes foram descartados');
+        expect(gravado.id).toBe(d.id);
+        c.recusa.cStat = undefined;
+        const r = autorizado(await c.emissor.retomar('cupom-4'));
+        expect(r.proc).toContain(gravado.xml.replace(/^<\?xml[^>]*\?>/, ''));
+        expect(await c.store.ler('nfe', 'cupom-4')).toBeUndefined();
+      });
+    }
+
+    test('depois da queda, com a consulta no ar: retomar mantém, e a retomada automática tenta de novo e alerta', async () => {
+      const c = await cenario();
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+      expect((await c.emissor.emitir('cupom-5', offline)).tipo).toBe('pendente');
+      const gravado = await c.store.ler('nfe', 'cupom-5');
+      if (gravado === undefined) throw new Error('nada gravado');
+      c.sim.limparFalhas();
+      c.recusa.cStat = '108';
+      expect(await c.emissor.retomar('cupom-5')).toMatchObject({ tipo: 'pendente', cStat: '108' });
+      const alertas: unknown[] = [];
+      const resumo = await retomarPendentes({
+        store: c.store,
+        relogio: c.clock,
+        politica: { paradaHaMs: 0, alertarDepoisDe: 1 },
+        usarEmissor: (_r, fn) => fn(c.emissor),
+        aoAlertar: (_r, ultimo) => {
+          alertas.push(ultimo);
+        },
+      });
+      expect(resumo.desfechos).toEqual({ 'sem-desfecho': 1 });
+      expect(alertas).toMatchObject([{ tipo: 'pendente', cStat: '108' }]);
+      expect((await c.store.ler('nfe', 'cupom-5'))?.xml).toBe(gravado.xml);
+    });
+
+    test('a recusa da própria nota segue recusado, e a NFC-e em emissão normal também', async () => {
+      const c = await cenario();
+      c.recusa.cStat = '203';
+      expect(await c.emissor.emitir('cupom-6', offline)).toMatchObject({ tipo: 'recusado', cStat: '203' });
+      expect(await c.store.ler('nfe', 'cupom-6')).toBeUndefined();
+      c.recusa.cStat = '108';
+      expect(await c.emissor.emitir('cupom-7', nfce(7))).toMatchObject({ tipo: 'recusado', cStat: '108' });
+      expect(await c.store.ler('nfe', 'cupom-7')).toBeUndefined();
+    });
   });
 });

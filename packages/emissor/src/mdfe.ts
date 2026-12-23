@@ -36,7 +36,7 @@ import {
   resolverEnvioSemResposta,
 } from '@sinete/mdfe';
 import { conteudoMdfe } from './conteudo.ts';
-import { codigosDe } from './cstat.ts';
+import { codigosDe, manterImpresso } from './cstat.ts';
 import type { PdfMdfeOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
 
@@ -316,8 +316,18 @@ export function perfilMdfe(
       if (!r.ok) throw new ErroDeValidacao('o MDF-e não passou na validação', r.ocorrencias);
       return { id: r.valor.chave, xml: await assinarMdfe(r.valor, ctx.assinador) };
     },
-    enviar: (cli: ClienteMdfe, xml: string, modo: 'primeiro' | 'retomada', env?: EnvioOpcoes): Promise<DesfechoMdfe> =>
-      modo === 'primeiro' ? autorizar(cli, xml, true, env) : resolver(cli, xml, undefined, undefined, true, env),
+    enviar: async (
+      cli: ClienteMdfe,
+      xml: string,
+      modo: 'primeiro' | 'retomada',
+      env?: EnvioOpcoes,
+    ): Promise<DesfechoMdfe> =>
+      manterImpresso(
+        'mdfe',
+        await (modo === 'primeiro'
+          ? autorizar(cli, xml, true, env)
+          : resolver(cli, xml, undefined, undefined, true, env)),
+      ),
   };
 }
 
