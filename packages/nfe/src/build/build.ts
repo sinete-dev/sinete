@@ -79,7 +79,7 @@ import {
   parametrosQrCode,
   urlsNfce,
 } from './nfce.ts';
-import { conferirOrigemIbsCbs, devolveOperacao, podeSeguirOrigem } from './origem.ts';
+import { avisoSemOrigem, conferirOrigemIbsCbs, podeSeguirOrigem } from './origem.ts';
 import { camposForaDoPl, escolherPl, tipoDoImposto } from './pl.ts';
 import {
   cfopDeDevolucao,
@@ -234,10 +234,10 @@ export interface AvisoNfe {
    * (entrada, cobrança parcial, retenção): nenhuma regra da SEFAZ liga os dois. Confira se a cobrança deixou os tributos
    * de fora.
    *
-   * `devolucao_sem_origem`: devolução ou retorno emitido a partir de 01/01/2027 sem `DadosNfe.origemIbsCbs`. As alíquotas
-   * de IBS e CBS são as do fato gerador e do regime de quem emite, e podem não ser as da operação original. Com grupo
-   * pronto, as alíquotas são as informadas, mas a soma dos tributos no `vItem` e no `vNFTot` segue a data e o regime de
-   * quem emite: o aviso vem também no complemento e nas outras notas que aceitam `origemIbsCbs`.
+   * `devolucao_sem_origem`: nota que pode repetir as alíquotas de outra (devolução, retorno, complemento, multa e juros,
+   * redução de valores), emitida a partir de 01/01/2027 sem `DadosNfe.origemIbsCbs`. As alíquotas calculadas e a soma de
+   * IBS e CBS no `vItem` e no `vNFTot` são as do fato gerador e do regime de quem emite, e podem não ser as da nota de
+   * origem. Com grupo pronto, as alíquotas são as informadas, e o aviso é só da soma.
    */
   readonly code: 'icms_sem_ibs_cbs' | 'icms_st_menor_com_ibs_cbs' | 'devolucao_sem_origem' | 'cobranca_difere_do_total';
   readonly mensagem: string;
@@ -1354,19 +1354,19 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       itens: comBaseCalculada.map(nItemDe),
     });
   // Sem a origem, o item calculado sai com a alíquota da data. O de grupo pronto traz a de quem integra, mas o total soma
-  // ou não os tributos pela data: também no complemento e nas outras notas que podem repetir a origem.
+  // ou não os tributos pela data.
   const semOrigem =
-    origem !== undefined || diaBrasilia(agora) < reforma.vItemSomaTributosDesde
+    origem !== undefined || !podeSeguirOrigem(entrada) || diaBrasilia(agora) < reforma.vItemSomaTributosDesde
       ? []
       : itens.filter((m, n) => {
           const ibsCbs = entrada.itens[n]?.impostos.ibsCbs;
-          if (ibsCbs?.grupo === undefined) return ibsCbs !== undefined && devolveOperacao(entrada);
-          return podeSeguirOrigem(entrada) && ibsCbsNoTotal(ibsCbs.grupo, m.faturamentoDireto)?.isZero() === false;
+          if (ibsCbs?.grupo === undefined) return ibsCbs !== undefined;
+          return ibsCbsNoTotal(ibsCbs.grupo, m.faturamentoDireto)?.isZero() === false;
         });
   if (semOrigem.length > 0)
     avisos.push({
       code: 'devolucao_sem_origem',
-      mensagem: `nota sem a data e o regime da operação de origem: as alíquotas calculadas e a soma de IBS e CBS no total seguem o fato gerador de ${diaDoFato}, e têm de ser as da operação original; informe origemIbsCbs`,
+      mensagem: avisoSemOrigem(entrada, diaDoFato),
       itens: semOrigem.map(nItemDe),
     });
   const stMenor = comBaseCalculada
