@@ -59,7 +59,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `CancelamentoSubstituicaoPedido`: Membros: `chave`, `nProt`, `xJust`, `chNFeRef`, `cOrgaoAutor`, `tpAutor`, `verAplic`, `autor`.
 - `CartaCorrecaoPedido`: Membros: `chave`, `xCorrecao`, `nSeqEvento`, `autor`.
 - `ClassificacaoIbsCbs`: Classificação do item para IBS/CBS (NT 2025.002): o que o `CalculadoraIbsCbs` recebe. `CST` e `cClassTrib` vêm do cadastro do item (tabela de classificação tributária); o cálculo, as alíquotas e as reduções são da calculadora. Membros: `CST`, `cClassTrib`, `vBC`, `indDoacao`, `cCredPres`, `gCredPresOper`, `gTribRegular`, `gRedBC`, `gDif`, `indTransicao408`, `gALCZFMCBS`, `gEstornoCred`, `gTransfCred`, `gAjusteCompet`, `gCredPresIBSZFM`, `gIBSCBSMono`.
-- `ClienteNfe`: Membros: `opcoes`, `statusServico()`, `autorizar()`, `consultarRecibo()`, `aguardarRecibo()`, `consultar()`, `cancelar()`, `cancelarPorSubstituicao()`, `cartaCorrecao()`, `registrarEpec()`, `manifestar()`, `solicitarCreditoPresumido()`, `informarImobilizacao()`, `atualizarPrevisaoEntrega()`, `responderNotaCredito()`, `cancelarEvento()`, `inutilizar()`, `consultarCadastro()`, `distribuicaoDFe()`.
+- `ClienteNfe`: Membros: `opcoes`, `statusServico()`, `autorizar()`, `consultarRecibo()`, `aguardarRecibo()`, `consultar()`, `cancelar()`, `cancelarPorSubstituicao()`, `cartaCorrecao()`, `registrarEpec()`, `manifestar()`, `solicitarCreditoPresumido()`, `informarImobilizacao()`, `atualizarPrevisaoEntrega()`, `responderNotaCredito()`, `informarImportacaoNaoIsenta()`, `informarFornecimentoNaoRealizado()`, `solicitarCreditoCombustivel()`, `solicitarCreditoAtividade()`, `informarPerdaDoFornecedor()`, `informarPerdaDoAdquirente()`, `responderTransferenciaSucessao()`, `cancelarEvento()`, `inutilizar()`, `consultarCadastro()`, `distribuicaoDFe()`.
 - `ClienteNfeOpcoes`: Membros: `transporte`, `assinador`, `ambiente`, `uf`, `relogio`, `logger`, `timeoutMs`, `deslocamentoMin`, `contingencia`, `autor`, `esperar`, `endpointNfce`, `idLote`, `contribuinteExclusivoIbsCbs`.
 - `Cobranca`: Cobrança (grupo Y). `fat.vLiq` padrão `vOrig - vDesc`. Os valores são os informados: quando IBS, CBS e IS somam no total, o que o cliente paga é o `vNFTot`, e a nota avisa se a cobrança for outra (`cobranca_difere_do_total`). Membros: `fatura`, `duplicatas`.
 - `ConsultaNfe`: Situação da NF-e na consulta protocolo. Membros: `chNFe`, `situacao`, `protocolo`, `eventos`, `digValConfere`.
@@ -81,6 +81,8 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `EnderecoExterior`: Endereço de destinatário no exterior: o leiaute usa `cMun` 9999999, `xMun` EXTERIOR e `UF` EX. Membros: `exterior`, `xLgr`, `nro`, `xCpl`, `xBairro`, `cPais`, `xPais`, `fone`.
 - `EnvioOpcoes`: Opções de toda chamada que vai à rede. Membros: `signal`.
 - `EpecMontado`: EPEC montado e validado contra o schema, ainda sem assinatura. Membros: `chave`, `id`, `tpAmb`, `dhEvento`, `detEvento`, `xml`.
+- `EventoDoDestinatarioPorItem` (estende `EventoRtcOpcoes`): Evento da reforma com valores por item da nota, informado por quem a recebeu. Membros: `chave`, `itens`, `ufAutor`, `nSeqEvento`, `autor`.
+- `EventoDoEmitentePorItem` (estende `EventoRtcOpcoes`): Evento da reforma com valores por item da nota, informado por quem a emitiu. Membros: `chave`, `itens`, `ufAutor`, `nSeqEvento`, `autor`.
 - `EventoRegistrado`: Evento registrado (cStat 135, 136 ou 155). Membros: `chNFe`, `tpEvento`, `nSeqEvento`, `nProt`, `dhRegEvento`, `retEvento`, `procEventoNFe`.
 - `EventoRtcOpcoes`: O que os eventos da reforma tributária (NT 2026.011) têm em comum no pedido. Membros: `cOrgao`, `verAplic`, `aoAssinar`.
 - `FormatoDecimal`: Membros: `nome`, `min`, `max`, `minimoAbaixoDeUm`, `naoNulo`, `digitosInteiros`.
@@ -121,8 +123,14 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `IpiNaoTributado`: IPI não tributado (O08). Membros: `CST`.
 - `Issqn`: ISSQN (grupo U), NF-e conjugada. `vISSQN` padrão `vBC × vAliq / 100`. Membros: `vBC`, `vAliq`, `vISSQN`, `cMunFG`, `cListServ`, `vDeducao`, `vOutro`, `vDescIncond`, `vDescCond`, `vISSRet`, `indISS`, `cServico`, `cMun`, `cPais`, `nProcesso`, `indIncentivo`.
 - `Item`: Item da nota (grupo H). Membros: `produto`, `impostos`, `impostoDevol`, `infAdProd`, `obsItem`, `DFeReferenciado`, `gPagAntecipado`.
+- `ItemDeCombustivelConsumido`: Combustível da nota de compra consumido na atividade de quem comprou (evento 211140). Membros: `nItem`, `vIBS`, `vCBS`, `qComb`, `uComb`.
+- `ItemDoCreditoDaAtividade`: Crédito de um item cuja apropriação depende da atividade de quem comprou (evento 211150). Membros: `nItem`, `vCredIBS`, `vCredCBS`.
 - `ItemDoCreditoPresumido`: Crédito presumido pedido para um item da NF-e. Membros: `nItem`, `cCredPres`, `vBCCredPres`, `gIBSCredPres`, `gCBSCredPres`.
 - `ItemImobilizado`: Item da NF-e de compra que passou ao ativo imobilizado. Membros: `nItem`, `vIBS`, `vCBS`, `qImobilizado`, `uImobilizado`.
+- `ItemNaoFornecido`: Item da nota de débito de pagamento antecipado que não foi fornecido (evento 112140). Membros: `nItem`, `vIBS`, `vCBS`, `qNaoFornecida`, `uNaoFornecida`.
+- `ItemNaoIsento`: Item da NF-e de importação em que a suspensão não virou isenção (evento 112120). Membros: `nItem`, `vIBS`, `vCBS`, `qtde`, `unidade`.
+- `ItemPerdido`: Item perdido, roubado, furtado ou perecido no transporte (eventos 112130 e 211124). Membros: `nItem`, `vIBS`, `vCBS`, `qPerecimento`, `uPerecimento`.
+- `ItemPerdidoPeloFornecedor` (estende `ItemPerdido`): Item perdido no transporte contratado por quem vende (evento 112130). Membros: `gEstornoCred`.
 - `ManifestacaoPedido`: Membros: `chave`, `tipo`, `xJust`, `autor`.
 - `MonofasiaIbsCbs`: Monofasia de combustíveis (`gIBSCBSMono`, CST 620; NT 2025.002, UB84): o que quem emite informa, com os nomes do leiaute. Membros: `gIBSMonoAdRem`, `gIBSMonoAdValorem`, `gCBSMonoAdRem`, `gCBSMonoAdValorem`, `mistura`.
 - `MontarEpecOpcoes`: Membros: `relogio`, `verAplic`.
@@ -145,6 +153,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `RecusaPelaNt`: Rejeição que o texto publicado da NT prevê para uma nota montada em outro regime da virada. Membros: `regra`, `cStat`, `nItem`, `mensagem`.
 - `ResponsavelTecnico`: Responsável técnico (grupo ZD, NT 2018.005). O `hashCSRT` é calculado pelo builder a partir do CSRT (nunca vai para o XML): Base64(SHA-1(CSRT + chave de acesso)). Membros: `CNPJ`, `xContato`, `email`, `fone`, `csrt`.
 - `RespostaIbsCbs`: Resultado da calculadora: o grupo `IBSCBS` de cada item pedido, já na forma lexical do leiaute. Membros: `itens`, `aliquotasInformadas`, `recusasPelaNt`, `ocorrencias`.
+- `RespostaSucessaoPedido` (estende `EventoRtcOpcoes`): Resposta de uma sucessora à transferência de crédito pedida por outra (eventos 212110 e 212120). Membros: `chave`, `tributo`, `aceita`, `ufAutor`, `nSeqEvento`, `autor`.
 - `StatusServico`: Status do serviço (cStat 107). Membros: `cUF`, `verAplic`, `dhRecbto`, `tMed`, `dhRetorno`, `xObs`.
 - `StatusServicoOpcoes` (estende `EnvioOpcoes`): Opções do status do serviço. Membros: `mod`.
 - `Transportador`: Membros: `CNPJ`, `CPF`, `xNome`, `IE`, `xEnder`, `xMun`, `UF`.
@@ -157,6 +166,8 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `CadastroPedido`: `type CadastroPedido = { readonly uf: Uf; } & ({ readonly CNPJ: string; } | { readonly CPF: string; } | { readonly IE: string; })`
 - `CodigoOcorrenciaNfe`: `type CodigoOcorrenciaNfe = (typeof CODIGOS_OCORRENCIA_NFE)[number]`
 - `ConteudoDoProtocolo`: O que o `digVal` do protocolo diz dos bytes assinados: `confere` (é o DigestValue deles), `sem-digval` (o protocolo não o traz) ou `difere` (a SEFAZ registrou outro conteúdo com a mesma chave). `type ConteudoDoProtocolo = 'confere' | 'sem-digval' | 'difere'`
+- `CreditoAtividadePedido`: Pedido de crédito que depende da atividade de quem compra (evento 211150). A chave pode ser de NFC-e. `type CreditoAtividadePedido = EventoDoDestinatarioPorItem<ItemDoCreditoDaAtividade>`
+- `CreditoCombustivelPedido`: Pedido de crédito do combustível consumido (evento 211140). `type CreditoCombustivelPedido = EventoDoDestinatarioPorItem<ItemDeCombustivelConsumido>`
 - `Crt`: Código de Regime Tributário (C21): 1 Simples Nacional; 2 Simples com excesso de sublimite; 3 Regime Normal; 4 MEI. `type Crt = '1' | '2' | '3' | '4'`
 - `CstPisCofinsOutras`: CSTs de PIS/COFINS do grupo "outras operações" (Q05, S05). `type CstPisCofinsOutras = '49' | '50' | '51' | '52' | '53' | '54' | '55' | '56' | '60' | '61' | '62' | '63' | '64' | '65' | '66' | '67' | '70' | '71' | '72' | '73' | '74' | '75' | '98' | '99'`
 - `DecimalInput`: O que as APIs de entrada aceitam como número. Prefira `string` (`'12.34'`): `number` perde dígitos acima de 15 algarismos. `type DecimalInput = string | number | bigint | Decimal`
@@ -169,10 +180,12 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `ExigenciaRespTec`: `type ExigenciaRespTec = 'obrigatorio' | 'opcional'`
 - `Familia`: Famílias de campo com modo de arredondamento próprio (`data/arredondamento.json`). `type Familia = 'produto' | 'icms' | 'ipi' | 'pisCofins' | 'issqn' | 'ibsCbs'`
 - `FinNFe`: Finalidade (B25): 1 normal; 2 complementar; 3 ajuste; 4 devolução; 5 nota de crédito; 6 nota de débito. `type FinNFe = '1' | '2' | '3' | '4' | '5' | '6'`
+- `FornecimentoNaoRealizadoPedido`: Fornecimento pago antes e não realizado (evento 112140). A chave é a da nota de débito 06. `type FornecimentoNaoRealizadoPedido = EventoDoEmitentePorItem<ItemNaoFornecido>`
 - `GrupoIbsCbs`: Grupo `IBSCBS` do item, como o `@sinete/nfe` o recebe. `type GrupoIbsCbs = RespostaIbsCbs['itens'][number]['IBSCBS']`
 - `IbsCbsItem`: IBS/CBS do item: pela classificação (a calculadora injetada devolve o grupo) ou já calculado (grupo do schema pronto, por exemplo vindo de outro sistema). `type IbsCbsItem = { readonly classificacao: ClassificacaoIbsCbs; readonly grupo?: never; } | { readonly grupo: TTribNFe; readonly classificacao?: never; }`
 - `Icms`: Tributação do ICMS do item: um grupo por CST (regime normal) ou CSOSN (Simples Nacional).
 - `IdentificacaoAdicional`: Segundo documento da mesma pessoa (`gIdentificacaoAdicional`, PL_010i): CPF ou CNPJ. `type IdentificacaoAdicional = { readonly CPFAdicional: string; readonly CNPJAdicional?: never; } | { readonly CNPJAdicional: string; readonly CPFAdicional?: never; }`
+- `ImportacaoNaoIsentaPedido`: Importação em área incentivada que não virou isenção (evento 112120). `type ImportacaoNaoIsentaPedido = EventoDoEmitentePorItem<ItemNaoIsento>`
 - `IndIEDest`: Indicador da IE do destinatário (E16a): 1 contribuinte do ICMS; 2 contribuinte isento de inscrição (não informar a IE); 9 não contribuinte. `type IndIEDest = '1' | '2' | '9'`
 - `Instante`: Instante no tempo, como os relógios do `@sinete/core` o devolvem (o tipo `Date`, sem tocar no global). `type Instante = ReturnType<Relogio['agora']>`
 - `Ipi`: `type Ipi = (IpiTributado | IpiNaoTributado) & { /** Código de enquadramento legal; `999` quando não há. */ readonly cEnq: string; readonly CNPJProd?: string; readonly cSelo?: string; readonly qSelo?: string; }`
@@ -183,6 +196,8 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `ModBCST`: Modalidade da BC do ICMS ST (N18): 0 preço tabelado; 1 lista negativa; 2 positiva; 3 neutra; 4 MVA; 5 pauta; 6 valor da operação. `type ModBCST = '0' | '1' | '2' | '3' | '4' | '5' | '6'`
 - `ModFrete`: Modalidade do frete (X02): 0 CIF; 1 FOB; 2 terceiros; 3 próprio do remetente; 4 próprio do destinatário; 9 sem frete. `type ModFrete = '0' | '1' | '2' | '3' | '4' | '9'`
 - `Origem`: Origem da mercadoria (N11, `Torig`): 0 nacional; 1 e 2 estrangeira; 3 a 8 conforme conteúdo de importação. `type Origem = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8'`
+- `PerdaDoAdquirentePedido`: Perda no transporte contratado por quem compra, o frete FOB (evento 211124). `type PerdaDoAdquirentePedido = EventoDoDestinatarioPorItem<ItemPerdido>`
+- `PerdaDoFornecedorPedido`: Perda no transporte contratado por quem vende, o frete CIF (evento 112130). `type PerdaDoFornecedorPedido = EventoDoEmitentePorItem<ItemPerdidoPeloFornecedor>`
 - `PisCofins`: PIS ou COFINS (grupos Q e S), com a mesma forma. `vBC` é obrigatório: a base legal varia (exclusão do ICMS, receita bruta, regime) e não há padrão seguro. O valor (`valor`) padrão é `vBC × aliquota / 100` ou `qBCProd × vAliqProd`.
 - `PisCofinsSt`: PIS ou COFINS ST (grupos R e T). `indSoma` 1: o valor compõe o total da nota.
 - `ProdutoEspecifico`: Grupo específico do produto (choice do grupo I): no máximo um. Repassado como veio.
