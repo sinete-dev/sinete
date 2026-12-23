@@ -76,19 +76,82 @@ depois das 168 horas: 150
 
 O 100 e o 150 são autorizações, e os dois voltam como `autorizado`. O 150 diz que a transmissão passou de 168 horas da emissão (NT 2026.004). A recusa 228, de emissão com mais de 168 horas, não vale para a off-line: não monte outro CT-e. Ainda assim, transmita assim que puder. As regras de MG são próprias, e a NT não diz se a UF aceita a off-line. Confirme com a SEFAZ-MG.
 
+### Com o emissor
+
+O [emissor](sem-resposta.md) recebe a mesma `contingencia` na entrada, grava os bytes e tenta transmitir na hora. O programa é `contingencia-offline-emissor.ts`.
+
+```ts exemplos/contingencia-offline-emissor.ts
+import { writeFile } from 'node:fs/promises';
+import type { DadosCte } from '@sinete/cte';
+import { dacte, gerarPdf } from '@sinete/cte/da';
+import { criarEmissorCte } from '@sinete/cte/emissor';
+import { criarMemoriaStore } from '@sinete/emissor/memoria';
+import { dados } from './dados.ts';
+import { prepararSimulador } from './simulador.ts';
+
+const { gerarPfx, relogio, sim } = await prepararSimulador();
+const store = criarMemoriaStore({ relogio }); // em produção, um TransmissaoStore sobre o seu banco
+const emissor = await criarEmissorCte({
+  ...(await gerarPfx()),
+  relogio, // só no simulador
+  uf: 'MT',
+  ambiente: 'homologacao',
+  store,
+  aoDecidir: (registro, desfecho) => console.log('guardar', registro.ref, desfecho.tipo),
+});
+
+const entrada: DadosCte = {
+  ...dados,
+  nCT: 22,
+  contingencia: { tpEmis: '2', dhCont: relogio.agora(), xJust: 'Sem acesso a internet na filial' },
+};
+```
+
+Sem internet, o desfecho é `pendente`, e os bytes ficam no store. É deles que sai o DACTE:
+
+```ts exemplos/contingencia-offline-emissor.ts
+// Sem internet: nem a autorização nem a consulta saem.
+sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'CTeRecepcaoSincV4' });
+sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'CTeConsultaV4' });
+const d = await emissor.emitir('viagem-22', entrada);
+if (d.tipo !== 'pendente') throw new Error(`a SEFAZ respondeu: ${d.tipo}`);
+
+const gravado = await store.ler('cte' as never, 'viagem-22'); // o tipo TipoDocumento ainda não inclui 'cte'
+if (gravado === undefined) throw new Error('nada gravado');
+await writeFile('dacte-22.pdf', gerarPdf(dacte(gravado.xml))); // vai com a carga
+console.log('impresso, tpEmis', gravado.id[34]);
+
+sim.definirParalisacao('108', 'MT'); // a internet voltou, e a SEFAZ está parada
+console.log('com a SEFAZ parada:', (await emissor.retomar('viagem-22'))?.tipo);
+sim.definirParalisacao(undefined, 'MT');
+const fim = await emissor.retomar('viagem-22');
+console.log('depois:', fim?.tipo, '| mesma chave:', fim?.id === gravado.id);
+await emissor.fechar();
+```
+
+```text saída de contingencia-offline-emissor.ts
+impresso, tpEmis 2
+com a SEFAZ parada: pendente
+guardar viagem-22 autorizado
+depois: autorizado | mesma chave: true
+```
+
+O CT-e off-line já saiu com a carga, então o emissor também guarda os bytes quando a recusa não é do documento: serviço parado (108 e 109), consumo indevido (678), credenciamento, NF-e que ainda não chegou à SEFAZ, código desconhecido. O desfecho vem `pendente`, com o `cStat`, e `retomar` transmite o mesmo XML. Só a recusa que esse XML nunca vence volta como `recusado`, e aí os bytes saem do store. Por isso, **guarde uma cópia do XML que você imprimiu**.
+
+No job, dê uma hora de espera à off-line, porque insistir num 678 pode prolongar o bloqueio. A política vale para a execução inteira, então são duas. Com `const offline = (r) => String(r.tipo) === 'cte' && r.id[34] === '2'`:
+
+- uma chamada de `retomarPendentes` com `deveRetomar: offline` e `politica: { paradaHaMs: 60 * 60_000 }`;
+- outra com `deveRetomar: (r) => !offline(r)` e a política padrão.
+
+O job só pega o que foi gravado há até 3 dias. Se a falta de acesso puder durar mais, aumente `idadeMaximaMs` na execução da off-line.
+
 ### Se o off-line for recusado
 
 A carga já saiu com o DACTE dele, então não troque o número. O MOC (Visão Geral, item 11.5.2) manda gerar o CT-e de novo com a mesma série e o mesmo número, corrigir o erro e pedir a autorização. Não podem mudar o valor, o imposto, o emitente, o tomador, o remetente, o destinatário nem a data de emissão. Se o DACTE mudar, imprima e entregue o novo.
 
-Para manter a data, monte com o relógio parado na hora original: `contextoDeTempo({ emissao: relogioFixo(...) })`, de `@sinete/core`. O 108 e o 109 são diferentes: o serviço está parado, e o CT-e não tem erro. Transmita os mesmos bytes mais tarde.
+Para manter a data, use o relógio parado na hora do `dhEmi` original: `const tempo = contextoDeTempo({ emissao: relogioFixo(dhEmi) })`, de `@sinete/core`. No `montarCte`, ele vai nas opções, em `tempo`. No emissor, a entrada vira `{ cte: { ...dados, contingencia }, montagem: { tempo } }`.
 
-### Com o emissor
-
-**Não use `emissor.emitir` para a off-line.** Ele tenta transmitir na hora e, numa recusa, mesmo a 108 de serviço parado, apaga do store os bytes assinados. O CT-e que já acompanha a carga se perderia.
-
-Use `emissor.assinar({ ...dados, contingencia })`, que devolve `id` (a chave) e `xml` sem ir à rede. Grave o `xml` no seu banco, imprima e, quando o acesso voltar, transmita com `emissor.cliente`, pelas funções `enviar` e `retomar` de [resolver um envio sem resposta](sem-resposta.md).
-
-Para refazer um off-line recusado, passe também o relógio parado, porque sem ele vale a hora atual: `emissor.assinar({ cte: { ...dados, contingencia }, montagem: { tempo } })`, em que `tempo` é o `contextoDeTempo` da hora original.
+Se o emissor deixou o CT-e `pendente` e o erro é mesmo de dado, como uma chave de NF-e errada, tire a gravação do store (`travar`, `descartar` e `soltar`) antes de emitir o corrigido com a mesma `ref`.
 
 ## SVC
 

@@ -62,7 +62,7 @@ export async function primeirasEtapas({ assinar, cliente }: EmissorCte, entrada:
 
 Passe o conteúdo do arquivo PFX em `pfx`, a senha, a `uf` do emitente, o seu `store` e o `aoDecidir`. Leia a senha de um cofre ou do ambiente, nunca do código.
 
-`primeirasEtapas(emissor, entrada)` faz as etapas 1 a 5 da tabela abaixo e serve de modelo para as outras. `emissor.assinar` monta e assina sem rede, e `emissor.cliente` tem os mesmos serviços das outras páginas. Os dois aceitam também o [Simplificado](simplificado.md) e o [CT-e OS](cte-os.md), e a [off-line](contingencia.md) vai na entrada de `assinar`, em `contingencia`.
+`primeirasEtapas(emissor, entrada)` faz as etapas 1 a 5 da tabela abaixo e serve de modelo para as outras. `emissor.assinar` monta e assina sem rede, e `emissor.cliente` tem os mesmos serviços das outras páginas. Os dois aceitam também o [Simplificado](simplificado.md) e o [CT-e OS](cte-os.md), e a [off-line](contingencia.md) vai na entrada, em `contingencia`.
 
 Dois controles já vêm ligados: o transporte só fala com os endereços de homologação do CT-e, e o documento de produção é recusado antes de sair da máquina (`ErroPolitica`).
 

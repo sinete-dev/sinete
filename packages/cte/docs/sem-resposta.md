@@ -165,7 +165,7 @@ autorizado mesma chave: true
 registrados na SEFAZ: 1
 ```
 
-O primeiro desfecho é `pendente`: ninguém sabe ainda, e os bytes ficaram no store. Quem os lista é o `store.listarPendentes`, com o XML assinado no campo `xml` de cada registro. `retomar` consulta a chave com eles e conclui. Uma segunda chamada a `emitir('viagem-42', ...)` faria o mesmo, ignorando a entrada nova.
+O primeiro desfecho é `pendente`: ninguém sabe ainda, e os bytes ficaram no store. `store.ler` devolve o registro de uma `ref`, e `store.listarPendentes`, os parados. O XML assinado está no campo `xml`. `retomar` consulta a chave com eles e conclui. Uma segunda chamada a `emitir('viagem-42', ...)` faria o mesmo, ignorando a entrada nova.
 
 | `tipo` do desfecho | O que fazer |
 |---|---|
