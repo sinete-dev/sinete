@@ -301,6 +301,21 @@ export function buildIR(opts: BuildOptions): SchemaIR {
     };
   };
 
+  /**
+   * `./prefixo:filho` com `@atributo` equivale a `./*` quando só esse filho declara o atributo, que é o caso dos eventos
+   * (`gCredPresOper/@nItem`). Vale para o tipo anônimo com uma sequência simples; fora disso, a restrição não é suportada.
+   */
+  const soNoFilho = (dono: ElementoXml, sel: string | undefined, field: string): boolean => {
+    const filho = /^\.\/(?:[\w.-]+:)?([\w.-]+)$/.exec(sel ?? '')?.[1];
+    const filhos = xsKids(dono, 'complexType').flatMap((t) =>
+      xsKids(t, 'sequence').flatMap((q) => xsKids(q).filter((k) => k.local !== 'annotation')),
+    );
+    if (filho === undefined || filhos.some((k) => k.local !== 'element' || attr(k, 'ref') !== undefined)) return false;
+    const comAtributo = filhos.filter((k) =>
+      xsKids(k, 'complexType').some((t) => xsKids(t, 'attribute').some((a) => attr(a, 'name') === field.slice(1))),
+    );
+    return comAtributo.length === 1 && attr(comAtributo[0] as ElementoXml, 'name') === filho;
+  };
   const overrideFor = (id: string): ElementoXml | undefined => {
     const o = opts.overrides?.[id];
     if (!o) return undefined;
@@ -332,10 +347,12 @@ export function buildIR(opts: BuildOptions): SchemaIR {
         const id = `${ownerId}.${nm}`;
         const over = overrideFor(id);
         const t = typeRefOfElement(over ?? el, id);
-        const unique = xsKids(el, 'unique').map((u) => {
+        // O elemento ligado (o `detEvento` do evento) pode trazer a própria restrição.
+        const unique = [...xsKids(el, 'unique'), ...(over ? xsKids(over, 'unique') : [])].map((u) => {
           const sel = attr(xsKids(u, 'selector')[0] as ElementoXml, 'xpath');
           const field = attr(xsKids(u, 'field')[0] as ElementoXml, 'xpath') ?? '';
-          if (sel !== './*' || !field.startsWith('@')) unsupported.add(`xs:unique ${sel} ${field} em ${id}`);
+          if (!(sel === './*' || soNoFilho(over ?? el, sel, field)) || !field.startsWith('@'))
+            unsupported.add(`xs:unique ${sel} ${field} em ${id}`);
           return field.slice(1);
         });
         const p: ParticleIR = { k: 'el', name: nm, ns: d.tns, type: t, min, max };

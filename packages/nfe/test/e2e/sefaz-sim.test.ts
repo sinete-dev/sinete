@@ -626,7 +626,7 @@ describe('solicitação de crédito presumido (211110, NT 2026.011)', () => {
     expect((await s.client.solicitarCreditoPresumido({ chave, tpAutor: '1', itens: [ITEM] })).cStat).toBe('1347');
     const terceiro = s.cliente({ canal: c.terceiro, opcoes: { autor: { CNPJ: CNPJ_TERCEIRO } } });
     expect((await terceiro.solicitarCreditoPresumido({ chave, tpAutor: '2', itens: [ITEM] })).cStat).toBe('575');
-    expect(
+    await expect(
       terceiro.solicitarCreditoPresumido({ chave, tpAutor: '1', itens: [ITEM], autor: { CNPJ: CNPJ_TERCEIRO } }),
     ).rejects.toThrow('o autor do evento não é o emitente');
   });
@@ -666,6 +666,8 @@ describe('solicitação de crédito presumido (211110, NT 2026.011)', () => {
     expect(await falhas([{ ...ITEM, cCredPres: '99' }])).toEqual(['itens[0].cCredPres campo_invalido']);
     // O 04 só vai na própria nota (tabela cCredPres).
     expect(await falhas([{ ...ITEM, cCredPres: '04' }])).toEqual(['itens[0].cCredPres combinacao_invalida']);
+    // O 02 é do frete: CT-e e NFS-e.
+    expect(await falhas([{ ...ITEM, cCredPres: '02' }])).toEqual(['itens[0].cCredPres combinacao_invalida']);
     expect(await falhas([{ ...ITEM, cCredPres: '08' }])).toEqual(['itens[0].gCBSCredPres grupo_vedado']);
     expect(s.caminhos).toEqual([]);
   });
