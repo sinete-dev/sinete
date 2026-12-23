@@ -130,7 +130,7 @@ Estado na data deste ADR, para depois do 0.3.0:
 | `@sinete/cert` | pode sair 1.0 | nada além da seção 7, que fixa o padrão do `completarCadeia` |
 | `@sinete/schemas` | pode sair 1.0 | nada além da seção 4; o motor de regex mais estrito que a spec, se vier de homologação, é mudança de validação com changeset |
 | `@sinete/transport` | raiz pode sair 1.0 com `./signer` experimental | o ADR 0014 para o `./signer` |
-| `@sinete/ibs-cbs` | espera | nada da base de cálculo. As regras em `NAO_IMPLEMENTADAS` dependem de tabela por publicar, de regra futura da NT ou de dado fora do documento validado, e entram depois sem quebra. Faltam a condição 3 para os grupos da v1.61 e da monofasia (não há registro de resposta de SEFAZ para eles), e a definição do regime de janeiro e fevereiro de 2027 |
+| `@sinete/ibs-cbs` | espera | nada da base de cálculo. As regras em `NAO_IMPLEMENTADAS` entram depois sem quebra. Parte espera regra futura da NT, tabela por publicar ou dado fora do documento validado. Outra parte já pode ser feita: as de mistura de biocombustível, cuja tabela está publicada (IT 2025.004) e não está no dataset. Os totais do Imposto Seletivo ficam fora do escopo. Faltam a condição 3 para os grupos da v1.61 e da monofasia (não há registro de resposta de SEFAZ para eles), e a definição do regime de janeiro e fevereiro de 2027 |
 | `@sinete/nfe` | pode sair 1.0 com `./ibs-cbs` experimental | depois do 0.3.0 (caminho e `origem` das ocorrências da entrada) |
 | `@sinete/ibs-cbs-dados` | sem 1.0 | segue a seção 6 |
 | `@sinete/mdfe` | espera | resposta do WSDL confirmada na SEFAZ real; o modal além do rodoviário é aditivo |
