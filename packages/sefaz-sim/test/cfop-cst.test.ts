@@ -3,6 +3,7 @@
  * rejeição 328) e CST com destinatário não contribuinte (RV N12-70, rejeição 508), com a Tabela CFOP do Portal.
  */
 import { describe, expect, test } from 'bun:test';
+import { relogioManual } from '@sinete/core';
 import { REGRAS_PADRAO } from '../src/index.ts';
 import { enviNFe, harness, nfe, tags } from './helpers.ts';
 
@@ -26,6 +27,22 @@ describe('CFOP e CST na autorização', () => {
     });
     expect(tags(await h.send('NFeAutorizacao', enviNFe([devolucao.xml])), 'cStat')[1]).not.toBe('328');
     expect(REGRAS_PADRAO.autorizacao.some((r) => r.fonte.includes('I08-144'))).toBe(true);
+  });
+
+  test('328: a nota de débito 09, retorno por recusa parcial, leva CFOP de devolução; a 04 não', async () => {
+    const dhEmi = '2026-12-23T10:00:00-03:00';
+    const h = await harness({ relogio: relogioManual(dhEmi) });
+    const debito = (tipo: string, nNF: number) =>
+      nfe({
+        nNF,
+        dhEmi,
+        itens: [{ CFOP: '5202' }],
+        trocas: [['<finNFe>1</finNFe>', `<finNFe>6</finNFe><tpNFDebito>${tipo}</tpNFDebito>`]],
+      });
+    const cStat = async (tipo: string, nNF: number) =>
+      tags(await h.send('NFeAutorizacao', enviNFe([(await debito(tipo, nNF)).xml])), 'cStat')[1];
+    expect(await cStat('09', 1)).toBe('100');
+    expect(await cStat('04', 2)).toBe('328');
   });
 
   test('508: CST fora da lista com não contribuinte; CST 00 e a nota de entrada passam', async () => {

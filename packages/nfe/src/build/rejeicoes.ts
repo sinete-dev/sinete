@@ -225,15 +225,19 @@ export function exclusivoIbsCbs(
 /** Nota de crédito que aceita CFOP de devolução (NT 2025.002 v1.52, RV I08-144, exceção): 03, 04 e 06. */
 const CREDITO_COM_DEVOLUCAO: ReadonlySet<string> = new Set(['03', '04', '06']);
 
+/** Nota de débito que aceita CFOP de devolução: 09, retorno por recusa parcial (NT 2025.002 v1.60, I08-144, exceção 2). */
+const DEBITO_COM_DEVOLUCAO = '09';
+
 /**
  * CFOP de devolução (Tabela CFOP, `indDevol`) em NF-e que não é de devolução nem complementar: rejeição 328 (MOC 7.0
- * Anexo I, RV I08-144, obrigatória no modelo 55; NT 2025.002 v1.52, que exclui a nota de crédito 03, 04 e 06). CFOP
- * fora da tabela versionada não é recusado.
+ * Anexo I, RV I08-144, obrigatória no modelo 55; NT 2025.002 v1.61, que exclui a nota de crédito 03, 04 e 06 e a de
+ * débito 09). CFOP fora da tabela versionada não é recusado.
  */
 export function cfopDeDevolucao(input: DadosNfe, issues: Issues): void {
   const fin = input.finNFe ?? '1';
   if (fin === '2' || fin === '4') return;
   if (fin === '5' && input.tpNFCredito !== undefined && CREDITO_COM_DEVOLUCAO.has(input.tpNFCredito)) return;
+  if (fin === '6' && input.tpNFDebito === DEBITO_COM_DEVOLUCAO) return;
   input.itens.forEach((it, n) => {
     if (indicadoresCfop(it.produto.CFOP.replace(/\D/g, ''))?.indDevol !== true) return;
     issues.add(
