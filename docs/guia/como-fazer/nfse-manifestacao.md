@@ -156,13 +156,13 @@ cancelamento autorizado 100
 
 - **A rejeição não cancela a nota.** Ela registra a divergência, e a nota continua valendo na apuração. O cancelamento depende do emitente ou do município, segundo as [perguntas frequentes](https://www.gov.br/nfse/pt-br/perguntas-frequentes) do portal da NFS-e. Combine a correção com quem emitiu.
 - **A confirmação impede o cancelamento** pelo emitente (E0840) e o pedido de análise fiscal para cancelar (E0848). Confirme só depois de conferir a nota.
-- **Sobre a substituição, as fontes divergem.** A planilha do Anexo II a permite depois da confirmação, e as perguntas frequentes dizem que o sistema pode bloqueá-la.
+- **A confirmação também impede a substituição.** O Anexo I a recusa com E0070, e com E0072 depois da confirmação tácita. A planilha de eventos do Anexo II diverge e a permite. O simulador segue o Anexo I.
 - **Nota cancelada ou substituída** não recebe manifestação (E0861 na confirmação do tomador e E0866 na rejeição).
 - **Mudar de ideia.** A planilha permite confirmar depois de rejeitar, e o contrário, mas a regra E1833 fala em um único evento por parte. O simulador recusa só a repetição do mesmo evento. No ambiente real, conte com uma manifestação só.
 
 ## Prazo
 
-O prazo é definido pelo município, e os manuais não dizem qual é nem como consultá-lo. Quando ele vence sem manifestação, o sistema registra a confirmação tácita (205204), que tem o efeito da confirmação sobre o cancelamento. Se a nota estiver errada, não espere.
+O prazo é definido pelo município, e os manuais não dizem qual é nem como consultá-lo. Quando ele vence sem manifestação, o sistema registra a confirmação tácita (205204), que também impede o cancelamento e a substituição pelo emitente. Se a nota estiver errada, não espere.
 
 ## Para onde o evento vai
 
@@ -173,7 +173,7 @@ O sinete usa a rota da Sefin, a única documentada para contribuinte. Não foi c
 
 ## Sem resposta
 
-Se a conexão cair depois do envio, não conclua que o evento falhou. Consulte antes de repetir, com `recuperarEventoRegistrado(emissor.cliente, chave, '203202')` de `sinete/nfse`, trocando o código pelo do evento enviado. O evento também chega pela distribuição, na fila de todas as partes da nota.
+Se a conexão cair depois do envio, não conclua que o evento falhou. Consulte antes de repetir, com `recuperarEventoRegistrado(emissor.cliente, chave, '203202')` de `sinete/nfse`, trocando o código pelo do evento enviado. Num reenvio, a recusa E1833 pode ser o seu próprio evento, já registrado: consulte do mesmo jeito. O evento também chega pela distribuição, na fila de todas as partes da nota.
 
 ## Veja também
 
