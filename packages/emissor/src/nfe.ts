@@ -190,7 +190,7 @@ export function perfilNfe(
     bruto: o,
   });
 
-  /** Autoriza; 103 espera o recibo; sem resposta, 204, 539 ou 999, resolve pela consulta. `reenvia` limita o reenvio a um. */
+  /** Autoriza; 103 espera o recibo; sem resposta, 204, 205, 218, 539, 635 ou 999, resolve pela consulta. */
   async function autorizar(cli: ClienteNfe, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoNfe> {
     const id = chaveDe(xml);
     let r: ResultadoAutorizacao;

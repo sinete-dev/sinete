@@ -100,7 +100,7 @@ import {
   detRespostaDaSucessao,
 } from './eventos-rtc.ts';
 import { descomprimirGzipBase64 } from './gzip.ts';
-import { cstatEm, rejeitado } from './outcome.ts';
+import { cstatEm, exigeProtocolo, rejeitado } from './outcome.ts';
 import type { DocumentoAssinado } from './proc.ts';
 import { documentoAssinado, envelope, NFE_NS, recortarElemento } from './proc.ts';
 import type { RespostaSoap } from './soap.ts';
@@ -1216,6 +1216,11 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
       }
       const protEl = protNFeDaChave(r.ret, a);
       if (protEl) return desfechoDoProtocolo(lerProtocolo(r.doc, protEl), a);
+      if (exigeProtocolo(v.cStat)) {
+        throw new ErroRespostaInvalida('resposta da autorização sem o protNFe da NF-e', {
+          detalhes: { cStat: v.cStat },
+        });
+      }
       return rejeitado(status);
     },
 

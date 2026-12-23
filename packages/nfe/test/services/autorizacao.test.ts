@@ -172,6 +172,14 @@ describe('autorizar síncrono', () => {
     await expect(c.autorizar(nfe)).rejects.toBeInstanceOf(ErroRespostaInvalida);
   });
 
+  test('lote processado, autorizada, cancelada ou denegada sem o protNFe não é rejeição: ErroRespostaInvalida', async () => {
+    const nfe = await nfeAssinada(chave());
+    for (const cStat of ['104', '100', '150', '101', '110', '302']) {
+      const { c } = await client(fakeTransport(soap(retEnviNFe({ cStat }))));
+      await expect(c.autorizar(nfe)).rejects.toMatchObject({ code: 'resposta_invalida', detalhes: { cStat } });
+    }
+  });
+
   test('protNFe sem digVal: autorizada, mas sem nfeProc (nada prova que o protocolo é deste conteúdo)', async () => {
     const ch = chave();
     const nfe = await nfeAssinada(ch);

@@ -21,6 +21,7 @@ import {
   transporteSim,
   URL_BASE_SIM,
 } from '@sinete/sefaz-sim';
+import type { Transporte } from '@sinete/transport';
 import { ErroPolitica } from '@sinete/transport';
 import type {
   ClienteMdfe,
@@ -221,6 +222,34 @@ describe('status e autorização', () => {
     expect(r600).toMatchObject({ acao: 'divergente', motivo: { tipo: 'recusado', cStat: '600' } });
     // Nada foi reenviado: a SEFAZ só tem o primeiro.
     expect(s.sim.inspecao.mdfes()).toHaveLength(1);
+  });
+
+  test('autorizado, cancelado ou encerrado sem o protMDFe não é rejeição: ErroRespostaInvalida', async () => {
+    const s = cenario();
+    const e = await s.emitir();
+    for (const cStat of ['100', '101', '132']) {
+      const real = redirecionarParaSim(transporteSim(s.sim, { certificadoDoCliente: c.produtor.der }), URL_BASE_SIM);
+      const semProtocolo: Transporte = {
+        capacidades: real.capacidades,
+        fechar: () => real.fechar(),
+        async enviar(pedido) {
+          const r = await real.enviar(pedido);
+          const texto = r
+            .texto()
+            .replace(/<protMDFe[\s\S]*<\/protMDFe>/, '')
+            .replace(/<cStat>\d+<\/cStat>/, `<cStat>${cStat}</cStat>`);
+          return { ...r, corpo: new TextEncoder().encode(texto), texto: () => texto };
+        },
+      };
+      const cliente = criarClienteMdfe({
+        transporte: semProtocolo,
+        assinador: c.produtor.assinador,
+        ambiente: 'homologacao',
+        relogio: s.clock,
+        autor: { CPF: CPF_EMIT },
+      });
+      await expect(cliente.autorizar(e.xml)).rejects.toMatchObject({ code: 'resposta_invalida', detalhes: { cStat } });
+    }
   });
 
   test('sem resposta depois de processar: o resolvedor recupera o mdfeProc; antes de processar, manda reenviar', async () => {

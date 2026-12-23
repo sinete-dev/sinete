@@ -131,7 +131,7 @@ export function perfilMdfe(
     bruto,
   });
 
-  /** Autoriza; sem resposta, 204, 539 ou 999, resolve pela consulta. `reenvia` limita o reenvio a um. */
+  /** Autoriza; sem resposta, 204, 218, 539, 609 ou 999, resolve pela consulta. */
   async function autorizar(cli: ClienteMdfe, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoMdfe> {
     const id = chaveDe(xml);
     let r: ResultadoAutorizacao;

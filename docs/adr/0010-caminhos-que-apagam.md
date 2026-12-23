@@ -1,0 +1,101 @@
+# Caminhos que apagam o XML guardado
+
+Complemento do [ADR 0010](0010-fronteira-emissor.md). Reúne todo caminho do `@sinete/emissor` que apaga os bytes assinados, e por que cada um é seguro. O teste `packages/emissor/test/caminhos.test.ts` lê as tabelas desta página e falha quando surge uma chamada, um código ou uma linha fora delas.
+
+## As chamadas que apagam
+
+Só `aplicar`, em `emissor.ts`, chama o store para apagar. O cancelamento e os outros eventos não passam pelo store.
+
+| Onde | Quando | Por que é seguro |
+| --- | --- | --- |
+| `packages/emissor/src/emissor.ts:430` | `autorizado` e `denegado`, depois do `aoDecidir`, e `ja-guardado` | a trava é renovada antes. O `aoDecidir` que falha lança, e o XML fica. **Depende de quem integra:** o `aoDecidir` só pode terminar com o documento guardado, e o `jaGuardado` só pode dizer sim quando o encontrou no banco |
+| `packages/emissor/src/emissor.ts:433` | `recusado`, pelos códigos das tabelas abaixo | quem perdeu a trava recebe `ErroTravaPerdida`, e o XML fica |
+
+O desfecho `autorizado` só existe com o `digVal` do protocolo conferido contra estes bytes. O `denegado` leva o XML em `xml`, e o número não volta a ser usado.
+
+## Onde nasce o `recusado`
+
+| Onde | Quando | Por que é seguro |
+| --- | --- | --- |
+| `packages/emissor/src/nfe.ts:244` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. Os grupos S e R são separados antes de apagar |
+| `packages/emissor/src/nfe.ts:370` | o 999, quando a consulta não acha a chave, e a duplicidade depois do reenvio, que `manterIndefinido` segura | a consulta diz que não consta. **Limite:** ela pode não ver uma autorização recém-gravada |
+| `packages/emissor/src/mdfe.ts:149` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. Os grupos S e R são separados antes de apagar |
+| `packages/emissor/src/mdfe.ts:280` | o mesmo da NF-e | a consulta diz que não consta. **Limite:** ela pode não ver uma autorização recém-gravada |
+| `packages/emissor/src/nfse.ts:163` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. Os grupos S e R são separados antes de apagar |
+| `packages/emissor/src/nfse.ts:227` | a E0014 depois do reenvio, que o grupo E segura | não apaga |
+
+A resposta de autorização, cancelamento, denegação ou encerramento sem o protocolo não é recusa: o cliente lança `resposta_invalida`, e o emissor consulta a chave, como num envio sem resposta.
+
+## Os códigos com que o XML fica
+
+- **E:** a SEFAZ tem o documento, ou o tem na fila. A consulta da chave decide, e se ela não acha o documento o desfecho é `pendente`.
+- **S:** o mesmo XML pode passar depois, porque a recusa é do serviço, da transmissão, da hora, da habilitação ou de um fato fora do documento.
+- **R:** a recusa é da consulta do recibo, não da nota.
+
+| Documento | Grupo | Códigos |
+| --- | --- | --- |
+| nfe | E | 103, 105, 204, 205, 218, 539, 635 |
+| nfe | S | 108, 109, 114, 179, 203, 280, 281, 282, 283, 284, 285, 286, 296, 410, 468, 558, 656, 703, 781, 999 |
+| nfe | R | 106, 108, 109, 214, 215, 223, 239, 243, 248, 252, 280, 281, 282, 283, 284, 285, 286, 296, 402, 404, 410, 516, 517, 553, 587, 588, 656, 999 |
+| mdfe | E | 103, 105, 204, 218, 539, 609 |
+| mdfe | S | 108, 109, 203, 212, 244, 280, 281, 282, 283, 284, 285, 286, 296, 462, 528, 611, 655, 662, 671, 675, 678, 686, 712, 999 |
+| nfse | E | E0014 |
+| nfse | S | E0008 |
+
+Todo o resto do catálogo do `@sinete/rejeicoes` recusa o documento e apaga. Três merecem nota:
+
+- **206 (NF-e):** o número está inutilizado. O XML não serve mais, e a nota sai com outro número.
+- **Data atrasada (228 e afins):** no reenvio logo depois do envio sem resposta, os dois chegam com segundos de diferença. Na retomada, a consulta já teve tempo de achar o primeiro.
+- **Código fora do catálogo:** apaga, porque pode ser regra nova sobre a nota.
+
+## Por documento, forma de emissão e fase
+
+As fases: `envio` é a primeira resposta. `recibo` é a consulta depois do 103. `reenvio` vem na mesma chamada, depois de um envio sem resposta e de uma consulta que não achou a chave. `retomada` é o mesmo, em `retomar`, `retomarPendentes` ou `emitir` com o XML já guardado. O que não está em "Fica" apaga.
+
+| Documento | Modelo | `tpEmis` | Fase | Fica | Por que o resto é seguro |
+| --- | --- | --- | --- | --- | --- |
+| nfe | 55 | 1, 6, 7 | envio | E | A SEFAZ respondeu a estes bytes, e nenhum envio anterior ficou sem resposta. Os códigos do serviço recusam a mensagem antes da nota. O 999 só apaga depois de a consulta dizer que não consta |
+| nfe | 55 | 1, 6, 7 | recibo | E + R | A consulta do recibo respondeu com a rejeição da nota. A recusa da própria consulta (grupo R) nada diz dela |
+| nfe | 55 | 1, 6, 7 | reenvio | E + S | A recusa é da nota, e o primeiro envio leva os mesmos bytes: recebe a mesma |
+| nfe | 55 | 1, 6, 7 | retomada | E + S - 114 | Igual ao reenvio. O 114 libera, porque a consulta já teve tempo de achar a nota e a SVC desligada não a autoriza mais |
+| nfe | 55 | 2, 4, 5 | envio | E + S | O papel circula com esta chave: só apaga a recusa que pede correção do documento, que o Ajuste SINIEF manda gerar de novo com o mesmo número |
+| nfe | 55 | 2, 4, 5 | reenvio | E + S | O papel circula com esta chave: só apaga a recusa que pede correção do documento, que o Ajuste SINIEF manda gerar de novo com o mesmo número |
+| nfe | 55 | 2, 4, 5 | retomada | E + S | O papel circula com esta chave: só apaga a recusa que pede correção do documento, que o Ajuste SINIEF manda gerar de novo com o mesmo número |
+| nfe | 55 | 2, 4, 5 | recibo | E + S + R | O papel circula com esta chave: só apaga a recusa que pede correção do documento, que o Ajuste SINIEF manda gerar de novo com o mesmo número |
+| nfe | 65 | 1 | envio | E | A SEFAZ respondeu a estes bytes, e nenhum envio anterior ficou sem resposta. Os códigos do serviço recusam a mensagem antes da nota. O 999 só apaga depois de a consulta dizer que não consta |
+| nfe | 65 | 1 | recibo | E + R | A consulta do recibo respondeu com a rejeição da nota. A recusa da própria consulta (grupo R) nada diz dela |
+| nfe | 65 | 1 | reenvio | E + S | A recusa é da nota, e o primeiro envio leva os mesmos bytes: recebe a mesma |
+| nfe | 65 | 1 | retomada | E + S - 114 | Igual ao reenvio. O 114 libera, porque a consulta já teve tempo de achar a nota e a SVC desligada não a autoriza mais |
+| nfe | 65 | 9 | envio | E + S | O papel circula com esta chave: só apaga a recusa que pede correção do documento, que o Ajuste SINIEF manda gerar de novo com o mesmo número |
+| nfe | 65 | 9 | reenvio | E + S | O papel circula com esta chave: só apaga a recusa que pede correção do documento, que o Ajuste SINIEF manda gerar de novo com o mesmo número |
+| nfe | 65 | 9 | retomada | E + S | O papel circula com esta chave: só apaga a recusa que pede correção do documento, que o Ajuste SINIEF manda gerar de novo com o mesmo número |
+| nfe | 65 | 9 | recibo | E + S + R | O papel circula com esta chave: só apaga a recusa que pede correção do documento, que o Ajuste SINIEF manda gerar de novo com o mesmo número |
+| mdfe | 58 | 1 | envio | E | A SEFAZ respondeu a estes bytes, e nenhum envio anterior ficou sem resposta. Os códigos do serviço recusam a mensagem antes da documento. O 999 só apaga depois de a consulta dizer que não consta |
+| mdfe | 58 | 1 | reenvio | E + S | A recusa é da nota, e o primeiro envio leva os mesmos bytes: recebe a mesma |
+| mdfe | 58 | 1 | retomada | E + S | A recusa é da nota, e o primeiro envio leva os mesmos bytes: recebe a mesma |
+| mdfe | 58 | 2 | envio | E + S | O papel circula com esta chave: só apaga a recusa que pede correção do documento, que o Ajuste SINIEF manda gerar de novo com o mesmo número |
+| mdfe | 58 | 2 | reenvio | E + S | O papel circula com esta chave: só apaga a recusa que pede correção do documento, que o Ajuste SINIEF manda gerar de novo com o mesmo número |
+| mdfe | 58 | 2 | retomada | E + S | O papel circula com esta chave: só apaga a recusa que pede correção do documento, que o Ajuste SINIEF manda gerar de novo com o mesmo número |
+| nfse | DPS | - | envio | E | A Sefin responde na hora, e a DPS recusada não gera NFS-e |
+| nfse | DPS | - | reenvio | E + S | A recusa é da nota, e o primeiro envio leva os mesmos bytes: recebe a mesma |
+| nfse | DPS | - | retomada | E + S | A recusa é da nota, e o primeiro envio leva os mesmos bytes: recebe a mesma |
+
+A contingência automática troca o `tpEmis` antes de assinar, então cai numa destas linhas. A nota off-line que ainda não foi transmitida sai `pendente`, e o XML fica.
+
+## Caminhos que não apagam, e o que resta deles
+
+| Situação | O que acontece |
+| --- | --- |
+| `aoDecidir` falha, ou o processo cai no meio dele | o XML fica. A retomada consulta a chave e chama o `aoDecidir` de novo. **Depende de quem integra:** a gravação precisa ser idempotente |
+| O processo cai entre o `aoDecidir` e o `concluir` | igual, ou `ja-guardado`, com o `jaGuardado` |
+| Trava vencida durante o envio | `ErroTravaPerdida`. Nada sai do store: quem assumiu a trava decide |
+| Idade máxima da retomada (`idadeMaximaMs`, 3 dias) | o XML fica, mas o `retomarPendentes` deixa de escolhê-lo e não avisa. `retomar(ref)` funciona em qualquer idade |
+| `soltar` | só apaga a linha que não tem XML |
+| Store próprio | **depende de quem integra:** a suíte de `@sinete/emissor/contrato` confere que `soltar` não apaga XML e que só o dono da trava descarta. Uma limpeza por idade na tabela do store apaga documento pendente |
+| Descarte à mão, com o documento errado | **depende de quem integra:** o guia de retomada manda pegar a trava e confirmar o 217 antes |
+
+## Limites
+
+- **999 seguido de "não consta".** A consulta feita na hora pode não ver uma autorização recém-gravada. A emissão seguinte com o mesmo número volta `divergente`, com a chave registrada (204 ou 539).
+- **114 na retomada.** Retomar segundos depois de um envio sem resposta à SVC tem o mesmo risco.
+- **Regra nova da SEFAZ.** Um código novo que queira dizer "o documento existe" apaga até entrar no grupo E. O teste obriga a decidir quando ele entra no catálogo.

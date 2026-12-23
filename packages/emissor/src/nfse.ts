@@ -39,7 +39,7 @@ import {
   resolverEnvioSemResposta,
 } from '@sinete/nfse';
 import { conteudoDps } from './conteudo.ts';
-import { codigosDe, eventoRegistradoNfse } from './cstat.ts';
+import { codigosDe, eventoRegistradoNfse, manterReenviado } from './cstat.ts';
 import type { PdfNfseOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
 
@@ -222,7 +222,8 @@ export function perfilNfse(
             causa: causaDaPendencia(env.signal),
           };
         }
-        if (reenvia) return autorizar(cli, res.dpsAssinada, false, env);
+        if (reenvia)
+          return manterReenviado('nfse', await autorizar(cli, res.dpsAssinada, false, env), erroEnvio !== undefined);
         if (anterior !== undefined) return recusado(id, anterior);
         if (erroEnvio !== undefined) {
           return { documento: 'nfse', tipo: 'pendente', id, motivo: 'sem-resposta', causa: erroEnvio };
@@ -300,7 +301,7 @@ export interface EmissorNfse extends Emissor<DadosDps, ClienteNfse, NfseGerada, 
    */
   consultar(chave: string, opcoes?: OperacaoNfseOpcoes): Promise<NfseConsultada | undefined>;
   /**
-   * Cancela (101101). Sem resposta, ou com E0840 (evento já vinculado à NFS-e), confirma pela consulta do e101101 se
+   * Cancela (101101). Sem resposta, ou com E0840 (evento já vinculado à NFS-e) ou E0802 (id já existente), confirma pela consulta do e101101 se
    * a Sefin registrou o cancelamento (`recuperado: true`). Nunca conclui pelo código sozinho. `opcoes.signal` cancela:
    * antes de o pedido sair, lança o `cancelado`; depois, o desfecho é `pendente` com `motivo: 'sem-resposta'`, sem a
    * consulta.

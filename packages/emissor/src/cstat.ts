@@ -4,7 +4,7 @@ import tabela from './data/cstat.json' with { type: 'json' };
 import type { Desfecho, TipoDocumento } from './desfecho.ts';
 
 export interface CodigosDoDocumento {
-  /** Duplicidade no envio: a consulta decide. */
+  /** O documento já existe na SEFAZ (duplicidade, cancelado, denegado, encerrado, na fila): a consulta decide. */
   readonly duplicidade: ReadonlySet<string>;
   /** Recusa que mantém os bytes: a duplicidade que a consulta não resolveu e o lote em processamento. */
   readonly indefinido: ReadonlySet<string>;
@@ -74,6 +74,13 @@ const IMPRESSOS = {
   mdfe: { tpEmis: new Set(tabela.mdfe.impressoSemAutorizacao), podePassar: new Set(tabela.mdfe.mesmoXmlPodePassar) },
 } as const;
 
+/** Recusas que o mesmo XML vence depois, por documento (`docs/adr/0010-caminhos-que-apagam.md`, grupo S). */
+const PODE_PASSAR: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
+  nfe: IMPRESSOS.nfe.podePassar,
+  mdfe: IMPRESSOS.mdfe.podePassar,
+  nfse: new Set(tabela.nfse.mesmoXmlPodePassar),
+};
+
 /**
  * A consulta do recibo foi recusada sem dizer nada da nota (lote não localizado, serviço paralisado): o lote foi
  * recebido (103), e a nota pode estar autorizada. Só na NF-e, a única com lote assíncrono.
@@ -112,9 +119,9 @@ export function consultaSemResposta(
  * mesma chamada do envio sem resposta (`semResposta`): na retomada, a consulta já teve tempo de achar a nota, e esperar
  * por uma SVC desligada travaria o número.
  */
-export function manterReenviado<P, B>(tipo: 'nfe' | 'mdfe', d: Desfecho<P, B>, semResposta: boolean): Desfecho<P, B> {
+export function manterReenviado<P, B>(tipo: TipoDocumento, d: Desfecho<P, B>, semResposta: boolean): Desfecho<P, B> {
   if (d.tipo !== 'recusado') return d;
-  const mantem = codigosSvc.desativada.has(d.cStat) ? semResposta : IMPRESSOS[tipo].podePassar.has(d.cStat);
+  const mantem = codigosSvc.desativada.has(d.cStat) ? semResposta : PODE_PASSAR[tipo].has(d.cStat);
   return mantem ? pendenteDaRecusa(d) : d;
 }
 
