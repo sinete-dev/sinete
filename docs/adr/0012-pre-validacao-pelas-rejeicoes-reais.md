@@ -173,6 +173,17 @@ Da mesma leitura, quatro regras em `packages/nfe/src/build/grupos.ts`:
 
 A B25-80 (1001, nota só de IBS e CBS com outro tributo) e a LA01-30 (1106, combustível sem o grupo `comb`) cumprem o critério e ainda não são conferidas: entram em outra mudança.
 
+## Documentos referenciados (23/12/2026)
+
+`packages/nfe/src/build/referencias.ts` confere o que dá para saber com o documento e a chave, sem consultar a nota referenciada:
+
+- **No cabeçalho:** mais de um documento onde só cabe um (B25-40, 255), emitente ou UF diferente na complementar, no retorno e na redução (B25-50 e B25-60, 269 e 678), modelo diferente de 55 na nota de crédito (B25-100, 1003) e documento na nota de crédito 02 (B25-65, 1027).
+- **No item:** referência também no cabeçalho (VC01-20, 1010), na NFC-e e na Tipo 2 (VC01-10, 708), na nota de crédito que não é a 06 (VC01-40, 1042), mais de um documento no mesmo item (VC02-30, 1130) e NFC-e na saída (VC02-40, 679).
+
+**Só com IBS e CBS.** A NT avisa que as regras dela valem para o documento que tem esses campos. Por isso a devolução sem eles, que ainda pode citar várias notas no cabeçalho, não é recusada. A complementar é, porque o limite dela já era do MOC. A nota avulsa (séries 890 a 919) fica fora da comparação do emitente, porque a chave traz o CNPJ da SEFAZ.
+
+**Fora daqui:** a referência que falta (254, 321 e 1038), que entra em outra mudança, a chave do CF-e, que o `@sinete/validators` ainda não lê, e tudo o que depende da nota referenciada.
+
 ## A barreira da recusa repetida (656)
 
 A regra do consumo indevido conta a mesma NF-e com a mesma rejeição. Reenviar a mesma nota depois de uma rejeição que só depende dela dá sempre a mesma rejeição; depois de uma que depende do cadastro da SEFAZ (203, 230), pode passar, se a causa foi resolvida fora da nota. O emissor conta as recusas iguais e barra o reenvio só a partir de um limite:

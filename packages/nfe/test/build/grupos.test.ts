@@ -47,6 +47,13 @@ describe('item sem ICMS e sem ISSQN (B25-90, 1002)', () => {
   test('a NF-e sem IE do emitente, exclusiva do IBS e da CBS, passa', async () => {
     const { IE: _, ...emitente } = nota().emitente;
     expect(await recusas(nf(soIbsCbs, { emitente }))).toEqual([]);
+    const nfce = nf(soIbsCbs, {
+      emitente,
+      modelo: '65',
+      destinatario: { CPF, indIEDest: '9' },
+      pagamento: { detPag: [{ tPag: '01', vPag: '100' }] },
+    });
+    expect(await recusas(nfce)).toContain('itens[0].impostos.icms campo_obrigatorio 1002');
   });
 });
 

@@ -625,7 +625,7 @@ describe('montarNfe: tributos do item e totais', () => {
       obsItem: { obsCont: { xCampo: 'X', xTexto: 'Y' } } as unknown as NonNullable<Item['obsItem']>,
       DFeReferenciado: { chaveAcesso: chave, nItem: 1 },
     };
-    const n = ok(await montarNfe(nota({ finNFe: '4', referenciadas: [{ refNFe: chave }], itens: [it] }), opcoes()));
+    const n = ok(await montarNfe(nota({ finNFe: '4', itens: [it] }), opcoes()));
     expect(tot(n)).toMatchObject({ vTotTrib: '4.50', vIPIDevol: '1.50', vNF: '16.50' });
     expect(det(n)).toMatchObject({
       impostoDevol: { pDevol: '100.00', IPI: { vIPIDevol: '1.50' } },
