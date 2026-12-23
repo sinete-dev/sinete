@@ -45,6 +45,24 @@ export function widthMm(s: string, font: NomeDaFonte, size: number): number {
   return (u / 1000) * size * PT;
 }
 
+/** Texto pronto para um `OpTexto`: os campos `s` e `w`. */
+export interface TextoMedido {
+  /** O texto no repertório das fontes padrão do PDF (CP1252). O que está fora perde o diacrítico ou vira `?`. */
+  readonly s: string;
+  /** Largura em mm. */
+  readonly w: number;
+}
+
+/**
+ * Mede um texto pelas larguras das fontes padrão do PDF, para quem monta um `Documento` próprio. Devolve o texto que vai
+ * no `OpTexto`, porque é dele a largura. Espaços nas pontas e repetidos saem, como o navegador faz no SVG.
+ */
+export function medirTexto(texto: string, fonte: NomeDaFonte, tamanho: number): TextoMedido {
+  // Compõe antes: o acento em caractere separado (NFD) não existe no CP1252, e a letra acentuada, sim.
+  const s = toWinAnsi(texto.normalize('NFC')).replace(/ +/g, ' ').trim();
+  return { s, w: widthMm(s, fonte, tamanho) };
+}
+
 /** Altura do ascendente em mm: da linha de base ao topo das maiúsculas acentuadas. */
 export function ascentMm(font: NomeDaFonte, size: number): number {
   return (ASCENT[font] / 1000) * size * PT;
