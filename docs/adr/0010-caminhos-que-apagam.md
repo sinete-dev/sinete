@@ -131,7 +131,7 @@ O `caminhos.test.ts` confere que cada teste citado existe.
 | 999 que se repete depois de o alerta comum já ter saído: avisa mesmo assim | `packages/emissor/test/nfe.test.ts` | `o alerta comum já saiu na queda: o 999 que se repete depois ainda avisa, uma vez` |
 | Primeiro 999 na tentativa do alerta comum: não gasta o aviso | `packages/emissor/test/nfe.test.ts` | `o primeiro 999 na terceira tentativa não gasta o alerta: o segundo avisa com o motivo certo` |
 | Gravação da versão publicada, já alertada: avisa uma vez do número preso | `packages/emissor/test/nfe.test.ts` | `gravação da versão publicada, já alertada e com a conta em 5, sem a marca do aviso: avisa uma vez` |
-| O mesmo num store sem memória de recusas, com `recusaRepetida: false` e com a `ref` de tamanho fixo | `packages/emissor/test/nfe.test.ts` | `o alerta comum já saiu na queda, ${nome}: avisa do número preso uma vez só` |
+| O mesmo num store sem memória de recusas, com `recusaRepetida: false` e com a `ref` de tamanho fixo | `packages/emissor/test/nfe.test.ts` | `o alerta comum já saiu na queda, ${nome}: o aviso do número preso sai ${avisos === 1 ? 'uma vez só' : 'no máximo uma vez por dia'}` |
 | 999 pelo recibo: fica, e avisa | `packages/emissor/test/nfe.test.ts` | `o 999 que vem pelo recibo também avisa que o número está preso` |
 | 999 repetido em cliques, fora do job: a execução seguinte avisa | `packages/emissor/test/nfe.test.ts` | `o 999 se repetiu em cliques, fora do job: a execução seguinte avisa, mesmo com o alerta comum já gasto` |
 | 114 na SVC desligada depois de um 999: nunca apaga | `packages/emissor/test/contingencia.test.ts` | `999 na SVC, e a SVC é desligada: o 114 não libera o número, nem depois de uma hora, nem na segunda vez` |
