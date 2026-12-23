@@ -2,7 +2,7 @@
 
 Contingência é emitir quando o autorizador normal, o serviço que autoriza o documento fiscal, está indisponível. O sinete cobre três casos: a NF-e (Nota Fiscal eletrônica) na SVC (Sefaz Virtual de Contingência, SVC-AN ou SVC-RS, conforme o estado, identificado pela UF), o MDF-e (Manifesto Eletrônico de Documentos Fiscais) em contingência off-line e a NFC-e (Nota Fiscal de Consumidor eletrônica) em contingência off-line, descrita em [Como emitir NFC-e](nfce.md#contingência-off-line). A modalidade é escolhida na entrada ou nas opções de montagem. Na NF-e e na NFC-e, também pode ser escolhida pela [contingência automática](#contingência-automática).
 
-Para a NF-e, o cliente também registra o [EPEC](#epec-da-nf-e) (Evento Prévio de Emissão em Contingência), que o emissor não usa sozinho. O FS-DA (Formulário de Segurança para Impressão de Documento Auxiliar) ainda não é emitido. A NFC-e não tem SVC. As referências abaixo usam MOC para Manual de Orientação do Contribuinte e NT para Nota Técnica.
+Para a NF-e, o cliente também registra o [EPEC](#epec-da-nf-e) (Evento Prévio de Emissão em Contingência), que o emissor não usa sozinho. Há também a impressão em [formulário de segurança](#formulário-de-segurança-fs-da), o FS-DA. A NFC-e não tem SVC. As referências abaixo usam MOC para Manual de Orientação do Contribuinte e NT para Nota Técnica.
 
 ## NF-e na SVC
 
@@ -75,11 +75,50 @@ console.log(nota.tipo, nota.cStat);
 - **A nota vem primeiro.** Os dados do evento saem do XML assinado, e a chave é a mesma. Grave os dois antes de enviar. Uma nota montada de novo é recusada com 467, 691 ou 692.
 - **Número novo.** Não use o número de uma nota já transmitida com outro `tpEmis`: ela pode ter sido autorizada.
 - **Quem não pode.** Paraná e Paraíba não permitem EPEC desde 05/10/2026 (rejeição 121). A montagem recusa, e também a emissão há mais de um dia, a série fora de 0 a 889 e 920 a 969 e o emitente sem inscrição estadual.
-- **Prazo da nota.** Transmita a nota assim que a SEFAZ voltar. Um EPEC sem nota há mais de 168 horas bloqueia novos EPEC do emitente (rejeição 142, com as chaves em `pendentes`). `prazoConciliacaoEpec` calcula o limite a partir do registro. A legislação da UF pode dar prazo menor.
+- **Prazo da nota.** Transmita a nota assim que a SEFAZ voltar. O prazo legal é de 168 horas da emissão (`prazoContingencia`), e a UF pode dar menos. Um EPEC sem nota há mais de 168 horas do registro (`prazoConciliacaoEpec`) bloqueia novos EPEC do emitente: rejeição 142, com as chaves em `pendentes`.
 - **468 logo depois do registro.** O Ambiente Nacional leva alguns minutos para compartilhar o EPEC com a UF. Espere e reenvie a mesma nota.
 - **Sem resposta no registro.** Reenvie o mesmo evento. O 573 diz que a chave já tem um EPEC, mas não traz o protocolo. Ele vem de `recuperarEventoRegistrado(cliente, chave, '110140')`, que consulta a UF e por isso só responde quando ela volta.
 - **Desistência.** Não existe cancelamento de EPEC: autorize a nota e cancele-a. O número também não pode ser inutilizado (rejeição 241).
-- **Impressão.** O DANFE só vale depois do registro. Passe o protocolo do evento em `epec`, como em [Documentos auxiliares](documentos-auxiliares.md).
+- **Impressão.** O DANFE só vale depois do registro. Passe o protocolo do evento em `epec`, como em [Documentos auxiliares](documentos-auxiliares.md), e imprima ao menos duas vias: uma acompanha a mercadoria, a outra fica com o emitente.
+
+## Formulário de segurança (FS-DA)
+
+Sem SEFAZ, SVC nem Ambiente Nacional, a NF-e pode circular com o DANFE impresso em Formulário de Segurança para Impressão de Documento Auxiliar (Ajuste SINIEF 07/05, cláusula décima primeira, inciso III). Nada é enviado antes da impressão. O papel é especial, comprado de fornecedor credenciado. Em papel comum, o DANFE é irregular.
+
+```ts
+import type { Assinador } from 'sinete/core';
+import { contextoDeTempo, relogioDoSistema } from 'sinete/core';
+import { danfe, gerarPdf } from 'sinete/da/nfe';
+import type { ClienteNfe, DadosNfe } from 'sinete/nfe';
+import { assinarNfe, montarNfe } from 'sinete/nfe';
+
+declare const cliente: ClienteNfe;
+declare const assinador: Assinador;
+declare const nota: DadosNfe;
+declare const inicio: Date; // quando o problema começou
+declare function gravarNota(chave: string, xml: string): Promise<void>;
+declare function imprimir(pdf: Uint8Array): Promise<void>;
+
+const montada = await montarNfe(
+  { ...nota, contingencia: { tpEmis: '5', dhCont: inicio, xJust: 'SEFAZ da UF sem resposta' } },
+  { tempo: contextoDeTempo({ emissao: relogioDoSistema }), ambiente: 'homologacao' },
+);
+if (!montada.ok) throw new Error(JSON.stringify(montada.ocorrencias));
+const nfeAssinada = await assinarNfe(montada.valor, assinador);
+await gravarNota(montada.valor.chave, nfeAssinada);
+await imprimir(gerarPdf(danfe(nfeAssinada))); // no mínimo duas vias em FS-DA
+
+// Quando a SEFAZ da UF voltar, a mesma nota, sem nenhuma mudança:
+const r = await cliente.autorizar(nfeAssinada);
+console.log(r.tipo, r.cStat);
+```
+
+- **Duas vias em FS-DA.** Uma acompanha a mercadoria e fica com o destinatário, a outra fica com o emitente. Vias a mais podem sair em papel comum.
+- **O que o DANFE traz.** O segundo código de barras ("Dados da NF-e"), a frase obrigatória da contingência e o motivo com a data e a hora do início, tirados do XML.
+- **Número novo.** O de uma nota já transmitida em emissão normal não pode ser reusado: ela pode ter sido autorizada.
+- **Prazo.** Transmita assim que o problema acabar, no máximo 168 horas depois da emissão (`prazoContingencia`). A UF pode dar menos.
+- **Rejeição na transmissão.** Corrija e monte de novo com o mesmo número e série, sem mudar o que determina o imposto, o remetente, o destinatário nem as datas. Se o DANFE mudar, imprima outro no mesmo tipo de papel e entregue-o ao destinatário.
+- **FS-IA.** O formulário antigo usa `tpEmis` `'2'` e só vale para consumir estoque.
 
 ## MDF-e em contingência off-line
 
