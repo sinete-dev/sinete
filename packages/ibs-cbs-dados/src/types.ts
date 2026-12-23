@@ -150,6 +150,11 @@ export interface RegistroClassTrib {
   readonly anexo: string | null;
   /** `tpRBSN` (IT v1.60): tipo de receita bruta do Simples Nacional. */
   readonly tpRBSN: number;
+  /**
+   * `tpDoacao` (IT v1.70), sobre o `indDoacao` do item: 0, não pode ser preenchido; 1, tem de ser preenchido; 2, preenchido
+   * quando a doação for tributada (LC 214/2025, art. 6º, § 2º, I).
+   */
+  readonly tpDoacao: number;
   readonly credito: CreditoClassTrib;
   readonly grupos: GruposClassTrib;
   readonly tratamentos: readonly VinculoTratamento[];
@@ -224,8 +229,12 @@ export interface RegistroCredPres {
   readonly legal: string;
   readonly viaDocumento: boolean;
   readonly viaEvento: boolean;
-  /** `ind_DeduzCredPres`: o crédito é abatido do tributo do item (`vIBS`, UB54a-10). */
+  /** `indDeduzCredPres`: o crédito é abatido do tributo do item (`vIBS`, UB54a-10). */
   readonly deduzDoTributo: boolean;
+  /** `indDecPag` (IT v1.70): o evento de apropriação leva a declaração de que a operação já foi paga ao fornecedor. */
+  readonly exigeDeclaracaoDePagamento: boolean;
+  /** Modelos de documento em que o código pode ser usado (`indNFe`, `indNFCe`, `indCTe` e `indNFSe`, IT v1.70). */
+  readonly modelos: readonly number[];
   readonly grupos: GruposCredPres;
   readonly aliquotas: AliquotasCredPres;
   /** Orientação sobre o cClassTrib da nota referenciada. */

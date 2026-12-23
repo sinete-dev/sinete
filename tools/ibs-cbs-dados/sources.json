@@ -1,52 +1,51 @@
 {
   "comment": "Artefatos oficiais fixados por hash (ADR 0007). O extrator baixa das URLs oficiais para um cache local e confere cada sha256; nada disto é redistribuído pelo repositório. Trocar de versão é mudar o pin no mesmo commit do dataset gerado.",
   "calculadora": {
-    "id": "calculadora-offline-V0059",
+    "id": "calculadora-offline-V0074",
     "title": "Calculadora de Tributos da Reforma Tributária do Consumo (RFB), módulo offline",
     "downloadUrlEndpoint": "https://piloto-cbs.tributos.gov.br/servico/calculadora-consumo/api/calculadora/download/url?platform=default",
     "url": "https://obs-13820-calcpr-apr.obsv3.br-df-1.hcs.serpro.gov.br/calculadora.zip",
-    "lastModified": "2026-09-30T16:18:33Z",
-    "contentLength": 337833496,
-    "zipSha256": "13870dea14ddf0b59754ee4375b2a98548fffcf80d7d99f2635325d0e18da2fa",
+    "lastModified": "2026-11-28T00:12:38Z",
+    "contentLength": 332441065,
+    "zipSha256": "9d95e3f61056365b92e084b5fa6e139623f1c50b1f135a2bac44b36dbe594f82",
     "entries": {
-      "calculadora.tar.gz": "b59df3ff82d54142787d399d433a461ddd409f7a86aa889ed367b327a4467a66",
-      "codigo-fonte-backend.zip": "9c10710b7f0747e8a229efb2de4fd1f7e04c28681a5e4cf825b671a969eeb827"
+      "calculadora.tar.gz": "46ffff18205ef919671d3150ed4e0cba94d83436abefabb067189723057717e9",
+      "codigo-fonte-backend.zip": "df21927313143c003f1a1c14aac56db05c55b8667f09ec1b04306ec7d0568037"
     },
-    "dockerLayerDiffId": "sha256:520c3e924c0b78b131f5eb968a5eebae4a08f1ec07790c3eb3ca0b5e6546d76a",
+    "dockerLayerDiffId": "sha256:b47583a3cb97c718683db8aad42458abb8950cc4e977e70da45108c2c3997696",
     "db": {
       "pathInTar": "calculadora/calculadora/db/calculadora-pro.db",
-      "sha256": "baa898c4c3c1bbe92ad832e221c4a2dad388136f95d66570869ba3d132894f9c"
+      "sha256": "5a612bf34024f4f0331623d099088e7c6da102e34062db9f7eb9139e516e718e"
     },
     "segundoCaminho": {
-      "tipo": "db-do-codigo-fonte",
-      "pathInSourceZip": "calculadora/db/calculadora-pro.db",
-      "nota": "Desde a V0058 o codigo-fonte-backend.zip não publica as migrações Flyway (flyway/sql) e traz o próprio calculadora-pro.db, idêntico ao do rootfs. A reconstrução independente das migrações (ADR 0007, decisão 3) deixou de ser possível; a conferência passa a ser só entre os dois arquivos publicados. Até a V0057 o dataset foi reconstruído das migrações; a diferença V0057 para V0059 está no PR que trocou o pin."
+      "tipo": "migracoes-com-antecipacao",
+      "nota": "O codigo-fonte-backend.zip voltou a publicar as migrações (sql/), e o pacote avisa em versoes.txt \"Banco: vigências antecipadas para testes\": o .db distribuído é gerado com o afterMigrate.sql, que recua para 2025-01-01 toda vigência iniciada em 2026-01-01, adianta de 07/12 para 01/11/2026 a troca da tabela de cIndOp, adianta o Imposto Seletivo de 2027 para 2026 e cria alíquotas de teste (CBS de 11,2% em novembro de 2026). O dataset sai das migrações sem esse script, com as vigências legais; as migrações com ele têm de dar as mesmas tabelas do .db distribuído."
     },
     "versao": {
-      "versaoApp": "1.5.4",
-      "versaoDb": "V0059",
-      "dataVersaoDb": "2026-09-30",
-      "descricaoVersaoDb": "Habilitação de 820 para NFSe."
+      "versaoApp": "1.7.3-a286b4b3",
+      "versaoDb": "V0074",
+      "dataVersaoDb": "2026-11-26",
+      "descricaoVersaoDb": "Ajusta as vigências das tabelas CLASSIF_NBS_INDOP_LC e INDICADOR_OPERACAO_IBS_CBS."
     }
   },
   "it": {
     "classTrib": {
-      "id": "it-2025.002-v1.60-cclasstrib",
-      "title": "IT 2025.002 v1.60: Tabela de Classificação Tributária do IBS e CBS (CST e cClassTrib)",
-      "version": "v1.60",
-      "date": "2026-06-22",
-      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=CMlTOCo8JuE=",
-      "filename": "cClassTrib 2026-06-22.xlsx",
-      "sha256": "1448cb63a41bdb67ea30b4e11f4dc200d9568542c6b9335b6cff87a4fd664654"
+      "id": "it-2025.002-v1.71-cclasstrib",
+      "title": "IT 2025.002 v1.71: Tabela de Classificação Tributária do IBS e CBS (CST e cClassTrib)",
+      "version": "v1.71",
+      "date": "2026-10-30",
+      "url": "https://dfe-portal.svrs.rs.gov.br/DFE/DownloadArquivoEstatico/?sistema=DFE&tipoArquivo=12&nomeArquivo=Tabela%20IT%202025.002%20v.1.71%20-%20cClassTrib.xlsx",
+      "filename": "Tabela IT 2025.002 v.1.71 - cClassTrib.xlsx",
+      "sha256": "d104ce4df4d2fd8ea6329ce794d8d8ce03855f3adc1692b99f5446d87c4c71f8"
     },
     "credPres": {
-      "id": "it-2025.002-v1.60-ccredpres",
-      "title": "IT 2025.002 v1.60: Tabela de Código de Crédito Presumido do IBS e CBS (cCredPres)",
-      "version": "v1.60",
-      "date": "2026-06-22",
-      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=TpJZSmm9U1c=",
-      "filename": "cCredPres_2026-06-22.xlsx",
-      "sha256": "65f2461398b6c361921201f68621e9d351d8497ce1d47b15a1cd8e1a08caec52"
+      "id": "it-2025.002-v1.70-ccredpres",
+      "title": "IT 2025.002 v1.70: Tabela de Código de Crédito Presumido do IBS e CBS (cCredPres)",
+      "version": "v1.70",
+      "date": "2026-10-01",
+      "url": "https://dfe-portal.svrs.rs.gov.br/DFE/DownloadArquivoEstatico/?sistema=DFE&tipoArquivo=12&nomeArquivo=IT%202025.002%20v.1.70%20-%20cCredPres.xlsx",
+      "filename": "IT 2025.002 v.1.70 - cCredPres.xlsx",
+      "sha256": "5afee01483e532b342700f8c2786f95ba6cf91a4e23ceccfbeb34bf1afef9ee1"
     },
     "aliquotasCbs": {
       "id": "it-2026.002-v1.00-aliquotas-cbs",

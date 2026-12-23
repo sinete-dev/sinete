@@ -26,9 +26,12 @@ export interface CalculadoraPin {
    * Como conferir o `.db` por um segundo caminho. Ausente ou `flyway`: reconstruir das migrações do código-fonte, que
    * é independente do `.db` distribuído. `db-do-codigo-fonte`: o código-fonte deixou de publicar as migrações e traz
    * o `.db` em `pathInSourceZip`; só dá para conferir que é o mesmo arquivo do rootfs, sem reconstrução independente.
+   * `migracoes-com-antecipacao`: o `.db` distribuído tem vigências antecipadas para teste pelo `afterMigrate.sql`; o
+   * dataset sai das migrações sem ele, e as migrações com ele conferem o `.db` distribuído.
    */
   readonly segundoCaminho?:
     | { readonly tipo: 'flyway' }
+    | { readonly tipo: 'migracoes-com-antecipacao'; readonly nota: string }
     | { readonly tipo: 'db-do-codigo-fonte'; readonly pathInSourceZip: string; readonly nota: string };
   readonly versao: {
     readonly versaoApp: string;
@@ -103,18 +106,31 @@ export async function layerDiffId(tarGz: string): Promise<string> {
 }
 
 /**
- * Reconstrói o SQLite aplicando `beforeMigrate.sql`, `B0001` e `V0002..versaoDb`, sem `afterMigrate` (o `.db`
- * distribuído foi gerado sem ele, ADR 0007). O Flyway roda cada migração em transação, onde `PRAGMA foreign_keys` é
+ * Reconstrói o SQLite aplicando `beforeMigrate.sql`, `B0001` e `V0002..versaoDb`. O `afterMigrate.sql` só entra com
+ * `comAfterMigrate`: ele antecipa vigências para teste (ADR 0007), então serve para conferir o `.db` distribuído, nunca
+ * para gerar o dataset. O Flyway roda cada migração em transação, onde `PRAGMA foreign_keys` é
  * ignorado; aqui a checagem de FK fica desligada durante a reconstrução pelo mesmo motivo.
  */
-export async function rebuildFromFlyway(sourceZip: string, versaoDb: string, cacheDir: string): Promise<string> {
+export async function rebuildFromFlyway(
+  sourceZip: string,
+  versaoDb: string,
+  cacheDir: string,
+  opts: { readonly comAfterMigrate?: boolean } = {},
+): Promise<string> {
   const dir = path.join(cacheDir, `flyway-${(await fileSha256(sourceZip)).slice(0, 16)}`);
-  const sqlDir = path.join(dir, 'flyway/sql');
-  if (!existsSync(sqlDir)) {
+  // A pasta das migrações era `flyway/sql` até a V0057 e é `sql` desde a V0074.
+  const pastas = ['sql', 'flyway/sql'];
+  const extraida = (): string | undefined => pastas.map((p) => path.join(dir, p)).find((p) => existsSync(p));
+  if (!extraida()) {
     await mkdir(dir, { recursive: true });
-    await $`unzip -q -o ${sourceZip} ${'flyway/sql/*'} -d ${dir}`.quiet();
+    const entradas = (await $`unzip -Z1 ${sourceZip}`.quiet().text()).split('\n');
+    const pasta = pastas.find((p) => entradas.some((e) => e.startsWith(`${p}/`)));
+    if (!pasta) throw new Error('codigo-fonte-backend.zip sem as migrações (sql ou flyway/sql)');
+    await $`unzip -q -o ${sourceZip} ${`${pasta}/*`} -d ${dir}`.quiet();
   }
-  const out = path.join(dir, `rebuilt-${versaoDb}.db`);
+  const sqlDir = extraida() ?? '';
+  const nome = `${versaoDb}${opts.comAfterMigrate ? '-antecipado' : ''}`;
+  const out = path.join(dir, `rebuilt-${nome}.db`);
   await rm(out, { force: true });
   const migrations = (await readdir(path.join(sqlDir, 'manutencao')))
     .filter((f) => /^V\d+__.*\.sql$/.test(f))
@@ -128,9 +144,23 @@ export async function rebuildFromFlyway(sourceZip: string, versaoDb: string, cac
     await Bun.file(path.join(sqlDir, 'criacao/B0001__sistema_tributario_completo.sql')).text(),
   ];
   for (const f of migrations) parts.push(`${await Bun.file(path.join(sqlDir, 'manutencao', f)).text()}\n;`);
+  if (opts.comAfterMigrate) parts.push(await Bun.file(path.join(sqlDir, 'criacao/afterMigrate.sql')).text());
   const script = parts.join('\n').replace(/PRAGMA\s+foreign_keys\s*=\s*ON\s*;/gi, 'PRAGMA foreign_keys = OFF;');
-  const scriptFile = path.join(dir, `rebuild-${versaoDb}.sql`);
+  const scriptFile = path.join(dir, `rebuild-${nome}.sql`);
   await Bun.write(scriptFile, script);
   await $`sqlite3 -bail ${out} < ${scriptFile}`.quiet();
   return out;
+}
+
+/**
+ * O banco com as vigências legais: a reconstrução pelas migrações quando o `.db` distribuído tem vigências antecipadas
+ * para teste, e o próprio `.db` distribuído nos outros casos. É o que o dataset e o oráculo leem.
+ */
+export async function bancoComVigenciasLegais(
+  unpacked: { readonly db: string; readonly sourceZip: string },
+  pin: CalculadoraPin,
+  cacheDir: string,
+): Promise<string> {
+  if (pin.segundoCaminho?.tipo !== 'migracoes-com-antecipacao') return unpacked.db;
+  return await rebuildFromFlyway(unpacked.sourceZip, pin.versao.versaoDb, cacheDir);
 }

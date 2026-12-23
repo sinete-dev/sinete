@@ -1,8 +1,8 @@
 {
   "comment": "Divergências conhecidas entre o @sinete/ibs-cbs/calcular e a Calculadora offline fixada em tools/ibs-cbs-dados/sources.json. Uma divergência que nenhuma entrada explica falha a execução; uma entrada com expectHits=true que não explicou nada também falha, para forçar a limpeza quando a Calculadora ou o motor mudarem. A ordem importa: vale a primeira entrada que casar.",
   "calculadora": {
-    "versaoDb": "V0059",
-    "zipSha256": "13870dea14ddf0b59754ee4375b2a98548fffcf80d7d99f2635325d0e18da2fa"
+    "versaoDb": "V0074",
+    "zipSha256": "9d95e3f61056365b92e084b5fa6e139623f1c50b1f135a2bac44b36dbe594f82"
   },
   "entries": [
     {
@@ -52,7 +52,7 @@
         "yearTo": 2028,
         "path": "^item\\d+\\.gIBSCBS\\.(gIBSUF\\.pIBSUF|gIBSMun\\.pIBSMun|gCBS\\.pCBS)$"
       },
-      "reason": "Em 2027 e 2028 a NT pede a redistribuição do art. 473 na alíquota nominal da NF-e: pCBS com a soma das três na compra da União, pIBSUF ou pIBSMun com a soma do IBS na do Estado, do Distrito Federal ou do Município, e zero nos demais. A V0059 da Calculadora é anterior e redistribui só a efetiva, com a nominal de cada ente.",
+      "reason": "Em 2027 e 2028 a NT pede a redistribuição do art. 473 na alíquota nominal da NF-e: pCBS com a soma das três na compra da União, pIBSUF ou pIBSMun com a soma do IBS na do Estado, do Distrito Federal ou do Município, e zero nos demais. A Calculadora (V0059 e V0074) ainda redistribui só a efetiva, com a nominal de cada ente.",
       "source": "NT 2025.002 v1.61, UB18-10, UB18-20, UB37-10, UB37-20 e UB56-20 (exceção 6)",
       "expectHits": false
     },
@@ -64,9 +64,9 @@
         "gov": true,
         "yearFrom": 2027,
         "yearTo": 2028,
-        "path": "^item\\d+\\.gIBSCBS\\.((gIBSUF|gIBSMun|gCBS)\\.(gRed\\.pAliqEfet|vIBSUF|vIBSMun|vCBS|gDif\\.vDif)|vIBS|gTribCompraGov\\.vTrib(IBSUF|IBSMun|CBS))$|^total\\."
+        "path": "^item\\d+\\.gIBSCBS\\.((gIBSUF|gIBSMun|gCBS)\\.(gRed\\.pAliqEfet|vIBSUF|vIBSMun|vCBS|gDif\\.vDif)|vIBS|gTribCompraGov\\.vTrib(IBSUF|IBSMun|CBS)|gTribRegular\\.(pAliqEfetReg|vTribReg)(IBSUF|IBSMun|CBS))$|^total\\."
       },
-      "reason": "Consequência da entrada anterior. A efetiva é a nominal redistribuída com as reduções, arredondada uma vez, e não a soma das efetivas de cada ente: com redutor ou redução, pode diferir na quarta casa. Para consórcio público e Comitê Gestor (tpEnteGov 5 e 6), a NT mantém a alíquota de cada ente, e o motor não redistribui; a Calculadora os trata como Município.",
+      "reason": "Consequência da entrada anterior. A efetiva é a nominal redistribuída com as reduções, arredondada uma vez, e não a soma das efetivas de cada ente: com redutor ou redução, pode diferir na quarta casa. Para consórcio público e Comitê Gestor (tpEnteGov 5 e 6), a NT mantém a alíquota de cada ente, e o motor não redistribui; a Calculadora os trata como Município, inclusive no gTribRegular.",
       "source": "NT 2025.002 v1.61, UB18-10, UB28-10, UB37-10, UB47-10 e UB66-10",
       "expectHits": false
     },
@@ -82,18 +82,6 @@
       "reason": "A partir de 2027 a Calculadora redistribui a alíquota efetiva e o valor entre os entes (art. 473) mas deixa o gDif de cada tributo no ente de origem, calculado sobre uma alíquota que ele não tem mais; o documento cai na UB23-10 e análogas. O motor redistribui o vDif como o tributo (é linear) e exige o mesmo pDif nos três tributos; devolução de tributos com compra governamental a partir de 2027 é recusada, sem regra publicada. Rara na amostra (só 510001 e 515001 com compra governamental), por isso sem expectHits.",
       "source": "LC 214/2025, art. 473; NT 2025.002 v1.51, UB23-10, UB42-10, UB61-10; TributacaoCompraGovernamentalDomain",
       "expectHits": false
-    },
-    {
-      "id": "soma-dos-valores-arredondados",
-      "kind": "engine-choice",
-      "match": {
-        "outcome": "diff",
-        "path": "^item\\d+\\.gIBSCBS\\.vIBS$|^total\\.(vBCIBSCBS|gIBS\\..+|gCBS\\..+)$",
-        "maxAbsDiff": "0.03"
-      },
-      "reason": "A Calculadora soma os valores internos (8 casas) e arredonda o total; o motor soma os valores de 2 casas que vão no XML, como exigem as RV de soma (vIBS = vIBSUF + vIBSMun; totais = soma dos itens). A diferença é de no máximo meio centavo por parcela.",
-      "source": "NT 2025.002 v1.51, UB54a-10, W35-10, W38-10, W41-10, W43-10, W46-10, W47-10, W53-10, W56-10; IBSCBSTotalDomain e CalculoTributoService.getVIbs",
-      "expectHits": true
     },
     {
       "id": "oraculo-recusa-tratamento-com-ajuste",

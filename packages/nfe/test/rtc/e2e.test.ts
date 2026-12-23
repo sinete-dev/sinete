@@ -34,8 +34,8 @@ interface Caso {
   readonly divergences: readonly unknown[];
 }
 
-/** NF-e em RS e AM, com redução de alíquota, imunidade e tributação integral, sem divergência com a Calculadora. */
-const IDS = ['s1-16', 's1-19'];
+/** NF-e em RS e SP, com redução de alíquota, imunidade e tributação integral, sem divergência com a Calculadora. */
+const IDS = ['s5-14', 's5-83'];
 const casos = (fixture.cases as unknown as Caso[]).filter((c) => IDS.includes(c.id));
 
 let ac: CertificadoSintetico;
@@ -44,7 +44,7 @@ let emitente: CertificadoSintetico;
 const fechar: (() => Promise<void>)[] = [];
 
 beforeAll(async () => {
-  const clock = relogioManual('2026-09-01T00:00:00-03:00');
+  const clock = relogioManual('2026-07-01T00:00:00-03:00');
   ac = await certificadoSintetico({ relogio: clock, papel: 'ac', diasDeValidade: 3650 });
   [servidor, emitente] = await Promise.all([
     certificadoSintetico({ relogio: clock, papel: 'servidor', emissor: ac, diasDeValidade: 3650 }),

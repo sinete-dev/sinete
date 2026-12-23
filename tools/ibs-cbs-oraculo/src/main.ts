@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { aliquotasOficiais } from '@sinete/ibs-cbs/aliquotas';
-import { unpackCalculadora } from '../../ibs-cbs-dados/src/artifact.ts';
+import { bancoComVigenciasLegais, unpackCalculadora } from '../../ibs-cbs-dados/src/artifact.ts';
 import { defaultCacheDir, ensureFile } from '../../ibs-cbs-dados/src/fetch.ts';
 import type { CaseResult } from './check.ts';
 import { compareCase, datasetDaCalculadora, runEngine, runOracle } from './check.ts';
@@ -42,7 +42,7 @@ const seed = Number(args.seed);
 const pin = await loadPin();
 const cacheDir = args.cache ?? defaultCacheDir();
 const zip = await ensureFile({ url: pin.url, sha256: pin.zipSha256, name: 'calculadora.zip', cacheDir, log });
-const { db } = await unpackCalculadora(zip, pin, cacheDir);
+const db = await bancoComVigenciasLegais(await unpackCalculadora(zip, pin, cacheDir), pin, cacheDir);
 const ledger = (await Bun.file(path.join(here, 'ledger.json')).json()) as Ledger;
 if (ledger.calculadora.zipSha256 !== pin.zipSha256) {
   log(`ledger.json é da Calculadora ${ledger.calculadora.versaoDb}; o pin mudou: revise o ledger`);
@@ -53,7 +53,7 @@ let stop = async (): Promise<void> => {};
 let api = args.api;
 if (!api) {
   const image = await ensureImage(pin, { ...(args.image ? { image: args.image } : {}), cacheDir, log });
-  const oracle = await startOracle(pin, image, { log });
+  const oracle = await startOracle(pin, image, { log, cacheDir });
   api = oracle.api;
   stop = args.keep ? async () => log(`contêiner ${oracle.name} mantido (--keep) em ${oracle.api}`) : oracle.stop;
 }

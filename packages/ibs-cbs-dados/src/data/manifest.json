@@ -2,39 +2,39 @@
   "conhecidoEm": "2026-12-11",
   "fontes": [
     {
-      "data": "2026-09-30",
-      "id": "calculadora-offline-V0059",
-      "notas": "Habilitação de 820 para NFSe.",
+      "data": "2026-11-26",
+      "id": "calculadora-offline-V0074",
+      "notas": "Ajusta as vigências das tabelas CLASSIF_NBS_INDOP_LC e INDICADOR_OPERACAO_IBS_CBS.",
       "pins": {
-        "calculadora.tar.gz": "b59df3ff82d54142787d399d433a461ddd409f7a86aa889ed367b327a4467a66",
-        "calculadora/calculadora/db/calculadora-pro.db": "baa898c4c3c1bbe92ad832e221c4a2dad388136f95d66570869ba3d132894f9c",
-        "codigo-fonte-backend.zip": "9c10710b7f0747e8a229efb2de4fd1f7e04c28681a5e4cf825b671a969eeb827",
-        "dockerLayerDiffId": "sha256:520c3e924c0b78b131f5eb968a5eebae4a08f1ec07790c3eb3ca0b5e6546d76a",
-        "versaoApp": "1.5.4"
+        "calculadora.tar.gz": "46ffff18205ef919671d3150ed4e0cba94d83436abefabb067189723057717e9",
+        "calculadora/calculadora/db/calculadora-pro.db": "5a612bf34024f4f0331623d099088e7c6da102e34062db9f7eb9139e516e718e",
+        "codigo-fonte-backend.zip": "df21927313143c003f1a1c14aac56db05c55b8667f09ec1b04306ec7d0568037",
+        "dockerLayerDiffId": "sha256:b47583a3cb97c718683db8aad42458abb8950cc4e977e70da45108c2c3997696",
+        "versaoApp": "1.7.3-a286b4b3"
       },
-      "sha256": "13870dea14ddf0b59754ee4375b2a98548fffcf80d7d99f2635325d0e18da2fa",
+      "sha256": "9d95e3f61056365b92e084b5fa6e139623f1c50b1f135a2bac44b36dbe594f82",
       "tipo": "CALCULADORA_OFFLINE",
       "titulo": "Calculadora de Tributos da Reforma Tributária do Consumo (RFB), módulo offline",
       "url": "https://obs-13820-calcpr-apr.obsv3.br-df-1.hcs.serpro.gov.br/calculadora.zip",
-      "versao": "V0059"
+      "versao": "V0074"
     },
     {
-      "data": "2026-06-22",
-      "id": "it-2025.002-v1.60-cclasstrib",
-      "sha256": "1448cb63a41bdb67ea30b4e11f4dc200d9568542c6b9335b6cff87a4fd664654",
+      "data": "2026-10-30",
+      "id": "it-2025.002-v1.71-cclasstrib",
+      "sha256": "d104ce4df4d2fd8ea6329ce794d8d8ce03855f3adc1692b99f5446d87c4c71f8",
       "tipo": "IT",
-      "titulo": "IT 2025.002 v1.60: Tabela de Classificação Tributária do IBS e CBS (CST e cClassTrib)",
-      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=CMlTOCo8JuE=",
-      "versao": "v1.60"
+      "titulo": "IT 2025.002 v1.71: Tabela de Classificação Tributária do IBS e CBS (CST e cClassTrib)",
+      "url": "https://dfe-portal.svrs.rs.gov.br/DFE/DownloadArquivoEstatico/?sistema=DFE&tipoArquivo=12&nomeArquivo=Tabela%20IT%202025.002%20v.1.71%20-%20cClassTrib.xlsx",
+      "versao": "v1.71"
     },
     {
-      "data": "2026-06-22",
-      "id": "it-2025.002-v1.60-ccredpres",
-      "sha256": "65f2461398b6c361921201f68621e9d351d8497ce1d47b15a1cd8e1a08caec52",
+      "data": "2026-10-01",
+      "id": "it-2025.002-v1.70-ccredpres",
+      "sha256": "5afee01483e532b342700f8c2786f95ba6cf91a4e23ceccfbeb34bf1afef9ee1",
       "tipo": "IT",
-      "titulo": "IT 2025.002 v1.60: Tabela de Código de Crédito Presumido do IBS e CBS (cCredPres)",
-      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=TpJZSmm9U1c=",
-      "versao": "v1.60"
+      "titulo": "IT 2025.002 v1.70: Tabela de Código de Crédito Presumido do IBS e CBS (cCredPres)",
+      "url": "https://dfe-portal.svrs.rs.gov.br/DFE/DownloadArquivoEstatico/?sistema=DFE&tipoArquivo=12&nomeArquivo=IT%202025.002%20v.1.70%20-%20cCredPres.xlsx",
+      "versao": "v1.70"
     },
     {
       "data": "2026-12-11",
@@ -47,17 +47,17 @@
       "versao": "RSF-61-2026"
     }
   ],
-  "sha256DoDataset": "92c5359a1f78c3028f78fea1f53c400c398ddfb431ee91f9a57821b0b0d86e29",
+  "sha256DoDataset": "4c34fbe7676cd283c630e7a05902e1c07e15025bc038fa3e3aff8f9d03b28cc0",
   "tabelas": [
     {
       "nome": "cst",
       "registros": 25,
-      "sha256": "4b32b80433e2dbceb48cc6943bc3eeb2c323c09a49b84843813c7184648b57d6"
+      "sha256": "ba971fec931360657d1c95d6980486d9a001b720325bf04e7ca73496f3bbc85d"
     },
     {
       "nome": "classTrib",
-      "registros": 193,
-      "sha256": "f52babe371505bad28125e04f98d5889024366f052a8e5190b008edf3550add2"
+      "registros": 202,
+      "sha256": "871c07cae254c99bf7d243f320bdcb529ae00cb3b959679c0c43e71299665329"
     },
     {
       "nome": "tratamentos",
@@ -67,12 +67,12 @@
     {
       "nome": "credPres",
       "registros": 13,
-      "sha256": "142e4a9a251fddc4df138590aa7be88772c986ab91f2d6cb06e91d317ad4c6eb"
+      "sha256": "3dd61fd45c9d19d09d65238d4874f72928e34908884cafbc8c2cd57b114e018f"
     },
     {
       "nome": "aplicabilidadeNcm",
       "registros": 1372,
-      "sha256": "af1a46961c66607904007df5a7309b73ec8c37f03fd5cd598cda3a4a04cae0db"
+      "sha256": "ca18b753f0733e0596ee0f638bfc21a7ae140b9d572ca236b7b860966c5e50a8"
     },
     {
       "nome": "aplicabilidadeNbs",
@@ -86,8 +86,8 @@
     },
     {
       "nome": "nfseNbs",
-      "registros": 3196,
-      "sha256": "e5e3f13e1ac237e35b927adb29335bdd4589ea45adc37503b5fbee966cc8aef2"
+      "registros": 3280,
+      "sha256": "69dc43eb9af0e07bfd822349443035dae700b9019d04038effb3d81f92351688"
     },
     {
       "nome": "gruposDeAtores",

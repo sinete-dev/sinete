@@ -60,8 +60,8 @@ O dataset vem do SQLite da Calculadora offline da RFB e das tabelas do IT 2025.0
 - `RegistroAplicabilidade`: Vínculo de NCM ou NBS (por prefixo) com um cClassTrib, com as exceções do anexo. Membros: `chave`, `chaveClassTrib`, `familia`, `cClassTrib`, `prefixo`, `itemDoAnexo`, `vigencia`, `excecoes`.
 - `RegistroAtor`: Membros: `chave`, `id`, `grupo`, `descricao`, `ordem`, `vigencia`.
 - `RegistroAtorClassTrib`: Membros: `chave`, `ator`, `papel`, `chaveClassTrib`, `cClassTrib`, `vigencia`.
-- `RegistroClassTrib`: Membros: `chave`, `familia`, `codigo`, `cst`, `nome`, `descricao`, `tipoDeAliquota`, `nomenclatura`, `anexo`, `tpRBSN`, `credito`, `grupos`, `tratamentos`, `reducoes`, `aliquotasFixas`, `dfe`, `legal`, `memoriaTemplate`, `vigencia`, `atualizadoEm`, `fontes`.
-- `RegistroCredPres`: Código de classificação do crédito presumido (`cCredPres`, IT 2025.002, tabela 04). Membros: `chave`, `codigo`, `descricao`, `legal`, `viaDocumento`, `viaEvento`, `deduzDoTributo`, `grupos`, `aliquotas`, `classTribReferenciado`, `vigencia`, `calculo`, `fontes`.
+- `RegistroClassTrib`: Membros: `chave`, `familia`, `codigo`, `cst`, `nome`, `descricao`, `tipoDeAliquota`, `nomenclatura`, `anexo`, `tpRBSN`, `tpDoacao`, `credito`, `grupos`, `tratamentos`, `reducoes`, `aliquotasFixas`, `dfe`, `legal`, `memoriaTemplate`, `vigencia`, `atualizadoEm`, `fontes`.
+- `RegistroCredPres`: Código de classificação do crédito presumido (`cCredPres`, IT 2025.002, tabela 04). Membros: `chave`, `codigo`, `descricao`, `legal`, `viaDocumento`, `viaEvento`, `deduzDoTributo`, `exigeDeclaracaoDePagamento`, `modelos`, `grupos`, `aliquotas`, `classTribReferenciado`, `vigencia`, `calculo`, `fontes`.
 - `RegistroCst`: Membros: `chave`, `familia`, `codigo`, `descricao`, `tributos`, `grupos`, `vigencia`, `fontes`.
 - `RegistroGrupoDeAtores`: Membros: `chave`, `id`, `descricao`, `ordem`, `vigencia`.
 - `RegistroNfseNbs`: NFS-e: vínculo NBS x cClassTrib x indicador de operação (cIndOp) x item da LC 116. Membros: `chave`, `nbs`, `chaveClassTrib`, `cClassTrib`, `itemLc116`, `cIndOp`, `onerosa`, `adquirenteExterior`, `vigencia`.

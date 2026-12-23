@@ -119,7 +119,7 @@ O relógio de emissão decide quais regras já estão implantadas no ambiente (c
 
 ### Pontos em que a NT e a Calculadora não fecham
 
-- Compra governamental de 2027 e 2028: a NT 2025.002 v1.61 leva a redistribuição do art. 473 da LC 214/2025 para a alíquota nominal (UB18-20, UB37-20 e UB56-20, exceção 6), e a Calculadora V0059 só para a efetiva. O motor segue a NT na NF-e: na compra da União, `pCBS` é a soma das três alíquotas e o IBS sai zerado. Na do Estado, do Distrito Federal ou do Município, o IBS dos dois entes vai para o contratante. Consórcio público e Comitê Gestor ficam sem redistribuição. A UB18-20 e a UB37-20, que valem a partir de 29/03/2027 em homologação, ainda não são conferidas.
+- Compra governamental de 2027 e 2028: a NT 2025.002 v1.61 leva a redistribuição do art. 473 da LC 214/2025 para a alíquota nominal (UB18-20, UB37-20 e UB56-20, exceção 6), e a Calculadora (até a V0074) só para a efetiva. O motor segue a NT na NF-e: na compra da União, `pCBS` é a soma das três alíquotas e o IBS sai zerado. Na do Estado, do Distrito Federal ou do Município, o IBS dos dois entes vai para o contratante. Consórcio público e Comitê Gestor ficam sem redistribuição. A UB18-20 e a UB37-20, que valem a partir de 29/03/2027 em homologação, ainda não são conferidas.
 - Compra governamental de 2029 em diante: a NT ainda não trata a parte da CBS transferida ao ente, que o motor aplica à efetiva, como a Calculadora. A UB28-10, a UB47-10 e a UB66-10 acusam esses casos.
 - cClassTrib que exige tributação regular com CST que exige `gRed` (200022 e 200024): a NT pede `gRed` com o `pRedAliq` da tabela; a Calculadora não emite o grupo (ou emite `pRedAliq` 0 na compra governamental). O motor segue a NT.
 

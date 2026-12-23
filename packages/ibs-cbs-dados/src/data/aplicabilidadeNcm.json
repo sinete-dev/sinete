@@ -3602,7 +3602,7 @@
     "cClassTrib": "200014",
     "chave": "CBS_IBS:200014:2026-01-01:0710:2026-01-01",
     "chaveClassTrib": "CBS_IBS:200014:2026-01-01",
-    "excecoes": [{ "prefixo": "07108000", "vigencia": { "fim": "2026-01-01", "inicio": "2026-01-01" } }],
+    "excecoes": [],
     "familia": "CBS_IBS",
     "itemDoAnexo": "XV/2",
     "prefixo": "0710",

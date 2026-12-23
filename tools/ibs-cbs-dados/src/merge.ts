@@ -53,12 +53,12 @@ const CST_FIELDS: readonly [keyof RegistroCst['grupos'], string][] = [
   ['gAjusteCompet', 'ind_gAjusteCompet'],
 ];
 
+/** O `ind_gMonoDif` saiu da tabela do IT na v1.70 e fica só com a Calculadora. */
 const CLASS_FIELDS: readonly [keyof CalcClassTrib['grupos'], string][] = [
   ['gCredPresOper', 'ind_gCredPresOper'],
   ['gMonoPadrao', 'ind_gMonoPadrao'],
   ['gMonoReten', 'ind_gMonoReten'],
   ['gMonoRet', 'ind_gMonoRet'],
-  ['gMonoDif', 'ind_gMonoDif'],
   ['gEstornoCred', 'ind_gEstornoCred'],
 ];
 
@@ -148,6 +148,7 @@ export function merge(
     check('validity.to', c.vigencia.fim, i.validity.fim);
     check('tpRBSN', c.tpRBSN, i.tpRBSN);
     check('annex', c.anexo, i.annex);
+    check('tpDoacao', c.tpDoacao, i.tpDoacao);
     for (const [field, col] of CLASS_FIELDS) {
       const iv: Indicador =
         field === 'gCredPresOper' ? (i.indicators[col] ? 'permitido' : 'vedado') : ind(i.indicators[col] === true);
