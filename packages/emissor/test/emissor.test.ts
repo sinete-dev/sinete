@@ -21,6 +21,7 @@ import {
   ErroRecusaRepetida,
   ErroTransmissaoEmAndamento,
   ErroTravaPerdida,
+  resumoParcial,
   retomarPendentes,
   semResposta,
 } from '../src/index.ts';
@@ -148,22 +149,6 @@ describe('criarEmissor: ciclo dos bytes', () => {
     expect(log.filter((l) => l.startsWith('assinar'))).toEqual(['assinar 1']);
     expect(log.at(-1)).toBe('enviar retomada <doc n="1" a="1"/>');
     expect(await m.store.ler('nfe', 'r')).toBeUndefined();
-  });
-
-  test('a confirmação do descarte se perde: o desfecho recusado chega assim mesmo; se os bytes ficaram, o erro sobe', async () => {
-    for (const apagou of [true, false]) {
-      const m = montar();
-      const store: TransmissaoStore = {
-        ...m.store,
-        descartar: async (trava) => {
-          if (apagou) await m.store.descartar(trava);
-          throw new Error('conexão caiu');
-        },
-      };
-      const e = await criarEmissor(perfil([recusado('225')]), { ...m.opcoes, store });
-      if (apagou) expect(await e.emitir('a', { n: 1 })).toMatchObject({ tipo: 'recusado', cStat: '225' });
-      else await expect(e.emitir('a', { n: 1 })).rejects.toThrow('conexão caiu');
-    }
   });
 
   test('recusado descarta; recusado indefinido (204) e divergente mantêm', async () => {
@@ -755,7 +740,15 @@ describe('criarEmissor: signal (ADR 0010, decisão 8)', () => {
 });
 
 describe('retomarPendentes com o emissor de verdade: a recusa depois de falha do banco', () => {
-  type Falha = 'nada' | 'leitura' | 'descarte-aplicado' | 'descarte-aplicado-e-leitura' | 'descarte-perdido' | 'trava';
+  type Falha =
+    | 'nada'
+    | 'leitura'
+    | 'descarte-aplicado'
+    | 'descarte-aplicado-e-leitura'
+    | 'descarte-perdido'
+    | 'descarte-perdido-e-banco-fora'
+    | 'trava'
+    | 'outro-processo';
 
   /** Um documento gravado e parado, e o banco que falha do jeito pedido a partir do descarte ou da recusa mantida. */
   async function lote(falha: Falha, d: Desfecho, extra: { tipo?: string; mantem?: string } = {}) {
@@ -775,9 +768,19 @@ describe('retomarPendentes com o emissor de verdade: a recusa depois de falha do
           await m.store.descartar(t);
           throw new ErroTravaPerdida('outro processo assumiu e concluiu');
         }
-        if (falha !== 'descarte-perdido') await m.store.descartar(t);
+        if (falha === 'outro-processo') {
+          // A trava venceu; o outro processo autorizou, concluiu e soltou, e a conexão deste caiu.
+          clock.avancar(11 * 60_000);
+          const deles = await m.store.travar(t.tipo, t.ref, 60_000);
+          if (deles === undefined) throw new Error('a trava devia ter vencido');
+          await m.store.concluir(deles);
+          await m.store.soltar(deles);
+          throw new Error('conexão caiu');
+        }
+        if (!falha.startsWith('descarte-perdido')) await m.store.descartar(t);
         armado = true;
-        leiturasComErro = falha === 'descarte-aplicado-e-leitura' ? 1 : 0;
+        leiturasComErro =
+          falha === 'descarte-aplicado-e-leitura' ? 1 : falha === 'descarte-perdido-e-banco-fora' ? 9 : 0;
         throw new Error('conexão caiu');
       },
     };
@@ -801,16 +804,39 @@ describe('retomarPendentes com o emissor de verdade: a recusa depois de falha do
     const r = retomarPendentes({
       store,
       relogio: clock,
-      usarEmissor: (_r, fn) => fn(e),
+      // Embrulha o erro, como um pool do integrador pode fazer; os do sinete seguem inteiros.
+      usarEmissor: (_r, fn) =>
+        fn(e).catch((erro: unknown) => {
+          throw ehErroSinete(erro) ? erro : new Error('emissor falhou', { cause: erro });
+        }),
       aoAlertar: () => {},
     });
     return { r, store: m.store };
   }
 
-  test('descarte aplicado sem confirmação e a releitura também falha: sai como recusada', async () => {
+  test('descarte aplicado sem confirmação, com a trava ainda nossa: sai como recusada', async () => {
+    const { r } = await lote('descarte-aplicado', recusado('228'));
+    const s = await r;
+    expect([s.desfechos, s.encerradas]).toEqual([{ recusada: 1 }, 1]);
+    expect(s.recusadas.map((x) => [x.cStat, x.incerta])).toEqual([['228', undefined]]);
+  });
+
+  test('a releitura também falha: a recusa sai na lista como incerta', async () => {
     const { r } = await lote('descarte-aplicado-e-leitura', recusado('228'));
     const s = await r;
-    expect([s.desfechos, s.recusadas.map((x) => x.cStat)]).toEqual([{ recusada: 1 }, ['228']]);
+    expect([s.desfechos, s.recusadas.map((x) => [x.cStat, x.incerta])]).toEqual([{ recusada: 1 }, [['228', true]]]);
+  });
+
+  test('banco fora no descarte e em toda leitura: a execução lança, e o resumo parcial conta a incerta', async () => {
+    const { r, store } = await lote('descarte-perdido-e-banco-fora', recusado('228'));
+    const s = resumoParcial(await r.catch((e: unknown) => e));
+    expect([s?.desfechos, s?.recusadas.map((x) => x.incerta)]).toEqual([{ recusada: 1 }, [true]]);
+    expect(await store.ler('nfe', 'doc')).toBeDefined();
+  });
+
+  test('outro processo assumiu e concluiu enquanto o banco falhava: a recusa nunca sai como certa', async () => {
+    const { r } = await lote('outro-processo', recusado('108'));
+    expect((await r).recusadas.map((x) => x.incerta)).toEqual([true]);
   });
 
   test('descarte que não valeu: os bytes ficam, e a recusa não entra na lista', async () => {

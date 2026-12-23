@@ -87,6 +87,12 @@ export interface RecusadaNaRetomada {
   readonly meta: RegistroTransmissao['meta'];
   readonly cStat: string;
   readonly xMotivo: string;
+  /**
+   * O banco falhou no descarte, e não se sabe se os bytes saíram, nem se outro processo assumiu o documento. Não marque
+   * como recusado por ela. Se os bytes ficaram, uma próxima execução retoma o documento; se ele não está mais no store,
+   * consulte a chave antes de liberar o número.
+   */
+  readonly incerta?: true;
 }
 
 export interface ResumoRetomada {
@@ -94,11 +100,13 @@ export interface ResumoRetomada {
   readonly candidatas: number;
   readonly desfechos: Readonly<Partial<Record<DesfechoRetomada, number>>>;
   /**
-   * As recusadas de vez, contadas em `desfechos.recusada`. Os bytes já saíram do store e o `aoDecidir` não roda para a
+   * As recusadas de vez, contadas em `desfechos.recusada`. Os bytes já saíram do store (menos na `incerta`) e o `aoDecidir` não roda para a
    * recusa: é daqui que o seu sistema fica sabendo. Se a execução lançar no meio, `resumoParcial(erro)` traz a lista;
    * se o processo cair, ela se perde.
    */
   readonly recusadas: readonly RecusadaNaRetomada[];
+  /** `resolvida` mais `recusada`: o total que `resolvida` contava antes de a recusa ganhar contagem própria. */
+  readonly encerradas: number;
   readonly alertas: number;
   /** Paradas pelo prazo da execução, ou à espera por causa da mesma rejeição repetida; ficam para uma próxima. */
   readonly adiadas: number;
@@ -199,7 +207,14 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
   let tentadas = 0;
   const esgotado = (): boolean =>
     opcoes.signal?.aborted === true || clock.agora().getTime() - inicio >= politica.prazoMs;
-  const resumo = (): ResumoRetomada => ({ candidatas: vistas.size, desfechos, recusadas, alertas, adiadas });
+  const resumo = (): ResumoRetomada => ({
+    candidatas: vistas.size,
+    desfechos,
+    recusadas,
+    encerradas: (desfechos.resolvida ?? 0) + (desfechos.recusada ?? 0),
+    alertas,
+    adiadas,
+  });
   try {
     for (let limite = SELECAO; ; limite *= 2) {
       const lista = await store.listarPendentes({ ...filtro, limite });
@@ -237,9 +252,21 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
   }
   return resumo();
 
-  function recusada(r: RegistroTransmissao, d: { readonly cStat: string; readonly xMotivo: string }): 'recusada' {
+  function recusada(
+    r: RegistroTransmissao,
+    d: { readonly cStat: string; readonly xMotivo: string },
+    incerta = false,
+  ): 'recusada' {
     const { tipo, ref, id, meta } = r;
-    recusadas.push({ tipo, ref, id, meta, cStat: d.cStat, xMotivo: d.xMotivo });
+    recusadas.push({
+      tipo,
+      ref,
+      id,
+      meta,
+      cStat: d.cStat,
+      xMotivo: d.xMotivo,
+      ...(incerta ? { incerta: true as const } : {}),
+    });
     return 'recusada';
   }
 
@@ -250,6 +277,7 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
   async function retomarUma(r: RegistroTransmissao): Promise<DesfechoRetomada | 'adiada'> {
     let ultimo: Desfecho | { readonly erro: unknown };
     let veio: Desfecho | undefined;
+    let doEmissor: unknown;
     try {
       const res = await opcoes.usarEmissor(r, async (e): Promise<Desfecho | DesfechoRetomada | 'adiada'> => {
         if (esgotado()) return 'adiada';
@@ -265,7 +293,13 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
           ...(opcoes.jaGuardado === undefined ? {} : { jaGuardado: opcoes.jaGuardado }),
           ...(opcoes.signal === undefined ? {} : { signal: opcoes.signal }),
         };
-        veio = await e.retomar(r.ref, o as RetomarOpcoes<never, never>);
+        try {
+          veio = await e.retomar(r.ref, o as RetomarOpcoes<never, never>);
+        } catch (erro) {
+          // O `usarEmissor` pode embrulhar o erro, e a recusa vai com o original.
+          doEmissor = erro;
+          throw erro;
+        }
         return veio ?? 'sem-bytes';
       });
       if (typeof res === 'string') return res;
@@ -284,7 +318,7 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
         ultimo = { erro: e };
       }
     }
-    const semConfirmar = 'erro' in ultimo ? recusaDoErro(ultimo.erro) : undefined;
+    const semConfirmar = 'erro' in ultimo ? recusaDoErro(doEmissor) : undefined;
     const recusa = 'tipo' in ultimo && ultimo.tipo === 'recusado' ? ultimo : semConfirmar;
     const apagou = recusa === undefined ? undefined : apagouOsBytes(recusa);
     // O emissor confirmou que apagou: não depende de outra leitura do banco.
@@ -293,20 +327,25 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
     try {
       agora = await store.ler(r.tipo, r.ref);
     } catch (e) {
-      // Sem saber se o descarte valeu, a recusa vai na lista: se os bytes ficaram, a próxima execução tenta de novo.
-      if (semConfirmar !== undefined) recusada(r, semConfirmar);
+      // Sem saber se o descarte valeu, a recusa vai na lista, marcada.
+      if (semConfirmar !== undefined && apagou === undefined) conta(recusada(r, semConfirmar, true));
       throw e;
     }
     if (agora === undefined || agora.gravacao !== r.gravacao) {
       // Recusa que manteve os bytes (`false`): se eles saíram, foi outro processo que decidiu.
-      return recusa !== undefined && apagou !== false ? recusada(r, recusa) : 'resolvida';
+      return recusa !== undefined && apagou !== false ? recusada(r, recusa, semConfirmar !== undefined) : 'resolvida';
     }
     const tentativas = r.tentativas + 1;
     const divergente = 'tipo' in ultimo && ultimo.tipo === 'divergente';
     const t = await store.registrarTentativa(r, { alertar: divergente || tentativas >= politica.alertarDepoisDe });
     if (t.alertou) {
       alertas++;
-      await opcoes.aoAlertar(r, ultimo, tentativas);
+      try {
+        await opcoes.aoAlertar(r, ultimo, tentativas);
+      } catch (e) {
+        conta('sem-desfecho');
+        throw e;
+      }
     }
     return 'sem-desfecho';
   }

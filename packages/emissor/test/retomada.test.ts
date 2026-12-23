@@ -110,7 +110,14 @@ describe('retomarPendentes', () => {
     comportamento.set('boa', 'resolve');
     const r = await retomarPendentes(opcoes());
     expect(chamadas).toEqual(['boa']);
-    expect(r).toEqual({ candidatas: 1, desfechos: { resolvida: 1 }, recusadas: [], alertas: 0, adiadas: 0 });
+    expect(r).toEqual({
+      candidatas: 1,
+      desfechos: { resolvida: 1 },
+      recusadas: [],
+      encerradas: 1,
+      alertas: 0,
+      adiadas: 0,
+    });
     expect(await store.ler('nfe', 'boa')).toBeUndefined();
     expect(await store.ler('nfe', 'velha')).toBeDefined();
     expect(await store.ler('nfe', 'recente')).toBeDefined();
@@ -154,6 +161,7 @@ describe('retomarPendentes', () => {
       candidatas: 1002,
       desfechos: { ignorada: 1001, resolvida: 1 },
       recusadas: [],
+      encerradas: 1,
       alertas: 0,
       adiadas: 0,
     });
@@ -225,7 +233,14 @@ describe('retomarPendentes', () => {
         politica: { alertarDepoisDe: 1 },
       }),
     );
-    expect(r).toEqual({ candidatas: 1, desfechos: { ocupada: 1 }, recusadas: [], alertas: 0, adiadas: 0 });
+    expect(r).toEqual({
+      candidatas: 1,
+      desfechos: { ocupada: 1 },
+      recusadas: [],
+      encerradas: 0,
+      alertas: 0,
+      adiadas: 0,
+    });
     expect((await store.ler('nfe', 'a'))?.tentativas).toBe(0);
   });
 
@@ -242,7 +257,7 @@ describe('retomarPendentes', () => {
       }),
     );
     expect(chamadas).toEqual([]);
-    expect(r).toEqual({ candidatas: 1, desfechos: {}, recusadas: [], alertas: 0, adiadas: 1 });
+    expect(r).toEqual({ candidatas: 1, desfechos: {}, recusadas: [], encerradas: 0, alertas: 0, adiadas: 1 });
   });
 
   test('a gravação mudou entre a seleção e a retomada: não retoma com a seleção velha', async () => {
@@ -278,6 +293,7 @@ describe('retomarPendentes', () => {
     comportamento.set('doc', 'descarta');
     const r = await retomarPendentes(opcoes());
     expect(r.desfechos).toEqual({ resolvida: 1, recusada: 1 });
+    expect(r.encerradas).toBe(2);
     expect(r.recusadas).toEqual([
       { tipo: 'nfe', ref: 'doc', id: '5'.repeat(44), meta: {}, cStat: '228', xMotivo: 'recusada' },
     ]);
@@ -302,6 +318,12 @@ describe('retomarPendentes', () => {
     ).catch((e: unknown) => e);
     expect(erro).toBe(fila);
     expect(resumoParcial(erro)?.recusadas.map((r) => [r.ref, r.cStat])).toEqual([['recusada', '228']]);
+    // A gravação que fez a execução lançar também conta.
+    expect(resumoParcial(erro)).toMatchObject({
+      desfechos: { recusada: 1, 'sem-desfecho': 1 },
+      encerradas: 1,
+      alertas: 1,
+    });
     expect(resumoParcial(new Error('outro'))).toBeUndefined();
   });
 
@@ -379,7 +401,7 @@ describe('retomarPendentes', () => {
     );
     expect(chamadas).toEqual(['a1']);
     expect(recebidos).toEqual([ctrl.signal]);
-    expect(r).toEqual({ candidatas: 2, desfechos: {}, recusadas: [], alertas: 0, adiadas: 2 });
+    expect(r).toEqual({ candidatas: 2, desfechos: {}, recusadas: [], encerradas: 0, alertas: 0, adiadas: 2 });
     expect((await store.ler('nfe', 'a1'))?.tentativas).toBe(0);
     expect((await store.ler('nfe', 'a2'))?.tentativas).toBe(0);
   });

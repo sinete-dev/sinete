@@ -434,14 +434,19 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         try {
           await store.descartar(trava);
         } catch (e) {
-          // Outro processo tem a trava e pode ter autorizado e concluído: quem a perdeu não decide.
-          if (ehErroSinete(e, 'trava_perdida')) throw e;
-          // O banco pode ter apagado sem confirmar. Aí a recusa vale, e perdê-la esconderia o motivo de quem emitiu.
-          const ainda = await store.ler(perfil.tipo, registro.ref).catch(() => registro);
-          if (ainda !== undefined) {
+          // O banco pode ter apagado sem confirmar. O erro sobe, e leva a recusa para a retomada em lote não a perder.
+          // Só a trava ainda nossa prova que a falta dos bytes é deste descarte: sem ela, outro processo pode ter
+          // assumido, autorizado e concluído.
+          if (!ehErroSinete(e, 'trava_perdida')) {
             anotarRecusa(e, d);
-            throw e;
+            try {
+              if (await store.renovar(trava, prazoMs))
+                anotarBytes(d, (await store.ler(perfil.tipo, registro.ref)) === undefined);
+            } catch {
+              // Sem resposta do banco, a retomada trata a recusa como incerta.
+            }
           }
+          throw e;
         }
         anotarBytes(d, true);
         if (

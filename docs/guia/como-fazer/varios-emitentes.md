@@ -87,7 +87,8 @@ const resumo = await retomarPendentes({
 });
 // A recusa definitiva tira os bytes do store sem passar pelos ganchos acima.
 // `recusar` só muda a nota que ainda está pendente com esta chave: a corrigida pode ter saído com a mesma `ref`.
-for (const r of resumo.recusadas) await db.notas.recusar(r.ref, r.id, r.cStat, r.xMotivo);
+// A `incerta` (o banco falhou no descarte) não se marca: veja o guia da retomada.
+for (const r of resumo.recusadas) if (!r.incerta) await db.notas.recusar(r.ref, r.id, r.cStat, r.xMotivo);
 ```
 
 ## Armadilhas

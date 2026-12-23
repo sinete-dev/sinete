@@ -761,7 +761,14 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
           alertas.push(ultimo as Desfecho);
         },
       });
-      expect(r).toEqual({ candidatas: 1, desfechos: { 'sem-desfecho': 1 }, recusadas: [], alertas: 1, adiadas: 0 });
+      expect(r).toEqual({
+        candidatas: 1,
+        desfechos: { 'sem-desfecho': 1 },
+        recusadas: [],
+        encerradas: 0,
+        alertas: 1,
+        adiadas: 0,
+      });
       expect(alertas[0]?.tipo).toBe('divergente');
       expect((await c.store.ler('nfe', 'b'))?.tentativas).toBe(1);
     });
