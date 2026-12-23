@@ -223,7 +223,7 @@ export const QUADRO_IBSCBS: Fonte & {
   readonly titulo: string;
   readonly linhas: readonly (readonly (readonly [string, number])[])[];
 } = {
-  source: 'NT 2026.010 v1.00, itens 4.1 e 4.4, e modelo de referência (DANFE Modelo 55 Vertical)',
+  source: 'NT 2026.010 v1.10, itens 4.1 e 4.6, e modelo de referência (DANFE Modelo 55 Vertical)',
   titulo: 'TOTAL DO IBS/CBS/IS',
   linhas: [
     [
@@ -243,7 +243,7 @@ export const QUADRO_IBSCBS: Fonte & {
 
 /**
  * Linha do quadro do emitente com o Código do Regime Tributário e a área reservada ao Tipo de Regime de Apuração do IBS
- * e da CBS (NT 2026.010 v1.00, 4.2; a área fica vazia até a NT que definir a tag, 4.4).
+ * e da CBS (NT 2026.010 v1.10, 4.2; a área fica vazia até a NT que definir a tag, 4.6).
  */
 export const REGIME: Fonte & {
   readonly rotulos: readonly [string, string];

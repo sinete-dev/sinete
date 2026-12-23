@@ -6,6 +6,7 @@
  */
 
 import { code128Chave, modules, QUIET_MODULES } from '../barcode/code128.ts';
+import { valoresComerciais } from '../comercial.ts';
 import * as f from '../format.ts';
 import type { NotaView } from '../input/nfe.ts';
 import type { Documento } from '../model.ts';
@@ -101,14 +102,17 @@ export function simplificado(
     'DESTINATÁRIO/REMETENTE',
     d ? `${d.xNome} - CNPJ/CPF: ${f.cnpjCpf(d.doc)}${destIe} - UF: ${d.ender?.UF ?? ''}` : '',
   );
+  // Valores com IBS, CBS e IS incluídos (NT 2026.010, 4.8 a 4.11).
+  const comercial = valoresComerciais(nota);
   if (!etiqueta) {
     c.line(M, y, M + W, y);
     y += 1;
     text('DESCRIÇÃO / UN / QTDE / VALOR UNIT. / VALOR TOTAL', { bold: true, size: 6.5 });
-    for (const it of nota.itens) {
+    for (const [i, it] of nota.itens.entries()) {
+      const v = comercial.itens[i] ?? it;
       text(it.xProd, { size: 6.5 });
       // Valores alinhados à direita; sem espaço, reduzem até 6 pt e quebram (ADR 0006, decisão 7).
-      text(`${it.uCom}  ${f.num(it.qCom, 0, 4)}  X  ${f.num(it.vUnCom, 2, 10)}  =  ${f.num(it.vProd)}`, {
+      text(`${it.uCom}  ${f.num(it.qCom, 0, 4)}  X  ${f.num(v.vUnCom, 2, 10)}  =  ${f.num(v.vProd)}`, {
         size: 6.5,
         align: 'r',
       });
@@ -117,7 +121,7 @@ export function simplificado(
   }
   c.line(M, y, M + W, y);
   y += 1;
-  text(`VALOR TOTAL DA NF-e: R$ ${f.num(nota.tot.vNF)}`, { bold: true, size: 9, align: 'r' });
+  text(`VALOR TOTAL DA NF-e: R$ ${f.num(comercial.total)}`, { bold: true, size: 9, align: 'r' });
   const aviso = avisoSituacao(situacao);
   if (aviso) text(aviso, { bold: true, align: 'c' });
   if (nota.tpAmb === '2') text('EMITIDA EM AMBIENTE DE HOMOLOGAÇÃO - SEM VALOR FISCAL', { bold: true, align: 'c' });
