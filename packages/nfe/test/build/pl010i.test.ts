@@ -62,6 +62,8 @@ describe('PL_010i', () => {
     const e = nota();
     const n = await montar({
       ...e,
+      finNFe: '6',
+      tpNFDebito: '07',
       emitente: {
         ...e.emitente,
         tpRegimeIBSCBS: '4',

@@ -25,7 +25,7 @@ export interface ContextoDosGrupos {
 
 /**
  * - item sem ICMS e sem ISSQN, 1002 (B25-90), menos na nota de crédito, na de débito, no recebimento do pagamento por
- *   ente público (`tpOperGov` 2) e na do emitente sem IE (NT 2026.007);
+ *   ente público (`tpOperGov` 2) e na NF-e do emitente sem IE (NT 2026.007);
  * - tributos devolvidos (`impostoDevol`) fora da devolução, 354 (UA01-10, modelo 55). A complementar não é recusada, porque a regra
  *   não diz como trata o complemento de uma devolução;
  * - ICMS previsto no pagamento antecipado fora do débito 06 e do recebimento antes do fornecimento (`tpOperGov` 4), 1280
@@ -60,7 +60,7 @@ export function gruposDaFinalidade(input: DadosNfe, contexto: ContextoDosGrupos,
     if (
       !creditoOuDebito &&
       tpOperGov !== '2' &&
-      input.emitente.IE !== undefined &&
+      (nfce || input.emitente.IE !== undefined) &&
       // Sem o grupo do IBS e da CBS, o montador do item já acusou a falta.
       imp.ibsCbs !== undefined &&
       imp.icms === undefined &&
