@@ -327,6 +327,12 @@ describe('regras da NT 2024.002', () => {
     expect(await achados({ ufInicio: 'XX' })).toEqual(['ufInicio campo_invalido']);
     const ibsCbs = { CST: '000', cClassTrib: '000001', vBC: '1000.00' };
     expect(await achados({ ufFim: undefined, ...daPrimeira({ ibsCbs }) })).toEqual(['ufFim campo_invalido']);
+    // As regras que não dependem do local saem junto.
+    const semBase = { CST: '000', cClassTrib: '000001' };
+    expect(await achados({ ufFim: 'XX', ...daPrimeira({ ibsCbs: semBase }) })).toEqual([
+      'ufFim campo_invalido',
+      'prestacoes[0].ibsCbs.vBC 006/315',
+    ]);
     expect(rotuloDoCaminho('ufInicio')).toBe('UF de início');
   });
 

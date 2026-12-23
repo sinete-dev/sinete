@@ -329,8 +329,7 @@ export async function montarCteSimplificado(
       documentos: { emitente: emitente.doc, tomador: tomador.doc },
       tempo: opcoes.tempo,
       deslocamentoMin: abertura.deslocamentoMin,
-      // Sem a UF, o local é desconhecido, e a ocorrência já saiu no campo dela.
-      itens: (ufs.inicio && ufs.fim ? prestacoes : []).map((p, n) => ({
+      itens: prestacoes.map((p, n) => ({
         ib: p.ibsCbs,
         caminho: `prestacoes[${n}].ibsCbs`,
         vPrest: itens[n]?.valores.vPrest ?? Decimal.ZERO,

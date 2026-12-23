@@ -212,3 +212,13 @@ test('todo cClassTrib que o dataset libera para o modelo 57 é calculado', () =>
     expect(calcularEm(op, { dataset, aliquotas: aliquotasOficiais(), data: '2026-12-23' }).itens).toHaveLength(1);
   }
 });
+
+test('o município de fim inválido não vira erro do IBS e da CBS', async () => {
+  const { fim } = cte();
+  expect(await achados(com(INTEGRAL, { CRT: '3' }, { fim: { ...fim, UF: 'XX' as never } }))).toEqual([
+    'fim.UF campo_invalido',
+  ]);
+  expect(await achados(com(INTEGRAL, { CRT: '3' }, { fim: { ...fim, cMun: '35' } }))).toEqual([
+    'fim.cMun campo_invalido',
+  ]);
+});

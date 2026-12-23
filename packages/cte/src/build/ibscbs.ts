@@ -5,6 +5,7 @@
  */
 
 import type { ContextoDeTempo } from '@sinete/core';
+import { ehUf } from '@sinete/core';
 import type { ProvedorDeAliquotas } from '@sinete/ibs-cbs/aliquotas';
 import { aliquotasOficiais, ErroAliquotaDesconhecida } from '@sinete/ibs-cbs/aliquotas';
 import type { AliquotasInformadas, LocalDaOperacao, MotivoErroClassificacao, Roc } from '@sinete/ibs-cbs/calcular';
@@ -66,10 +67,13 @@ function regimeDoEmitente(ctx: Ctx, e: Emitente): Regime | undefined {
   return undefined;
 }
 
+/** Brasília. Só entra no lugar do município que já tem ocorrência, para as outras regras da prestação saírem junto. */
+const LOCAL_PROVISORIO: LocalDaOperacao = { uf: 'DF', cMun: '5300108' };
+
 /** Local da operação do transporte de carga: o término da prestação (NT 2026.004, item 8). No exterior, o início. */
 function localDaPrestacao({ fim, inicio, emitente }: ItemDoPedido): LocalDaOperacao {
   const m = [fim, inicio].find((x) => x.UF !== 'EX') ?? emitente.endereco;
-  return { uf: m.UF, cMun: m.cMun };
+  return ehUf(m.UF) && /^\d{7}$/.test(m.cMun) ? { uf: m.UF, cMun: m.cMun } : LOCAL_PROVISORIO;
 }
 
 /** Rejeição pela falta de um subgrupo do `gTribSN`, conforme o que o regime exige. */
