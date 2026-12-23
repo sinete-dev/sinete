@@ -61,6 +61,8 @@ export function gruposDaFinalidade(input: DadosNfe, contexto: ContextoDosGrupos,
       !creditoOuDebito &&
       tpOperGov !== '2' &&
       input.emitente.IE !== undefined &&
+      // Sem o grupo do IBS e da CBS, o montador do item já acusou a falta.
+      imp.ibsCbs !== undefined &&
       imp.icms === undefined &&
       imp.issqn === undefined
     )

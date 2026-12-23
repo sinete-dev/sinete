@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 import { relogioFixo } from '@sinete/core';
 import type { ClassificacaoIbsCbs, DadosNfe, Item, NfeMontada } from '../../src/index.ts';
-import { montarNfe } from '../../src/index.ts';
+import { montarNfe, rotuloDoCaminho } from '../../src/index.ts';
 import type { Local } from './helpers.ts';
 import { CNPJ_DEST, LOCAIS, notaRtc, opcoesRtc } from './helpers.ts';
 
@@ -127,6 +127,13 @@ describe('campos da NT 2025.002 v1.61 na classificação', () => {
         apurada({ ...c, gTransfCred: { ...periodo, vIBS: 0, vCBS: 0 } }, { finNFe: '6', tpNFDebito: '01' }),
       ),
     ).toEqual([['itens[0].impostos.ibsCbs', 'UB106-40']]);
+  });
+
+  test('nota de débito sem o tipo: o campo que falta aparece junto com a recusa da calculadora', async () => {
+    const c = { CST: '800', cClassTrib: '800002', gTransfCred: periodo };
+    const r = await recusas(apurada(c, { finNFe: '6' }));
+    expect(r).toContainEqual(['tpNFDebito', 'campo_obrigatorio']);
+    expect(rotuloDoCaminho('tpNFDebito')).toBe('Tipo da nota de débito');
   });
 
   test('ajuste de competência na CST 811', async () => {
