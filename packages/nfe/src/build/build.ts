@@ -77,6 +77,7 @@ import {
   parametrosQrCode,
   urlsNfce,
 } from './nfce.ts';
+import { conferirOrigemIbsCbs, devolveOperacao } from './origem.ts';
 import { camposForaDoPl, escolherPl, tipoDoImposto } from './pl.ts';
 import {
   cfopDeDevolucao,
@@ -220,8 +221,11 @@ export interface AvisoNfe {
   /**
    * `icms_sem_ibs_cbs`: IBS e CBS somam no total da nota, o sinete calculou a base do ICMS sem eles e
    * `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` não foi informada.
+   *
+   * `devolucao_sem_origem`: devolução ou retorno emitido a partir de 01/01/2027 sem `DadosNfe.origemIbsCbs`. As alíquotas
+   * de IBS e CBS são as do fato gerador e do regime de quem emite, e podem não ser as da operação original.
    */
-  readonly code: 'icms_sem_ibs_cbs';
+  readonly code: 'icms_sem_ibs_cbs' | 'devolucao_sem_origem';
   readonly mensagem: string;
   /** Números dos itens (`nItem`). */
   readonly itens: readonly number[];
@@ -769,8 +773,12 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   const offset = opcoes.deslocamentoMin ?? deslocamentoDaUf(emitUf);
   const agora = opcoes.tempo.emissao.agora();
   // Um instante de fato gerador por montagem: o mesmo vai para a calculadora e para a regra de composição do vItem.
-  const fatoGerador = opcoes.tempo.fatoGerador.agora();
-  const regimeDaVirada = exigirRegimeDaVirada(opcoes.regimeDaVirada);
+  const fatoDaNota = opcoes.tempo.fatoGerador.agora();
+  const regimeDoEmitente = exigirRegimeDaVirada(opcoes.regimeDaVirada);
+  // A devolução e as outras notas que repetem a origem seguem a data e o regime dela (LC 214/2025, art. 17).
+  const origem = conferirOrigemIbsCbs(entrada, issues);
+  const fatoGerador = origem?.fatoGerador ?? fatoDaNota;
+  const regimeDaVirada = origem?.regime ?? regimeDoEmitente;
   // O ponto único de quando IBS e CBS são cobrados na nota: decide o vItem, o vNFTot e a base do ICMS. O regime da
   // virada decide a CBS e o IBS. O vIS, quando informado, segue a data da NT.
   const diaDoFato = diaBrasilia(fatoGerador);
@@ -1212,7 +1220,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   conferirTextosDaEntrada(entrada, pl.infNFe as ComplexType, issues, new Set(substituidos));
   // Nota sem IE do emitente (NT 2026.007, ADR 0012): conferida antes de parar nas ocorrências dos itens, para todas as
   // violações voltarem juntas.
-  exclusivoIbsCbs(entrada, { nfce, dhEmi, instantes: [agora, fatoGerador] }, issues);
+  exclusivoIbsCbs(entrada, { nfce, dhEmi, instantes: [agora, fatoDaNota] }, issues);
   if (!issues.empty) return { ok: false, ocorrencias: issues.classificadas };
 
   // Totais (grupo W)
@@ -1220,18 +1228,23 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     .map((m) => (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS)
     .filter((g): g is TTribNFe => g !== undefined);
   // Grupo pronto, calculadora de fora ou alíquota informada: com as do outro regime, o total sairia sem o tributo destacado.
-  // Devolução e complemento podem repetir as alíquotas da origem: nelas só se acusa a CBS de 2027 num regime que não soma.
-  if (finNFeIn === '1' || !somaTributosNoItem) {
+  // Devolução e complemento sem `origemIbsCbs` podem repetir as alíquotas da origem: só se acusa a CBS de 2027 num regime
+  // que não soma.
+  if (finNFeIn === '1' || origem !== undefined || !somaTributosNoItem) {
     itens.forEach((m, n) => {
       const g = (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS;
       const pronto = entrada.itens[n]?.impostos.ibsCbs?.grupo !== undefined;
-      const soCbs = finNFeIn !== '1' || entrada.gCompraGov !== undefined;
+      const soCbs = (finNFeIn !== '1' && origem === undefined) || entrada.gCompraGov !== undefined;
       const diverge = g === undefined ? [] : aliquotasDeOutroRegime(g, diaDoFato, regimeDaVirada, soCbs);
       if (diverge.length > 0)
         issues.add(
           `itens[${n}].impostos.ibsCbs${pronto ? '.grupo' : ''}`,
           'ibscbs_regime_divergente',
-          `grupo com ${diverge.join(', ')} numa nota de ${diaDoFato} no regime '${regimeDaVirada}'; escolha em regimeDaVirada o regime com que o grupo foi calculado, ou faça a calculadora seguir nota.regimeDaVirada`,
+          `grupo com ${diverge.join(', ')} numa nota de ${diaDoFato} no regime '${regimeDaVirada}'; ${
+            finNFeIn === '1'
+              ? 'escolha em regimeDaVirada o regime com que o grupo foi calculado'
+              : 'informe em origemIbsCbs a data e o regime da nota de origem'
+          }, ou faça a calculadora seguir nota.regimeDaVirada`,
         );
     });
     if (!issues.empty) return { ok: false, ocorrencias: issues.classificadas };
@@ -1258,6 +1271,27 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       vNFTot = vNFTot.plus(vItem);
     }
   }
+  const avisos: AvisoNfe[] = [];
+  if (opcoes.ibsCbsNaBaseDoIcms === undefined && semIbsCbsNoIcms.length > 0)
+    avisos.push({
+      code: 'icms_sem_ibs_cbs',
+      mensagem:
+        'a base do ICMS foi calculada sem IBS e CBS; confira a regra do seu estado e informe ibsCbsNaBaseDoIcms (true ou false)',
+      itens: semIbsCbsNoIcms,
+    });
+  // Com grupo pronto, as alíquotas já vieram de quem integra.
+  const calculados = entrada.itens.flatMap((it, n) => (it.impostos.ibsCbs?.classificacao === undefined ? [] : [n + 1]));
+  if (
+    origem === undefined &&
+    devolveOperacao(entrada) &&
+    calculados.length > 0 &&
+    diaBrasilia(agora) >= reforma.vItemSomaTributosDesde
+  )
+    avisos.push({
+      code: 'devolucao_sem_origem',
+      mensagem: `devolução sem a nota de origem: IBS e CBS calculados pelo fato gerador de ${diaDoFato}, e a alíquota tem de ser a da operação original; informe origemIbsCbs`,
+      itens: calculados,
+    });
   const soma = (f: (m: ItemMontado) => Decimal, filtro: (m: ItemMontado) => boolean = () => true): Decimal =>
     itens.filter(filtro).reduce((acc, m) => acc.plus(f(m)), Decimal.ZERO);
   const icmsItens = (m: ItemMontado): boolean => !m.issqn;
@@ -1708,18 +1742,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
             },
           }
         : {}),
-      ...(opcoes.ibsCbsNaBaseDoIcms !== undefined || semIbsCbsNoIcms.length === 0
-        ? {}
-        : {
-            avisos: [
-              {
-                code: 'icms_sem_ibs_cbs',
-                mensagem:
-                  'a base do ICMS foi calculada sem IBS e CBS; confira a regra do seu estado e informe ibsCbsNaBaseDoIcms (true ou false)',
-                itens: semIbsCbsNoIcms,
-              },
-            ],
-          }),
+      ...(avisos.length === 0 ? {} : { avisos }),
     },
   };
 }

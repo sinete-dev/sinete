@@ -95,6 +95,7 @@ export type {
   ModBCST,
   ModFrete,
   Origem,
+  OrigemIbsCbs,
   Pagamento,
   PisCofins,
   PisCofinsSt,

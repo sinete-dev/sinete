@@ -98,7 +98,7 @@ const nfe = await criarEmissorNfe({
 - **O `'misto'` existe por causa do texto das regras.** A UB18-10 e a UB37-10 trazem escrito o percentual do IBS de 2027. A UB56-20 só pede a alíquota "vigente" da CBS, e a vigente até 28/02/2027 é a de 0,9%, pela decisão. Se a SEFAZ atualizar só a tabela da CBS, essa é a combinação que passa.
 - **O `'misto'` não soma os tributos no total.** É interpretação do sinete: a CBS ainda não é cobrada, e nenhuma regra da NT confere a soma nesse período.
 - **A montagem não recusa pelo regime.** O resultado traz `virada`, com o regime usado e, em `recusasPelaNt`, as rejeições que o texto da NT prevê. O emissor avisa no log. Os itens com grupo pronto não são conferidos e saem em `itensNaoConferidos`. Com `recusasPelaNt` vazio, a nota ainda pode ser recusada por outro motivo.
-- **Devolução e complemento.** Com o regime `'2027'`, o grupo pronto pode repetir as alíquotas de 2026 da nota de origem. Para devolver uma nota de janeiro emitida no regime `'2027'`, passe `'2027'` também na devolução.
+- **Devolução.** Ela segue a nota de origem, e não o regime de quem emite. Veja [Devolução e retorno](#devolucao-e-retorno-aliquotas-da-nota-de-origem).
 - **Calculadora própria.** Ela recebe o regime em `nota.regimeDaVirada` e precisa segui-lo. Grupo com alíquotas de outro regime gera a ocorrência `ibscbs_regime_divergente`.
 - **Operação de fevereiro emitida em março.** O regime vale pelo fato gerador. A NT olha a emissão, e a recusa prevista sai em `recusasPelaNt`.
 - **Operação de dezembro emitida em janeiro.** O cálculo usa as alíquotas de 2026, e só o regime `'2026'` monta a nota. Nos outros dois, a montagem recusa, como a NT.
@@ -107,6 +107,28 @@ const nfe = await criarEmissorNfe({
 - **Pagamento.** No regime `'2027'`, o total da NFC-e inclui IBS e CBS desde 01/01, e o caixa precisa cobrar esse valor.
 - **Uso avulso.** `calcular`, `validar`, `dataset.em` e os provedores de alíquota recebem o regime à parte. Passe o mesmo valor em todos.
 - **Prévia.** `montarNfe` fora do emissor não conhece as opções dele. Repita `regimeDaVirada`, ou a prévia sai diferente da nota.
+
+## Devolução e retorno: alíquotas da nota de origem
+
+A devolução usa as alíquotas da operação original (LC 214/2025, art. 17). Informe na nota a data e o regime da origem:
+
+```ts
+import type { DadosNfe } from 'sinete/nfe';
+
+declare const devolucao: Omit<DadosNfe, 'origemIbsCbs'>; // `finNFe: '4'`, com a nota de origem em `referenciadas`
+
+const nota: DadosNfe = {
+  ...devolucao,
+  origemIbsCbs: { fatoGerador: '2027-01-10', regime: '2027' },
+};
+```
+
+- **De onde vem o regime.** Se a nota de origem é sua, é o `virada.regime` guardado com ela. Se é do fornecedor, leia o XML: CBS de 10,4% é `'2027'`. Com CBS de 0,9%, o IBS da UF de 0,1% é `'2026'` e o de 0,05% é `'misto'`.
+- **Quando o regime é obrigatório.** Só com `fatoGerador` de 01/01 a 28/02/2027, porque o mesmo dia admite os três. Fora desse período, basta a data.
+- **O total segue a origem.** Se IBS e CBS somaram no total da nota original, somam no da devolução, para que o valor devolvido seja o cobrado. É interpretação do sinete: o artigo só fala da alíquota, e a regra da NT que confere a soma (VB01-10) ainda não tem data.
+- **Onde vale.** Devolução (`finNFe` 4), complementar (`finNFe` 2), notas de crédito 01, 03, 04 e 06 e notas de débito 04 e 09. São as que a NT 2025.002 v1.61 deixa fora da conferência de alíquota (exceção 2 da UB18-10, da UB37-10 e da UB56-20), então ela não as recusa por repetir a origem.
+- **Sem a origem.** A devolução e o retorno (crédito 03 e 06, débito 09) emitidos a partir de 01/01/2027 são calculados pela data e pelo regime de quem emite, e a nota traz o aviso `devolucao_sem_origem`. O item com grupo pronto não gera o aviso.
+- **Uma origem por nota.** Itens de notas com regimes diferentes vão em devoluções separadas.
 
 ## IBS e CBS na base do ICMS
 
