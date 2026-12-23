@@ -52,6 +52,6 @@ export async function simplificadoMontado(
   o: Partial<MontarCteOpcoes> = {},
 ): Promise<CteSimplificadoMontado> {
   const r = await montarCteSimplificado(simplificado(extra), opcoes(o));
-  if (!r.ok) throw new Error(r.ocorrencias.map((i) => `${i.caminho}: ${i.mensagem}`).join('\n'));
+  if (!r.ok) throw new Error(JSON.stringify(r.ocorrencias));
   return r.valor;
 }
