@@ -25,7 +25,7 @@ async function recusas(entrada: DadosNfe, at = PRODUCAO): Promise<string[]> {
 
 describe('tipo da nota de crédito e de débito', () => {
   test('a combinação certa passa', async () => {
-    expect(await recusas(nf({}))).toEqual([]);
+    expect(await recusas(nota())).toEqual([]);
     expect(await recusas(nf({ finNFe: '5', tpNFCredito: '01', tpNF: '0' }, '1949'))).toEqual([]);
     expect(await recusas(nf({ finNFe: '6', tpNFDebito: '04' }))).toEqual([]);
   });
@@ -42,8 +42,8 @@ describe('tipo da nota de crédito e de débito', () => {
   });
 
   test('tipo fora da finalidade dele (1163 e 1139), inclusive trocado', async () => {
-    expect(await recusas(nf({ tpNFCredito: '01' }))).toEqual(['tpNFCredito combinacao_invalida 1163']);
-    expect(await recusas(nf({ tpNFDebito: '04' }))).toEqual(['tpNFDebito combinacao_invalida 1139']);
+    expect(await recusas(nota({ tpNFCredito: '01' }))).toEqual(['tpNFCredito combinacao_invalida 1163']);
+    expect(await recusas(nota({ tpNFDebito: '04' }))).toEqual(['tpNFDebito combinacao_invalida 1139']);
     expect(await recusas(nf({ finNFe: '5', tpNFDebito: '04', tpNF: '0' }, '1949'))).toEqual([
       'tpNFCredito campo_obrigatorio 1164',
       'tpNFDebito combinacao_invalida 1139',

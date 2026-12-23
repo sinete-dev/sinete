@@ -61,6 +61,7 @@ import { apuradosDoPedido } from './apurados.ts';
 import { avisosDoCredito, creditoDoPedido } from './credito.ts';
 import { conferirDestinatario } from './destinatario.ts';
 import { tipoDaNota } from './finalidade.ts';
+import { gruposDaFinalidade } from './grupos.ts';
 import {
   decimaisInvalidos,
   grupoInvalido,
@@ -1716,6 +1717,11 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
 
   // Regras da SEFAZ que só dependem do documento (ADR 0012).
   cstComIsento(entrada, idDest, issues);
+  gruposDaFinalidade(
+    entrada,
+    { nfce, finNFe: finNFeIn, dias: [dhEmi.slice(0, 10), diaBrasilia(agora)], ambiente: opcoes.ambiente },
+    issues,
+  );
   if (!nfce) {
     tipoDaNota(entrada, finNFeIn, agora, issues);
     cfopDeDevolucao(entrada, issues);

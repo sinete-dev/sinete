@@ -162,6 +162,17 @@ A I08-144 (328) ganhou na v1.60 a exceção 2, da nota de débito 09, que a conf
 
 A B25-110 (1161, crédito é de entrada) cumpre o critério e ainda não é conferida: entra em outra mudança.
 
+## Grupos do item contra a finalidade (23/12/2026)
+
+Da mesma leitura, quatro regras em `packages/nfe/src/build/grupos.ts`:
+
+- **B25-90 (1002):** item sem ICMS e sem ISSQN. O montador já recusava o item sem nenhum imposto, e deixava passar o que só tinha IBS e CBS. Ficam de fora a nota de crédito, a de débito, o recebimento do pagamento por ente público (`tpOperGov` 2) e a NF-e sem IE (NT 2026.007).
+- **UA01-10 (354):** `impostoDevol` fora da devolução, com as exceções da nota de crédito 03, 04 e 06 e da de débito 07 e 09. A complementar não é recusada: a regra não diz como trata o complemento de uma devolução.
+- **NB01-10 e NB01-20 (1280):** ICMS previsto fora da nota de débito 06 e do recebimento antes do fornecimento (`tpOperGov` 4).
+- **NB01-30 (1281):** a falta do ICMS previsto nesses dois casos, em produção a partir de 01/03/2027. A data está em `data/reforma.json`.
+
+A B25-80 (1001, nota só de IBS e CBS com outro tributo) e a LA01-30 (1106, combustível sem o grupo `comb`) cumprem o critério e ainda não são conferidas: entram em outra mudança.
+
 ## A barreira da recusa repetida (656)
 
 A regra do consumo indevido conta a mesma NF-e com a mesma rejeição. Reenviar a mesma nota depois de uma rejeição que só depende dela dá sempre a mesma rejeição; depois de uma que depende do cadastro da SEFAZ (203, 230), pode passar, se a causa foi resolvida fora da nota. O emissor conta as recusas iguais e barra o reenvio só a partir de um limite:
