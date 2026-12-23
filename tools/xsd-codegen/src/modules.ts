@@ -531,6 +531,19 @@ export const MODULES: readonly ModuleSpec[] = [
       'CT-e Simplificado 4.00, modelo 57 (NT 2024.002 v1.05 e NT 2026.004): CTeSimp, cteSimpProc e retCTeSimp, com o infModal (xs:any) ligado como dado aos três modais que ele aceita.',
   },
   {
+    ...cte('os/4.00'),
+    entries: [
+      `${CTE_400}/procCTeOS_v4.00.xsd`,
+      `${CTE_400}/cteModalRodoviarioOS_v4.00.xsd`,
+      `${CTE_400}/retCTeOS_v4.00.xsd`,
+    ],
+    roots: [{ element: 'cteOSProc' }, { element: 'CTeOS', type: 'TCTeOS' }, { element: 'retCTeOS', type: 'TRetCTeOS' }],
+    // Só o rodoviário tem leiaute próprio. Nos outros modais o infModal não vai (MOC CT-e 4.00, Anexo I, H018).
+    anyBindings: { 'TCTeOS.infCte.infCTeNorm.infModal': ['rodoOS'] },
+    description:
+      'CT-e OS 4.00, modelo 67 (NT 2026.005 v1.01): CTeOS, cteOSProc e retCTeOS, com o infModal (xs:any) ligado como dado ao rodoviário de outros serviços.',
+  },
+  {
     ...cte('eventos/4.00'),
     entries: [
       `${CTE_400}/procEventoCTe_v4.00.xsd`,
