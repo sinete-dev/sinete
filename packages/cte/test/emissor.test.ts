@@ -280,7 +280,7 @@ describe('emitir e retomar', () => {
     }
   });
 
-  test('no off-line, só a recusa do documento descarta; no normal, que ninguém imprimiu, a do serviço também', async () => {
+  test('no off-line, só descarta a recusa que o mesmo XML nunca vence; no normal, que ninguém imprimiu, a do serviço também', async () => {
     const c = await cenario();
     c.sim.definirParalisacao('108', 'MT');
     expect(resumo(await c.emissor.emitir('normal', cte()))).toBe('recusado 108');
@@ -298,13 +298,14 @@ describe('emitir e retomar', () => {
       return c.emissor.emitir(cStat, cte({ nCT: nCT++, contingencia }));
     };
     const guardado = async (ref: string): Promise<boolean> => (await c.store.ler('cte' as never, ref)) !== undefined;
-    // O emitente (203) e a assinatura (294) são do CT-e.
-    for (const cStat of ['203', '294']) {
+    // O CFOP (519) e a assinatura (294) só outro XML resolve.
+    for (const cStat of ['519', '294']) {
       expect(resumo(await recusar(cStat))).toBe(`recusado ${cStat}`);
       expect(await guardado(cStat)).toBe(false);
     }
-    // O certificado de quem transmite (280, 286), a LCR fora (296) e o consumo indevido (678) não são.
-    for (const cStat of ['280', '286', '296', '678']) {
+    // Quem transmite (280, 286), a LCR fora (296), o consumo indevido (678), o credenciamento (203), a NF-e que ainda não
+    // está na base (661), a hora adiantada (212) e o erro fora do catálogo (999): o mesmo XML pode passar depois.
+    for (const cStat of ['280', '286', '296', '678', '203', '661', '212', '999']) {
       expect(resumo(await recusar(cStat))).toBe(`pendente consulta-indefinida ${cStat}`);
       expect(await guardado(cStat)).toBe(true);
     }
