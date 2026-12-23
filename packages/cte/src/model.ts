@@ -709,3 +709,147 @@ export type DadosCteSimplificado = Omit<
 
 /** Tipo da medida da carga no CT-e Simplificado (`infQ/tpMed`). */
 export type TipoDeMedida = TCTeSimp_infCte_infCarga_infQ['tpMed'];
+
+/** Tipo do serviço do CT-e OS: 6 transporte de pessoas; 7 transporte de valores; 8 excesso de bagagem. */
+export type TipoDeServicoOs = '6' | '7' | '8';
+
+/** Emitente do CT-e OS, sempre pessoa jurídica. */
+export type EmitenteOs = Extract<Emitente, { readonly CNPJ: string }> & {
+  /** Inscrição na Suframa. */
+  readonly ISUFEmit?: string;
+};
+
+/** Tomador do CT-e OS, com os dados dele. */
+export type TomadorOs = Participante & { readonly xFant?: string; readonly indIEToma: IndicadorIeTomador };
+
+/** Tributos federais retidos ou devidos (`infTribFed`). */
+export interface TributosFederais {
+  readonly vPIS?: DecimalInput;
+  readonly vCOFINS?: DecimalInput;
+  readonly vIR?: DecimalInput;
+  /** Obrigatório no transporte de pessoas com tomador pessoa jurídica. */
+  readonly vINSS?: DecimalInput;
+  readonly vCSLL?: DecimalInput;
+}
+
+/** Documento referenciado (`infDocRef`): em papel, ou o BP-e com o excesso de bagagem. */
+export type DocumentoReferenciado =
+  | {
+      readonly nDoc: string;
+      readonly serie?: string;
+      readonly subserie?: string;
+      readonly dEmi: string;
+      /** Valor transportado. */
+      readonly vDoc?: DecimalInput;
+      readonly chave?: never;
+    }
+  | { /** Chave do BP-e, do mesmo emitente. */ readonly chave: string; readonly nDoc?: never };
+
+/** GTV-e relacionada (`infGTVe`), com a parte dela no valor da prestação. */
+export interface GtveRelacionada {
+  readonly chave: string;
+  readonly componentes: readonly {
+    /** 1 custódia; 2 embarque; 3 tempo de espera; 4 malote; 5 ad valorem; 6 outros (exige `xComp`). */
+    readonly tpComp: '1' | '2' | '3' | '4' | '5' | '6';
+    readonly vComp: DecimalInput;
+    readonly xComp?: string;
+  }[];
+}
+
+/** Autorização de quem transporta pessoas: a da ANTT (`TAF`, 12 dígitos) ou a da agência estadual (25 dígitos). */
+export type AutorizacaoDeFretamento =
+  | { readonly TAF: string; readonly NroRegEstadual?: never }
+  | { readonly NroRegEstadual: string; readonly TAF?: never };
+
+/** Modal rodoviário do CT-e OS (`rodoOS`). */
+export type RodoviarioOs = AutorizacaoDeFretamento & {
+  readonly veiculo?: {
+    readonly placa: string;
+    readonly RENAVAM?: string;
+    /** UF de licenciamento. */
+    readonly UF?: UfCte;
+    /** Só quando o veículo não é do emitente. */
+    readonly proprietario?: DocumentoPessoa &
+      AutorizacaoDeFretamento & {
+        readonly xNome: string;
+        /** 0 TAC agregado; 1 TAC independente; 2 outros. */
+        readonly tpProp: '0' | '1' | '2';
+      } & ({ readonly IE: string; readonly UF: UfCte } | { readonly IE?: never; readonly UF?: never });
+  };
+  /** Exigido no transporte de pessoas: 1 eventual, com a data e a hora da viagem; 2 contínuo. */
+  readonly fretamento?:
+    | { readonly tpFretamento: '1'; readonly dhViagem: Instante }
+    | { readonly tpFretamento: '2'; readonly dhViagem?: Instante };
+};
+
+/** Modais do CT-e OS. */
+export type ModalOs = 'rodoviario' | 'aereo' | 'aquaviario' | 'ferroviario';
+
+/** O que todo CT-e OS leva, qualquer que seja a finalidade. */
+export interface DadosComunsCteOs
+  extends Pick<
+    DadosComunsCte,
+    'serie' | 'nCT' | 'cCT' | 'CFOP' | 'natOp' | 'tpImp' | 'envio' | 'prestacao' | 'autXML' | 'respTec' | 'contingencia'
+  > {
+  readonly tpServ: TipoDeServicoOs;
+  /** Padrão `rodoviario`. */
+  readonly modal?: ModalOs;
+  /** Exigido no transporte de pessoas. */
+  readonly inicio?: Municipio;
+  /** Exigido no transporte de pessoas e no de valores. */
+  readonly fim?: Municipio;
+  /** UFs que o veículo atravessa entre a de início e a de fim, na ordem. */
+  readonly percurso?: readonly UfCte[];
+  readonly emitente: EmitenteOs;
+  /** Só o excesso de bagagem dispensa. */
+  readonly tomador?: TomadorOs;
+  readonly complemento?: Pick<Complemento, 'xCaracAd' | 'xCaracSer' | 'xEmi' | 'xObs' | 'obsCont' | 'obsFisco'>;
+  /** O ICMS do CT-e OS não tem a CST 60. */
+  readonly impostos: Omit<Impostos, 'icms'> & {
+    readonly icms: Exclude<Icms, { readonly CST: '60' }>;
+    readonly federais?: TributosFederais;
+  };
+}
+
+/** CT-e OS normal ou, com `substituicao`, de substituição. */
+export interface DadosCteOsNormal extends DadosComunsCteOs {
+  readonly servico: {
+    readonly xDescServ: string;
+    /** Passageiros, no transporte de pessoas. Volumes ou malotes, nos outros. */
+    readonly qCarga?: DecimalInput;
+  };
+  /** Exigido no excesso de bagagem. */
+  readonly documentos?: readonly DocumentoReferenciado[];
+  readonly seguros?: readonly {
+    /** 4 emitente; 5 tomador. */
+    readonly respSeg: '4' | '5';
+    readonly xSeg?: string;
+    readonly nApol?: string;
+  }[];
+  /** Exigido no modal rodoviário para pessoas e bagagem. O transporte de valores e os outros modais não levam. */
+  readonly rodoviario?: RodoviarioOs;
+  readonly substituicao?: Pick<Substituicao, 'chave'>;
+  /** Chave do CT-e OS cancelado que este repõe. Não vale no transporte de pessoas. */
+  readonly cteCancelado?: string;
+  readonly cobranca?: Cobranca;
+  /** Exigidas no transporte de valores, e só nele. A soma dos componentes é o valor da prestação. */
+  readonly gtve?: readonly GtveRelacionada[];
+  readonly complementados?: never;
+}
+
+/** CT-e OS complementar, que só acrescenta valor ou imposto a CT-e OS já autorizados. */
+export interface DadosCteOsComplementar extends DadosComunsCteOs {
+  /** Chaves dos CT-e OS complementados, de 1 a 10, do mesmo emitente. */
+  readonly complementados: readonly string[];
+  readonly servico?: never;
+  readonly documentos?: never;
+  readonly seguros?: never;
+  readonly rodoviario?: never;
+  readonly substituicao?: never;
+  readonly cteCancelado?: never;
+  readonly cobranca?: never;
+  readonly gtve?: never;
+}
+
+/** CT-e OS, modelo 67: transporte de pessoas, de valores ou excesso de bagagem. */
+export type DadosCteOs = DadosCteOsNormal | DadosCteOsComplementar;

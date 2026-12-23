@@ -5,7 +5,7 @@
  */
 
 import type { ContextoDeTempo } from '@sinete/core';
-import { ehUf } from '@sinete/core';
+import { ehUf, ufPorSigla } from '@sinete/core';
 import type { ProvedorDeAliquotas } from '@sinete/ibs-cbs/aliquotas';
 import { aliquotasOficiais, ErroAliquotaDesconhecida } from '@sinete/ibs-cbs/aliquotas';
 import type { AliquotasInformadas, LocalDaOperacao, MotivoErroClassificacao, Roc } from '@sinete/ibs-cbs/calcular';
@@ -70,14 +70,12 @@ function regimeDoEmitente(ctx: Ctx, e: Emitente): Regime | undefined {
 /** Brasília. Só entra no lugar do município que já tem ocorrência, para as outras regras da prestação saírem junto. */
 const LOCAL_PROVISORIO: LocalDaOperacao = { uf: 'DF', cMun: '5300108' };
 
-/** Local da operação do transporte de carga: o término da prestação (NT 2026.004, item 8). No exterior, o início. */
-function localDaPrestacao({
-  fim,
-  inicio,
-  emitente,
-}: Pick<ItemDoPedido, 'fim' | 'inicio' | 'emitente'>): LocalDaOperacao {
-  const m = [fim, inicio].find((x) => x.UF !== 'EX') ?? emitente.endereco;
-  return ehUf(m.UF) && /^\d{7}$/.test(m.cMun) ? { uf: m.UF, cMun: m.cMun } : LOCAL_PROVISORIO;
+/** O primeiro dos locais que não é no exterior, ou o do emitente. */
+function localDaPrestacao({ locais, emitente }: Pick<ItemDoPedido, 'locais' | 'emitente'>): LocalDaOperacao {
+  const m = locais.find((x) => x.UF !== 'EX') ?? emitente.endereco;
+  return ehUf(m.UF) && /^\d{7}$/.test(m.cMun) && m.cMun.startsWith(ufPorSigla(m.UF)?.cUF ?? '-')
+    ? { uf: m.UF, cMun: m.cMun }
+    : LOCAL_PROVISORIO;
 }
 
 /** Rejeição pela falta de um subgrupo do `gTribSN`, conforme o que o regime exige. */
@@ -165,7 +163,7 @@ function calcularIbsCbs(p: ItemDoPedido, regime: Regime, fontes: Required<IbsCbs
   try {
     return calcular(
       {
-        modelo: 57,
+        modelo: p.modelo,
         local: localDaPrestacao(p),
         itens: [
           {
@@ -229,12 +227,16 @@ export interface ItemIbsCbs {
   /** Caminho do grupo na entrada. */
   readonly caminho: string;
   readonly vPrest: Decimal;
-  readonly inicio: Pick<Municipio, 'cMun' | 'UF'>;
-  readonly fim: Pick<Municipio, 'cMun' | 'UF'>;
+  /**
+   * Municípios que podem ser o local da operação, na ordem. No transporte de carga, o término e, com ele no exterior, o
+   * início (NT 2026.004, item 8). No de passageiros, o início (LC 214/2025, art. 11, VI).
+   */
+  readonly locais: readonly Pick<Municipio, 'cMun' | 'UF'>[];
 }
 
 interface Contexto {
   readonly ctx: Ctx;
+  readonly modelo: 57 | 67;
   readonly emitente: Emitente;
   readonly documentos: { readonly emitente: Doc | undefined; readonly tomador: Doc | undefined };
   readonly tempo: ContextoDeTempo;

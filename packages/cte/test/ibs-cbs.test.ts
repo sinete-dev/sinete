@@ -229,4 +229,6 @@ test('com o município de fim inválido, o total de 2027 é desconhecido e não 
   const e: DadosCte = { ...base, prestacao: { vTPrest: '4250.50', vRec: '9999.99' } };
   expect(await achados(e, o)).toEqual(['prestacao.vRec 531']);
   expect(await achados({ ...e, fim: { ...cte().fim, cMun: '35' } }, o)).toEqual(['fim.cMun campo_invalido']);
+  // Código bem formado, de outra UF.
+  expect(await achados({ ...e, fim: { ...cte().fim, cMun: '3304557' } }, o)).toEqual(['fim.cMun 414']);
 });

@@ -10,7 +10,7 @@ import type { ComplexType, DescricaoModuloSchema } from '@sinete/schemas';
 import ibsCbs from '../data/ibs-cbs.json' with { type: 'json' };
 import regras from '../data/regras.json' with { type: 'json' };
 import { D1302, Decimal, formatarDecimal } from '../decimal.ts';
-import type { DadosCte, DadosCteNormal, Modal } from '../model.ts';
+import type { DadosCte, DadosCteNormal, Modal, Prestacao } from '../model.ts';
 import type { TCTe_infCte } from '../schemas/4.00.ts';
 import { TCTe_infCte as InfCte, schema } from '../schemas/4.00.ts';
 import type { MontarCteOpcoes } from './comum.ts';
@@ -32,6 +32,7 @@ import {
   conferirFinalidadeNaContingencia,
   montarComplementados,
   montarSubstituicao,
+  SO_DO_NORMAL,
   tpCTeDaEntrada,
 } from './finalidade.ts';
 import { montarIbsCbs } from './ibscbs.ts';
@@ -64,13 +65,16 @@ export type ResultadoMontagemCte =
   | { readonly ok: true; readonly valor: CteMontado }
   | { readonly ok: false; readonly ocorrencias: readonly Ocorrencia[] };
 
-interface Valores {
+export interface Valores {
   readonly vTPrest: Decimal;
   readonly componentes: readonly { readonly xNome: string; readonly vComp: Decimal }[];
 }
 
 /** O total da prestação: o informado ou a soma dos componentes. */
-function lerValores(ctx: Ctx, entrada: DadosCte): Valores {
+export function lerValores(
+  ctx: Ctx,
+  entrada: { readonly prestacao: Prestacao; readonly complementados?: unknown },
+): Valores {
   const p = entrada.prestacao;
   const componentes = (p.componentes ?? []).map((c, n) => ({
     xNome: c.xNome,
@@ -92,14 +96,13 @@ function lerValores(ctx: Ctx, entrada: DadosCte): Valores {
 }
 
 /** `vTotDFe` é o total da prestação e, a partir de 2027, o IBS e a CBS (NT 2026.004, item 4). */
-function montarPrestacao(
+export function montarPrestacao(
   ctx: Ctx,
-  entrada: DadosCte,
+  { prestacao: p }: { readonly prestacao: Prestacao },
   { vTPrest, componentes }: Valores,
   vTotDFe: Decimal,
   totalConhecido: boolean,
 ): Obj {
-  const p = entrada.prestacao;
   const vRec = ctx.num(p.vRec, 'prestacao.vRec', D1302) ?? vTotDFe;
   if (totalConhecido && vRec.cmp(vTotDFe) > 0) {
     ctx.issues.regra('prestacao.vRec', 'valor_divergente', 'o valor a receber passa do total do documento', [
@@ -179,11 +182,14 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
   const tributos = await montarIbsCbs(
     {
       ctx,
+      modelo: 57,
       emitente: entrada.emitente,
       documentos: { emitente: emitente.doc, tomador: participantes.tomador?.doc },
       tempo: opcoes.tempo,
       deslocamentoMin,
-      itens: [{ ib: entrada.impostos.ibsCbs, caminho: 'impostos.ibsCbs', vPrest: valores.vTPrest, inicio, fim }],
+      itens: [
+        { ib: entrada.impostos.ibsCbs, caminho: 'impostos.ibsCbs', vPrest: valores.vTPrest, locais: [fim, inicio] },
+      ],
     },
     opcoes.ibsCbs ?? {},
   );
@@ -211,7 +217,15 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
     }),
     ...(entrada.complementados === undefined
       ? { infCTeNorm: montarNormal(ctx, entrada, modal, participantes, numeroDoEmitente, emissao) }
-      : { infCteComp: montarComplementados(ctx, entrada, modal, numeroDoEmitente, emissao) }),
+      : {
+          infCteComp: montarComplementados(
+            ctx,
+            entrada,
+            { modelo: '57', modal, soDoNormal: SO_DO_NORMAL },
+            numeroDoEmitente,
+            emissao,
+          ),
+        }),
     autXML: lista(
       montarAutorizados(
         ctx,

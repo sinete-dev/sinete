@@ -6,7 +6,7 @@
 import type { CampoDeTexto, ComplexType } from '@sinete/schemas';
 import { conferirTextos } from '@sinete/schemas';
 import type { Issues } from '../issues.ts';
-import type { DadosCte, DadosCteSimplificado } from '../model.ts';
+import type { DadosCte, DadosCteOs, DadosCteSimplificado } from '../model.ts';
 
 const norm = 'infCTeNorm';
 
@@ -112,12 +112,30 @@ export const CAMPOS_DO_SIMPLIFICADO: readonly CampoDeTexto[] = [
   ['prestacoes[].nfe[].infUnidCarga[]', 'det.infNFe.infUnidCarga'],
 ];
 
+/** Grupos do CT-e OS de mesmo nome na entrada e no lugar do normal. */
+const IGUAIS_NO_OS =
+  /^(natOp|envio|inicio|fim|complemento\.(xCarac|xEmi|xObs|obs)|emitente|prestacao|impostos|cobranca|respTec|contingencia)/;
+
+export const CAMPOS_DO_OS: readonly CampoDeTexto[] = [
+  ...CAMPOS.filter(([entrada]) => IGUAIS_NO_OS.test(entrada)),
+  ['emitente.ISUFEmit', 'emit.ISUFEmit'],
+  ...campos('tomador', 'toma', ['xNome', 'xFant', 'email']),
+  ...campos('tomador.endereco', 'toma.enderToma', [...ENDERECO, 'cPais', 'xPais']),
+  ['servico.xDescServ', `${norm}.infServico.xDescServ`],
+  ...campos('documentos[]', `${norm}.infDocRef`, ['nDoc', 'serie', 'subserie']),
+  ...campos('seguros[]', `${norm}.seg`, ['xSeg', 'nApol']),
+  ...campos('rodoviario', `${norm}.infModal.rodoOS`, ['TAF', 'NroRegEstadual']),
+  ...campos('rodoviario.veiculo', `${norm}.infModal.rodoOS.veic`, ['placa', 'RENAVAM']),
+  ...campos('rodoviario.veiculo.proprietario', `${norm}.infModal.rodoOS.veic.prop`, ['TAF', 'NroRegEstadual', 'xNome']),
+  ['gtve[].componentes[].xComp', `${norm}.infGTVe.Comp.xComp`],
+];
+
 /**
  * Confere os textos da entrada. O campo que já tem ocorrência de outra conferência não ganha outra, e o que o montador
  * troca por um literal (`substituidos`, os nomes em homologação) não é conferido: o texto dele não chega ao XML.
  */
 export function conferirTextosDaEntrada(
-  entrada: DadosCte | DadosCteSimplificado,
+  entrada: DadosCte | DadosCteSimplificado | DadosCteOs,
   infCte: ComplexType,
   issues: Issues,
   substituidos: readonly string[],

@@ -4,6 +4,7 @@
  * - `montarCte`: a entrada do domínio (`DadosCte`, normal, complementar ou de substituição, dos seis modais) vira o `<CTe>` canônico validado
  *   contra o schema, com a chave de acesso e as regras do MOC conferidas antes de serializar.
  * - `montarCteSimplificado`: o mesmo para o CT-e Simplificado (`DadosCteSimplificado`), várias prestações de um tomador só.
+ * - `montarCteOs`: o mesmo para o CT-e OS, modelo 67 (`DadosCteOs`): transporte de pessoas, de valores e excesso de bagagem.
  * - `assinarCte`: QR Code e assinatura, por splice.
  * - `criarClienteCte`: autorização síncrona, consulta, status e eventos sobre o `@sinete/transport`, com `resolverEnvioSemResposta`
  *   para o envio sem resposta e a duplicidade.
@@ -14,6 +15,8 @@ export { assinarCte, assinaturaQrCodeCte, comQrCode, qrCodeCte } from './assinar
 export type { CteMontado, MontarCteOpcoes, ResultadoMontagemCte } from './build/build.ts';
 export { CTE_NS, montarCte } from './build/build.ts';
 export type { IbsCbsOpcoes } from './build/ibscbs.ts';
+export type { CteOsMontado, ResultadoMontagemCteOs } from './build/os.ts';
+export { montarCteOs } from './build/os.ts';
 export { XNOME_HOMOLOGACAO } from './build/participantes.ts';
 export type { CteSimplificadoMontado, ResultadoMontagemCteSimplificado } from './build/simplificado.ts';
 export { montarCteSimplificado } from './build/simplificado.ts';
@@ -34,6 +37,7 @@ export { CODIGOS_OCORRENCIA_CTE } from './issues.ts';
 export type {
   Aereo,
   Aquaviario,
+  AutorizacaoDeFretamento,
   BeneficioFiscal,
   CampoDeObservacao,
   Carga,
@@ -43,9 +47,13 @@ export type {
   Contingencia,
   CteAnterior,
   DadosComunsCte,
+  DadosComunsCteOs,
   DadosCte,
   DadosCteComplementar,
   DadosCteNormal,
+  DadosCteOs,
+  DadosCteOsComplementar,
+  DadosCteOsNormal,
   DadosCteSimplificado,
   DadosDaPrestacaoCte,
   DataDeEntrega,
@@ -53,15 +61,18 @@ export type {
   DocumentoAnteriorEmPapel,
   DocumentoParticipante,
   DocumentoPessoa,
+  DocumentoReferenciado,
   Documentos,
   DocumentosDaPrestacao,
   Dutoviario,
   Emitente,
+  EmitenteOs,
   EnderecoEmitente,
   EnderecoParticipante,
   Ferrovia,
   Ferroviario,
   GruposDeModal,
+  GtveRelacionada,
   HoraDeEntrega,
   IbsCbs,
   Icms,
@@ -70,6 +81,7 @@ export type {
   IndicadorIeTomador,
   Modal,
   ModalCte,
+  ModalOs,
   Multimodal,
   Municipio,
   NfEmPapel,
@@ -83,13 +95,17 @@ export type {
   Remetente,
   ResponsavelTecnico,
   Rodoviario,
+  RodoviarioOs,
   Substituicao,
   TipoDeMedida,
   TipoDeServico,
+  TipoDeServicoOs,
   Tomador,
   TomadorDoSimplificado,
+  TomadorOs,
   TransporteAnterior,
   TributacaoDoSimples,
+  TributosFederais,
   UfCte,
   UnidadesDoDocumento,
   VeiculoNovo,
