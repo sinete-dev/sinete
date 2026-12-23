@@ -20,6 +20,7 @@ import {
 import { relogioManual } from 'sinete/core';
 import { criarMemoriaStore } from 'sinete/emissor/memoria';
 import { criarEmissorNfse } from 'sinete/emissor/nfse';
+import type { DocumentoDistribuidoNfse } from 'sinete/nfse';
 import { sincronizarDistribuicao } from 'sinete/nfse';
 
 const prestador = '11222333000181';
@@ -70,23 +71,23 @@ sim.distribuir({ interessado: { CNPJ: tomador }, tipoDocumento: 'TIPO_NOVO', xml
 await emissor.cancelar({ chave: d.protocolo.chaveAcesso, cMotivo: '1', xMotivo: 'Erro na emissão da nota' });
 
 // Faz o papel do banco: os documentos e o cursor.
-const banco = { ultNSU: '0', documentos: new Map<string, string>() };
+const banco = { ultNSU: '0', documentos: [] as DocumentoDistribuidoNfse[] };
 
 const fim = await sincronizarDistribuicao(emissor.cliente, {
   ultNSU: banco.ultNSU,
   interessado: { CNPJ: tomador },
   aoReceber: async (lote) => {
-    // Na aplicação, as duas gravações vão na mesma transação.
+    // Na aplicação, as duas gravações vão na mesma transação. De um `outro` sem `xml`, guarde `arquivoXml` e `motivo`.
     for (const doc of lote.documentos) {
       if (doc.tipo === 'nfse') console.log(doc.NSU, 'nota', doc.nfse.infNFSe.nNFSe);
       else if (doc.tipo === 'evento') console.log(doc.NSU, 'evento', doc.evento.tpEvento);
       else console.log(doc.NSU, 'guardar e avisar:', doc.motivo);
-      banco.documentos.set(doc.NSU ?? `sem-nsu-${doc.chaveAcesso}`, doc.xml ?? '');
+      banco.documentos.push(doc);
     }
     banco.ultNSU = lote.ultNSU;
   },
 });
-console.log(fim.motivo, fim.ultNSU, banco.documentos.size);
+console.log(fim.motivo, fim.ultNSU, banco.documentos.length);
 await emissor.fechar();
 ```
 
