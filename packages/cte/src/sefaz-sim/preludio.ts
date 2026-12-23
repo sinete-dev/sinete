@@ -13,9 +13,14 @@ const TAMANHO_MAXIMO: number = 512 * 1024;
 
 export type PreludioCte =
   | { readonly ok: true; readonly doc: DocumentoXml }
-  | { readonly ok: false; readonly status: StatusSim };
+  /** `doc` presente quando a área de dados é XML: o retorno do evento repete a chave e o tipo. */
+  | { readonly ok: false; readonly status: StatusSim; readonly doc?: DocumentoXml };
 
-const nao = (cStat: string): PreludioCte => ({ ok: false, status: statusSim(cStat) });
+const nao = (cStat: string, doc?: DocumentoXml): PreludioCte => ({
+  ok: false,
+  status: statusSim(cStat),
+  ...(doc === undefined ? {} : { doc }),
+});
 
 function comPrefixo(el: ElementoXml): boolean {
   if (el.prefixo !== '' || el.atributos.some((a) => a.prefixo !== '' && a.prefixo !== 'xml')) return true;
@@ -41,13 +46,14 @@ export async function preludio(p: PedidoCteSim, raiz: ElementoRaiz<unknown>): Pr
     throw e;
   }
   const parado = p.estado.paralisacao.get(p.autorizador);
-  if (parado !== undefined) return nao(parado);
-  if (/>\s+</.test(dados) || dados !== dados.trim()) return nao('599');
+  if (parado !== undefined) return nao(parado, doc);
+  if (/>\s+</.test(dados) || dados !== dados.trim()) return nao('599', doc);
   const ocorrencias = validarRaiz(raiz, doc);
   if (ocorrencias.length > 0) {
-    // O schema do modal é a segunda etapa da SEFAZ (580); o gerado valida as duas de uma vez.
-    return nao(ocorrencias.every((o) => o.caminho.includes('/infModal/')) ? '580' : '215');
+    // O schema do modal (580) e o do evento (630) são a segunda etapa da SEFAZ; o gerado valida as duas de uma vez.
+    const so = (parte: string): boolean => ocorrencias.every((o) => o.caminho.includes(`/${parte}/`));
+    return nao(so('infModal') ? '580' : so('detEvento') ? '630' : '215', doc);
   }
-  if (comPrefixo(doc.raiz)) return nao('404');
+  if (comPrefixo(doc.raiz)) return nao('404', doc);
   return { ok: true, doc };
 }

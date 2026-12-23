@@ -42,6 +42,7 @@ As regras conferidas são as obrigatórias do MOC CT-e 4.00, Anexo I, com as mud
 `assinarCte` acrescenta o QR Code da UF do emitente e assina. A string que ele devolve é a que vai para a SEFAZ e para o banco, sem outra alteração.
 
 ```ts sem-checagem
+import { relogioDoSistema } from '@sinete/core';
 import { assinarCte, criarClienteCte, cteHostsDoAmbiente, resolverEnvioSemResposta } from '@sinete/cte';
 import { criarTransporte, politicaDeHostsPermitidos } from '@sinete/transport';
 
@@ -49,7 +50,13 @@ const transporte = criarTransporte({
   identidade,
   politica: politicaDeHostsPermitidos({ hosts: cteHostsDoAmbiente('homologacao'), tpAmb: '2' }),
 });
-const cliente = criarClienteCte({ transporte, ambiente: 'homologacao', uf: 'MT' });
+const cliente = criarClienteCte({
+  transporte,
+  relogio: relogioDoSistema,
+  assinador,
+  ambiente: 'homologacao',
+  uf: 'MT',
+});
 
 const xml = await assinarCte(montado, assinador);
 await gravar(xml); // antes de enviar
@@ -64,9 +71,27 @@ if (r.tipo === 'autorizado') await gravarProc(r.valor.cteProc);
 
 **O que só a SEFAZ prova.** O namespace dos WSDL da versão 4.00 segue o exemplo do MOC (item 3.4.1), que traz o nome do serviço sem o `V4`, e os WSDL só abrem com certificado de cliente. O perfil TLS dos hosts do CT-e também não foi sondado.
 
+## Eventos
+
+```ts sem-checagem
+await cliente.cancelar({ chave, nProt, xJust: 'Carga recusada antes da coleta' });
+await cliente.cartaCorrecao({
+  chave,
+  nSeqEvento: 1,
+  correcoes: [{ grupoAlterado: 'compl', campoAlterado: 'xObs', valorAlterado: 'Entregar na doca 2' }],
+});
+```
+
+O registro volta como `autorizado` (135, 136 ou 134), com o `procEventoCTe` pronto para guardar. O pedido com campo errado lança `ErroDeValidacao` com todas as ocorrências, antes de assinar.
+
+- **Cancelamento.** Até 168 horas da autorização. A SEFAZ recusa o do CT-e que já tem carta de correção, comprovante de entrega, MDF-e ou CT-e complementar.
+- **Carta de correção.** Até 20 por CT-e. Os campos que ela não altera estão em `src/data/carta-correcao.json`, da NT 2024.001, e `campoVedadoNaCartaCorrecao` responde por um deles. A existência do grupo e do campo no leiaute não é conferida.
+- **CT-e autorizado na SVC.** O cancelamento vai à SVC, que não aceita outro evento (rejeição 530). A carta de correção vai ao autorizador da UF, onde o CT-e chega por compartilhamento. O MOC não diz em quanto tempo.
+- **Evento sem resposta, ou 631.** `recuperarEventoRegistrado(cliente, chave, tpEvento)` consulta a chave e devolve o que a SEFAZ registrou.
+
 ## Simulador
 
-`@sinete/cte/sefaz-sim` é a SEFAZ simulada do CT-e, com estado e relógio injetado, para testes. Atende recepção, consulta e status nos seis autorizadores e nas duas SVC, e usa o transporte em processo e o servidor HTTPS do `@sinete/sefaz-sim`.
+`@sinete/cte/sefaz-sim` é a SEFAZ simulada do CT-e, com estado e relógio injetado, para testes. Atende recepção, consulta, status e eventos nos seis autorizadores e nas duas SVC, e usa o transporte em processo e o servidor HTTPS do `@sinete/sefaz-sim`.
 
 ```ts sem-checagem
 import { criarSefazSimCte, redirecionarCteParaSim } from '@sinete/cte/sefaz-sim';

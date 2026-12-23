@@ -1,6 +1,6 @@
 /**
  * `@sinete/cte/sefaz-sim`: SEFAZ simulada do CT-e, com estado e relógio injetado, para testes. Atende recepção,
- * consulta e status nos seis autorizadores e nas duas SVC, cada um com base própria, sobre o contrato `TratadorSim` do
+ * consulta, status e eventos (cancelamento e carta de correção) nos seis autorizadores e nas duas SVC, cada um com base própria, sobre o contrato `TratadorSim` do
  * `@sinete/sefaz-sim`: use com o `transporteSim` e o servidor HTTPS dele. Muda para lá quando o CT-e for publicado (ADR
  * 0017).
  */
@@ -18,13 +18,14 @@ import servicos from '../data/servicos.json' with { type: 'json' };
 import { DOCUMENTO_CTE } from '../documento.ts';
 import type { CteServicoCliente } from '../services/soap.ts';
 import { consulta, status } from './consultas.ts';
-import type { AutorizadorCteSim, EstadoCteSim, PedidoCteSim, RegistroCte } from './contexto.ts';
+import type { AutorizadorCteSim, EstadoCteSim, PedidoCteSim, RegistroCte, RegistroEventoCte } from './contexto.ts';
+import { evento } from './evento.ts';
 import { recepcao } from './recepcao.ts';
 
-export type { AutorizadorCteSim, RegistroCte } from './contexto.ts';
+export type { AutorizadorCteSim, RegistroCte, RegistroEventoCte } from './contexto.ts';
 
 /** Serviço que o simulador atende. */
-export type CteServicoSim = 'CTeRecepcaoSincV4' | 'CTeConsultaV4' | 'CTeStatusServicoV4';
+export type CteServicoSim = CteServicoCliente;
 
 export interface SefazSimCteOpcoes {
   /** Relógio da SEFAZ simulada. Nos testes, um `relogioManual` do `@sinete/core`. */
@@ -55,12 +56,14 @@ export interface SefazSimCte extends TratadorSim {
   definirSvc(uf: Uf, ativa: boolean, ate?: string): void;
   cte(chave: string): RegistroCte | undefined;
   ctes(): readonly RegistroCte[];
+  eventos(chave: string): readonly RegistroEventoCte[];
 }
 
 const TRATADORES: Readonly<Record<CteServicoSim, (p: PedidoCteSim) => Promise<string>>> = {
   CTeRecepcaoSincV4: recepcao,
   CTeConsultaV4: consulta,
   CTeStatusServicoV4: status,
+  CTeRecepcaoEventoV4: evento,
 };
 const AUTORIZADORES: readonly string[] = [...Object.keys(endpoints.mapaDeUfs), ...Object.keys(endpoints.contingencia)];
 
@@ -115,6 +118,7 @@ export function criarSefazSimCte(opcoes: SefazSimCteOpcoes): SefazSimCte {
   const estado: EstadoCteSim = {
     tpAmb: tpAmbDoAmbiente(opcoes.ambiente ?? 'homologacao'),
     ctes: new Map(),
+    eventos: [],
     svcAtiva: new Map(),
     paralisacao: new Map(),
     proximoProtocolo(inicio: string): string {
@@ -196,6 +200,7 @@ export function criarSefazSimCte(opcoes: SefazSimCteOpcoes): SefazSimCte {
     },
     cte: (chave: string): RegistroCte | undefined => estado.ctes.get(chave),
     ctes: (): readonly RegistroCte[] => [...estado.ctes.values()],
+    eventos: (chave: string): readonly RegistroEventoCte[] => estado.eventos.filter((e) => e.chave === chave),
   };
 }
 

@@ -24,15 +24,28 @@ export interface RegistroCte {
   readonly xml: string;
   readonly digVal: string;
   readonly nProt: string;
+  readonly dhEmiMs: number;
   readonly dhRecbto: string;
+  readonly dhRecbtoMs: number;
   /** `protCTe` devolvido na autorização, com o `xmlns`. */
   readonly protCTe: string;
   situacao: 'autorizado' | 'cancelado';
 }
 
+export interface RegistroEventoCte {
+  readonly chave: string;
+  readonly tpEvento: string;
+  readonly nSeqEvento: number;
+  readonly nProt: string;
+  readonly dhRegEvento: string;
+  /** `procEventoCTe` como a consulta devolve. */
+  readonly procEventoCTe: string;
+}
+
 export interface EstadoCteSim {
   readonly tpAmb: '1' | '2';
   readonly ctes: Map<string, RegistroCte>;
+  readonly eventos: RegistroEventoCte[];
   /** cUF com a SVC ligada; com `ate`, o status responde 113 com a hora prevista. */
   readonly svcAtiva: Map<string, { readonly ate?: string }>;
   readonly paralisacao: Map<AutorizadorCteSim, '108' | '109'>;
@@ -62,6 +75,19 @@ export function statusSim(cStat: string, valores: Readonly<Record<string, string
   if (xMotivo === undefined) throw new RangeError(`cStat ${cStat} sem mensagem no simulador do CT-e`);
   for (const [nome, valor] of Object.entries(valores)) xMotivo = xMotivo.replace(`[${nome}]`, () => valor);
   return { cStat, xMotivo };
+}
+
+/** Primeira posição do protocolo: o tipo de autorizador (NT 2022.001 v1.02, item 3). */
+const TIPO_DE_AUTORIZADOR: Readonly<Record<string, string>> = {
+  SVRS: '3',
+  SVSP: '5',
+  'SVC-RS': '7',
+  'SVC-SP': '8',
+};
+
+/** Protocolo novo: tipo de autorizador, cUF, ano e sequencial. */
+export function novoProtocolo(p: PedidoCteSim, cUF: string, dhRecbto: string): string {
+  return p.estado.proximoProtocolo(`${TIPO_DE_AUTORIZADOR[p.autorizador] ?? '1'}${cUF}${dhRecbto.slice(2, 4)}`);
 }
 
 export function ehSvc(a: AutorizadorCteSim): a is CteSvc {

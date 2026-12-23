@@ -4,7 +4,7 @@
  * - `montarCte`: a entrada do domínio (`DadosCte`, tipo normal, modal rodoviário) vira o `<CTe>` canônico validado
  *   contra o schema, com a chave de acesso e as regras do MOC conferidas antes de serializar.
  * - `assinarCte`: QR Code e assinatura, por splice.
- * - `criarClienteCte`: autorização síncrona, consulta e status sobre o `@sinete/transport`, com `resolverEnvioSemResposta`
+ * - `criarClienteCte`: autorização síncrona, consulta, status e eventos sobre o `@sinete/transport`, com `resolverEnvioSemResposta`
  *   para o envio sem resposta e a duplicidade.
  * - `rotuloDoCaminho`: o nome em português do campo de cada ocorrência.
  */
@@ -72,17 +72,23 @@ export type {
   ConsultaCte,
   DestinoCte,
   EnvioOpcoes,
+  EventoRegistradoCte,
   ProtocoloCte,
   ResultadoAutorizacao,
   ResultadoConsulta,
+  ResultadoEventoCte,
   StatusServico,
   StatusServicoOpcoes,
 } from './services/cliente.ts';
 export { criarClienteCte } from './services/cliente.ts';
 export type { CStatClasseCte } from './services/cstat.ts';
 export { cstatEm } from './services/cstat.ts';
+export type { CancelarCte, CartaCorrecaoCte, CorrecaoCte, CteTipoDeEvento } from './services/eventos.ts';
+export { campoVedadoNaCartaCorrecao } from './services/eventos.ts';
 export type { DocumentoAssinado } from './services/proc.ts';
 export { documentoAssinadoCte } from './services/proc.ts';
+export type { RecuperacaoEventoCte, RecuperarEventoCteOpcoes } from './services/recuperar.ts';
+export { recuperarEventoRegistrado } from './services/recuperar.ts';
 export type { ResolucaoEnvio } from './services/resolver.ts';
 export { chaveDaDuplicidade, resolverEnvioSemResposta } from './services/resolver.ts';
 export type { CteServicoCliente } from './services/soap.ts';

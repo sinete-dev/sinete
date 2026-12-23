@@ -48,7 +48,7 @@ export async function status(p: PedidoCteSim): Promise<string> {
 
 export async function consulta(p: PedidoCteSim): Promise<string> {
   let cUF = '43';
-  const ret = (s: StatusSim, protCTe = ''): string => {
+  const ret = (s: StatusSim, documentos = ''): string => {
     const xml = serializarRaiz(retConsSitCTeElement, {
       versao: '4.00',
       tpAmb: p.estado.tpAmb,
@@ -58,7 +58,7 @@ export async function consulta(p: PedidoCteSim): Promise<string> {
       cUF: cUF as TRetConsSitCTe['cUF'],
     });
     const fim = xml.lastIndexOf('</retConsSitCTe>');
-    return `${xml.slice(0, fim)}${protCTe}${xml.slice(fim)}`;
+    return `${xml.slice(0, fim)}${documentos}${xml.slice(fim)}`;
   };
   const pre = await preludio(p, consSitCTeElement);
   if (!pre.ok) return ret(pre.status);
@@ -85,8 +85,11 @@ export async function consulta(p: PedidoCteSim): Promise<string> {
     return ret(statusSim(outro.cCT !== chCTe.slice(35, 43) ? '216' : '600'));
   }
   // O retConsSitCTe envolve o documento num elemento de mesmo nome com `versao` e um `xs:any`.
+  const eventos = p.estado.eventos
+    .filter((e) => e.chave === chCTe)
+    .map((e) => `<procEventoCTe versao="4.00">${e.procEventoCTe}</procEventoCTe>`);
   return ret(
     statusSim(achado.situacao === 'cancelado' ? '101' : '100'),
-    `<protCTe versao="4.00">${achado.protCTe}</protCTe>`,
+    `<protCTe versao="4.00">${achado.protCTe}</protCTe>${eventos.join('')}`,
   );
 }

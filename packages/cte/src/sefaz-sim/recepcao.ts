@@ -20,20 +20,12 @@ import { CTeElement, retCTeElement } from '../schemas/4.00.ts';
 import { avulso } from '../services/proc.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
 import type { PedidoCteSim, StatusSim } from './contexto.ts';
-import { ehSvc, em, naoAtende, statusSim, texto } from './contexto.ts';
+import { ehSvc, em, naoAtende, novoProtocolo, statusSim, texto } from './contexto.ts';
 import { preludio } from './preludio.ts';
 
 const CINCO_MINUTOS = 5 * 60_000;
 const PRAZO_DE_EMISSAO = 168 * 3_600_000;
 export const VER_APLIC = 'SINETE_SIM_CTE';
-
-/** Primeira posição do protocolo: o tipo de autorizador (NT 2022.001 v1.02, item 3). */
-const TIPO_DE_AUTORIZADOR: Readonly<Record<string, string>> = {
-  SVRS: '3',
-  SVSP: '5',
-  'SVC-RS': '7',
-  'SVC-SP': '8',
-};
 
 const PARTICIPANTES = [
   ['rem', '646'],
@@ -114,7 +106,8 @@ export async function recepcao(p: PedidoCteSim): Promise<string> {
   const base = `${cUF}${dhEmi.slice(2, 4)}${dhEmi.slice(5, 7)}${doc14}57${serie.padStart(3, '0')}${nCT.padStart(9, '0')}${tpEmis}${texto(ide, 'cCT')}`;
   if (`CTe${base}${texto(ide, 'cDV')}` !== id) return rej('227');
   if (calcularDvChaveAcesso(base) !== texto(ide, 'cDV')) return rej('253');
-  const atraso = p.agora.getTime() - relogioFixo(dhEmi).agora().getTime();
+  const dhEmiMs = relogioFixo(dhEmi).agora().getTime();
+  const atraso = p.agora.getTime() - dhEmiMs;
   if (atraso < -CINCO_MINUTOS) return rej('212');
   if (atraso > PRAZO_DE_EMISSAO) return rej('228');
   if (emitente.CNPJ !== undefined && !cnpjValido(emitente.CNPJ)) return rej('207');
@@ -136,7 +129,7 @@ export async function recepcao(p: PedidoCteSim): Promise<string> {
 
   const uf = ufPorCUf(cUF)?.sigla ?? 'RS';
   const dhRecbto = formatarDh(p.agora, deslocamentoDaUf(uf));
-  const nProt = estado.proximoProtocolo(`${TIPO_DE_AUTORIZADOR[p.autorizador] ?? '1'}${cUF}${dhRecbto.slice(2, 4)}`);
+  const nProt = novoProtocolo(p, cUF, dhRecbto);
   const autorizado = statusSim('100');
   const xml = ret(autorizado, {
     versao: '4.00',
@@ -162,7 +155,9 @@ export async function recepcao(p: PedidoCteSim): Promise<string> {
     xml: avulso(pre.doc, raiz),
     digVal: assinatura.digestValue,
     nProt,
+    dhEmiMs,
     dhRecbto,
+    dhRecbtoMs: p.agora.getTime(),
     protCTe: avulso(resposta, em(resposta.raiz, 'protCTe') as ElementoXml),
     situacao: 'autorizado',
   });

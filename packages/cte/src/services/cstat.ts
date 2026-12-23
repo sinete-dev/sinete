@@ -6,6 +6,7 @@ export type CStatClasseCte =
   | 'autorizado'
   | 'cancelado'
   | 'servicoEmOperacao'
+  | 'eventoRegistrado'
   | 'duplicidade'
   | 'duplicidadeChaveDiferente'
   | 'naoConsta'

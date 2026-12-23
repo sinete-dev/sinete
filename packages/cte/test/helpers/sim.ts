@@ -38,7 +38,15 @@ export function cenario(c: CertificadoSintetico, extra: Partial<ClienteCteOpcoes
     relogio,
     sim,
     pedidos,
-    cliente: criarClienteCte({ transporte, ambiente: 'homologacao', uf: 'MT', timeoutMs: 500, ...extra }),
+    cliente: criarClienteCte({
+      transporte,
+      relogio,
+      assinador: c.assinador,
+      ambiente: 'homologacao',
+      uf: 'MT',
+      timeoutMs: 500,
+      ...extra,
+    }),
   };
 }
 

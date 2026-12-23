@@ -3,12 +3,14 @@
   "fontes": [
     "MOC CT-e 4.00 Visão Geral, itens 4.2.6, 4.5.5 (L04 a L06: 217, 216 e 600), 4.5.6 e 4.6 (107, e 113 da regra M04: a SVC opera, com desativação prevista)",
     "MOC CT-e 4.00 Anexo I, regras G157 (539) e G158 (204)",
+    "MOC CT-e 4.00 Visão Geral, item 5.1.7 (134, 135 e 136)",
     "NT 2026.004 v1.02 (150, autorização fora do prazo do CT-e emitido em contingência off-line)"
   ],
   "atualizadoEm": "2026-12-23",
   "autorizado": ["100", "150"],
   "cancelado": ["101"],
   "servicoEmOperacao": ["107", "113"],
+  "eventoRegistrado": ["134", "135", "136"],
   "duplicidade": ["204"],
   "duplicidadeChaveDiferente": ["539"],
   "naoConsta": ["217"],
