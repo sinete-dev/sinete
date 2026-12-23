@@ -52,6 +52,7 @@ import {
 import { montarIbsCbs } from './ibscbs.ts';
 import { montarIcms, montarIcmsUfFim } from './icms.ts';
 import { MODAIS } from './modal.ts';
+import { conferirOQueSeLe, LIDOS_NO_OS, LIDOS_NO_OS_COMPLEMENTAR } from './obrigatorios.ts';
 import { montarPagamento } from './pagamento.ts';
 import { montarTomadorDoOs } from './participantes.ts';
 import { CAMPOS_DO_OS, conferirTextosDaEntrada } from './textos.ts';
@@ -186,6 +187,9 @@ function montarDocumento(c: Contexto, d: DocumentoReferenciado, caminho: string)
   if (d.chave !== undefined) {
     return { chBPe: chaveDoEmitente(c, d.chave, `${caminho}.chave`, BPE, ['H035', '897']) };
   }
+  if (d.nDoc === undefined) {
+    c.ctx.issues.add(`${caminho}.nDoc`, 'campo_obrigatorio', 'informe o número do documento ou a chave do BP-e');
+  }
   return clean({
     nDoc: d.nDoc,
     serie: d.serie,
@@ -258,6 +262,10 @@ function montarRodoviario(c: Contexto, r: RodoviarioOs, entrada: DadosCteOsNorma
   const onde = 'rodoviario.veiculo.proprietario';
   if (v?.UF !== undefined) ctx.uf(v.UF, 'rodoviario.veiculo.UF');
   const ufDoDono = p?.UF !== undefined && ctx.uf(p.UF, `${onde}.UF`);
+  if (p !== undefined && (p.IE === undefined) !== (p.UF === undefined)) {
+    const campo = p.IE === undefined ? 'IE' : 'UF';
+    ctx.issues.add(`${onde}.${campo}`, 'campo_obrigatorio', 'a inscrição e a UF do proprietário vão juntas');
+  }
   // Nenhuma regra do MOC cobre esta IE: a ocorrência sai com o código do validador.
   const ie = p?.IE !== undefined && ufDoDono ? ctx.ie(p.IE, p.UF, `${onde}.IE`, undefined, true) : p?.IE;
   return clean({
@@ -428,6 +436,8 @@ export async function montarCteOs(entrada: DadosCteOs, opcoes: MontarCteOpcoes):
   const ctx = new Ctx(regraDoOs);
   const { issues } = ctx;
   const falha = (): ResultadoMontagemCteOs => ({ ok: false, ocorrencias: issues.list });
+  const lidos = entrada.complementados === undefined ? LIDOS_NO_OS : LIDOS_NO_OS_COMPLEMENTAR;
+  if (!conferirOQueSeLe(entrada, issues, lidos)) return falha();
   const { tpServ, modal = 'rodoviario', inicio, fim, impostos } = entrada;
   if (!SERVICOS.includes(tpServ)) issues.add('tpServ', 'campo_invalido', 'tipo de serviço de 6 a 8');
   if (!MODAIS_DO_OS.includes(modal)) {

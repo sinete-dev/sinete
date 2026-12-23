@@ -10,6 +10,7 @@ import type { DadosCte, DadosCteOs, DadosCteSimplificado } from '../model.ts';
 import { TCTe_infCte_compl_ObsCont } from '../schemas/4.00.ts';
 import { CTE_NS } from './comum.ts';
 import { digits } from './contexto.ts';
+import { conferirFaltas } from './obrigatorios.ts';
 
 const norm = 'infCTeNorm';
 
@@ -183,6 +184,12 @@ export const CAMPOS_DO_OS: readonly CampoDeTexto[] = [
   ...campos('gtve[].componentes[]', `${norm}.infGTVe.Comp`, ['tpComp', 'xComp']),
 ];
 
+/** O `tpImp` tem padrão, e a hora de entrega que falta depende do `tpHor`. */
+const COM_REGRA_PROPRIA: readonly string[] = [
+  'tpImp',
+  ...['hProg', 'hIni', 'hFim'].map((h) => `complemento.entrega.hora.${h}`),
+];
+
 /**
  * Confere os textos da entrada. O campo que já tem ocorrência de outra conferência não ganha outra, e o que o montador
  * troca por um literal (`substituidos`, os nomes em homologação) não é conferido: o texto dele não chega ao XML.
@@ -200,6 +207,7 @@ export function conferirTextosDaEntrada(
       issues.add(t.caminho, 'campo_invalido', t.mensagem);
       pular.add(t.caminho);
     }
+    conferirFaltas(entrada, raiz, tabela, new Set([...pular, ...COM_REGRA_PROPRIA]), issues);
   };
   conferir(infCte, campos);
   conferir(OBSERVACAO, XCAMPO);

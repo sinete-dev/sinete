@@ -203,6 +203,13 @@ const ENTRADAS: Readonly<Record<string, Entrada>> = {
     impostos: { icms: { vICMSPrevisto: '0' }, ibsCbs: { CST: '000', cClassTrib: '000001', vBC: '1000.00' } },
     pagamentoAntecipado: { tpPagAnt: '1' },
   }),
+  'prestação já paga': cte({
+    pagamentoAntecipado: { tpPagAnt: '3', chaves: [chaveDoc(5, '57', { emitente: CNPJ_EMIT })] },
+  }),
+  'multa e juros': cte({
+    multaJuros: { chave: chaveDoc(5, '57', { emitente: CNPJ_EMIT }) },
+    impostos: { icms: { CST: '41' } },
+  }),
   'simples nacional': cte({
     emitente: { ...cte().emitente, CRT: '1' },
     impostos: {
@@ -248,15 +255,13 @@ const ENTRADAS: Readonly<Record<string, Entrada>> = {
   'os de pessoas com BP-e': pessoas({ documentos: [{ chave: chaveOs(1, '63') }] }),
 };
 
-async function montar(e: Entrada): Promise<readonly Ocorrencia[]> {
+async function montar(e: Entrada, original: Entrada = e): Promise<readonly Ocorrencia[]> {
   const o = opcoes();
-  if ('prestacoes' in e) {
-    const r = await montarCteSimplificado(e, o);
+  if ('prestacoes' in original) {
+    const r = await montarCteSimplificado(e as DadosCteSimplificado, o);
     return r.ok ? [] : r.ocorrencias;
   }
-  const r = await (['6', '7', '8'].includes(e.tpServ ?? '')
-    ? montarCteOs(e as DadosCteOs, o)
-    : montarCte(e as DadosCte, o));
+  const r = await ('servico' in original ? montarCteOs(e as DadosCteOs, o) : montarCte(e as DadosCte, o));
   return r.ok ? [] : r.ocorrencias;
 }
 
@@ -267,7 +272,7 @@ function textos(v: unknown, caminho: readonly string[] = []): (readonly string[]
   return Object.entries(v).flatMap(([k, x]) => textos(x, [...caminho, k]));
 }
 
-function trocar<T>(v: T, [k, ...resto]: readonly string[], novo: string): T {
+function trocar<T>(v: T, [k, ...resto]: readonly string[], novo: string | undefined): T {
   if (k === undefined) return novo as T;
   const copia = (Array.isArray(v) ? [...v] : { ...v }) as Record<string, unknown>;
   copia[k] = trocar(copia[k], resto, novo);
@@ -289,6 +294,33 @@ describe('campo inválido', () => {
         }
       }
       expect([...new Set(doSchema)]).toEqual([]);
+    }, 60_000);
+  }
+});
+
+/** O caminho de cada campo da entrada, inclusive os grupos. */
+function campos(v: unknown, caminho: readonly string[] = []): (readonly string[])[] {
+  if (v === null || typeof v !== 'object' || v instanceof Date || 'epochMs' in v) return [];
+  return Object.entries(v).flatMap(([k, x]) => [
+    ...(Array.isArray(v) ? [] : [[...caminho, k]]),
+    ...campos(x, [...caminho, k]),
+  ]);
+}
+
+describe('campo que falta', () => {
+  for (const [nome, entrada] of Object.entries(ENTRADAS)) {
+    test(nome, async () => {
+      const errados: string[] = [];
+      for (const caminho of campos(entrada)) {
+        try {
+          for (const o of await montar(trocar(entrada, caminho, undefined), entrada)) {
+            if (o.code === 'schema') errados.push(`${caminho.join('.')}: ${o.caminho}`);
+          }
+        } catch (e) {
+          errados.push(`${caminho.join('.')}: ${String(e)}`);
+        }
+      }
+      expect([...new Set(errados)]).toEqual([]);
     }, 60_000);
   }
 });

@@ -34,6 +34,7 @@ import type { IbsCbsMontado } from './ibscbs.ts';
 import { montarIbsCbs } from './ibscbs.ts';
 import { montarIcms, montarIcmsUfFim } from './icms.ts';
 import { MODAIS, modalDoGrupo, montarModal } from './modal.ts';
+import { conferirOQueSeLe, LIDOS_NO_SIMPLIFICADO } from './obrigatorios.ts';
 import { montarPagamento } from './pagamento.ts';
 import { montarTomadorDoSimplificado } from './participantes.ts';
 import { CAMPOS_DO_SIMPLIFICADO, conferirTextosDaEntrada } from './textos.ts';
@@ -289,6 +290,7 @@ export async function montarCteSimplificado(
   const ctx = new Ctx(regraDoSimplificado);
   const { issues } = ctx;
   const falha = (): ResultadoMontagemCteSimplificado => ({ ok: false, ocorrencias: issues.list });
+  if (!conferirOQueSeLe(entrada, issues, LIDOS_NO_SIMPLIFICADO)) return falha();
   const tpServ = entrada.tpServ ?? '0';
   if (!['0', '1', '2'].includes(tpServ)) {
     issues.add('tpServ', 'campo_invalido', 'tipo de serviço de 0 a 2');

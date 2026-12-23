@@ -120,6 +120,11 @@ export function montarComplemento(ctx: Ctx, c: Complemento): Obj {
     const d = entrega.data ?? { tpPer: '0' };
     const h = entrega.hora ?? { tpHor: '0' };
     const data = (v: string, campo: string): string => ctx.data(v, `complemento.entrega.data.${campo}`);
+    const hora = (v: string | undefined, campo: string): string | undefined => {
+      if (v === undefined)
+        ctx.issues.add(`complemento.entrega.hora.${campo}`, 'campo_obrigatorio', 'campo obrigatório');
+      return v;
+    };
     // O schema reparte os valores entre três grupos, e nenhum deles responde sozinho pelo campo.
     if (!PERIODO.includes(d.tpPer)) ctx.issues.add('complemento.entrega.data.tpPer', 'campo_invalido', 'use de 0 a 4');
     if (!PERIODO.includes(h.tpHor)) ctx.issues.add('complemento.entrega.hora.tpHor', 'campo_invalido', 'use de 0 a 4');
@@ -132,8 +137,8 @@ export function montarComplemento(ctx: Ctx, c: Complemento): Obj {
       ...(h.tpHor === '0'
         ? { semHora: { tpHor: '0' } }
         : h.tpHor === '4'
-          ? { noInter: { tpHor: '4', hIni: h.hIni, hFim: h.hFim } }
-          : { comHora: { tpHor: h.tpHor, hProg: h.hProg } }),
+          ? { noInter: { tpHor: '4', hIni: hora(h.hIni, 'hIni'), hFim: hora(h.hFim, 'hFim') } }
+          : { comHora: { tpHor: h.tpHor, hProg: hora(h.hProg, 'hProg') } }),
     };
   }
   return clean({
