@@ -430,7 +430,13 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         await store.concluir(trava);
         return;
       case 'descartar':
-        await store.descartar(trava);
+        try {
+          await store.descartar(trava);
+        } catch (e) {
+          // O banco pode ter apagado sem confirmar. Aí a recusa vale, e perdê-la esconderia o motivo de quem emitiu.
+          const ainda = await store.ler(perfil.tipo, registro.ref).catch(() => registro);
+          if (ainda !== undefined) throw e;
+        }
         if (
           recusas !== undefined &&
           barreira !== undefined &&

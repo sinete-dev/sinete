@@ -66,7 +66,7 @@ export type {
   ResumoRetomada,
   RetomadaOpcoes,
 } from './retomada.ts';
-export { POLITICA_RETOMADA_PADRAO, retomarPendentes } from './retomada.ts';
+export { POLITICA_RETOMADA_PADRAO, resumoParcial, retomarPendentes } from './retomada.ts';
 export type { EnvioOpcoes } from './sinal.ts';
 export type {
   EstadoContingencia,

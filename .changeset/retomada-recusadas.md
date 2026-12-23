@@ -10,5 +10,7 @@
 
 ```ts
 const resumo = await retomarPendentes(opcoes);
-for (const r of resumo.recusadas) await marcarRecusada(r.tipo, r.ref, r.cStat, r.xMotivo);
+for (const r of resumo.recusadas) await marcarRecusada(r.tipo, r.ref, r.id, r.cStat, r.xMotivo);
 ```
+
+Marque só o documento que ainda está pendente com a chave `r.id`, porque a nota corrigida pode ter saído com a mesma `ref`. Se `retomarPendentes` lançar, `resumoParcial(erro)` traz o resumo até ali.

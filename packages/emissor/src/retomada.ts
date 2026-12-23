@@ -24,6 +24,7 @@
 
 import type { Relogio } from '@sinete/core';
 import { ErroDeConfiguracao, ehErroSinete, relogioDoSistema } from '@sinete/core';
+import { recusaApagou } from './cstat.ts';
 import type { Desfecho, TipoDocumento } from './desfecho.ts';
 import type { AoDecidir, JaGuardado, RetomarOpcoes } from './emissor.ts';
 import { esperaPelaRecusa } from './recusa-pendente.ts';
@@ -94,7 +95,8 @@ export interface ResumoRetomada {
   readonly desfechos: Readonly<Partial<Record<DesfechoRetomada, number>>>;
   /**
    * As recusadas de vez, contadas em `desfechos.recusada`. Os bytes já saíram do store e o `aoDecidir` não roda para a
-   * recusa: é daqui que o seu sistema fica sabendo. Se a execução cair ou lançar no meio, a lista se perde com ela.
+   * recusa: é daqui que o seu sistema fica sabendo. Se a execução lançar no meio, `resumoParcial(erro)` traz a lista;
+   * se o processo cair, ela se perde.
    */
   readonly recusadas: readonly RecusadaNaRetomada[];
   readonly alertas: number;
@@ -142,6 +144,16 @@ export interface RetomadaOpcoes {
   readonly signal?: AbortSignal;
 }
 
+const parciais = new WeakMap<object, ResumoRetomada>();
+
+/**
+ * O resumo do que a execução fez antes de lançar `erro` (o `aoAlertar` que falhou, o banco fora do ar), com as
+ * `recusadas` que ela já tinha achado. `undefined` se o erro não veio de `retomarPendentes`, ou se não é um objeto.
+ */
+export function resumoParcial(erro: unknown): ResumoRetomada | undefined {
+  return typeof erro === 'object' && erro !== null ? parciais.get(erro) : undefined;
+}
+
 /**
  * Quantas gravações a primeira seleção traz. Se o lote não enche com elas (as que `deveRetomar` recusa ficam onde
  * estão, na frente da fila), a seleção dobra e segue das ainda não vistas, até a fila acabar ou o prazo vencer.
@@ -187,37 +199,49 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
   let tentadas = 0;
   const esgotado = (): boolean =>
     opcoes.signal?.aborted === true || clock.agora().getTime() - inicio >= politica.prazoMs;
-  for (let limite = SELECAO; ; limite *= 2) {
-    const lista = await store.listarPendentes({ ...filtro, limite });
-    // Uma por vez: cada retomada pode esperar a SEFAZ, e o lote é pequeno.
-    for (const r of lista) {
-      const chave = `${r.tipo}\u0000${r.ref}\u0000${r.gravacao}`;
-      if (vistas.has(chave)) continue;
-      vistas.add(chave);
-      if (tentadas >= politica.lote) continue;
-      if (esgotado()) {
-        adiadas++;
-        continue;
+  const resumo = (): ResumoRetomada => ({ candidatas: vistas.size, desfechos, recusadas, alertas, adiadas });
+  try {
+    for (let limite = SELECAO; ; limite *= 2) {
+      const lista = await store.listarPendentes({ ...filtro, limite });
+      // Uma por vez: cada retomada pode esperar a SEFAZ, e o lote é pequeno.
+      for (const r of lista) {
+        const chave = `${r.tipo}\u0000${r.ref}\u0000${r.gravacao}`;
+        if (vistas.has(chave)) continue;
+        vistas.add(chave);
+        if (tentadas >= politica.lote) continue;
+        if (esgotado()) {
+          adiadas++;
+          continue;
+        }
+        if (opcoes.deveRetomar !== undefined && !(await opcoes.deveRetomar(r))) {
+          conta('ignorada');
+          continue;
+        }
+        if (await esperaPelaRecusa(store, r, clock)) {
+          adiadas++;
+          continue;
+        }
+        const d = await retomarUma(r);
+        if (d === 'adiada') {
+          adiadas++;
+          continue;
+        }
+        tentadas++;
+        conta(d);
       }
-      if (opcoes.deveRetomar !== undefined && !(await opcoes.deveRetomar(r))) {
-        conta('ignorada');
-        continue;
-      }
-      if (await esperaPelaRecusa(store, r, clock)) {
-        adiadas++;
-        continue;
-      }
-      const d = await retomarUma(r);
-      if (d === 'adiada') {
-        adiadas++;
-        continue;
-      }
-      tentadas++;
-      conta(d);
+      if (lista.length < limite || tentadas >= politica.lote || esgotado()) break;
     }
-    if (lista.length < limite || tentadas >= politica.lote || esgotado()) break;
+  } catch (e) {
+    if (typeof e === 'object' && e !== null) parciais.set(e, resumo());
+    throw e;
   }
-  return { candidatas: vistas.size, desfechos, recusadas, alertas, adiadas };
+  return resumo();
+
+  function recusada(r: RegistroTransmissao, d: { readonly cStat: string; readonly xMotivo: string }): 'recusada' {
+    const { tipo, ref, id, meta } = r;
+    recusadas.push({ tipo, ref, id, meta, cStat: d.cStat, xMotivo: d.xMotivo });
+    return 'recusada';
+  }
 
   /**
    * Retoma uma gravação. O prazo e a gravação são conferidos de novo logo antes do `retomar`: o filtro do integrador e
@@ -225,6 +249,7 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
    */
   async function retomarUma(r: RegistroTransmissao): Promise<DesfechoRetomada | 'adiada'> {
     let ultimo: Desfecho | { readonly erro: unknown };
+    let veio: Desfecho | undefined;
     try {
       const res = await opcoes.usarEmissor(r, async (e): Promise<Desfecho | DesfechoRetomada | 'adiada'> => {
         if (esgotado()) return 'adiada';
@@ -240,7 +265,8 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
           ...(opcoes.jaGuardado === undefined ? {} : { jaGuardado: opcoes.jaGuardado }),
           ...(opcoes.signal === undefined ? {} : { signal: opcoes.signal }),
         };
-        return (await e.retomar(r.ref, o as RetomarOpcoes<never, never>)) ?? 'sem-bytes';
+        veio = await e.retomar(r.ref, o as RetomarOpcoes<never, never>);
+        return veio ?? 'sem-bytes';
       });
       if (typeof res === 'string') return res;
       // NFC-e off-line com o autorizador ainda fora (ADR 0013): nada foi enviado, então não conta tentativa nem alerta.
@@ -252,14 +278,16 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
       if (opcoes.signal?.aborted === true && ehErroSinete(e, 'cancelado')) return 'adiada';
       // Outro processo tem a trava, ou a assumiu no meio desta retomada: é ele quem conta, não esta execução.
       if (ehErroSinete(e, 'transmissao_em_andamento') || ehErroSinete(e, 'trava_perdida')) return 'ocupada';
-      ultimo = { erro: e };
+      // O `usarEmissor` pode lançar depois de o desfecho chegar (ao fechar o emissor): o desfecho vale.
+      ultimo = veio?.tipo === 'recusado' ? veio : { erro: e };
     }
+    // A recusa apaga os bytes antes de voltar: não depende de outra leitura do banco.
+    const apagou = 'tipo' in ultimo && ultimo.tipo === 'recusado' ? recusaApagou(r.tipo, ultimo.cStat) : false;
+    if (apagou === true && 'tipo' in ultimo && ultimo.tipo === 'recusado') return recusada(r, ultimo);
     const agora = await store.ler(r.tipo, r.ref);
     if (agora === undefined || agora.gravacao !== r.gravacao) {
-      if (!('tipo' in ultimo) || ultimo.tipo !== 'recusado') return 'resolvida';
-      const { tipo, ref, id, meta } = r;
-      recusadas.push({ tipo, ref, id, meta, cStat: ultimo.cStat, xMotivo: ultimo.xMotivo });
-      return 'recusada';
+      // Documento sem tabela de códigos neste pacote: os bytes que saíram depois da recusa saíram por ela.
+      return apagou === undefined && 'tipo' in ultimo && ultimo.tipo === 'recusado' ? recusada(r, ultimo) : 'resolvida';
     }
     const tentativas = r.tentativas + 1;
     const divergente = 'tipo' in ultimo && ultimo.tipo === 'divergente';

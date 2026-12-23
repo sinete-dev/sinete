@@ -147,6 +147,22 @@ describe('criarEmissor: ciclo dos bytes', () => {
     expect(await m.store.ler('nfe', 'r')).toBeUndefined();
   });
 
+  test('a confirmação do descarte se perde: o desfecho recusado chega assim mesmo; se os bytes ficaram, o erro sobe', async () => {
+    for (const apagou of [true, false]) {
+      const m = montar();
+      const store: TransmissaoStore = {
+        ...m.store,
+        descartar: async (trava) => {
+          if (apagou) await m.store.descartar(trava);
+          throw new Error('conexão caiu');
+        },
+      };
+      const e = await criarEmissor(perfil([recusado('225')]), { ...m.opcoes, store });
+      if (apagou) expect(await e.emitir('a', { n: 1 })).toMatchObject({ tipo: 'recusado', cStat: '225' });
+      else await expect(e.emitir('a', { n: 1 })).rejects.toThrow('conexão caiu');
+    }
+  });
+
   test('recusado descarta; recusado indefinido (204) e divergente mantêm', async () => {
     const m = montar();
     const divergente: Desfecho = { documento: 'nfe', tipo: 'divergente', id: 'chave-1', xMotivo: 'outra' };

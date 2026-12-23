@@ -12,6 +12,7 @@ import {
   ErroTransmissaoEmAndamento,
   ErroTravaPerdida,
   POLITICA_RETOMADA_PADRAO,
+  resumoParcial,
   retomarPendentes,
 } from '../src/index.ts';
 import { criarMemoriaStore } from '../src/memoria.ts';
@@ -75,7 +76,7 @@ function opcoes(extra: Partial<RetomadaOpcoes> = {}): RetomadaOpcoes {
             }
             if (c === 'descarta') {
               await store.descartar(t);
-              return { documento: 'nfe', tipo: 'recusado', id: 'x', cStat: '999', xMotivo: 'recusada', bruto: {} };
+              return { documento: 'nfe', tipo: 'recusado', id: 'x', cStat: '228', xMotivo: 'recusada', bruto: {} };
             }
             if (c === 'divergente') return divergente;
             if (c === 'pendente') return pendente;
@@ -277,10 +278,59 @@ describe('retomarPendentes', () => {
     const r = await retomarPendentes(opcoes());
     expect(r.desfechos).toEqual({ resolvida: 1, recusada: 1 });
     expect(r.recusadas).toEqual([
-      { tipo: 'nfe', ref: 'doc', id: '5'.repeat(44), meta: {}, cStat: '999', xMotivo: 'recusada' },
+      { tipo: 'nfe', ref: 'doc', id: '5'.repeat(44), meta: {}, cStat: '228', xMotivo: 'recusada' },
     ]);
     expect(r.alertas).toBe(0);
     expect(await store.ler('nfe', 'doc')).toBeUndefined();
+  });
+
+  test('o lote lança depois de uma recusa: o resumo parcial sai do erro, com a recusada', async () => {
+    await gravada('recusada');
+    clock.avancar(MIN);
+    await gravada('divergente');
+    clock.avancar(10 * MIN);
+    comportamento.set('recusada', 'descarta');
+    comportamento.set('divergente', 'divergente');
+    const fila = new Error('fila de alertas fora');
+    const erro = await retomarPendentes(
+      opcoes({
+        aoAlertar: () => {
+          throw fila;
+        },
+      }),
+    ).catch((e: unknown) => e);
+    expect(erro).toBe(fila);
+    expect(resumoParcial(erro)?.recusadas.map((r) => [r.ref, r.cStat])).toEqual([['recusada', '228']]);
+    expect(resumoParcial(new Error('outro'))).toBeUndefined();
+  });
+
+  test('o usarEmissor lança na limpeza, ou o store falha na leitura seguinte: a recusa não vira resolvida', async () => {
+    await gravada('a');
+    clock.avancar(10 * MIN);
+    comportamento.set('a', 'descarta');
+    const base = opcoes();
+    const r = await retomarPendentes({
+      ...base,
+      usarEmissor: async (reg, fn) => {
+        await base.usarEmissor(reg, fn);
+        throw new Error('fechar falhou');
+      },
+    });
+    expect([r.desfechos, r.recusadas.map((x) => x.ref)]).toEqual([{ recusada: 1 }, ['a']]);
+
+    await gravada('b');
+    clock.avancar(10 * MIN);
+    comportamento.set('b', 'descarta');
+    let leituras = 0;
+    const s = await retomarPendentes(
+      opcoes({
+        store: {
+          ...store,
+          ler: (tipo, ref) => (++leituras > 1 ? Promise.reject(new Error('banco fora')) : store.ler(tipo, ref)),
+        },
+      }),
+    );
+    expect(s.recusadas.map((x) => x.ref)).toEqual(['b']);
   });
 
   test('para de começar retomadas depois do prazo da execução', async () => {
