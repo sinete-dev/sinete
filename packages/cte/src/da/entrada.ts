@@ -1,12 +1,14 @@
-/** O CT-e lido do `cteProc` ou do `cteSimpProc`, ou do documento ainda sem protocolo, com os campos que o DACTE mostra. */
+/** O CT-e lido do `cteProc`, do `cteSimpProc` ou do `cteOSProc`, ou do documento ainda sem protocolo, com os campos que o DACTE mostra. */
 
 import type { DocumentoXml } from '@sinete/core/xml';
 import { lerXml } from '@sinete/core/xml';
 import { ErroDa } from '@sinete/da';
+import type { ElementoRaiz } from '@sinete/schemas';
 import { decodificarRaiz } from '@sinete/schemas';
 import textos from '../data/dacte.json' with { type: 'json' };
 import { D1302, Decimal, formatarDecimal } from '../decimal.ts';
 import { CTeElement, cteProcElement } from '../schemas/4.00.ts';
+import { CTeOSElement, cteOSProcElement } from '../schemas/os/4.00.ts';
 import { CTeSimpElement, cteSimpProcElement } from '../schemas/simplificado/4.00.ts';
 import { cstatEm } from '../services/cstat.ts';
 import type { Grupo } from './arvore.ts';
@@ -14,6 +16,8 @@ import { grupo, lista, rotulo, texto, textosDaLista, valor } from './arvore.ts';
 import { emKg, numero } from './formato.ts';
 import type { ModalDacte, TabelaDacte } from './modal.ts';
 import { modalDacte } from './modal.ts';
+import type { ServicoDoOs } from './os.ts';
+import { documentosDoOs, modalDoOs, servicoDoOs, tributosFederais } from './os.ts';
 
 export interface PessoaDacte {
   readonly nome: string;
@@ -60,6 +64,8 @@ export interface VistaCte {
   readonly papelDoTomador?: string;
   /** As prestações do Simplificado. */
   readonly prestacoes?: TabelaDacte;
+  /** Só no CT-e OS. */
+  readonly os?: ServicoDoOs;
   readonly carga: Readonly<
     Record<'produto' | 'outras' | 'valor' | 'bruto' | 'baseCalculo' | 'aferido' | 'cubagem' | 'volumes', string>
   >;
@@ -102,7 +108,13 @@ function pessoa(g: Grupo | undefined, ender: string): PessoaDacte | undefined {
   };
 }
 
-const NOME_DO_MODELO: Readonly<Record<string, string>> = { '55': 'NF-e', '57': 'CT-e', '65': 'NFC-e', '99': 'DC-e' };
+const NOME_DO_MODELO: Readonly<Record<string, string>> = {
+  '55': 'NF-e',
+  '57': 'CT-e',
+  '65': 'NFC-e',
+  '67': 'CT-e OS',
+  '99': 'DC-e',
+};
 
 /** Emitente, série e número de um documento eletrônico, tirados da chave. */
 function daChave(chave: string, tipo?: string): DocumentoDacte {
@@ -194,6 +206,7 @@ function documentos(inf: Grupo, ide: Grupo, norm: Grupo | undefined, remetente: 
   const doc = grupo(norm?.infDoc);
   const saida: DocumentoDacte[] = [
     ...documentosDasPrestacoes(lista(inf.det)),
+    ...documentosDoOs(norm, daChave),
     ...lista(doc?.infNFe).map((d) => daChave(texto(d, 'chave'))),
     ...lista(doc?.infDCe).map((d) => daChave(texto(d, 'chave'))),
     ...lista(doc?.infNF).map((d) => ({
@@ -373,6 +386,13 @@ function situacao(prot: Grupo | undefined, tpEmis: string): SituacaoDacte {
   return { tipo: prot === undefined && tpEmis === '2' ? 'offline' : 'sem-protocolo' };
 }
 
+/** As raízes que têm DACTE: a do documento e a do autorizado, com o nome do documento dentro dela. */
+const RAIZES = [
+  { documento: CTeElement, proc: cteProcElement },
+  { documento: CTeSimpElement, proc: cteSimpProcElement },
+  { documento: CTeOSElement, proc: cteOSProcElement },
+] as const;
+
 function ler(xml: string): { cte: Grupo; prot: Grupo | undefined } {
   let doc: DocumentoXml;
   try {
@@ -381,22 +401,20 @@ function ler(xml: string): { cte: Grupo; prot: Grupo | undefined } {
     throw new ErroDa('xml_invalido', 'XML do CT-e malformado', { cause });
   }
   const { local, ns } = doc.raiz;
-  if (local === cteProcElement.nome && ns === cteProcElement.ns) {
-    const proc = decodificarRaiz(cteProcElement, doc).valor as unknown as Grupo;
-    return { cte: obrigatorio(proc, 'CTe'), prot: grupo(grupo(proc.protCTe)?.infProt) };
+  const decodificar = (raiz: ElementoRaiz<unknown>): Grupo => decodificarRaiz(raiz, doc).valor as Grupo;
+  for (const { documento, proc } of RAIZES) {
+    if (local === documento.nome && ns === documento.ns) return { cte: decodificar(documento), prot: undefined };
+    if (local === proc.nome && ns === proc.ns) {
+      const autorizado = decodificar(proc);
+      return {
+        cte: obrigatorio(autorizado, documento.nome),
+        prot: grupo(grupo(autorizado.protCTe)?.infProt),
+      };
+    }
   }
-  if (local === CTeElement.nome && ns === CTeElement.ns) {
-    return { cte: decodificarRaiz(CTeElement, doc).valor as unknown as Grupo, prot: undefined };
-  }
-  if (local === cteSimpProcElement.nome && ns === cteSimpProcElement.ns) {
-    const proc = decodificarRaiz(cteSimpProcElement, doc).valor as unknown as Grupo;
-    return { cte: obrigatorio(proc, 'CTeSimp'), prot: grupo(grupo(proc.protCTe)?.infProt) };
-  }
-  if (local === CTeSimpElement.nome && ns === CTeSimpElement.ns) {
-    return { cte: decodificarRaiz(CTeSimpElement, doc).valor as unknown as Grupo, prot: undefined };
-  }
-  throw new ErroDa('documento_inesperado', `esperado cteProc, cteSimpProc, CTe ou CTeSimp, recebido <${local}>`, {
-    detalhes: { raiz: local, esperado: ['cteProc', 'CTe', 'cteSimpProc', 'CTeSimp'] },
+  const esperado = RAIZES.flatMap(({ documento, proc }) => [proc.nome, documento.nome]);
+  throw new ErroDa('documento_inesperado', `esperado um de ${esperado.join(', ')}, recebido <${local}>`, {
+    detalhes: { raiz: local, esperado },
   });
 }
 
@@ -431,8 +449,10 @@ export function lerCte(xml: string): VistaCte {
   if (!/^[0-9]{6}[A-Z0-9]{12}[0-9]{26}$/.test(chave)) {
     throw new ErroDa('campo_ausente', 'CT-e sem a chave de acesso no Id');
   }
-  const livres = (g: unknown): string[] => lista(g).map((o) => `${texto(o, 'xCampo')}: ${texto(o, 'xTexto')}`);
   const campo = (n: string): string => texto(ide, n);
+  const ISUFEmit = texto(emit, 'ISUFEmit');
+  const os = campo('mod') === '67';
+  const livres = (g: unknown): string[] => lista(g).map((o) => `${texto(o, 'xCampo')}: ${texto(o, 'xTexto')}`);
   return {
     chave,
     ide: {
@@ -497,9 +517,12 @@ export function lerCte(xml: string): VistaCte {
       icmsPrevisto(imp),
       tributosNovos(imp),
       tributosDoTotal(total),
+      tributosFederais(imp),
+      ISUFEmit === '' ? '' : `Inscrição do emitente na Suframa: ${ISUFEmit}.`,
       texto(imp, 'infAdFisco'),
     ].filter(Boolean),
-    modal: modalDacte(ide, compl, grupo(norm?.infModal)),
+    ...(os ? { os: servicoDoOs(ide, norm) } : {}),
+    modal: os ? modalDoOs(norm) : modalDacte(ide, compl, grupo(norm?.infModal)),
     usoDoEmissor: livres(compl?.ObsCont),
     aoFisco: livres(compl?.ObsFisco),
     veiculosNovos: lista(norm?.veicNovos).map((v) => [

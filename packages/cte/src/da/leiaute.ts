@@ -1,5 +1,5 @@
 /**
- * DACTE em A4 retrato (MOC CT-e 4.00, Anexo II, 5.1 a 5.11). O que não cabe na primeira folha continua nas
+ * DACTE e DACTE OS em A4 retrato (MOC CT-e 4.00, Anexo II, 5.1 a 5.11 e 6). O que não cabe na primeira folha continua nas
  * seguintes, que repetem o cabeçalho (2.12): nenhum documento originário, componente ou observação some.
  */
 
@@ -9,6 +9,7 @@ import textos from '../data/dacte.json' with { type: 'json' };
 import type { DocumentoDacte, PessoaDacte, VistaCte } from './entrada.ts';
 import * as f from './formato.ts';
 import type { QuadroDoModal, TabelaDacte } from './modal.ts';
+import type { ServicoDoOs } from './os.ts';
 import { alturaDaLinha, MINIMO, quebrar, Tela } from './tela.ts';
 
 /** Cancelamento já conferido, para a marca d'água. */
@@ -76,19 +77,23 @@ function cabecalho(t: Tela, v: VistaCte, logo: ImagemDoDocumento | undefined, y:
   identificacao(t, v, logo, y);
   const e = COL.esquerda;
   t.campo(X, y + 25, e, 7, 'TIPO DO CT-E', v.tpCTe);
-  t.campo(X, y + 32, e, 7, 'TIPO DO SERVIÇO', v.tpServ);
-  t.campo(X, y + 39, 20, 8, 'CT-E GLOBALIZADO', v.globalizado === undefined ? 'NÃO' : 'SIM');
-  t.campo(X + 20, y + 39, e - 20, 8, 'INF. DO CT-E GLOBALIZADO', v.globalizado ?? '', { tamanho: 6 });
+  t.campo(X, y + 32, e, v.os === undefined ? 7 : 15, 'TIPO DO SERVIÇO', v.tpServ);
+  if (v.os === undefined) {
+    t.campo(X, y + 39, 20, 8, 'CT-E GLOBALIZADO', v.globalizado === undefined ? 'NÃO' : 'SIM');
+    t.campo(X + 20, y + 39, e - 20, 8, 'INF. DO CT-E GLOBALIZADO', v.globalizado ?? '', { tamanho: 6 });
+  }
   t.campo(X, y + 47, e, 8, 'CFOP - NATUREZA DA OPERAÇÃO', `${ide.CFOP} - ${ide.natOp}`);
 
   const m = X + e;
   t.caixa(m, y, 54, 10);
-  t.texto('DACTE', m, y + 0.8, 54, { negrito: true, tamanho: 10, alinhamento: 'centro' });
-  t.texto('Documento Auxiliar do Conhecimento de Transporte Eletrônico', m + 1, y + 6, 52, {
-    tamanho: 6,
-    minimo: 5,
-    alinhamento: 'centro',
-  });
+  const [nome, extenso, extenso2] =
+    v.os === undefined
+      ? ['DACTE', 'Documento Auxiliar do Conhecimento de Transporte Eletrônico']
+      : ['DACTE OS', 'Documento Auxiliar do Conhecimento', 'de Transporte Eletrônico para Outros Serviços'];
+  t.texto(nome, m, y + 0.8, 54, { negrito: true, tamanho: 10, alinhamento: 'centro' });
+  const pequeno = { tamanho: 6, minimo: 5, alinhamento: 'centro' } as const;
+  t.texto(extenso, m + 1, y + (extenso2 === undefined ? 6 : 4.8), 52, pequeno);
+  if (extenso2 !== undefined) t.texto(extenso2, m + 1, y + 7.2, 52, pequeno);
   t.campo(m + 54, y, 30, 10, 'MODAL', (textos.modal as Readonly<Record<string, string>>)[ide.modal] ?? ide.modal, {
     negrito: true,
     alinhamento: 'centro',
@@ -226,6 +231,14 @@ function carga(t: Tela, v: VistaCte, y: number): number {
     t.campo(X + (i * W) / 5, y + 8, W / 5, 8, rotulo, valor, { alinhamento: 'direita' });
   });
   return y + 16;
+}
+
+/** Informações da prestação do serviço, no lugar da carga. */
+function servico(t: Tela, { quantidade, descricao }: ServicoDoOs, y: number): number {
+  t.titulo('INFORMAÇÕES DA PRESTAÇÃO DO SERVIÇO', X, y, W);
+  t.campo(X, y + TITULO, 36, 8, 'QUANTIDADE', quantidade);
+  t.campo(X + 36, y + TITULO, W - 36, 8, 'DESCRIÇÃO DO SERVIÇO PRESTADO', descricao);
+  return y + TITULO + 8;
 }
 
 type Componentes = VistaCte['componentes'];
@@ -521,24 +534,31 @@ export function leiauteDacte(v: VistaCte, opcoes: LeiauteOpcoes): Documento {
   const t = new Tela();
   const y0 = opcoes.canhoto === false ? TOPO : canhoto(t, v);
   let y = y0 + CABECALHO;
-  t.campo(X, y, W / 2, 7, 'INÍCIO DA PRESTAÇÃO', v.inicio);
-  t.campo(X + W / 2, y, W / 2, 7, 'TÉRMINO DA PRESTAÇÃO', v.fim);
+  const pontas = [
+    ['INÍCIO DA PRESTAÇÃO', v.inicio],
+    ...(v.os === undefined ? [] : [['PERCURSO DO VEÍCULO', v.os.percurso] as const]),
+    ['TÉRMINO DA PRESTAÇÃO', v.fim],
+  ] as const;
+  pontas.forEach(([rotulo, valor], i) => {
+    t.campo(X + (i * W) / pontas.length, y, W / pontas.length, 7, rotulo, valor);
+  });
   y += 7;
-  // O Simplificado não tem os participantes, só o tomador: o quadro vazio daria a entender que faltam.
-  if (v.prestacoes === undefined) {
+  // O Simplificado e o OS não têm os participantes, só o tomador: o quadro vazio daria a entender que faltam.
+  if (v.prestacoes === undefined && v.os === undefined) {
     y = dupla(t, y, ['REMETENTE', v.remetente], ['DESTINATÁRIO', v.destinatario]);
   }
   // Sem expedidor e sem recebedor, o quadro sai (2.7).
   if (v.expedidor !== undefined || v.recebedor !== undefined) {
     y = dupla(t, y, ['EXPEDIDOR', v.expedidor], ['RECEBEDOR', v.recebedor]);
   }
-  y = imposto(t, v, prestacao(t, v, carga(t, v, tomador(t, v, y))));
+  y = tomador(t, v, y);
+  y = imposto(t, v, prestacao(t, v, v.os === undefined ? carga(t, v, y) : servico(t, v.os, y)));
 
   // O texto que não coube no campo dele sai inteiro nas observações. O cabeçalho, o fluxo e o modal só são desenhados depois, com a
   // paginação pronta: um rascunho deles diz antes o que não cabe.
   const rascunho = new Tela();
   cabecalho(rascunho, v, logo, y0, '');
-  fluxo(rascunho, v, 0);
+  if (v.os === undefined) fluxo(rascunho, v, 0);
   const hModal = quadrosDoModal(rascunho, v.modal.quadros, 0);
   if (v.prestacoes !== undefined) desenharTabela(rascunho, v.prestacoes, 0);
 
@@ -556,7 +576,9 @@ export function leiauteDacte(v: VistaCte, opcoes: LeiauteOpcoes): Documento {
     W - 2,
   );
   const inicioDoRodape = FIM - hModal - RODAPE_USO;
-  const semTabela = inicioDoRodape - y - (TITULO + 7.5);
+  const semTabela = inicioDoRodape - y - (v.os === undefined ? TITULO + 7.5 : 0);
+  // O modelo do OS não tem a tabela de documentos: sem nenhum, o lugar dela fica com as observações.
+  const semDocumentos = v.os !== undefined && v.documentos.length === 0;
   // A tabela das prestações, ou a do modal, fica com o que sobra depois do mínimo de observações e de um par de documentos.
   const tabela = v.prestacoes ?? v.modal.tabela;
   const minimo = OBS_MINIMA + CABECALHO_DOCS + (v.documentos.length === 0 ? 0 : alturaDoPar(v.documentos, 0));
@@ -567,13 +589,13 @@ export function leiauteDacte(v: VistaCte, opcoes: LeiauteOpcoes): Documento {
     v.documentos,
     livre - Math.max(OBS_MINIMA, Math.min(alturaObs, livre * 0.4)) - CABECALHO_DOCS,
   );
-  const hObs = Math.max(OBS_MINIMA, Math.min(alturaObs, livre - CABECALHO_DOCS - usada));
+  const hObs = semDocumentos ? livre : Math.max(OBS_MINIMA, Math.min(alturaObs, livre - CABECALHO_DOCS - usada));
   const hDocs = livre - hObs;
-  documentos(t, v.documentos.slice(0, n), y, hDocs);
+  if (!semDocumentos) documentos(t, v.documentos.slice(0, n), y, hDocs);
   y += hDocs;
   if (tabela !== undefined && naFolha > 0)
     y = desenharTabela(t, { ...tabela, linhas: tabela.linhas.slice(0, naFolha) }, y);
-  y = fluxo(t, v, y);
+  if (v.os === undefined) y = fluxo(t, v, y);
   const sobraObs = quadroDeTexto(t, 'OBSERVAÇÕES GERAIS', obs, X, y, W, hObs);
   y = inicioDoRodape;
   y = quadrosDoModal(t, v.modal.quadros, y);
@@ -603,6 +625,7 @@ export function leiauteDacte(v: VistaCte, opcoes: LeiauteOpcoes): Documento {
   if (tabela !== undefined) extra.tabela({ ...tabela, linhas: tabela.linhas.slice(naFolha) });
   if (v.prestacoes !== undefined && v.modal.tabela !== undefined) extra.tabela(v.modal.tabela);
   if (v.modal.perigosos !== undefined) extra.tabela(v.modal.perigosos);
+  for (const outra of v.modal.complementares ?? []) extra.tabela(outra);
   extra.tabela(veiculosNovos(v.veiculosNovos));
   extra.texto('OBSERVAÇÕES GERAIS', sobraObs);
   extra.texto('USO EXCLUSIVO DO EMISSOR DO CT-E', sobraUso);
@@ -618,7 +641,7 @@ export function leiauteDacte(v: VistaCte, opcoes: LeiauteOpcoes): Documento {
   });
   const soma = (k: 'reduzidos' | 'quebrados' | 'cortados'): number => telas.reduce((n, x) => n + x[k], 0);
   return {
-    titulo: `DACTE ${v.chave}`,
+    titulo: `DACTE ${v.os === undefined ? '' : 'OS '}${v.chave}`,
     paginas,
     imagens: logo === undefined ? {} : { logo },
     estatisticas: { reduzidos: soma('reduzidos'), quebrados: soma('quebrados'), cortados: soma('cortados') },
