@@ -250,5 +250,17 @@ describe('simulador', () => {
     expect((await pedir(soap('bm90IGd6aXA='))).corpo).toContain('<cStat>244</cStat>');
     expect((await pedir(soap(await comprimirGzipBase64('<CTe')))).corpo).toContain('<cStat>243</cStat>');
     expect((await pedir(soap(await comprimirGzipBase64('<CTe/>')))).corpo).toContain('<cStat>215</cStat>');
+    expect((await pedir('<a>')).corpo).toContain('envelope malformado');
+    expect((await pedir('<a/>', 'application/soap+xml; action="outra"')).corpo).toContain('action outra');
+    expect((await sim.atender({ caminho: '/cte/MT/Outro', corpo: '' })).status).toBe(404);
+  });
+
+  test('a falha armada vale para o autorizador do alvo e some com limparFalhas', async () => {
+    const { sim, cliente } = cenario(c);
+    sim.injetarFalha({ tipo: 'http', status: 503 }, { autorizador: 'SVSP' });
+    expect(codigo(await cliente.statusServico())).toBe('autorizado 107');
+    sim.injetarFalha({ tipo: 'http', status: 503 });
+    sim.limparFalhas();
+    expect(codigo(await cliente.statusServico())).toBe('autorizado 107');
   });
 });
