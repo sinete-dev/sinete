@@ -25,6 +25,8 @@ interface ItemTeste {
   readonly qCom?: string;
   readonly vUnCom?: string;
   readonly vProd: string;
+  /** Base do IBS, da CBS e do IS; padrão, o `vProd`. */
+  readonly vBC?: string;
   readonly extras?: string;
   readonly vIBS?: string;
   readonly vCBS?: string;
@@ -46,9 +48,9 @@ function xmlDe(
       if (it === undefined) return p;
       const g = it.mono
         ? it.mono
-        : `<gIBSCBS><vBC>${it.vProd}</vBC><gIBSUF><pIBSUF>0.05</pIBSUF><vIBSUF>${it.vIBS ?? '0.00'}</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.05</pIBSMun><vIBSMun>0.00</vIBSMun></gIBSMun><vIBS>${it.vIBS ?? '0.00'}</vIBS><gCBS><pCBS>10.40</pCBS><vCBS>${it.vCBS ?? '0.00'}</vCBS></gCBS></gIBSCBS>`;
+        : `<gIBSCBS><vBC>${it.vBC ?? it.vProd}</vBC><gIBSUF><pIBSUF>0.05</pIBSUF><vIBSUF>${it.vIBS ?? '0.00'}</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.05</pIBSMun><vIBSMun>0.00</vIBSMun></gIBSMun><vIBS>${it.vIBS ?? '0.00'}</vIBS><gCBS><pCBS>10.40</pCBS><vCBS>${it.vCBS ?? '0.00'}</vCBS></gCBS></gIBSCBS>`;
       const is = it.vIS
-        ? `<IS><CSTIS>000</CSTIS><cClassTribIS>000001</cClassTribIS><vBCIS>${it.vProd}</vBCIS><pIS>2.5000</pIS><adRemIS>0.1500</adRemIS><uTrib>LT</uTrib><qTrib>10.0000</qTrib><vIS>${it.vIS}</vIS></IS>`
+        ? `<IS><CSTIS>000</CSTIS><cClassTribIS>000001</cClassTribIS><vBCIS>${it.vBC ?? it.vProd}</vBCIS><pIS>2.5000</pIS><adRemIS>0.1500</adRemIS><uTrib>LT</uTrib><qTrib>10.0000</qTrib><vIS>${it.vIS}</vIS></IS>`
         : '';
       return p
         .replace(/<qCom>[^<]*/, `<qCom>${it.qCom ?? '1.0000'}`)
@@ -128,17 +130,44 @@ describe('valores comerciais', () => {
     const item = { qCom: '100.0000', vUnCom: '5.00', vProd: '500.00', extras: '<vDesc>50.00</vDesc>', mono };
     const c = de(xmlDe([item], { vProd: '500.00', vDesc: '50.00', vNF: '450.00' }, '550.00'));
     expect(c.itens[0]).toMatchObject({ vUnCom: '6.00', vProd: '600.00', vDesc: '50.00' });
-    // Imposto Seletivo pelos dois critérios: 1,50 por unidade no produto, e os 2,50 do percentual na proporção.
-    const is = { vUnCom: '100.00', vProd: '100.00', extras: '<vDesc>20.00</vDesc>', vIS: '4.00' };
-    const d = de(xmlDe([is], { vProd: '100.00', vDesc: '20.00', vNF: '80.00' }, '84.00'));
-    expect(d.itens[0]).toMatchObject({ vDesc: '20.63', vProd: '104.63' });
+    // Imposto Seletivo pelos dois critérios: 1,50 por unidade no produto, e os 2,00 do percentual (2,5% de 80,00) na proporção.
+    const is = { vUnCom: '100.00', vProd: '100.00', vBC: '80.00', extras: '<vDesc>20.00</vDesc>', vIS: '3.50' };
+    const d = de(xmlDe([is], { vProd: '100.00', vDesc: '20.00', vNF: '80.00' }, '83.50'));
+    expect(d.itens[0]).toMatchObject({ vDesc: '20.50', vProd: '104.00' });
   });
 
-  test('base do tributo maior que o valor líquido: o desconto não é multiplicado', () => {
-    // Venda quase gratuita, tributada pelo valor cheio: 0,01 líquido, com 0,05 de IBS e 10,40 de CBS sobre 100,00.
-    const item = { vUnCom: '100.00', vProd: '100.00', extras: '<vDesc>99.99</vDesc>', vIBS: '0.05', vCBS: '10.40' };
-    const c = de(xmlDe([item], { vProd: '100.00', vDesc: '99.99', vNF: '0.01' }, '10.46'));
-    expect(c.itens[0]).toMatchObject({ vUnCom: '110.45', vProd: '110.45', vDesc: '99.99' });
+  test('tributo sobre o valor cheio: o desconto não leva tributo, qualquer que seja o tamanho dele', () => {
+    // 100,00 tributados sem abater o desconto: 0,05 de IBS e 10,40 de CBS.
+    for (const [vDesc, vNF, vNFTot] of [
+      ['99.99', '0.01', '10.46'],
+      ['89.00', '11.00', '21.45'],
+      ['10.00', '90.00', '100.45'],
+    ] as const) {
+      const item = {
+        vUnCom: '100.00',
+        vProd: '100.00',
+        extras: `<vDesc>${vDesc}</vDesc>`,
+        vIBS: '0.05',
+        vCBS: '10.40',
+      };
+      const c = de(xmlDe([item], { vProd: '100.00', vDesc, vNF }, vNFTot));
+      expect(c.itens[0]).toMatchObject({ vUnCom: '110.45', vProd: '110.45', vDesc });
+    }
+  });
+
+  test('alíquota alta sobre o próprio valor líquido continua proporcional', () => {
+    // IS de 150% sobre 110,00 de produto e frete, com 10,00 de desconto já abatidos.
+    const item = {
+      vUnCom: '110.00',
+      vProd: '110.00',
+      extras: '<vFrete>10.00</vFrete><vDesc>10.00</vDesc>',
+      vIS: '165.00',
+    };
+    const xml = xmlDe([item], { vProd: '110.00', vFrete: '10.00', vDesc: '10.00', vNF: '110.00' }, '275.00').replace(
+      /<vBCIS>[^<]*<\/vBCIS><pIS>2.5000<\/pIS><adRemIS>.*?<\/qTrib>/,
+      '<vBCIS>110.00</vBCIS><pIS>150.0000</pIS>',
+    );
+    expect(de(xml).itens[0]).toMatchObject({ vProd: '275.00', vFrete: '25.00', vDesc: '25.00' });
   });
 
   test('IS só por unidade, com o pIS zerado que o leiaute exige', () => {
@@ -189,6 +218,7 @@ describe('valores comerciais', () => {
       [
         {
           vProd: '100.00',
+          vBC: '95.00',
           extras: '<vFrete>10.00</vFrete><vSeg>3.33</vSeg><vDesc>20.00</vDesc><vOutro>1.67</vOutro>',
           vIBS: '0.10',
           vCBS: '9.88',

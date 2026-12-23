@@ -161,6 +161,20 @@ const doItem = (it: ItemView): NotaComercial['itens'][number] => ({
 });
 
 /**
+ * O tributo foi calculado sem abater o desconto? Diz a base dele no XML: maior que o valor líquido do item, fora o IS, que
+ * entra na base do IBS e da CBS. Nesse caso o desconto não leva tributo, e a proporção é sobre o valor cheio.
+ */
+function tributadoPeloCheio(it: ItemView, liquido: bigint): boolean {
+  if (centavos(it.vDesc) === 0n) return false;
+  const comIs = liquido + centavos(it.is?.vIS);
+  return (
+    centavos(it.is?.vBCIS) > liquido ||
+    centavos(it.ibscbs?.vBC) > comIs ||
+    it.mono.some((m) => !m.adRem && centavos(m.base) > comIs)
+  );
+}
+
+/**
  * Tributo do item nos valores dele. O percentual se reparte na proporção de cada um (produto, frete, seguro, outras
  * despesas e desconto), que é a composição da base do IBS e da CBS. O por unidade de medida vai todo no produto: não
  * depende do frete nem do desconto. A sobra do arredondamento fica no produto, para a soma dar o valor cobrado.
@@ -175,16 +189,16 @@ function repartir(it: ItemView, total: bigint): NotaComercial['itens'][number] {
   ];
   const porUnidade = centavos(it.vTribPorUnidade);
   const tributo = { percentual: total - porUnidade, porUnidade };
-  const base = prod + frete + seg + outro - desc;
-  // Tributo maior que o valor líquido: a base dele não é esse valor (venda quase gratuita, tributada pelo valor cheio), e a
-  // proporção multiplicaria o preço e o desconto. Vai todo no produto, e o unitário sai do total.
-  const proporcional = base > 0n && tributo.percentual <= base;
-  const com = (v: bigint): bigint => (proporcional ? v + dividir(v * tributo.percentual, base) : v);
-  const [f, s, o, d] = [com(frete), com(seg), com(outro), com(desc)];
-  const p = base + total - f - s - o + d;
+  const bruto = prod + frete + seg + outro;
+  const liquido = bruto - desc;
+  const cheia = tributadoPeloCheio(it, liquido);
+  const base = cheia ? bruto : liquido;
+  const com = (v: bigint): bigint => (base > 0n ? v + dividir(v * tributo.percentual, base) : v);
+  const [f, s, o, d] = [com(frete), com(seg), com(outro), cheia ? desc : com(desc)];
+  const p = liquido + total - f - s - o + d;
   const valor = (v: bigint, xml: string): string => (xml ? decimal(v, 2) : '');
   return {
-    vUnCom: unitario(p, it, proporcional ? Number(base) / 100 : 0, tributo),
+    vUnCom: unitario(p, it, Number(base) / 100, tributo),
     vProd: decimal(p, 2),
     vFrete: valor(f, it.vFrete),
     vSeg: valor(s, it.vSeg),
