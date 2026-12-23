@@ -86,6 +86,8 @@ function correcoesRegistradas(procEventoCTe: string): string {
 const correcoesDoPedido = (p: CartaCorrecaoCte): string =>
   p.correcoes.map((c) => chaveDaCorrecao(CAMPOS_DA_CORRECAO.map((n) => c[n]))).join();
 
+/** CT-e já cancelado: no cancelamento, o evento já existe. Nos outros eventos, a recusa é definitiva. */
+const JA_CANCELADO = '218';
 const jaRegistrado: ReadonlySet<string> = new Set(codigos.eventoJaRegistrado);
 
 type Bruto = ResultadoEventoCte | ResultadoConsulta;
@@ -160,8 +162,9 @@ export async function criarEmissorCte(opcoes: EmissorCteOpcoes): Promise<Emissor
     if (busca.tpEvento === '110111' && cancelado) return indefinido(consulta, consulta);
     if ('erro' in falha) return { ...semResposta(), bruto: consulta } as DesfechoEventoCte;
     // Só o evento lido, com outro conteúdo, prova que o registrado não é este. A consulta que não o mostra contradiz a
-    // recusa e não decide nada.
-    return rec.registrado ? eventoRecusado(falha, consulta) : indefinido(consulta, consulta);
+    // recusa e não decide nada. No 218 da carta de correção é o contrário: a consulta que mostra o CT-e cancelado confirma.
+    const confirmada = falha.cStat === JA_CANCELADO && cancelado;
+    return rec.registrado || confirmada ? eventoRecusado(falha, consulta) : indefinido(consulta, consulta);
   }
 
   async function enviar(

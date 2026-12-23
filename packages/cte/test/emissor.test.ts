@@ -289,6 +289,19 @@ describe('eventos', () => {
     expect(await c.emissor.cartaCorrecao({ ...outra, nSeqEvento: 2 })).toMatchObject({ recuperado: false });
   });
 
+  test('carta de correção de um CT-e cancelado é recusada em definitivo (218)', async () => {
+    const c = await cenario();
+    const { id: chave } = await autorizado(c);
+    expect(await c.emissor.cancelar({ chave, xJust: XJUST })).toMatchObject({ tipo: 'registrado' });
+    const correcoes = [{ grupoAlterado: 'compl', campoAlterado: 'xObs', valorAlterado: 'Entregar na doca 2' }];
+    const carta = { chave, nSeqEvento: 1, correcoes };
+    expect(await c.emissor.cartaCorrecao(carta)).toMatchObject({ tipo: 'recusado', cStat: '218' });
+    // A consulta que mostra o CT-e autorizado contradiz a recusa.
+    c.aoResponder = (t) =>
+      t.replace(/<procEventoCTe[\s\S]*<\/procEventoCTe>/, '').replace('<cStat>101</cStat>', '<cStat>100</cStat>');
+    expect(await c.emissor.cartaCorrecao(carta)).toMatchObject({ tipo: 'pendente' });
+  });
+
   test('evento sem resposta e sem consulta que decida fica pendente', async () => {
     const c = await cenario();
     const { id: chave, protocolo } = await autorizado(c);
