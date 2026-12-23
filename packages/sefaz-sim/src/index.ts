@@ -66,6 +66,7 @@ export type {
   ContextoAutorizacao,
   ContextoEvento,
   ContextoInutilizacao,
+  CreditoDoEvento,
   FatosEvento,
   FatosInutilizacao,
   FatosNfe,

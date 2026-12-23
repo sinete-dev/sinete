@@ -114,6 +114,16 @@ export interface FatosEvento {
   readonly verEvento: string;
   /** Campos do `detEvento`, pelo nome local (`nProt`, `xJust`, `cOrgaoAutor`...); no EPEC, também `dest/UF`, `dest/vNF`... */
   readonly det: Readonly<Record<string, string>>;
+  /** Itens da solicitação de crédito presumido (211110). */
+  readonly creditos?: readonly CreditoDoEvento[];
+}
+
+/** `gCredPresOper` de um item no evento 211110. */
+export interface CreditoDoEvento {
+  readonly nItem: string;
+  readonly vBCCredPres: string;
+  readonly ibs?: { readonly pCredPres: string; readonly vCredPres: string };
+  readonly cbs?: { readonly pCredPres: string; readonly vCredPres: string };
 }
 
 export interface ContextoEvento {
@@ -197,6 +207,9 @@ const ANP_NAO_PETROLEO = new Set([
 
 const EMITENTE_EVENTOS = new Set(['110110', '110111', '110112']);
 const EPEC = '110140';
+/** Solicitação de apropriação de crédito presumido do IBS e da CBS (NT 2026.011 v1.00, seção 2.10). */
+const CREDITO_PRESUMIDO = '211110';
+const NT_EVENTOS_RTC = 'NT 2026.011 v1.00';
 const NT_EPEC = 'NT 2014.001 v1.41';
 /** Prazo da NF-e do EPEC, em milissegundos (NT 2014.001 v1.41, item 4). */
 const PRAZO_EPEC_MS = 168 * 3_600_000;
@@ -566,6 +579,8 @@ const evento: RegraSim<ContextoEvento>[] = [
     id: 'P08-10',
     fonte: `${VISAO_GERAL}, tabela 5-35`,
     conferir({ evento: e, autorizador, visao: view }: ContextoEvento): RejeicaoSim | undefined {
+      // A SVRS registra o evento da reforma de qualquer UF, e a NT 2026.011 não diz o cOrgao dele: qualquer um passa.
+      if (e.tpEvento === CREDITO_PRESUMIDO) return autorizador === 'uf' ? undefined : reject('250');
       const orgao = autorizador === 'an' ? '91' : e.chNFe.slice(0, 2);
       const doOrgao =
         autorizador === 'an' ? MANIFESTACOES.has(e.tpEvento) || e.tpEvento === EPEC : EMITENTE_EVENTOS.has(e.tpEvento);
@@ -629,6 +644,8 @@ const evento: RegraSim<ContextoEvento>[] = [
     conferir({ evento: e }: ContextoEvento): RejeicaoSim | undefined {
       const n = Number(e.nSeqEvento);
       if (e.tpEvento === '110110') return n > 20 ? reject('594') : undefined;
+      // "Evento incremental" (NT 2026.011, 2.10), sem limite próprio.
+      if (e.tpEvento === CREDITO_PRESUMIDO) return undefined;
       return n === 1 ? undefined : reject('594');
     },
   },
@@ -705,6 +722,27 @@ const evento: RegraSim<ContextoEvento>[] = [
       e.tpEvento === '210240' && (e.det.xJust ?? '') === '' ? reject('595') : undefined,
   },
   {
+    // As regras da tabela cCredPres (P25a-10, P26-10, P26-20, P30-10 e P30-20) ficam de fora: o simulador não a tem.
+    id: 'P12-211110',
+    fonte: `${NT_EVENTOS_RTC}, 2.10.3 (P12-10, P29-10 e P32-10)`,
+    conferir({ evento: e }: ContextoEvento): RejeicaoSim | undefined {
+      if (e.tpEvento !== CREDITO_PRESUMIDO) return undefined;
+      if (e.chNFe.slice(20, 22) !== '55') return reject('491');
+      for (const c of e.creditos ?? []) {
+        for (const [t, cStat] of [
+          [c.ibs, '1358'],
+          [c.cbs, '1359'],
+        ] as const) {
+          if (t === undefined) continue;
+          const calculado = (Number(c.vBCCredPres) * Number(t.pCredPres)) / 100;
+          // Tolerância de 0,01, com folga para o ponto flutuante.
+          if (Math.abs(Number(t.vCredPres) - calculado) > 0.01 + 1e-6) return reject(cStat, { nItem: c.nItem });
+        }
+      }
+      return undefined;
+    },
+  },
+  {
     // 2P12-10 no UF (cancelamento, CC-e) e H14 no AN: a chave precisa existir.
     id: '2P12-10',
     fonte: `${VISAO_GERAL}, tabela 5-38`,
@@ -718,6 +756,19 @@ const evento: RegraSim<ContextoEvento>[] = [
       if (!MANIFESTACOES.has(ctx.evento.tpEvento)) return undefined;
       const nfe = nfeDo(ctx);
       return docBase(nfe?.destinatario) === docBase(ctx.evento.autor) ? undefined : reject('575');
+    },
+  },
+  {
+    id: '2P21-211110',
+    fonte: `${NT_EVENTOS_RTC}, 2.10.3 (2P21-05, 2P21-10, 2P21-30 e 2P21-40)`,
+    conferir(ctx: ContextoEvento): RejeicaoSim | undefined {
+      const { evento: e } = ctx;
+      const nfe = nfeDo(ctx);
+      if (e.tpEvento !== CREDITO_PRESUMIDO || nfe === undefined) return undefined;
+      const mesmo = (d: Documento | undefined): boolean => d?.CNPJ === e.autor.CNPJ && d?.CPF === e.autor.CPF;
+      if (e.det.tpAutor === '1' && !mesmo(nfe.emitente)) return reject('574');
+      if (e.det.tpAutor === '2' && !mesmo(nfe.destinatario)) return reject('575');
+      return e.det.tpAutor === (nfe.tpNF === '1' ? '2' : '1') ? undefined : reject('1347');
     },
   },
   {

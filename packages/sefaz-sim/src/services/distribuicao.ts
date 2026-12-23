@@ -61,7 +61,8 @@ export function distribuirAutorizacao(state: SimState, nfe: RegistroNfe): void {
 
 /** Evento registrado: distribui conforme o autor (emitente ou destinatário). */
 export function distribuirEvento(state: SimState, evento: RegistroEvento, nfe: RegistroNfe): void {
-  if (nfe.mod !== '55') return;
+  // A NT 2026.011 não diz a quem o Ambiente Nacional entrega a solicitação de crédito presumido.
+  if (nfe.mod !== '55' || evento.tpEvento === '211110') return;
   const { dest, terceiros } = papeis(nfe);
   const emit = docKey(nfe.emitente) as string;
   const proc = procEventoXml(evento);
