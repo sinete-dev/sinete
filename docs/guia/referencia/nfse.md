@@ -29,10 +29,11 @@ Entrada do domínio (`DadosDps`), montagem validada no XSD vigente (`montarDps`,
 - `montarDps`: Monta e valida a DPS. Nunca lança por dado de entrada: tudo o que impede a DPS vira `Ocorrencia` (formato, documento com DV errado, competência depois da emissão, schema). Lança `ErroDeConfiguracao` só por opção inválida. `montarDps(entrada: DadosDps, opcoes: MontarDpsOpcoes): Promise<ResultadoMontagemDps>`
 - `montarPedidoAnaliseFiscal`: Pedido de análise fiscal para cancelamento (e101103). `montarPedidoAnaliseFiscal(p: AnaliseFiscalPedido, opcoes: PedidoEventoOpcoes): ResultadoPedidoEvento`
 - `montarPedidoCancelamento`: Pedido de cancelamento da NFS-e (e101101). `montarPedidoCancelamento(p: CancelamentoPedido, opcoes: PedidoEventoOpcoes): ResultadoPedidoEvento`
+- `montarPedidoManifestacao`: Pedido de manifestação da NFS-e por quem não a emitiu: a confirmação ou a rejeição, com o código do evento escolhido pelo papel do autor. Só monta e valida: quem emitiu a nota e o que já foi registrado nela a Sefin confere. `montarPedidoManifestacao(p: ManifestacaoPedido, opcoes: PedidoEventoOpcoes): ResultadoPedidoEvento`
 - `recuperarEventoRegistrado`: Consulta os eventos da chave e devolve o evento `tpEvento`, na sequência `nSeqEvento` (o cancelamento, e101101, é sempre a 1), que a Sefin registrou para ela. `recuperarEventoRegistrado(cliente: ClienteNfse, chave: string, tpEvento: string, nSeqEvento?: number, opcoes?: OperacaoNfseOpcoes): Promise<RecuperacaoEvento>`
 - `resolverEnvioSemResposta`: Depois de um envio sem resposta (timeout, conexão caída) ou recusado com E0014, descobre se a DPS gerou NFS-e: consulta pelo Id da DPS e, achando a chave, lê a NFS-e. `resolverEnvioSemResposta(cliente: ClienteNfse, dpsAssinada: string, anterior?: ResultadoNfse<NfseGerada>, opcoes?: EnvioOpcoes): Promise<ResolucaoEnvio>`
 - `rotuloDoCaminho`: Rótulo em português do caminho de uma ocorrência da DPS: `Grupo, Campo` quando os dois são conhecidos (`Tomador, CNPJ`), só um deles quando falta o outro, e `Dados da DPS` quando nenhum é. `rotuloDoCaminho(caminho: string): string`
-- `sincronizarDistribuicao`: Percorre a distribuição do ADN a partir do cursor de quem integra até o fim da fila. O sinete não guarda nada: o cursor é o `ultNSU` que `aoReceber` grava. Erro de transporte ou resposta fora do contrato (inclusive um HTTP 429 sem corpo conhecido) é exceção, e o que já foi gravado continua valendo. `sincronizarDistribuicao(cliente: Pick<ClienteNfse, 'distribuicaoDFe'>, opcoes: SincronizacaoNfseOpcoes): Promise<SincronizacaoNfse>`
+- `sincronizarDistribuicao`: Percorre a fila do ADN a partir do `ultNSU` que `aoReceber` grava. Nada rodou contra o ADN: os nomes dos campos vêm de uma cópia do Swagger publicada por terceiro, a oficial exige certificado, e a leitura pode falhar. Confira no primeiro lote se veio `outro` sem `arquivoXml`: o cursor passa por ele. `sincronizarDistribuicao(cliente: Pick<ClienteNfse, 'distribuicaoDFe'>, opcoes: SincronizacaoNfseOpcoes): Promise<SincronizacaoNfse>`
 
 ### Interfaces
 
@@ -42,17 +43,18 @@ Entrada do domínio (`DadosDps`), montagem validada no XSD vigente (`montarDps`,
 - `CancelamentoPedido`: Cancelamento (e101101): 1 erro na emissão, 2 serviço não prestado, 9 outros; motivo com 15 a 255 caracteres. Membros: `chave`, `autor`, `cMotivo`, `xMotivo`.
 - `ChaveNfse`: Partes da chave de acesso da NFS-e. Membros: `chave`, `cMun`, `ambGer`, `tpInsc`, `inscricao`, `nNFSe`, `anoMes`, `cNum`, `dv`.
 - `ClassificacaoIbsCbs`: Classificação do IBS e da CBS do serviço (grupo `IBSCBS/valores/trib`). Membros: `CST`, `cClassTrib`, `cCredPres`, `tributacaoRegular`, `diferimento`.
-- `ClienteNfse`: Membros: `opcoes`, `ambiente`, `autorizar()`, `substituir()`, `consultar()`, `consultarDps()`, `registrarEvento()`, `cancelar()`, `solicitarAnaliseFiscal()`, `consultarEventos()`, `distribuicaoDFe()`, `distribuicaoEventos()`, `parametros`.
+- `ClienteNfse`: Membros: `opcoes`, `ambiente`, `autorizar()`, `substituir()`, `consultar()`, `consultarDps()`, `registrarEvento()`, `cancelar()`, `solicitarAnaliseFiscal()`, `manifestar()`, `consultarEventos()`, `distribuicaoDFe()`, `distribuicaoEventos()`, `parametros`.
 - `ClienteNfseOpcoes`: Membros: `transporte`, `ambiente`, `relogio`, `assinador`, `logger`, `timeoutMs`, `cacheParametros`, `validadeParametrosMs`, `versaoLeiaute`, `endpoint`, `verAplic`.
+- `ConfirmacaoPedido` (estende `ManifestacaoBase`): Confirmação da NFS-e por quem não a emitiu (e202201, e203202 ou e204203, pelo papel). Membros: `manifestacao`.
 - `ConvenioMunicipal`: Convênio do município com o Sistema Nacional NFS-e. Membros: `aderenteAmbienteNacional`, `aderenteEmissorNacional`, `situacaoEmissaoPadraoContribuintesRFB`, `aderenteMAN`, `permiteAproveitamentoDeCreditos`, `bruto`.
 - `DadosDps`: Membros: `serie`, `nDPS`, `dCompet`, `tpEmit`, `cMotivoEmisTI`, `chNFSeRej`, `cLocEmi`, `substituicao`, `prestador`, `tomador`, `intermediario`, `indDest`, `destinatario`, `servico`, `valores`, `tributacao`, `ibsCbs`.
-- `DistribuicaoNfse` (estende `EventosDistribuidosNfse`): Lote da distribuição. A resposta do ADN não traz o maior NSU disponível, então o único sinal de fim da fila é o lote vazio. O tamanho do lote não é definido: não conclua que acabou porque vieram poucos. Membros: `ultNSU`, `tipoConsulta`.
+- `DistribuicaoNfse` (estende `EventosDistribuidosNfse`): Lote da distribuição. Só o lote vazio é fim da fila, não um lote pequeno. Nada rodou contra o ADN: os nomes dos campos vêm de uma cópia do Swagger publicada por terceiro, a oficial exige certificado, e a leitura pode falhar ou devolver `outro` se o serviço responder diferente. Membros: `ultNSU`, `tipoConsulta`.
 - `DistribuicaoNfseOpcoes` (estende `EnvioOpcoes`): Membros: `interessado`.
 - `DpsMontada`: DPS montada e validada, pronta para assinar. Membros: `xml`, `id`, `ambiente`, `modulo`, `versaoLeiaute`, `dhEmi`, `dCompet`.
 - `EntradaCache`: Resposta crua guardada no cache. Membros: `status`, `corpo`, `expiraEm`.
 - `EnvioOpcoes`: Membros: `signal`.
 - `EventoRegistrado`: Evento registrado (`evento` do Anexo II), com o XML como veio. Membros: `xml`, `id`, `chaveAcesso`, `tpEvento`, `nSeqEvento`, `dhProc`.
-- `EventosDistribuidosNfse`: Eventos de uma NFS-e no ADN. Membros: `documentos`, `alertas`, `dataHoraProcessamento`, `versaoAplicativo`.
+- `EventosDistribuidosNfse`: Eventos de uma NFS-e no ADN. Nada rodou contra o ADN: os nomes dos campos vêm de uma cópia do Swagger publicada por terceiro, a oficial exige certificado, e a leitura pode falhar ou devolver `outro` se o serviço responder diferente. Membros: `documentos`, `alertas`, `dataHoraProcessamento`, `versaoAplicativo`.
 - `FiltroEventos`: Tipo e sequência do evento procurado, os dois obrigatórios. Membros: `tpEvento`, `nSeqEvento`.
 - `IbsCbsDps`: Grupo `IBSCBS` da DPS: o que o emitente declara (NT SE/CGNFS-e 004). Membros: `finNFSe`, `indFinal`, `cIndOp`, `tpOper`, `refNFSe`, `tpEnteGov`, `indDest`, `destinatario`, `imovel`, `bensMoveis`, `condominios`, `reembolsos`, `classificacao`.
 - `IdDpsPartes`: Membros: `cLocEmi`, `emitente`, `serie`, `nDPS`.
@@ -69,6 +71,7 @@ Entrada do domínio (`DadosDps`), montagem validada no XSD vigente (`montarDps`,
 - `PedidoEventoMontado`: Membros: `xml`, `id`, `chave`, `tpEvento`, `modulo`.
 - `PedidoEventoOpcoes`: Membros: `ambiente`, `relogio`, `versaoLeiaute`, `verAplic`, `deslocamentoMin`.
 - `RejeicaoNfse` (estende `Recusado`): Rejeição da NFS-e: o `cStat` é o código do primeiro erro (`E0312`), o `xMotivo` a descrição dele, e `erros` traz a lista inteira na ordem da resposta. Membros: `erros`, `statusHttp`.
+- `RejeicaoPedido` (estende `ManifestacaoBase`): Rejeição da NFS-e por quem não a emitiu (e202205, e203206 ou e204207, pelo papel). Não cancela a nota. Membros: `manifestacao`, `cMotivo`, `xMotivo`.
 - `RespostaParametrizacao`: Resposta de uma consulta cujo formato não foi observado: a mensagem e o JSON como veio. Membros: `mensagem`, `dados`.
 - `Servico`: Membros: `local`, `cTribNac`, `cTribMun`, `xDescServ`, `cNBS`, `cIntContrib`, `comExt`, `obra`, `atvEvento`, `infoCompl`.
 - `SincronizacaoNfseOpcoes` (estende `DistribuicaoNfseOpcoes`): Membros: `ultNSU`, `aoReceber`, `maxLotes`.
@@ -82,7 +85,9 @@ Entrada do domínio (`DadosDps`), montagem validada no XSD vigente (`montarDps`,
 - `DocumentoDistribuidoNfse`: Documento da distribuição. `xml` é o texto de dentro do gzip: guarde-o, não reserialize.
 - `InscricaoFederal`: Inscrição do emitente da DPS: CNPJ (14, numérico ou alfanumérico) ou CPF (11). `type InscricaoFederal = { readonly CNPJ: string; readonly CPF?: never; } | { readonly CPF: string; readonly CNPJ?: never; }`
 - `LocalPrestacao`: Local da prestação: município (IBGE, `0000000` para águas marítimas) ou país (ISO, prestação no exterior). `type LocalPrestacao = { readonly cLocPrestacao: string; readonly cPaisPrestacao?: never; } | { readonly cPaisPrestacao: string; readonly cLocPrestacao?: never; }`
+- `ManifestacaoPedido`: Manifestação de quem recebeu a nota: confirmação ou rejeição. `type ManifestacaoPedido = ConfirmacaoPedido | RejeicaoPedido`
 - `NfseLida`: Leitura da NFS-e: a forma do 1.01 ou a do 1.02, pela `versao` do documento. `type NfseLida = TCNFSe | TCNFSe102`
+- `PapelNaNfse`: Em que parte da nota está quem se manifesta. `type PapelNaNfse = 'prestador' | 'tomador' | 'intermediario'`
 - `Pessoa`: Tomador ou intermediário. No leiaute 1.01, `xNome` é obrigatório. `type Pessoa = TCInfoPessoa`
 - `Prestador`: Prestador: CNPJ, CPF, NIF ou motivo de não ter NIF, mais o regime de tributação (`regTrib`). `type Prestador = TCInfoPrestador`
 - `RecuperacaoEvento`: Resultado da recuperação: o evento registrado, ou que a consulta não o mostrou. `type RecuperacaoEvento = { readonly registrado: true; readonly evento: EventoRegistrado; } | { readonly registrado: false; }`
@@ -98,5 +103,5 @@ Entrada do domínio (`DadosDps`), montagem validada no XSD vigente (`montarDps`,
 
 - `DECLARACAO_XML`: Declaração XML exigida pela Sefin Nacional (E1229). `DECLARACAO_XML = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"`
 - `NFSE_NS`: Namespace dos documentos da NFS-e Nacional. `NFSE_NS = "http://www.sped.fazenda.gov.br/nfse"`
-- `TIPOS_EVENTO`: Códigos de evento da NFS-e (Anexo II, aba "TIPO EVENTOS DE NFSe") que o sinete envia ou reconhece pelo nome. `TIPOS_EVENTO: { readonly cancelamento: '101101'; readonly cancelamentoPorSubstituicao: '105102'; readonly solicitacaoAnaliseFiscal: '101103'; }`
+- `TIPOS_EVENTO`: Códigos de evento da NFS-e (Anexo II, aba "TIPO EVENTOS DE NFSe") que o sinete envia ou reconhece pelo nome. `TIPOS_EVENTO: { readonly cancelamento: '101101'; readonly cancelamentoPorSubstituicao: '105102'; readonly solicitacaoAnaliseFiscal: '101103'; readonly confirmacaoPrestador: '202201'; readonly confirmacaoTomador: '203202'; readonly confirma…`
 - `VERSAO_LEIAUTE`: Versão padrão do leiaute (atributo `versao` da DPS, do pedido de evento e da NFS-e). `VERSAO_LEIAUTE = "1.01"`

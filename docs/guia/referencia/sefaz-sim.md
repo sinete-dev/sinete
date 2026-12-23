@@ -60,7 +60,7 @@ A NFS-e Nacional tem simulador próprio (`criarNfseSim`): Sefin Nacional (emiss�
 - `DocumentoDaDistribuicao`: Documento na fila de distribuição de um interessado. Membros: `nsu`, `schema`, `xml`, `chave`.
 - `DocumentoNaFilaSim` (estende `DocumentoParaDistribuir`): Item da fila de uma inscrição. Membros: `NSU`, `geradoEm`.
 - `DocumentoParaDistribuir`: Documento posto na fila de uma inscrição, como o de uma nota emitida por outro sistema. Membros: `interessado`, `xml`, `arquivoXml`, `chaveAcesso`, `tipoDocumento`, `tipoEvento`.
-- `DpsFatos`: Membros: `configuracao`, `dps`, `inf`, `agora`, `dhEmi`, `diaEmissao`, `municipioEmissor`, `municipioIncidencia`, `servico`, `aliquota`, `duplicada`, `substituida`.
+- `DpsFatos`: Membros: `configuracao`, `dps`, `inf`, `agora`, `dhEmi`, `diaEmissao`, `municipioEmissor`, `municipioIncidencia`, `servico`, `aliquota`, `duplicada`, `substituida`, `eventosDaSubstituida`.
 - `EntradaConferenciaAssinatura`: Membros: `documento`, `id`, `elemento`, `agora`, `titular`.
 - `EstadoDeExecucao`: Estado mutável de execução, compartilhado pelos três autorizadores. Membros: `configuracao`, `estado`, `contingencia`, `svcPadrao`, `ativacaoSvc`, `paralisacao`, `paralisacaoMdfe`, `semDigVal`.
 - `EventoNfseFatos`: Membros: `configuracao`, `pedido`, `tpEvento`, `agora`, `nfse`, `eventos`, `municipioEmissor`.
@@ -73,7 +73,7 @@ A NFS-e Nacional tem simulador próprio (`criarNfseSim`): Sefin Nacional (emiss�
 - `InspecaoSim`: Consultas ao estado para as asserções dos testes. Membros: `nfe()`, `nfes()`, `eventos()`, `inutilizacoes()`, `mdfe()`, `mdfes()`, `eventosMdfe()`, `lote()`, `distribuicao()`.
 - `MunicipioSim`: Membros: `cMun`, `nome`, `convenio`, `convenioDesde`, `servicos`, `prazoCancelamentoDias`, `regimesEspeciais`, `retencoes`, `beneficios`.
 - `NfePendente`: NF-e de um lote assíncrono ainda não processado. Membros: `chave`, `chaveDoEmitente`, `mod`, `serie`, `nNF`.
-- `NfseRegistro`: Uma NFS-e gerada pelo simulador. Membros: `chave`, `idDps`, `xml`, `emitente`, `cLocEmi`, `serie`, `nDPS`, `processadaEm`, `situacao`.
+- `NfseRegistro`: Uma NFS-e gerada pelo simulador. Membros: `chave`, `idDps`, `xml`, `emitente`, `partes`, `cLocEmi`, `serie`, `nDPS`, `processadaEm`, `situacao`.
 - `NfseSim`: Membros: `atender()`, `injetarFalha()`, `limparFalhas()`, `distribuir()`, `recusarDistribuicao()`, `inspecao`.
 - `NfseSimOpcoes`: Membros: `relogio`, `assinador`, `ambiente`, `municipios`, `contribuintes`, `exigirCertificado`, `aliquotasIbsCbs`.
 - `NfseSimOpcoesCompletas` (estende `NfseSimOpcoes`): Membros: `regras`, `distribuicao`.

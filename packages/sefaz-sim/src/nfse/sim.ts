@@ -191,6 +191,18 @@ function partesDa(inf: DpsFatos['inf']): InscricaoSim[] {
   return [...out.values()];
 }
 
+/** Inscrição do prestador, do tomador e do intermediário, quando a nota as traz. */
+function papeisDa(inf: DpsFatos['inf']): NfseRegistro['partes'] {
+  const doc = (p: Doc | undefined): NfseRegistro['emitente'] | undefined =>
+    p?.CNPJ !== undefined ? { CNPJ: p.CNPJ } : p?.CPF !== undefined ? { CPF: p.CPF } : undefined;
+  const [prestador, tomador, intermediario] = [doc(inf.prest), doc(inf.toma), doc(inf.interm)];
+  return {
+    ...(prestador === undefined ? {} : { prestador }),
+    ...(tomador === undefined ? {} : { tomador }),
+    ...(intermediario === undefined ? {} : { intermediario }),
+  };
+}
+
 /** Cria a NFS-e simulada. Cada instância tem estado próprio. */
 export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
   const config = resolverConfig(opcoes);
@@ -333,6 +345,10 @@ export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
     const aliquota = aliquotaEm(servico, inf.dCompet);
     const chaveDup = porDps.get(inf.Id);
     const subst = inf.subst === undefined ? undefined : nfses.get(inf.subst.chSubstda);
+    const substituida =
+      subst !== undefined && (subst.emitente.CNPJ ?? subst.emitente.CPF) === (doc14.CNPJ ?? doc14.CPF)
+        ? subst
+        : undefined;
     const fatos: DpsFatos = {
       configuracao: config,
       dps,
@@ -345,10 +361,8 @@ export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
       servico,
       aliquota,
       duplicada: chaveDup === undefined ? undefined : nfses.get(chaveDup),
-      substituida:
-        subst !== undefined && (subst.emitente.CNPJ ?? subst.emitente.CPF) === (doc14.CNPJ ?? doc14.CPF)
-          ? subst
-          : undefined,
+      substituida,
+      eventosDaSubstituida: substituida === undefined ? [] : eventos.filter((e) => e.chave === substituida.chave),
     };
     for (const regra of regras.dps) {
       if (regra.violada(fatos)) {
@@ -401,6 +415,7 @@ export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
       idDps: inf.Id,
       xml: nfseXml,
       emitente: doc14,
+      partes: papeisDa(inf),
       cLocEmi: inf.cLocEmi,
       serie: inf.serie,
       nDPS: inf.nDPS,

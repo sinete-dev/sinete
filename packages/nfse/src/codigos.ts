@@ -117,6 +117,12 @@ export const TIPOS_EVENTO = {
   cancelamento: '101101',
   cancelamentoPorSubstituicao: '105102',
   solicitacaoAnaliseFiscal: '101103',
+  confirmacaoPrestador: '202201',
+  confirmacaoTomador: '203202',
+  confirmacaoIntermediario: '204203',
+  rejeicaoPrestador: '202205',
+  rejeicaoTomador: '203206',
+  rejeicaoIntermediario: '204207',
 } as const;
 
 /** Id do pedido de registro de evento: `PRE` + chave + código do evento. */
