@@ -3,6 +3,7 @@
  * como duplicidade ou sem resposta (não há um terceiro envio), o protocolo sem digVal, a consulta indecisa e os erros
  * que não são de rede (sobem como estão). Os bytes são assinados de verdade, pelo `assinar` de cada emissor.
  */
+
 import { beforeAll, describe, expect, test } from 'bun:test';
 import {
   contextoDeTempo,
@@ -17,6 +18,7 @@ import type { ClienteNfe } from '@sinete/nfe';
 import type { ClienteNfse } from '@sinete/nfse';
 import { certificadoSintetico, pfxSintetico } from '@sinete/sefaz-sim';
 import { ErroTransporte } from '@sinete/transport';
+import { podeEstarNaSefaz, respostaALembrar } from '../src/cstat.ts';
 import type { Desfecho, DocumentoAssinado, EmissorOpcoes } from '../src/index.ts';
 import { criarEmissorMdfe, perfilMdfe } from '../src/mdfe.ts';
 import { criarMemoriaStore } from '../src/memoria.ts';
@@ -237,6 +239,10 @@ describe('perfil da NFS-e', () => {
       'E0014',
     ]);
     expect(autorizar).toHaveLength(1);
+    // O `descartar` lembra essa resposta: a Sefin tem a NFS-e desta DPS.
+    const lembrada = respostaALembrar('nfse', dup);
+    expect(lembrada?.cStat).toBe('E0014');
+    expect(podeEstarNaSefaz('nfse', lembrada?.cStat ?? '')).toBe(true);
     expect(tipo(await enviar({ autorizar: [timeout(), timeout()], ...cli }))).toBe('pendente/sem-resposta');
     expect(tipo(await enviar({ consultarDps: [timeout()] }, 'retomada'))).toBe('pendente/sem-resposta');
     await expect(enviar({ autorizar: [new ErroDeConfiguracao('x')] })).rejects.toBeInstanceOf(ErroDeConfiguracao);

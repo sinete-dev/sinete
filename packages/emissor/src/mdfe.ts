@@ -35,6 +35,7 @@ import {
   recuperarEventoRegistrado,
   resolverEnvioSemResposta,
 } from '@sinete/mdfe';
+import { conferirAmbienteGravado } from './ambiente-gravado.ts';
 import { conteudoMdfe } from './conteudo.ts';
 import { codigosDe, consultaSemResposta, manterImpresso, manterIndefinido, manterReenviado } from './cstat.ts';
 import type { PdfMdfeOpcoes } from './da.ts';
@@ -159,7 +160,10 @@ export function perfilMdfe(
       case 'autorizado': {
         const p = r.valor;
         // Protocolo sem digVal: nada prova que é destes bytes; a consulta decide.
-        if (p.mdfeProc === undefined) return resolver(cli, xml, undefined, undefined, false, env);
+        if (p.mdfeProc === undefined) {
+          const d = await resolver(cli, xml, undefined, undefined, false, env);
+          return d.tipo === 'pendente' ? { ...d, anterior: { cStat: r.cStat, xMotivo: r.xMotivo } } : d;
+        }
         return {
           documento: 'mdfe',
           tipo: 'autorizado',
@@ -330,6 +334,7 @@ export function perfilMdfe(
       return { id: r.valor.chave, xml: await assinarMdfe(r.valor, ctx.assinador) };
     },
     async situacao(cli: ClienteMdfe, xml: string, env?: EnvioOpcoes): Promise<SituacaoNaSefaz> {
+      conferirAmbienteGravado(xml, cli.opcoes.ambiente);
       const r = await cli.consultar(chaveDe(xml), xml, env);
       if (r.tipo !== 'recusado') return { situacao: 'consta', cStat: r.cStat, xMotivo: r.xMotivo };
       return { situacao: r.cStat === NAO_CONSTA ? 'nao-consta' : 'indefinida', cStat: r.cStat, xMotivo: r.xMotivo };

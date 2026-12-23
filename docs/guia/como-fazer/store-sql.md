@@ -102,6 +102,19 @@ export function createPgStore(sql: Sql): TransmissaoStore {
       return r.rows.length === 1 ? { tipo, ref, token } : undefined;
     },
 
+    // Opcional, e exigido pelo `emissor.descartar`: a conferência e a trava no mesmo comando.
+    async travarParado(tipo, ref, prazoMs, paradaHaMs) {
+      const token = crypto.randomUUID();
+      const r = await sql.query(
+        `UPDATE transmissao SET token = $3, trava_ate = now() + ${ms(4)}, atividade_em = now()
+         WHERE tipo = $1 AND ref = $2 AND xml IS NOT NULL AND (token IS NULL OR trava_ate <= now())
+           AND atividade_em <= now() - ${ms(5)}
+         RETURNING ref`,
+        [tipo, ref, token, prazoMs, paradaHaMs],
+      );
+      return r.rows.length === 1 ? { tipo, ref, token } : undefined;
+    },
+
     async renovar(t, prazoMs) {
       const r = await sql.query(
         `UPDATE transmissao SET trava_ate = now() + ${ms(4)}, atividade_em = now()
@@ -210,11 +223,12 @@ export function createPgStore(sql: Sql): TransmissaoStore {
 }
 ```
 
-Este adaptador passou nos 14 casos básicos da suíte de contrato contra o PostgreSQL do PGlite (27/set/2026). Isso verifica os comportamentos cobertos pela suíte nesse ambiente; rode-a também contra a instância que vai para produção. Em MySQL, garanta a existência da linha com `INSERT IGNORE` e pegue a trava com `UPDATE transmissao SET token = ?, trava_ate = NOW(6) + INTERVAL ? MICROSECOND WHERE tipo = ? AND ref = ? AND (token IS NULL OR trava_ate <= NOW(6))`. O intervalo é `prazoMs * 1000`, e a trava foi obtida se o comando afetou uma linha. A regra é a mesma do PostgreSQL: a condição da trava e a escrita devem estar no mesmo comando, usando o relógio do banco.
+Este adaptador passou nos 15 casos básicos da suíte de contrato contra o PostgreSQL do PGlite (23/dez/2026). Isso verifica os comportamentos cobertos pela suíte nesse ambiente; rode-a também contra a instância que vai para produção. Em MySQL, garanta a existência da linha com `INSERT IGNORE` e pegue a trava com `UPDATE transmissao SET token = ?, trava_ate = NOW(6) + INTERVAL ? MICROSECOND WHERE tipo = ? AND ref = ? AND (token IS NULL OR trava_ate <= NOW(6))`. O intervalo é `prazoMs * 1000`, e a trava foi obtida se o comando afetou uma linha. A regra é a mesma do PostgreSQL: a condição da trava e a escrita devem estar no mesmo comando, usando o relógio do banco.
 
 Em SQLite, o mesmo desenho passa nos 23 casos da suíte, com duas conexões ao mesmo arquivo (`bun:sqlite`, 23/dez/2026). O que muda:
 
 - **Relógio.** O `now()` do banco em milissegundos é `CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER)`. Guarde as datas como inteiro.
+- **`travarParado`.** É o mesmo `UPDATE`, com o relógio acima. Este caso ainda não foi rodado no SQLite.
 - **`meta`.** Vai como texto, com `JSON.stringify` e `JSON.parse`.
 - **`registrarTentativa`.** Não há `FOR UPDATE`. Use dois comandos numa só transação, aberta com `BEGIN IMMEDIATE`. Com `alertar`, o primeiro marca o alerta, por `tipo`, `ref` e `gravacao`, com `alertado_em IS NULL` e `RETURNING ref`: só quem recebe a linha alertou. O segundo conta a tentativa. Fora da transação, uma queda entre os dois perde o alerta, e a suíte não simula essa queda.
 - **Conexão.** Use `PRAGMA journal_mode=WAL` e `PRAGMA busy_timeout=5000`. O arquivo tem de estar no disco da mesma máquina.
@@ -295,7 +309,7 @@ export function createPgStoreComRecusas(sql: Sql): TransmissaoStore {
 }
 ```
 
-Com a tabela acima, o `createPgStoreComRecusas` passou nos 18 casos básicos e de recusas da suíte de contrato contra o PostgreSQL do PGlite (28/set/2026).
+Com a tabela acima, o `createPgStoreComRecusas` passou nos 19 casos básicos e de recusas da suíte de contrato contra o PostgreSQL do PGlite (23/dez/2026).
 
 Apague periodicamente as linhas antigas. Por exemplo, `DELETE FROM transmissao_recusa WHERE recusada_em < now() - interval '30 days'`. Além da barreira, a retomada automática usa essa conta para [espaçar o documento que volta sempre com a mesma rejeição](retomada.md#o-pendente-que-espera-uma-ação), e um documento em contingência pode ficar dias pendente. Limpar antes apaga a conta no meio. Se você ampliar `janelaMs` para mais de 30 dias, aumente também o prazo da limpeza.
 
@@ -407,7 +421,7 @@ export function createPgStoreCompleto(sql: Sql): TransmissaoStore {
 }
 ```
 
-Com a tabela acima, o `createPgStoreCompleto` passou nos 23 casos da suíte de contrato contra o PostgreSQL do PGlite (28/set/2026).
+Com a tabela acima, o `createPgStoreCompleto` passou nos 24 casos da suíte de contrato contra o PostgreSQL do PGlite (23/dez/2026).
 
 ## A suíte de contrato
 
@@ -429,7 +443,7 @@ for (const caso of casosDoContrato({
 
 A suíte inclui os casos da contagem de recusas: a mesma recusa soma, outra recomeça, a janela vencida recomeça e a contagem sobrevive a `soltar` e `descartar`. Para testar um store sem `registrarRecusa` e `recusaRecente`, passe `recusas: false` para `casosDoContrato`. Sem esses métodos, o emissor fica sem a barreira de recusas repetidas.
 
-A suíte inclui também os casos da contingência automática: as falhas somam entre processos e recomeçam depois da janela, apenas um processo entra e apenas um sai, a saída zera a contagem, a reserva da consulta de status é de um processo por intervalo dentro e fora da contingência, e o fim da SVC fica no escopo e é apagado na saída. Para testar um store sem os seis métodos, passe `contingencia: false`; nesse caso, o emissor guarda a contingência na memória do processo. Para testar `createPgStore`, que não implementa nenhum dos dois grupos opcionais, passe tanto `recusas: false` quanto `contingencia: false`.
+A suíte inclui também os casos da contingência automática: as falhas somam entre processos e recomeçam depois da janela, apenas um processo entra e apenas um sai, a saída zera a contagem, a reserva da consulta de status é de um processo por intervalo dentro e fora da contingência, e o fim da SVC fica no escopo e é apagado na saída. Para testar um store sem os seis métodos, passe `contingencia: false`; nesse caso, o emissor guarda a contingência na memória do processo. Para testar `createPgStore`, que não implementa nenhum dos dois grupos opcionais, passe tanto `recusas: false` quanto `contingencia: false`. O caso do `travarParado` só confere o store que o tem.
 
 Os casos conferem, entre outros comportamentos: dez travas simultâneas de dois processos com uma só vencedora; a trava vencida assumida sem o dono antigo conseguir gravar ou soltar a nova trava; a renovação perdida impedindo a gravação; os bytes, o `id` e o `meta` disponíveis por outra conexão; `concluir` idempotente; a seleção e a contagem da retomada. Uma falha lança `ErroContratoViolado` (`contrato_violado`) com o nome do caso. Os casos que verificam prazos esperam as travas vencerem de verdade: `prazoCurtoMs` vale 1 segundo por padrão, e a suíte completa leva cerca de 20 vezes esse prazo, além do tempo das consultas.
 

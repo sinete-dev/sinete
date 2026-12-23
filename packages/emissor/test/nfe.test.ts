@@ -424,6 +424,33 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     expect(await lento.store.ler('nfe', 'nota-6')).toBeUndefined();
   });
 
+  test('descartar com o lote na fila: a consulta diz que não consta, e nada sai até o lote ser processado', async () => {
+    for (const queda of [false, true]) {
+      const c = await cenario(
+        { recibo: { maxTentativas: 2, esperaMinimaMs: 0 } },
+        { sim: { respostaSincrona: 'assincrona', atrasoProcessamentoMs: 60 * 60_000 }, esperaAvancaRelogio: true },
+      );
+      // Na queda, a consulta do recibo não responde, e a reconsulta da chave também não.
+      if (queda) {
+        for (const servico of ['NFeRetAutorizacao', 'NfeConsultaProtocolo'] as const)
+          c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico, vezes: Infinity });
+      }
+      const d = await c.emissor.emitir('nota-fila', n(queda ? 69 : 68));
+      expect(d.tipo === 'pendente' && d.nRec).toMatch(/^[0-9]{15}$/);
+      c.sim.limparFalhas();
+      c.clock.avancar(6 * 60_000);
+      const outro = await c.novoEmissor();
+      expect(await outro.descartar('nota-fila')).toMatchObject({
+        tipo: 'mantido',
+        motivo: 'ultima-resposta',
+        cStat: queda ? '103' : '105',
+      });
+      c.clock.avancar(60 * 60_000);
+      await c.sim.processarLotes();
+      expect(autorizado(await outro.retomar('nota-fila')).id).toBe(d.id);
+    }
+  });
+
   for (const cStat of ['106', '108', '215'] as const) {
     test(`lote recebido e a consulta do recibo recusada com ${cStat}: a nota pode estar autorizada, e os bytes ficam`, async () => {
       let sim: SefazSim | undefined;
@@ -586,27 +613,81 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(autorizado(await c.emissor.retomar('nota-203')).id).toBe(d.id);
     });
 
-    for (const lembra of [true, false]) {
-      test(`descartar logo depois de um retomar à mão sem resposta, store ${lembra ? 'com' : 'sem'} memória de recusas: recente, e só apaga 5 minutos depois`, async () => {
-        const c = await cenario();
-        const { registrarRecusa: _r, recusaRecente: _q, ...resto } = c.store;
-        const emissor = await c.novoEmissor({ store: lembra ? c.store : resto });
-        c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
-        await emissor.emitir('nota-999', n(94));
-        c.clock.avancar(60 * 60_000);
-        // O envio à mão fica sem resposta. Ele não conta tentativa, mas pegou a trava.
-        expect(await emissor.retomar('nota-999')).toMatchObject({ tipo: 'pendente', motivo: 'sem-resposta' });
-        c.sim.limparFalhas();
-        // Quem insiste em descartar não empurra a própria espera.
-        for (let i = 0; i < 4; i++) {
-          c.clock.avancar(60_000);
-          expect(await emissor.descartar('nota-999')).toMatchObject({ tipo: 'mantido', motivo: 'recente' });
-        }
-        expect(await c.store.ler('nfe', 'nota-999')).toBeDefined();
+    test('descartar logo depois de um retomar à mão sem resposta: recente, e só apaga 5 minutos depois', async () => {
+      const c = await cenario();
+      const { emissor } = c;
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+      await emissor.emitir('nota-999', n(94));
+      c.clock.avancar(60 * 60_000);
+      // O envio à mão fica sem resposta. Ele não conta tentativa, mas pegou a trava.
+      expect(await emissor.retomar('nota-999')).toMatchObject({ tipo: 'pendente', motivo: 'sem-resposta' });
+      c.sim.limparFalhas();
+      // Quem insiste em descartar não empurra a própria espera.
+      for (let i = 0; i < 4; i++) {
         c.clock.avancar(60_000);
-        expect(await emissor.descartar('nota-999')).toMatchObject({ tipo: 'descartado' });
+        expect(await emissor.descartar('nota-999')).toMatchObject({ tipo: 'mantido', motivo: 'recente' });
+      }
+      expect(await c.store.ler('nfe', 'nota-999')).toBeDefined();
+      c.clock.avancar(60_000);
+      expect(await emissor.descartar('nota-999')).toMatchObject({ tipo: 'descartado' });
+    });
+
+    test('descartar: store sem travarParado ou sem memória de recusas é erro de configuração, e nada sai', async () => {
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+      await c.emissor.emitir('nota-999', n(95));
+      c.clock.avancar(6 * 60_000);
+      const { travarParado: _t, ...semParado } = c.store;
+      const { registrarRecusa: _r, recusaRecente: _q, ...semMemoria } = c.store;
+      for (const store of [semParado, semMemoria]) {
+        const emissor = await c.novoEmissor({ store });
+        await expect(emissor.descartar('nota-999')).rejects.toBeInstanceOf(ErroDeConfiguracao);
+      }
+      expect(await c.store.ler('nfe', 'nota-999')).toBeDefined();
+    });
+
+    test('descartar: outro processo envia e perde a resposta entre a leitura e a trava: recente, e a nota é guardada depois', async () => {
+      const c = await cenario();
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+      const d = await c.emissor.emitir('nota-999', n(96));
+      c.sim.limparFalhas();
+      c.clock.avancar(60 * 60_000);
+      const store: TransmissaoStore = {
+        ...c.store,
+        async travarParado(tipo, ref, prazo, parada) {
+          c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'NFeAutorizacao', vezes: 1 });
+          expect(await c.emissor.retomar(ref)).toMatchObject({ tipo: 'pendente', motivo: 'sem-resposta' });
+          return c.store.travarParado?.(tipo, ref, prazo, parada);
+        },
+      };
+      const outro = await c.novoEmissor({ store });
+      expect(await outro.descartar('nota-999')).toEqual({ tipo: 'mantido', motivo: 'recente', id: d.id });
+      expect(autorizado(await c.emissor.retomar('nota-999')).id).toBe(d.id);
+    });
+
+    for (const cStat of ['204', '205', '218', '539', '635']) {
+      test(`descartar depois do ${cStat}, com a consulta dizendo que a nota não consta: a última resposta vale, e nada sai`, async () => {
+        let recusa = true;
+        const c = await cenario({}, { sim: { regras: regrasQueRecusam(cStat, () => recusa) } });
+        const d = await c.emissor.emitir('nota-e', n(97));
+        expect(['pendente', 'divergente']).toContain(d.tipo);
+        c.clock.avancar(6 * 60_000);
+        const outro = await c.novoEmissor();
+        expect(await outro.descartar('nota-e')).toMatchObject({ tipo: 'mantido', motivo: 'ultima-resposta', cStat });
+        recusa = false;
+        expect(autorizado(await outro.retomar('nota-e')).id).toBe(d.id);
       });
     }
+
+    test('descartar: emissor de outro ambiente sobre o mesmo store não consulta nem apaga', async () => {
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+      await c.emissor.emitir('nota-999', n(98));
+      c.clock.avancar(6 * 60_000);
+      const producao = await c.novoEmissor({ ambiente: 'producao' });
+      const antes = c.caminhos.length;
+      await expect(producao.descartar('nota-999')).rejects.toBeInstanceOf(ErroDeConfiguracao);
+      expect(c.caminhos).toHaveLength(antes);
+      expect(await c.store.ler('nfe', 'nota-999')).toBeDefined();
+    });
 
     test('descartar: a nota consta, e os bytes ficam para a retomada guardar', async () => {
       const c = await cenario();
@@ -642,11 +723,6 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       c.clock.avancar(6 * 60_000);
       expect(await c.emissor.descartar('nota-999')).toMatchObject({ tipo: 'mantido', motivo: 'recente' });
       await c.store.soltar(trava);
-      // Outro processo pega a trava entre a conferência e o descarte.
-      c.clock.avancar(6 * 60_000);
-      const corrida: TransmissaoStore = { ...c.store, travar: async () => undefined };
-      const outro = await c.novoEmissor({ store: corrida });
-      await expect(outro.descartar('nota-999')).rejects.toBeInstanceOf(ErroTransmissaoEmAndamento);
       expect((await c.store.ler('nfe', 'nota-999'))?.id).toBe(d.id);
     });
 

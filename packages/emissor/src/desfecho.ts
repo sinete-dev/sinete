@@ -113,12 +113,13 @@ export interface DesfechoPendente<B = unknown> extends DesfechoBase {
   /** Status da última resposta, quando houve uma (a consulta indecisa, o recibo pendente). */
   readonly cStat?: string;
   readonly xMotivo?: string;
-  /** Número do recibo do lote, com `motivo: 'lote-em-processamento'`. */
+  /** Número do recibo do lote, quando a SEFAZ o recebeu e o resultado não veio. */
   readonly nRec?: string;
   /** Erro do envio ou da consulta, com `motivo: 'sem-resposta'`. */
   readonly causa?: unknown;
   /**
-   * A recusa que levou à consulta (a duplicidade, 204 ou 539, ou o erro não catalogado, 999), quando a consulta não decidiu: é o que o emitente precisa
+   * A recusa que levou à consulta (a duplicidade, 204 ou 539, o erro não catalogado, 999, ou a autorização sem o `digVal`), quando a
+   * consulta não decidiu: é o que o emitente precisa
    * ver, mais que o motivo da pendência.
    */
   readonly anterior?: { readonly cStat: string; readonly xMotivo: string };

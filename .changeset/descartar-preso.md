@@ -10,4 +10,6 @@ const r = await emissor.descartar(ref);
 if (r?.tipo !== 'mantido') await emissor.emitir(ref, corrigida);
 ```
 
+**O store precisa de `travarParado`, um método novo e opcional do `TransmissaoStore`**, além de `registrarRecusa` e `recusaRecente`. É um `UPDATE` com a condição de parado na própria trava, sem coluna nova, e o guia do store em SQL traz o exemplo. Sem esses métodos, tudo o mais funciona como antes, e `descartar` lança `ErroDeConfiguracao` sem apagar nada. Quando a última resposta ao envio diz que a SEFAZ tem o documento (204, lote recebido), `descartar` devolve `mantido` com `ultima-resposta`, mesmo que a consulta não o ache.
+
 **`entradaIgnorada: true` no desfecho do `emitir`** diz que já havia bytes gravados para a `ref`, e que a entrada passada agora não foi usada. Antes, nada no retorno mostrava que a correção tinha ficado de fora.

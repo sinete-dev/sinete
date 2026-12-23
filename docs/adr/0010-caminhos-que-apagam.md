@@ -8,9 +8,9 @@ Só `aplicar` e `descartar`, em `emissor.ts`, chamam o store para apagar. O canc
 
 | Onde | Quando | Por que é seguro |
 | --- | --- | --- |
-| `packages/emissor/src/emissor.ts:486` | `autorizado` e `denegado`, depois do `aoDecidir`, e `ja-guardado` | a trava é renovada antes. O `aoDecidir` que falha lança, e o XML fica. **Depende de quem integra:** o `aoDecidir` só pode terminar com o documento guardado, e o `jaGuardado` só pode dizer sim quando o encontrou no banco |
-| `packages/emissor/src/emissor.ts:489` | `recusado`, pelos códigos das tabelas abaixo | quem perdeu a trava recebe `ErroTravaPerdida`, e o XML fica |
-| `packages/emissor/src/emissor.ts:612` | `emissor.descartar(ref)`, chamado por uma pessoa | consulta com a trava na mão, e só apaga com a resposta de que o documento não consta (217, ou a DPS que a Sefin não acha), com o documento parado há 5 minutos ou mais: nenhuma gravação, envio ou trava nesse tempo, inclusive do envio feito à mão, pela medida que o store já usa no `listarPendentes`. Consulta recusada ou sem resposta não apaga. **Depende de quem integra:** não chamar para documento já impresso em contingência |
+| `packages/emissor/src/emissor.ts:488` | `autorizado` e `denegado`, depois do `aoDecidir`, e `ja-guardado` | a trava é renovada antes. O `aoDecidir` que falha lança, e o XML fica. **Depende de quem integra:** o `aoDecidir` só pode terminar com o documento guardado, e o `jaGuardado` só pode dizer sim quando o encontrou no banco |
+| `packages/emissor/src/emissor.ts:491` | `recusado`, pelos códigos das tabelas abaixo | quem perdeu a trava recebe `ErroTravaPerdida`, e o XML fica |
+| `packages/emissor/src/emissor.ts:623` | `emissor.descartar(ref)`, chamado por uma pessoa | consulta com a trava na mão, e só apaga com a resposta de que o documento não consta (217, ou a DPS que a Sefin não acha), com o documento parado há 5 minutos ou mais: nenhuma gravação, envio ou trava nesse tempo, inclusive do envio feito à mão, conferido no mesmo comando que pega a trava (`travarParado`). Também não apaga quando a última resposta ao envio diz que a SEFAZ tem o documento ou o tem na fila (grupo E menos o 999, e a recusa da consulta do recibo). Consulta recusada ou sem resposta não apaga. **Depende de quem integra:** não chamar para documento já impresso em contingência |
 
 O desfecho `autorizado` só existe com o `digVal` do protocolo conferido contra estes bytes. O `denegado` leva o XML em `xml`, e o número não volta a ser usado.
 
@@ -18,10 +18,10 @@ O desfecho `autorizado` só existe com o `digVal` do protocolo conferido contra 
 
 | Onde | Quando | Por que é seguro |
 | --- | --- | --- |
-| `packages/emissor/src/nfe.ts:262` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. Os grupos S e R são separados antes de apagar |
-| `packages/emissor/src/nfe.ts:387` | o 999, quando a consulta não acha a chave, e a duplicidade depois do reenvio | não apaga: `manterIndefinido` segura os dois |
-| `packages/emissor/src/mdfe.ts:158` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. Os grupos S e R são separados antes de apagar |
-| `packages/emissor/src/mdfe.ts:288` | o mesmo da NF-e | a consulta diz que não consta. **Limite:** ela pode não ver uma autorização recém-gravada |
+| `packages/emissor/src/nfe.ts:265` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. Os grupos S e R são separados antes de apagar |
+| `packages/emissor/src/nfe.ts:393` | o 999, quando a consulta não acha a chave, e a duplicidade depois do reenvio | não apaga: `manterIndefinido` segura os dois |
+| `packages/emissor/src/mdfe.ts:159` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. Os grupos S e R são separados antes de apagar |
+| `packages/emissor/src/mdfe.ts:292` | o mesmo da NF-e | a consulta diz que não consta. **Limite:** ela pode não ver uma autorização recém-gravada |
 | `packages/emissor/src/nfse.ts:182` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. Os grupos S e R são separados antes de apagar |
 | `packages/emissor/src/nfse.ts:249` | a E0014 depois do reenvio, que o grupo E segura | não apaga |
 
@@ -128,6 +128,9 @@ O `caminhos.test.ts` confere que cada teste citado existe.
 | Rede que cai, em sequência, em todos os documentos | `packages/emissor/test/matriz.test.ts` | `falhas de rede em sequência` |
 | Processo que cai em cada operação do store | `packages/emissor/test/matriz.test.ts` | `a queda do processo em cada operação do store` |
 | 999 que se repete: fica, no `retomar` e no lote | `packages/emissor/test/nfe.test.ts` | `a nota não consta: pendente, na emissão e na retomada, e os bytes ficam até alguém descartar` |
+| `descartar` com um envio de outro processo no meio: não apaga | `packages/emissor/test/nfe.test.ts` | `descartar: outro processo envia e perde a resposta entre a leitura e a trava: recente, e a nota é guardada depois` |
+| `descartar` depois de a SEFAZ dizer que tem a nota: não apaga | `packages/emissor/test/nfe.test.ts` | `descartar depois do ${cStat}, com a consulta dizendo que a nota não consta: a última resposta vale, e nada sai` |
+| `descartar` por um emissor de outro ambiente: não apaga | `packages/emissor/test/nfe.test.ts` | `descartar: emissor de outro ambiente sobre o mesmo store não consulta nem apaga` |
 | 999 que se repete depois de o alerta comum já ter saído: avisa mesmo assim | `packages/emissor/test/nfe.test.ts` | `o alerta comum já saiu na queda: o 999 que se repete depois ainda avisa, uma vez` |
 | Primeiro 999 na tentativa do alerta comum: não gasta o aviso | `packages/emissor/test/nfe.test.ts` | `o primeiro 999 na terceira tentativa não gasta o alerta: o segundo avisa com o motivo certo` |
 | Gravação da versão publicada, já alertada: avisa uma vez do número preso | `packages/emissor/test/nfe.test.ts` | `gravação da versão publicada, já alertada e com a conta em 5, sem a marca do aviso: avisa uma vez` |
@@ -147,4 +150,5 @@ O `caminhos.test.ts` confere que cada teste citado existe.
 
 - **999 que vem da própria nota.** O número nunca sai sozinho. Uma pessoa chama `emissor.descartar`, e o alerta `999-repetido` da retomada pede isso.
 - **114 e E0046 depois de um envio sem resposta.** O número também nunca sai sozinho. O alerta `reenvio-recusado` diz o que fazer. `emissor.descartar` libera.
+- **A última resposta, no `descartar`.** Só a mais recente é lembrada: um 204 seguido de um 999 libera o descarte. Se o banco falhar ao guardar a resposta, ou a limpeza da tabela de recusas a apagar, sobra a consulta.
 - **Regra nova da SEFAZ.** Um código novo que queira dizer "o documento existe" apaga até entrar no grupo E. O teste obriga a decidir quando ele entra no catálogo.

@@ -205,6 +205,48 @@ export function rejeicaoComBytes<P, B>(d: Desfecho<P, B>): { cStat: string; xMot
   return { cStat: d.cStat, xMotivo: d.xMotivo ?? '' };
 }
 
+const NA_FILA: ReadonlySet<string> = new Set([...tabela.nfe.loteEmProcessamento, ...tabela.mdfe.loteEmProcessamento]);
+
+/** Lote recebido ou em processamento (103, 105): não é rejeição, e a retomada não espaça por causa dele. */
+export const loteNaFila = (cStat: string): boolean => NA_FILA.has(cStat);
+
+/** Autorizado, sem o `digVal` que prova que é destes bytes. */
+const AUTORIZADO: ReadonlySet<string> = new Set(['100', '150']);
+
+const DUPLICIDADE: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
+  nfe: codigosDe('nfe').duplicidade,
+  mdfe: codigosDe('mdfe').duplicidade,
+  nfse: codigosDe('nfse').duplicidade,
+};
+
+/**
+ * Com esta última resposta, a SEFAZ tem o documento ou pode tê-lo na fila: o autorizado sem prova, a duplicidade, o lote e a recusa da consulta
+ * do recibo, menos o 999 e o 114, que prendem o número até uma pessoa decidir. O "não consta" da consulta não basta
+ * para o `descartar` apagar.
+ */
+export function podeEstarNaSefaz(tipo: TipoDocumento, cStat: string): boolean {
+  if (AUTORIZADO.has(cStat) || DUPLICIDADE[tipo].has(cStat) || NA_FILA.has(cStat)) return true;
+  if (tipo !== 'nfe' || !recusaDoRecibo.has(cStat)) return false;
+  return !SEM_VEREDITO.nfe.has(cStat) && !NAO_PASSA_SOZINHA.nfe.has(cStat);
+}
+
+/**
+ * O que lembrar de uma resposta que deixou os bytes: a de que a SEFAZ tem o documento, mesmo quando a consulta seguinte
+ * respondeu outra coisa, o lote que ficou na fila, ou a rejeição.
+ */
+export function respostaALembrar<P, B>(
+  tipo: TipoDocumento,
+  d: Desfecho<P, B>,
+): { cStat: string; xMotivo: string } | undefined {
+  if (d.tipo === 'pendente') {
+    if (d.anterior !== undefined && podeEstarNaSefaz(tipo, d.anterior.cStat)) return d.anterior;
+    if (d.cStat !== undefined && NA_FILA.has(d.cStat)) return { cStat: d.cStat, xMotivo: d.xMotivo ?? '' };
+    const semRejeicao = d.cStat === undefined || NAO_CONTAM.has(d.cStat);
+    if (semRejeicao && d.nRec !== undefined) return { cStat: '103', xMotivo: 'Lote recebido, sem o resultado' };
+  }
+  return rejeicaoComBytes(d);
+}
+
 const PASSA_COM_O_TEMPO: Readonly<Partial<Record<TipoDocumento, ReadonlySet<string>>>> = {
   nfe: new Set(tabela.nfe.passaComOTempo),
   mdfe: new Set(tabela.mdfe.passaComOTempo),

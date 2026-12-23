@@ -139,19 +139,19 @@ await retomarPendentes({
 
 Se o erro está no próprio documento (a chave errada de uma NF-e da carga, por exemplo, ou o 999 que se repete), a retomada nunca vai resolver. A recusa que não é da nota, como o 203 no reenvio de um envio sem resposta, também prende o número até a causa ser resolvida. Enquanto houver bytes gravados, `emitir` reenvia esses bytes e ignora a entrada corrigida. O desfecho diz isso com `entradaIgnorada: true`: mostre a quem está emitindo que a correção não foi usada.
 
-Para liberar o número, uma pessoa decide e chama `descartar`. Ele pega a trava, consulta a SEFAZ e só apaga os bytes se ela disser que o documento não consta. Não apague a linha do store à mão. Depois, emita o documento corrigido, com o mesmo número:
+Para liberar o número, uma pessoa decide e chama `descartar`. Ele pega a trava, consulta a SEFAZ e só apaga os bytes se ela disser que o documento não consta. Não apague a linha do store à mão. O store precisa dos métodos opcionais `travarParado`, `registrarRecusa` e `recusaRecente` ([exemplo em SQL](store-sql.md)), que não pedem coluna nova. Sem eles, `descartar` lança `ErroDeConfiguracao` e nada sai. Depois, emita o documento corrigido, com o mesmo número:
 
 ```ts
 const r = await emissor.descartar(ref);
 if (r?.tipo === 'mantido') {
-  // consta: chame retomar(ref), que guarda o documento. Os outros motivos: tente de novo mais tarde.
+  // consta e ultima-resposta: chame retomar(ref). Os outros motivos: tente de novo mais tarde.
   console.log(r.motivo, r.cStat, r.xMotivo);
 } else {
   await emissor.emitir(ref, corrigida);
 }
 ```
 
-`mantido` com `motivo: 'recente'` quer dizer que há um envio em curso, ou que o último envio, à mão ou da retomada, tem menos de 5 minutos: a consulta ainda pode não mostrar um documento que acabou de entrar. Na NFS-e, `sem-resposta` inclui o 404 que não veio da Sefin, como a página de erro de uma rota fora do ar. Um `descartar` que chegou a consultar também conta: se ele voltou `mantido`, espere 5 minutos para tentar de novo. Não descarte um documento cujo papel já saiu em contingência com a mercadoria: ele precisa ser transmitido.
+`mantido` com `motivo: 'recente'` quer dizer que há um envio em curso, ou que o último envio, à mão ou da retomada, tem menos de 5 minutos: a consulta ainda pode não mostrar um documento que acabou de entrar. `ultima-resposta` quer dizer que a consulta não acha o documento, mas a última resposta ao envio, em `cStat`, diz que a SEFAZ o tem ou o tem na fila (duplicidade, lote recebido). Chame `retomar`, e a resposta nova decide. Se ela for sempre a mesma, confira a chave no portal da SEFAZ antes de qualquer outra coisa. Na NFS-e, `sem-resposta` inclui o 404 que não veio da Sefin, como a página de erro de uma rota fora do ar. Um `descartar` que chegou a consultar também conta: se ele voltou `mantido`, espere 5 minutos para tentar de novo. Não descarte um documento cujo papel já saiu em contingência com a mercadoria: ele precisa ser transmitido.
 
 ## Armadilhas
 

@@ -20,11 +20,10 @@ import type { CertificadoAberto } from './certificado.ts';
 import { abrirCertificado } from './certificado.ts';
 import type { ContingenciaDoPerfil, ContingenciaOpcoes, MudancaContingencia } from './contingencia.ts';
 import { criarContingencia } from './contingencia.ts';
-import { rejeicaoComBytes } from './cstat.ts';
+import { podeEstarNaSefaz, respostaALembrar } from './cstat.ts';
 import type { Desfecho, DesfechoDecidido, SituacaoPosterior, TipoDocumento } from './desfecho.ts';
 import { destinoDosBytes } from './desfecho.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
-import { paradoHa } from './parado.ts';
 import { herdarMarca, JANELA_RECUSA_PENDENTE_MS, lerRecusa, resumo, sequenciaDeRecusas } from './recusa-pendente.ts';
 import type { EnvioOpcoes } from './sinal.ts';
 import { conferirSinal, falhaSemResposta } from './sinal.ts';
@@ -253,6 +252,8 @@ export interface DescartarOpcoes extends EnvioOpcoes {
  *
  * - `consta`: a SEFAZ tem o documento. Chame `retomar`, que guarda o que existe.
  * - `consulta-indefinida`: a resposta não diz se ele está lá (serviço parado, consumo indevido).
+ * - `ultima-resposta`: a consulta não acha o documento, mas a última resposta ao envio, em `cStat`, diz que a SEFAZ o
+ *   tem ou o tem na fila (duplicidade, lote recebido). Chame `retomar`: a resposta nova decide.
  * - `sem-resposta`: a consulta falhou; o erro está em `causa`.
  * - `recente`: há um envio em curso, ou o último (feito à mão ou pela retomada), a gravação ou outro `descartar` tem
  *   menos de 5 minutos, e a consulta ainda pode não mostrar um documento recém-gravado. Tente depois.
@@ -263,7 +264,7 @@ export type ResultadoDescarte =
   | { readonly tipo: 'descartado'; readonly registro: RegistroTransmissao }
   | {
       readonly tipo: 'mantido';
-      readonly motivo: 'consta' | 'consulta-indefinida' | 'sem-resposta' | 'recente';
+      readonly motivo: 'consta' | 'consulta-indefinida' | 'ultima-resposta' | 'sem-resposta' | 'recente';
       readonly id: string;
       readonly cStat?: string;
       readonly xMotivo?: string;
@@ -277,8 +278,9 @@ export interface EmissorComDescarte {
    * se repete por causa da própria nota, por exemplo). Pega a trava, consulta a SEFAZ e só apaga se ela disser que o
    * documento **não consta**. `undefined` se não há nada gravado. Não roda sozinho: quem decide é uma pessoa.
    *
-   * Não use para um documento já impresso em contingência, que precisa ser transmitido. `ErroTransmissaoEmAndamento` se
-   * outro processo pegou a trava nesse instante, `ErroTravaPerdida` se ela venceu durante a consulta.
+   * Não use para um documento já impresso em contingência, que precisa ser transmitido. `ErroTravaPerdida` se
+   * a trava venceu durante a consulta, `ErroDeConfiguracao` se o store não tem `travarParado`, `registrarRecusa` e
+   * `recusaRecente`.
    */
   descartar(ref: string, opcoes?: DescartarOpcoes): Promise<ResultadoDescarte | undefined>;
 }
@@ -521,7 +523,7 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
           });
         }
         if (recusas !== undefined) {
-          const recusa = rejeicaoComBytes(d);
+          const recusa = respostaALembrar(perfil.tipo, d);
           if (recusa === undefined) return;
           // Como acima, a falha do banco aqui não muda o desfecho.
           try {
@@ -574,18 +576,17 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
       throw new ErroDeConfiguracao(`descartar: o emissor de ${perfil.tipo} não sabe consultar o documento gravado`);
     }
     conferirSinal(o?.signal, 'descartar');
+    if (store.travarParado === undefined || recusas === undefined) {
+      throw new ErroDeConfiguracao(
+        'descartar: o store precisa de travarParado, registrarRecusa e recusaRecente. Sem eles, não há como saber se houve um envio agora há pouco ou se a SEFAZ já disse que tem o documento',
+      );
+    }
     const gravado = await store.ler(perfil.tipo, ref);
     if (gravado === undefined || (o?.gravacao !== undefined && gravado.gravacao !== o.gravacao)) return undefined;
-    // Antes da trava, que conta como atividade: quem insiste não pode empurrar a própria espera.
-    if (!(await paradoHa(store, gravado, ESPERA_DO_DESCARTE_MS, clock))) {
-      return { tipo: 'mantido', motivo: 'recente', id: gravado.id };
-    }
-    const trava = await store.travar(perfil.tipo, ref, prazoMs);
-    if (trava === undefined) {
-      throw new ErroTransmissaoEmAndamento('transmissão em andamento para este documento', {
-        detalhes: { tipo: perfil.tipo },
-      });
-    }
+    // Num comando só com a trava: separadas, um envio inteiro cabe entre a conferência e ela. A que não pega não conta
+    // como atividade, então quem insiste não empurra a própria espera.
+    const trava = await store.travarParado(perfil.tipo, ref, prazoMs, ESPERA_DO_DESCARTE_MS);
+    if (trava === undefined) return { tipo: 'mantido', motivo: 'recente', id: gravado.id };
     const parar = renovando(trava);
     try {
       const registro = await store.ler(perfil.tipo, ref);
@@ -605,6 +606,16 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
       };
       if (s.situacao !== 'nao-consta') {
         return { tipo: 'mantido', motivo: s.situacao === 'consta' ? 'consta' : 'consulta-indefinida', id, ...resposta };
+      }
+      // A SEFAZ já disse que tem este documento, ou que o tem na fila: o "não consta" de agora não desmente.
+      const ultima = await lerRecusa(recusas, perfil.tipo, ref, JANELA_RECUSA_PENDENTE_MS);
+      if (
+        ultima !== undefined &&
+        podeEstarNaSefaz(perfil.tipo, ultima.cStat) &&
+        ultima.digest === (await resumo(registro.xml))
+      ) {
+        const { cStat, xMotivo } = ultima;
+        return { tipo: 'mantido', motivo: 'ultima-resposta', id, cStat, xMotivo };
       }
       if (!(await store.renovar(trava, prazoMs))) {
         throw new ErroTravaPerdida('a trava venceu durante a consulta; outro processo pode ter assumido');

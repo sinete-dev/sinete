@@ -116,6 +116,13 @@ export interface TransmissaoStore {
    * transmitindo. Uma trava vencida é assumida: o dono antigo perde o direito de gravar.
    */
   travar(tipo: TipoDocumento, ref: string, prazoMs: number): Promise<Trava | undefined>;
+  /**
+   * Opcional: o `travar` só do documento com bytes gravados, sem trava em vigor e parado há pelo menos `paradaHaMs`
+   * (nenhuma trava, gravação ou tentativa nesse intervalo, a medida do `listarPendentes`). `undefined`, sem mudar nada,
+   * se ele não está assim. A conferência e a trava vão no mesmo comando: separadas, um envio inteiro cabe entre as
+   * duas. O `descartar` do emissor precisa dele, porque apaga pela consulta, que pode não mostrar um envio recente.
+   */
+  travarParado?(tipo: TipoDocumento, ref: string, prazoMs: number, paradaHaMs: number): Promise<Trava | undefined>;
   /** Estende a própria trava ainda em vigor por mais `prazoMs`. `false`: perdida (venceu ou foi assumida). */
   renovar(trava: Trava, prazoMs: number): Promise<boolean>;
   /** Solta a trava, se ainda for dela; sem bytes gravados, não deixa nada para trás. */

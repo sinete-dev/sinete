@@ -6,7 +6,7 @@
  */
 
 import type { Relogio } from '@sinete/core';
-import { passaComOTempo } from './cstat.ts';
+import { loteNaFila, passaComOTempo } from './cstat.ts';
 import type { TipoDocumento } from './desfecho.ts';
 import type { Recusa, RecusaRegistrada, RegistroTransmissao, TransmissaoStore } from './store.ts';
 
@@ -129,7 +129,7 @@ export async function esperaPelaRecusa(
   relogio: Relogio,
 ): Promise<boolean> {
   const r = await sequenciaDeRecusas(store, registro);
-  if (r === undefined) return false;
+  if (r === undefined || loteNaFila(r.cStat)) return false;
   const vezes = passaComOTempo(registro.tipo, r.cStat) ? r.vezes : Math.max(r.vezes, registro.tentativas);
   if (vezes < RECUSAS_ANTES_DE_ESPACAR) return false;
   if (relogio.agora().getTime() - r.recusadaEm.getTime() >= ESPACO_MS) return false;

@@ -39,6 +39,7 @@ import {
   recuperarEventoRegistrado,
   resolverEnvioSemResposta,
 } from '@sinete/nfe';
+import { conferirAmbienteGravado } from './ambiente-gravado.ts';
 import { conteudoNfe } from './conteudo.ts';
 import type {
   ContingenciaAplicada,
@@ -241,7 +242,9 @@ export function perfilNfe(
     } catch (e) {
       const falha = falhaSemResposta(e, env?.signal);
       if (falha === undefined) throw e;
-      return resolver(cli, xml, undefined, falha, reenvia, env);
+      const d = await resolver(cli, xml, undefined, falha, reenvia, env);
+      // O lote foi recebido, e a consulta do recibo caiu: a nota pode estar na fila.
+      return nRec !== undefined && d.tipo === 'pendente' && d.nRec === undefined ? { ...d, nRec } : d;
     }
     switch (r.tipo) {
       case 'pendente':
@@ -266,7 +269,10 @@ export function perfilNfe(
       default: {
         const p = r.valor;
         // Autorização sem digVal: nada prova que é destes bytes; a consulta decide.
-        if (p.nfeProc === undefined) return resolver(cli, xml, undefined, undefined, false, env);
+        if (p.nfeProc === undefined) {
+          const d = await resolver(cli, xml, undefined, undefined, false, env);
+          return d.tipo === 'pendente' ? { ...d, anterior: { cStat: r.cStat, xMotivo: r.xMotivo } } : d;
+        }
         return {
           documento: 'nfe',
           tipo: 'autorizado',
@@ -552,6 +558,7 @@ export function perfilNfe(
       return { id: r.valor.chave, xml: await assinarNfe(r.valor, ctx.assinador) };
     },
     async situacao(cli: ClienteNfe, xml: string, env?: EnvioOpcoes): Promise<SituacaoNaSefaz> {
+      conferirAmbienteGravado(xml, cli.opcoes.ambiente);
       const r = await cli.consultar(chaveDe(xml), xml, env);
       if (r.tipo !== 'recusado') return { situacao: 'consta', cStat: r.cStat, xMotivo: r.xMotivo };
       return { situacao: r.cStat === NAO_CONSTA ? 'nao-consta' : 'indefinida', cStat: r.cStat, xMotivo: r.xMotivo };
