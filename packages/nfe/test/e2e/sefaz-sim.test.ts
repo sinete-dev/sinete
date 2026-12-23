@@ -12,7 +12,7 @@ import type { CertificadoSintetico, SefazSim, SefazSimOpcoes } from '@sinete/sef
 import { certificadoSintetico, criarSefazSim, iniciarServidorSefazSim, redirecionarParaSim } from '@sinete/sefaz-sim';
 import type { Transporte } from '@sinete/transport';
 import { criarTransporte } from '@sinete/transport';
-import { calcularDvCnpj } from '@sinete/validators';
+import { calcularDvChaveAcesso, calcularDvCnpj } from '@sinete/validators';
 import type { ClienteNfe, ClienteNfeOpcoes, DadosNfe } from '../../src/index.ts';
 import {
   assinarEpec,
@@ -568,7 +568,6 @@ describe('solicitação de crédito presumido (211110, NT 2026.011)', () => {
       chave,
       tpAutor: '2',
       itens: [ITEM, { nItem: 2, cCredPres: '8', vBCCredPres: '33.33', gIBSCredPres: { pCredPres: '10' } }],
-      dataset: await carregarDatasetEmbarcado(),
     });
     expect(r).toMatchObject({ tipo: 'autorizado', cStat: '135' });
     if (r.tipo !== 'autorizado') throw new Error(r.xMotivo);
@@ -640,14 +639,19 @@ describe('solicitação de crédito presumido (211110, NT 2026.011)', () => {
 
   test('pedido inválido: junta as ocorrências e não envia', async () => {
     const s = await cenario();
-    const { chave } = await s.emitir();
+    const emitida = (await s.emitir()).chave;
+    // Em 2029 os códigos da tabela já valem para os dois tributos.
+    const base = `${emitida.slice(0, 2)}2901${emitida.slice(6, 43)}`;
+    const chave = base + calcularDvChaveAcesso(base);
     const dataset = await carregarDatasetEmbarcado();
     const falhas = async (
       itens: Parameters<ClienteNfe['solicitarCreditoPresumido']>[0]['itens'],
       comTabela = true,
+      daNota = chave,
     ): Promise<string[]> => {
       try {
-        await s.client.solicitarCreditoPresumido({ chave, tpAutor: '2', itens, ...(comTabela ? { dataset } : {}) });
+        const tabela = comTabela ? { dataset } : {};
+        await s.client.solicitarCreditoPresumido({ chave: daNota, tpAutor: '2', itens, ...tabela });
       } catch (e) {
         if (e instanceof ErroDeValidacao) return e.ocorrencias.map((o) => `${o.caminho} ${o.code}`);
         throw e;
@@ -669,7 +673,12 @@ describe('solicitação de crédito presumido (211110, NT 2026.011)', () => {
     // O 02 é do frete: CT-e e NFS-e.
     expect(await falhas([{ ...ITEM, cCredPres: '02' }])).toEqual(['itens[0].cCredPres combinacao_invalida']);
     expect(await falhas([{ ...ITEM, cCredPres: '08' }])).toEqual(['itens[0].gCBSCredPres grupo_vedado']);
+    // Em 2026 o código 01 ainda não vale para nenhum dos dois.
+    expect(await falhas([ITEM], true, emitida)).toEqual(['itens[0].cCredPres combinacao_invalida']);
     expect(s.caminhos).toEqual([]);
+    // Sem problema na tabela, o pedido vai.
+    await s.client.solicitarCreditoPresumido({ chave, tpAutor: '2', itens: [ITEM], dataset });
+    expect(s.caminhos).toHaveLength(1);
   });
 });
 
@@ -707,6 +716,29 @@ describe('imobilização de item (211130) e cancelamento de evento (110001), NT 
     expect(r.valor.nSeqEvento).toBe('2');
     expect(r.valor.procEventoNFe).toContain(`<tpEventoAut>211130</tpEventoAut><nProtEvento>${nProt}</nProtEvento>`);
     expect((await dest.cancelarEvento({ ...alvo, nProt })).cStat).toBe('573');
+  });
+
+  test('aoAssinar recebe o evento antes do envio, e se lançar nada é enviado', async () => {
+    const { s, chave, dest } = await comprada();
+    s.caminhos.length = 0;
+    const guardados: string[] = [];
+    const aoAssinar = async (xml: string): Promise<void> => {
+      await Promise.resolve();
+      expect(s.caminhos).toEqual([]);
+      guardados.push(xml);
+    };
+    const r = await dest.informarImobilizacao({ chave, itens: [ITEM], aoAssinar });
+    if (r.tipo !== 'autorizado') throw new Error(r.xMotivo);
+    expect(guardados).toHaveLength(1);
+    expect(r.valor.procEventoNFe).toContain(guardados[0] as string);
+    s.caminhos.length = 0;
+    const falha = (): never => {
+      throw new Error('sem disco');
+    };
+    await expect(dest.informarImobilizacao({ chave, itens: [ITEM], nSeqEvento: 2, aoAssinar: falha })).rejects.toThrow(
+      'sem disco',
+    );
+    expect(s.caminhos).toEqual([]);
   });
 
   test('só o destinatário informa (575), e só o autor cancela (1113)', async () => {

@@ -350,6 +350,11 @@ export interface EventoRtcOpcoes {
   readonly cOrgao?: string;
   /** Versão do aplicativo (`verAplic`, até 20 caracteres); padrão `sinete <versão do @sinete/nfe>`. */
   readonly verAplic?: string;
+  /**
+   * Recebe o `<evento>` assinado antes do envio, que espera a promessa. Guarde-o: se a resposta se perder, o reenvio com
+   * o mesmo número volta com 573, sem o protocolo, e este texto é o que diz o que foi pedido. Se lançar, nada é enviado.
+   */
+  readonly aoAssinar?: (eventoAssinado: string) => void | Promise<void>;
 }
 
 export interface CreditoPresumidoPedido extends EventoRtcOpcoes {
@@ -688,6 +693,7 @@ interface EventoPedido {
   /** Fuso do `dhEvento`. */
   readonly offsetMinutes: number;
   readonly signal: AbortSignal | undefined;
+  readonly aoAssinar?: EventoRtcOpcoes['aoAssinar'];
 }
 
 /** Cria o cliente dos serviços da NF-e. */
@@ -905,6 +911,7 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
     const infEl = primeiroFilho(lerXml(evento).raiz, 'infEvento', NFE_NS) as ElementoXml;
     schemaIssues('evento', validar(p.ct, infEl));
     const assinado = await assinarXml(evento, { id }, opcoesDoCliente.assinador);
+    await p.aoAssinar?.(assinado);
     return (await transmitirEvento({ ...p, assinado })).resultado;
   }
 
@@ -928,6 +935,7 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
       ...evento,
       chave: c.chave,
       cOrgao: p.cOrgao ?? autor.cUF,
+      aoAssinar: p.aoAssinar,
       endpoint: nfeEndpoint({ ambiente: opcoesDoCliente.ambiente, servico: 'RecepcaoEvento', autorizador: 'SVRS' }),
       offsetMinutes: offsetDe(autor.uf),
       signal: opcoes?.signal,

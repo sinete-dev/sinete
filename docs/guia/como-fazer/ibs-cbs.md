@@ -143,9 +143,9 @@ else console.log(r.cStat, r.xMotivo);
 - **Quem pede.** `tpAutor: '2'` é o destinatário, na nota de saída do fornecedor. `tpAutor: '1'` é o emitente, na nota de entrada que ele mesmo emitiu, como na compra de produtor rural. Trocado, a SEFAZ recusa com 1347.
 - **Não tem cancelamento.** O estorno é outro evento (211118), que entra em produção em 05/04/2027 e o sinete ainda não tem. Confira os valores antes de enviar.
 - **Mais de um pedido na mesma nota.** Cada um leva o `nSeqEvento` seguinte e soma aos anteriores. Numere num lugar só.
-- **Sem resposta.** Reenvie com o mesmo `nSeqEvento`. O 573 quer dizer que esse número já está registrado. Nunca passe ao número seguinte por causa de uma resposta perdida: o crédito sairia pedido duas vezes. `recuperarEventoRegistrado` não serve aqui, porque a consulta da chave só devolve cancelamento, carta de correção e EPEC, e a NT não diz se este evento aparece nela.
+- **Sem resposta.** Guarde o evento assinado com `aoAssinar`, que o recebe antes do envio, e reenvie com o mesmo `nSeqEvento`. O 573 quer dizer que esse número já está registrado, e vem sem o protocolo. Nunca passe ao número seguinte por causa de uma resposta perdida: o crédito sairia pedido duas vezes. `recuperarEventoRegistrado` não serve aqui, porque a consulta da chave só devolve cancelamento, carta de correção e EPEC, e a NT não diz se este evento aparece nela.
 - **Código 02.** É do frete do transportador autônomo. A tabela o admite no CT-e e na NFS-e, e não na NF-e.
-- **`dataset`.** Com ele, o código é conferido com a tabela `cCredPres` antes de assinar. Sem ele, quem confere é a SEFAZ.
+- **`dataset`.** Com ele, o código é conferido com a tabela `cCredPres` antes de assinar, no mês de emissão da nota. O que ainda não valia para nenhum dos dois tributos é recusado, como o 01 numa nota de 2026. Sem ele, quem confere é a SEFAZ.
 - **Declaração de pagamento.** A NT traz o `xDecPag` também neste evento, para 05/04/2027, e a partir daí a SEFAZ recusa os códigos 01 e 03 sem ela (1325). O XSD publicado ainda não tem o campo, e o sinete não o escreve.
 - **O que não foi conferido.** Nada foi enviado à SEFAZ. A NT não diz qual `cOrgao` usar neste evento. O padrão é a UF de quem pede, e `cOrgao` no pedido o troca, se a recusa for 250 ou 657.
 
@@ -173,7 +173,7 @@ if (nProt !== undefined) await cliente.cancelarEvento({ chave, tpEvento: '211130
 ```
 
 - **Os valores são seus.** `vIBS` e `vCBS` são os da parte imobilizada. Nenhuma regra da NT os compara com a nota, e o sinete também não.
-- **Mais de uma vez na mesma nota.** Cada evento leva o `nSeqEvento` seguinte. Sem resposta, reenvie com o mesmo número: 573 quer dizer que ele já está registrado.
+- **Mais de uma vez na mesma nota.** Cada evento leva o `nSeqEvento` seguinte. Sem resposta, vale o mesmo da seção anterior: guarde o evento com `aoAssinar` e reenvie com o mesmo número.
 - **Cancelar.** Só quem registrou o evento cancela, com o número, o protocolo e a UF dele. `cancelarEvento` serve aos eventos da reforma que admitem cancelamento. A nota se cancela com `cancelar`, e a solicitação de crédito presumido não se cancela.
 - **O que não foi conferido.** Nada foi enviado à SEFAZ, e vale aqui a mesma dúvida do `cOrgao` da seção anterior.
 

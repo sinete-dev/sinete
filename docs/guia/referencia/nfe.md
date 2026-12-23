@@ -79,7 +79,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `EnvioOpcoes`: Opções de toda chamada que vai à rede. Membros: `signal`.
 - `EpecMontado`: EPEC montado e validado contra o schema, ainda sem assinatura. Membros: `chave`, `id`, `tpAmb`, `dhEvento`, `detEvento`, `xml`.
 - `EventoRegistrado`: Evento registrado (cStat 135, 136 ou 155). Membros: `chNFe`, `tpEvento`, `nSeqEvento`, `nProt`, `dhRegEvento`, `retEvento`, `procEventoNFe`.
-- `EventoRtcOpcoes`: O que os eventos da reforma tributária (NT 2026.011) têm em comum no pedido. Membros: `cOrgao`, `verAplic`.
+- `EventoRtcOpcoes`: O que os eventos da reforma tributária (NT 2026.011) têm em comum no pedido. Membros: `cOrgao`, `verAplic`, `aoAssinar`.
 - `FormatoDecimal`: Membros: `nome`, `min`, `max`, `minimoAbaixoDeUm`, `naoNulo`, `digitosInteiros`.
 - `Icms00` (estende `IcmsBase, IcmsProprio`): Membros: `CST`, `pFCP`, `vFCP`.
 - `Icms02` (estende `IcmsBase`): Monofásico próprio sobre combustíveis. `vICMSMono` padrão `qBCMono × adRemICMS`. Membros: `CST`, `qBCMono`, `adRemICMS`, `vICMSMono`.
