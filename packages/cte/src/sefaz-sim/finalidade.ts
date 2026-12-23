@@ -1,6 +1,6 @@
 /**
  * Regras do CT-e de substituição (G076 a G101) e do complementar (G160 a G177) que dependem do CT-e relacionado, no MOC
- * CT-e 4.00 Anexo I, na ordem dele. A diferença de chave (673 e 671) fica de fora: o simulador procura pela chave.
+ * CT-e 4.00 Anexo I, na ordem dele, e do Simplificado de substituição (G048 a G067 da NT 2024.002). A diferença de chave (673 e 671) fica de fora: o simulador procura pela chave.
  */
 
 import type { ElementoXml } from '@sinete/core/xml';
@@ -29,7 +29,7 @@ const numero = (inf: ElementoXml, grupo: string): string => {
 
 /** Chaves dos CT-e que este complementa ou substitui. */
 export function chavesRelacionadas(inf: ElementoXml): readonly string[] {
-  const substituido = texto(inf, 'infCTeNorm/infCteSub/chCte');
+  const substituido = texto(inf, 'infCTeNorm/infCteSub/chCte') || texto(inf, 'infCteSub/chCte');
   return substituido === '' ? filhos(inf, 'infCteComp').map((g) => texto(g, 'chCTe')) : [substituido];
 }
 
@@ -109,13 +109,54 @@ export function conferirSubstituicao(p: PedidoCteSim, inf: ElementoXml): StatusS
   if (associados(estado, chCTe, '1').length > 0) return statusSim('659');
   const semDesacordo = eventosEmVigor(estado, chCTe, '610110').length === 0;
   if (semDesacordo && ufDoTomador(r.inf) !== 'EX') return statusSim('739');
-  if (r.cte.tpCTe === '1') return statusSim('571');
+  if (!['0', '3'].includes(r.cte.tpCTe)) return statusSim('571');
   if (chCTe.slice(6, 20) !== emitenteDe(inf)) return statusSim('510');
   const diferente = difere(inf, r.inf, 1);
   if (diferente !== undefined) return diferente;
   if (nfes(inf) !== nfes(r.inf)) return statusSim('734');
   if (p.agora.getTime() - r.cte.dhRecbtoMs > PRAZO_DA_SUBSTITUICAO) return statusSim('563');
   return conferirTomador(inf, r.inf);
+}
+
+/** Todas as chaves de um documento das prestações, em qualquer ordem. */
+const chavesDosItens = (inf: ElementoXml, grupo: string, campo: string): string =>
+  filhos(inf, 'det')
+    .flatMap((d) => filhos(d, grupo).map((g) => texto(g, campo)))
+    .sort()
+    .join();
+
+/** G048 a G067 da NT 2024.002. */
+export function conferirSubstituicaoDoSimplificado(p: PedidoCteSim, inf: ElementoXml): StatusSim | undefined {
+  const { estado } = p;
+  if (texto(inf, 'ide/tpEmis') !== '1') return statusSim('503');
+  const [chCTe] = chavesRelacionadas(inf);
+  if (chCTe === undefined) return statusSim('505');
+  const r = procurar(p, chCTe, '847', '568');
+  if ('cStat' in r) return r;
+  if (r.cte.situacao === 'cancelado') return statusSim('569');
+  if (associados(estado, chCTe, '3').length > 0) return statusSim('570');
+  if (associados(estado, chCTe, '1').length > 0) return statusSim('659');
+  if (eventosEmVigor(estado, chCTe, '610110').length === 0) return statusSim('739');
+  if (!['5', '6'].includes(r.cte.tpCTe)) return statusSim('955');
+  if (chCTe.slice(6, 20) !== emitenteDe(inf)) return statusSim('510');
+  for (const [campo, cStat] of [
+    ['emit/IE', '553'],
+    ['ide/UFIni', '559'],
+    ['ide/UFFim', '560'],
+  ] as const) {
+    if (texto(inf, campo) !== texto(r.inf, campo)) return statusSim(cStat);
+  }
+  const difereNosItens = (grupo: string, campo: string): boolean => {
+    const chaves = chavesDosItens(inf, grupo, campo);
+    return chaves !== '' && chaves !== chavesDosItens(r.inf, grupo, campo);
+  };
+  if (difereNosItens('infNFe', 'chNFe')) return statusSim('734');
+  if (difereNosItens('infDocAnt', 'chCTe')) return statusSim('956');
+  if (texto(inf, 'ide/tpServ') !== r.cte.tpServ) return statusSim('834');
+  if (p.agora.getTime() - r.cte.dhRecbtoMs > PRAZO_DA_SUBSTITUICAO) return statusSim('563');
+  const mesmoTomador = texto(inf, 'toma/toma') === texto(r.inf, 'toma/toma');
+  if (texto(inf, 'infCteSub/indAlteraToma') !== '1') return mesmoTomador ? undefined : statusSim('738');
+  return mesmoTomador && numero(inf, 'toma') === numero(r.inf, 'toma') ? statusSim('742') : undefined;
 }
 
 function conferirComplementado(
@@ -127,7 +168,7 @@ function conferirComplementado(
   if (chCTe.slice(6, 20) !== emitente) return statusSim('269');
   const r = procurar(p, chCTe, '849', '267');
   if ('cStat' in r) return r;
-  if (r.cte.tpCTe === '1') return statusSim('491');
+  if (!['0', '3'].includes(r.cte.tpCTe)) return statusSim('491');
   if (r.cte.situacao === 'cancelado') return statusSim('655');
   if (associados(p.estado, chCTe, '3').length > 0) return statusSim('657');
   if (associados(p.estado, chCTe, '1').length >= MAXIMO_DE_COMPLEMENTARES) return statusSim('520');

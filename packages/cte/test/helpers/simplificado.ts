@@ -1,6 +1,7 @@
 /** CT-e Simplificado sintético: duas prestações de Cuiabá a São Paulo e Campinas, para o mesmo tomador. */
-import type { DadosCteSimplificado } from '../../src/index.ts';
-import { chaveDoc, cte, destinatario } from './cte.ts';
+import type { CteSimplificadoMontado, DadosCteSimplificado, MontarCteOpcoes } from '../../src/index.ts';
+import { montarCteSimplificado } from '../../src/index.ts';
+import { chaveDoc, cte, destinatario, opcoes } from './cte.ts';
 
 export type ExtraSimplificado = { readonly [K in keyof DadosCteSimplificado]?: unknown } & {
   readonly aereo?: unknown;
@@ -44,4 +45,13 @@ export function simplificado(extra: ExtraSimplificado = {}): DadosCteSimplificad
     ...(outroModal ? {} : { rodoviario: { RNTRC: '12345678' } }),
     ...extra,
   } as DadosCteSimplificado;
+}
+
+export async function simplificadoMontado(
+  extra: ExtraSimplificado = {},
+  o: Partial<MontarCteOpcoes> = {},
+): Promise<CteSimplificadoMontado> {
+  const r = await montarCteSimplificado(simplificado(extra), opcoes(o));
+  if (!r.ok) throw new Error(r.ocorrencias.map((i) => `${i.caminho}: ${i.mensagem}`).join('\n'));
+  return r.valor;
 }

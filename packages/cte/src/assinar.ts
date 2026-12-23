@@ -6,6 +6,7 @@ import { assinarXml } from '@sinete/core/xml';
 import { assinaturaQrCode } from '@sinete/mdfe';
 import { lerChaveAcesso } from '@sinete/validators';
 import type { CteMontado } from './build/build.ts';
+import type { CteSimplificadoMontado } from './build/simplificado.ts';
 import { cteUrlQrCode } from './endpoints.ts';
 
 const escapeXml = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -23,19 +24,19 @@ export function qrCodeCte(chave: string, tpAmb: '1' | '2', sign?: string): strin
 }
 
 /**
- * O CT-e montado com o `infCTeSupl` (QR Code) antes do fechamento de `CTe`, pronto para a assinatura. Para assinar em
+ * O CT-e montado, normal ou Simplificado, com o `infCTeSupl` (QR Code) antes do fechamento da raiz, pronto para a assinatura. Para assinar em
  * três fases (A3, HSM), passe este texto ao `prepararAssinatura` do `@sinete/core/xml` com o `id` do CT-e. O CT-e em
  * contingência off-line leva também o `sign` (`assinaturaQrCodeCte`).
  */
-export function comQrCode(cte: CteMontado, sign?: string): string {
+export function comQrCode(cte: CteMontado | CteSimplificadoMontado, sign?: string): string {
   if (cte.tpEmis === '2' && sign === undefined) {
     throw new ErroDeConfiguracao('CT-e em contingência off-line precisa do sign no QR Code (G215, rejeição 853)');
   }
   if (cte.tpEmis !== '2' && sign !== undefined) {
     throw new ErroDeConfiguracao('só o CT-e em contingência off-line leva sign no QR Code (G216, rejeição 854)');
   }
-  const fim = '</CTe>';
-  if (!cte.xml.endsWith(fim)) throw new ErroDeConfiguracao('CT-e montado fora da forma esperada');
+  const fim = ['</CTe>', '</CTeSimp>'].find((f) => cte.xml.endsWith(f));
+  if (fim === undefined) throw new ErroDeConfiguracao('CT-e montado fora da forma esperada');
   const qr = escapeXml(qrCodeCte(cte.chave, cte.tpAmb, sign));
   return `${cte.xml.slice(0, -fim.length)}<infCTeSupl><qrCodCTe>${qr}</qrCodCTe></infCTeSupl>${fim}`;
 }
@@ -43,8 +44,8 @@ export function comQrCode(cte: CteMontado, sign?: string): string {
 /** `sign` do QR Code: RSA PKCS#1 v1.5 com SHA-1 sobre a chave, com o certificado que assina o CT-e. O do MDF-e é igual. */
 export const assinaturaQrCodeCte: (chave: string, assinador: Assinador) => Promise<string> = assinaturaQrCode;
 
-/** Assina o CT-e montado (QR Code e `Signature` como último filho de `CTe`) e devolve a string final. */
-export async function assinarCte(cte: CteMontado, assinador: Assinador): Promise<string> {
+/** Assina o CT-e montado (QR Code e `Signature` como último filho da raiz) e devolve a string final. */
+export async function assinarCte(cte: CteMontado | CteSimplificadoMontado, assinador: Assinador): Promise<string> {
   const sign = cte.tpEmis === '2' ? await assinaturaQrCodeCte(cte.chave, assinador) : undefined;
   return assinarXml(comQrCode(cte, sign), { id: cte.id }, assinador);
 }

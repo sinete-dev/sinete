@@ -29,6 +29,25 @@ export function envelope(raiz: string, partes: readonly string[]): string {
   return `<${raiz} xmlns="${CTE_NS}" versao="4.00">${partes.join('')}</${raiz}>`;
 }
 
+/** Leiautes do modelo 57: a raiz do documento e, de cada uma, o serviço de recepção, o retorno e o envelope. */
+const LEIAUTES = {
+  CTe: { servico: 'CTeRecepcaoSincV4', retorno: 'retCTe', proc: 'cteProc' },
+  CTeSimp: { servico: 'CTeRecepcaoSimpV4', retorno: 'retCTeSimp', proc: 'cteSimpProc' },
+} as const;
+
+/** CT-e modelo 57 assinado, com o que muda entre o normal e o Simplificado. */
+export interface CteAssinado extends DocumentoAssinado {
+  readonly leiaute: (typeof LEIAUTES)[keyof typeof LEIAUTES];
+}
+
+const RAIZ_DO_SIMPLIFICADO = /^\s*<CTeSimp[\s>]/;
+
+/** O `CTe` ou o `CTeSimp` assinado, conferido por `documentoAssinadoCte`. */
+export function lerCteAssinado(xml: string): CteAssinado {
+  const raiz = RAIZ_DO_SIMPLIFICADO.test(xml.replace(XML_DECL, '')) ? 'CTeSimp' : 'CTe';
+  return { ...documentoAssinadoCte(xml, raiz, 'infCte'), leiaute: LEIAUTES[raiz] };
+}
+
 /**
  * Confere que `xml` é um `raiz` assinado no namespace do CT-e, com a assinatura do filho `elemento`, e devolve a string
  * sem a declaração XML. Lança `ErroDeConfiguracao` no resto: o documento de quem chama nunca é consertado.
