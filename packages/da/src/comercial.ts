@@ -26,6 +26,8 @@ export interface NotaComercial {
   readonly vServ: string;
   /** Valor total da nota: o `vNFTot` quando informado, senão o `vNF`. */
   readonly total: string;
+  /** Os tributos por fora estão no `total`: ele menos o `vNF` é a soma dos tributos dos itens. */
+  readonly tributosNoTotal: boolean;
 }
 
 /** Valor do XML (até duas casas) em centavos. */
@@ -206,7 +208,7 @@ export function valoresComerciais(nota: NotaView): NotaComercial {
   const tributos = nota.itens.map((it) => centavos(it.vTribPorFora));
   const diferenca = informado ? centavos(vNFTot) - centavos(t.vNF) : 0n;
   if (diferenca <= 0n || tributos.reduce((a, b) => a + b, 0n) !== diferenca)
-    return { itens: nota.itens.map(doItem), tot, vServ, total };
+    return { itens: nota.itens.map(doItem), tot, vServ, total, tributosNoTotal: false };
   const itens = nota.itens.map((it, i) => (tributos[i] === 0n ? doItem(it) : repartir(it, tributos[i] as bigint)));
   // Os totais levam só o que os itens ganharam. O tributo do item fora do total (indTot 0) soma no vNFTot, então entra
   // também no total dos produtos; o do serviço vai para o total dos serviços.
@@ -235,5 +237,6 @@ export function valoresComerciais(nota: NotaView): NotaComercial {
       2,
     ),
     total,
+    tributosNoTotal: true,
   };
 }

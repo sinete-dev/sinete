@@ -228,7 +228,7 @@ export function bobina(
     if (linhas.length > 0) {
       rule(true);
       text('TRIBUTOS MERAMENTE INFORMATIVOS', { bold: true, align: 'c' });
-      if (f.num(aPagar) !== f.num(t.vNF)) text('(Já incluídos no valor a pagar)', { align: 'c' });
+      if (comercial?.tributosNoTotal) text('(Já incluídos no valor a pagar)', { align: 'c' });
       for (const [rotulo, valor] of linhas) pair(rotulo, f.num(valor));
     }
   }
