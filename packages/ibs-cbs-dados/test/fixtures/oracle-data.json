@@ -1,50 +1,1107 @@
 {
   "comment": "Gravado por tools/ibs-cbs-oraculo/run.ts --record contra a Calculadora offline fixada. Não editar à mão: regravar.",
   "calculadora": {
-    "versaoDb": "V0059",
-    "zipSha256": "13870dea14ddf0b59754ee4375b2a98548fffcf80d7d99f2635325d0e18da2fa"
+    "versaoDb": "V0074",
+    "zipSha256": "9d95e3f61056365b92e084b5fa6e139623f1c50b1f135a2bac44b36dbe594f82"
   },
-  "seed": 1,
+  "seed": 5,
   "pairs": [
     {
       "kind": "ncm",
-      "cClassTrib": "820005",
-      "code": "12011000",
+      "cClassTrib": "200011",
+      "code": "29181990",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200011",
+      "code": "29224990",
+      "date": "2033-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200005",
+      "code": "29214322",
+      "date": "2026-12-31",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200011",
+      "code": "95079000",
+      "date": "2029-01-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200044",
+      "code": "61032200",
+      "date": "2026-01-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200030",
+      "code": "90219099",
+      "date": "2033-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200007",
+      "code": "106042100",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200004",
+      "code": "90221991",
+      "date": "2026-01-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "515001",
+      "code": "38029040",
+      "date": "2033-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "000004",
+      "code": "87049000",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200005",
+      "code": "37021010",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "410024",
+      "code": "120013500",
       "date": "2026-01-01",
       "valid": true
     },
     {
       "kind": "ncm",
-      "cClassTrib": "200034",
-      "code": "07070000",
-      "date": "2033-01-01",
+      "cClassTrib": "200007",
+      "code": "27111100",
+      "date": "2026-12-31",
       "valid": false
     },
     {
       "kind": "ncm",
-      "cClassTrib": "200004",
-      "code": "90181210",
+      "cClassTrib": "515001",
+      "code": "66019900",
+      "date": "2026-09-25",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200003",
+      "code": "04069020",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "410022",
+      "code": "29309095",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200003",
+      "code": "07133399",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "550013",
+      "code": "114052100",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200038",
+      "code": "114052200",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "410017",
+      "code": "23023090",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200005",
+      "code": "40141000",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200033",
+      "code": "22029900",
       "date": "2027-01-01",
       "valid": true
     },
     {
       "kind": "ncm",
-      "cClassTrib": "200043",
-      "code": "21069030",
+      "cClassTrib": "200031",
+      "code": "84729099",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200001",
+      "code": "90189099",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200033",
+      "code": "28332970",
+      "date": "2033-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "820003",
+      "code": "91021190",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200005",
+      "code": "84198110",
       "date": "2026-12-31",
       "valid": true
     },
     {
       "kind": "ncm",
       "cClassTrib": "200011",
-      "code": "96062100",
+      "code": "28111990",
+      "date": "2033-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200003",
+      "code": "02022020",
+      "date": "2033-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "410007",
+      "code": "111091000",
+      "date": "2027-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200038",
+      "code": "14019000",
+      "date": "2027-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200029",
+      "code": "122041000",
+      "date": "2026-01-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "000003",
+      "code": "88021100",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200039",
+      "code": "125011200",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200033",
+      "code": "28273995",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200011",
+      "code": "39076100",
+      "date": "2026-09-25",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200004",
+      "code": "24012040",
+      "date": "2028-06-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200033",
+      "code": "25202010",
       "date": "2029-01-01",
       "valid": false
     },
     {
       "kind": "ncm",
+      "cClassTrib": "200033",
+      "code": "30049099",
+      "date": "2027-01-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200030",
+      "code": "84148033",
+      "date": "2026-12-31",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200001",
+      "code": "22030000",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "811002",
+      "code": "11029000",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200044",
+      "code": "85176272",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200043",
+      "code": "120013500",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200015",
+      "code": "22060010",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200039",
+      "code": "125013700",
+      "date": "2033-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200029",
+      "code": "123019100",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200044",
+      "code": "115012000",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200030",
+      "code": "39269050",
+      "date": "2027-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200048",
+      "code": "122051300",
+      "date": "2033-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200003",
+      "code": "02109990",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200024",
+      "code": "85176273",
+      "date": "2027-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200044",
+      "code": "36020000",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200033",
+      "code": "47071000",
+      "date": "2028-06-01",
+      "valid": false
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200028",
+      "code": "122012000",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200039",
+      "code": "125015000",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "515001",
+      "code": "23023090",
+      "date": "2027-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200038",
+      "code": "29304090",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200038",
+      "code": "114052200",
+      "date": "2033-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "400004",
+      "code": "84148032",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "550001",
+      "code": "34029090",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200054",
+      "code": "113012000",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "550006",
+      "code": "21069090",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200038",
+      "code": "23062000",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200039",
+      "code": "111063500",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200031",
+      "code": "87089910",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200034",
+      "code": "11042200",
+      "date": "2027-01-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200038",
+      "code": "05069000",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "515001",
+      "code": "111011400",
+      "date": "2026-01-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200034",
+      "code": "07020000",
+      "date": "2026-01-01",
+      "valid": false
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "000006",
+      "code": "123011500",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200029",
+      "code": "123019200",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200033",
+      "code": "29224990",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200004",
+      "code": "90211020",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200043",
+      "code": "125023000",
+      "date": "2026-12-31",
+      "valid": false
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200029",
+      "code": "123012200",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200039",
+      "code": "111063500",
+      "date": "2027-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200003",
+      "code": "03034100",
+      "date": "2027-01-01",
+      "valid": false
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "410006",
+      "code": "123019500",
+      "date": "2027-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200003",
+      "code": "29261000",
+      "date": "2026-01-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "010001",
+      "code": "79011199",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200034",
+      "code": "20041000",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200031",
+      "code": "85439090",
+      "date": "2029-01-01",
+      "valid": false
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200017",
+      "code": "114109000",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "515001",
+      "code": "68062000",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200016",
+      "code": "29171400",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200034",
+      "code": "07099100",
+      "date": "2033-01-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "515001",
+      "code": "30021590",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200006",
+      "code": "85389090",
+      "date": "2033-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200030",
+      "code": "90278999",
+      "date": "2033-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "000001",
+      "code": "125080000",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200038",
+      "code": "25223000",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200043",
+      "code": "29162011",
+      "date": "2029-01-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "000002",
+      "code": "22030000",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200034",
+      "code": "12092900",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200038",
+      "code": "30024280",
+      "date": "2027-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200030",
+      "code": "30069190",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200034",
+      "code": "31021090",
+      "date": "2026-09-25",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "620004",
+      "code": "57025010",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200039",
+      "code": "125041100",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200038",
+      "code": "119011000",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200039",
+      "code": "111064200",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200004",
+      "code": "28041000",
+      "date": "2033-01-01",
+      "valid": false
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200048",
+      "code": "109012100",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200005",
+      "code": "30021222",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200003",
+      "code": "03029110",
+      "date": "2026-01-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "000003",
+      "code": "88024010",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200034",
+      "code": "03074900",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "400001",
+      "code": "22059000",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "515001",
+      "code": "68062000",
+      "date": "2033-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200029",
+      "code": "123019200",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200036",
+      "code": "03074200",
+      "date": "2027-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200005",
+      "code": "96089100",
+      "date": "2026-09-25",
+      "valid": false
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200038",
+      "code": "114052200",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200003",
+      "code": "07133399",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "000005",
+      "code": "29163132",
+      "date": "2027-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200005",
+      "code": "90189099",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "410026",
+      "code": "14049090",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200034",
+      "code": "20029000",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "000003",
+      "code": "15101000",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "410037",
+      "code": "90222120",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
       "cClassTrib": "200005",
       "code": "90219099",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "410036",
+      "code": "123019800",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200038",
+      "code": "29224959",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200039",
+      "code": "111064300",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200028",
+      "code": "105041100",
+      "date": "2026-09-25",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "515001",
+      "code": "90318012",
+      "date": "2029-01-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200030",
+      "code": "38221920",
+      "date": "2033-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "515001",
+      "code": "28092019",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200008",
+      "code": "90272012",
+      "date": "2026-01-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200007",
+      "code": "22042920",
+      "date": "2028-06-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200034",
+      "code": "84433299",
+      "date": "2027-01-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200034",
+      "code": "07108000",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200011",
+      "code": "30043925",
+      "date": "2033-01-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200030",
+      "code": "84798912",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200034",
+      "code": "15079019",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200029",
+      "code": "123011300",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200034",
+      "code": "53039090",
+      "date": "2028-06-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "515001",
+      "code": "38249979",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200028",
+      "code": "122051300",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200043",
+      "code": "111082000",
+      "date": "2026-12-31",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "410016",
+      "code": "56013010",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200011",
+      "code": "29224990",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "550023",
+      "code": "68062000",
+      "date": "2027-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "515001",
+      "code": "23025000",
+      "date": "2027-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200039",
+      "code": "111033400",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200030",
+      "code": "30049099",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "400001",
+      "code": "87044100",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "515001",
+      "code": "121012100",
+      "date": "2028-06-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "000006",
+      "code": "24041900",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200039",
+      "code": "117042000",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "515001",
+      "code": "114059000",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200039",
+      "code": "125011200",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200002",
+      "code": "22060090",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200003",
+      "code": "38086290",
+      "date": "2028-06-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200005",
+      "code": "90272029",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200028",
+      "code": "122051300",
       "date": "2029-01-01",
       "valid": true
     },
@@ -52,1282 +1109,106 @@
       "kind": "nbs",
       "cClassTrib": "200029",
       "code": "123012200",
-      "date": "2028-06-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "000001",
-      "code": "22060090",
       "date": "2033-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "811003",
-      "code": "114109000",
-      "date": "2028-06-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "515001",
-      "code": "34011190",
-      "date": "2033-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200005",
-      "code": "90279010",
-      "date": "2033-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200038",
-      "code": "29263012",
-      "date": "2027-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200004",
-      "code": "24022000",
-      "date": "2026-12-31",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200005",
-      "code": "90215000",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200038",
-      "code": "06029090",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200028",
-      "code": "106070000",
-      "date": "2033-01-01",
-      "valid": false
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200029",
-      "code": "118056100",
-      "date": "2033-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200005",
-      "code": "85299040",
-      "date": "2026-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "820005",
-      "code": "08041010",
-      "date": "2026-09-25",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200033",
-      "code": "29336991",
-      "date": "2029-01-01",
-      "valid": false
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200039",
-      "code": "111034200",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200028",
-      "code": "122041000",
-      "date": "2029-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200001",
-      "code": "22059000",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200038",
-      "code": "23031000",
-      "date": "2033-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200039",
-      "code": "125022000",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200029",
-      "code": "123011500",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200014",
-      "code": "03019991",
-      "date": "2029-01-01",
-      "valid": false
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200039",
-      "code": "111033400",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "400001",
-      "code": "22021000",
-      "date": "2026-09-25",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200005",
-      "code": "90272012",
-      "date": "2026-09-25",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "515001",
-      "code": "25101010",
-      "date": "2026-12-31",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "000005",
-      "code": "114032900",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200005",
-      "code": "28444390",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "515001",
-      "code": "114044100",
-      "date": "2026-09-25",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200034",
-      "code": "68043000",
-      "date": "2028-06-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200043",
-      "code": "29264000",
-      "date": "2028-06-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "410028",
-      "code": "90215000",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "400001",
-      "code": "56039430",
-      "date": "2029-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200043",
-      "code": "32061110",
-      "date": "2026-12-31",
-      "valid": false
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200038",
-      "code": "111051000",
-      "date": "2029-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200033",
-      "code": "29362921",
-      "date": "2028-06-01",
       "valid": true
     },
     {
       "kind": "ncm",
       "cClassTrib": "200003",
-      "code": "15132120",
+      "code": "35051000",
       "date": "2026-09-25",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "515001",
-      "code": "01031000",
-      "date": "2026-09-25",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "830001",
-      "code": "08093010",
-      "date": "2033-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200006",
-      "code": "24039100",
-      "date": "2028-06-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200034",
-      "code": "20021000",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200029",
-      "code": "123019600",
-      "date": "2026-12-31",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200034",
-      "code": "12092100",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200030",
-      "code": "90219099",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200044",
-      "code": "87091100",
-      "date": "2026-12-31",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200029",
-      "code": "123019800",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200033",
-      "code": "20021000",
-      "date": "2033-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "515001",
-      "code": "05119110",
-      "date": "2028-06-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200007",
-      "code": "27090010",
-      "date": "2033-01-01",
       "valid": false
     },
     {
       "kind": "ncm",
-      "cClassTrib": "200003",
-      "code": "32081010",
-      "date": "2033-01-01",
-      "valid": false
+      "cClassTrib": "200038",
+      "code": "23080000",
+      "date": "2026-12-31",
+      "valid": true
     },
     {
       "kind": "nbs",
       "cClassTrib": "200039",
-      "code": "125013100",
-      "date": "2029-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200034",
-      "code": "84604019",
-      "date": "2027-01-01",
+      "code": "124042100",
+      "date": "2026-12-31",
       "valid": false
     },
     {
       "kind": "ncm",
-      "cClassTrib": "200038",
-      "code": "25030090",
+      "cClassTrib": "200043",
+      "code": "85235290",
       "date": "2033-01-01",
       "valid": true
     },
     {
       "kind": "ncm",
-      "cClassTrib": "200025",
-      "code": "29304090",
+      "cClassTrib": "200011",
+      "code": "29362290",
       "date": "2029-01-01",
       "valid": true
     },
     {
       "kind": "ncm",
-      "cClassTrib": "200030",
-      "code": "90189099",
-      "date": "2026-12-31",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "011005",
-      "code": "31010000",
-      "date": "2028-06-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200033",
-      "code": "87019590",
-      "date": "2028-06-01",
-      "valid": false
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200038",
-      "code": "114109000",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200033",
-      "code": "29225039",
-      "date": "2026-12-31",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200052",
-      "code": "87045100",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200031",
-      "code": "29391131",
-      "date": "2028-06-01",
-      "valid": false
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "550020",
-      "code": "125080000",
-      "date": "2033-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200028",
-      "code": "122044000",
-      "date": "2029-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200038",
-      "code": "38249977",
+      "cClassTrib": "200003",
+      "code": "10064000",
       "date": "2028-06-01",
       "valid": true
     },
     {
       "kind": "ncm",
       "cClassTrib": "200011",
-      "code": "21069090",
-      "date": "2033-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "410031",
-      "code": "123011100",
-      "date": "2033-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200036",
-      "code": "122012000",
-      "date": "2026-09-25",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200005",
-      "code": "30061090",
-      "date": "2029-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200038",
-      "code": "28080010",
-      "date": "2026-12-31",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200030",
-      "code": "91021190",
-      "date": "2026-09-25",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200038",
-      "code": "28020000",
-      "date": "2029-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200034",
-      "code": "07112010",
+      "code": "84293000",
       "date": "2028-06-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "515001",
-      "code": "76042919",
-      "date": "2026-12-31",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200005",
-      "code": "90183999",
-      "date": "2028-06-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200005",
-      "code": "40029100",
-      "date": "2026-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "000003",
-      "code": "87042110",
-      "date": "2033-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200043",
-      "code": "84719014",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "410031",
-      "code": "84073390",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "515001",
-      "code": "111051000",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "410014",
-      "code": "49019900",
-      "date": "2026-09-25",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "550013",
-      "code": "71011000",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "410016",
-      "code": "08107000",
-      "date": "2028-06-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200014",
-      "code": "07070000",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200044",
-      "code": "88052900",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200031",
-      "code": "91021190",
-      "date": "2033-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200034",
-      "code": "15079011",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200043",
-      "code": "04015021",
-      "date": "2026-09-25",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200008",
-      "code": "87089910",
-      "date": "2029-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "550009",
-      "code": "90275090",
-      "date": "2028-06-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200003",
-      "code": "02061000",
-      "date": "2028-06-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200030",
-      "code": "90183211",
-      "date": "2029-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200034",
-      "code": "11022000",
-      "date": "2026-09-25",
-      "valid": false
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "820003",
-      "code": "111033500",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200029",
-      "code": "123011200",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200031",
-      "code": "91051100",
-      "date": "2026-12-31",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "000001",
-      "code": "125080000",
-      "date": "2026-09-25",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200043",
-      "code": "88052100",
-      "date": "2029-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200044",
-      "code": "93062110",
-      "date": "2029-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "000001",
-      "code": "29414090",
-      "date": "2033-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200043",
-      "code": "115029000",
-      "date": "2026-09-25",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "515001",
-      "code": "38070000",
-      "date": "2026-12-31",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200005",
-      "code": "90189099",
-      "date": "2026-12-31",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "221004",
-      "code": "56049090",
-      "date": "2028-06-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "810001",
-      "code": "87049000",
-      "date": "2028-06-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "515001",
-      "code": "105011451",
-      "date": "2029-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "000001",
-      "code": "52115100",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200038",
-      "code": "114044100",
-      "date": "2026-09-25",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200007",
-      "code": "87139000",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "515001",
-      "code": "109043700",
-      "date": "2026-12-31",
-      "valid": false
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200039",
-      "code": "111034200",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "400001",
-      "code": "05100090",
-      "date": "2028-06-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "410033",
-      "code": "22042910",
-      "date": "2033-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200034",
-      "code": "30033999",
-      "date": "2026-09-25",
-      "valid": false
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200028",
-      "code": "122012000",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "410003",
-      "code": "26011100",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200038",
-      "code": "23050000",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200033",
-      "code": "29224110",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200029",
-      "code": "123011900",
-      "date": "2028-06-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200046",
-      "code": "117042000",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200011",
-      "code": "29349969",
-      "date": "2027-01-01",
       "valid": false
     },
     {
       "kind": "ncm",
       "cClassTrib": "620005",
-      "code": "04101000",
-      "date": "2028-06-01",
+      "code": "38249989",
+      "date": "2033-01-01",
       "valid": true
     },
     {
       "kind": "ncm",
       "cClassTrib": "200030",
-      "code": "30021223",
-      "date": "2028-06-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200011",
-      "code": "26030010",
-      "date": "2026-09-25",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200003",
-      "code": "29335380",
-      "date": "2033-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200030",
-      "code": "90211010",
-      "date": "2026-12-31",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "550020",
-      "code": "29224220",
-      "date": "2029-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200029",
-      "code": "123012100",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200011",
-      "code": "85411022",
-      "date": "2026-12-31",
-      "valid": false
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "515001",
-      "code": "120032610",
-      "date": "2029-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200003",
-      "code": "84211210",
-      "date": "2026-12-31",
-      "valid": false
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200039",
-      "code": "117029000",
-      "date": "2029-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200003",
-      "code": "04012090",
-      "date": "2026-09-25",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200032",
-      "code": "32149000",
-      "date": "2026-12-31",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200039",
-      "code": "111073200",
-      "date": "2026-09-25",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200034",
-      "code": "08106000",
-      "date": "2033-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "550019",
-      "code": "56049022",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "000003",
-      "code": "87044100",
-      "date": "2026-12-31",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "400001",
-      "code": "69029040",
-      "date": "2028-06-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200030",
-      "code": "28331900",
-      "date": "2033-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200043",
-      "code": "88040000",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200034",
-      "code": "03075100",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200029",
-      "code": "118062000",
+      "code": "87031000",
       "date": "2027-01-01",
       "valid": false
     },
     {
       "kind": "ncm",
-      "cClassTrib": "200007",
-      "code": "13019090",
-      "date": "2026-09-25",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200031",
-      "code": "66020000",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200045",
-      "code": "24041900",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "515001",
-      "code": "111091000",
+      "cClassTrib": "410025",
+      "code": "12092300",
       "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200039",
-      "code": "110011290",
-      "date": "2026-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200031",
-      "code": "21023000",
-      "date": "2029-01-01",
-      "valid": false
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200038",
-      "code": "114052100",
-      "date": "2029-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200030",
-      "code": "90183929",
-      "date": "2033-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200039",
-      "code": "111033690",
-      "date": "2028-06-01",
       "valid": true
     },
     {
       "kind": "ncm",
       "cClassTrib": "200005",
-      "code": "90219012",
-      "date": "2029-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200030",
-      "code": "90183922",
+      "code": "40141000",
       "date": "2033-01-01",
       "valid": true
     },
     {
       "kind": "ncm",
-      "cClassTrib": "200034",
-      "code": "04090000",
-      "date": "2033-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200039",
-      "code": "125029000",
-      "date": "2026-12-31",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "550006",
-      "code": "94011090",
+      "cClassTrib": "200003",
+      "code": "04021090",
       "date": "2026-09-25",
       "valid": true
     },
     {
-      "kind": "ncm",
-      "cClassTrib": "410005",
-      "code": "90183929",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200038",
-      "code": "13019090",
-      "date": "2028-06-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200044",
-      "code": "31029000",
-      "date": "2029-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200034",
-      "code": "08121000",
-      "date": "2033-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200011",
-      "code": "21069090",
-      "date": "2026-12-31",
-      "valid": true
-    },
-    {
       "kind": "nbs",
-      "cClassTrib": "200039",
-      "code": "118056100",
-      "date": "2028-06-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200033",
-      "code": "29225099",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
       "cClassTrib": "515001",
-      "code": "12130000",
-      "date": "2026-09-25",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200022",
-      "code": "125080000",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200029",
-      "code": "126030000",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200044",
-      "code": "105023900",
-      "date": "2026-12-31",
-      "valid": false
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "550017",
       "code": "114052200",
-      "date": "2026-12-31",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200005",
-      "code": "30069110",
-      "date": "2026-12-31",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200005",
-      "code": "24041100",
-      "date": "2028-06-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200033",
-      "code": "01022990",
-      "date": "2029-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200031",
-      "code": "87089910",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200005",
-      "code": "90278999",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200033",
-      "code": "28332100",
-      "date": "2026-09-25",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200034",
-      "code": "07099990",
-      "date": "2029-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "550010",
-      "code": "27112100",
       "date": "2028-06-01",
       "valid": true
     },
     {
-      "kind": "nbs",
-      "cClassTrib": "820004",
-      "code": "125080000",
-      "date": "2033-01-01",
-      "valid": true
-    },
-    {
       "kind": "ncm",
-      "cClassTrib": "200034",
-      "code": "08084000",
+      "cClassTrib": "200038",
+      "code": "28362010",
       "date": "2029-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200005",
-      "code": "71081290",
-      "date": "2033-01-01",
-      "valid": false
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200039",
-      "code": "111033100",
-      "date": "2027-01-01",
       "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200002",
-      "code": "22087000",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200034",
-      "code": "12079110",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200030",
-      "code": "84439932",
-      "date": "2028-06-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "515001",
-      "code": "54011011",
-      "date": "2033-01-01",
-      "valid": false
     },
     {
       "kind": "nbs",
@@ -1338,134 +1219,57 @@
     },
     {
       "kind": "nbs",
-      "cClassTrib": "200039",
-      "code": "125029000",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200003",
-      "code": "85414300",
-      "date": "2033-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200008",
-      "code": "22042219",
-      "date": "2026-01-01",
-      "valid": false
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200039",
-      "code": "125041100",
-      "date": "2026-12-31",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200011",
-      "code": "15132911",
-      "date": "2026-09-25",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "515001",
-      "code": "25210000",
+      "cClassTrib": "200029",
+      "code": "123019900",
       "date": "2026-12-31",
       "valid": true
     },
     {
       "kind": "ncm",
       "cClassTrib": "515001",
-      "code": "88023031",
-      "date": "2028-06-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200030",
-      "code": "03072900",
-      "date": "2027-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "515001",
-      "code": "28092019",
+      "code": "38249989",
       "date": "2029-01-01",
       "valid": true
     },
     {
       "kind": "nbs",
-      "cClassTrib": "200039",
-      "code": "111063200",
-      "date": "2028-06-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200002",
-      "code": "28331110",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200034",
-      "code": "12129400",
-      "date": "2026-09-25",
+      "cClassTrib": "410011",
+      "code": "111063620",
+      "date": "2029-01-01",
       "valid": true
     },
     {
       "kind": "nbs",
-      "cClassTrib": "200039",
-      "code": "111073100",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200008",
-      "code": "91021110",
-      "date": "2026-09-25",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
       "cClassTrib": "200038",
-      "code": "28092019",
-      "date": "2028-06-01",
+      "code": "111091000",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200029",
+      "code": "123011500",
+      "date": "2026-09-25",
       "valid": true
     },
     {
       "kind": "ncm",
-      "cClassTrib": "200030",
-      "code": "29022000",
-      "date": "2026-09-25",
+      "cClassTrib": "200014",
+      "code": "81052010",
+      "date": "2028-06-01",
       "valid": false
     },
     {
+      "kind": "nbs",
+      "cClassTrib": "200029",
+      "code": "123019700",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
       "kind": "ncm",
-      "cClassTrib": "410015",
-      "code": "22021000",
-      "date": "2027-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200006",
-      "code": "125080000",
-      "date": "2028-06-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200039",
-      "code": "125013400",
+      "cClassTrib": "200003",
+      "code": "04069030",
       "date": "2027-01-01",
       "valid": true
     },
@@ -1473,204 +1277,302 @@
       "kind": "ncm",
       "cClassTrib": "200011",
       "code": "28272090",
+      "date": "2033-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "000005",
+      "code": "24031100",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200033",
+      "code": "29152100",
+      "date": "2026-12-31",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200030",
+      "code": "90219091",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "515001",
+      "code": "25101090",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200003",
+      "code": "74072120",
+      "date": "2027-01-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200011",
+      "code": "90251119",
+      "date": "2028-06-01",
+      "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200008",
+      "code": "87089910",
+      "date": "2033-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200038",
+      "code": "05111000",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200029",
+      "code": "123011300",
       "date": "2026-12-31",
       "valid": true
     },
     {
       "kind": "ncm",
       "cClassTrib": "200033",
-      "code": "01022919",
-      "date": "2027-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200045",
-      "code": "88023021",
-      "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200028",
-      "code": "101024210",
-      "date": "2026-12-31",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "221001",
-      "code": "30021221",
-      "date": "2027-01-01",
+      "code": "29304010",
+      "date": "2028-06-01",
       "valid": true
     },
     {
       "kind": "ncm",
-      "cClassTrib": "000005",
-      "code": "22051000",
+      "cClassTrib": "515001",
+      "code": "23050000",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200008",
+      "code": "91021190",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "515001",
+      "code": "30024991",
       "date": "2027-01-01",
       "valid": true
     },
     {
       "kind": "ncm",
-      "cClassTrib": "410026",
+      "cClassTrib": "200030",
       "code": "90278100",
-      "date": "2026-09-25",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "011003",
-      "code": "31042010",
-      "date": "2029-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200003",
-      "code": "02101900",
-      "date": "2033-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200030",
-      "code": "90189099",
       "date": "2026-01-01",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200030",
-      "code": "90219019",
-      "date": "2026-12-31",
-      "valid": true
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "410016",
-      "code": "24031900",
-      "date": "2029-01-01",
       "valid": true
     },
     {
       "kind": "ncm",
       "cClassTrib": "200005",
-      "code": "84209100",
+      "code": "90183999",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200044",
+      "code": "85235110",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200011",
+      "code": "28276012",
+      "date": "2027-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200043",
+      "code": "120018300",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200007",
+      "code": "84798300",
+      "date": "2026-12-31",
+      "valid": false
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200038",
+      "code": "111051000",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200044",
+      "code": "84719014",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "000003",
+      "code": "22042100",
+      "date": "2027-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200014",
+      "code": "07020000",
+      "date": "2033-01-01",
+      "valid": true
+    },
+    {
+      "kind": "nbs",
+      "cClassTrib": "200039",
+      "code": "111062000",
+      "date": "2029-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200031",
+      "code": "87089910",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "000002",
+      "code": "27112100",
+      "date": "2033-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "410032",
+      "code": "02064900",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "400004",
+      "code": "29224990",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200025",
+      "code": "90189095",
+      "date": "2033-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "000003",
+      "code": "24012090",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200005",
+      "code": "90183212",
+      "date": "2026-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200005",
+      "code": "90111000",
       "date": "2026-12-31",
       "valid": false
     },
     {
       "kind": "ncm",
-      "cClassTrib": "200034",
-      "code": "62062000",
-      "date": "2026-01-01",
-      "valid": false
+      "cClassTrib": "200030",
+      "code": "90219091",
+      "date": "2033-01-01",
+      "valid": true
     },
     {
-      "kind": "nbs",
-      "cClassTrib": "200039",
-      "code": "111074000",
-      "date": "2026-12-31",
+      "kind": "ncm",
+      "cClassTrib": "200011",
+      "code": "28352400",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200043",
+      "code": "84719014",
+      "date": "2026-09-25",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "550024",
+      "code": "22060090",
+      "date": "2029-01-01",
       "valid": true
     },
     {
       "kind": "nbs",
       "cClassTrib": "200029",
-      "code": "104013000",
-      "date": "2033-01-01",
-      "valid": false
-    },
-    {
-      "kind": "ncm",
-      "cClassTrib": "200038",
-      "code": "29349122",
-      "date": "2028-06-01",
-      "valid": false
-    },
-    {
-      "kind": "nbs",
-      "cClassTrib": "200017",
-      "code": "111034200",
-      "date": "2026-01-01",
+      "code": "123012200",
+      "date": "2026-12-31",
       "valid": true
     },
     {
       "kind": "ncm",
-      "cClassTrib": "200004",
-      "code": "39203000",
-      "date": "2029-01-01",
+      "cClassTrib": "200003",
+      "code": "19011010",
+      "date": "2028-06-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200033",
+      "code": "52115100",
+      "date": "2033-01-01",
       "valid": false
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "000006",
+      "code": "22087000",
+      "date": "2027-01-01",
+      "valid": true
+    },
+    {
+      "kind": "ncm",
+      "cClassTrib": "200005",
+      "code": "84798999",
+      "date": "2026-01-01",
+      "valid": true
     }
   ],
   "actors": [
     {
-      "date": "2029-01-01",
-      "supplier": 71,
-      "buyer": 20,
-      "modelo": 57,
-      "sigla": "CTE",
-      "codes": ["000001", "410001", "410003", "410004", "410026", "410027", "410999"]
-    },
-    {
-      "date": "2033-01-01",
-      "supplier": 71,
-      "buyer": 50,
-      "modelo": 55,
-      "sigla": "NFE",
-      "codes": [
-        "000001",
-        "000005",
-        "200003",
-        "200004",
-        "200006",
-        "200007",
-        "200009",
-        "200012",
-        "200013",
-        "200014",
-        "200030",
-        "200031",
-        "200032",
-        "200033",
-        "200034",
-        "200035",
-        "200036",
-        "200038",
-        "200039",
-        "200053",
-        "410001",
-        "410002",
-        "410003",
-        "410004",
-        "410008",
-        "410009",
-        "410013",
-        "410026",
-        "410027",
-        "410029",
-        "410031",
-        "410999",
-        "515001",
-        "550003",
-        "550006",
-        "550007",
-        "550008",
-        "550009",
-        "550010",
-        "550011",
-        "550012",
-        "620007",
-        "800001",
-        "811001",
-        "811002",
-        "811003"
-      ]
-    },
-    {
       "date": "2026-09-25",
-      "supplier": 80,
-      "buyer": 83,
+      "supplier": 49,
+      "buyer": 84,
       "modelo": 55,
       "sigla": "NFE",
       "codes": [
@@ -1698,82 +1600,90 @@
         "410002",
         "410003",
         "410004",
-        "410008",
-        "410009",
-        "410013",
-        "410026",
-        "410027",
-        "410029",
-        "410031",
-        "410035",
-        "410999",
-        "515001",
-        "550003",
-        "550006",
-        "550007",
-        "550008",
-        "550009",
-        "550010",
-        "550011",
-        "550012",
-        "620007",
-        "800001",
-        "811001",
-        "811002",
-        "811003"
-      ]
-    },
-    {
-      "date": "2027-01-01",
-      "supplier": 49,
-      "buyer": 51,
-      "modelo": 65,
-      "sigla": "NFCE",
-      "codes": [
-        "000001",
-        "200003",
-        "200004",
-        "200006",
-        "200007",
-        "200009",
-        "200012",
-        "200013",
-        "200014",
-        "200030",
-        "200031",
-        "200032",
-        "200033",
-        "200034",
-        "200035",
-        "200036",
-        "200038",
-        "200053",
-        "410001",
-        "410003",
         "410006",
         "410008",
         "410009",
+        "410013",
+        "410022",
+        "410023",
         "410026",
+        "410027",
         "410029",
-        "410999"
+        "410031",
+        "410999",
+        "515001",
+        "550003",
+        "550006",
+        "550007",
+        "550008",
+        "550009",
+        "550010",
+        "550011",
+        "550012",
+        "550026",
+        "550027",
+        "550028",
+        "550029",
+        "620007",
+        "800001",
+        "811001",
+        "811002",
+        "811003"
+      ]
+    },
+    {
+      "date": "2029-01-01",
+      "supplier": 85,
+      "buyer": 19,
+      "modelo": 91,
+      "sigla": "NFSE",
+      "codes": [
+        "000001",
+        "000006",
+        "200004",
+        "200006",
+        "200007",
+        "200026",
+        "200027",
+        "200028",
+        "200029",
+        "200030",
+        "200031",
+        "200037",
+        "200038",
+        "200039",
+        "200041",
+        "200045",
+        "200046",
+        "200055",
+        "200056",
+        "221001",
+        "410001",
+        "410003",
+        "410004",
+        "410008",
+        "410009",
+        "410010",
+        "410026",
+        "410027",
+        "410999",
+        "515001",
+        "800001",
+        "811001",
+        "811002",
+        "811003",
+        "820009"
       ]
     },
     {
       "date": "2026-09-25",
-      "supplier": 54,
-      "buyer": 50,
-      "modelo": 57,
-      "sigla": "CTE",
-      "codes": ["000001", "410001", "410003", "410004", "410026", "410027", "410999"]
-    },
-    {
-      "date": "2026-01-01",
-      "supplier": 38,
-      "buyer": 5,
-      "modelo": 65,
-      "sigla": "NFCE",
+      "supplier": 24,
+      "buyer": 82,
+      "modelo": 55,
+      "sigla": "NFE",
       "codes": [
         "000001",
+        "000005",
         "200003",
         "200004",
         "200006",
@@ -1790,221 +1700,51 @@
         "200035",
         "200036",
         "200038",
+        "200039",
         "200053",
         "410001",
+        "410002",
         "410003",
+        "410004",
         "410008",
         "410009",
+        "410013",
+        "410022",
+        "410023",
         "410026",
+        "410027",
         "410029",
-        "410999"
+        "410031",
+        "410999",
+        "515001",
+        "550003",
+        "550006",
+        "550007",
+        "550008",
+        "550009",
+        "550010",
+        "550011",
+        "550012",
+        "550026",
+        "550027",
+        "550028",
+        "550029",
+        "620007",
+        "800001",
+        "811001",
+        "811002",
+        "811003"
       ]
     },
     {
       "date": "2026-12-31",
-      "supplier": 15,
-      "buyer": 53,
-      "modelo": 91,
-      "sigla": "NFSE",
-      "codes": [
-        "000001",
-        "200004",
-        "200006",
-        "200007",
-        "200026",
-        "200027",
-        "200028",
-        "200029",
-        "200030",
-        "200031",
-        "200037",
-        "200038",
-        "200039",
-        "200041",
-        "200045",
-        "200046",
-        "221001",
-        "410001",
-        "410003",
-        "410004",
-        "410008",
-        "410009",
-        "410010",
-        "410026",
-        "410027",
-        "410999",
-        "515001",
-        "800001",
-        "811001",
-        "811002",
-        "811003",
-        "820009"
-      ]
-    },
-    {
-      "date": "2029-01-01",
-      "supplier": 15,
-      "buyer": 74,
-      "modelo": 65,
-      "sigla": "NFCE",
-      "codes": [
-        "000001",
-        "200003",
-        "200004",
-        "200006",
-        "200007",
-        "200009",
-        "200012",
-        "200013",
-        "200014",
-        "200030",
-        "200031",
-        "200032",
-        "200033",
-        "200034",
-        "200035",
-        "200036",
-        "200038",
-        "200053",
-        "410001",
-        "410003",
-        "410008",
-        "410009",
-        "410026",
-        "410029",
-        "410999"
-      ]
-    },
-    {
-      "date": "2029-01-01",
-      "supplier": 50,
-      "buyer": 31,
-      "modelo": 57,
-      "sigla": "CTE",
-      "codes": ["000001", "410001", "410003", "410004", "410026", "410027", "410999"]
-    },
-    {
-      "date": "2026-01-01",
-      "supplier": 78,
-      "buyer": 25,
-      "modelo": 63,
-      "sigla": "BPE",
-      "codes": ["000001", "200049", "222001", "410001", "410003", "410004", "410026", "410999"]
-    },
-    {
-      "date": "2028-06-01",
-      "supplier": 32,
-      "buyer": 79,
-      "modelo": 91,
-      "sigla": "NFSE",
-      "codes": [
-        "000001",
-        "200004",
-        "200006",
-        "200007",
-        "200026",
-        "200027",
-        "200028",
-        "200029",
-        "200030",
-        "200031",
-        "200037",
-        "200038",
-        "200039",
-        "200041",
-        "200045",
-        "200046",
-        "221001",
-        "410001",
-        "410003",
-        "410004",
-        "410008",
-        "410009",
-        "410010",
-        "410026",
-        "410027",
-        "410999",
-        "515001",
-        "800001",
-        "811001",
-        "811002",
-        "811003",
-        "820009"
-      ]
-    },
-    {
-      "date": "2033-01-01",
-      "supplier": 45,
-      "buyer": 38,
-      "modelo": 63,
-      "sigla": "BPE",
-      "codes": ["000001", "200049", "222001", "410001", "410003", "410004", "410026", "410999"]
-    },
-    {
-      "date": "2033-01-01",
-      "supplier": 39,
-      "buyer": 16,
-      "modelo": 57,
-      "sigla": "CTE",
-      "codes": ["000001", "410001", "410003", "410004", "410026", "410027", "410999"]
-    },
-    {
-      "date": "2026-01-01",
-      "supplier": 74,
-      "buyer": 34,
-      "modelo": 63,
-      "sigla": "BPE",
-      "codes": ["000001", "200049", "222001", "410001", "410003", "410004", "410026", "410999"]
-    },
-    {
-      "date": "2028-06-01",
-      "supplier": 30,
-      "buyer": 64,
-      "modelo": 91,
-      "sigla": "NFSE",
-      "codes": [
-        "000001",
-        "200004",
-        "200006",
-        "200007",
-        "200026",
-        "200027",
-        "200028",
-        "200029",
-        "200030",
-        "200031",
-        "200037",
-        "200038",
-        "200039",
-        "200041",
-        "200045",
-        "200046",
-        "221001",
-        "410001",
-        "410003",
-        "410004",
-        "410008",
-        "410009",
-        "410010",
-        "410026",
-        "410027",
-        "410999",
-        "515001",
-        "800001",
-        "811001",
-        "811002",
-        "811003",
-        "820009"
-      ]
-    },
-    {
-      "date": "2026-09-25",
       "supplier": 79,
-      "buyer": 78,
-      "modelo": 65,
-      "sigla": "NFCE",
+      "buyer": 43,
+      "modelo": 55,
+      "sigla": "NFE",
       "codes": [
         "000001",
+        "000005",
         "200003",
         "200004",
         "200006",
@@ -2021,88 +1761,245 @@
         "200035",
         "200036",
         "200038",
+        "200039",
         "200053",
         "410001",
+        "410002",
         "410003",
+        "410004",
         "410008",
         "410009",
+        "410013",
+        "410022",
+        "410023",
         "410026",
+        "410027",
         "410029",
-        "410999"
-      ]
-    },
-    {
-      "date": "2033-01-01",
-      "supplier": 5,
-      "buyer": 14,
-      "modelo": 57,
-      "sigla": "CTE",
-      "codes": ["000001", "410001", "410003", "410004", "410026", "410027", "410999"]
-    },
-    {
-      "date": "2026-09-25",
-      "supplier": 90,
-      "buyer": 6,
-      "modelo": 65,
-      "sigla": "NFCE",
-      "codes": [
-        "000001",
-        "200003",
-        "200004",
-        "200006",
-        "200007",
-        "200009",
-        "200012",
-        "200013",
-        "200014",
-        "200030",
-        "200031",
-        "200032",
-        "200033",
-        "200034",
-        "200035",
-        "200036",
-        "200038",
-        "200053",
-        "410001",
-        "410003",
-        "410008",
-        "410009",
-        "410026",
-        "410029",
-        "410999"
+        "410031",
+        "410999",
+        "515001",
+        "550003",
+        "550006",
+        "550007",
+        "550008",
+        "550009",
+        "550010",
+        "550011",
+        "550012",
+        "550026",
+        "550027",
+        "550028",
+        "550029",
+        "620007",
+        "800001",
+        "811001",
+        "811002",
+        "811003"
       ]
     },
     {
       "date": "2028-06-01",
-      "supplier": 44,
-      "buyer": 45,
-      "modelo": 91,
-      "sigla": "NFSE",
+      "supplier": 42,
+      "buyer": 70,
+      "modelo": 55,
+      "sigla": "NFE",
       "codes": [
         "000001",
+        "000005",
+        "200003",
         "200004",
         "200006",
         "200007",
-        "200026",
-        "200027",
-        "200028",
-        "200029",
+        "200009",
+        "200012",
+        "200013",
+        "200014",
         "200030",
         "200031",
-        "200037",
+        "200032",
+        "200033",
+        "200034",
+        "200035",
+        "200036",
         "200038",
         "200039",
-        "200041",
-        "200045",
-        "200046",
-        "221001",
+        "200053",
         "410001",
+        "410002",
         "410003",
         "410004",
         "410005",
         "410008",
         "410009",
+        "410013",
+        "410022",
+        "410023",
+        "410026",
+        "410027",
+        "410029",
+        "410031",
+        "410999",
+        "515001",
+        "550003",
+        "550006",
+        "550007",
+        "550008",
+        "550009",
+        "550010",
+        "550011",
+        "550012",
+        "550017",
+        "550026",
+        "550027",
+        "550028",
+        "550029",
+        "620007",
+        "800001",
+        "811001",
+        "811002",
+        "811003"
+      ]
+    },
+    {
+      "date": "2033-01-01",
+      "supplier": 70,
+      "buyer": 63,
+      "modelo": 57,
+      "sigla": "CTE",
+      "codes": ["000001", "410001", "410003", "410004", "410026", "410027", "410999"]
+    },
+    {
+      "date": "2026-12-31",
+      "supplier": 70,
+      "buyer": 47,
+      "modelo": 65,
+      "sigla": "NFCE",
+      "codes": [
+        "000001",
+        "200003",
+        "200004",
+        "200006",
+        "200007",
+        "200009",
+        "200012",
+        "200013",
+        "200014",
+        "200030",
+        "200031",
+        "200032",
+        "200033",
+        "200034",
+        "200035",
+        "200036",
+        "200038",
+        "200053",
+        "410001",
+        "410003",
+        "410008",
+        "410009",
+        "410026",
+        "410029",
+        "410999"
+      ]
+    },
+    {
+      "date": "2026-01-01",
+      "supplier": 82,
+      "buyer": 6,
+      "modelo": 63,
+      "sigla": "BPE",
+      "codes": ["000001", "200049", "222001", "410001", "410003", "410004", "410026", "410999"]
+    },
+    {
+      "date": "2027-01-01",
+      "supplier": 27,
+      "buyer": 72,
+      "modelo": 65,
+      "sigla": "NFCE",
+      "codes": [
+        "000001",
+        "200003",
+        "200004",
+        "200006",
+        "200007",
+        "200009",
+        "200012",
+        "200013",
+        "200014",
+        "200030",
+        "200031",
+        "200032",
+        "200033",
+        "200034",
+        "200035",
+        "200036",
+        "200038",
+        "200053",
+        "410001",
+        "410003",
+        "410008",
+        "410009",
+        "410026",
+        "410029",
+        "410999"
+      ]
+    },
+    {
+      "date": "2028-06-01",
+      "supplier": 16,
+      "buyer": 40,
+      "modelo": 57,
+      "sigla": "CTE",
+      "codes": ["000001", "410001", "410003", "410004", "410026", "410027", "410999"]
+    },
+    {
+      "date": "2029-01-01",
+      "supplier": 84,
+      "buyer": 39,
+      "modelo": 57,
+      "sigla": "CTE",
+      "codes": ["000001", "410001", "410003", "410004", "410026", "410027", "410999"]
+    },
+    {
+      "date": "2033-01-01",
+      "supplier": 82,
+      "buyer": 85,
+      "modelo": 57,
+      "sigla": "CTE",
+      "codes": ["000001", "200050", "410001", "410003", "410004", "410026", "410027", "410999"]
+    },
+    {
+      "date": "2026-09-25",
+      "supplier": 77,
+      "buyer": 42,
+      "modelo": 91,
+      "sigla": "NFSE",
+      "codes": [
+        "000001",
+        "000006",
+        "200004",
+        "200006",
+        "200007",
+        "200026",
+        "200027",
+        "200028",
+        "200029",
+        "200030",
+        "200031",
+        "200037",
+        "200038",
+        "200039",
+        "200041",
+        "200045",
+        "200046",
+        "200055",
+        "200056",
+        "221001",
+        "410001",
+        "410003",
+        "410004",
+        "410008",
+        "410009",
         "410010",
         "410026",
         "410027",
@@ -2116,9 +2013,137 @@
       ]
     },
     {
-      "date": "2026-12-31",
-      "supplier": 5,
-      "buyer": 60,
+      "date": "2026-09-25",
+      "supplier": 33,
+      "buyer": 63,
+      "modelo": 57,
+      "sigla": "CTE",
+      "codes": ["000001", "410001", "410003", "410004", "410026", "410027", "410999"]
+    },
+    {
+      "date": "2026-09-25",
+      "supplier": 44,
+      "buyer": 85,
+      "modelo": 63,
+      "sigla": "BPE",
+      "codes": ["000001", "200049", "222001", "410001", "410003", "410004", "410026", "410999"]
+    },
+    {
+      "date": "2026-01-01",
+      "supplier": 30,
+      "buyer": 6,
+      "modelo": 91,
+      "sigla": "NFSE",
+      "codes": [
+        "000001",
+        "000006",
+        "200004",
+        "200006",
+        "200007",
+        "200026",
+        "200027",
+        "200028",
+        "200029",
+        "200030",
+        "200031",
+        "200037",
+        "200038",
+        "200039",
+        "200041",
+        "200045",
+        "200046",
+        "200055",
+        "200056",
+        "221001",
+        "410001",
+        "410003",
+        "410004",
+        "410008",
+        "410009",
+        "410010",
+        "410026",
+        "410027",
+        "410999",
+        "515001",
+        "800001",
+        "811001",
+        "811002",
+        "811003",
+        "820009"
+      ]
+    },
+    {
+      "date": "2026-09-25",
+      "supplier": 73,
+      "buyer": 88,
+      "modelo": 91,
+      "sigla": "NFSE",
+      "codes": [
+        "000001",
+        "000006",
+        "200004",
+        "200006",
+        "200007",
+        "200026",
+        "200027",
+        "200028",
+        "200029",
+        "200030",
+        "200031",
+        "200037",
+        "200038",
+        "200039",
+        "200041",
+        "200045",
+        "200046",
+        "200055",
+        "200056",
+        "221001",
+        "410001",
+        "410003",
+        "410004",
+        "410008",
+        "410009",
+        "410010",
+        "410026",
+        "410027",
+        "410999",
+        "515001",
+        "800001",
+        "811001",
+        "811002",
+        "811003",
+        "820009"
+      ]
+    },
+    {
+      "date": "2028-06-01",
+      "supplier": 30,
+      "buyer": 21,
+      "modelo": 57,
+      "sigla": "CTE",
+      "codes": ["000001", "410001", "410003", "410004", "410026", "410027", "410999"]
+    },
+    {
+      "date": "2026-09-25",
+      "supplier": 33,
+      "buyer": 10,
+      "modelo": 57,
+      "sigla": "CTE",
+      "codes": ["000001", "410001", "410003", "410004", "410026", "410027", "410999"]
+    },
+    {
+      "date": "2026-01-01",
+      "supplier": 56,
+      "buyer": 49,
+      "modelo": 57,
+      "sigla": "CTE",
+      "codes": ["000001", "410001", "410003", "410004", "410026", "410027", "410999"]
+    },
+    {
+      "date": "2033-01-01",
+      "supplier": 19,
+      "buyer": 6,
       "modelo": 55,
       "sigla": "NFE",
       "codes": [
@@ -2149,6 +2174,8 @@
         "410008",
         "410009",
         "410013",
+        "410022",
+        "410023",
         "410026",
         "410027",
         "410029",
@@ -2163,6 +2190,71 @@
         "550010",
         "550011",
         "550012",
+        "550026",
+        "550027",
+        "550028",
+        "550029",
+        "620007",
+        "800001",
+        "811001",
+        "811002",
+        "811003"
+      ]
+    },
+    {
+      "date": "2026-09-25",
+      "supplier": 33,
+      "buyer": 59,
+      "modelo": 55,
+      "sigla": "NFE",
+      "codes": [
+        "000001",
+        "000005",
+        "200003",
+        "200004",
+        "200006",
+        "200007",
+        "200009",
+        "200012",
+        "200013",
+        "200014",
+        "200030",
+        "200031",
+        "200032",
+        "200033",
+        "200034",
+        "200035",
+        "200036",
+        "200038",
+        "200039",
+        "200053",
+        "410001",
+        "410002",
+        "410003",
+        "410004",
+        "410008",
+        "410009",
+        "410013",
+        "410022",
+        "410023",
+        "410026",
+        "410027",
+        "410029",
+        "410031",
+        "410999",
+        "515001",
+        "550003",
+        "550006",
+        "550007",
+        "550008",
+        "550009",
+        "550010",
+        "550011",
+        "550012",
+        "550026",
+        "550027",
+        "550028",
+        "550029",
         "620007",
         "800001",
         "811001",
@@ -2172,177 +2264,13 @@
     },
     {
       "date": "2028-06-01",
-      "supplier": 65,
-      "buyer": 53,
-      "modelo": 55,
-      "sigla": "NFE",
-      "codes": [
-        "000001",
-        "000005",
-        "200003",
-        "200004",
-        "200006",
-        "200007",
-        "200009",
-        "200012",
-        "200013",
-        "200014",
-        "200030",
-        "200031",
-        "200032",
-        "200033",
-        "200034",
-        "200035",
-        "200036",
-        "200038",
-        "200039",
-        "200053",
-        "410001",
-        "410002",
-        "410003",
-        "410004",
-        "410008",
-        "410009",
-        "410013",
-        "410026",
-        "410027",
-        "410029",
-        "410031",
-        "410999",
-        "515001",
-        "550003",
-        "550006",
-        "550007",
-        "550008",
-        "550009",
-        "550010",
-        "550011",
-        "550012",
-        "620007",
-        "800001",
-        "811001",
-        "811002",
-        "811003"
-      ]
-    },
-    {
-      "date": "2026-09-25",
-      "supplier": 37,
-      "buyer": 36,
-      "modelo": 55,
-      "sigla": "NFE",
-      "codes": [
-        "000001",
-        "000005",
-        "200003",
-        "200004",
-        "200006",
-        "200007",
-        "200009",
-        "200012",
-        "200013",
-        "200014",
-        "200030",
-        "200031",
-        "200032",
-        "200033",
-        "200034",
-        "200035",
-        "200036",
-        "200038",
-        "200039",
-        "200053",
-        "410001",
-        "410002",
-        "410003",
-        "410004",
-        "410008",
-        "410009",
-        "410013",
-        "410026",
-        "410027",
-        "410029",
-        "410031",
-        "410999",
-        "515001",
-        "550003",
-        "550006",
-        "550007",
-        "550008",
-        "550009",
-        "550010",
-        "550011",
-        "550012",
-        "620007",
-        "800001",
-        "811001",
-        "811002",
-        "811003"
-      ]
-    },
-    {
-      "date": "2026-09-25",
-      "supplier": 64,
-      "buyer": 34,
-      "modelo": 55,
-      "sigla": "NFE",
-      "codes": [
-        "000001",
-        "000005",
-        "200003",
-        "200004",
-        "200006",
-        "200007",
-        "200009",
-        "200012",
-        "200013",
-        "200014",
-        "200030",
-        "200031",
-        "200032",
-        "200033",
-        "200034",
-        "200035",
-        "200036",
-        "200038",
-        "200039",
-        "200053",
-        "410001",
-        "410002",
-        "410003",
-        "410004",
-        "410008",
-        "410009",
-        "410013",
-        "410026",
-        "410027",
-        "410029",
-        "410031",
-        "410999",
-        "515001",
-        "550003",
-        "550006",
-        "550007",
-        "550008",
-        "550009",
-        "550010",
-        "550011",
-        "550012",
-        "620007",
-        "800001",
-        "811001",
-        "811002",
-        "811003"
-      ]
-    },
-    {
-      "date": "2026-09-25",
-      "supplier": 4,
-      "buyer": 22,
+      "supplier": 5,
+      "buyer": 38,
       "modelo": 91,
       "sigla": "NFSE",
       "codes": [
         "000001",
+        "000006",
         "010001",
         "200004",
         "200006",
@@ -2359,6 +2287,8 @@
         "200041",
         "200045",
         "200046",
+        "200055",
+        "200056",
         "221001",
         "410001",
         "410003",
@@ -2378,9 +2308,133 @@
       ]
     },
     {
-      "date": "2029-01-01",
-      "supplier": 82,
-      "buyer": 53,
+      "date": "2026-12-31",
+      "supplier": 28,
+      "buyer": 33,
+      "modelo": 55,
+      "sigla": "NFE",
+      "codes": [
+        "000001",
+        "000005",
+        "200003",
+        "200004",
+        "200006",
+        "200007",
+        "200009",
+        "200012",
+        "200013",
+        "200014",
+        "200030",
+        "200031",
+        "200032",
+        "200033",
+        "200034",
+        "200035",
+        "200036",
+        "200038",
+        "200039",
+        "200053",
+        "410001",
+        "410002",
+        "410003",
+        "410004",
+        "410008",
+        "410009",
+        "410013",
+        "410022",
+        "410023",
+        "410026",
+        "410027",
+        "410029",
+        "410031",
+        "410999",
+        "515001",
+        "550003",
+        "550006",
+        "550007",
+        "550008",
+        "550009",
+        "550010",
+        "550011",
+        "550012",
+        "550026",
+        "550027",
+        "550028",
+        "550029",
+        "620007",
+        "800001",
+        "811001",
+        "811002",
+        "811003"
+      ]
+    },
+    {
+      "date": "2026-09-25",
+      "supplier": 51,
+      "buyer": 67,
+      "modelo": 55,
+      "sigla": "NFE",
+      "codes": [
+        "000001",
+        "000005",
+        "200003",
+        "200004",
+        "200006",
+        "200007",
+        "200009",
+        "200012",
+        "200013",
+        "200014",
+        "200030",
+        "200031",
+        "200032",
+        "200033",
+        "200034",
+        "200035",
+        "200036",
+        "200038",
+        "200039",
+        "200053",
+        "410001",
+        "410002",
+        "410003",
+        "410004",
+        "410007",
+        "410008",
+        "410009",
+        "410013",
+        "410022",
+        "410023",
+        "410026",
+        "410027",
+        "410029",
+        "410031",
+        "410999",
+        "515001",
+        "550003",
+        "550006",
+        "550007",
+        "550008",
+        "550009",
+        "550010",
+        "550011",
+        "550012",
+        "550013",
+        "550026",
+        "550027",
+        "550028",
+        "550029",
+        "620007",
+        "800001",
+        "811001",
+        "811002",
+        "811003"
+      ]
+    },
+    {
+      "date": "2026-12-31",
+      "supplier": 11,
+      "buyer": 62,
       "modelo": 65,
       "sigla": "NFCE",
       "codes": [
@@ -2412,13 +2466,78 @@
       ]
     },
     {
-      "date": "2026-09-25",
-      "supplier": 64,
-      "buyer": 15,
+      "date": "2026-12-31",
+      "supplier": 59,
+      "buyer": 7,
+      "modelo": 55,
+      "sigla": "NFE",
+      "codes": [
+        "000001",
+        "000005",
+        "200003",
+        "200004",
+        "200006",
+        "200007",
+        "200009",
+        "200012",
+        "200013",
+        "200014",
+        "200030",
+        "200031",
+        "200032",
+        "200033",
+        "200034",
+        "200035",
+        "200036",
+        "200038",
+        "200039",
+        "200047",
+        "200053",
+        "410001",
+        "410002",
+        "410003",
+        "410004",
+        "410008",
+        "410009",
+        "410013",
+        "410019",
+        "410020",
+        "410022",
+        "410023",
+        "410026",
+        "410027",
+        "410029",
+        "410031",
+        "410999",
+        "515001",
+        "550003",
+        "550006",
+        "550007",
+        "550008",
+        "550009",
+        "550010",
+        "550011",
+        "550012",
+        "550026",
+        "550027",
+        "550028",
+        "550029",
+        "620007",
+        "800001",
+        "811001",
+        "811002",
+        "811003"
+      ]
+    },
+    {
+      "date": "2029-01-01",
+      "supplier": 49,
+      "buyer": 68,
       "modelo": 91,
       "sigla": "NFSE",
       "codes": [
         "000001",
+        "000006",
         "200004",
         "200006",
         "200007",
@@ -2434,10 +2553,13 @@
         "200041",
         "200045",
         "200046",
+        "200055",
+        "200056",
         "221001",
         "410001",
         "410003",
         "410004",
+        "410006",
         "410008",
         "410009",
         "410010",
@@ -2453,36 +2575,74 @@
       ]
     },
     {
-      "date": "2028-06-01",
-      "supplier": 66,
-      "buyer": 26,
-      "modelo": 63,
-      "sigla": "BPE",
-      "codes": ["000001", "200049", "222001", "410001", "410003", "410004", "410026", "410999"]
-    },
-    {
-      "date": "2028-06-01",
-      "supplier": 16,
-      "buyer": 44,
-      "modelo": 63,
-      "sigla": "BPE",
-      "codes": ["000001", "200049", "222001", "410001", "410003", "410004", "410026", "410999"]
-    },
-    {
       "date": "2026-01-01",
-      "supplier": 71,
-      "buyer": 67,
-      "modelo": 63,
-      "sigla": "BPE",
-      "codes": ["000001", "200049", "222001", "410001", "410003", "410004", "410026", "410999"]
-    },
-    {
-      "date": "2026-12-31",
-      "supplier": 56,
-      "buyer": 46,
+      "supplier": 66,
+      "buyer": 44,
       "modelo": 57,
       "sigla": "CTE",
       "codes": ["000001", "410001", "410003", "410004", "410026", "410027", "410999"]
+    },
+    {
+      "date": "2026-12-31",
+      "supplier": 42,
+      "buyer": 56,
+      "modelo": 55,
+      "sigla": "NFE",
+      "codes": [
+        "000001",
+        "000005",
+        "200003",
+        "200004",
+        "200006",
+        "200007",
+        "200009",
+        "200012",
+        "200013",
+        "200014",
+        "200030",
+        "200031",
+        "200032",
+        "200033",
+        "200034",
+        "200035",
+        "200036",
+        "200038",
+        "200039",
+        "200053",
+        "410001",
+        "410002",
+        "410003",
+        "410004",
+        "410005",
+        "410008",
+        "410009",
+        "410013",
+        "410022",
+        "410023",
+        "410026",
+        "410027",
+        "410029",
+        "410031",
+        "410999",
+        "515001",
+        "550003",
+        "550006",
+        "550007",
+        "550008",
+        "550009",
+        "550010",
+        "550011",
+        "550012",
+        "550026",
+        "550027",
+        "550028",
+        "550029",
+        "620007",
+        "800001",
+        "811001",
+        "811002",
+        "811003"
+      ]
     }
   ],
   "lists": [
@@ -2494,6 +2654,7 @@
         "000003",
         "000004",
         "000005",
+        "000006",
         "010001",
         "010002",
         "011001",
@@ -2555,6 +2716,8 @@
         "200052",
         "200053",
         "200054",
+        "200055",
+        "200056",
         "220001",
         "220002",
         "220003",
@@ -2565,6 +2728,8 @@
         "222001",
         "400001",
         "400002",
+        "400003",
+        "400004",
         "410001",
         "410002",
         "410003",
@@ -2630,6 +2795,10 @@
         "550023",
         "550024",
         "550025",
+        "550026",
+        "550027",
+        "550028",
+        "550029",
         "620001",
         "620002",
         "620003",
@@ -2683,6 +2852,7 @@
         "000003",
         "000004",
         "000005",
+        "000006",
         "010001",
         "010002",
         "011001",
@@ -2744,6 +2914,8 @@
         "200052",
         "200053",
         "200054",
+        "200055",
+        "200056",
         "221001",
         "221002",
         "221003",
@@ -2751,6 +2923,8 @@
         "222001",
         "400001",
         "400002",
+        "400003",
+        "400004",
         "410001",
         "410002",
         "410003",
@@ -2816,6 +2990,10 @@
         "550023",
         "550024",
         "550025",
+        "550026",
+        "550027",
+        "550028",
+        "550029",
         "620001",
         "620002",
         "620003",
@@ -2869,6 +3047,7 @@
         "000003",
         "000004",
         "000005",
+        "000006",
         "010001",
         "010002",
         "011001",
@@ -2930,6 +3109,8 @@
         "200052",
         "200053",
         "200054",
+        "200055",
+        "200056",
         "221001",
         "221002",
         "221003",
@@ -2937,6 +3118,8 @@
         "222001",
         "400001",
         "400002",
+        "400003",
+        "400004",
         "410001",
         "410002",
         "410003",
@@ -3002,6 +3185,10 @@
         "550023",
         "550024",
         "550025",
+        "550026",
+        "550027",
+        "550028",
+        "550029",
         "620001",
         "620002",
         "620003",
@@ -3055,6 +3242,7 @@
         "000003",
         "000004",
         "000005",
+        "000006",
         "010001",
         "010002",
         "011001",
@@ -3116,6 +3304,8 @@
         "200052",
         "200053",
         "200054",
+        "200055",
+        "200056",
         "221001",
         "221002",
         "221003",
@@ -3123,6 +3313,8 @@
         "222001",
         "400001",
         "400002",
+        "400003",
+        "400004",
         "410001",
         "410002",
         "410003",
@@ -3188,6 +3380,10 @@
         "550023",
         "550024",
         "550025",
+        "550026",
+        "550027",
+        "550028",
+        "550029",
         "620001",
         "620002",
         "620003",
@@ -3241,6 +3437,7 @@
         "000003",
         "000004",
         "000005",
+        "000006",
         "010001",
         "010002",
         "011001",
@@ -3302,6 +3499,8 @@
         "200052",
         "200053",
         "200054",
+        "200055",
+        "200056",
         "221001",
         "221002",
         "221003",
@@ -3309,6 +3508,8 @@
         "222001",
         "400001",
         "400002",
+        "400003",
+        "400004",
         "410001",
         "410002",
         "410003",
@@ -3374,6 +3575,10 @@
         "550023",
         "550024",
         "550025",
+        "550026",
+        "550027",
+        "550028",
+        "550029",
         "620001",
         "620002",
         "620003",
@@ -3427,6 +3632,7 @@
         "000003",
         "000004",
         "000005",
+        "000006",
         "010001",
         "010002",
         "011001",
@@ -3488,6 +3694,8 @@
         "200052",
         "200053",
         "200054",
+        "200055",
+        "200056",
         "221001",
         "221002",
         "221003",
@@ -3495,6 +3703,8 @@
         "222001",
         "400001",
         "400002",
+        "400003",
+        "400004",
         "410001",
         "410002",
         "410003",
@@ -3560,6 +3770,10 @@
         "550023",
         "550024",
         "550025",
+        "550026",
+        "550027",
+        "550028",
+        "550029",
         "620001",
         "620002",
         "620003",
@@ -3613,6 +3827,7 @@
         "000003",
         "000004",
         "000005",
+        "000006",
         "010001",
         "010002",
         "011001",
@@ -3674,6 +3889,8 @@
         "200052",
         "200053",
         "200054",
+        "200055",
+        "200056",
         "221001",
         "221002",
         "221003",
@@ -3681,6 +3898,8 @@
         "222001",
         "400001",
         "400002",
+        "400003",
+        "400004",
         "410001",
         "410002",
         "410003",
@@ -3746,6 +3965,10 @@
         "550023",
         "550024",
         "550025",
+        "550026",
+        "550027",
+        "550028",
+        "550029",
         "620001",
         "620002",
         "620003",
