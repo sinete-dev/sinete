@@ -73,6 +73,8 @@ const nfe = await criarEmissorNfe({
 - **O `'misto'` existe por causa do texto das regras.** A UB18-10 e a UB37-10 trazem escrito o percentual do IBS de 2027. A UB56-20 só pede a alíquota "vigente" da CBS, e a vigente até 28/02/2027 é a de 0,9%, pela decisão. Se a SEFAZ atualizar só a tabela da CBS, essa é a combinação que passa.
 - **O `'misto'` não soma os tributos no total.** É interpretação do sinete: a CBS ainda não é cobrada, e nenhuma regra da NT confere a soma nesse período.
 - **A montagem não recusa pelo regime.** O resultado traz `virada`, com o regime usado e, em `recusasPelaNt`, as rejeições que o texto da NT prevê. O emissor avisa no log. Os itens com grupo pronto não são conferidos e saem em `itensNaoConferidos`. Com `recusasPelaNt` vazio, a nota ainda pode ser recusada por outro motivo.
+- **Calculadora própria.** Ela recebe o regime em `nota.regimeDaVirada` e precisa segui-lo. Grupo com alíquotas de outro regime gera a ocorrência `ibscbs_regime_divergente`.
+- **Operação de fevereiro emitida em março.** O regime vale pelo fato gerador. A NT olha a emissão, e a recusa prevista sai em `recusasPelaNt`.
 - **Imposto Seletivo.** O regime não trata dele. O `vIS` informado soma no total desde 01/01/2027, pela NT, embora a decisão do STF também adie a cobrança. Não informe o grupo antes de 01/03/2027.
 - **Pagamento.** No regime `'2027'`, o total da NFC-e inclui IBS e CBS desde 01/01, e o caixa precisa cobrar esse valor.
 - **Uso avulso.** `calcular`, `validar`, `dataset.em` e os provedores de alíquota recebem o regime à parte. Passe o mesmo valor em todos.

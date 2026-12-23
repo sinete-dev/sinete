@@ -65,7 +65,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `CalcularOpcoes`: Membros: `dataset`, `aliquotas`, `tempo`, `deslocamentoMin`, `regimeDaVirada`.
 - `Candidato`: Um cClassTrib possível para o item, com o que o usuário precisa para escolher. Membros: `cst`, `cClassTrib`, `nome`, `descricao`, `lc214`, `url`, `exigeRegular`.
 - `CompraGovernamental`: Membros: `tpEnteGov`, `tpOperGov`.
-- `ContextoDaRegra`: Contexto de uma validação. Membros: `documento`, `conteudo`, `emissao`, `ambiente`, `ignorarAtivacao`, `aliquotas`, `regimeDaVirada`.
+- `ContextoDaRegra`: Contexto de uma validação. Membros: `documento`, `conteudo`, `emissao`, `ambiente`, `ignorarAtivacao`, `aliquotas`, `regimeDaVirada`, `dataDoFato`.
 - `ContextoDoResolvedor`: Membros: `fatos`, `item`, `candidatos`, `conteudo`, `respostas`.
 - `ContextoRegraLegal`: Membros: `fatos`, `item`, `conteudo`.
 - `CreditoPresumido`: Crédito presumido da operação (`gCredPresOper`). Membros: `cCredPres`, `vBCCredPres`, `ibs`, `cbs`, `bemMovelUsado`, `emitenteNaSuframa`, `declaracaoDePagamento`.
@@ -310,7 +310,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 ### Interfaces
 
 - `Ativacao`: Quando a regra vale, por ambiente, pela data de emissão. Membros: `homologacao`, `producao`, `fim`, `crt`.
-- `ContextoDaRegra`: Contexto de uma validação. Membros: `documento`, `conteudo`, `emissao`, `ambiente`, `ignorarAtivacao`, `aliquotas`, `regimeDaVirada`.
+- `ContextoDaRegra`: Contexto de uma validação. Membros: `documento`, `conteudo`, `emissao`, `ambiente`, `ignorarAtivacao`, `aliquotas`, `regimeDaVirada`, `dataDoFato`.
 - `DescricaoDaRegra`: Membros: `id`, `cStat`, `titulo`, `modelos`, `ativacao`, `fonte`, `nota`.
 - `DocumentoDasRegras`: Membros: `modelo`, `crt`, `finNFe`, `tpRegimeIBSCBS`, `ISUFEmit`, `tpNFDebito`, `tpNFCredito`, `emissaoReferenciada`, `munEmitente`, `munDestinatario`, `gCompraGov`, `itens`, `IBSCBSTot`.
 - `ItemDasRegras`: Membros: `nItem`, `IBSCBS`, `ncm`, `vProd`, `combustivelMonofasico`, `bemMovelUsado`, `bemDeCapital`.

@@ -99,7 +99,7 @@ interface CalculadoraIbsCbs {
 }
 ```
 
-`PedidoIbsCbsNota` leva o instante do fato gerador e o da emissão, ambiente, modelo, tpNF, finNFe, indFinal, indPres, UF, município e CRT do emitente, destino (entrega, depois destinatário), cMunFGIBS e compra governamental. `PedidoIbsCbsItem` leva nItem, CST, cClassTrib, NCM, CFOP, unidade e quantidade tributáveis e os valores do item já calculados (vProd, vDesc, vFrete, vSeg, vOutro, vICMS, vICMSST, vFCP, vFCPST, vIPI, vPIS, vCOFINS, vII, vISSQN, e o ICMS e o FCP de partilha para a UF de destino, vICMSUFDest e vFCPUFDest, zero sem o grupo) como `Decimal`, para a função `base` deduzir o que a composição de quem emite pedir; com `gTribRegular` quando a classificação traz. `RespostaIbsCbs` é `{ itens: { nItem, IBSCBS }[], ocorrencias? }`.
+`PedidoIbsCbsNota` leva o instante do fato gerador e o da emissão, ambiente, modelo, tpNF, finNFe, indFinal, indPres, UF, município e CRT do emitente, destino (entrega, depois destinatário), cMunFGIBS, compra governamental e o `regimeDaVirada`, que decide as alíquotas de 01/01 a 28/02/2027 e precisa ser seguido. `PedidoIbsCbsItem` leva nItem, CST, cClassTrib, NCM, CFOP, unidade e quantidade tributáveis e os valores do item já calculados (vProd, vDesc, vFrete, vSeg, vOutro, vICMS, vICMSST, vFCP, vFCPST, vIPI, vPIS, vCOFINS, vII, vISSQN, e o ICMS e o FCP de partilha para a UF de destino, vICMSUFDest e vFCPUFDest, zero sem o grupo) como `Decimal`, para a função `base` deduzir o que a composição de quem emite pedir; com `gTribRegular` quando a classificação traz. `RespostaIbsCbs` é `{ itens: { nItem, IBSCBS }[], ocorrencias?, recusasPelaNt? }`.
 
 ### O que a calculadora padrão decide
 

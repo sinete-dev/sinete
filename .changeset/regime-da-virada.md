@@ -5,6 +5,7 @@
 '@sinete/nfe': minor
 '@sinete/emissor': patch
 '@sinete/da': patch
+'@sinete/rejeicoes': patch
 'sinete': minor
 ---
 
@@ -19,6 +20,7 @@ Regime da CBS e do IBS de 01/01 a 28/02/2027, escolhido em `regimeDaVirada` no `
 - **O padrão segue o STF.** Na ADI 8.053 (decisão de 21/12/2026, sujeita ao referendo do Plenário), o regime de 31/12/2026 continua até 28/02/2027. Antes, o pacote aplicava as alíquotas de 2027 desde 01/01.
 - **A NT 2025.002 v1.61 ainda pede as alíquotas de 2027 em janeiro.** Pelo texto dela, a SEFAZ recusa a nota comum do regime `'2026'` com 1026, 1036 e 1037, e a do `'misto'` com 1037. `NfeMontada.virada` traz o regime usado e essas rejeições, `validar` as devolve em `recusasPelaNt`, e o emissor avisa no log. Conferido em 23/12/2026.
 - **Um valor só para a nota inteira:** cálculo, `vItem`, `vNFTot`, pagamento, troco, compra governamental, crédito presumido e regras da NT. Fora do período, nenhum valor muda nada.
-- O grupo pronto (`ibsCbs.grupo`) com alíquotas de outro regime, na nota normal do período, gera a ocorrência `ibscbs_regime_divergente`.
+- Na nota normal do período, um grupo com alíquotas de outro regime gera a ocorrência `ibscbs_regime_divergente`, venha ele pronto (`ibsCbs.grupo`), de uma calculadora própria ou de alíquota informada. Uma calculadora própria precisa seguir `nota.regimeDaVirada`.
+- As dicas das rejeições 1026, 1036 e 1037 citam o regime.
 - `calcular`, `calcularEm`, `validar`, `dataset.em` e os provedores de alíquota recebem o mesmo valor. Quem os chama direto precisa repetir o regime em todos.
 - DANFSe: a linha de PIS e COFINS sai também em janeiro e fevereiro de 2027.
