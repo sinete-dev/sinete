@@ -25,7 +25,8 @@ export type SituacaoPosterior = 'cancelado' | 'encerrado';
  * - `sem-resposta`: o envio (ou a consulta que o resolveria) não teve resposta; o erro vai em `causa`.
  * - `consulta-indefinida`: a SEFAZ respondeu sem decidir (serviço paralisado, consumo indevido). É a resposta da consulta
  *   da chave ou, no documento impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC), a
- *   recusa da autorização que o mesmo XML pode vencer depois. O `cStat` diz se falta esperar ou agir (habilitar o
+ *   recusa da autorização que o mesmo XML pode vencer depois. Também a recusa do serviço num reenvio, depois de um envio
+ *   sem resposta. O `cStat` diz se falta esperar ou agir (habilitar o
  *   emitente, encerrar o MDF-e anterior).
  * - `lote-em-processamento`: a SEFAZ recebeu o lote (103) e o recibo não saiu de pendente dentro da espera, ou a
  *   consulta dele foi recusada (106, 108); o número do recibo vai em `nRec`. Só na NF-e.
@@ -111,10 +112,15 @@ export interface DesfechoPendente<B = unknown> extends DesfechoBase {
   /** Erro do envio ou da consulta, com `motivo: 'sem-resposta'`. */
   readonly causa?: unknown;
   /**
-   * A recusa que levou à consulta (a duplicidade, 204 ou 539), quando a consulta não decidiu: é o que o emitente precisa
+   * A recusa que levou à consulta (a duplicidade, 204 ou 539, ou o erro não catalogado, 999), quando a consulta não decidiu: é o que o emitente precisa
    * ver, mais que o motivo da pendência.
    */
   readonly anterior?: { readonly cStat: string; readonly xMotivo: string };
+  /**
+   * A consulta respondeu que o documento não consta, e o `cStat` é a recusa do envio, que não basta para liberar o
+   * número. Sem o campo, o `cStat` pode ser da própria consulta, e o documento pode existir.
+   */
+  readonly naoConsta?: true;
   readonly bruto?: B;
 }
 

@@ -40,10 +40,10 @@ import {
   REGRAS_PADRAO,
   redirecionarParaSim,
 } from '@sinete/sefaz-sim';
-import type { CriarTransporteOpcoes } from '@sinete/transport';
+import type { CriarTransporteOpcoes, RespostaTransporte } from '@sinete/transport';
 import { criarTransporte, ErroPolitica, ErroTransporte } from '@sinete/transport';
 import { conteudoNfe } from '../src/conteudo.ts';
-import type { Desfecho, RegistroTransmissao, TransmissaoStore } from '../src/index.ts';
+import type { AvisoRetomada, Desfecho, RegistroTransmissao, TransmissaoStore } from '../src/index.ts';
 import {
   criarPoolDeEmissores,
   ErroRecusaRepetida,
@@ -55,6 +55,7 @@ import { criarBancoMemoria, criarMemoriaStore } from '../src/memoria.ts';
 import type { DesfechoNfe, EmissorNfe, EmissorNfeOpcoes } from '../src/nfe.ts';
 import { criarEmissorNfe, perfilNfe } from '../src/nfe.ts';
 import { CNPJ_DEST, CNPJ_EMIT, EMISSAO, IE_SP, nota } from './helpers/nota.ts';
+import { trocarPorRecusa } from './helpers/resposta.ts';
 
 const SENHA = 'senha-sintetica';
 
@@ -83,6 +84,14 @@ const DEST: NonNullable<DadosNfe['destinatario']> = {
   endereco: { xLgr: 'AVENIDA FICTICIA', nro: '1', xBairro: 'BAIRRO', cMun: '3550308', xMun: 'SAO PAULO', UF: 'SP' },
 };
 
+const regrasQueRecusam = (cStat: string, vale: () => boolean = () => true): typeof REGRAS_PADRAO => {
+  const recusar: RegraSim<ContextoAutorizacao> = {
+    id: 'TESTE',
+    fonte: 'recusa forçada pelo teste',
+    conferir: () => (vale() ? { cStat } : undefined),
+  };
+  return { ...REGRAS_PADRAO, autorizacao: [recusar, ...REGRAS_PADRAO.autorizacao] };
+};
 const n = (nNF: number, extra: Partial<DadosNfe> = {}): DadosNfe => nota({ nNF, destinatario: DEST, ...extra });
 
 interface Cenario {
@@ -107,6 +116,8 @@ interface OpcoesCenario {
   readonly depois?: (caminho: string) => void;
   /** Roda antes de cada pedido e devolve o corpo a enviar. */
   readonly antes?: (caminho: string, corpo: string) => string;
+  /** Troca a resposta depois de a SEFAZ processar o pedido. */
+  readonly responder?: (caminho: string, resposta: RespostaTransporte) => RespostaTransporte;
   readonly sim?: Pick<SefazSimOpcoes, 'respostaSincrona' | 'atrasoProcessamentoMs' | 'cadastro' | 'regras'>;
   /** A espera do recibo avança o relógio injetado em vez de dormir. */
   readonly esperaAvancaRelogio?: boolean;
@@ -173,7 +184,7 @@ async function cenario(extra: Partial<EmissorNfeOpcoes> = {}, opcoes: OpcoesCena
               const corpo = typeof r.corpo === 'string' ? opcoes.antes?.(caminho, r.corpo) : undefined;
               const resposta = await real.enviar(corpo === undefined ? r : { ...r, corpo });
               opcoes.depois?.(caminho);
-              return resposta;
+              return opcoes.responder?.(caminho, resposta) ?? resposta;
             },
             fechar: () => real.fechar(),
           },
@@ -441,6 +452,215 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(autorizacoes(c)).toBe(1);
     });
   }
+
+  describe('999 (erro não catalogado) na resposta do envio, em emissão normal', () => {
+    const responder = (caminho: string, r: RespostaTransporte): RespostaTransporte =>
+      caminho.endsWith('/NFeAutorizacao4') ? trocarPorRecusa(r, '999', 'protNFe') : r;
+
+    test('a SEFAZ autorizou antes da exceção: a consulta acha a nota, e ela é guardada', async () => {
+      const c = await cenario({}, { responder });
+      const d = autorizado(await c.emissor.emitir('nota-999', n(80)));
+      expect(noSim(c, 80).map((x) => x.chave)).toEqual([d.id]);
+      expect(c.caminhos).toEqual(['/uf/ws/NFeAutorizacao4', '/uf/ws/NFeConsultaProtocolo4']);
+      expect(await c.store.ler('nfe', 'nota-999')).toBeUndefined();
+    });
+
+    test('a nota não consta: pendente, na emissão e na retomada, e os bytes ficam até alguém descartar', async () => {
+      // O pedido cai antes de processar, e a resposta é a da exceção.
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+      const d = await c.emissor.emitir('nota-999', n(81));
+      expect(d).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat: '999' });
+      expect(c.caminhos).toEqual(['/uf/ws/NFeAutorizacao4', '/uf/ws/NFeConsultaProtocolo4']);
+      // Repetido na retomada: o reenvio também pode ter sido gravado antes da exceção.
+      expect(await c.emissor.retomar('nota-999')).toMatchObject({ tipo: 'pendente', cStat: '999', id: d.id });
+      expect((await c.store.ler('nfe', 'nota-999'))?.id).toBe(d.id);
+    });
+
+    test('a consulta não vê a nota recém-autorizada: pendente, e a retomada guarda a que existe', async () => {
+      let atrasada = true;
+      const c = await cenario(
+        {},
+        {
+          responder: (caminho, r) => {
+            if (!atrasada) return r;
+            if (!caminho.endsWith('/NFeConsultaProtocolo4')) return responder(caminho, r);
+            atrasada = false;
+            return trocarPorRecusa(r, '217', 'protNFe');
+          },
+        },
+      );
+      const d = await c.emissor.emitir('nota-999', n(83));
+      expect(d).toMatchObject({ tipo: 'pendente', cStat: '999' });
+      expect(autorizado(await c.emissor.retomar('nota-999')).id).toBe(d.id);
+      expect(noSim(c, 83).map((x) => x.chave)).toEqual([d.id]);
+      expect(await c.store.ler('nfe', 'nota-999')).toBeUndefined();
+    });
+
+    for (const lembra of [true, false]) {
+      test(`999 repetido na retomada em lote, store ${lembra ? 'com' : 'sem'} memória de recusas: alerta com motivo próprio`, async () => {
+        const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+        const { registrarRecusa: _r, recusaRecente: _q, ...semMemoria } = c.store;
+        const store: TransmissaoStore = lembra ? c.store : semMemoria;
+        const d = await c.emissor.emitir('nota-999', n(85));
+        const avisos: { aviso: AvisoRetomada | undefined; tentativas: number }[] = [];
+        for (let i = 0; i < 3; i++) {
+          c.clock.avancar(10 * 60_000);
+          await retomarPendentes({
+            store,
+            relogio: c.clock,
+            usarEmissor: (_r, fn) => fn(c.emissor),
+            aoAlertar: (_r, _ultimo, tentativas, aviso) => {
+              avisos.push({ aviso, tentativas });
+            },
+          });
+        }
+        // Com a memória, o segundo 999 já alerta. Sem ela, vale o limite de tentativas da política.
+        expect(avisos.map((a) => [a.aviso?.motivo, a.tentativas])).toEqual([['999-repetido', lembra ? 1 : 3]]);
+        expect(avisos[0]?.aviso?.mensagem).toContain('número está preso');
+        expect(avisos[0]?.aviso?.mensagem).toContain('217');
+        expect((await c.store.ler('nfe', 'nota-999'))?.id).toBe(d.id);
+      });
+    }
+
+    /** Uma execução do job, 10 minutos (ou `min`) depois. Devolve o motivo do alerta, se houve. */
+    async function job(c: Cenario, min = 10): Promise<string | undefined> {
+      c.clock.avancar(min * 60_000);
+      let motivo: string | undefined;
+      await retomarPendentes({
+        store: c.store,
+        relogio: c.clock,
+        usarEmissor: (_r, fn) => fn(c.emissor),
+        aoAlertar: (_r, _u, _t, aviso) => {
+          motivo = aviso?.motivo;
+        },
+      });
+      return motivo;
+    }
+
+    test('o alerta comum já saiu na queda: o 999 que se repete depois ainda avisa, uma vez', async () => {
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+      await c.emissor.emitir('nota-999', n(86));
+      expect([await job(c), await job(c), await job(c)]).toEqual([undefined, undefined, 'sem-desfecho']);
+      c.sim.limparFalhas();
+      expect([await job(c, 61), await job(c, 61), await job(c, 61)]).toEqual([undefined, '999-repetido', undefined]);
+    });
+
+    test('o 999 se repetiu em cliques, fora do job: a execução seguinte avisa, mesmo com o alerta comum já gasto', async () => {
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+      await c.emissor.emitir('nota-999', n(88));
+      expect([await job(c), await job(c), await job(c)]).toEqual([undefined, undefined, 'sem-desfecho']);
+      c.sim.limparFalhas();
+      c.clock.avancar(60_000);
+      await c.emissor.retomar('nota-999');
+      await c.emissor.retomar('nota-999');
+      expect([await job(c, 61), await job(c, 61)]).toEqual(['999-repetido', undefined]);
+      // Mais cliques depois do aviso não o repetem.
+      c.clock.avancar(60_000);
+      await c.emissor.retomar('nota-999');
+      expect(await job(c, 61)).toBeUndefined();
+    });
+
+    test('gravação da versão publicada, já alertada e com a conta em 5, sem a marca do aviso: avisa uma vez', async () => {
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+      await c.emissor.emitir('nota-999', n(90));
+      for (let i = 0; i < 4; i++) await c.emissor.retomar('nota-999');
+      const [r] = await c.store.listarPendentes({
+        idadeMaximaMs: 86_400_000,
+        paradaHaMs: 0,
+        intervaloDepoisDoAlertaMs: 0,
+        limite: 1,
+      });
+      if (r === undefined) throw new Error('esperava a gravação pendente');
+      expect((await c.store.registrarTentativa(r, { alertar: true })).alertou).toBe(true);
+      expect([await job(c, 61), await job(c, 61)]).toEqual(['999-repetido', undefined]);
+    });
+
+    test('o 999 que vem pelo recibo também avisa que o número está preso', async () => {
+      const c = await cenario(
+        {},
+        { sim: { regras: regrasQueRecusam('999'), respostaSincrona: 'assincrona' }, esperaAvancaRelogio: true },
+      );
+      expect(await c.emissor.emitir('nota-999', n(89))).toMatchObject({
+        cStat: '999',
+        motivo: 'lote-em-processamento',
+      });
+      expect([await job(c), await job(c)]).toEqual(['999-repetido', undefined]);
+      expect(await c.store.ler('nfe', 'nota-999')).toBeDefined();
+    });
+
+    test('o primeiro 999 na terceira tentativa não gasta o alerta: o segundo avisa com o motivo certo', async () => {
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+      await c.emissor.emitir('nota-999', n(87));
+      expect([await job(c), await job(c)]).toEqual([undefined, undefined]);
+      c.sim.limparFalhas();
+      expect([await job(c), await job(c)]).toEqual([undefined, '999-repetido']);
+    });
+
+    test('999 na própria consulta: o alerta não diz que a nota não consta', async () => {
+      const c = await cenario(
+        {},
+        {
+          responder: (caminho, r) =>
+            caminho.endsWith('/NFeConsultaProtocolo4') ? trocarPorRecusa(r, '999', 'protNFe') : r,
+        },
+      );
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+      await c.emissor.emitir('nota-999', n(88));
+      c.sim.limparFalhas();
+      expect([await job(c), await job(c), await job(c)]).toEqual([undefined, undefined, 'sem-desfecho']);
+    });
+
+    test('a nota não entrou: a retomada consulta, reenvia o mesmo XML, e ele é autorizado', async () => {
+      let excecao = true;
+      const c = await cenario(
+        {},
+        {
+          sim: {
+            regras: regrasQueRecusam('999', () => excecao),
+          },
+        },
+      );
+      const d = await c.emissor.emitir('nota-999', n(84));
+      expect(d).toMatchObject({ tipo: 'pendente', cStat: '999' });
+      const xml = (await c.store.ler('nfe', 'nota-999'))?.xml as string;
+      excecao = false;
+      c.caminhos.length = 0;
+      const r = autorizado(await c.emissor.retomar('nota-999'));
+      expect(c.caminhos).toEqual(['/uf/ws/NFeConsultaProtocolo4', '/uf/ws/NFeAutorizacao4']);
+      expect(r.id).toBe(d.id);
+      expect(r.proc).toContain(xml.slice(xml.indexOf('<NFe')));
+      expect(await c.store.ler('nfe', 'nota-999')).toBeUndefined();
+    });
+
+    test('a consulta também não decide: pendente, com o 999 em anterior, e a retomada guarda', async () => {
+      let sim: SefazSim | undefined;
+      const c = await cenario(
+        {},
+        {
+          responder: (caminho, r) => {
+            if (caminho.endsWith('/NFeAutorizacao4')) sim?.definirParalisacao('108');
+            return responder(caminho, r);
+          },
+        },
+      );
+      sim = c.sim;
+      const d = await c.emissor.emitir('nota-999', n(82));
+      expect(d).toMatchObject({ tipo: 'pendente', cStat: '108', anterior: { cStat: '999' } });
+      sim.definirParalisacao(undefined);
+      expect(autorizado(await c.emissor.retomar('nota-999')).id).toBe(d.id);
+    });
+
+    test('656 e 108 saem antes do processamento: recusado, sem consulta a mais', async () => {
+      for (const cStat of ['656', '108']) {
+        const c = await cenario({}, { sim: { regras: regrasQueRecusam(cStat) } });
+        expect(await c.emissor.emitir('nota-656', n(83))).toMatchObject({ tipo: 'recusado', cStat });
+        expect(c.caminhos).toEqual(['/uf/ws/NFeAutorizacao4']);
+      }
+    });
+  });
 
   test('não chegou e o reenvio cai em lote: o reenvio também espera o recibo', async () => {
     const c = await cenario({}, { sim: { respostaSincrona: 'assincrona' }, esperaAvancaRelogio: true });

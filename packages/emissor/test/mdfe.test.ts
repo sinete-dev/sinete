@@ -16,6 +16,7 @@ import {
   pfxSintetico,
   redirecionarParaSim,
 } from '@sinete/sefaz-sim';
+import type { RespostaTransporte } from '@sinete/transport';
 import { criarTransporte, ErroTransporte } from '@sinete/transport';
 import type { Desfecho, EmissorRetomavel, TransmissaoStore } from '../src/index.ts';
 import { ErroTransmissaoEmAndamento, retomarPendentes } from '../src/index.ts';
@@ -24,6 +25,7 @@ import { criarEmissorMdfe } from '../src/mdfe.ts';
 import type { BancoMemoria } from '../src/memoria.ts';
 import { criarBancoMemoria, criarMemoriaStore } from '../src/memoria.ts';
 import { CPF_EMIT, cargaPropria, EMISSAO } from './helpers/mdfe.ts';
+import { trocarPorRecusa } from './helpers/resposta.ts';
 
 const SENHA = 'senha-sintetica';
 
@@ -55,7 +57,11 @@ interface Cenario {
   novoEmissor(): Promise<EmissorMdfe>;
 }
 
-async function cenario(extra: Partial<EmissorMdfeOpcoes> = {}, depois?: (caminho: string) => void): Promise<Cenario> {
+async function cenario(
+  extra: Partial<EmissorMdfeOpcoes> = {},
+  depois?: (caminho: string) => void,
+  responder?: (caminho: string, resposta: RespostaTransporte) => RespostaTransporte,
+): Promise<Cenario> {
   const clock = relogioManual(EMISSAO);
   const sim = criarSefazSim({ relogio: clock, uf: 'MT' });
   const server = await iniciarServidorSefazSim(sim, { certificado: servidor.pem, chave: servidor.chavePem });
@@ -83,7 +89,7 @@ async function cenario(extra: Partial<EmissorMdfeOpcoes> = {}, depois?: (caminho
               caminhos.push(caminho);
               const resposta = await real.enviar(r);
               depois?.(caminho);
-              return resposta;
+              return responder?.(caminho, resposta) ?? resposta;
             },
             fechar: () => real.fechar(),
           },
@@ -252,6 +258,15 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     c.clock.avancar(60_000);
     expect((await c.emissor.encerrar(encerramento(anterior))).tipo).toBe('registrado');
     expect(autorizado(await c.emissor.retomar('mdfe-9')).id).toBe(d.id);
+  });
+
+  test('999 depois de a SEFAZ autorizar: a consulta acha o MDF-e, e ele é guardado', async () => {
+    const c = await cenario({}, undefined, (caminho, r) =>
+      /Recepcao/i.test(caminho) && !/Evento/i.test(caminho) ? trocarPorRecusa(r, '999', 'protMDFe') : r,
+    );
+    autorizado(await c.emissor.emitir('mdfe-999', cargaPropria({ nMDF: 12 })));
+    expect(c.caminhos.length).toBe(2);
+    expect(await c.store.ler('mdfe', 'mdfe-999')).toBeUndefined();
   });
 
   // Um dia de limpeza da tabela de recusas é o que o guia do store ensinava: a conta some, e as tentativas seguram.

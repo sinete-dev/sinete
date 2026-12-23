@@ -36,7 +36,7 @@ import {
   resolverEnvioSemResposta,
 } from '@sinete/mdfe';
 import { conteudoMdfe } from './conteudo.ts';
-import { codigosDe, manterImpresso } from './cstat.ts';
+import { codigosDe, consultaSemResposta, manterImpresso, manterIndefinido, manterReenviado } from './cstat.ts';
 import type { PdfMdfeOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
 
@@ -81,6 +81,8 @@ export interface PerfilMdfeOpcoes {
 }
 
 const CODIGOS = codigosDe('mdfe');
+/** Recusas do pedido de evento que a consulta confere: já registrado, ou exceção que pode ter vindo depois do registro. */
+const EVENTO_A_CONFERIR: ReadonlySet<string> = new Set([...CODIGOS.eventoJaRegistrado, ...CODIGOS.semVeredito]);
 
 /** Cancelamento (MOC MDF-e 3.00b, evento 110111). */
 const CANCELAMENTO = '110111';
@@ -129,7 +131,7 @@ export function perfilMdfe(
     bruto,
   });
 
-  /** Autoriza; sem resposta, 204 ou 539, resolve pela consulta. `reenvia` limita o reenvio a um. */
+  /** Autoriza; sem resposta, 204, 218, 539, 609 ou 999, resolve pela consulta. */
   async function autorizar(cli: ClienteMdfe, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoMdfe> {
     const id = chaveDe(xml);
     let r: ResultadoAutorizacao;
@@ -142,6 +144,8 @@ export function perfilMdfe(
     }
     switch (r.tipo) {
       case 'recusado':
+        // 999: a exceção pode ter vindo depois da autorização. Se a chave não consta, fica pendente, sem reenvio.
+        if (CODIGOS.semVeredito.has(r.cStat)) return resolver(cli, xml, r, undefined, false, env);
         return CODIGOS.duplicidade.has(r.cStat) ? resolver(cli, xml, r, undefined, reenvia, env) : recusado(id, r, r);
       case 'autorizado': {
         const p = r.valor;
@@ -271,7 +275,7 @@ export function perfilMdfe(
             causa: causaDaPendencia(env.signal),
           };
         }
-        if (reenvia) return autorizar(cli, res.mdfeAssinado, false, env);
+        if (reenvia) return manterReenviado('mdfe', await autorizar(cli, res.mdfeAssinado, false, env));
         if (anterior !== undefined) return recusado(id, anterior, anterior);
         if (erroEnvio !== undefined) {
           return { documento: 'mdfe', tipo: 'pendente', id, motivo: 'sem-resposta', causa: erroEnvio };
@@ -322,11 +326,14 @@ export function perfilMdfe(
       modo: 'primeiro' | 'retomada',
       env?: EnvioOpcoes,
     ): Promise<DesfechoMdfe> =>
-      manterImpresso(
-        'mdfe',
-        await (modo === 'primeiro'
-          ? autorizar(cli, xml, true, env)
-          : resolver(cli, xml, undefined, undefined, true, env)),
+      manterIndefinido(
+        CODIGOS.indefinido,
+        manterImpresso(
+          'mdfe',
+          await (modo === 'primeiro'
+            ? autorizar(cli, xml, true, env)
+            : resolver(cli, xml, undefined, undefined, true, env)),
+        ),
       ),
   };
 }
@@ -357,14 +364,14 @@ export interface EmissorMdfe extends Emissor<EntradaMdfe, ClienteMdfe, Protocolo
   consultar(chave: string, mdfeAssinado?: string, opcoes?: EnvioOpcoes): Promise<ResultadoConsulta>;
   /**
    * Cancela (110111) com recuperação: sem `nProt`, consulta a chave e, se o MDF-e já está cancelado, devolve o evento
-   * registrado; sem resposta, ou com duplicidade de evento (631), confirma pela consulta se a SEFAZ registrou o
+   * registrado; sem resposta, ou com duplicidade de evento (631) ou erro não catalogado (999), confirma pela consulta se a SEFAZ registrou o
    * cancelamento (`recuperado: true`). Nunca conclui pelo `cStat` sozinho. `opcoes.signal` cancela: antes de o pedido
    * sair, lança o `cancelado`; depois, o desfecho é `pendente` com `motivo: 'sem-resposta'`, sem a consulta.
    */
   cancelar(pedido: CancelamentoMdfeEmissor, opcoes?: EnvioOpcoes): Promise<DesfechoCancelamentoMdfe>;
   /**
    * Encerramento na chegada (110112) com a mesma recuperação do `cancelar`: sem resposta, ou com duplicidade de evento
-   * (631), confirma pela consulta se a SEFAZ registrou o encerramento neste município (`recuperado: true`). Já
+   * (631) ou erro não catalogado (999), confirma pela consulta se a SEFAZ registrou o encerramento neste município (`recuperado: true`). Já
    * encerrado em outro município, a SEFAZ recusa o pedido e o desfecho é `recusado`; encerrado sem o evento legível na
    * consulta, `pendente`.
    */
@@ -433,12 +440,14 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
     }
     if ('erro' in falha)
       return { tipo: 'pendente', motivo: 'sem-resposta', causa: causaDaPendencia(env?.signal, falha.erro), bruto: c };
+    if (consultaSemResposta('mdfe', c))
+      return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
     return eventoRecusado(falha, c);
   }
 
   async function cancelar(p: CancelamentoMdfeEmissor, env?: EnvioOpcoes): Promise<DesfechoCancelamentoMdfe> {
     conferirSinal(env?.signal, 'cancelar');
-    const busca: BuscaDoEvento = { tpEvento: CANCELAMENTO };
+    const busca: BuscaDoEvento = { tpEvento: CANCELAMENTO, situacao: 'cancelado' };
     let nProt = p.nProt;
     if (nProt === undefined) {
       let rec: RecuperacaoEvento;
@@ -457,8 +466,9 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
         c.tipo === 'autorizado' && c.valor.situacao === 'autorizado' ? c.valor.protocolo?.nProt : undefined;
       if (achado === undefined) {
         // Não consta ou rejeitado: não há o que cancelar. Encerrado não se cancela (o cancelamento recusa, pelo cStat da
-        // SEFAZ); cancelado sem o evento legível, ou sem protocolo, a consulta não decidiu.
-        if (c.tipo === 'recusado') return eventoRecusado(c, c);
+        // SEFAZ); cancelado sem o evento legível, sem protocolo, ou com a consulta recusada pelo
+        // serviço, ela não decidiu: um pedido anterior pode ter cancelado.
+        if (c.tipo === 'recusado' && !consultaSemResposta('mdfe', c)) return eventoRecusado(c, c);
         return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
       }
       nProt = achado;
@@ -477,7 +487,7 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
       case 'autorizado':
         return registrado(o.valor, false, o);
       case 'recusado':
-        return CODIGOS.eventoJaRegistrado.has(o.cStat) ? recuperar(p.chave, o, busca, env) : eventoRecusado(o, o);
+        return EVENTO_A_CONFERIR.has(o.cStat) ? recuperar(p.chave, o, busca, env) : eventoRecusado(o, o);
       default:
         return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: o.cStat, xMotivo: o.xMotivo, bruto: o };
     }
@@ -503,7 +513,7 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
       case 'autorizado':
         return registrado(o.valor, false, o);
       case 'recusado':
-        return CODIGOS.eventoJaRegistrado.has(o.cStat) ? recuperar(p.chave, o, busca, env) : eventoRecusado(o, o);
+        return EVENTO_A_CONFERIR.has(o.cStat) ? recuperar(p.chave, o, busca, env) : eventoRecusado(o, o);
       default:
         return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: o.cStat, xMotivo: o.xMotivo, bruto: o };
     }
