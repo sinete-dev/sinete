@@ -21,6 +21,7 @@ import {
   ErroDeConfiguracao,
   ErroDeValidacao,
   ErroRespostaInvalida,
+  ErroServicoNaoOferecido,
   loggerSilencioso,
   tpAmbDoAmbiente,
   ufPorCUf,
@@ -53,7 +54,7 @@ import { TInutNFe_infInut, TRetInutNFe } from '@sinete/schemas/nfe/inutilizacao/
 import { TRetConsReciNFe, TRetEnviNFe } from '@sinete/schemas/nfe/PL_010i';
 import { consStatServElement, TRetConsStatServ } from '@sinete/schemas/nfe/status-servico/PL_009q';
 import type { EndpointResolvido, NfeServico, Transporte } from '@sinete/transport';
-import { nfceEndpoint, nfeContingenciaDaUf, nfeEndpoint } from '@sinete/transport';
+import { inutilizacaoEncerrada, nfceEndpoint, nfeContingenciaDaUf, nfeEndpoint } from '@sinete/transport';
 import type { ChaveAcesso } from '@sinete/validators';
 import { lerChaveAcesso, lerCnpj, lerCpf } from '@sinete/validators';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
@@ -270,7 +271,10 @@ export interface Distribuicao {
 export type ManifestacaoTipo = 'ciencia' | 'confirmacao' | 'desconhecimento' | 'nao-realizada';
 
 export interface AutorizarOpcoes extends EnvioOpcoes {
-  /** `indSinc` 1 (padrão) ou 0 (lote assíncrono com recibo). */
+  /**
+   * `indSinc` 1 (padrão) ou 0 (lote assíncrono com recibo). O assíncrono acaba até 01/02/2027 em homologação e em
+   * 05/04/2027 em produção: depois disso, a SEFAZ recusa o `false` com 129 (NT 2023.002 v1.02, regra GAP03a-6).
+   */
   readonly sincrono?: boolean;
 }
 
@@ -364,6 +368,10 @@ export interface ClienteNfe {
   cartaCorrecao(p: CartaCorrecaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
   /** Manifestação do destinatário, registrada no Ambiente Nacional (cOrgao 91). */
   manifestar(p: ManifestacaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
+  /**
+   * Inutiliza uma faixa de números no autorizador normal da UF. AC, BA e SP desligaram o serviço em 11/11/2026: a partir
+   * daí, lança `ErroServicoNaoOferecido` sem enviar (NT 2023.002 v1.02, itens 2.5 e 5.1).
+   */
   inutilizar(p: InutilizacaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoInutilizacao>;
   consultarCadastro(p: CadastroPedido, opcoes?: EnvioOpcoes): Promise<ResultadoSefaz<Cadastro, never>>;
   distribuicaoDFe(
@@ -1022,6 +1030,15 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
       }
       const cnpj = autor.CNPJ;
       const { uf, cUF } = ufPadrao('NfeInutilizacao');
+      const encerrada = inutilizacaoEncerrada(uf, opcoesDoCliente.ambiente);
+      if (
+        encerrada !== undefined &&
+        formatarDh(opcoesDoCliente.relogio.agora(), offsetDe(uf)).slice(0, 10) >= encerrada.desde
+      ) {
+        throw new ErroServicoNaoOferecido(`${uf} não oferece mais a inutilização desde ${encerrada.desde}`, {
+          detalhes: { servico: 'NfeInutilizacao', uf, ambiente: opcoesDoCliente.ambiente, ...encerrada },
+        });
+      }
       const anoTxt = String(p.ano);
       const ano = anoTxt.length === 4 ? anoTxt.slice(2) : anoTxt.padStart(2, '0');
       const mod = p.mod ?? '55';

@@ -111,6 +111,16 @@ const SVC_SEM_SERVICOS = {
     'NT 2013.007 v1.03 (SVC), item 04.5: "O Serviço de Inutilização (Web Service: NFeInutilizacao) não será oferecido pela SVC"',
 } as const;
 
+/**
+ * UFs que desligaram a inutilização, com a data em que o serviço deixou de existir em cada ambiente. O portal ainda lista
+ * a URL delas, então o endpoint fica na tabela e o encerramento vai aqui: antes da data, o pedido ainda valia.
+ */
+const INUTILIZACAO_ENCERRADA = {
+  ufs: ['AC', 'BA', 'SP'],
+  desde: { producao: '2026-11-11', homologacao: '2026-11-11' },
+  fonte: 'NT 2023.002 v1.02, itens 2.5 e 5.1 (regra I01a) e Histórico de Alterações / Cronograma',
+} as const;
+
 function semServicosForaDaSvc<T extends { autorizadores: Record<string, Services> }>(p: T): T {
   for (const svc of ['SVC-AN', 'SVC-RS']) {
     const services = p.autorizadores[svc];
@@ -295,6 +305,7 @@ async function endpoints(): Promise<void> {
     nfe: {
       versao: '4.00',
       svcSemServicos: SVC_SEM_SERVICOS,
+      inutilizacaoEncerrada: INUTILIZACAO_ENCERRADA,
       producao: { fonte: SOURCES.nfeProducao, coletadoEm: retrievedAt, ...prod },
       homologacao: { fonte: SOURCES.nfeHomologacao, coletadoEm: retrievedAt, ...hom },
     },

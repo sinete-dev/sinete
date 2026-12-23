@@ -390,14 +390,14 @@ export interface PagMontado {
 }
 
 /**
- * Regras de pagamento da NFC-e sobre o grupo montado, com o `vNF` já calculado (NT 2025.001, item 02.7: YA03-10 a
- * YA06-10 passam a ser obrigatórias; MOC 7.0 Anexo I, YA09-10). Sem `vTroco` e com pagamento acima do total, o builder
+ * Regras de pagamento da NFC-e sobre o grupo montado, contra o total a pagar já calculado: o `vNFTot`, ou o `vNF` na nota
+ * sem ele (NT 2025.002 v1.61, YA03-10, YA03-20 e YA09-10; a NT 2025.001, item 02.7, as tornou obrigatórias). Sem `vTroco` e com pagamento acima do total, o builder
  * calcula o troco (YA03-20, rejeição 866); informado, ele tem de ser a diferença (YA09-10, rejeição 869). O pagamento
  * posterior (tPag 91) tem valor zero e dispensa a soma igual ao total (NT 2025.001 v1.03, YA03-10 e YA03-30).
  */
-export function pagamentoNfce(pag: PagMontado, vNF: Decimal, issues: Issues): void {
+export function pagamentoNfce(pag: PagMontado, aPagar: Decimal, issues: Issues): void {
   const total = pag.detPag.reduce((a, p) => a.plus(Decimal.of(p.vPag)), Decimal.ZERO);
-  const troco = total.minus(vNF);
+  const troco = total.minus(aPagar);
   const posterior = pag.detPag.some((p) => p.tPag === '91');
   pag.detPag.forEach((p, n) => {
     if (p.tPag === '91' && !Decimal.of(p.vPag).isZero()) {
@@ -412,7 +412,7 @@ export function pagamentoNfce(pag: PagMontado, vNF: Decimal, issues: Issues): vo
     issues.add(
       'pagamento.detPag',
       'pagamento_invalido',
-      `pagamentos (${total.toFixed(2)}) abaixo do total da NFC-e (${vNF.toFixed(2)}) (NT 2025.001 v1.03, YA03-10, rejeição 865)`,
+      `pagamentos (${total.toFixed(2)}) abaixo do total da NFC-e (${aPagar.toFixed(2)}) (NT 2025.002 v1.61, YA03-10, rejeição 865)`,
     );
   }
   // O troco informado é sempre pagamentos menos o total, também com o pagamento posterior (YA09-10 não tem exceção).

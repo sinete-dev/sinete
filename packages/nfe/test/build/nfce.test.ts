@@ -27,7 +27,7 @@ import {
   urlsNfce,
   XPROD_HOMOLOGACAO_NFCE,
 } from '../../src/index.ts';
-import { CNPJ_DEST, CPF, item, nota, opcoes } from '../helpers/nota.ts';
+import { CNPJ_DEST, CPF, calculadoraFixa, EMISSAO, item, nota, opcoes } from '../helpers/nota.ts';
 import { generateTestKeys } from '../helpers/test-keys.ts';
 
 /** A chave pública do par de teste, a partir da privada (o JWK privado traz o módulo e o expoente). */
@@ -377,6 +377,35 @@ describe('NFC-e: regras do modelo 65', () => {
       opc(),
     );
     expect(achar(trocoComPosterior, 'pagamento.vTroco')?.code).toBe('valor_divergente');
+  });
+
+  test('pagamento e troco contra o vNFTot, que em 2027 soma IBS e CBS (NT 2025.002 v1.61, YA03-10, YA03-20 e YA09-10)', async () => {
+    const b = item();
+    const itens = [
+      { ...b, impostos: { ...b.impostos, ibsCbs: { classificacao: { CST: '000', cClassTrib: '000001' } } } },
+    ];
+    const montar = (fatoGerador: string, pagamento: DadosNfe['pagamento']): Promise<ResultadoMontagemNfe> =>
+      montarNfe(
+        nfce({ itens, ...(pagamento === undefined ? {} : { pagamento }) }),
+        opcoes({
+          ibsCbs: calculadoraFixa,
+          tempo: contextoDeTempo({ emissao: relogioFixo(EMISSAO), fatoGerador: relogioFixo(fatoGerador) }),
+        }),
+      );
+    const de2027 = '2027-01-04T10:00:00-03:00';
+    const troco = ok(await montar(de2027, undefined));
+    expect(troco.infNFe.total.vNFTot).toBe('15.16');
+    expect(troco.infNFe.pag).toEqual({ detPag: [{ tPag: '01', vPag: '20.00' }], vTroco: '4.84' });
+    const exato = ok(await montar(de2027, { detPag: [{ tPag: '01', vPag: '15.16' }] }));
+    expect(exato.infNFe.pag).toEqual({ detPag: [{ tPag: '01', vPag: '15.16' }] });
+    // O vNF já não basta: faltam os tributos.
+    const soVnf = await montar(de2027, { detPag: [{ tPag: '01', vPag: '15.00' }] });
+    expect(achar(soVnf, 'pagamento.detPag')?.code).toBe('pagamento_invalido');
+    const trocoSobreVnf = await montar(de2027, { detPag: [{ tPag: '01', vPag: '20' }], vTroco: '5.00' });
+    expect(achar(trocoSobreVnf, 'pagamento.vTroco')?.code).toBe('valor_divergente');
+    // Em 2026 o vNFTot é igual ao vNF, e nada muda.
+    const em2026 = ok(await montar(EMISSAO, undefined));
+    expect(em2026.infNFe.pag.vTroco).toBe('5.00');
   });
 
   test('entrega a domicílio: destinatário, endereço e transportador; frete só nela', async () => {

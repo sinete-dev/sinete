@@ -22,7 +22,7 @@ import type { AlvoDaFalha, FalhaSim, PedidoSim, RespostaSim } from '../sim.ts';
 import { formatInstant, parseDateTime } from '../time.ts';
 import type { NfseSimOpcoes } from './dados.ts';
 import { aliquotaEm, codigoServico, convenioDe, resolverConfig, servicoDo } from './dados.ts';
-import { gerarEvento, gerarNfse, gunzipB64, gzipB64, montarChave, semDeclaracao } from './documentos.ts';
+import { gerarEvento, gerarNfse, gunzipB64, gzipB64, montarChave, semDeclaracao, tribMunDe } from './documentos.ts';
 import { leiauteNfseEm, versaoDoDocumento } from './leiaute.ts';
 import type { DpsFatos, EventoNfseFatos, EventoNfseRegistro, NfseRegistro, NfseSimRegras } from './regras.ts';
 import { mensagemDe, NFSE_REGRAS_PADRAO } from './regras.ts';
@@ -280,7 +280,7 @@ export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
     if (outroAtor !== undefined) return outroAtor;
     const dhEmi = parseDateTime(inf.dhEmi) ?? now;
     const municipioEmissor = config.municipios.get(inf.cLocEmi);
-    const tribISSQN = inf.valores.trib.tribMun.tribISSQN;
+    const tribISSQN = tribMunDe(inf)?.tribISSQN;
     const municipioIncidencia = tribISSQN === '1' ? municipioEmissor : undefined;
     const servico = servicoDo(
       municipioIncidencia,

@@ -10,6 +10,7 @@ import { ErroDeConfiguracao, relogioManual } from '@sinete/core';
 import { assinarXml, codificarBase64, decodificarBase64, lerXml } from '@sinete/core/xml';
 import { validarRaiz } from '@sinete/schemas';
 import * as nfse from '@sinete/schemas/nfse/1.01-20260727';
+import * as nfse102 from '@sinete/schemas/nfse/1.02-20261208';
 import type { PedidoTransporte, RespostaTransporte, Transporte } from '@sinete/transport';
 import { nfseEndpoint } from '@sinete/transport';
 import type {
@@ -223,7 +224,9 @@ async function nfseDe(r: RespostaSim): Promise<{ readonly chave: string; readonl
   expect(r.status).toBe(201);
   const b = corpo(r);
   const xml = await gunzip(b.nfseXmlGZipB64 as string);
-  expect(validarRaiz(nfse.NFSeElement, lerXml(xml))).toEqual([]);
+  const doc = lerXml(xml);
+  const v102 = xml.includes('versao="1.02"');
+  expect(v102 ? validarRaiz(nfse102.NFSeElement, doc) : validarRaiz(nfse.NFSeElement, doc)).toEqual([]);
   return { chave: b.chaveAcesso as string, xml };
 }
 
@@ -239,6 +242,22 @@ describe('emissão', () => {
     expect(n.xml).toContain('<vISSQN>30.00</vISSQN>');
     expect(s.sim.inspecao.nfse(n.chave)).toMatchObject({ situacao: 'normal', serie: '1' });
     expect(s.sim.inspecao.nfses()).toHaveLength(1);
+  });
+
+  test('DPS 1.02 sem o grupo trib, que o leiaute aceita, sai sem ISSQN', async () => {
+    const s = ctx();
+    s.clock.ajustar('2026-12-22T10:00:00-03:00');
+    const d = dps({ dCompet: '2026-12-22' });
+    const xml = d.xml
+      .replace('versao="1.01"', 'versao="1.02"')
+      .replace('2026-09-26T10:00:00', '2026-12-22T10:00:00')
+      .replace('</tpEmit>', '</tpEmit><finNFSe>0</finNFSe>')
+      .replace('</toma>', '</toma><indDest>0</indDest>')
+      .replace(/(<xDescServ>.*<\/xDescServ>)(<cNBS>.*<\/cNBS>)/, '$2$1')
+      .replace(/<trib><tribMun>.*<\/trib><\/valores>/, '</valores>');
+    const n = await nfseDe(await s.emitir(await assinar({ id: d.id, xml }, c.emitente)));
+    expect(n.xml).not.toContain('<vISSQN>');
+    expect(n.xml).toContain('<vLiq>1500.00</vLiq>');
   });
 
   test('IBS/CBS, retenção, descontos, prestador CPF e serviço no exterior', async () => {

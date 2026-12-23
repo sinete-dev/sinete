@@ -112,10 +112,11 @@ if (args['skip-flyway'] && segundo.tipo === 'migracoes-com-antecipacao') {
 } else if (args['skip-flyway']) {
   log('AVISO: segundo caminho pulado (--skip-flyway); não use para gerar o dataset versionado');
 } else if (segundo.tipo === 'migracoes-com-antecipacao') {
-  const [legal, antecipado] = await Promise.all([
-    bancoComVigenciasLegais(unpacked, pin, cacheDir),
-    rebuildFromFlyway(unpacked.sourceZip, pin.versao.versaoDb, cacheDir, { comAfterMigrate: true }),
-  ]);
+  // Em sequência: as duas reconstruções descompactam as migrações na mesma pasta do cache.
+  const legal = await bancoComVigenciasLegais(unpacked, pin, cacheDir);
+  const antecipado = await rebuildFromFlyway(unpacked.sourceZip, pin.versao.versaoDb, cacheDir, {
+    comAfterMigrate: true,
+  });
   const a = tableBytes(distribuido);
   const b = tableBytes(extractCalculadora(antecipado));
   const differ = Object.keys(a).filter((k) => a[k] !== b[k]);

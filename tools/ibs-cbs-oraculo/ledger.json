@@ -48,6 +48,7 @@
       "match": {
         "outcome": "diff",
         "gov": true,
+        "modelos": [55, 65],
         "yearFrom": 2027,
         "yearTo": 2028,
         "path": "^item\\d+\\.gIBSCBS\\.(gIBSUF\\.pIBSUF|gIBSMun\\.pIBSMun|gCBS\\.pCBS)$"
@@ -62,6 +63,7 @@
       "match": {
         "outcome": "diff",
         "gov": true,
+        "modelos": [55, 65],
         "yearFrom": 2027,
         "yearTo": 2028,
         "path": "^item\\d+\\.gIBSCBS\\.((gIBSUF|gIBSMun|gCBS)\\.(gRed\\.pAliqEfet|vIBSUF|vIBSMun|vCBS|gDif\\.vDif)|vIBS|gTribCompraGov\\.vTrib(IBSUF|IBSMun|CBS)|gTribRegular\\.(pAliqEfetReg|vTribReg)(IBSUF|IBSMun|CBS))$|^total\\."

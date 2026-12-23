@@ -17,6 +17,8 @@ export interface LedgerMatch {
   readonly maxAbsDiff?: string;
   /** Só casos com (true) ou sem (false) compra governamental. */
   readonly gov?: boolean;
+  /** Só casos de um destes modelos de documento. */
+  readonly modelos?: readonly number[];
   readonly yearFrom?: number;
   readonly yearTo?: number;
   /** Algum item do caso usa um destes cClassTrib. */
@@ -62,6 +64,7 @@ export function matches(e: LedgerEntry, c: OracleCase, d: Divergence): boolean {
   if (m.outcome !== d.outcome) return false;
   const year = Number(c.date.slice(0, 4));
   if (m.gov !== undefined && (c.op.compraGovernamental !== undefined) !== m.gov) return false;
+  if (m.modelos !== undefined && !m.modelos.includes(c.op.modelo)) return false;
   if (m.yearFrom !== undefined && year < m.yearFrom) return false;
   if (m.yearTo !== undefined && year > m.yearTo) return false;
   // Divergência num campo de item só se explica pelo próprio item; total e erro do caso olham o caso inteiro.

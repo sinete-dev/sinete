@@ -50,3 +50,18 @@ export function codigosDe(tipo: TipoDocumento): CodigosDoDocumento {
     paralisado: new Set(t.paralisado),
   };
 }
+
+const TRANSITORIOS: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
+  nfe: codigosDe('nfe').transitorio,
+  mdfe: codigosDe('mdfe').transitorio,
+  nfse: codigosDe('nfse').transitorio,
+};
+
+/**
+ * A recusa com esse `cStat` é do serviço, não do documento: paralisado (108 e 109), SVC não ativada (114) ou erro não
+ * catalogado (999), conforme o documento. O mesmo documento pode ser reenviado depois, sem correção, e o emissor não a
+ * conta na barreira da recusa repetida. A lista fica em `data/cstat.json`, com as fontes. A NFC-e usa `'nfe'`.
+ */
+export function ehTransitorio(tipo: TipoDocumento, cStat: string): boolean {
+  return TRANSITORIOS[tipo].has(cStat);
+}

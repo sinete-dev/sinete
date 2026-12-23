@@ -28,7 +28,7 @@ import type {
   TNFe_infNFe_total_ISSQNtot,
   TTribNFe,
 } from '@sinete/schemas/nfe/PL_010i';
-import { TIS as TISCt, TNFe_infNFeSupl, TTribNFe as TTribNFeCt } from '@sinete/schemas/nfe/PL_010i';
+import { TNFe_infNFeSupl } from '@sinete/schemas/nfe/PL_010i';
 import { lerChaveAcesso, lerCnpj, lerCpf, lerIe, montarChaveAcesso } from '@sinete/validators';
 import arredondamento from '../data/arredondamento.json' with { type: 'json' };
 import produtorRural from '../data/produtor-rural.json' with { type: 'json' };
@@ -69,7 +69,7 @@ import {
   parametrosQrCode,
   urlsNfce,
 } from './nfce.ts';
-import { camposForaDoPl, escolherPl } from './pl.ts';
+import { camposForaDoPl, escolherPl, tipoDoImposto } from './pl.ts';
 import { cfopDeDevolucao, cstComIsento, cstComNaoContribuinte, exclusivoIbsCbs, vencimentos } from './rejeicoes.ts';
 import { conferirTextosDaEntrada, textoXmlValido } from './textos.ts';
 import { buildIcmsUfDest, buildIi, buildIpi, buildIssqn, buildPisCofins, buildPisCofinsSt } from './tributos.ts';
@@ -117,8 +117,9 @@ export interface MontarNfeOpcoes {
   /** Fonte de aleatoriedade para o cNF; padrão `crypto.getRandomValues`. */
   readonly aleatorio?: (bytes: Uint8Array) => Uint8Array;
   /**
-   * O `vPag` do único `detPag` passa a ser o `vNF` calculado na mesma montagem, e o valor informado nele é ignorado.
-   * Serve a quem recebe à vista o total da nota e não quer calcular o `vNF` antes de montar. Mais de um `detPag`,
+   * O `vPag` do único `detPag` passa a ser o total calculado na mesma montagem, e o valor informado nele é ignorado: o
+   * `vNFTot`, com IBS, CBS e IS, ou o `vNF` na nota sem esses tributos. Serve a quem recebe à vista o total da nota e
+   * não quer calculá-lo antes de montar. Mais de um `detPag`,
    * nenhum, ou `tPag` 90 (sem pagamento) dão ocorrência `pagamento_igual_total`: não há como saber como repartir o
    * total, e a nota sem pagamento tem `vPag` zero.
    */
@@ -416,7 +417,7 @@ function montarItem(ctx: Ctx, item: Item, n: number, normal: boolean, semIe: boo
   if (vUnComLiq !== undefined) {
     const calculado = qCom.times(vUnComLiq);
     vProdLiq = (normal ? ctx.calc : ctx.base).call(ctx, p.vProdLiq, calculado, `${pp}.vProdLiq`, D1302, 'produto');
-  } else if (p.vProdLiq !== undefined) {
+  } else if (p.vProdLiq !== undefined && p.vUnComLiq === undefined) {
     ctx.issues.add(`${pp}.vUnComLiq`, 'campo_obrigatorio', 'vProdLiq informado exige vUnComLiq');
   }
   const uTrib = p.uTrib ?? p.uCom;
@@ -1018,6 +1019,9 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
 
   // Grupos repassados (IBSCBS pronto ou da calculadora, IS) chegam como texto: número malformado vira ocorrência antes
   // de qualquer soma, nunca exceção.
+  // O tipo é o do PL da data: o PL_010i exige campos que os anteriores não têm (`competApur` na transferência).
+  const tipoIbsCbs = tipoDoImposto(pl.infNFe, 'IBSCBS');
+  const tipoIs = tipoDoImposto(pl.infNFe, 'IS');
   itens.forEach((m, n) => {
     const imp = m.det.imposto as { IBSCBS?: unknown; IS?: unknown };
     const ib = `itens[${n}].impostos.ibsCbs`;
@@ -1029,9 +1033,9 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     if (ibsDaCalculadora) issues.reclassificarDesde(antes, 'montagem');
     decimaisInvalidos(imp.IS, is, issues);
     if (issues.list.length === antes) {
-      grupoInvalido(TTribNFeCt as ComplexType, 'IBSCBS', imp.IBSCBS, ib, issues);
+      if (tipoIbsCbs !== undefined) grupoInvalido(tipoIbsCbs, 'IBSCBS', imp.IBSCBS, ib, issues);
       if (ibsDaCalculadora) issues.reclassificarDesde(antes, 'montagem');
-      grupoInvalido(TISCt as ComplexType, 'IS', imp.IS, is, issues);
+      if (tipoIs !== undefined) grupoInvalido(tipoIs, 'IS', imp.IS, is, issues);
     }
   });
   // Texto e tamanho dos campos de texto pelo tipo do PL, com o caminho da entrada (ADR 0011); o campo que outra
@@ -1312,6 +1316,10 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     }
   }
 
+  // O total a pagar é o vNFTot quando a nota o informa, e o vNF sem ele: a NT 2025.002 v1.60 trocou a YA03-10, a YA03-20
+  // e a YA09-10, na NFC-e em produção desde 14/12/2026. Os dois só divergem com fato gerador a partir de 2027, quando o
+  // vItem passa a somar IBS, CBS e IS.
+  const aPagar = temReforma ? vNFTot : vNF;
   const pagIn = entrada.pagamento ?? { detPag: [{ tPag: '90' as const, vPag: '0' }] };
   const igualTotal = opcoes.pagamentoIgualTotal === true;
   if (igualTotal) {
@@ -1329,7 +1337,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
         tPag: p.tPag,
         xPag: p.xPag,
         // Com pagamentoIgualTotal, o único pagamento é o total da nota, já calculado acima.
-        vPag: igualTotal ? S(vNF) : S(ctx.req(p.vPag, `pagamento.detPag[${n}].vPag`, D1302)),
+        vPag: igualTotal ? S(aPagar) : S(ctx.req(p.vPag, `pagamento.detPag[${n}].vPag`, D1302)),
         dPag: p.dPag,
         CNPJPag: p.CNPJPag,
         UFPag: p.UFPag,
@@ -1338,10 +1346,8 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     ),
     vTroco: ctx.so(ctx.opt(pagIn.vTroco, 'pagamento.vTroco', D1302), D1302),
   }) as unknown as PagMontado;
-  // Pagamentos e troco contra o vNF (W16), não o vNFTot: é o total que a YA03-10 (NT 2025.001 v1.03) e a YA09-10 (MOC 7.0
-  // Anexo I) citam, e a NT 2025.002 (até a v1.51) não mudou essas regras nem o W16.
   if (nfce && entrada.pagamento !== undefined && entrada.pagamento.detPag.length > 0 && issues.empty) {
-    pagamentoNfce(pag, vNF, issues);
+    pagamentoNfce(pag, aPagar, issues);
   }
   // W16-40 (rejeição 750): acima do limite, a NFC-e identifica o destinatário por CNPJ, CPF ou idEstrangeiro.
   // Na Tipo 2 a W16-40 não tem o que conferir: a NF-e sempre identifica o destinatário (E01-10, rejeição 719).

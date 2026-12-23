@@ -6,6 +6,36 @@ Uma seção por data, a mais recente primeiro. O teste do vigia (`tools/fontes-o
 
 Classes: **A** ativa em homologação (ou NT final com tudo publicado), vira trabalho agora; **B** com data futura, vira trabalho na data; **C** publicada sem data ou sem schema, espera; **D** não pede mudança no sinete.
 
+## 22/12/2026 (issue #78)
+
+Datas como o documento as dá, no histórico ou cronograma dele. Os Atos Técnicos Conjuntos RFB/CGIBS 10, 13, 14 e 16/2026 aprovam as versões que valem hoje.
+
+| Publicação | Tema | Classe | Homologação | Produção | O que o sinete faz |
+|---|---|---|---|---|---|
+| NT 2025.002 v1.61 | RTC NF-e e NFC-e | A | schema até 07/12/2026. Regras novas em 22/02/2027 e 29/03/2027 (p. 5 e 6) | schema em 14/12/2026. Regras novas em 22/03/2027 e 26/04/2027 | PL_010i na emissão a partir de 14/12/2026 (#100 e #101). Validador do IBS/CBS e catálogo de rejeições em PR própria |
+| NT 2026.005 v1.01 | Campos do Simples Nacional | A | até 26/10/2026 | 14/12/2026. Evento do Simples em "implementação futura" | Campos no PL_010i (#101). O evento não tem schema |
+| NT 2026.006 v1.02 | Split payment: grupo YC e evento 110300 | A | até 26/10/2026 | 14/12/2026, com caráter preparatório | Grupo no PL_010i (#101). O evento 110300 não tem cliente no sinete |
+| NT 2026.008 v1.02 | Valor líquido do produto | A | até 26/10/2026. NB01-30 em 01/02/2027 | 14/12/2026. NB01-30 em 01/03/2027 | Campos no PL_010i e conta da I11c-20 na montagem (#101) |
+| NT 2026.007 v1.11 | Contribuinte exclusivo do IBS/CBS | D | até 26/10/2026 | 16/11/2026 | Só adia datas da v1.10, já implementada (#36) |
+| NT 2023.002 v1.02 | Fim da inutilização em AC, BA e SP e do envio assíncrono | A | inutilização até 11/11/2026. Assíncrono até 01/02/2027 | inutilização em 11/11/2026. Assíncrono em 05/04/2027 | `inutilizar()` recusa antes de enviar nas três UFs (#105). O envio do sinete já é síncrono por padrão |
+| NT 2026.010 v1.10 | DANFE com valores comerciais, monofásica e Imposto Seletivo | A | não se aplica | até 01/2027 | Rever as colunas de valor e os totais do DANFE A4 no `@sinete/da`, em PR própria |
+| NT 2026.011 v1.00 | Eventos da reforma tributária | B | 11/01/2027 (4 eventos) e 08/03/2027 (os demais) | 18/01/2027 e 05/04/2027 | O sinete não registra eventos da reforma. Entra se um consumidor pedir |
+| NT 2026.013 v1.00 | Imposto Seletivo na NF-e e na NFC-e | C | 25/01/2027 | campos em 02/02/2027, regras em 15/03/2027 | O PL_010i v1.03 não traz os campos novos (`gInfAlcool`, `gRed`, tributação regular do IS). Vira trabalho com o PL |
+| IT 2026.004 v1.00 | Tabelas cClassTribIS, CSTIS e NCM do Imposto Seletivo | C | 21/01/2027 | 02/02/2027 | Entra junto com a NT 2026.013, porque só as regras dela usam as tabelas |
+| IT 2025.002 v1.71 | Tabelas cClassTrib e cCredPres | A | já vigente | já vigente | Tabelas atualizadas no `@sinete/ibs-cbs-dados` com a Calculadora V0074 (#102) |
+| IT 2026.003 v1.00 | Tabela de códigos da NF-e ABI (imóveis) | D | não se aplica | não se aplica | O sinete não emite NF-e ABI |
+| Ato Técnico Conjunto 10/2026, Ato Técnico Conjunto 13/2026, Ato Técnico Conjunto 14/2026, Ato Técnico Conjunto 16/2026 | Aprovação RFB/CGIBS das versões acima | D | não se aplica | na publicação no DOU | Confirmam quais versões valem |
+| NFS-e NT 008 v1.03.01 | DANFSe v2.1 | A | não se aplica | na publicação | Leiaute v2.1 no `@sinete/da`, em PR própria. O DANFSe Especial (seção 3) fica para depois |
+| NFS-e NT 009 v1.02, Anexo VI v1.04.02 | Leiaute 1.02 da DPS | A | produção restrita no XSD 1.02 de 08/12/2026 | XSD 1.02 de 08/12/2026 | Leiaute 1.02 opcional no `@sinete/nfse` (#97 e #98). O 1.01 continua o padrão |
+| NFS-e NT 010 v1.00 | NFS-e Via: `modPagamento` 6 (sem cobrança) e evento de manifestação do adquirente (203202 e 203204) | C | sem data | sem data | O sinete não emite NFS-e Via. Entra se um consumidor pedir |
+| NFS-e NT 011 v1.00 | NFS-e Digi, leiaute preliminar | C | sem data | sem data ("será publicado no portal da NFS-e o cronograma") | Espera o cronograma e o XSD |
+
+O Manual do DANFE NFC-e e QR Code 6.1 (dezembro/2026), aprovado pelo Ato 14/2026, permite os valores dos itens com os tributos incluídos e pede o bloco de IBS, CBS e IS depois do Valor a Pagar. Não dá data própria para essa parte. Classe A, junto com a NT 2026.010 v1.10.
+
+O Manual de Contribuintes das APIs do ADN da NFS-e v1.1 (03/11/2026) muda a API de distribuição: consulta por CNPJ da mesma raiz ou por procuração, com os erros E2243 a E2247. O `@sinete/nfse` ainda não consulta a distribuição (`/contribuintes/DFe/{NSU}`). Classe C: espera a distribuição entrar no pacote.
+
+O que ficou sem conferir nesta triagem: os guias e manuais de uso do Emissor Nacional, do Painel Municipal e das APIs de municípios, o Anexo VIII v1.02.00 e o Anexo X da NFS-e Digi, só identificados pelo título.
+
 ## 06/10/2026 (issue #10)
 
 Datas como o documento as dá, com a página ou seção. Todas as versões abaixo, exceto as da NFS-e, foram aprovadas pelo Ato Técnico Conjunto RFB/CGIBS 08/2026 (DOU de 01/10/2026), que inclui também a NT 2026.004 dos outros DF-e.

@@ -858,6 +858,26 @@ describe('montarNfe: pagamentoIgualTotal', () => {
     expect(ok(await montarNfe(lixo, opcoes({ pagamentoIgualTotal: true }))).infNFe.pag?.detPag[0]?.vPag).toBe('15.00');
   });
 
+  test('a partir de 2027, o único detPag recebe o vNFTot, com IBS e CBS', async () => {
+    const b = item();
+    const comIbsCbs: Item = {
+      ...b,
+      impostos: { ...b.impostos, ibsCbs: { classificacao: { CST: '000', cClassTrib: '000001' } } },
+    };
+    const tempo = contextoDeTempo({
+      emissao: relogioFixo(EMISSAO),
+      fatoGerador: relogioFixo('2027-01-04T10:00:00-03:00'),
+    });
+    const n = ok(
+      await montarNfe(
+        nota({ itens: [comIbsCbs], pagamento: { detPag: [{ tPag: TipoPagamento.PIX_DINAMICO, vPag: '0' }] } }),
+        opcoes({ ibsCbs: calculadoraFixa, tempo, pagamentoIgualTotal: true }),
+      ),
+    );
+    expect([tot(n).vNF, n.infNFe.total.vNFTot]).toEqual(['15.00', '15.16']);
+    expect(n.infNFe.pag?.detPag[0]?.vPag).toBe('15.16');
+  });
+
   test('nenhum, mais de um detPag ou tPag 90 dão ocorrência pagamento_igual_total', async () => {
     const o = opcoes({ pagamentoIgualTotal: true });
     const dois = nota({
