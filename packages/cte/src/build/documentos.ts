@@ -10,7 +10,8 @@ import { baseDoDocumento, clean, lista, numeroDoDocumento } from './contexto.ts'
 import type { Montado } from './participantes.ts';
 
 export interface TipoDeChave {
-  readonly mod: string;
+  /** Modelo, ou os modelos aceitos. */
+  readonly mod: string | readonly string[];
   readonly nome: string;
   readonly invalida: RegraMoc;
   /** Regra da idade máxima da chave, em meses. */
@@ -64,8 +65,9 @@ export function conferirChave(
   emissao: Emissao,
 ): { readonly chave: string; readonly emitente: string | undefined } {
   const r = lerChave(valor, caminho);
-  if (!r.ok || r.valor.mod !== tipo.mod) {
-    const motivo = r.ok ? `modelo ${r.valor.mod} diferente de ${tipo.mod}` : r.erro.mensagem;
+  const modelos = [tipo.mod].flat();
+  if (!r.ok || !modelos.includes(r.valor.mod)) {
+    const motivo = r.ok ? `modelo ${r.valor.mod} diferente de ${modelos.join(' e ')}` : r.erro.mensagem;
     ctx.issues.regra(caminho, 'chave_invalida', `chave de ${tipo.nome} inválida: ${motivo}`, tipo.invalida);
     return { chave: valor, emitente: undefined };
   }

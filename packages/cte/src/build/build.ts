@@ -38,6 +38,7 @@ import {
 import { montarIbsCbs } from './ibscbs.ts';
 import { montarIcms, montarIcmsUfFim } from './icms.ts';
 import { MODAIS, modalDaEntrada, montarModal, montarMultimodais } from './modal.ts';
+import { montarPagamento } from './pagamento.ts';
 import type { Participantes } from './participantes.ts';
 import { montarParticipantes } from './participantes.ts';
 import { conferirTextosDaEntrada } from './textos.ts';
@@ -172,6 +173,7 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
   const numeroDoEmitente = numeroDoDocumento(emitente.doc);
   const tpCTe = tpCTeDaEntrada(entrada);
   conferirFinalidadeNaContingencia(ctx, tpCTe, tpEmis);
+  const pagamento = montarPagamento(ctx, entrada, abertura);
 
   const participantes = montarParticipantes(ctx, entrada, homologacao);
   const emissao: Emissao = { interestadual: entrada.inicio.UF !== entrada.fim.UF, mes: abertura.mes };
@@ -242,6 +244,7 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
     raiz: 'CTe',
     tipo: InfCte as ComplexType,
     ide: {
+      ...pagamento,
       tpCTe,
       modal: MODAIS[modal].codigo,
       tpServ: entrada.tpServ ?? '0',

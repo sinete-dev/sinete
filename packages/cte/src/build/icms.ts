@@ -49,6 +49,12 @@ function beneficio(ctx: Ctx, i: BeneficioFiscal, caminho: string): { vICMSDeson?
 const NOMES = { base: 'vBC', aliquota: 'pICMS', valor: 'vICMS' } as const;
 
 export function montarIcms(ctx: Ctx, i: Icms, caminho: string): TImp {
+  if (i.vICMSPrevisto !== undefined) {
+    if (i.CST !== undefined)
+      ctx.issues.add(caminho, 'combinacao_invalida', 'informe a CST ou vICMSPrevisto, não os dois');
+    const vICMSPrevisto = ctx.reqTexto(i.vICMSPrevisto, `${caminho}.vICMSPrevisto`, D1302);
+    return { gICMSPrevistoPagtoAntecip: { vICMSPrevisto } };
+  }
   const opcional = (v: unknown, campo: string, f: FormatoDecimal): string | undefined =>
     ctx.texto(v as never, `${caminho}.${campo}`, f);
   switch (i.CST) {

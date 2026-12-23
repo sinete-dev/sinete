@@ -1,10 +1,10 @@
 /**
  * Regras do CT-e de substituição (G076 a G101) e do complementar (G160 a G177) que dependem do CT-e relacionado, no MOC
- * CT-e 4.00 Anexo I, na ordem dele, e do Simplificado de substituição (G048 a G067 da NT 2024.002) e do CT-e OS (H039 a H043, H061 a H075 e H101 a H114). A diferença de chave (673 e 671) fica de fora: o simulador procura pela chave.
+ * CT-e 4.00 Anexo I, na ordem dele, do pagamento antecipado (NT 2026.002, item 7) e da multa e juros (NT 2026.004, item 2), e do Simplificado de substituição (G048 a G067 da NT 2024.002) e do CT-e OS (H039 a H043, H061 a H075 e H101 a H114). A diferença de chave (673 e 671) fica de fora: o simulador procura pela chave.
  */
 
 import type { ElementoXml } from '@sinete/core/xml';
-import { elementosFilhos, lerXml } from '@sinete/core/xml';
+import { elementosFilhos, lerXml, textoDe } from '@sinete/core/xml';
 import { lerChaveAcesso } from '@sinete/validators';
 import type { PedidoCteSim, RegistroCte, StatusSim } from './contexto.ts';
 import { associados, documento, em, eventosEmVigor, statusSim, texto } from './contexto.ts';
@@ -221,4 +221,48 @@ export function conferirComplementar(p: PedidoCteSim, inf: ElementoXml): StatusS
     if (recusa !== undefined) return recusa;
   }
   return new Set(chaves).size < chaves.length ? statusSim('907') : undefined;
+}
+
+/** NT 2026.002, item 7: os CT-e do pagamento que esta prestação abate. */
+export function conferirPagamentoAntecipado(p: PedidoCteSim, inf: ElementoXml): StatusSim | undefined {
+  for (const el of filhos(em(inf, 'ide/gPagAntecipado'), 'chDFePagAnt')) {
+    const chCTe = textoDe(el).trim();
+    const r = procurar(p, chCTe, '1030', '1031', chCTe.slice(20, 22) === '67' ? '67' : '57');
+    if ('cStat' in r) return r;
+    // A NT aceita o normal e o de substituição. O Simplificado tem códigos próprios para os dois.
+    if (r.cte.tpCTe === '1') return statusSim('1033');
+    if (r.cte.situacao === 'cancelado') return statusSim('1034');
+    if (associados(p.estado, chCTe, '3').length > 0) return statusSim('1035');
+    if (texto(r.inf, 'ide/tpPagAnt') !== '1') return statusSim('1039');
+  }
+  return undefined;
+}
+
+const tomadorDe = (inf: ElementoXml): string => {
+  const indicador = texto(inf, 'ide/toma3/toma') || texto(inf, 'ide/toma4/toma') || texto(inf, 'toma/toma');
+  const papel = PAPEIS[Number(texto(inf, 'ide/toma3/toma') || '4')];
+  const grupo = papel?.[0] ?? (em(inf, 'ide/toma4') === undefined ? 'toma' : 'ide/toma4');
+  return `${indicador} ${numero(inf, grupo)}`;
+};
+
+/** NT 2026.004, item 2: o CT-e de multa e juros repete os dados do referenciado. */
+export function conferirMultaJuros(p: PedidoCteSim, inf: ElementoXml): StatusSim | undefined {
+  const chCTe = texto(inf, 'ide/gMultaJuros/chCTeRef');
+  if (chCTe === '') return undefined;
+  const r = procurar(p, chCTe, '1073', '1074', texto(inf, 'ide/mod') === '67' ? '67' : '57');
+  if ('cStat' in r) return r;
+  if (r.cte.situacao === 'cancelado') return statusSim('1076');
+  if (associados(p.estado, chCTe, '3').length > 0) return statusSim('1077');
+  if (tomadorDe(inf) !== tomadorDe(r.inf)) return statusSim('1079');
+  const iguais = [
+    ['ide/UFIni', '1080'],
+    ['ide/UFFim', '1080'],
+    ['imp/IBSCBS/CST', '1081'],
+    ['imp/IBSCBS/cClassTrib', '1081'],
+    ['ide/tpCTe', '1082'],
+    ['ide/tpServ', '1083'],
+    ['ide/modal', '1083'],
+  ] as const;
+  const diferente = iguais.find(([campo]) => texto(inf, campo) !== texto(r.inf, campo));
+  return diferente === undefined ? undefined : statusSim(diferente[1]);
 }

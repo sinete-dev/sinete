@@ -34,6 +34,7 @@ import type { IbsCbsMontado } from './ibscbs.ts';
 import { montarIbsCbs } from './ibscbs.ts';
 import { montarIcms, montarIcmsUfFim } from './icms.ts';
 import { MODAIS, modalDoGrupo, montarModal } from './modal.ts';
+import { montarPagamento } from './pagamento.ts';
 import { montarTomadorDoSimplificado } from './participantes.ts';
 import { CAMPOS_DO_SIMPLIFICADO, conferirTextosDaEntrada } from './textos.ts';
 
@@ -294,6 +295,7 @@ export async function montarCteSimplificado(
   const numeroDoEmitente = numeroDoDocumento(emitente.doc);
   const tpCTe = entrada.substituicao === undefined ? '5' : '6';
   conferirFinalidadeNaContingencia(ctx, tpCTe, tpEmis);
+  const pagamento = montarPagamento(ctx, entrada, abertura);
 
   const tomador = montarTomadorDoSimplificado(ctx, entrada.tomador, homologacao);
   const emissao: Emissao = { interestadual: ufInicio !== ufFim, mes: abertura.mes };
@@ -375,7 +377,7 @@ export async function montarCteSimplificado(
   const fechado = fecharMontagem<TCTeSimp_infCte>(ctx, abertura, {
     raiz: 'CTeSimp',
     tipo: InfCte as ComplexType,
-    ide: { tpCTe, modal: MODAIS[modal].codigo, tpServ, UFIni: ufInicio, UFFim: ufFim },
+    ide: { ...pagamento, tpCTe, modal: MODAIS[modal].codigo, tpServ, UFIni: ufInicio, UFFim: ufFim },
     grupos,
   });
   return fechado === undefined ? falha() : { ok: true, valor: { ...fechado, schema } };

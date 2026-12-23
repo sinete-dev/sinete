@@ -52,6 +52,7 @@ import {
 import { montarIbsCbs } from './ibscbs.ts';
 import { montarIcms, montarIcmsUfFim } from './icms.ts';
 import { MODAIS } from './modal.ts';
+import { montarPagamento } from './pagamento.ts';
 import { montarTomadorDoOs } from './participantes.ts';
 import { CAMPOS_DO_OS, conferirTextosDaEntrada } from './textos.ts';
 
@@ -440,6 +441,7 @@ export async function montarCteOs(entrada: DadosCteOs, opcoes: MontarCteOpcoes):
   const numeroDoEmitente = numeroDoDocumento(emitente.doc);
   const tpCTe = tpCTeDaEntrada(entrada);
   conferirFinalidadeNaContingencia(ctx, tpCTe, tpEmis);
+  const pagamento = montarPagamento(ctx, entrada, abertura);
 
   const tomador = entrada.tomador === undefined ? undefined : montarTomadorDoOs(ctx, entrada.tomador);
   const docDoTomador: Doc | undefined = tomador?.doc;
@@ -520,6 +522,7 @@ export async function montarCteOs(entrada: DadosCteOs, opcoes: MontarCteOpcoes):
     raiz: 'CTeOS',
     tipo: InfCte as ComplexType,
     ide: clean({
+      ...pagamento,
       tpCTe,
       modal: MODAIS[modal].codigo,
       tpServ,
