@@ -80,9 +80,9 @@ export interface ItemView {
   readonly is?: Readonly<Record<'vBCIS' | 'pIS' | 'adRemIS' | 'uTrib' | 'qTrib' | 'vIS', string>>;
   /** IBS, CBS e IS do item que somam no `vItem` a partir de 2027 (NT 2025.002, VB01-10), monofásicos inclusive. */
   readonly vTribPorFora: string;
-  /** Serviço (ISSQN) ou item com `indTot` 0, que o `vProd` do ICMSTot não soma. */
-  readonly foraDoVProd: boolean;
-  /** Serviço (ISSQN), que soma no `vServ`. */
+  /** Parte do `vTribPorFora` cobrada por unidade de medida (ad rem), que não depende do valor nem do desconto. */
+  readonly vTribPorUnidade: string;
+  /** Serviço (ISSQN), que soma no `vServ`, e não no `vProd` do ICMSTot. */
   readonly servico: boolean;
 }
 
@@ -241,7 +241,6 @@ function item(d: TNFe_infNFe_det): ItemView {
     vTotTrib: str(imp, 'vTotTrib') ?? '',
     infAdProd: d.infAdProd ?? '',
     servico: imp.ISSQN !== undefined,
-    foraDoVProd: imp.ISSQN !== undefined || str(p, 'indTot') === '0',
     ...ibsCbsDoItem(imp),
   };
 }
@@ -301,7 +300,26 @@ function monofasia(m: Rec | undefined): ParcelaMonoView[] {
   return out;
 }
 
-function ibsCbsDoItem(imp: Rec): Pick<ItemView, 'ibscbs' | 'is' | 'mono' | 'vTribPorFora'> {
+/** Parte ad rem do que o item soma no total: a do IS e a de cada tributo monofásico. */
+function tributoPorUnidade(is: Rec | undefined, m: Rec | undefined): string {
+  const partes: string[] = [];
+  if (is?.adRemIS !== undefined) {
+    const vIS = Number(str(is, 'vIS') ?? 0);
+    const adRem = Number(str(is, 'adRemIS')) * Number(str(is, 'qTrib') ?? 0);
+    partes.push((is.pIS === undefined ? vIS : Math.min(vIS, adRem)).toFixed(2));
+  }
+  for (const t of ['IBS', 'CBS'] as const) {
+    const g = m?.[`g${t}MonoAdRem`] as Rec | undefined;
+    if (g === undefined) continue;
+    const total = str(m, `vTot${t}MonoItem`) ?? '0';
+    const v = soma2(str(g.gMonoPadrao as Rec, `v${t}Mono`), str(g.gMonoReten as Rec, `v${t}MonoReten`));
+    // Só com o grupo ad rem, o total do item é todo por unidade; com os dois, a parte dele.
+    partes.push(m?.[`g${t}MonoAdValorem`] === undefined || Number(v) > Number(total) ? total : v);
+  }
+  return soma2(...partes);
+}
+
+function ibsCbsDoItem(imp: Rec): Pick<ItemView, 'ibscbs' | 'is' | 'mono' | 'vTribPorFora' | 'vTribPorUnidade'> {
   const ib = imp.IBSCBS as Rec | undefined;
   const is = imp.IS as Rec | undefined;
   const g = ib?.gIBSCBS as Rec | undefined;
@@ -311,6 +329,7 @@ function ibsCbsDoItem(imp: Rec): Pick<ItemView, 'ibscbs' | 'is' | 'mono' | 'vTri
   const m = ib?.gIBSCBSMono as Rec | undefined;
   return {
     mono: monofasia(m),
+    vTribPorUnidade: tributoPorUnidade(is, m),
     vTribPorFora: soma2(
       str(g, 'vIBS'),
       str(cbs, 'vCBS'),

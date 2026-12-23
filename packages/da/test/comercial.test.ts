@@ -111,6 +111,43 @@ describe('valores comerciais', () => {
     expect(c.itens[0]).toMatchObject({ vUnCom: '39.99', vProd: '6.00' });
   });
 
+  test('uma unidade: o unitário é o valor cobrado, mesmo com o arredondamento de cada tributo', () => {
+    const xml = xmlDe(
+      [{ vUnCom: '10.30', vProd: '10.30', vIBS: '0.01', vCBS: '1.08' }],
+      { vProd: '10.30', vNF: '10.30' },
+      '11.39',
+    );
+    expect(de(xml).itens[0]).toMatchObject({ vUnCom: '11.39', vProd: '11.39' });
+  });
+
+  test('tributo por unidade de medida não entra no desconto', () => {
+    const mono =
+      '<gIBSCBSMono><gIBSMonoAdRem><gMonoPadrao><qBCMono>100.0000</qBCMono><adRemIBS>0.6000</adRemIBS><vIBSMono>60.00</vIBSMono></gMonoPadrao></gIBSMonoAdRem>' +
+      '<gCBSMonoAdRem><gMonoPadrao><qBCMono>100.0000</qBCMono><adRemCBS>0.4000</adRemCBS><vCBSMono>40.00</vCBSMono></gMonoPadrao></gCBSMonoAdRem>' +
+      '<vTotIBSMonoItem>60.00</vTotIBSMonoItem><vTotCBSMonoItem>40.00</vTotCBSMonoItem></gIBSCBSMono>';
+    const item = { qCom: '100.0000', vUnCom: '5.00', vProd: '500.00', extras: '<vDesc>50.00</vDesc>', mono };
+    const c = de(xmlDe([item], { vProd: '500.00', vDesc: '50.00', vNF: '450.00' }, '550.00'));
+    expect(c.itens[0]).toMatchObject({ vUnCom: '6.00', vProd: '600.00', vDesc: '50.00' });
+    // Imposto Seletivo pelos dois critérios: 1,50 por unidade no produto, e os 2,50 do percentual na proporção.
+    const is = { vUnCom: '100.00', vProd: '100.00', extras: '<vDesc>20.00</vDesc>', vIS: '4.00' };
+    const d = de(xmlDe([is], { vProd: '100.00', vDesc: '20.00', vNF: '80.00' }, '84.00'));
+    expect(d.itens[0]).toMatchObject({ vDesc: '20.63', vProd: '104.63' });
+  });
+
+  test('item fora do total (indTot 0): o tributo dele soma na nota e no total dos produtos', () => {
+    const xml = xmlDe(
+      [
+        { vProd: '100.00', vCBS: '10.40' },
+        { vProd: '50.00', vCBS: '5.20' },
+      ],
+      { vProd: '100.00', vNF: '100.00' },
+      '115.60',
+    );
+    const i = xml.lastIndexOf('<indTot>1');
+    const c = de(`${xml.slice(0, i)}<indTot>0${xml.slice(i + 9)}`);
+    expect(c).toMatchObject({ tot: { vProd: '115.60' }, total: '115.60' });
+  });
+
   test('serviço: o tributo entra no total dos serviços, não no dos produtos', () => {
     const xml = xmlDe(
       [
