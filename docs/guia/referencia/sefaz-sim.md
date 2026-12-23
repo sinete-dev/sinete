@@ -87,7 +87,7 @@ A NFS-e Nacional tem simulador próprio (`criarNfseSim`): Sefin Nacional (emiss�
 - `RegistroEventoMdfe`: Membros: `chave`, `tpEvento`, `nSeqEvento`, `cOrgao`, `dhEvento`, `dhRegEvento`, `nProt`, `det`, `chNFe`, `xml`, `retEvento`.
 - `RegistroInutilizacao`: Membros: `cUF`, `ano`, `CNPJ`, `mod`, `serie`, `nNFIni`, `nNFFin`, `nProt`, `dhRecbto`, `xml`.
 - `RegistroLote`: Membros: `nRec`, `autorizador`, `svc`, `recebidoEm`, `disponivelEm`, `dhRecbto`, `payload`, `pendente`, `transmissor`, `protNFe`, `processadoEm`.
-- `RegistroMdfe`: MDF-e autorizado, com o que as regras de não encerrados, eventos e consulta precisam. Membros: `chave`, `cUF`, `emitente`, `serie`, `nMDF`, `cMDF`, `tpEmit`, `tpEmis`, `modal`, `UFIni`, `UFFim`, `qtdPercurso`, `placa`, `tpProp`, `proprietario`, `carregaPosterior`, `cMunCarrega`, `dhEmi`, `dhEmiMs`, `xml`, `digVal`, `nProt`, `dhRecbto`, `dhRecbtoMs`, `protMDFe`, `situacao`.
+- `RegistroMdfe`: MDF-e autorizado, com o que as regras de não encerrados, eventos e consulta precisam. Membros: `chave`, `cUF`, `emitente`, `serie`, `nMDF`, `cMDF`, `tpEmit`, `tpEmis`, `modal`, `UFIni`, `UFFim`, `qtdPercurso`, `placa`, `tpProp`, `proprietario`, `contratantes`, `carregaPosterior`, `cMunCarrega`, `dhEmi`, `dhEmiMs`, `xml`, `digVal`, `nProt`, `dhRecbto`, `dhRecbtoMs`, `protMDFe`, `situacao`.
 - `RegistroNfe`: Membros: `chave`, `cUF`, `mod`, `serie`, `nNF`, `cNF`, `tpEmis`, `tpNF`, `dhEmi`, `dhEmiMs`, `vNF`, `emitente`, `destinatario`, `terceiros`, `xml`, `digVal`, `nRec`, `nProt`, `cStat`, `xMotivo`, `dhRecbto`, `dhRecbtoMs`, `prot`, `situacao`, `liberadaAoDestinatario`.
 - `RegraSim`: Membros: `id`, `fonte`, `conferir()`.
 - `RegrasSim`: Membros: `autorizacao`, `evento`, `inutilizacao`.

@@ -152,7 +152,7 @@ describe('SEFAZ simulada: modal aéreo', () => {
     return { client, assinar };
   }
 
-  test('autoriza, consulta e encerra; inclusão de condutor é 644', async () => {
+  test('autoriza, consulta e encerra; inclusão de condutor é 644 e confirmação do serviço, 747', async () => {
     const s = cenario(transportadora, { CNPJ: CNPJ_EMIT });
     const xml = await s.assinar(aereo(prestador()));
     const chave = /Id="MDFe(\d{44})"/.exec(xml)?.[1] ?? '';
@@ -170,6 +170,13 @@ describe('SEFAZ simulada: modal aéreo', () => {
       condutor: { xNome: 'CONDUTOR SINTETICO', CPF: CPF_CONDUTOR },
     });
     expect(cond.tipo === 'recusado' && cond.cStat).toBe('644');
+    const conf = await s.client.confirmarServicoTransporte({
+      chave,
+      nProt: r.valor.nProt ?? '',
+      nSeqEvento: 1,
+      contratante: { CNPJ: CNPJ_EMIT },
+    });
+    expect(conf.tipo === 'recusado' && conf.cStat).toBe('747');
     const enc = await s.client.encerrar({ chave, nProt: r.valor.nProt ?? '', uf: 'GO', cMun: '5208707' });
     expect(enc.tipo === 'autorizado' && enc.cStat).toBe('135');
   });

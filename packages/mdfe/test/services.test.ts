@@ -15,7 +15,14 @@ import {
   URL_BASE_SIM,
 } from '@sinete/sefaz-sim';
 import { ErroPolitica } from '@sinete/transport';
-import type { ClienteMdfe, DadosMdfe, DadosMdfeRodoviario, MontarMdfeOpcoes } from '../src/index.ts';
+import type {
+  ClienteMdfe,
+  DadosMdfe,
+  DadosMdfeRodoviario,
+  MontarMdfeOpcoes,
+  RecuperacaoEvento,
+  RecuperarEventoOpcoes,
+} from '../src/index.ts';
 import {
   assinarMdfe,
   criarClienteMdfe,
@@ -575,6 +582,78 @@ describe('eventos', () => {
       }),
     ).rejects.toBeInstanceOf(ErroDeValidacao);
   });
+
+  test('confirmação do serviço (110117): cada contratante assina a sua; 631, 222, 748 e 218', async () => {
+    const s = cenario({}, c.transportadora);
+    const base = prestador();
+    const contratantes = [
+      { xNome: 'CONTRATANTE SINTETICO', CNPJ: CNPJ_TERCEIRO },
+      { xNome: 'PRODUTOR SINTETICO', CPF: CPF_EMIT },
+    ];
+    const a = await s.autorizado({ ...base, rodoviario: { ...base.rodoviario, contratantes } });
+    const pedido = { chave: a.chave, nProt: a.nProt, nSeqEvento: 1 };
+    const empresa = { CNPJ: CNPJ_TERCEIRO };
+    const pessoa = { CPF: CPF_EMIT };
+    const daEmpresa = s.cliente(c.terceiro);
+    const daPessoa = s.cliente(c.produtor);
+    const cStat = (r: { tipo: string; cStat?: string }): string => `${r.tipo} ${r.cStat}`;
+
+    expect(
+      cStat(await daEmpresa.confirmarServicoTransporte({ ...pedido, nProt: '951260000009999', contratante: empresa })),
+    ).toBe('recusado 222');
+    // O emitente não é contratante, mesmo sendo o autor dos outros eventos.
+    expect(cStat(await s.client.confirmarServicoTransporte({ ...pedido, contratante: { CNPJ: CNPJ_EMIT } }))).toBe(
+      'recusado 748',
+    );
+    const r = await daEmpresa.confirmarServicoTransporte({ ...pedido, contratante: { CNPJ: '11.444.777/0001-61' } });
+    if (r.tipo !== 'autorizado') throw new Error(JSON.stringify(r));
+    expect(r.valor).toMatchObject({ tpEvento: '110117', nSeqEvento: '1', xEvento: 'Confirmacao Servico Transporte' });
+    expect(r.valor.procEventoMDFe).toContain(`<CNPJ>${CNPJ_TERCEIRO}</CNPJ><chMDFe>${a.chave}</chMDFe>`);
+    expect(r.valor.procEventoMDFe).toContain(
+      `<detEvento versaoEvento="3.00"><evConfirmaServMDFe><descEvento>Confirmacao Servico Transporte</descEvento><nProt>${a.nProt}</nProt></evConfirmaServMDFe></detEvento>`,
+    );
+
+    // O sequencial é um só para todos: o segundo contratante recebe 631 e a consulta mostra que o evento não é dele.
+    expect(cStat(await daPessoa.confirmarServicoTransporte({ ...pedido, contratante: pessoa }))).toBe('recusado 631');
+    const deQuem = (o: RecuperarEventoOpcoes): Promise<RecuperacaoEvento> =>
+      recuperarEventoRegistrado(daPessoa, a.chave, '110117', o);
+    expect((await deQuem({ autor: pessoa })).registrado).toBe(false);
+    expect((await deQuem({ autor: { CNPJ: '11.444.777/0001-61' } })).registrado).toBe(true);
+    expect((await daPessoa.confirmarServicoTransporte({ ...pedido, nSeqEvento: 2, contratante: pessoa })).tipo).toBe(
+      'autorizado',
+    );
+    const minha = await deQuem({ autor: pessoa });
+    expect(minha.registrado && minha.evento.nSeqEvento).toBe('2');
+    const primeira = await deQuem({ nSeqEvento: 1 });
+    expect(primeira.registrado && primeira.evento.nSeqEvento).toBe('1');
+    expect((await deQuem({ nSeqEvento: 1, autor: pessoa })).registrado).toBe(false);
+
+    // O certificado tem de ser o do contratante que confirma.
+    expect((await daPessoa.confirmarServicoTransporte({ ...pedido, nSeqEvento: 3, contratante: empresa })).tipo).toBe(
+      'recusado',
+    );
+    await expect(
+      daEmpresa.confirmarServicoTransporte({ ...pedido, nSeqEvento: 100, contratante: empresa }),
+    ).rejects.toThrow('K01');
+    await expect(
+      daEmpresa.confirmarServicoTransporte({ ...pedido, nSeqEvento: 3, contratante: { CNPJ: '1' } }),
+    ).rejects.toBeInstanceOf(ErroDeValidacao);
+
+    // O MOC não recusa a confirmação depois do encerramento, só depois do cancelamento.
+    const encerrar = { chave: a.chave, nProt: a.nProt, uf: 'GO', cMun: '5208707' };
+    expect((await s.client.encerrar(encerrar)).tipo).toBe('autorizado');
+    expect((await daEmpresa.confirmarServicoTransporte({ ...pedido, nSeqEvento: 3, contratante: empresa })).tipo).toBe(
+      'autorizado',
+    );
+    const b = await s.autorizado({ ...base, nMDF: 11 });
+    const xJust = 'JUSTIFICATIVA SINTETICA';
+    expect((await s.client.cancelar({ chave: b.chave, nProt: b.nProt, xJust })).tipo).toBe('autorizado');
+    expect(
+      cStat(
+        await daEmpresa.confirmarServicoTransporte({ ...pedido, chave: b.chave, nProt: b.nProt, contratante: empresa }),
+      ),
+    ).toBe('recusado 218');
+  });
 });
 
 describe('signal', () => {
@@ -631,6 +710,14 @@ describe('signal', () => {
         () =>
           s.client.pagamentoOperacao(
             { chave: a.chave, nProt: a.nProt, qtdViagens: 1, nroViagem: 1, pagamentos },
+            { signal },
+          ),
+      ],
+      [
+        'confirmarServicoTransporte',
+        () =>
+          s.client.confirmarServicoTransporte(
+            { chave: a.chave, nProt: a.nProt, nSeqEvento: 1, contratante: { CPF: CPF_EMIT } },
             { signal },
           ),
       ],
