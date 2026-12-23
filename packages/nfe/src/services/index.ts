@@ -4,6 +4,7 @@
  */
 
 export type {
+  AceiteNotaCreditoPedido,
   AutorDocumento,
   AutorizarOpcoes,
   Cadastro,
@@ -31,6 +32,7 @@ export type {
   ManifestacaoPedido,
   ManifestacaoTipo,
   PoliticaRecibo,
+  PrevisaoEntregaPedido,
   ProtocoloNfe,
   RecusadoConsulta,
   RecusadoEpec,

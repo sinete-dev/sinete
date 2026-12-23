@@ -254,6 +254,18 @@ export const MODULES: readonly ModuleSpec[] = [
     'Solicitação de apropriação de crédito presumido do IBS e da CBS (tpEvento 211110, NT 2026.011).',
   ),
   evento(
+    'previsao-entrega',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e112150_v1.00.xsd',
+    'Atualização da data de previsão de entrega, informada pelo emitente (tpEvento 112150, NT 2026.011).',
+  ),
+  evento(
+    'aceite-nota-credito',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e211128_v1.00.xsd',
+    'Aceite ou recusa da nota de crédito pelo destinatário (tpEvento 211128, NT 2026.011).',
+  ),
+  evento(
     'imobilizacao',
     'nfe/Evento_RTC_PL_010i_v1.03',
     'e211130_v1.00.xsd',

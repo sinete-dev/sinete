@@ -1,12 +1,16 @@
 /**
- * Eventos da reforma tributária na NF-e (NT 2026.011 v1.00) além do crédito presumido: imobilização de item (211130,
- * seção 2.16) e cancelamento de evento (110001, seção 2.32). Aqui só se monta o `detEvento`. Quem assina e envia é o
+ * Eventos da reforma tributária na NF-e (NT 2026.011 v1.00) além do crédito presumido: previsão de entrega (112150,
+ * seção 2.8), aceite da nota de crédito (211128, seção 2.15), imobilização de item (211130, seção 2.16) e cancelamento
+ * de evento (110001, seção 2.32). Aqui só se monta o `detEvento`. Quem assina e envia é o
  * cliente, e quem registra é a SVRS, seja qual for a UF.
  */
 
 import { ErroDeValidacao, formatarVerProc } from '@sinete/core';
+import { ehDataIso } from '@sinete/ibs-cbs-dados';
+import type { TEvento_infEvento_detEvento as DetAceite } from '@sinete/schemas/nfe/evento-aceite-nota-credito/PL_010d';
 import type { TEvento_infEvento_detEvento as DetCancelamento } from '@sinete/schemas/nfe/evento-cancelamento-evento/PL_010d';
 import type { TEvento_infEvento_detEvento as DetImobilizacao } from '@sinete/schemas/nfe/evento-imobilizacao/PL_010d';
+import type { TEvento_infEvento_detEvento as DetPrevisao } from '@sinete/schemas/nfe/evento-previsao-entrega/PL_010d';
 import type { ChaveAcesso } from '@sinete/validators';
 import type { DecimalInput } from '../decimal.ts';
 import { Decimal } from '../decimal.ts';
@@ -139,5 +143,61 @@ export function detCancelamentoDeEvento(
     verAplic: p.verAplic ?? verAplicPadrao(),
     tpEventoAut: p.tpEvento,
     nProtEvento: p.nProt,
+  };
+}
+
+/** O mês `meses` depois de `AAAA-MM`. */
+function mesDepois(anoMes: string, meses: number): string {
+  const n = Number(anoMes.slice(0, 4)) * 12 + Number(anoMes.slice(5, 7)) - 1 + meses;
+  return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, '0')}`;
+}
+
+export function detPrevisaoEntrega(
+  p: { readonly dPrevEntrega: string; readonly verAplic?: string },
+  c: ChaveAcesso,
+  cOrgaoAutor: string,
+): DetPrevisao {
+  const issues = new Issues();
+  exigirModelo55(c, '112150', issues);
+  if (!ehDataIso(p.dPrevEntrega))
+    issues.add('dPrevEntrega', 'campo_invalido', 'data da previsão de entrega, no formato AAAA-MM-DD (P23)');
+  else {
+    // As regras contam do dia da emissão. A chave só dá o mês, então aqui só se recusa o que passa dele com certeza.
+    const emissao = `20${c.aamm.slice(0, 2)}-${c.aamm.slice(2)}`;
+    const mes = p.dPrevEntrega.slice(0, 7);
+    if (mes < emissao)
+      issues.add('dPrevEntrega', 'campo_invalido', 'a previsão antecede a emissão da nota (2P23-20, rejeição 1155)');
+    if (mes > mesDepois(emissao, 3))
+      issues.add('dPrevEntrega', 'campo_invalido', 'a previsão passa de 3 meses da emissão (2P23-10, rejeição 1154)');
+  }
+  recusar(issues, 'previsão de entrega inválida');
+  return {
+    versao: '1.00',
+    descEvento: 'Atualização da Data de Previsão de Entrega',
+    cOrgaoAutor: cOrgaoAutor as DetPrevisao['cOrgaoAutor'],
+    tpAutor: '1',
+    verAplic: p.verAplic ?? verAplicPadrao(),
+    dPrevEntrega: p.dPrevEntrega,
+  };
+}
+
+export function detAceiteNotaCredito(
+  p: { readonly aceita: boolean; readonly verAplic?: string },
+  c: ChaveAcesso,
+  cOrgaoAutor: string,
+): DetAceite {
+  const issues = new Issues();
+  exigirModelo55(c, '211128', issues);
+  // Sem o tipo, um valor ausente viraria recusa do débito.
+  if (typeof p.aceita !== 'boolean')
+    issues.add('aceita', 'campo_obrigatorio', 'informe true (aceite) ou false (não aceite)');
+  recusar(issues, 'aceite de nota de crédito inválido');
+  return {
+    versao: '1.00',
+    descEvento: 'Aceite de débito na apuração por emissão de nota de crédito',
+    cOrgaoAutor: cOrgaoAutor as DetAceite['cOrgaoAutor'],
+    tpAutor: '2',
+    verAplic: p.verAplic ?? verAplicPadrao(),
+    indAceitacao: p.aceita ? '1' : '0',
   };
 }

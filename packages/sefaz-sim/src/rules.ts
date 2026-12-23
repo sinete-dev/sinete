@@ -209,10 +209,18 @@ const EMITENTE_EVENTOS = new Set(['110110', '110111', '110112']);
 const EPEC = '110140';
 /** Solicitação de apropriação de crédito presumido do IBS e da CBS (NT 2026.011 v1.00, seção 2.10). */
 const CREDITO_PRESUMIDO = '211110';
+const PREVISAO_ENTREGA = '112150';
+const ACEITE_NOTA_CREDITO = '211128';
 const IMOBILIZACAO = '211130';
 const CANCELAMENTO_DE_EVENTO = '110001';
 /** Eventos da reforma tributária que o simulador registra, todos da SVRS. */
-export const EVENTOS_RTC: ReadonlySet<string> = new Set([CREDITO_PRESUMIDO, IMOBILIZACAO, CANCELAMENTO_DE_EVENTO]);
+export const EVENTOS_RTC: ReadonlySet<string> = new Set([
+  CREDITO_PRESUMIDO,
+  PREVISAO_ENTREGA,
+  ACEITE_NOTA_CREDITO,
+  IMOBILIZACAO,
+  CANCELAMENTO_DE_EVENTO,
+]);
 const NT_EVENTOS_RTC = 'NT 2026.011 v1.00';
 const NT_EPEC = 'NT 2014.001 v1.41';
 /** Prazo da NF-e do EPEC, em milissegundos (NT 2014.001 v1.41, item 4). */
@@ -567,6 +575,16 @@ function nfeDo(ctx: ContextoEvento): RegistroNfe | undefined {
   return ctx.visao.nfe(ctx.evento.chNFe);
 }
 
+/**
+ * Limite de três meses depois de `AAAA-MM-DD`, para comparar como texto. O dia pode não existir no mês (31 de fevereiro):
+ * na comparação ele vale como o último.
+ */
+function tresMesesDepois(dia: string): string {
+  const [ano, mes, d] = dia.split('-') as [string, string, string];
+  const n = Number(ano) * 12 + Number(mes) + 2;
+  return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, '0')}-${d}`;
+}
+
 const TOLERANCIA_MS = 5 * 60_000;
 
 const evento: RegraSim<ContextoEvento>[] = [
@@ -784,13 +802,24 @@ const evento: RegraSim<ContextoEvento>[] = [
     },
   },
   {
-    id: '2P21-211130',
-    fonte: `${NT_EVENTOS_RTC}, 2.16.3 (2P21-10)`,
+    id: '2P21-RTC',
+    fonte: `${NT_EVENTOS_RTC}, 2.8.3 (2P21-05, 2P23-10 e 2P23-20), 2.15.3 (2P12-10 e 2P21-10) e 2.16.3 (2P21-10)`,
     conferir(ctx: ContextoEvento): RejeicaoSim | undefined {
       const { evento: e } = ctx;
-      if (e.tpEvento !== IMOBILIZACAO) return undefined;
-      const dest = nfeDo(ctx)?.destinatario;
-      return dest !== undefined && dest.CNPJ === e.autor.CNPJ && dest.CPF === e.autor.CPF ? undefined : reject('575');
+      const nfe = nfeDo(ctx);
+      if (nfe === undefined) return undefined;
+      const mesmo = (d: Documento | undefined): boolean => d?.CNPJ === e.autor.CNPJ && d?.CPF === e.autor.CPF;
+      if (e.tpEvento === PREVISAO_ENTREGA) {
+        if (!mesmo(nfe.emitente)) return reject('574');
+        const previsao = e.det.dPrevEntrega ?? '';
+        const emissao = nfe.dhEmi.slice(0, 10);
+        if (previsao > tresMesesDepois(emissao)) return reject('1154');
+        return previsao < emissao ? reject('1155') : undefined;
+      }
+      if (e.tpEvento === ACEITE_NOTA_CREDITO && !/<tpNFCredito>0[14]<\/tpNFCredito>/.test(nfe.xml))
+        return reject('1353');
+      if (e.tpEvento !== IMOBILIZACAO && e.tpEvento !== ACEITE_NOTA_CREDITO) return undefined;
+      return mesmo(nfe.destinatario) ? undefined : reject('575');
     },
   },
   {
