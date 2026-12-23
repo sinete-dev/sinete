@@ -113,9 +113,19 @@ function cabecalho(t: Tela, v: VistaCte, logo: ImagemDoDocumento | undefined, y:
   t.caixa(m, y + 18, COL.meio, 17);
   t.barras(v.chave, m, y + 19, COL.meio, 15);
   t.campo(m, y + 35, COL.meio, 7, 'CHAVE DE ACESSO', f.chave(v.chave), { alinhamento: 'centro' });
-  t.caixa(m, y + 42, COL.meio, 5);
-  t.texto(`Consulta em ${textos.consulta}`, m, y + 43, COL.meio, { negrito: true, alinhamento: 'centro' });
-  t.campo(m, y + 47, COL.meio, 8, 'PROTOCOLO DE AUTORIZAÇÃO DE USO', protocolo(v), {
+  // Em homologação, o campo do protocolo cresce para o aviso caber embaixo do número (2.20).
+  const avisoEmbaixo = v.ide.tpAmb === '2' && protocolo(v) !== textos.homologacao;
+  const hConsulta = avisoEmbaixo ? 3.8 : 5;
+  const yProtocolo = y + 42 + hConsulta;
+  t.caixa(m, y + 42, COL.meio, hConsulta);
+  t.texto(`Consulta em ${textos.consulta}`, m, y + 42 + (hConsulta - 3) / 2, COL.meio, {
+    negrito: true,
+    alinhamento: 'centro',
+  });
+  if (avisoEmbaixo) {
+    t.texto(textos.homologacao, m, yProtocolo + 6.3, COL.meio, { negrito: true, alinhamento: 'centro' });
+  }
+  t.campo(m, yProtocolo, COL.meio, 13 - hConsulta, 'PROTOCOLO DE AUTORIZAÇÃO DE USO', protocolo(v), {
     alinhamento: 'centro',
     negrito: v.situacao.tipo === 'offline' || v.situacao.tipo === 'sem-protocolo',
   });
@@ -568,7 +578,6 @@ export function leiauteDacte(v: VistaCte, opcoes: LeiauteOpcoes): Documento {
   const obs = linhasDe(
     [
       ...(v.situacao.tipo === 'offline' ? [`${textos.offline}.`] : []),
-      ...(v.ide.tpAmb === '2' ? [`${textos.homologacao}.`] : []),
       ...v.observacoes,
       ...rascunho.sobras,
       ...t.sobras,

@@ -278,15 +278,24 @@ describe('conteúdo', () => {
 });
 
 describe('situação', () => {
-  test('homologação leva o aviso do Anexo II e a marca, com o protocolo no campo dele', () => {
-    const d = casos.homologacao as Documento;
-    expect(marcasDe(d)).toEqual(['SEM VALOR FISCAL']);
-    expect(textosDe(d)).toEqual(
-      expect.arrayContaining([
-        '151260000000001 23/12/2026 10:00:00',
-        'EMITIDO EM AMBIENTE DE HOMOLOGAÇÃO - SEM VALOR FISCAL.',
-      ]),
-    );
+  test('homologação leva o aviso do Anexo II abaixo da chave e a marca, com o protocolo no campo dele', async () => {
+    // Anexo II, 2.20: na área do conteúdo variável, abaixo da chave, centralizado.
+    const aviso = 'EMITIDO EM AMBIENTE DE HOMOLOGAÇÃO - SEM VALOR FISCAL';
+    const canceladoEmTeste = dacte(await cteProc(), { cancelado: true });
+    const semProt = dacte(await semProtocolo());
+    for (const d of [casos.homologacao as Documento, canceladoEmTeste, semProt]) {
+      const textos = (d.paginas[0]?.ops ?? []).flatMap((o) => (o.t === 'texto' ? [o] : []));
+      const [a, ...outros] = textos.filter((o) => o.s.includes(aviso));
+      const chave = textos[textos.findIndex((o) => o.s === 'CHAVE DE ACESSO') + 1];
+      if (a === undefined || chave === undefined) throw new Error('sem aviso ou sem chave');
+      expect(outros).toEqual([]);
+      expect(a.y - chave.y).toBeGreaterThan(0);
+      expect(a.y - chave.y).toBeLessThan(18);
+      expect(a.x + a.w / 2).toBeCloseTo(chave.x + chave.w / 2, 1);
+    }
+    expect(marcasDe(casos.homologacao as Documento)).toEqual(['SEM VALOR FISCAL']);
+    expect(textosDe(casos.homologacao as Documento)).toContain('151260000000001 23/12/2026 10:00:00');
+    expect(textosDe(casos.producao as Documento)).not.toContain(aviso);
   });
 
   test('off-line leva a expressão do Ajuste SINIEF e vale antes do protocolo', async () => {
