@@ -165,7 +165,7 @@ const doItem = (it: ItemView): NotaComercial['itens'][number] => ({
 /**
  * Tributo do item nos valores dele. O percentual se reparte na proporção de cada um (produto, frete, seguro, outras
  * despesas e desconto), que é a composição da base do IBS e da CBS. O por unidade de medida vai todo no produto: não
- * depende do frete nem do desconto. A sobra do arredondamento fica no produto, para a soma dar o valor cobrado.
+ * depende do frete nem do desconto. O percentual calculado sobre uma base maior que o valor líquido também. A sobra do arredondamento fica no produto, para a soma dar o valor cobrado.
  */
 function repartir(it: ItemView, total: bigint): NotaComercial['itens'][number] {
   const [prod, frete, seg, outro, desc] = [it.vProd, it.vFrete, it.vSeg, it.vOutro, it.vDesc].map(centavos) as [
@@ -175,9 +175,12 @@ function repartir(it: ItemView, total: bigint): NotaComercial['itens'][number] {
     bigint,
     bigint,
   ];
-  const porUnidade = centavos(it.vTribPorUnidade);
-  const tributo = { percentual: total - porUnidade, porUnidade };
   const base = prod + frete + seg + outro - desc;
+  // Tributo sobre mais que o valor líquido (fornecimento quase gratuito tributado pelo valor cheio): na proporção do
+  // líquido, um desconto de 99,99 em 100,00 sairia por milhares de reais.
+  const sobreMaisQueOLiquido = centavos(it.ibscbs?.vBC ?? '') > base || centavos(it.is?.vBCIS ?? '') > base;
+  const porUnidade = sobreMaisQueOLiquido ? total : centavos(it.vTribPorUnidade);
+  const tributo = { percentual: total - porUnidade, porUnidade };
   const com = (v: bigint): bigint => (base > 0n ? v + dividir(v * tributo.percentual, base) : v);
   const [f, s, o, d] = [com(frete), com(seg), com(outro), com(desc)];
   const p = base + total - f - s - o + d;
