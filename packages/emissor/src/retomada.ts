@@ -17,6 +17,8 @@
  * - depois de `alertarDepoisDe` tentativas sem desfecho, um alerta, uma vez por gravação; o divergente (a SEFAZ tem
  *   outro documento no número) alerta na primeira, porque tentar de novo não resolve. Depois do alerta, a gravação
  *   ainda é tentada, no máximo uma vez por `intervaloDepoisDoAlertaMs`;
+ * - a que voltou muitas vezes com a mesma rejeição da SEFAZ é tentada a cada 8 horas, para não levar o emitente ao
+ *   consumo indevido (ADR 0012). Depende de `registrarRecusa` e `recusaRecente` no store;
  * - a retomada que perde a trava para outro processo não conta tentativa.
  */
 
@@ -24,6 +26,7 @@ import type { Relogio } from '@sinete/core';
 import { ErroDeConfiguracao, ehErroSinete, relogioDoSistema } from '@sinete/core';
 import type { Desfecho } from './desfecho.ts';
 import type { AoDecidir, JaGuardado, RetomarOpcoes } from './emissor.ts';
+import { esperaPelaRecusa } from './recusa-pendente.ts';
 import type { RegistroTransmissao, TransmissaoStore } from './store.ts';
 
 export interface PoliticaRetomada {
@@ -76,7 +79,7 @@ export interface ResumoRetomada {
   readonly candidatas: number;
   readonly desfechos: Readonly<Partial<Record<DesfechoRetomada, number>>>;
   readonly alertas: number;
-  /** Paradas pelo prazo da execução; ficam para a próxima. */
+  /** Paradas pelo prazo da execução, ou à espera por causa da mesma rejeição repetida; ficam para uma próxima. */
   readonly adiadas: number;
 }
 
@@ -178,6 +181,10 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
       }
       if (opcoes.deveRetomar !== undefined && !(await opcoes.deveRetomar(r))) {
         conta('ignorada');
+        continue;
+      }
+      if (await esperaPelaRecusa(store, r, clock)) {
+        adiadas++;
         continue;
       }
       const d = await retomarUma(r);

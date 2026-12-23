@@ -352,3 +352,45 @@ describe('retomarPendentes', () => {
     expect(recebidas[0]).toMatchObject({ aoDecidir, jaGuardado });
   });
 });
+
+describe('a mesma rejeição repetida espaça a retomada', () => {
+  const politica = { alertarDepoisDe: 1, intervaloDepoisDoAlertaMs: 0, idadeMaximaMs: 7 * DIA };
+  /** Doze tentativas sem resposta, como numa queda longa, e então `vezes` rejeições com o `cStat`. */
+  async function depoisDaQueda(cStat: string, vezes: number): Promise<void> {
+    await gravada('n');
+    for (let i = 0; i < 12; i++) {
+      clock.avancar(HORA);
+      await retomarPendentes(opcoes({ politica }));
+    }
+    const digest = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('<NFe/>'))).toString(
+      'hex',
+    );
+    for (let i = 0; i < vezes; i++) await store.registrarRecusa?.('nfe', 'n', { digest, cStat, xMotivo: 'x' }, DIA);
+    chamadas = [];
+    clock.avancar(HORA);
+  }
+
+  test('um 999 na volta do serviço não segura o documento', async () => {
+    await depoisDaQueda('999', 1);
+    expect((await retomarPendentes(opcoes({ politica }))).adiadas).toBe(0);
+    expect(chamadas).toEqual(['n']);
+  });
+
+  test.each([
+    ['999', 10],
+    ['781', 1],
+  ])('%s espaça em 8 horas (%i na sequência)', async (cStat, vezes) => {
+    await depoisDaQueda(cStat, vezes);
+    expect(await retomarPendentes(opcoes({ politica }))).toMatchObject({ adiadas: 1, desfechos: {} });
+    clock.avancar(7 * HORA);
+    expect((await retomarPendentes(opcoes({ politica }))).adiadas).toBe(0);
+    expect(chamadas).toEqual(['n']);
+  });
+
+  test('a falha do store na conta não para o job', async () => {
+    await depoisDaQueda('781', 1);
+    const semTabela: TransmissaoStore = { ...store, recusaRecente: () => Promise.reject(new Error('sem a tabela')) };
+    await retomarPendentes(opcoes({ politica, store: semTabela }));
+    expect(chamadas).toEqual(['n']);
+  });
+});

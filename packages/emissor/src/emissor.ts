@@ -20,9 +20,11 @@ import type { CertificadoAberto } from './certificado.ts';
 import { abrirCertificado } from './certificado.ts';
 import type { ContingenciaDoPerfil, ContingenciaOpcoes, MudancaContingencia } from './contingencia.ts';
 import { criarContingencia } from './contingencia.ts';
+import { rejeicaoComBytes } from './cstat.ts';
 import type { Desfecho, DesfechoDecidido, SituacaoPosterior, TipoDocumento } from './desfecho.ts';
 import { destinoDosBytes } from './desfecho.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
+import { JANELA_RECUSA_PENDENTE_MS, resumo } from './recusa-pendente.ts';
 import type { EnvioOpcoes } from './sinal.ts';
 import { conferirSinal } from './sinal.ts';
 import type { RegistroTransmissao, TransmissaoStore, Trava } from './store.ts';
@@ -264,12 +266,6 @@ const PRAZO_PADRAO_MS = 10 * 60 * 1000;
 const JANELA_RECUSA_PADRAO_MS = 60 * 60 * 1000;
 const LIMITE_RECUSA_PADRAO = 3;
 
-/** SHA-256 do texto, em hexadecimal: o que o store lembra de uma recusa. */
-async function resumo(xml: string): Promise<string> {
-  const d = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(xml));
-  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
 /**
  * O que a barreira lembra de uma recusa: o resumo do conteúdo (sem o que muda a cada montagem), ou o dos bytes quando a
  * recusa pode ser corrigida justamente num desses campos.
@@ -467,6 +463,17 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
           throw new ErroTravaPerdida('a trava venceu durante a transmissão; outro processo pode ter assumido', {
             detalhes: { desfecho: d.tipo },
           });
+        }
+        if (recusas !== undefined) {
+          const recusa = rejeicaoComBytes(d);
+          if (recusa === undefined) return;
+          // Como acima, a falha do banco aqui não muda o desfecho.
+          try {
+            const r = { digest: await resumo(registro.xml), ...recusa };
+            await recusas.registrarRecusa(perfil.tipo, registro.ref, r, JANELA_RECUSA_PENDENTE_MS);
+          } catch (e) {
+            logger.warn('emissor: registrar a recusa falhou', { tipo: perfil.tipo, erro: String(e) });
+          }
         }
         return;
     }

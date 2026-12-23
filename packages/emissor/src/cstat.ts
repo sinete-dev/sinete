@@ -91,7 +91,63 @@ export const recusaDoRecibo: ReadonlySet<string> = new Set(tabela.nfe.recusaDoRe
 export function manterImpresso<P, B>(tipo: 'nfe' | 'mdfe', d: Desfecho<P, B>): Desfecho<P, B> {
   if (d.tipo !== 'recusado') return d;
   const { tpEmis, podePassar } = IMPRESSOS[tipo];
-  if (!tpEmis.has(d.id.charAt(34)) || !podePassar.has(d.cStat)) return d;
+  return tpEmis.has(d.id.charAt(34)) && podePassar.has(d.cStat) ? pendenteDaRecusa(d) : d;
+}
+
+/**
+ * A consulta da chave foi recusada pelo serviço (paralisado, consumo indevido, certificado de quem transmite): ela não
+ * diz se o evento está registrado, e o pedido recusado por duplicidade ou exceção continua sem resposta.
+ */
+export function consultaSemResposta(
+  tipo: 'nfe' | 'mdfe',
+  c: { readonly tipo: string; readonly cStat: string },
+): boolean {
+  return c.tipo === 'recusado' && IMPRESSOS[tipo].podePassar.has(c.cStat);
+}
+
+/**
+ * O reenvio dos mesmos bytes voltou com uma recusa que não diz nada do envio anterior: quando este ficou sem resposta, a
+ * SEFAZ ainda pode autorizar o documento, mesmo com a consulta entre os dois dizendo que não consta. Em qualquer
+ * `tpEmis`, os bytes ficam, e a retomada consulta de novo (ADR 0010, ajuste 12). A SVC desativada (114) só segura na
+ * mesma chamada do envio sem resposta (`semResposta`): na retomada, a consulta já teve tempo de achar a nota, e esperar
+ * por uma SVC desligada travaria o número.
+ */
+export function manterReenviado<P, B>(tipo: 'nfe' | 'mdfe', d: Desfecho<P, B>, semResposta: boolean): Desfecho<P, B> {
+  if (d.tipo !== 'recusado') return d;
+  const mantem = codigosSvc.desativada.has(d.cStat) ? semResposta : IMPRESSOS[tipo].podePassar.has(d.cStat);
+  return mantem ? pendenteDaRecusa(d) : d;
+}
+
+function pendenteDaRecusa<P, B>(d: Extract<Desfecho<P, B>, { tipo: 'recusado' }>): Desfecho<P, B> {
   const { documento, id, cStat, xMotivo, bruto } = d;
   return { documento, tipo: 'pendente', id, motivo: 'consulta-indefinida', cStat, xMotivo, bruto };
+}
+
+/** Respostas que não são rejeição do documento: serviço paralisado e lote em processamento, em todo documento. */
+const NAO_CONTAM: ReadonlySet<string> = new Set([
+  ...tabela.nfe.paralisado,
+  ...tabela.mdfe.paralisado,
+  ...tabela.nfe.loteEmProcessamento,
+  ...tabela.mdfe.loteEmProcessamento,
+]);
+
+/**
+ * A SEFAZ respondeu com uma rejeição e os bytes ficaram: a mesma rejeição repetida conta para o consumo indevido, seja
+ * qual for o desfecho (pendente, divergente ou a duplicidade que a consulta não resolveu). O serviço paralisado (108 e
+ * 109) não conta, para a retomada voltar logo que ele voltar, nem o lote em processamento.
+ */
+export function rejeicaoComBytes<P, B>(d: Desfecho<P, B>): { cStat: string; xMotivo: string } | undefined {
+  if (d.tipo !== 'pendente' && d.tipo !== 'divergente' && d.tipo !== 'recusado') return undefined;
+  if (d.cStat === undefined || NAO_CONTAM.has(d.cStat)) return undefined;
+  return { cStat: d.cStat, xMotivo: d.xMotivo ?? '' };
+}
+
+const PASSA_COM_O_TEMPO: Readonly<Partial<Record<TipoDocumento, ReadonlySet<string>>>> = {
+  nfe: new Set(tabela.nfe.passaComOTempo),
+  mdfe: new Set(tabela.mdfe.passaComOTempo),
+};
+
+/** A rejeição passa sozinha em até uma hora (656, 703, 999): uma só não justifica espaçar a retomada. */
+export function passaComOTempo(tipo: TipoDocumento, cStat: string): boolean {
+  return PASSA_COM_O_TEMPO[tipo]?.has(cStat) === true;
 }

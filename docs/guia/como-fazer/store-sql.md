@@ -221,7 +221,7 @@ Em SQLite, o mesmo desenho passa nos 23 casos da suíte, com duas conexões ao m
 
 ## Lembrar recusas (opcional)
 
-`registrarRecusa` e `recusaRecente` são opcionais e devem ser implementados juntos. Com os dois, a barreira de recusas fica ligada por padrão: o emissor conta as recusas definitivas iguais de cada par (`tipo`, `ref`), comparando o resumo SHA-256 do conteúdo recusado e o mesmo `cStat`, o código de status da resposta fiscal. Recusas transitórias do serviço, identificadas pelo perfil do documento, não entram nessa conta.
+`registrarRecusa` e `recusaRecente` são opcionais e devem ser implementados juntos. Com os dois, a barreira de recusas fica ligada por padrão: o emissor conta as recusas definitivas iguais de cada par (`tipo`, `ref`), comparando o resumo SHA-256 do conteúdo recusado e o mesmo `cStat`, o código de status da resposta fiscal. Recusas transitórias do serviço, identificadas pelo perfil do documento, não entram nessa conta quando os bytes são descartados. A rejeição que deixa os bytes gravados também é registrada, para a retomada automática espaçar as tentativas.
 
 Para comparar o conteúdo, os perfis retiram campos que mudam a cada montagem, como a data e hora de emissão e a assinatura. Na NF-e e no MDF-e, também retiram o código numérico, o dígito verificador e outros campos derivados da chave de acesso. Se a recusa puder ser corrigida justamente num dos campos retirados, o emissor compara o SHA-256 do XML assinado completo, para permitir a correção.
 
@@ -297,7 +297,7 @@ export function createPgStoreComRecusas(sql: Sql): TransmissaoStore {
 
 Com a tabela acima, o `createPgStoreComRecusas` passou nos 18 casos básicos e de recusas da suíte de contrato contra o PostgreSQL do PGlite (28/set/2026).
 
-Apague periodicamente as linhas antigas. Por exemplo, `DELETE FROM transmissao_recusa WHERE primeira_em < now() - interval '1 day'` serve quando a janela configurada é menor que um dia. Passada a janela, essas linhas não barram mais nada; se você ampliar `janelaMs`, ajuste também o prazo de limpeza para não apagar sequências ainda válidas.
+Apague periodicamente as linhas antigas. Por exemplo, `DELETE FROM transmissao_recusa WHERE recusada_em < now() - interval '30 days'`. Além da barreira, a retomada automática usa essa conta para [espaçar o documento que volta sempre com a mesma rejeição](retomada.md#o-pendente-que-espera-uma-ação), e um documento em contingência pode ficar dias pendente. Limpar antes apaga a conta no meio. Se você ampliar `janelaMs` para mais de 30 dias, aumente também o prazo da limpeza.
 
 ## Contingência automática entre processos (opcional)
 

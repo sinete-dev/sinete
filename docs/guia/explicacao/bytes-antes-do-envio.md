@@ -37,7 +37,10 @@ A NFC-e e o MDF-e off-line, a NF-e em formulário de segurança e a NF-e com EPE
 
 A recusa que pede correção continua descartando. O Ajuste SINIEF manda gerar o arquivo de novo com o mesmo número e imprimir outro documento auxiliar (07/05, cláusula décima primeira, § 8º, na NF-e; 19/16, cláusula décima primeira, § 1º, III, na NFC-e; 21/10, cláusula décima segunda, III, no MDF-e). Manter os bytes nesse caso travaria a correção.
 
-Em emissão normal e na SVC, ninguém tem o papel antes da autorização. A mesma resposta sai como `recusado`, os bytes são descartados e o número pode ser emitido de novo.
+Em emissão normal e na SVC, ninguém tem o papel antes da autorização. A mesma resposta sai como `recusado`, os bytes são descartados e o número pode ser emitido de novo. Há duas exceções, porque a SEFAZ pode ter autorizado a nota:
+
+- **999 (erro não catalogado).** O emissor consulta a chave antes de descartar. Se ela consta, o desfecho é o dela. Se a consulta não decide, o desfecho é `pendente`.
+- **Reenvio depois de um envio sem resposta.** Se o segundo envio volta com 108, 656 ou outra recusa que não é da nota, o desfecho é `pendente`, e a retomada consulta de novo.
 
 ## `pendente` não é erro
 

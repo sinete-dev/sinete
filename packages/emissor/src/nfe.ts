@@ -4,8 +4,8 @@
  * Importa o `@sinete/nfe` (peer dependency) de forma estática; a raiz do `@sinete/emissor` não o importa.
  *
  * O envio espera o recibo quando a SEFAZ responde 103 (mesmo no envio síncrono), no envio e no reenvio; trata o envio
- * sem resposta (timeout, conexão caída, resposta fora do leiaute, abort depois de o pedido sair) e a duplicidade (204,
- * 539) pela consulta da chave com os mesmos bytes; reenvia os mesmos bytes uma vez quando a nota não consta (217); vai
+ * sem resposta (timeout, conexão caída, resposta fora do leiaute, abort depois de o pedido sair), a duplicidade (204,
+ * 539) e o erro não catalogado (999) pela consulta da chave com os mesmos bytes; reenvia os mesmos bytes uma vez quando a nota não consta (217); vai
  * sempre ao autorizador do documento e da chave (cUF e, em SVC, o tpEmis), então um emissor atende todas as UFs do
  * certificado.
  */
@@ -48,7 +48,14 @@ import type {
   Sonda,
   SondaSvc,
 } from './contingencia.ts';
-import { codigosDe, codigosSvc, manterImpresso, recusaDoRecibo } from './cstat.ts';
+import {
+  codigosDe,
+  codigosSvc,
+  consultaSemResposta,
+  manterImpresso,
+  manterReenviado,
+  recusaDoRecibo,
+} from './cstat.ts';
 import type { PdfNfeOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
 
@@ -113,6 +120,8 @@ export interface PerfilNfeOpcoes {
 }
 
 const CODIGOS = codigosDe('nfe');
+/** Recusas do pedido de evento que a consulta confere: já registrado, ou exceção que pode ter vindo depois do registro. */
+const EVENTO_A_CONFERIR: ReadonlySet<string> = new Set([...CODIGOS.eventoJaRegistrado, ...CODIGOS.semVeredito]);
 
 /** Cancelamento (MOC 7.0, Anexo II, evento 110111). */
 const CANCELAMENTO = '110111';
@@ -178,7 +187,7 @@ export function perfilNfe(
     bruto: o,
   });
 
-  /** Autoriza; 103 espera o recibo; sem resposta, 204 ou 539, resolve pela consulta. `reenvia` limita o reenvio a um. */
+  /** Autoriza; 103 espera o recibo; sem resposta, 204, 539 ou 999, resolve pela consulta. `reenvia` limita o reenvio a um. */
   async function autorizar(cli: ClienteNfe, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoNfe> {
     const id = chaveDe(xml);
     let r: ResultadoAutorizacao;
@@ -353,7 +362,8 @@ export function perfilNfe(
             causa: causaDaPendencia(env.signal),
           };
         }
-        if (reenvia) return autorizar(cli, res.nfeAssinada, false, env);
+        if (reenvia)
+          return manterReenviado('nfe', await autorizar(cli, res.nfeAssinada, false, env), erroEnvio !== undefined);
         if (anterior !== undefined) return recusado(id, anterior, anterior);
         if (erroEnvio !== undefined) {
           return { documento: 'nfe', tipo: 'pendente', id, motivo: 'sem-resposta', causa: erroEnvio };
@@ -462,7 +472,8 @@ export function perfilNfe(
         (d.motivo === 'sem-resposta' || (d.cStat !== undefined && CODIGOS.paralisado.has(d.cStat)))) ||
       (d.tipo === 'recusado' && CODIGOS.paralisado.has(d.cStat)),
     // 114 na autorização pela SVC (NT 2013.007 v1.03, item 04.1, regras C03.2 e GB02.2).
-    svcDesativada: (d: Desfecho): boolean => d.tipo === 'recusado' && codigosSvc.desativada.has(d.cStat),
+    svcDesativada: (d: Desfecho): boolean =>
+      (d.tipo === 'recusado' || d.tipo === 'pendente') && d.cStat !== undefined && codigosSvc.desativada.has(d.cStat),
   };
 
   return {
@@ -563,13 +574,13 @@ export interface EmissorNfe extends Emissor<EntradaNfe, ClienteNfe, ProtocoloNfe
   consultar(chave: string, nfeAssinada?: string, opcoes?: EnvioOpcoes): Promise<ResultadoConsulta>;
   /**
    * Cancela (110111) com recuperação: sem `nProt`, consulta a chave e, se a nota já está cancelada, devolve o evento
-   * registrado; sem resposta, ou com 573 ou 580, confirma pela consulta se a SEFAZ registrou o cancelamento
+   * registrado; sem resposta, ou com 573, 580 ou 999, confirma pela consulta se a SEFAZ registrou o cancelamento
    * (`recuperado: true`). Nunca conclui pelo `cStat` sozinho. `opcoes.signal` cancela: o pedido abortado depois de sair
    * é `pendente` com `motivo: 'sem-resposta'`, sem a consulta de recuperação.
    */
   cancelar(pedido: CancelamentoNfeEmissor, opcoes?: EnvioOpcoes): Promise<DesfechoCancelamentoNfe>;
   /**
-   * Carta de correção (110110) com a mesma recuperação do `cancelar`: sem resposta, ou com 573 ou 580, confirma pela
+   * Carta de correção (110110) com a mesma recuperação do `cancelar`: sem resposta, ou com 573, 580 ou 999, confirma pela
    * consulta se a SEFAZ registrou a CC-e desta sequência (`nSeqEvento`) com este texto (`recuperado: true`). Se a
    * sequência já tem outra correção registrada, a SEFAZ recusa o pedido e o desfecho é `recusado`: a CC-e seguinte leva
    * o próximo `nSeqEvento`.
@@ -637,7 +648,10 @@ export async function criarEmissorNfe(opcoes: EmissorNfeOpcoes): Promise<Emissor
         causa: causaDaPendencia(o?.signal, falha.erro),
         bruto: rec.consulta,
       };
-    return eventoRecusado(falha, rec.consulta);
+    const c = rec.consulta;
+    if (consultaSemResposta('nfe', c))
+      return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
+    return eventoRecusado(falha, c);
   }
 
   async function cancelar(p: CancelamentoNfeEmissor, o?: EnvioOpcoes): Promise<DesfechoCancelamentoNfe> {
@@ -661,9 +675,10 @@ export async function criarEmissorNfe(opcoes: EmissorNfeOpcoes): Promise<Emissor
       const achado =
         c.tipo === 'autorizado' && c.valor.situacao === 'autorizada' ? c.valor.protocolo?.nProt : undefined;
       if (achado === undefined) {
-        // Não consta, rejeitada ou denegada: não há o que cancelar. Cancelada sem o evento legível, ou autorizada sem
-        // protocolo, a consulta não decidiu.
-        if (c.tipo === 'recusado' || c.tipo === 'denegado') return eventoRecusado(c, c);
+        // Não consta, rejeitada ou denegada: não há o que cancelar. Cancelada sem o evento legível, autorizada sem
+        // protocolo ou consulta recusada pelo serviço, ela não decidiu: um pedido anterior pode ter cancelado.
+        if ((c.tipo === 'recusado' && !consultaSemResposta('nfe', c)) || c.tipo === 'denegado')
+          return eventoRecusado(c, c);
         return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
       }
       nProt = achado;
@@ -690,7 +705,7 @@ export async function criarEmissorNfe(opcoes: EmissorNfeOpcoes): Promise<Emissor
       case 'autorizado':
         return registrado(r.valor, false, r);
       case 'recusado':
-        return CODIGOS.eventoJaRegistrado.has(r.cStat) ? recuperar(p.chave, r, busca, o) : eventoRecusado(r, r);
+        return EVENTO_A_CONFERIR.has(r.cStat) ? recuperar(p.chave, r, busca, o) : eventoRecusado(r, r);
       default:
         return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: r.cStat, xMotivo: r.xMotivo, bruto: r };
     }
@@ -716,7 +731,7 @@ export async function criarEmissorNfe(opcoes: EmissorNfeOpcoes): Promise<Emissor
       case 'autorizado':
         return registrado(r.valor, false, r);
       case 'recusado':
-        return CODIGOS.eventoJaRegistrado.has(r.cStat) ? recuperar(p.chave, r, busca, o) : eventoRecusado(r, r);
+        return EVENTO_A_CONFERIR.has(r.cStat) ? recuperar(p.chave, r, busca, o) : eventoRecusado(r, r);
       default:
         return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: r.cStat, xMotivo: r.xMotivo, bruto: r };
     }
