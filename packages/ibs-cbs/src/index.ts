@@ -40,14 +40,18 @@ export {
 } from './aliquotas/index.ts';
 export type {
   AliquotaAplicada,
+  AliquotaDaCbsMonofasica,
   AliquotasInformadas,
   AreaIncentivada,
   CalcularOpcoes,
+  CombustivelMonofasico,
   CompraGovernamental,
   CreditoPresumido,
   CreditoPresumidoTributo,
   CreditoPresumidoZfm,
   EntradaDoRastro,
+  FormaDaMonofasia,
+  FormasDaMonofasia,
   GALCZFMCBS,
   GCBS,
   GCredPresIBSZFM,
@@ -56,8 +60,10 @@ export type {
   GDevTrib,
   GDif,
   GIBSCBS,
+  GIBSCBSMono,
   GIBSMun,
   GIBSUF,
+  GMono,
   GRed,
   GRedBC,
   GTribCompraGov,
@@ -66,6 +72,7 @@ export type {
   IBSCBSTot,
   ItemClassificado,
   LocalDaOperacao,
+  Monofasia,
   MotivoErroClassificacao,
   OperacaoClassificada,
   OrigemDaAliquota,
@@ -80,6 +87,7 @@ export type {
   Variaveis,
 } from './calcular/index.ts';
 export {
+  aliquotaDaCbsMonofasica,
   avaliar,
   calcular,
   calcularEm,
@@ -94,6 +102,7 @@ export {
   ErroRegimeNaoSuportado,
   ESCALA_INTERNA,
   enteDe,
+  formasDaMonofasia,
   paraPercentual,
   percentual,
   REDISTRIBUICAO_A_PARTIR_DE,
@@ -163,4 +172,12 @@ export type {
   ValidarOpcoes,
   Violacao,
 } from './validar/index.ts';
-export { ativa, documentoDoRoc, NAO_IMPLEMENTADAS, REGRAS, TABELAS_NT, validar } from './validar/index.ts';
+export {
+  ativa,
+  documentoDoRoc,
+  misturaObrigatoria,
+  NAO_IMPLEMENTADAS,
+  REGRAS,
+  TABELAS_NT,
+  validar,
+} from './validar/index.ts';

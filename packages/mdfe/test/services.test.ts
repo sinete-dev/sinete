@@ -5,7 +5,14 @@
  */
 import { beforeAll, describe, expect, test } from 'bun:test';
 import type { RelogioManual } from '@sinete/core';
-import { contextoDeTempo, ErroDeTempoEsgotado, ErroDeValidacao, relogioManual } from '@sinete/core';
+import {
+  contextoDeTempo,
+  ErroDeConfiguracao,
+  ErroDeTempoEsgotado,
+  ErroDeValidacao,
+  loggerEmMemoria,
+  relogioManual,
+} from '@sinete/core';
 import type { CertificadoSintetico, SefazSim, SefazSimOpcoes } from '@sinete/sefaz-sim';
 import {
   certificadoSintetico,
@@ -15,7 +22,15 @@ import {
   URL_BASE_SIM,
 } from '@sinete/sefaz-sim';
 import { ErroPolitica } from '@sinete/transport';
-import type { ClienteMdfe, DadosMdfe, DadosMdfeRodoviario, MontarMdfeOpcoes } from '../src/index.ts';
+import type {
+  ClienteMdfe,
+  DadosMdfe,
+  DadosMdfeRodoviario,
+  MontarMdfeOpcoes,
+  RecuperacaoEvento,
+  RecuperarEventoOpcoes,
+  ResultadoEvento,
+} from '../src/index.ts';
 import {
   assinarMdfe,
   criarClienteMdfe,
@@ -552,6 +567,20 @@ describe('eventos', () => {
       pagamentos,
     });
     expect(r.tipo === 'autorizado' && r.valor.tpEvento).toBe('110116');
+    // O leiaute do evento não tem o indAltoDesemp: ele fica fora do XML, e o logger avisa.
+    const logger = loggerEmMemoria();
+    const comAviso = criarClienteMdfe({ ...s.client.opcoes, logger });
+    const repetido = await comAviso.pagamentoOperacao({
+      chave: a.chave,
+      nProt: a.nProt,
+      qtdViagens: 1,
+      nroViagem: 1,
+      pagamentos: [{ ...(pagamentos[0] as (typeof pagamentos)[number]), indAltoDesemp: true }],
+    });
+    expect(repetido.cStat).toBe('631');
+    expect(logger.entradas.filter((e) => e.nivel === 'warn')).toMatchObject([
+      { mensagem: 'mdfe.campo_fora_do_evento', campos: { caminho: 'pagamentos[0].indAltoDesemp', tpEvento: '110116' } },
+    ]);
     const b = await s.autorizado({
       ...base,
       nMDF: 11,
@@ -574,6 +603,180 @@ describe('eventos', () => {
         pagamentos: [{ ...pagamentos[0], indPag: '1' as const }] as never,
       }),
     ).rejects.toBeInstanceOf(ErroDeValidacao);
+  });
+
+  test('pagamento da operação: a parcela não antecede a emissão do MDF-e, e não o dia do evento (K13, 736)', async () => {
+    const s = cenario({}, c.transportadora);
+    const base = prestador();
+    const proprietario = { CPF: CPF_CONDUTOR, RNTRC: '87654321', xNome: 'TAC SINTETICO', tpProp: '0' as const };
+    const tracao = { ...base.rodoviario.tracao, proprietario };
+    const a = await s.autorizado({
+      ...base,
+      tpTransp: '2',
+      rodoviario: { ...base.rodoviario, tracao, contratantes: [{ CNPJ: CNPJ_EMIT }] },
+    });
+    s.clock.avancar(20 * 24 * HORA);
+    const pagar = (dVenc: string, dataEmissao?: string): Promise<ResultadoEvento> =>
+      s.client.pagamentoOperacao({
+        chave: a.chave,
+        nProt: a.nProt,
+        qtdViagens: 1,
+        nroViagem: 1,
+        ...(dataEmissao === undefined ? {} : { dataEmissao }),
+        pagamentos: [
+          {
+            CPF: CPF_CONDUTOR,
+            componentes: [{ tpComp: '04', vComp: '1500.00' }],
+            indPag: '1',
+            parcelas: [{ dVenc, vParcela: '1500.00' }],
+            banco: { PIX: 'pix-tac@exemplo.invalid' },
+          },
+        ],
+      });
+    await expect(pagar('2026-08-31')).rejects.toBeInstanceOf(ErroDeValidacao);
+    await expect(pagar('2026-09-25', '2026-09-26')).rejects.toBeInstanceOf(ErroDeValidacao);
+    await expect(pagar('2026-09-30', '2026-10-01')).rejects.toBeInstanceOf(ErroDeConfiguracao);
+    // Sem o dia da emissão, o cliente só conhece o mês da chave, e quem recusa é a SEFAZ.
+    const cedo = await pagar('2026-09-25');
+    expect(cedo.tipo === 'recusado' && cedo.cStat).toBe('736');
+    // Vencida no dia do evento (16/10), e posterior à emissão: é aceita.
+    expect((await pagar('2026-09-30', '2026-09-26')).tipo).toBe('autorizado');
+  });
+
+  test('confirmação do serviço (110117): cada contratante assina a sua; 631, 222, 748 e 218', async () => {
+    const s = cenario({}, c.transportadora);
+    const base = prestador();
+    const contratantes = [
+      { xNome: 'CONTRATANTE SINTETICO', CNPJ: CNPJ_TERCEIRO },
+      { xNome: 'PRODUTOR SINTETICO', CPF: CPF_EMIT },
+    ];
+    const a = await s.autorizado({ ...base, rodoviario: { ...base.rodoviario, contratantes } });
+    const pedido = { chave: a.chave, nProt: a.nProt, nSeqEvento: 1 };
+    const empresa = { CNPJ: CNPJ_TERCEIRO };
+    const pessoa = { CPF: CPF_EMIT };
+    const daEmpresa = s.cliente(c.terceiro);
+    const daPessoa = s.cliente(c.produtor);
+    const cStat = (r: { tipo: string; cStat?: string }): string => `${r.tipo} ${r.cStat}`;
+
+    expect(
+      cStat(await daEmpresa.confirmarServicoTransporte({ ...pedido, nProt: '951260000009999', contratante: empresa })),
+    ).toBe('recusado 222');
+    // O emitente não é contratante, mesmo sendo o autor dos outros eventos.
+    expect(cStat(await s.client.confirmarServicoTransporte({ ...pedido, contratante: { CNPJ: CNPJ_EMIT } }))).toBe(
+      'recusado 748',
+    );
+    const r = await daEmpresa.confirmarServicoTransporte({ ...pedido, contratante: { CNPJ: '11.444.777/0001-61' } });
+    if (r.tipo !== 'autorizado') throw new Error(JSON.stringify(r));
+    expect(r.valor).toMatchObject({ tpEvento: '110117', nSeqEvento: '1', xEvento: 'Confirmacao Servico Transporte' });
+    expect(r.valor.procEventoMDFe).toContain(`<CNPJ>${CNPJ_TERCEIRO}</CNPJ><chMDFe>${a.chave}</chMDFe>`);
+    expect(r.valor.procEventoMDFe).toContain(
+      `<detEvento versaoEvento="3.00"><evConfirmaServMDFe><descEvento>Confirmacao Servico Transporte</descEvento><nProt>${a.nProt}</nProt></evConfirmaServMDFe></detEvento>`,
+    );
+
+    // O sequencial é um só para todos: o segundo contratante recebe 631 e a consulta mostra que o evento não é dele.
+    expect(cStat(await daPessoa.confirmarServicoTransporte({ ...pedido, contratante: pessoa }))).toBe('recusado 631');
+    const deQuem = (o: RecuperarEventoOpcoes): Promise<RecuperacaoEvento> =>
+      recuperarEventoRegistrado(daPessoa, a.chave, '110117', o);
+    expect((await deQuem({ autor: pessoa })).registrado).toBe(false);
+    expect((await deQuem({ autor: { CNPJ: '11.444.777/0001-61' } })).registrado).toBe(true);
+    expect((await daPessoa.confirmarServicoTransporte({ ...pedido, nSeqEvento: 2, contratante: pessoa })).tipo).toBe(
+      'autorizado',
+    );
+    const minha = await deQuem({ autor: pessoa });
+    expect(minha.registrado && minha.evento.nSeqEvento).toBe('2');
+    const primeira = await deQuem({ nSeqEvento: 1 });
+    expect(primeira.registrado && primeira.evento.nSeqEvento).toBe('1');
+    expect((await deQuem({ nSeqEvento: 1, autor: pessoa })).registrado).toBe(false);
+
+    // O certificado tem de ser o do contratante que confirma.
+    expect((await daPessoa.confirmarServicoTransporte({ ...pedido, nSeqEvento: 3, contratante: empresa })).tipo).toBe(
+      'recusado',
+    );
+    await expect(
+      daEmpresa.confirmarServicoTransporte({ ...pedido, nSeqEvento: 100, contratante: empresa }),
+    ).rejects.toThrow('K01');
+    await expect(
+      daEmpresa.confirmarServicoTransporte({ ...pedido, nSeqEvento: 3, contratante: { CNPJ: '1' } }),
+    ).rejects.toBeInstanceOf(ErroDeValidacao);
+
+    // O MOC não recusa a confirmação depois do encerramento, só depois do cancelamento.
+    const encerrar = { chave: a.chave, nProt: a.nProt, uf: 'GO', cMun: '5208707' };
+    expect((await s.client.encerrar(encerrar)).tipo).toBe('autorizado');
+    expect((await daEmpresa.confirmarServicoTransporte({ ...pedido, nSeqEvento: 3, contratante: empresa })).tipo).toBe(
+      'autorizado',
+    );
+    const b = await s.autorizado({ ...base, nMDF: 11 });
+    const xJust = 'JUSTIFICATIVA SINTETICA';
+    expect((await s.client.cancelar({ chave: b.chave, nProt: b.nProt, xJust })).tipo).toBe('autorizado');
+    expect(
+      cStat(
+        await daEmpresa.confirmarServicoTransporte({ ...pedido, chave: b.chave, nProt: b.nProt, contratante: empresa }),
+      ),
+    ).toBe('recusado 218');
+  });
+
+  test('alteração do pagamento (110118): o emitente troca as condições de um contratante', async () => {
+    const s = cenario({}, c.transportadora);
+    const b = await s.autorizado(prestador({ nMDF: 11 }));
+    const xJust = 'JUSTIFICATIVA SINTETICA';
+    expect((await s.client.cancelar({ chave: b.chave, nProt: b.nProt, xJust })).tipo).toBe('autorizado');
+    const a = await s.autorizado(prestador());
+    s.clock.avancar(20 * 24 * HORA);
+    const pagamento = {
+      CNPJ: CNPJ_TERCEIRO,
+      xNome: 'CONTRATANTE SINTETICO',
+      componentes: [{ tpComp: '04' as const, vComp: '4500.00' }],
+      indPag: '1' as const,
+      vAdiant: '1000.00',
+      parcelas: [
+        { dVenc: '2026-10-10', vParcela: '1500.00' },
+        { dVenc: '2026-12-10', vParcela: '2000.00' },
+      ],
+      tpAntecip: '1' as const,
+      banco: { codBanco: '001', codAgencia: '1234' },
+    };
+    const pedido = { chave: a.chave, nProt: a.nProt, nSeqEvento: 1, dataEmissao: '2026-09-26', pagamento };
+    const r = await s.client.alterarPagamentoServico(pedido);
+    if (r.tipo !== 'autorizado') throw new Error(JSON.stringify(r));
+    expect(r.valor).toMatchObject({ tpEvento: '110118', xEvento: 'Alteracao Pagamento Servico MDFe' });
+    expect(r.valor.procEventoMDFe).toContain(
+      `<evAlteracaoPagtoServMDFe><descEvento>Alteracao Pagamento Servico MDFe</descEvento><nProt>${a.nProt}</nProt>` +
+        `<infPag><xNome>CONTRATANTE SINTETICO</xNome><CNPJ>${CNPJ_TERCEIRO}</CNPJ><Comp><tpComp>04</tpComp><vComp>4500.00</vComp></Comp>` +
+        '<vContrato>4500.00</vContrato><indPag>1</indPag><vAdiant>1000.00</vAdiant>' +
+        '<infPrazo><nParcela>001</nParcela><dVenc>2026-10-10</dVenc><vParcela>1500.00</vParcela></infPrazo>' +
+        '<infPrazo><nParcela>002</nParcela><dVenc>2026-12-10</dVenc><vParcela>2000.00</vParcela></infPrazo>' +
+        '<tpAntecip>1</tpAntecip><infBanc><codBanco>001</codBanco><codAgencia>1234</codAgencia></infBanc></infPag>',
+    );
+    const cStat = async (p: Partial<typeof pedido>): Promise<string> => {
+      const x = await s.client.alterarPagamentoServico({ ...pedido, ...p });
+      return `${x.tipo} ${x.tipo === 'recusado' ? x.cStat : ''}`;
+    };
+    expect(await cStat({})).toBe('recusado 631');
+    expect(await cStat({ nSeqEvento: 2, nProt: '951260000009999' })).toBe('recusado 222');
+    expect(await cStat({ nSeqEvento: 2 })).toBe('autorizado ');
+
+    // As regras do grupo são conferidas antes do envio, no caminho do pedido.
+    const caminhos = async (p: object): Promise<string[]> => {
+      const e = await s.client.alterarPagamentoServico({ ...pedido, ...p }).catch((x: unknown) => x);
+      if (!(e instanceof ErroDeValidacao)) throw new Error(`esperava ErroDeValidacao: ${String(e)}`);
+      return e.ocorrencias.map((o) => `${o.caminho} ${/rejeição (\d+)/.exec(o.mensagem)?.[1] ?? o.code}`);
+    };
+    expect(await caminhos({ pagamento: { ...pagamento, vContrato: '4600.00' } })).toContain('pagamento.vContrato 746');
+    expect(await caminhos({ pagamento: { ...pagamento, parcelas: [] } })).toContain('pagamento.parcelas 724');
+    expect(
+      await caminhos({
+        dataEmissao: '2026-09-26',
+        pagamento: { ...pagamento, parcelas: [{ dVenc: '2026-09-25', vParcela: '3500.00' }] },
+      }),
+    ).toEqual(['pagamento.parcelas[0].dVenc 736']);
+    expect(await caminhos({ pagamento: { ...pagamento, indAltoDesemp: true } })).toEqual([
+      'pagamento.indAltoDesemp campo_invalido',
+    ]);
+    await expect(s.client.alterarPagamentoServico({ ...pedido, nSeqEvento: 0 })).rejects.toThrow('K01');
+
+    const { dataEmissao: _, ...semData } = pedido;
+    const doB = await s.client.alterarPagamentoServico({ ...semData, chave: b.chave, nProt: b.nProt });
+    expect(doB.tipo === 'recusado' && doB.cStat).toBe('218');
   });
 });
 
@@ -631,6 +834,22 @@ describe('signal', () => {
         () =>
           s.client.pagamentoOperacao(
             { chave: a.chave, nProt: a.nProt, qtdViagens: 1, nroViagem: 1, pagamentos },
+            { signal },
+          ),
+      ],
+      [
+        'confirmarServicoTransporte',
+        () =>
+          s.client.confirmarServicoTransporte(
+            { chave: a.chave, nProt: a.nProt, nSeqEvento: 1, contratante: { CPF: CPF_EMIT } },
+            { signal },
+          ),
+      ],
+      [
+        'alterarPagamentoServico',
+        () =>
+          s.client.alterarPagamentoServico(
+            { chave: a.chave, nProt: a.nProt, nSeqEvento: 1, pagamento: { ...pagamentos[0] } as never },
             { signal },
           ),
       ],

@@ -68,6 +68,8 @@ export interface RegistroEvento {
   readonly dhRegEvento: string;
   readonly nProt: string;
   readonly xEvento: string;
+  /** Campos do `detEvento`; no EPEC, também os do destinatário (`dest/UF`...). */
+  readonly det?: Readonly<Record<string, string>>;
   /** O elemento `evento` como recebido. */
   readonly xml: string;
   /** `retEvento` devolvido. */
@@ -164,6 +166,8 @@ export interface RegistroMdfe {
   readonly tpProp: string | undefined;
   /** CNPJ ou CPF do proprietário do veículo de tração, quando informado (encerramento por terceiro, J09 e K11). */
   readonly proprietario: Documento | undefined;
+  /** CNPJ ou CPF dos contratantes do modal rodoviário (evento 110117, K05). */
+  readonly contratantes: readonly Documento[];
   readonly carregaPosterior: boolean;
   /** Municípios de carregamento do MDF-e (evento 110111, K08). */
   readonly cMunCarrega: readonly string[];
@@ -290,6 +294,11 @@ export class SimState {
 
   eventosDa(chave: string): RegistroEvento[] {
     return this.eventos.filter((e) => e.chave === chave);
+  }
+
+  /** EPEC registrados do emitente (posições 7 a 20 da chave). */
+  epecsDo(emitente: string): RegistroEvento[] {
+    return this.eventos.filter((e) => e.tpEvento === '110140' && e.chave.slice(6, 20) === emitente);
   }
 
   /** Acrescenta um documento à fila do interessado e devolve o NSU gerado. */

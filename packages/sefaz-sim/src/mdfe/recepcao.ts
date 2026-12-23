@@ -260,6 +260,7 @@ export async function recepcaoMdfe(ctx: ContextoDoPedido): Promise<string> {
     placa,
     tpProp: text(rodo, 'veicTracao/prop/tpProp'),
     proprietario: at(rodo, 'veicTracao/prop') === undefined ? undefined : documento(at(rodo, 'veicTracao/prop')),
+    contratantes: all(at(rodo, 'infANTT'), 'infContratante').map(documento),
     carregaPosterior: text(ide, 'indCarregaPosterior') === '1',
     cMunCarrega: all(ide, 'infMunCarrega').map((m) => req(m, 'cMunCarrega')),
     dhEmi,

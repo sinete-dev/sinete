@@ -99,15 +99,23 @@ interface CalculadoraIbsCbs {
 }
 ```
 
-`PedidoIbsCbsNota` leva o instante do fato gerador e o da emissão, ambiente, modelo, tpNF, finNFe, indFinal, indPres, UF, município e CRT do emitente, destino (entrega, depois destinatário), cMunFGIBS e compra governamental. `PedidoIbsCbsItem` leva nItem, CST, cClassTrib, NCM, CFOP, unidade e quantidade tributáveis e os valores do item já calculados (vProd, vDesc, vFrete, vSeg, vOutro, vICMS, vICMSST, vFCP, vFCPST, vIPI, vPIS, vCOFINS, vII, vISSQN, e o ICMS e o FCP de partilha para a UF de destino, vICMSUFDest e vFCPUFDest, zero sem o grupo) como `Decimal`, para a função `base` deduzir o que a composição de quem emite pedir; com `gTribRegular` quando a classificação traz. Leva também, quando informados, `gRedBC`, `indTransicao408`, `gALCZFMCBS`, `gEstornoCred` e `indBemMovelUsado`, e a nota, `munDestinatario`. **Uma calculadora própria precisa aplicar esses campos:** a montagem não confere se o grupo devolvido os contém. `RespostaIbsCbs` é `{ itens: { nItem, IBSCBS }[], ocorrencias? }`.
+`PedidoIbsCbsNota` leva o instante do fato gerador e o da emissão, ambiente, modelo, tpNF, finNFe, indFinal, indPres, UF, município e CRT do emitente, destino (entrega, depois destinatário), cMunFGIBS e compra governamental. `PedidoIbsCbsItem` leva nItem, CST, cClassTrib, NCM, CFOP, unidade e quantidade tributáveis e os valores do item já calculados (vProd, vDesc, vFrete, vSeg, vOutro, vICMS, vICMSST, vFCP, vFCPST, vIPI, vPIS, vCOFINS, vII, vISSQN, e o ICMS e o FCP de partilha para a UF de destino, vICMSUFDest e vFCPUFDest, zero sem o grupo) como `Decimal`, para a função `base` deduzir o que a composição de quem emite pedir; com `gTribRegular` quando a classificação traz. Leva também, quando informados, `gRedBC`, `gDif`, `gCredPresOper`, `indTransicao408`, `gALCZFMCBS`, `gEstornoCred`, `gTransfCred`, `gAjusteCompet`, `gCredPresIBSZFM` e `indBemMovelUsado`, e a nota, `munDestinatario`. **Uma calculadora própria precisa aplicar esses campos:** a montagem não confere se o grupo devolvido os contém. `RespostaIbsCbs` é `{ itens: { nItem, IBSCBS }[], ocorrencias? }`.
 
 ### O que a calculadora padrão decide
 
 - **Base.** O motor recebe a base já apurada, e a SEFAZ não confere a composição dela (a NT 2026.008 removeu a UB16-10). A calculadora usa o `vBC` da classificação do item ou a função `base` das opções; sem as duas, o item vira ocorrência `ibscbs_base_ausente`, nunca uma base presumida.
 - **Local da operação.** `cMunFGIBS` (campo B12a), senão o destino (entrega, depois destinatário; LC 214/2025, art. 11), senão o emitente. Destino no exterior cai no emitente. Exportado como `localDaOperacao`.
+- **Diferimento.** `gDif: { pDifUF, pDifMun, pDifCBS }` leva o percentual de cada tributo, nas CST 510 e 515. Sem ele, vale o da tabela do governo para o `cClassTrib`. O `vDif` sai do tributo do item, do `vItem` e do `vNFTot`. O motor recusa diferimento com `gRedBC`, com `gALCZFMCBS` e, na compra governamental a partir de 2027, com percentuais diferentes entre os tributos: não há regra publicada.
 - **Datas.** O fato gerador escolhe dados e alíquotas; a emissão escolhe as regras da NT implantadas no ambiente (`PedidoIbsCbsNota.emissao`).
 - **Erros como ocorrências.** `ErroClassificacao`, `ErroRegimeNaoSuportado` e `ErroAliquotaDesconhecida` viram `Ocorrencia` no caminho do item (`itens[n].impostos.ibsCbs`), e cada violação das regras do `@sinete/ibs-cbs/validar`, `ibscbs_regra_nt` com a regra, a rejeição e a fonte. O `montarNfe` devolve `{ ok: false, ocorrencias }`. Outros erros propagam.
-- **Não suportado aqui.** Crédito presumido (`cCredPres`) pede percentuais por tributo que a porta não traz: informe o grupo pronto (`ibsCbs.grupo`). Diferimento e devolução também não têm campo na classificação da porta.
+- **Crédito presumido.** `gCredPresOper` leva o código (`cCredPres`), a base e o percentual de cada tributo. O motor calcula os valores e confere quais grupos o código exige, e a UB122-12 recusa o código que só se apropria por evento. Nos códigos que a tabela manda deduzir (04, 07 e 11), o `vCredPres` do IBS sai do `vIBS` do item, e só dele. A CBS não tem dedução na regra dela. O `cCredPres` sozinho continua recusado com `ibscbs_nao_suportado`.
+- **Crédito presumido por evento.** O crédito de quem compra com nota de outra empresa se pede com `solicitarCreditoPresumido` do `ClienteNfe` (evento 211110, NT 2026.011), que calcula os valores e envia à SVRS. Com `dataset`, confere o código com a tabela `cCredPres` antes de assinar. A declaração de pagamento (`xDecPag`) e o estorno (211118) ainda não têm XSD publicado.
+- **Previsão de entrega e nota de crédito.** `atualizarPrevisaoEntrega` (112150) muda a data de previsão de entrega de uma nota autorizada, e `responderNotaCredito` (211128) diz se o destinatário concorda com o débito de uma nota de crédito. Os dois vão à SVRS.
+- **Outros eventos por item.** `informarImportacaoNaoIsenta` (112120), `informarFornecimentoNaoRealizado` (112140), `solicitarCreditoCombustivel` (211140) e `solicitarCreditoAtividade` (211150), também na SVRS.
+- **Perda no transporte e sucessão.** `informarPerdaDoFornecedor` (112130), `informarPerdaDoAdquirente` (211124) e `responderTransferenciaSucessao` (212110 e 212120). O leiaute da perda muda em 05/04/2027.
+- **Imobilização e cancelamento de evento.** `informarImobilizacao` (211130) diz que itens comprados passaram ao ativo imobilizado, e `cancelarEvento` (110001) cancela esse evento e os outros da reforma que a NT 2026.011 deixa cancelar. Os dois vão à SVRS.
+- **Grupos já apurados.** `gTransfCred` (CST 800), `gAjusteCompet` (811) e `gCredPresIBSZFM` (810) levam o período e os valores que quem emite apurou, sem `vBC`.
+- **Devolução de tributos (`gDevTrib`).** Não tem campo na classificação: a NT 2025.002 v1.61 a veda nos três tributos da NF-e e da NFC-e (UB24-10, UB43-10 e UB62-10).
 
 | Opção do `calculadoraIbsCbs` | Padrão | |
 |---|---|---|
@@ -121,7 +129,7 @@ interface CalculadoraIbsCbs {
 
 ### Experimental: `@sinete/nfe/ibs-cbs`
 
-O subpath `@sinete/nfe/ibs-cbs` reexporta o `@sinete/ibs-cbs` inteiro, cuja calculadora ainda não cobre a NT 2025.002 inteira: a monofasia, por exemplo, é recusada com `ibscbs_regime_nao_suportado`. Até o `@sinete/ibs-cbs` sair 1.0, o subpath é experimental ([ADR 0016](../../docs/adr/0016-politica-de-estabilidade.md), seção 5): pode mudar em minor, sempre com changeset. A raiz do `@sinete/nfe`, inclusive a calculadora padrão usada pelo `montarNfe`, segue a política de estabilidade.
+O subpath `@sinete/nfe/ibs-cbs` reexporta o `@sinete/ibs-cbs` inteiro, cuja calculadora ainda não cobre a NT 2025.002 inteira: o Imposto Seletivo, por exemplo, não é calculado. Até o `@sinete/ibs-cbs` sair 1.0, o subpath é experimental ([ADR 0016](../../docs/adr/0016-politica-de-estabilidade.md), seção 5): pode mudar em minor, sempre com changeset. A raiz do `@sinete/nfe`, inclusive a calculadora padrão usada pelo `montarNfe`, segue a política de estabilidade.
 
 ## Serviços (`criarClienteNfe`)
 
@@ -135,6 +143,19 @@ O subpath `@sinete/nfe/ibs-cbs` reexporta o `@sinete/ibs-cbs` inteiro, cuja calc
 - Cancelamento: todo método que vai à rede aceita `signal` (`EnvioOpcoes`) no último parâmetro de opções. Em `statusServico`, `autorizar`, `consultarRecibo`, `aguardarRecibo` e `distribuicaoDFe`, ele fica no mesmo objeto das outras opções; nos demais, é um `opcoes?: EnvioOpcoes` a mais no fim. Abortar rejeita com `ErroTransporte` de `code: 'cancelado'` (com o transporte do `@sinete/transport`), e um pedido que já saiu pode ter sido processado: confirme por consulta antes de repetir.
 - `nfeProc`, `procEventoNFe` e `procInutNFe` são montados por splice: o documento assinado entra byte a byte, nunca reserializado. O `nfeProc` só é montado quando chave e `digVal` do protocolo conferem com a NF-e assinada.
 
+### EPEC
+
+`montarEpec(nfeAssinada, { relogio })` monta o evento 110140 (NT 2014.001 v1.41) com os dados da NF-e já assinada com `tpEmis` 4, `assinarEpec` o assina e `registrarEpec(epecAssinado)` envia esses bytes ao Ambiente Nacional. O registro volta com 136 e o `procEventoNFe`. A nota continua sem autorização: quando a SEFAZ voltar, transmita os mesmos bytes dela com `autorizar`, até `prazoContingencia(dhEmi)`: 168 horas da emissão.
+
+- Enquanto só o EPEC existe, `consultar` devolve `recusado` com 124 e o evento em `eventos`. `recuperarEventoRegistrado` o lê de lá, e `resolverEnvioSemResposta` responde `reenviar`.
+- Sem resposta do Ambiente Nacional, reenvie o mesmo EPEC. O 573 diz que a chave já tem um EPEC registrado, sem o protocolo, que só vem da consulta à UF.
+- `prazoConciliacaoEpec(dhRegEvento)` é outro limite: 168 horas depois do registro, um EPEC sem nota bloqueia novos EPEC do emitente. A recusa é 142, com as chaves em `pendentes`.
+- 467, 468, 691 e 692 na autorização da nota vêm com a dica do que corrigir.
+
+### Formulário de segurança (FS-DA)
+
+A NF-e com `contingencia.tpEmis` `'5'` é montada, assinada e impressa no formulário antes da autorização, sem evento nem consulta. Quando a SEFAZ voltar, transmita os mesmos bytes com `autorizar`, até `prazoContingencia(dhEmi)`: 168 horas da emissão, também para a nota com EPEC. O DANFE dela é o do `@sinete/da`.
+
 ### Envio sem resposta
 
 Grave a NF-e assinada antes de enviar e nunca a remonte depois de um envio: outro cNF ou outro dhEmi cria uma segunda nota para o mesmo número. Sem resposta (timeout, conexão caída), ou com 204 ou 539, chame `resolverEnvioSemResposta(client, assinada, desfecho?, { signal }?)`: `concluida` traz o protocolo e o `nfeProc` (na denegação, que é da chave, conclui também sem `digVal` ou com outro, e `conteudo` diz qual; o `nfeProc` só vem com `confere`), `reenviar` (217) pede para reenviar os mesmos bytes, `divergente` diz que existe outra nota para o número (539 com a chave extraída do xMotivo, ou digVal diferente), `sem-prova` diz que a chave está autorizada e o protocolo não traz o `digVal` para provar que é esta nota (não reenvie, não descarte, não guarde sem conferir) e `indefinida` pede nova tentativa mais tarde.
@@ -146,7 +167,7 @@ Quem guardou só o `nfeProc` tira dele a NF-e assinada com `nfeAssinadaDoProc(xm
 ## Lacunas conhecidas
 
 - Exigência de infRespTec e CSRT por UF só tem PR com fonte; as demais UFs estão no padrão opcional (`opcoes.exigencias` sobrepõe).
-- EPEC e FS-DA ficam para outra versão; o modelo já tem os campos.
+- O emissor não usa o EPEC nem o formulário de segurança sozinho: quem emite escolhe a forma e guarda os documentos.
 - NFC-e: as listas de CFOP e CST aceitas (I08-150, N12-30, N12-40) têm exceções por UF que mudam a cada versão da NT 2023.003 e ficam com a SEFAZ; também ficam com ela as regras opcionais por UF (limite de valor da W16-30, endereço na W16-60, bandeira do cartão da YA06-10, tabelas de NCM e unidade). O QR Code versão 100 não é montado.
 
 ## Ponta a ponta contra a SEFAZ simulada

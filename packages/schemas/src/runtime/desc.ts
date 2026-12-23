@@ -40,7 +40,7 @@ export interface ElementParticle {
   readonly x?: number;
   /** Namespace, quando diferente do tipo complexo dono. */
   readonly ns?: string;
-  /** `xs:unique` do elemento com seletor `./*`: atributos que não podem repetir entre os filhos dele. */
+  /** `xs:unique` do elemento: atributos que não podem repetir entre os filhos dele. */
   readonly u?: readonly string[];
 }
 

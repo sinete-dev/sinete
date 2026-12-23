@@ -22,7 +22,7 @@ import type { DaOpcoes } from './common.ts';
 import { barcode, DocBuilder, drawLogo } from './common.ts';
 import { dadosNfe } from './contingencia.ts';
 import type { Cancelamento, Situacao } from './marcas.ts';
-import { avisoSituacao, marcas, protocoloDeUso } from './marcas.ts';
+import { avisoSituacao, avisosContingencia, marcas, protocoloDeUso } from './marcas.ts';
 
 export interface DanfeA4Opcoes extends DaOpcoes {
   /** Bloco de canhoto (padrão: sim; MOC 3.3.1 permite suprimir). */
@@ -279,6 +279,7 @@ export function danfeA4(
   const infParts = [
     aviso ? `${aviso}.` : '',
     cont && pendente ? `DANFE EMITIDO EM ${cont}.` : '',
+    ...avisosContingencia(nota, situacao).map((t) => (t.endsWith('.') ? t : `${t}.`)),
     nota.tpAmb === '2' ? 'EMITIDA EM AMBIENTE DE HOMOLOGAÇÃO - SEM VALOR FISCAL.' : '',
     nota.infAdFisco,
     fatTexto,

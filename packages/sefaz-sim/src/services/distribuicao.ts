@@ -19,7 +19,7 @@ import { lerCnpj, lerCpf } from '@sinete/validators';
 import type { ContextoDoPedido, Status } from '../context.ts';
 import { dh, prelude, status, verAplic } from '../context.ts';
 import { nfeProcXml, procEventoXml, resEventoXml, resNFeXml } from '../docs.ts';
-import { rejeicaoDaChave } from '../rules.ts';
+import { EVENTOS_RTC, rejeicaoDaChave } from '../rules.ts';
 import type { DocumentoDaDistribuicao, RegistroEvento, RegistroNfe, SimState } from '../state.ts';
 import { docBase, docKey } from '../state.ts';
 import { at, documento, text } from '../xmlutil.ts';
@@ -61,7 +61,8 @@ export function distribuirAutorizacao(state: SimState, nfe: RegistroNfe): void {
 
 /** Evento registrado: distribui conforme o autor (emitente ou destinatário). */
 export function distribuirEvento(state: SimState, evento: RegistroEvento, nfe: RegistroNfe): void {
-  if (nfe.mod !== '55') return;
+  // A NT 2026.011 não diz a quem o Ambiente Nacional entrega os eventos da reforma.
+  if (nfe.mod !== '55' || EVENTOS_RTC.has(evento.tpEvento)) return;
   const { dest, terceiros } = papeis(nfe);
   const emit = docKey(nfe.emitente) as string;
   const proc = procEventoXml(evento);

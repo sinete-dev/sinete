@@ -7,6 +7,7 @@
 import type { Ambiente, Ocorrencia, Uf } from '@sinete/core';
 import type { TTribNFe } from '@sinete/schemas/nfe/PL_010i';
 import type { Decimal } from './decimal.ts';
+import type { ApuracaoIbsCbs, CreditoPresumidoIbsCbs, CreditoPresumidoZfmIbs, MonofasiaIbsCbs } from './model.ts';
 import type { Instante } from './time.ts';
 
 /** Um item classificado, com os valores que a calculadora pode precisar para a base do IBS/CBS. */
@@ -19,6 +20,8 @@ export interface PedidoIbsCbsItem {
   readonly cClassTrib: string;
   readonly indDoacao?: '1';
   readonly cCredPres?: string;
+  /** Crédito presumido da operação (UB120). Uma calculadora própria precisa devolvê-lo no grupo. */
+  readonly gCredPresOper?: CreditoPresumidoIbsCbs<Decimal>;
   /**
    * Tributação regular (`gTribRegular`, UB68): o CST e o cClassTrib que valeriam sem a suspensão, o diferimento ou a
    * exportação do `cClassTrib` principal, quando ele exige ou permite o grupo (550001, por exemplo).
@@ -26,12 +29,24 @@ export interface PedidoIbsCbsItem {
   readonly gTribRegular?: { readonly CSTReg: string; readonly cClassTribReg: string };
   /** Redução da base de bem de capital usado (UB16a). Uma calculadora própria precisa aplicá-la. */
   readonly gRedBC?: { readonly vRedBCIBS?: Decimal; readonly vRedBCCBS?: Decimal };
+  /** Percentuais de diferimento (UB21, UB40 e UB59). Uma calculadora própria precisa aplicá-los. */
+  readonly gDif?: { readonly pDifUF: Decimal; readonly pDifMun: Decimal; readonly pDifCBS: Decimal };
   /** Transição do art. 408 (UB56a): a CBS sai zero. Uma calculadora própria precisa aplicá-la. */
   readonly indTransicao408?: '1';
   /** CBS zero em área incentivada (UB66a). Uma calculadora própria precisa aplicá-la. */
   readonly gALCZFMCBS?: { readonly tpALCZFMCBS: '1' | '2'; readonly nProcSuframa?: string };
   /** Estorno de crédito (UB116). Uma calculadora própria precisa devolvê-lo no grupo. */
   readonly gEstornoCred?: { readonly vIBSEstCred: Decimal; readonly vCBSEstCred: Decimal; readonly dPerda?: string };
+  /** Transferência de crédito (UB106). Uma calculadora própria precisa devolvê-la no grupo. */
+  readonly gTransfCred?: ApuracaoIbsCbs<Decimal>;
+  /** Ajuste de competência (UB112). Uma calculadora própria precisa devolvê-lo no grupo. */
+  readonly gAjusteCompet?: ApuracaoIbsCbs<Decimal>;
+  /** Crédito presumido da Zona Franca (UB131). Uma calculadora própria precisa devolvê-lo no grupo. */
+  readonly gCredPresIBSZFM?: CreditoPresumidoZfmIbs<Decimal>;
+  /** Monofasia de combustíveis (UB84). Uma calculadora própria precisa devolver o `gIBSCBSMono`. */
+  readonly gIBSCBSMono?: MonofasiaIbsCbs<Decimal>;
+  /** Do grupo `comb` do produto: código da ANP e percentual de biocombustível, para as regras de mistura da NT. */
+  readonly comb?: { readonly cProdANP: string; readonly pBio?: string };
   /** `indBemMovelUsado` do produto; ausente, o item não é bem usado. */
   readonly indBemMovelUsado?: '1' | '2' | '3';
   /** Base informada por quem emite; ausente, a calculadora determina. */
@@ -75,6 +90,11 @@ export interface PedidoIbsCbsNota {
   readonly finNFe: string;
   readonly tpNFDebito?: string;
   readonly tpNFCredito?: string;
+  /**
+   * Emissão da NF-e ou NFC-e referenciada mais antiga, no cabeçalho ou nos itens. A chave só traz o ano e o mês, então o dia
+   * é sempre 1. Decide se a devolução e o complemento seguem as regras de antes de 2027.
+   */
+  readonly emissaoReferenciada?: string;
   readonly indFinal: '0' | '1';
   readonly indPres: string;
   readonly emitente: {
@@ -94,17 +114,20 @@ export interface PedidoIbsCbsNota {
 }
 
 /**
- * Alíquota do IBS/CBS que entrou no cálculo de um item vinda de quem integra (`comAliquotasInformadas`), e não da tabela
- * oficial do pacote.
+ * Alíquota do IBS/CBS que entrou no cálculo de um item vinda de quem integra, e não da tabela oficial do pacote: por
+ * `comAliquotasInformadas` ou, na monofasia, pela classificação do item.
  */
 export interface AliquotaIbsCbsInformada {
   /** Número do item na nota (1 a 990). */
   readonly nItem: number;
-  readonly tributo: 'CBS' | 'IBSUF' | 'IBSMun';
-  /** Percentual nominal informado (`'8.7'` = 8,7%). */
+  /** `IBS`: alíquota monofásica única, sem a divisão entre UF e município. */
+  readonly tributo: 'CBS' | 'IBS' | 'IBSUF' | 'IBSMun';
+  /** Percentual nominal informado (`'8.7'` = 8,7%). Se o `campo` for `adRem*`, é o valor em reais por unidade. */
   readonly valor: string;
-  /** O motivo declarado em `comAliquotasInformadas`. */
+  /** O motivo declarado em `comAliquotasInformadas`; na monofasia, um texto fixo. */
   readonly motivo: string;
+  /** Só na monofasia: o campo dentro do `gIBSCBSMono`, como `gCBSMonoAdRem.gMonoPadrao.adRemCBS`. */
+  readonly campo?: string;
 }
 
 /** Resultado da calculadora: o grupo `IBSCBS` de cada item pedido, já na forma lexical do leiaute. */

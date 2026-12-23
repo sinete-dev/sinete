@@ -24,6 +24,9 @@ export {
   XNOME_HOMOLOGACAO,
   XPROD_HOMOLOGACAO_NFCE,
 } from './build/build.ts';
+export { prazoContingencia } from './build/contingencia.ts';
+export type { EpecMontado, MontarEpecOpcoes, ResultadoMontagemEpec } from './build/epec.ts';
+export { assinarEpec, montarEpec, prazoConciliacaoEpec } from './build/epec.ts';
 export type { NfceSupl, QrCodeNfceOpcoes } from './build/nfce.ts';
 export { NFCE_LIMITE_SEM_DESTINATARIO, urlsNfce } from './build/nfce.ts';
 export { conferirEmitenteDoCertificado } from './build/rejeicoes.ts';
@@ -35,9 +38,12 @@ export { formatarDecimal, problemaDeFormato } from './format.ts';
 export type { CodigoOcorrenciaNfe } from './issues.ts';
 export { CODIGOS_OCORRENCIA_NFE } from './issues.ts';
 export type {
+  ApuracaoIbsCbs,
   ClassificacaoIbsCbs,
   Cobranca,
   Contingencia,
+  CreditoPresumidoIbsCbs,
+  CreditoPresumidoZfmIbs,
   Crt,
   CstPisCofinsOutras,
   DadosNfe,
@@ -94,8 +100,10 @@ export type {
   ModBC,
   ModBCST,
   ModFrete,
+  MonofasiaIbsCbs,
   Origem,
   Pagamento,
+  PercentualDoCreditoPresumido,
   PisCofins,
   PisCofinsSt,
   Produto,
@@ -122,10 +130,12 @@ export { rotuloDoCaminho } from './rotulo.ts';
 export type { CalculadoraIbsCbsOpcoes, GrupoIbsCbs } from './rtc.ts';
 export { calculadoraIbsCbs, carregarDatasetEmbarcado, localDaOperacao } from './rtc.ts';
 export type {
+  AceiteNotaCreditoPedido,
   AutorDocumento,
   AutorizarOpcoes,
   Cadastro,
   CadastroPedido,
+  CancelamentoDeEventoPedido,
   CancelamentoPedido,
   CancelamentoSubstituicaoPedido,
   CartaCorrecaoPedido,
@@ -133,29 +143,56 @@ export type {
   ClienteNfeOpcoes,
   ConsultaNfe,
   ConsultaReciboOpcoes,
+  CreditoAtividadePedido,
+  CreditoCombustivelPedido,
+  CreditoPresumidoPedido,
   Distribuicao,
   DistribuicaoConsulta,
   DistribuicaoOpcoes,
   DocumentoDistribuido,
   EnvioOpcoes,
   Espera,
+  EventoDoDestinatarioPorItem,
+  EventoDoEmitentePorItem,
   EventoRegistrado,
+  EventoRtcOpcoes,
+  FornecimentoNaoRealizadoPedido,
+  ImobilizacaoPedido,
+  ImportacaoNaoIsentaPedido,
   Inutilizacao,
   InutilizacaoAnterior,
   InutilizacaoPedido,
   ManifestacaoPedido,
   ManifestacaoTipo,
+  PerdaDoAdquirentePedido,
+  PerdaDoFornecedorPedido,
   PoliticaRecibo,
+  PrevisaoEntregaPedido,
   ProtocoloNfe,
+  RecusadoConsulta,
+  RecusadoEpec,
   RecusadoInutilizacao,
+  RespostaSucessaoPedido,
   ResultadoAutorizacao,
   ResultadoConsulta,
+  ResultadoEpec,
   ResultadoEvento,
   ResultadoInutilizacao,
   StatusServico,
   StatusServicoOpcoes,
 } from './services/client.ts';
 export { autorizadorContingencia, criarClienteNfe } from './services/client.ts';
+export type { ItemDoCreditoPresumido, PercentualDoCreditoSolicitado } from './services/credito-presumido.ts';
+export type {
+  EventoCancelavel,
+  ItemDeCombustivelConsumido,
+  ItemDoCreditoDaAtividade,
+  ItemImobilizado,
+  ItemNaoFornecido,
+  ItemNaoIsento,
+  ItemPerdido,
+  ItemPerdidoPeloFornecedor,
+} from './services/eventos-rtc.ts';
 export { descomprimirGzipBase64 } from './services/gzip.ts';
 export type { DocumentoAssinado } from './services/proc.ts';
 export { documentoAssinado, nfeAssinadaDoProc, recortarElemento } from './services/proc.ts';

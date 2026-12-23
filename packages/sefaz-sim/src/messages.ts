@@ -37,7 +37,7 @@ function latin1(text: string): string {
 
 function fill(message: string, params: ParametrosDoMotivo): string {
   // O catálogo guarda algumas mensagens com o marcador sem o `]` final (quebra de linha no PDF, como o 562).
-  const withMarkers = message.replace(/\[\s*([A-Za-z]+)\s*:[^\]]*(?:\]|$)/g, (all, name: string) => {
+  const withMarkers = message.replace(/\[\s*([A-Za-z]+(?: [A-Za-z]+)?)\s*:[^\]]*(?:\]|$)/g, (all, name: string) => {
     const value = params[name];
     return value === undefined ? (/^\[\s*[A-Za-z]+\s*:\s*9+\s*\]?$/.test(all) ? '' : all) : `[${name}:${value}]`;
   });

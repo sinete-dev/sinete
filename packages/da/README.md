@@ -66,6 +66,7 @@ Sem `formato`, o modelo 65 vai para `nfce` e o 55 segue o `tpImp`: 2 paisagem, 3
 - **Marcas** (ADR 0006, decisão 14), atrás do conteúdo (MOC 3.10.1), em todos os formatos e no DAMDFE:
   - sem protocolo de autorização na emissão normal (prévia, XML sem `protNFe`, SVC sem protocolo, EPEC sem o protocolo do evento em `epec`, cStat que não é de autorização): "SEM VALOR FISCAL", também no corpo do documento;
   - denegada (cStat 110, 301, 302 e 303): "DENEGADA", com o motivo da tabela 4.4.3 do Anexo I e o protocolo de denegação, que vai no campo do protocolo com o título "PROTOCOLO DE DENEGAÇÃO DE USO";
+  - FS-IA, FS-DA e EPEC levam ainda, no corpo, a frase do Ajuste SINIEF 07/05 (cláusula décima primeira, §§ 3º, 5º e 13) enquanto a autorização está por vir, e sempre o motivo e o início da contingência, com segundos (§ 11);
   - contingência com a autorização por vir (FS-IA, FS-DA, off-line, EPEC registrado): "EMITIDA EM CONTINGÊNCIA" e "Pendente de autorização" (no DAMDFE, "EMISSÃO EM CONTINGÊNCIA"), sem "SEM VALOR FISCAL", porque o documento vale;
   - homologação: "SEM VALOR FISCAL" somado ao que houver;
   - cancelamento: "CANCELADA", com o protocolo do `procEventoNFe` 110111 ou 110112, que precisa ser da mesma chave e registrado. Tem precedência sobre as outras.

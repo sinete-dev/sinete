@@ -28,30 +28,31 @@ import {
   tpAmbDoAmbiente,
 } from '@sinete/core';
 import type { ElementoXml } from '@sinete/core/xml';
-import {
-  atributoDe,
-  descendentes,
-  elementosFilhos,
-  lerXml,
-  primeiroFilho,
-  textoDe,
-  XMLDSIG_NS,
-} from '@sinete/core/xml';
-import type { ElementoRaiz } from '@sinete/schemas';
-import { decodificarXml } from '@sinete/schemas';
+import { atributoDe, descendentes, lerXml, primeiroFilho, textoDe, XMLDSIG_NS } from '@sinete/core/xml';
 import type { TCNFSe } from '@sinete/schemas/nfse/1.01-20260727';
-import { NFSeElement } from '@sinete/schemas/nfse/1.01-20260727';
 import type { TCNFSe as TCNFSe102 } from '@sinete/schemas/nfse/1.02-20261208';
-import { NFSeElement as NFSeElement102 } from '@sinete/schemas/nfse/1.02-20261208';
 import type { EndpointResolvido, NfseApi, RespostaTransporte, Transporte } from '@sinete/transport';
 import { nfseEndpoint } from '@sinete/transport';
 import { lerChaveNfse } from './codigos.ts';
 import situacoes from './data/situacoes.json' with { type: 'json' };
-import type { AnaliseFiscalPedido, CancelamentoPedido, PedidoEventoOpcoes } from './evento.ts';
-import { assinarPedidoEvento, montarPedidoAnaliseFiscal, montarPedidoCancelamento } from './evento.ts';
+import type {
+  DistribuicaoNfse,
+  DistribuicaoNfseConsulta,
+  DistribuicaoNfseOpcoes,
+  EventosDistribuidosNfse,
+} from './distribuicao.ts';
+import { caminhoDaDistribuicao, lerDistribuicao, lerEventosDistribuidos } from './distribuicao.ts';
+import type { AnaliseFiscalPedido, CancelamentoPedido, ManifestacaoPedido, PedidoEventoOpcoes } from './evento.ts';
+import {
+  assinarPedidoEvento,
+  montarPedidoAnaliseFiscal,
+  montarPedidoCancelamento,
+  montarPedidoManifestacao,
+} from './evento.ts';
 import { comprimirGzipBase64, descomprimirGzipBase64, gunzipBase64Duplo } from './gzip.ts';
 import type { VersaoLeiauteNfse } from './leiaute.ts';
 import { NFSE_NS, versaoLeiauteDe } from './leiaute.ts';
+import { lerEvento, lerNfse, versaoDe } from './leitura.ts';
 import type { CacheParametros, ParametrosMunicipais } from './parametros.ts';
 import { criarParametrosMunicipais } from './parametros.ts';
 import type { MensagemNfse, ResultadoNfse } from './respostas.ts';
@@ -64,7 +65,7 @@ export interface ClienteNfseOpcoes {
   readonly ambiente: Ambiente;
   /** Relógio de emissão: `dhEvento` e validade do cache de parâmetros. */
   readonly relogio: Relogio;
-  /** Assina os pedidos de evento em `cancelar` e `solicitarAnaliseFiscal`. */
+  /** Assina os pedidos de evento em `cancelar`, `solicitarAnaliseFiscal` e `manifestar`. */
   readonly assinador?: Assinador;
   readonly logger?: Logger;
   /** Prazo por requisição; padrão o do transporte. */
@@ -81,7 +82,7 @@ export interface ClienteNfseOpcoes {
   readonly versaoLeiaute?: VersaoLeiauteNfse;
   /** Sobrepõe a base de uma API (padrão: `nfseEndpoint` do `@sinete/transport`). */
   readonly endpoint?: (api: NfseApi, ambiente: Ambiente, versao: VersaoLeiauteNfse) => EndpointResolvido;
-  /** `verAplic` repassado ao `cancelar` e ao `solicitarAnaliseFiscal`; sem valor, cada um usa seu próprio padrão. */
+  /** `verAplic` repassado ao `cancelar`, ao `solicitarAnaliseFiscal` e ao `manifestar`; sem valor, cada um usa seu próprio padrão. */
   readonly verAplic?: string;
 }
 
@@ -172,6 +173,15 @@ export interface ClienteNfse {
     opcoes?: OperacaoNfseOpcoes,
   ): Promise<ResultadoNfse<EventoRegistrado>>;
   /**
+   * Monta, assina e registra a manifestação de quem não emitiu a nota: confirmação ou rejeição do prestador, do tomador
+   * ou do intermediário. A rejeição não cancela a nota.
+   *
+   * **Não conferido no ambiente real.** As fontes divergem sobre quem recebe: o Anexo II diz que é o ADN, e o manual da
+   * API da Sefin (v1.0) diz que o `POST /nfse/{chave}/eventos` aceita os não emitentes e dá a confirmação do tomador como
+   * exemplo. É essa a rota usada, porque a API do ADN para contribuintes não publica nenhuma que receba evento.
+   */
+  manifestar(pedido: ManifestacaoPedido, opcoes?: OperacaoNfseOpcoes): Promise<ResultadoNfse<EventoRegistrado>>;
+  /**
    * Evento de um tipo e de uma sequência (`GET /nfse/{chave}/eventos/{tipo}/{seq}`), ou lista vazia se a Sefin
    * responder 404. A Sefin real não lista os eventos sem os dois (ver `FiltroEventos`).
    */
@@ -180,6 +190,30 @@ export interface ClienteNfse {
     filtro: FiltroEventos,
     opcoes?: OperacaoNfseOpcoes,
   ): Promise<readonly EventoRegistrado[]>;
+  /**
+   * Documentos do ADN em que o interessado é emitente, tomador ou intermediário (`GET /contribuintes/DFe/{NSU}`): NFS-e
+   * e eventos, a partir de um NSU. Fim da fila é `autorizado` com `documentos` vazio. Para percorrer a fila inteira, use
+   * `sincronizarDistribuicao`. O que o manual não define está em `DistribuicaoNfse`.
+   *
+   * **Não conferido no ambiente real.** Os nomes dos campos da resposta vêm de uma cópia do Swagger publicada por
+   * terceiro, porque a oficial exige certificado, e nada foi enviado ao ADN. Se o serviço responder com outros nomes, a
+   * leitura pode falhar com `ErroRespostaInvalida`, devolver o documento como `outro` ou deixar o `NSU` ausente, e então
+   * `ultNSU` não avança.
+   */
+  distribuicaoDFe(
+    consulta: DistribuicaoNfseConsulta,
+    opcoes?: DistribuicaoNfseOpcoes,
+  ): Promise<ResultadoNfse<DistribuicaoNfse>>;
+  /**
+   * Todos os eventos de uma NFS-e no ADN (`GET /contribuintes/NFSe/{chave}/Eventos`), sem precisar do tipo e da
+   * sequência que `consultarEventos` exige. Sem evento, `documentos` vem vazio. Chave que não referencia o titular do
+   * certificado é `recusado` com E2241.
+   *
+   * **Não conferido no ambiente real**, pelo mesmo motivo de `distribuicaoDFe`: os nomes dos campos da resposta vêm de
+   * uma cópia do Swagger publicada por terceiro, a oficial exige certificado, e nada foi enviado ao ADN. Se o serviço
+   * responder com outros nomes, a leitura pode falhar com `ErroRespostaInvalida` ou devolver o evento como `outro`.
+   */
+  distribuicaoEventos(chave: string, opcoes?: EnvioOpcoes): Promise<ResultadoNfse<EventosDistribuidosNfse>>;
   readonly parametros: ParametrosMunicipais;
 }
 
@@ -188,11 +222,6 @@ interface DpsLida {
   readonly tpAmb: string;
   readonly versao: VersaoLeiauteNfse;
   readonly substituta: boolean;
-}
-
-/** Versão do leiaute no atributo `versao` do documento. */
-function versaoDe(root: ElementoXml): VersaoLeiauteNfse {
-  return atributoDe(root, 'versao') === '1.02' ? '1.02' : '1.01';
 }
 
 function lerDps(xml: string): DpsLida {
@@ -216,34 +245,6 @@ function lerDps(xml: string): DpsLida {
     tpAmb: tpAmb === undefined ? '' : textoDe(tpAmb),
     versao: versaoDe(root),
     substituta: primeiroFilho(inf, 'subst', NFSE_NS) !== undefined,
-  };
-}
-
-function lerEvento(xml: string, operacao: string): EventoRegistrado {
-  let root: ElementoXml;
-  try {
-    root = lerXml(xml).raiz;
-  } catch (cause) {
-    throw new ErroRespostaInvalida(`${operacao}: evento não é XML bem formado`, { cause });
-  }
-  const inf = primeiroFilho(root, 'infEvento', NFSE_NS);
-  const ped = inf && primeiroFilho(inf, 'pedRegEvento', NFSE_NS);
-  const infPed = ped && primeiroFilho(ped, 'infPedReg', NFSE_NS);
-  if (root.local !== 'evento' || inf === undefined || infPed === undefined) {
-    throw new ErroRespostaInvalida(`${operacao}: resposta sem evento`, { detalhes: { operacao, raiz: root.local } });
-  }
-  const grupo = elementosFilhos(infPed).find((e) => /^e\d{6}$/.test(e.local));
-  const val = (el: ElementoXml, nome: string): string => {
-    const c = primeiroFilho(el, nome, NFSE_NS);
-    return c === undefined ? '' : textoDe(c);
-  };
-  return {
-    xml,
-    id: atributoDe(inf, 'Id') ?? '',
-    chaveAcesso: val(infPed, 'chNFSe'),
-    tpEvento: grupo === undefined ? '' : grupo.local.slice(1),
-    nSeqEvento: val(inf, 'nSeqEvento'),
-    dhProc: val(inf, 'dhProc'),
   };
 }
 
@@ -316,17 +317,7 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
 
   async function nfseDe(json: Record<string, unknown>, operacao: string): Promise<{ xml: string; nfse: NfseLida }> {
     const xml = await descomprimirGzipBase64(exigirTexto(json, 'nfseXmlGZipB64', operacao), 'nfseXmlGZipB64');
-    let decoded: ReturnType<typeof decodificarXml<NfseLida>>;
-    try {
-      const raiz = versaoDe(lerXml(xml).raiz) === '1.02' ? NFSeElement102 : NFSeElement;
-      decoded = decodificarXml(raiz as ElementoRaiz<NfseLida>, xml);
-    } catch (cause) {
-      throw new ErroRespostaInvalida(`${operacao}: NFS-e não é XML bem formado`, { cause });
-    }
-    if (decoded.ocorrencias.some((i) => i.code === 'raiz_inesperada')) {
-      throw new ErroRespostaInvalida(`${operacao}: o documento devolvido não é uma NFS-e`);
-    }
-    return { xml, nfse: decoded.valor };
+    return { xml, nfse: lerNfse(xml, operacao) };
   }
 
   async function emitirDps(
@@ -402,7 +393,7 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
 
   function assinante(): Assinador {
     if (opcoesDoCliente.assinador === undefined)
-      throw new ErroDeConfiguracao('cancelar e solicitarAnaliseFiscal precisam de options.signer');
+      throw new ErroDeConfiguracao('cancelar, solicitarAnaliseFiscal e manifestar precisam de opcoes.assinador');
     return opcoesDoCliente.assinador;
   }
 
@@ -474,6 +465,15 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
       return registrar(await assinarPedidoEvento(r.valor, assinante()), opcoes);
     },
 
+    async manifestar(
+      pedido: ManifestacaoPedido,
+      opcoes?: OperacaoNfseOpcoes,
+    ): Promise<ResultadoNfse<EventoRegistrado>> {
+      const r = montarPedidoManifestacao(pedido, eventoOpts(opcoes));
+      if (!r.ok) throw new ErroDeValidacao('pedido de manifestação inválido', r.ocorrencias);
+      return registrar(await assinarPedidoEvento(r.valor, assinante()), opcoes);
+    },
+
     async consultarEventos(
       chave: string,
       filtro: FiltroEventos,
@@ -517,6 +517,26 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
         out.push(ev);
       }
       return out;
+    },
+
+    async distribuicaoDFe(
+      consulta: DistribuicaoNfseConsulta,
+      opcoes: DistribuicaoNfseOpcoes = {},
+    ): Promise<ResultadoNfse<DistribuicaoNfse>> {
+      const { caminho, nsu } = caminhoDaDistribuicao(consulta, opcoes.interessado);
+      const res = await enviar('adnContribuintes', caminho, undefined, opcoes, 'distribuicaoDFe');
+      const r = await lerDistribuicao(res, nsu, opcoes.interessado !== undefined);
+      logger.info('nfse.distribuicao', {
+        cStat: r.cStat,
+        ...(r.tipo === 'autorizado' ? { ultNSU: r.valor.ultNSU, documentos: r.valor.documentos.length } : {}),
+      });
+      return r;
+    },
+
+    async distribuicaoEventos(chave: string, opcoes?: EnvioOpcoes): Promise<ResultadoNfse<EventosDistribuidosNfse>> {
+      conferirChave(chave);
+      const res = await enviar('adnContribuintes', `/NFSe/${chave}/Eventos`, undefined, opcoes, 'distribuicaoEventos');
+      return lerEventosDistribuidos(res, chave);
     },
 
     parametros,

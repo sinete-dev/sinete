@@ -31,6 +31,9 @@ export interface IcmsTotais {
   vBCST: Decimal;
   vST: Decimal;
   vFCPST: Decimal;
+  /** ICMS e FCP próprios deduzidos na conta do `vICMSST` e do `vFCPST`. */
+  deducaoST: Decimal;
+  deducaoFCPST: Decimal;
   vFCPSTRet: Decimal;
   qBCMono: Decimal;
   vICMSMono: Decimal;
@@ -53,6 +56,8 @@ export function zeroIcmsTotais(): IcmsTotais {
     vBCST: z,
     vST: z,
     vFCPST: z,
+    deducaoST: z,
+    deducaoFCPST: z,
     vFCPSTRet: z,
     qBCMono: z,
     vICMSMono: z,
@@ -193,6 +198,7 @@ export function buildIcms(
     );
     t.vBCST = t.vBCST.plus(vBCST);
     t.vST = t.vST.plus(vICMSST);
+    t.deducaoST = t.deducaoST.plus(deducao);
     const out: Out = {
       modBCST: i.modBCST,
       pMVAST: ctx.so(pMVAST, PO),
@@ -213,6 +219,7 @@ export function buildIcms(
         'icms',
       );
       t.vFCPST = t.vFCPST.plus(vFCPST);
+      t.deducaoFCPST = t.deducaoFCPST.plus(vFCPProprio);
       Object.assign(out, { vBCFCPST: S(vBCFCPST), pFCPST: ctx.so(pFCPST, PO), vFCPST: S(vFCPST) });
     }
     return out;

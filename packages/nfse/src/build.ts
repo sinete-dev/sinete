@@ -73,8 +73,11 @@ export interface DpsMontada {
   readonly ambiente: Ambiente;
   /** Subpath do módulo de schema usado (`nfse/1.01-20260727`). */
   readonly modulo: string;
-  /** Versão do leiaute (atributo `versao` da DPS). */
-  readonly versaoLeiaute: VersaoLeiauteNfse;
+  /**
+   * Versão do leiaute (atributo `versao` da DPS). O `montarDps` sempre a informa. É opcional no tipo para quem guarda a
+   * DPS e remonta o objeto antes de assinar.
+   */
+  readonly versaoLeiaute?: VersaoLeiauteNfse;
   readonly dhEmi: string;
   readonly dCompet: string;
 }

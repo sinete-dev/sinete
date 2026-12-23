@@ -57,10 +57,20 @@ import { calculadoraIbsCbs } from '../rtc.ts';
 import type { Instante } from '../time.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
 import { VERSAO_PACOTE } from '../versao-gerada.ts';
+import { apuradosDoPedido } from './apurados.ts';
+import { avisosDoCredito, creditoDoPedido } from './credito.ts';
 import { conferirDestinatario } from './destinatario.ts';
-import { decimaisInvalidos, grupoInvalido, ibsCbsNoTotal, totalIbsCbs } from './ibscbs.ts';
+import {
+  decimaisInvalidos,
+  grupoInvalido,
+  ibsCbsNoTotal,
+  temCreditoDeduzido,
+  temDiferimento,
+  totalIbsCbs,
+} from './ibscbs.ts';
 import type { IcmsTotais } from './icms.ts';
 import { buildIcms, zeroIcmsTotais } from './icms.ts';
+import { monofasiaDoPedido } from './monofasia.ts';
 import type { NfceSupl, PagMontado, QrCodeNfceOpcoes } from './nfce.ts';
 import {
   assinarParametros,
@@ -203,11 +213,27 @@ export interface AvisoNfe {
    * confirmá-lo, informe o `vICMSST` e o `vFCPST` calculados, e o aviso não vem. Fora da MVA (`modBCST` diferente de 4) o
    * sinete não sabe qual seria a base sem IBS e CBS: o `vBCST` ajustado também precisa do `vICMSST` para encerrar o aviso.
    *
+   * `icms_com_ibs_cbs_diferido`: com `ibsCbsNaBaseDoIcms: true`, o item tem IBS ou CBS diferido. A base do ICMS que o
+   * sinete calculou levou só o que o comprador paga na nota, já sem o valor diferido. Não há fonte que diga se o diferido
+   * também entra. Para mudar, informe o `vBC` do ICMS.
+   *
+   * `icms_com_ibs_deduzido`: o mesmo, no item em que o crédito presumido foi deduzido do IBS (UB54a-10).
+   *
+   * `credito_presumido_a_conferir`: a nota leva crédito presumido (`gCredPresOper`) num caso que nenhuma regra publicada
+   * resolve. Um é a devolução. O outro é a compra de bem móvel usado (código 04) com o crédito fora da condição
+   * suspensiva. A mensagem diz qual.
+   *
    * `cobranca_difere_do_total`: IBS, CBS ou IS somam no `vNFTot`, e o valor da `cobranca` é outro. Pode estar certo
    * (entrada, cobrança parcial, retenção): nenhuma regra da SEFAZ liga os dois. Confira se a cobrança deixou os tributos
    * de fora.
    */
-  readonly code: 'icms_sem_ibs_cbs' | 'icms_st_menor_com_ibs_cbs' | 'cobranca_difere_do_total';
+  readonly code:
+    | 'icms_sem_ibs_cbs'
+    | 'icms_st_menor_com_ibs_cbs'
+    | 'icms_com_ibs_cbs_diferido'
+    | 'icms_com_ibs_deduzido'
+    | 'credito_presumido_a_conferir'
+    | 'cobranca_difere_do_total';
   readonly mensagem: string;
   /** Números dos itens (`nItem`). Vazio quando o aviso é da nota inteira. */
   readonly itens: readonly number[];
@@ -449,7 +475,7 @@ interface ItemMontado {
   /** O sinete calculou o `vBC` do ICMS próprio (`buildIcms`). */
   baseIcmsCalculada: boolean;
   /** Retenção da ST (ICMS e FCP) calculada sem IBS e CBS na base do ICMS próprio. */
-  stSemIbsCbs?: Pick<IcmsTotais, 'vST' | 'vFCPST'>;
+  stSemIbsCbs?: IcmsTotais;
   /** Refaz o ICMS com o IBS e a CBS na base; ausente quando a opção não os inclui neste item. */
   readonly refazerIcms: ((ctx: Ctx, vIbsCbs: Decimal) => void) | undefined;
 }
@@ -765,6 +791,18 @@ function composicao(m: ItemMontado, incluirProd: boolean): Decimal {
   return total;
 }
 
+/** Mês da NF-e ou NFC-e referenciada mais antiga (cabeçalho e itens), tirado da chave, como `AAAA-MM-01`. */
+function emissaoReferenciada(entrada: DadosNfe): string | undefined {
+  const chaves = [
+    ...(entrada.referenciadas ?? []).map((r) => ('refNFe' in r ? r.refNFe : 'refNFeSig' in r ? r.refNFeSig : '')),
+    ...entrada.itens.flatMap((it) => [it.DFeReferenciado ?? []].flat().map((r: DfeReferenciado) => r.chaveAcesso)),
+  ];
+  return chaves
+    .map((c) => /^\d{2}(\d{2})(0[1-9]|1[0-2]).{14}(55|65)/.exec(c.replace(/\W/g, '')))
+    .flatMap((m) => (m ? [`20${m[1]}-${m[2]}-01`] : []))
+    .sort()[0];
+}
+
 /** Monta, calcula e valida. Nunca lança por dado do chamador: devolve as ocorrências. */
 export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Promise<ResultadoMontagemNfe> {
   const issues = new Issues();
@@ -1047,17 +1085,24 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
         const vBC = ctx.opt(c.vBC, `${pc}.vBC`, D1302);
         const vRedBCIBS = ctx.opt(c.gRedBC?.vRedBCIBS, `${pc}.gRedBC.vRedBCIBS`, D1302);
         const vRedBCCBS = ctx.opt(c.gRedBC?.vRedBCCBS, `${pc}.gRedBC.vRedBCCBS`, D1302);
+        const pDif = (k: 'pDifUF' | 'pDifMun' | 'pDifCBS'): Decimal =>
+          ctx.req(c.gDif?.[k], `${pc}.gDif.${k}`, D0302A04);
         const est = c.gEstornoCred;
         const vEst = (k: 'vIBSEstCred' | 'vCBSEstCred'): Decimal => ctx.req(est?.[k], `${pc}.gEstornoCred.${k}`, D1302);
         const qTrib = Decimal.of((m.det.prod as { qTrib: string }).qTrib);
+        const comb = (m.det.prod as { comb?: { cProdANP: string; pBio?: string } }).comb;
         return {
           nItem: n + 1,
           CST: c.CST,
           cClassTrib: c.cClassTrib,
           ...(c.indDoacao ? { indDoacao: c.indDoacao } : {}),
           ...(c.cCredPres ? { cCredPres: c.cCredPres } : {}),
+          ...(c.gCredPresOper
+            ? { gCredPresOper: creditoDoPedido(ctx, { ...c, gCredPresOper: c.gCredPresOper }, pc, entrada.tpNF) }
+            : {}),
           ...(c.gTribRegular ? { gTribRegular: c.gTribRegular } : {}),
           ...(c.gRedBC ? { gRedBC: { ...(vRedBCIBS ? { vRedBCIBS } : {}), ...(vRedBCCBS ? { vRedBCCBS } : {}) } } : {}),
+          ...(c.gDif ? { gDif: { pDifUF: pDif('pDifUF'), pDifMun: pDif('pDifMun'), pDifCBS: pDif('pDifCBS') } } : {}),
           ...(c.indTransicao408 ? { indTransicao408: c.indTransicao408 } : {}),
           ...(c.gALCZFMCBS ? { gALCZFMCBS: c.gALCZFMCBS } : {}),
           ...(est
@@ -1069,6 +1114,9 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
                 },
               }
             : {}),
+          ...apuradosDoPedido(ctx, c, pc),
+          ...(c.gIBSCBSMono ? { gIBSCBSMono: monofasiaDoPedido(ctx, c.gIBSCBSMono, `${pc}.gIBSCBSMono`) } : {}),
+          ...(comb ? { comb: { cProdANP: comb.cProdANP, ...(comb.pBio ? { pBio: comb.pBio } : {}) } } : {}),
           ...(it.produto.indBemMovelUsado ? { indBemMovelUsado: it.produto.indBemMovelUsado } : {}),
           ...(vBC ? { vBC } : {}),
           NCM: (m.det.prod as { NCM: string }).NCM,
@@ -1113,6 +1161,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
             'a CBS zero em área incentivada exige o endereço do destinatário, para conferir o município dele',
           );
     const compra = entrada.gCompraGov;
+    const emissaoRef = emissaoReferenciada(entrada);
     const notaDoPedido: PedidoIbsCbsNota = {
       fatoGerador,
       emissao: agora,
@@ -1122,6 +1171,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       finNFe: finNFeIn,
       ...(entrada.tpNFDebito ? { tpNFDebito: entrada.tpNFDebito } : {}),
       ...(entrada.tpNFCredito ? { tpNFCredito: entrada.tpNFCredito } : {}),
+      ...(emissaoRef ? { emissaoReferenciada: emissaoRef } : {}),
       indFinal,
       indPres,
       emitente: {
@@ -1244,6 +1294,8 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   let vNFTot = Decimal.ZERO;
   // Itens com IBS e CBS em que o sinete calculou a base do ICMS próprio: só neles a opção tem efeito.
   const comBaseCalculada: ItemMontado[] = [];
+  const comDiferido: ItemMontado[] = [];
+  const comDeduzido: ItemMontado[] = [];
   // vItem e vNFTot existem quando a nota tem tributo da reforma: IBS/CBS ou IS (NT 2025.002, VB01 e W60).
   const temReforma = gruposIbsCbs.length > 0 || itens.some((m) => (m.det.imposto as { IS?: unknown }).IS !== undefined);
   if (temReforma) {
@@ -1259,6 +1311,9 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
         const vIbsCbs = ibsCbsNoTotal(g, m.faturamentoDireto) ?? Decimal.ZERO;
         vItem = vItem.plus(vIbsCbs);
         if (m.baseIcmsCalculada && !vIbsCbs.isZero()) comBaseCalculada.push(m);
+        // Com diferimento integral nada soma na base, e a dúvida é a mesma.
+        if (m.baseIcmsCalculada && ibsCbsNoIcms && temDiferimento(g)) comDiferido.push(m);
+        if (m.baseIcmsCalculada && ibsCbsNoIcms && temCreditoDeduzido(g)) comDeduzido.push(m);
       }
       (m.det as Record<string, unknown>).vItem = ctx.s(vItem, D1302);
       vNFTot = vNFTot.plus(vItem);
@@ -1273,8 +1328,35 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
         'a base do ICMS foi calculada sem IBS e CBS; confira a regra do seu estado e informe ibsCbsNaBaseDoIcms (true ou false)',
       itens: comBaseCalculada.map(nItemDe),
     });
+  if (comDiferido.length > 0)
+    avisos.push({
+      code: 'icms_com_ibs_cbs_diferido',
+      mensagem:
+        'a base do ICMS foi calculada com IBS e CBS já sem o valor diferido; confira a regra do seu estado e, se o diferido também entra, informe o vBC do ICMS',
+      itens: comDiferido.map(nItemDe),
+    });
+  if (comDeduzido.length > 0)
+    avisos.push({
+      code: 'icms_com_ibs_deduzido',
+      mensagem:
+        'a base do ICMS foi calculada com o IBS já sem o crédito presumido deduzido; confira a regra do seu estado e, se o valor deduzido também entra, informe o vBC do ICMS',
+      itens: comDeduzido.map(nItemDe),
+    });
+  avisos.push(
+    ...avisosDoCredito(
+      itens.map((m) => ({ nItem: nItemDe(m), IBSCBS: (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS })),
+      entrada.tpNF,
+      finNFeIn,
+    ),
+  );
   const stMenor = comBaseCalculada
-    .filter(({ stSemIbsCbs: sem, icms }) => sem?.vST.gt(icms.vST) || sem?.vFCPST.gt(icms.vFCPST))
+    .filter(
+      ({ stSemIbsCbs: sem, icms }) =>
+        // Só quando a dedução aumentou: retenção menor por outra causa (`vBCST` ou `vICMSDeducaoST` informados) é de quem emite.
+        sem !== undefined &&
+        ((icms.deducaoST.gt(sem.deducaoST) && icms.vST.lt(sem.vST)) ||
+          (icms.deducaoFCPST.gt(sem.deducaoFCPST) && icms.vFCPST.lt(sem.vFCPST))),
+    )
     .map(nItemDe);
   if (stMenor.length > 0)
     avisos.push({

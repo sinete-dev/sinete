@@ -485,7 +485,7 @@ export function perfilNfe(
       if (informadas !== undefined) {
         ctx.logger?.warn('emissor: NF-e montada com alíquota de IBS/CBS informada, fora da tabela oficial', {
           chave: r.valor.chave,
-          aliquotas: informadas.map((a) => `${a.nItem}:${a.tributo}=${a.valor}`),
+          aliquotas: informadas.map((a) => `${a.nItem}:${a.campo ?? a.tributo}=${a.valor}`),
           motivos: [...new Set(informadas.map((a) => a.motivo))],
         });
       }

@@ -2,9 +2,9 @@
  * `@sinete/ibs-cbs/calcular`: cálculo do IBS e da CBS a partir de uma operação já classificada.
  *
  * Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e devolve o `Roc`, com os grupos da NT
- * 2025.002 (`gIBSCBS`, `gRed`, `gDif`, `gDevTrib`, `gTribRegular`, `gTribCompraGov`, `gTransfCred`, `gAjusteCompet`,
+ * 2025.002 (`gIBSCBS`, `gIBSCBSMono`, `gRed`, `gDif`, `gDevTrib`, `gTribRegular`, `gTribCompraGov`, `gTransfCred`, `gAjusteCompet`,
  * `gEstornoCred`, `gCredPresOper`, `gCredPresIBSZFM`) e os totais `IBSCBSTot`. As regras vêm do `@sinete/ibs-cbs-dados`, as
- * alíquotas do `@sinete/ibs-cbs/aliquotas`. Monofasia, Imposto Seletivo e alíquotas combinadas lançam
+ * alíquotas do `@sinete/ibs-cbs/aliquotas`, menos as da monofasia, que vêm no item. Imposto Seletivo e alíquotas combinadas lançam
  * `ErroRegimeNaoSuportado`: nunca sai valor zerado no lugar de um regime que o motor não calcula.
  */
 
@@ -25,6 +25,13 @@ export {
   redistribuir,
 } from './govpurchase.ts';
 export type {
+  AliquotaDaCbsMonofasica,
+  CombustivelMonofasico,
+  FormaDaMonofasia,
+  FormasDaMonofasia,
+} from './monofasia.ts';
+export { aliquotaDaCbsMonofasica, formasDaMonofasia } from './monofasia.ts';
+export type {
   AliquotaAplicada,
   AliquotasInformadas,
   AreaIncentivada,
@@ -43,8 +50,10 @@ export type {
   GDevTrib,
   GDif,
   GIBSCBS,
+  GIBSCBSMono,
   GIBSMun,
   GIBSUF,
+  GMono,
   GRed,
   GRedBC,
   GTribCompraGov,
@@ -53,6 +62,7 @@ export type {
   IBSCBSTot,
   ItemClassificado,
   LocalDaOperacao,
+  Monofasia,
   OperacaoClassificada,
   OrigemDaAliquota,
   ReducaoDaBase,
