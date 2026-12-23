@@ -499,19 +499,16 @@ function nominalRedistribuida(
 
 /** cCredPres que o emitente inscrito na Suframa pode usar com cClassTrib que veda o grupo (UB120-20, exceção 2). */
 const CRED_PRES_SUFRAMA: readonly number[] = [7, 10, 11, 13];
-/** Menor data de perda que a SEFAZ aceita (UB118a-30). */
-const PERDA_A_PARTIR_DE = '2027-01-01';
 
 /**
- * `dPerda` informada (UB118a-20 e UB118a-30). A falta dela (UB118a-10) e a comparação com o dia da emissão (UB118a-40)
- * ficam no validador, que tem o cronograma e a data de emissão.
+ * `dPerda` informada (UB118a-20). A falta dela (UB118a-10), o ano (UB118a-30) e a comparação com o dia da emissão
+ * (UB118a-40) ficam no validador, que tem o cronograma e a data de emissão.
  */
 function checkPerda(ctx: Ctx, dPerda: string | undefined, n: number): void {
   if (dPerda === undefined) return;
   if (ctx.op.tpNFDebito !== '07')
     fail('grupo_vedado', 'data da perda (dPerda) só na nota de débito de perda em estoque (07)', n);
   if (!ehDataIso(dPerda)) fail('entrada_invalida', `dPerda inválida: ${dPerda}; use AAAA-MM-DD`, n);
-  if (dPerda < PERDA_A_PARTIR_DE) fail('entrada_invalida', `dPerda ${dPerda} anterior a ${PERDA_A_PARTIR_DE}`, n);
 }
 
 /** Grupos que mudam a base ou zeram a CBS: o que cada um exige, e as combinações que a NT não define. */

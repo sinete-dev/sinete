@@ -202,11 +202,11 @@ describe('data da perda (dPerda)', () => {
     expect(regras({ ...d, finNFe: 1, tpNFDebito: undefined as never })).toContain('UB118a-20');
   });
 
-  test('o motor recusa data impossível, anterior a 2027 ou fora da perda em estoque', () => {
+  test('o motor recusa data impossível ou fora da perda em estoque, e deixa o ano para a regra', () => {
     const op = { tpNFDebito: '07' };
     const com = (dPerda: string) => ({ ...perda, estornoDeCredito: { ...estorno, dPerda } });
     expect(motivo(com('2027-02-30'), op)).toBe('entrada_invalida');
-    expect(motivo(com('2026-12-31'), op)).toBe('entrada_invalida');
+    expect(regras(doc(com('2026-12-31'), de07))).toEqual(['UB118a-30']);
     expect(motivo({ cst: '410', cClassTrib: '410026', estornoDeCredito: { ...estorno, dPerda: '2027-04-30' } })).toBe(
       'grupo_vedado',
     );
