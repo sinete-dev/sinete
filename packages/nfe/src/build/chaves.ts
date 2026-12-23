@@ -5,10 +5,10 @@ import type { Issues } from '../issues.ts';
 
 export const soAlfanumerico = (s: string): string => s.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
 
-/** A chave como vai no XML, sem a pontuação e em maiúsculas. A inválida é recusada no caminho dela, se ainda não foi. */
+/** A chave como vai no XML, sem a pontuação e em maiúsculas. A inválida é recusada no caminho dela. */
 export function chaveDoXml(chave: string, caminho: string, issues: Issues): string {
   const r = lerChaveAcesso(chave, { caminho });
-  if (!r.ok && !issues.list.some((o) => o.caminho === caminho)) issues.list.push(r.erro);
+  if (!r.ok) issues.list.push(r.erro);
   return r.ok ? r.valor.chave : chave;
 }
 
