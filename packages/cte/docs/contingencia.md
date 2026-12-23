@@ -67,7 +67,7 @@ O 100 e o 150 são autorizações, e os dois voltam como `autorizado`. O 150 diz
 
 Com o [emissor](sem-resposta.md), passe a mesma `contingencia` na entrada de `emitir`. Sem rede, o desfecho é `pendente`, os bytes ficam no store para o DACTE, e `retomar` os transmite depois.
 
-**Use outra `ref`** quando a emissão normal ficou `pendente`. Com a mesma, o emissor acha os bytes gravados, ignora a entrada nova e retransmite o CT-e normal. A `ref` antiga continua pendente: retome-a quando a SEFAZ voltar e, se aquele CT-e foi autorizado, cancele-o, porque a carga saiu com o outro. Antes de imprimir, confira se a chave gravada tem `2` na posição 35.
+**Use outra `ref`** quando a emissão normal ficou `pendente`. Com a mesma, o emissor acha os bytes gravados, ignora a entrada nova e retransmite o CT-e normal. A `ref` antiga continua pendente, e **não a retome**: se o CT-e normal nunca chegou à SEFAZ, `retomar` o transmite, e a carga fica com dois. Tire-a também do job, com o `deveRetomar` do `retomarPendentes`. Quando a SEFAZ voltar, consulte a chave dela com `emissor.cliente.consultar`. Se foi autorizado, cancele-o, porque a carga saiu com o outro. Se não consta (217), não há o que fazer. Antes de imprimir, confira se a chave gravada tem `2` na posição 35.
 
 ## SVC
 

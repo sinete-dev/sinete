@@ -9,6 +9,7 @@ Há dois jeitos de fazer isso. O emissor resolve sozinho, com um banco por trás
 O programa é `sem-resposta.ts`.
 
 ```ts exemplos/sem-resposta.ts
+import type { ResultadoAutorizacao } from '@sinete/cte';
 import { assinarCte, montarCte, resolverEnvioSemResposta } from '@sinete/cte';
 import { semResposta } from '@sinete/emissor';
 import { dados } from './dados.ts';
@@ -16,23 +17,32 @@ import { prepararSimulador } from './simulador.ts';
 
 const { assinador, cliente, opcoes, sim } = await prepararSimulador();
 
-/** Autoriza os bytes já gravados. Nunca monta outro CT-e. */
-async function transmitir(assinado: string, tentativas = 2): Promise<string> {
-  const anterior = await cliente.autorizar(assinado).catch((erro: unknown) => {
-    if (!semResposta(erro)) throw erro; // não chegou a sair: configuração, política de hosts
-    return undefined;
-  });
-  if (anterior?.tipo === 'autorizado') return `autorizado ${anterior.cStat}`;
-  // 204, 539 e 570 também se resolvem pela consulta. As outras recusas são definitivas.
-  if (anterior !== undefined && !['204', '539', '570'].includes(anterior.cStat)) return `recusado ${anterior.cStat}`;
+/** Erro que deixa dúvida vira `undefined`. O pedido que nem saiu (configuração, política de hosts) continua lançando. */
+const duvida = (erro: unknown): undefined => {
+  if (!semResposta(erro)) throw erro;
+};
 
-  const resolucao = await resolverEnvioSemResposta(cliente, assinado, anterior);
-  console.log('consulta:', resolucao.acao);
-  if (resolucao.acao === 'concluida') return `autorizado ${resolucao.resultado.cStat}`;
-  if (resolucao.acao === 'reenviar' && tentativas > 1) return transmitir(resolucao.cteAssinado, tentativas - 1);
-  return resolucao.acao;
+/** Envia bytes que a SEFAZ não tem: nunca saíram, ou a consulta acabou de dizer que não constam. Só aí a recusa vale. */
+async function enviar(assinado: string, reenvios = 1): Promise<string> {
+  const r = await cliente.autorizar(assinado).catch(duvida);
+  if (r?.tipo === 'autorizado') return `autorizado ${r.cStat}`;
+  // 204, 539 e 570 falam de um CT-e que já existe: a consulta decide, como no envio sem resposta.
+  if (r !== undefined && !['204', '539', '570'].includes(r.cStat)) return `recusado ${r.cStat}`;
+  return retomar(assinado, r, reenvios);
+}
+
+/** Continua um envio que ficou sem decisão, na hora ou no dia seguinte. Começa sempre pela consulta. */
+async function retomar(assinado: string, anterior?: ResultadoAutorizacao, reenvios = 1): Promise<string> {
+  const resolucao = await resolverEnvioSemResposta(cliente, assinado, anterior).catch(duvida);
+  console.log('consulta:', resolucao?.acao ?? 'sem resposta');
+  if (resolucao?.acao === 'concluida') return `autorizado ${resolucao.resultado.cStat}`;
+  if (resolucao?.acao === 'reenviar' && reenvios > 0) return enviar(resolucao.cteAssinado, reenvios - 1);
+  if (resolucao === undefined || ['reenviar', 'indefinida'].includes(resolucao.acao)) return 'pendente'; // tente mais tarde
+  return resolucao.acao; // divergente, recusada ou sem-prova: não se repete, veja a tabela
 }
 ```
+
+`enviar` e `retomar` são separados de propósito. A recusa só vale quando a SEFAZ com certeza não tem aqueles bytes: no primeiro envio, ou logo depois de a consulta dizer que a chave não consta. Fora disso, ela não prova nada, porque a SEFAZ responde 108 (serviço parado), 228 (prazo) ou 678 (consumo indevido) antes de olhar se o CT-e já foi autorizado. Por isso, quem volta a um CT-e sem decisão chama `retomar`, nunca `enviar`.
 
 `semResposta` separa o erro de um pedido que pode ter chegado do erro que com certeza não saiu da máquina, como uma configuração errada. Só o primeiro pede consulta.
 
@@ -45,22 +55,32 @@ async function transmitir(assinado: string, tentativas = 2): Promise<string> {
 | `divergente` | o número é de outro CT-e, ou a chave tem outro conteúdo | não reenvie. Recupere o registrado, pela `chCTe` quando ela vier |
 | `recusada` | o CT-e que este substituiria já foi substituído por outro | não reenvie |
 | `sem-prova` | a chave consta, mas a resposta não prova que o conteúdo é o seu | não reenvie nem descarte. Alguém precisa olhar |
-| `indefinida` | a consulta não decidiu, por exemplo com o serviço parado | tente mais tarde |
+| `indefinida` | a consulta não decidiu, por exemplo com o serviço parado | chame `retomar` mais tarde |
 
-O mesmo vale para três recusas: 204 (a chave já foi autorizada), 539 (o número já foi autorizado com outra chave) e 570 (o CT-e a substituir já foi substituído). O programa provoca a queda nos dois momentos possíveis:
+O mesmo vale para três recusas: 204 (a chave já foi autorizada), 539 (o número já foi autorizado com outra chave) e 570 (o CT-e a substituir já foi substituído). O programa provoca a queda nos dois momentos possíveis e, no fim, também a da consulta:
 
 ```ts exemplos/sem-resposta.ts
-for (const [nCT, fase] of [
-  [10, 'depois'], // a SEFAZ autorizou, e a resposta se perdeu
-  [11, 'antes'], // o pedido não chegou à SEFAZ
-] as const) {
+async function gravar(nCT: number): Promise<string> {
   const montagem = await montarCte({ ...dados, nCT }, opcoes);
   if (!montagem.ok) throw new Error(JSON.stringify(montagem.ocorrencias));
-  const assinado = await assinarCte(montagem.valor, assinador); // grave antes de enviar
-
-  sim.injetarFalha({ tipo: 'derrubar', fase }, { servico: 'CTeRecepcaoSincV4' });
-  console.log(`CT-e ${nCT}:`, await transmitir(assinado));
+  return assinarCte(montagem.valor, assinador); // no seu sistema, grave antes de devolver
 }
+
+// A SEFAZ autorizou, e a resposta se perdeu.
+sim.injetarFalha({ tipo: 'derrubar', fase: 'depois' }, { servico: 'CTeRecepcaoSincV4' });
+console.log('CT-e 10:', await enviar(await gravar(10)));
+
+// O pedido não chegou à SEFAZ.
+sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'CTeRecepcaoSincV4' });
+console.log('CT-e 11:', await enviar(await gravar(11)));
+
+// A SEFAZ autorizou, a resposta se perdeu, e a consulta também caiu. Mais tarde, `retomar`.
+const assinado = await gravar(12);
+sim.injetarFalha({ tipo: 'derrubar', fase: 'depois' }, { servico: 'CTeRecepcaoSincV4' });
+sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'CTeConsultaV4' });
+console.log('CT-e 12:', await enviar(assinado));
+console.log('CT-e 12, mais tarde:', await retomar(assinado));
+
 console.log('registrados na SEFAZ:', sim.ctes().length);
 ```
 
@@ -69,10 +89,14 @@ consulta: concluida
 CT-e 10: autorizado 100
 consulta: reenviar
 CT-e 11: autorizado 100
-registrados na SEFAZ: 2
+consulta: sem resposta
+CT-e 12: pendente
+consulta: concluida
+CT-e 12, mais tarde: autorizado 100
+registrados na SEFAZ: 3
 ```
 
-Cada número tem um CT-e só na SEFAZ, nos dois casos.
+Cada número tem um CT-e só na SEFAZ, nos três casos.
 
 ## Com o emissor
 
@@ -131,11 +155,11 @@ O primeiro desfecho é `pendente`: ninguém sabe ainda, e os bytes ficaram no st
 
 | `tipo` do desfecho | O que fazer |
 |---|---|
-| `autorizado` | nada: o `aoDecidir` já guardou |
+| `autorizado` | nada: o `aoDecidir` já guardou. Se `situacaoAtual` vier `cancelado`, o CT-e foi autorizado e já está cancelado: o seu `aoDecidir` precisa guardá-lo assim |
 | `ja-guardado` | nada: a função `jaGuardado`, que você pode passar a `criarEmissorCte` ao lado do `aoDecidir`, respondeu que o CT-e já está no seu sistema |
 | `recusado` | mostrar o motivo, corrigir e emitir de novo com a mesma `ref` |
 | `pendente` | chamar `retomar` mais tarde, ou deixar para o job |
-| `divergente` | alguém precisa olhar: a SEFAZ tem outro CT-e no número |
+| `divergente` | alguém precisa olhar. A SEFAZ tem outro CT-e no número ou, com `conteudo: 'sem-digval'`, a chave está autorizada, mas a resposta não prova que o conteúdo é o seu. Não emita outro antes de conferir |
 
 Para retomar tudo o que ficou parado, agende o `retomarPendentes` do `@sinete/emissor`, como em [retomar documentos pendentes](../../../docs/guia/como-fazer/retomada.md). Os registros do CT-e têm o `tipo` `cte`, que as páginas gerais ainda não listam e o tipo TypeScript `TipoDocumento` ainda não inclui.
 

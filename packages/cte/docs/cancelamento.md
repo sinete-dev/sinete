@@ -66,7 +66,7 @@ O simulador não tem MDF-e, então não prova a 528.
 
 ## Sem resposta
 
-O pedido de cancelamento também pode ficar sem resposta. `emissor.cancelar({ chave, xJust })`, do [emissor](sem-resposta.md), confirma pela consulta e devolve o evento registrado, com `recuperado: true`. Com o cliente, chame `recuperarEventoRegistrado(cliente, chave, { tpEvento: '110111', nSeqEvento: 1 })`, de `@sinete/cte`.
+O pedido de cancelamento também pode ficar sem resposta. `emissor.cancelar({ chave, xJust })`, do [emissor](sem-resposta.md), confirma pela consulta. O desfecho `registrado` com `recuperado: true` traz o evento que a SEFAZ já tinha. O `pendente` diz que ninguém sabe, e **o CT-e pode continuar autorizado**, com o prazo de 168 horas correndo: chame `cancelar` de novo, que não registra dois cancelamentos. Com o cliente, chame `recuperarEventoRegistrado(cliente, chave, { tpEvento: '110111', nSeqEvento: 1 })`, de `@sinete/cte`. Com `registrado: false`, a consulta não mostrou o evento ou não decidiu: peça o cancelamento de novo.
 
 ## Veja também
 

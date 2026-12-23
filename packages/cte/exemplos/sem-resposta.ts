@@ -1,3 +1,4 @@
+import type { ResultadoAutorizacao } from '@sinete/cte';
 import { assinarCte, montarCte, resolverEnvioSemResposta } from '@sinete/cte';
 import { semResposta } from '@sinete/emissor';
 import { dados } from './dados.ts';
@@ -5,32 +6,49 @@ import { prepararSimulador } from './simulador.ts';
 
 const { assinador, cliente, opcoes, sim } = await prepararSimulador();
 
-/** Autoriza os bytes já gravados. Nunca monta outro CT-e. */
-async function transmitir(assinado: string, tentativas = 2): Promise<string> {
-  const anterior = await cliente.autorizar(assinado).catch((erro: unknown) => {
-    if (!semResposta(erro)) throw erro; // não chegou a sair: configuração, política de hosts
-    return undefined;
-  });
-  if (anterior?.tipo === 'autorizado') return `autorizado ${anterior.cStat}`;
-  // 204, 539 e 570 também se resolvem pela consulta. As outras recusas são definitivas.
-  if (anterior !== undefined && !['204', '539', '570'].includes(anterior.cStat)) return `recusado ${anterior.cStat}`;
+/** Erro que deixa dúvida vira `undefined`. O pedido que nem saiu (configuração, política de hosts) continua lançando. */
+const duvida = (erro: unknown): undefined => {
+  if (!semResposta(erro)) throw erro;
+};
 
-  const resolucao = await resolverEnvioSemResposta(cliente, assinado, anterior);
-  console.log('consulta:', resolucao.acao);
-  if (resolucao.acao === 'concluida') return `autorizado ${resolucao.resultado.cStat}`;
-  if (resolucao.acao === 'reenviar' && tentativas > 1) return transmitir(resolucao.cteAssinado, tentativas - 1);
-  return resolucao.acao;
+/** Envia bytes que a SEFAZ não tem: nunca saíram, ou a consulta acabou de dizer que não constam. Só aí a recusa vale. */
+async function enviar(assinado: string, reenvios = 1): Promise<string> {
+  const r = await cliente.autorizar(assinado).catch(duvida);
+  if (r?.tipo === 'autorizado') return `autorizado ${r.cStat}`;
+  // 204, 539 e 570 falam de um CT-e que já existe: a consulta decide, como no envio sem resposta.
+  if (r !== undefined && !['204', '539', '570'].includes(r.cStat)) return `recusado ${r.cStat}`;
+  return retomar(assinado, r, reenvios);
 }
 
-for (const [nCT, fase] of [
-  [10, 'depois'], // a SEFAZ autorizou, e a resposta se perdeu
-  [11, 'antes'], // o pedido não chegou à SEFAZ
-] as const) {
+/** Continua um envio que ficou sem decisão, na hora ou no dia seguinte. Começa sempre pela consulta. */
+async function retomar(assinado: string, anterior?: ResultadoAutorizacao, reenvios = 1): Promise<string> {
+  const resolucao = await resolverEnvioSemResposta(cliente, assinado, anterior).catch(duvida);
+  console.log('consulta:', resolucao?.acao ?? 'sem resposta');
+  if (resolucao?.acao === 'concluida') return `autorizado ${resolucao.resultado.cStat}`;
+  if (resolucao?.acao === 'reenviar' && reenvios > 0) return enviar(resolucao.cteAssinado, reenvios - 1);
+  if (resolucao === undefined || ['reenviar', 'indefinida'].includes(resolucao.acao)) return 'pendente'; // tente mais tarde
+  return resolucao.acao; // divergente, recusada ou sem-prova: não se repete, veja a tabela
+}
+
+async function gravar(nCT: number): Promise<string> {
   const montagem = await montarCte({ ...dados, nCT }, opcoes);
   if (!montagem.ok) throw new Error(JSON.stringify(montagem.ocorrencias));
-  const assinado = await assinarCte(montagem.valor, assinador); // grave antes de enviar
-
-  sim.injetarFalha({ tipo: 'derrubar', fase }, { servico: 'CTeRecepcaoSincV4' });
-  console.log(`CT-e ${nCT}:`, await transmitir(assinado));
+  return assinarCte(montagem.valor, assinador); // no seu sistema, grave antes de devolver
 }
+
+// A SEFAZ autorizou, e a resposta se perdeu.
+sim.injetarFalha({ tipo: 'derrubar', fase: 'depois' }, { servico: 'CTeRecepcaoSincV4' });
+console.log('CT-e 10:', await enviar(await gravar(10)));
+
+// O pedido não chegou à SEFAZ.
+sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'CTeRecepcaoSincV4' });
+console.log('CT-e 11:', await enviar(await gravar(11)));
+
+// A SEFAZ autorizou, a resposta se perdeu, e a consulta também caiu. Mais tarde, `retomar`.
+const assinado = await gravar(12);
+sim.injetarFalha({ tipo: 'derrubar', fase: 'depois' }, { servico: 'CTeRecepcaoSincV4' });
+sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'CTeConsultaV4' });
+console.log('CT-e 12:', await enviar(assinado));
+console.log('CT-e 12, mais tarde:', await retomar(assinado));
+
 console.log('registrados na SEFAZ:', sim.ctes().length);
