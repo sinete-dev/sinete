@@ -89,8 +89,9 @@ await montarCteSimplificado(
 
 - **Substituição.** O Simplificado só substitui outro Simplificado, depois da prestação em desacordo do tomador. Não existe CT-e complementar dele.
 - **Cancelamento.** O MOC veda o cancelamento do CT-e de substituição só para o `tpCTe` 3, e a NT 2024.002 não trata do 6. O simulador aceita cancelar o 6 e recusa, com a 576, cancelar o Simplificado já substituído. O que a SEFAZ responde nos dois casos não foi verificado.
+- **Carta de correção.** A lista de campos que ela não corrige é a do MOC, com os nomes de grupo do CT-e normal. A NT 2024.002 não traz a do Simplificado, então o que está em `det`, `toma` e `total` só a SEFAZ confere.
 
-O DACTE e o emissor ainda não aceitam o Simplificado.
+O emissor também recebe os dois: com `prestacoes` na entrada, o CT-e é Simplificado.
 
 ### IBS e CBS
 

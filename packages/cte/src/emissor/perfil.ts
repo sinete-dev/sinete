@@ -10,9 +10,10 @@ import type { ContextoEmissor, ModoEnvio, PerfilDocumento } from '@sinete/emisso
 import { assinarCte } from '../assinar.ts';
 import type { MontarCteOpcoes } from '../build/build.ts';
 import { montarCte } from '../build/build.ts';
+import { montarCteSimplificado } from '../build/simplificado.ts';
 import codigos from '../data/emissor.json' with { type: 'json' };
 import { TIPO_CTE } from '../documento.ts';
-import type { DadosCte } from '../model.ts';
+import type { DadosCte, DadosCteSimplificado } from '../model.ts';
 import type {
   ClienteCte,
   ClienteCteOpcoes,
@@ -21,7 +22,7 @@ import type {
   ResultadoConsulta,
 } from '../services/cliente.ts';
 import { criarClienteCte } from '../services/cliente.ts';
-import { documentoAssinadoCte } from '../services/proc.ts';
+import { lerCteAssinado } from '../services/proc.ts';
 import type { ResolucaoEnvio } from '../services/resolver.ts';
 import { resolverEnvioSemResposta } from '../services/resolver.ts';
 import { abortado, causaDaPendencia, conteudoCte, falhaSemResposta } from './comum.ts';
@@ -35,8 +36,11 @@ export type DesfechoCte = Desfecho<ProtocoloCte, BrutoCte>;
 /** Opções da montagem além do ambiente. */
 export type MontagemCte = Omit<Partial<MontarCteOpcoes>, 'ambiente'>;
 
+/** O CT-e a emitir: o normal ou, com `prestacoes`, o Simplificado. */
+type CteAEmitir = DadosCte | DadosCteSimplificado;
+
 /** A entrada do emissor: o CT-e, ou o CT-e com opções de montagem só dele, por cima das do emissor. */
-export type EntradaCte = DadosCte | { readonly cte: DadosCte; readonly montagem: MontagemCte };
+export type EntradaCte = CteAEmitir | { readonly cte: CteAEmitir; readonly montagem: MontagemCte };
 
 export interface PerfilCteOpcoes {
   /** UF do emitente, para o status do serviço. */
@@ -64,7 +68,7 @@ export const ehTransitorioCte = (cStat: string): boolean => transitorio(cStat);
 
 const idDe = (xml: string): { readonly documento: typeof TIPO_CTE; readonly id: string } => ({
   documento: TIPO_CTE,
-  id: documentoAssinadoCte(xml, 'CTe', 'infCte').id.slice(3),
+  id: lerCteAssinado(xml).id.slice(3),
 });
 
 function recusado(xml: string, r: Recusado): DesfechoCte {
@@ -211,12 +215,13 @@ export function perfilCte(opcoes: PerfilCteOpcoes): PerfilDocumento<EntradaCte, 
       }),
     async assinar(entrada: EntradaCte, ctx: ContextoEmissor): Promise<{ readonly id: string; readonly xml: string }> {
       const [cte, soDele] = 'montagem' in entrada ? [entrada.cte, entrada.montagem] : [entrada, undefined];
-      const r = await montarCte(cte, {
+      const montagem: MontarCteOpcoes = {
         tempo: contextoDeTempo({ emissao: ctx.relogio }),
         ...opcoes.montagem,
         ...soDele,
         ambiente: ctx.ambiente,
-      });
+      };
+      const r = await ('prestacoes' in cte ? montarCteSimplificado(cte, montagem) : montarCte(cte, montagem));
       if (!r.ok) throw new ErroDeValidacao('o CT-e não passou na validação', r.ocorrencias);
       return { id: r.valor.chave, xml: await assinarCte(r.valor, ctx.assinador) };
     },
