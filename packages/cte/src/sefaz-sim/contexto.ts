@@ -31,7 +31,7 @@ export interface RegistroCte {
   readonly serie: string;
   readonly nCT: string;
   readonly cCT: string;
-  /** `CTe` como recebido. */
+  /** `CTe`, `CTeSimp` ou `CTeOS` como recebido. */
   readonly xml: string;
   readonly digVal: string;
   readonly nProt: string;

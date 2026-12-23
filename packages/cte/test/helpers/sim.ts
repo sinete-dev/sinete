@@ -9,6 +9,7 @@ import type {
   ClienteCte,
   ClienteCteOpcoes,
   CteMontado,
+  CteOsMontado,
   CteSimplificadoMontado,
   DadosCte,
   MontarCteOpcoes,
@@ -64,7 +65,7 @@ export async function montado(e: DadosCte = cte(), o: Partial<MontarCteOpcoes> =
 }
 
 /** O CT-e com outros campos do `ide` e a chave refeita. */
-export function comIde<T extends CteMontado | CteSimplificadoMontado>(
+export function comIde<T extends CteMontado | CteSimplificadoMontado | CteOsMontado>(
   c: T,
   campos: Readonly<Record<string, string>>,
 ): T {
@@ -75,7 +76,7 @@ export function comIde<T extends CteMontado | CteSimplificadoMontado>(
     cUF: v.cUF,
     aamm: v.aamm,
     emitente: c.chave.slice(6, 20),
-    mod: '57',
+    mod: c.chave.slice(20, 22) as '57' | '67',
     serie: Number(campos.serie ?? v.serie),
     nNF: Number(campos.nCT ?? c.chave.slice(25, 34)),
     tpEmis: campos.tpEmis ?? c.chave.slice(34, 35),
@@ -88,8 +89,10 @@ export function comIde<T extends CteMontado | CteSimplificadoMontado>(
   return { ...c, chave, id: `CTe${chave}`, xml };
 }
 
-export const assinar = (c: CteMontado | CteSimplificadoMontado, cert: CertificadoSintetico): Promise<string> =>
-  assinarCte(c, cert.assinador);
+export const assinar = (
+  c: CteMontado | CteSimplificadoMontado | CteOsMontado,
+  cert: CertificadoSintetico,
+): Promise<string> => assinarCte(c, cert.assinador);
 
 export const codigo = (r: { readonly tipo: string; readonly cStat: string }): string => `${r.tipo} ${r.cStat}`;
 

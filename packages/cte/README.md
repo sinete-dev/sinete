@@ -84,7 +84,8 @@ await montarCteOs(
 - **Valores.** Exige tomador, fim e as GTV-e em `gtve`, cujos componentes somam o valor da prestação. Não leva o grupo `rodoviario`.
 - **Excesso de bagagem.** Exige os documentos referenciados, em papel ou BP-e. O tomador é opcional.
 - **IBS e CBS.** O município da alíquota é o de início para pessoas (LC 214/2025, art. 11, VI) e o de fim para valores (NT 2025.001, item 14). Para o excesso de bagagem as fontes não dizem: aqui ele segue o das pessoas, e isso não foi verificado.
-- **O que falta.** O CT-e OS é montado e assinado (`assinarCte`), mas `criarClienteCte` e o emissor ainda não o transmitem. A GTV-e (modelo 64) é só relacionada, nunca emitida. O evento dela no CT-e OS (110170) foi revogado pela NT 2023.001 v1.03.
+- **Transmissão.** `assinarCte`, `criarClienteCte` e o emissor aceitam o CT-e OS, pelo serviço CTeRecepcaoOSV4. Ele aceita o cancelamento, a carta de correção, com a lista de campos vedados do modelo 67, e a prestação em desacordo.
+- **O que falta.** O DACTE OS. A GTV-e (modelo 64) é só relacionada, nunca emitida. O evento dela no CT-e OS (110170) foi revogado pela NT 2023.001 v1.03.
 
 ### CT-e Simplificado
 
@@ -118,7 +119,7 @@ await montarCteSimplificado(
 - **Cancelamento.** O MOC veda o cancelamento do CT-e de substituição só para o `tpCTe` 3, e a NT 2024.002 não trata do 6. O simulador aceita cancelar o 6 e recusa, com a 576, cancelar o Simplificado já substituído. O que a SEFAZ responde nos dois casos não foi verificado.
 - **Carta de correção.** A lista de campos que ela não corrige é a do MOC, com os nomes de grupo do CT-e normal. A NT 2024.002 não traz a do Simplificado, então o que está em `det`, `toma` e `total` só a SEFAZ confere.
 
-O emissor também recebe os dois: com `prestacoes` na entrada, o CT-e é Simplificado.
+O emissor também recebe os três: com `prestacoes` na entrada, o CT-e é Simplificado, e com o `tpServ` de 6 a 8, é CT-e OS.
 
 ### IBS e CBS
 

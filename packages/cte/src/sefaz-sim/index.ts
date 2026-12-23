@@ -62,6 +62,7 @@ export interface SefazSimCte extends TratadorSim {
 const TRATADORES: Readonly<Record<CteServicoSim, (p: PedidoCteSim) => Promise<string>>> = {
   CTeRecepcaoSincV4: recepcao,
   CTeRecepcaoSimpV4: recepcao,
+  CTeRecepcaoOSV4: recepcao,
   CTeConsultaV4: consulta,
   CTeStatusServicoV4: status,
   CTeRecepcaoEventoV4: evento,

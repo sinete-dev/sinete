@@ -2,7 +2,7 @@
   "descricao": "Web services do CT-e 4.00 que o cliente chama (SOAP 1.2, document/literal): namespace do WSDL, operação e se a área de dados vai compactada (GZip em Base64) no cteDadosMsg.",
   "fontes": [
     "MOC CT-e 4.00 Visão Geral, item 3.2.2 (cteDadosMsg, SOAP 1.2) e item 3.4.1 (compactação só na recepção)",
-    "MOC CT-e 4.00 Visão Geral, itens 4.2, 4.5, 4.6 e 5.1 (nome do serviço e método)",
+    "MOC CT-e 4.00 Visão Geral, itens 4.2, 4.3, 4.5, 4.6 e 5.1 (nome do serviço e método)",
     "CT-e NT 2024.002 v1.05, item 2.1 (CTeRecepcaoSimpV4)"
   ],
   "naoVerificado": "O namespace segue o do exemplo do item 3.4.1 com o nome do serviço da versão 4.00. O exemplo traz CTeRecepcaoSinc, sem o V4, e os WSDL só abrem com certificado de cliente, então nenhum foi lido.",
@@ -16,6 +16,11 @@
     "CTeRecepcaoSimpV4": {
       "namespace": "http://www.portalfiscal.inf.br/cte/wsdl/CTeRecepcaoSimpV4",
       "operacao": "cteRecepcaoSimp",
+      "compactado": true
+    },
+    "CTeRecepcaoOSV4": {
+      "namespace": "http://www.portalfiscal.inf.br/cte/wsdl/CTeRecepcaoOSV4",
+      "operacao": "cteRecepcaoOS",
       "compactado": true
     },
     "CTeConsultaV4": {

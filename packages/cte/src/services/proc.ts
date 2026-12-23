@@ -29,22 +29,23 @@ export function envelope(raiz: string, partes: readonly string[]): string {
   return `<${raiz} xmlns="${CTE_NS}" versao="4.00">${partes.join('')}</${raiz}>`;
 }
 
-/** Leiautes do modelo 57: a raiz do documento e, de cada uma, o serviço de recepção, o retorno e o envelope. */
+/** Leiautes: a raiz do documento e, de cada uma, o serviço de recepção, o retorno e o envelope. */
 const LEIAUTES = {
   CTe: { servico: 'CTeRecepcaoSincV4', retorno: 'retCTe', proc: 'cteProc' },
   CTeSimp: { servico: 'CTeRecepcaoSimpV4', retorno: 'retCTeSimp', proc: 'cteSimpProc' },
+  CTeOS: { servico: 'CTeRecepcaoOSV4', retorno: 'retCTeOS', proc: 'cteOSProc' },
 } as const;
 
-/** CT-e modelo 57 assinado, com o que muda entre o normal e o Simplificado. */
+/** CT-e assinado, com o que muda entre o normal, o Simplificado e o OS. */
 export interface CteAssinado extends DocumentoAssinado {
   readonly leiaute: (typeof LEIAUTES)[keyof typeof LEIAUTES];
 }
 
-const RAIZ_DO_SIMPLIFICADO = /^\s*<CTeSimp[\s>]/;
+const RAIZ = /^\s*<(CTeSimp|CTeOS)[\s>]/;
 
-/** O `CTe` ou o `CTeSimp` assinado, conferido por `documentoAssinadoCte`. */
+/** O `CTe`, o `CTeSimp` ou o `CTeOS` assinado, conferido por `documentoAssinadoCte`. */
 export function lerCteAssinado(xml: string): CteAssinado {
-  const raiz = RAIZ_DO_SIMPLIFICADO.test(xml.replace(XML_DECL, '')) ? 'CTeSimp' : 'CTe';
+  const raiz = (RAIZ.exec(xml.replace(XML_DECL, ''))?.[1] ?? 'CTe') as keyof typeof LEIAUTES;
   return { ...documentoAssinadoCte(xml, raiz, 'infCte'), leiaute: LEIAUTES[raiz] };
 }
 

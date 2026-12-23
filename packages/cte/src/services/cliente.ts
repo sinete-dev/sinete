@@ -46,6 +46,7 @@ import {
   autorDaChave,
   autorizadorDoEvento,
   elementoDoEvento,
+  eventoAceitaModelo,
   exigir,
   prepararCancelamento,
   prepararCartaCorrecao,
@@ -149,7 +150,7 @@ export interface ProtocoloCte {
   readonly infFisco?: { readonly cMsg: string; readonly xMsg: string };
   /** `protCTe` como veio na resposta (fatia do texto). */
   readonly protCTe: string;
-  /** `cteProc` (no Simplificado, `cteSimpProc`) com o CT-e assinado byte a byte e o `protCTe`, quando o `digVal` confere com o CT-e enviado. */
+  /** `cteProc` (no Simplificado, `cteSimpProc`, e no OS, `cteOSProc`) com o CT-e assinado byte a byte e o `protCTe`, quando o `digVal` confere com o CT-e enviado. */
   readonly cteProc?: string;
 }
 
@@ -187,7 +188,7 @@ export interface ClienteCte {
   readonly opcoes: ClienteCteOpcoes;
   statusServico(opcoes?: StatusServicoOpcoes): Promise<ResultadoSefaz<StatusServico, never>>;
   /**
-   * Envia um CT-e assinado, normal ou Simplificado (a string do `assinarCte`, sem outra alteração). O `tpAmb` diferente do ambiente do cliente
+   * Envia um CT-e assinado, normal, Simplificado ou OS (a string do `assinarCte`, sem outra alteração). O `tpAmb` diferente do ambiente do cliente
    * lança `ErroPolitica` antes do envio.
    */
   autorizar(cteAssinado: string, opcoes?: EnvioOpcoes): Promise<ResultadoAutorizacao>;
@@ -238,9 +239,9 @@ export interface ClienteCte {
 function lerChaveDeCte(chave: string, caminho: string): ChaveAcesso {
   const r = lerChaveAcesso(chave, { caminho });
   if (!r.ok) throw new ErroDeValidacao(`chave de acesso inválida: ${r.erro.mensagem}`, [r.erro]);
-  if (r.valor.mod !== '57') {
+  if (r.valor.mod !== '57' && r.valor.mod !== '67') {
     throw new ErroDeValidacao('a chave não é de CT-e', [
-      { caminho, code: 'chave_invalida', mensagem: `modelo ${r.valor.mod}, esperado 57` },
+      { caminho, code: 'chave_invalida', mensagem: `modelo ${r.valor.mod}, esperado 57 ou 67` },
     ]);
   }
   return r.valor;
@@ -323,6 +324,11 @@ export function criarClienteCte(opcoesDoCliente: ClienteCteOpcoes): ClienteCte {
 
   async function enviarEvento(chave: string, e: EventoPronto, signal?: AbortSignal): Promise<ResultadoEventoCte> {
     const c = lerChaveDeCte(chave, 'chave');
+    if (!eventoAceitaModelo(e.tpEvento, c.mod)) {
+      throw new ErroDeValidacao(`o CT-e OS não aceita o evento ${e.tpEvento}`, [
+        { caminho: 'chave', code: 'chave_invalida', mensagem: `modelo ${c.mod}, e o evento é só do CT-e modelo 57` },
+      ]);
+    }
     const nSeqEvento = String(e.nSeqEvento);
     const id = `ID${e.tpEvento}${c.chave}${nSeqEvento.padStart(3, '0')}`;
     const inf = {
@@ -468,7 +474,7 @@ export function criarClienteCte(opcoesDoCliente: ClienteCteOpcoes): ClienteCte {
       conferirAmbiente(a, tpAmb);
       const c = lerChaveDeCte(a.id.slice(3), 'infCte.Id');
       const r = await call(destinoDaChave(a.leiaute.servico, c), a.xml, a.leiaute.retorno, opcoes.signal);
-      // O retCTeSimp tem os mesmos campos do retCTe (NT 2024.002, item 2.1.2).
+      // O retCTeSimp e o retCTeOS têm os mesmos campos do retCTe (NT 2024.002, item 2.1.2, e MOC Visão Geral, item 4.3.2).
       const v = decodificar(TRetCTe, r.ret, r.doc.texto).valor;
       logger.info('cte.autorizacao', { chCTe: c.chave, cStat: v.cStat });
       const el = primeiroFilho(r.ret, 'protCTe', CTE_NS);
