@@ -75,10 +75,10 @@ Esse contrato inclui a gravação idempotente do resultado em `aoDecidir`. Leia 
 |---|---|---|
 | NF-e (55) | Montagem tipada, totais em decimal exato, autorização síncrona e assíncrona, consultas, cancelamento, CC-e, manifestação do destinatário, inutilização, consulta cadastro, SVC, EPEC, FS-DA e Distribuição DF-e | EPEC e FS-DA na contingência automática (os dois já funcionam a pedido) |
 | NFC-e (65) | Autorização, cancelamento, QR Code v2 e v3, contingência off-line e DANFC-e | Regras específicas de cada UF, como listas de CFOP e CST aceitos |
-| MDF-e (58, leiaute 3.00b) | Rodoviário para carga própria, produtor rural com e-CPF e prestador de transporte; QR Code, contingência off-line, encerramento, cancelamento e consulta de não encerrados | Outros modais |
+| MDF-e (58, leiaute 3.00b) | Modais rodoviário, aéreo, aquaviário e ferroviário; carga própria, produtor rural com e-CPF e prestador de transporte; QR Code, contingência off-line, encerramento, cancelamento e consulta de não encerrados | Nota Fiscal Fácil (`tpEmis` 3) e evento de alteração do pagamento do frete |
 | NFS-e Nacional (leiautes 1.01 e 1.02) | DPS tipada, emissão síncrona na Sefin Nacional, substituição, consultas, eventos e cancelamento com recuperação de evento já registrado | NFS-e municipais com leiaute próprio |
-| IBS/CBS | Alíquotas por fato gerador, cálculo e validação da NT 2025.002, determinação de CST e cClassTrib pelos fatos do negócio; uso em qualquer DF-e | Escolha da alíquota na monofasia, que quem emite informa (o pacote traz a tabela da CBS, não a do IBS), e cálculo do Imposto Seletivo, que retorna erro em vez de valor zerado |
-| Documentos auxiliares | DANFE retrato, paisagem e simplificado, DANFC-e, DAMDFE, DACCe e DANFSe v2 em PDF e HTML | Sem pendência registrada |
+| IBS/CBS | Alíquotas por fato gerador, cálculo e validação da NT 2025.002, determinação de CST e cClassTrib pelos fatos do negócio, compra governamental e monofasia de combustíveis; uso em qualquer DF-e | Escolha da alíquota na monofasia, que quem emite informa (o pacote traz a tabela da CBS, não a do IBS), diferimento da monofasia (620003), e cálculo do Imposto Seletivo, que retorna erro em vez de valor zerado |
+| Documentos auxiliares | DANFE retrato, paisagem, Simplificado, Etiqueta e Tipo 2, DANFC-e, DAMDFE, DACCe, documento auxiliar dos outros eventos da NF-e, da NFC-e e do MDF-e, e DANFSe v2.1, em PDF e HTML | DANFSe Especial (NT 008/2026, seção 3) |
 | Certificados | PFX A1, cadeia ICP-Brasil e assinatura XML; A3 em token PKCS#11, A3 em nuvem de PSC e chave não exportável pelo helper | Uso de A3 sem o helper |
 | Validadores | CPF, CNPJ alfanumérico, IE e chave de acesso; catálogo de rejeições com causa e correção sugerida | Sem pendência registrada |
 | Simulador | Web services, ordem de validação e estado equivalentes, com AC e e-CNPJ sintéticos e falhas injetáveis | Substituir a validação no serviço real |
@@ -93,7 +93,7 @@ A entrada na SVC exige que o status da própria SVC responda 107, conforme a NT 
 
 A geração é local e determinística: a mesma entrada produz os mesmos bytes em qualquer runtime, sem browser headless, fonte embutida ou dependência nativa.
 
-O DANFSe v2 segue a NT 008/2026. Sua geração não depende da API de DANFSe do ADN, desligada em 03/08/2026.
+O DANFSe v2.1 segue a NT 008/2026 v1.03.01. Sua geração não depende da API de DANFSe do ADN, desligada em 03/08/2026.
 
 ### Regras, assinatura e erros
 
