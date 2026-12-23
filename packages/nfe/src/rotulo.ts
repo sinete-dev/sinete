@@ -33,6 +33,7 @@ const GRUPOS: readonly GrupoDeCaminho[] = [
   { padrao: /^informacoesAdicionais\b/, rotulo: 'Informações adicionais' },
   { padrao: /^agropecuario\b/, rotulo: 'Produtos agropecuários' },
   { padrao: /^respTec\b/, rotulo: 'Responsável técnico' },
+  { padrao: /^origemIbsCbs\b/, rotulo: 'Nota de origem do IBS e da CBS' },
   { padrao: /^contingencia\b/, rotulo: 'Contingência' },
   { padrao: /^gCompraGov\b/, rotulo: 'Compra governamental' },
   { padrao: /^exporta\b/, rotulo: 'Exportação' },
@@ -122,6 +123,8 @@ const CAMPOS: Readonly<Record<string, string>> = {
   versao: 'Versão',
   xJust: 'Justificativa',
   dhCont: 'Entrada em contingência',
+  fatoGerador: 'Dia do fato gerador',
+  regime: 'Regime de IBS e CBS',
   infCpl: 'Informações complementares',
   infAdFisco: 'Informações de interesse do fisco',
 };

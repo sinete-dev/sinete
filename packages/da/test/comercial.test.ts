@@ -259,6 +259,19 @@ describe('DANFE com os valores comerciais', () => {
     expect(texts(doc)).toContain('TRIBUTOS MERAMENTE INFORMATIVOS CBS R$');
   });
 
+  test('NFC-e com só o IS no total: os preços levam o IS, e o bloco não diz que IBS e CBS estão incluídos', () => {
+    const xml = xmlDe(
+      [{ vProd: '1000.00', vIBS: '1.00', vCBS: '9.00', vIS: '100.00' }],
+      { vProd: '1000.00', vNF: '1000.00' },
+      '1100.00',
+      '65',
+    );
+    expect(de(xml)).toMatchObject({ itens: [{ vProd: '1100.00', vUnCom: '1100.00' }], tributosNoTotal: 'is' });
+    const doc = danfe(xml);
+    expect(valorDe(doc, 'Valor total R$')).toBe('1.100,00');
+    expect(texts(doc)).toContain('INFORMATIVOS (Só o IS está incluído no valor a pagar) CBS R$');
+  });
+
   test('Imposto Seletivo por percentual e por unidade, cada um com a sua base', () => {
     const t = texts(danfe(xmlDe([{ vProd: '100.00', vIS: '4.00' }], tot, '27.12')));
     expect(t).toContain('IS BC 100,00 2,50% QTD 10,00 LT AD REM 0,15 4,00');

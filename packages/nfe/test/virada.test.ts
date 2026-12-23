@@ -256,6 +256,9 @@ describe('grupo pronto e Imposto Seletivo', () => {
     };
     await recusa({ finNFe: '2', referenciadas: [{ refNFe: CHAVE_REF }] }, /ibscbs_regime_divergente.*origemIbsCbs/);
     await recusa({ finNFe: '3' }, /ibscbs_regime_divergente.*escolha em regimeDaVirada/);
+    // No regime que soma, a nota que não repete origem também é comparada: o total sairia fora dos dois regimes.
+    const ajuste = await pronta('55', '2026', { destinatario: DEST_CONTRIBUINTE, finNFe: '3' });
+    await expect(montar(ajuste, '2027-01-15T10:00:00', '2027')).rejects.toThrow(/ibscbs_regime_divergente/);
   });
 
   test('na compra do estado com o regime de 2027, o IBS de 0,1% da UF é da redistribuição', async () => {
@@ -431,6 +434,7 @@ describe('devolução e retorno seguem a nota de origem (origemIbsCbs)', () => {
       expect(montar(d, '2027-01-20T10:00:00', '2026')).rejects.toThrow(erro);
     await recusa(devolver(DEVOLUCAO, { fatoGerador: '2027-01-10' }), /origemIbsCbs\.regime.*campo_obrigatorio/);
     await recusa(devolver(DEVOLUCAO, { fatoGerador: '2027-02-30', regime: '2026' }), /origemIbsCbs\.fatoGerador/);
+    await recusa(devolver(DEVOLUCAO, { fatoGerador: '2027-12-10' }), /origemIbsCbs\.fatoGerador.*depois da emissão/);
     await recusa(devolver(DEVOLUCAO, { fatoGerador: '10/01/2027', regime: '2026' }), /origemIbsCbs\.fatoGerador/);
     await recusa(devolver(DEVOLUCAO, { fatoGerador: '2027-01-10', regime: '2025' as never }), /origemIbsCbs\.regime/);
     await recusa(

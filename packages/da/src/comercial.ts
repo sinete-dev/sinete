@@ -26,6 +26,11 @@ export interface NotaComercial {
   readonly vServ: string;
   /** Valor total da nota: o `vNFTot` quando informado, senão o `vNF`. */
   readonly total: string;
+  /**
+   * O que explica a diferença entre o `vNFTot` e o `vNF`: IBS, CBS e IS (`todos`) ou só o IS (`is`, de 01/01 a 28/02/2027
+   * nos regimes que não cobram IBS e CBS). Ausente quando não há diferença ou ela é outra.
+   */
+  readonly tributosNoTotal?: 'todos' | 'is';
 }
 
 /** Valor do XML (até duas casas) em centavos. */
@@ -190,6 +195,14 @@ function repartir(it: ItemView, total: bigint): NotaComercial['itens'][number] {
   };
 }
 
+/** O item só com o IS por fora: IBS e CBS destacados, sem somar no total (regimes de 2026 e misto da virada). */
+const soComIs = ({ ibscbs: _, ...it }: ItemView): ItemView => ({
+  ...it,
+  mono: [],
+  vTribPorFora: it.is?.vIS ?? '',
+  vTribPorUnidade: it.vIsPorUnidade,
+});
+
 export function valoresComerciais(nota: NotaView): NotaComercial {
   const t = nota.tot;
   const vNFTot = nota.ibscbs?.vNFTot ?? '';
@@ -203,11 +216,20 @@ export function valoresComerciais(nota: NotaView): NotaComercial {
     vDesc: t.vDesc ?? '',
   };
   const vServ = nota.issqn?.vServ ?? '';
-  const tributos = nota.itens.map((it) => centavos(it.vTribPorFora));
   const diferenca = informado ? centavos(vNFTot) - centavos(t.vNF) : 0n;
-  if (diferenca <= 0n || tributos.reduce((a, b) => a + b, 0n) !== diferenca)
-    return { itens: nota.itens.map(doItem), tot, vServ, total };
-  const itens = nota.itens.map((it, i) => (tributos[i] === 0n ? doItem(it) : repartir(it, tributos[i] as bigint)));
+  const fecha = (its: readonly ItemView[]): boolean =>
+    diferenca > 0n && its.reduce((a, it) => a + centavos(it.vTribPorFora), 0n) === diferenca;
+  const soIs = nota.itens.map(soComIs);
+  const [porFora, tributosNoTotal]: readonly [(readonly ItemView[])?, ('todos' | 'is')?] = fecha(nota.itens)
+    ? [nota.itens, 'todos']
+    : fecha(soIs)
+      ? [soIs, 'is']
+      : [];
+  if (porFora === undefined) return { itens: nota.itens.map(doItem), tot, vServ, total };
+  const itens = porFora.map((it) => {
+    const tributo = centavos(it.vTribPorFora);
+    return tributo === 0n ? doItem(it) : repartir(it, tributo);
+  });
   // Os totais levam só o que os itens ganharam. O tributo do item fora do total (indTot 0) soma no vNFTot, então entra
   // também no total dos produtos; o do serviço vai para o total dos serviços.
   const somar = (k: keyof ValoresComerciais): string =>
@@ -235,5 +257,6 @@ export function valoresComerciais(nota: NotaView): NotaComercial {
       2,
     ),
     total,
+    ...(tributosNoTotal === undefined ? {} : { tributosNoTotal }),
   };
 }

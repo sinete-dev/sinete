@@ -827,7 +827,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   const fatoDaNota = opcoes.tempo.fatoGerador.agora();
   const regimeDoEmitente = exigirRegimeDaVirada(opcoes.regimeDaVirada);
   // A devolução e as outras notas que repetem a origem seguem a data e o regime dela (LC 214/2025, art. 17).
-  const origem = conferirOrigemIbsCbs(entrada, issues);
+  const origem = conferirOrigemIbsCbs(entrada, agora, issues);
   const fatoGerador = origem?.fatoGerador ?? fatoDaNota;
   const regimeDaVirada = origem?.regime ?? regimeDoEmitente;
   // O ponto único de quando IBS e CBS são cobrados na nota: decide o vItem, o vNFTot e a base do ICMS. O regime da
@@ -1284,13 +1284,13 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     .map((m) => (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS)
     .filter((g): g is TTribNFe => g !== undefined);
   // Grupo pronto, calculadora de fora ou alíquota informada: com as do outro regime, o total sairia sem o tributo destacado.
-  // Devolução e complemento sem `origemIbsCbs` podem repetir as alíquotas da origem: só se acusa a CBS de 2027 num regime
-  // que não soma.
-  if (finNFeIn === '1' || origem !== undefined || !somaTributosNoItem) {
+  // A nota que pode repetir as alíquotas da origem e não a informa só é acusada com a CBS de 2027 num regime que não soma.
+  const semSaberDaOrigem = origem === undefined && podeSeguirOrigem(entrada);
+  if (!semSaberDaOrigem || !somaTributosNoItem) {
     itens.forEach((m, n) => {
       const g = (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS;
       const pronto = entrada.itens[n]?.impostos.ibsCbs?.grupo !== undefined;
-      const soCbs = (finNFeIn !== '1' && origem === undefined) || entrada.gCompraGov !== undefined;
+      const soCbs = semSaberDaOrigem || entrada.gCompraGov !== undefined;
       const diverge = g === undefined ? [] : aliquotasDeOutroRegime(g, diaDoFato, regimeDaVirada, soCbs);
       if (diverge.length > 0)
         issues.add(
