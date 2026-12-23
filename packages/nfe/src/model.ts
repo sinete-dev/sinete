@@ -30,6 +30,7 @@ import type {
   TNFe_infNFe_det_prod_DI,
   TNFe_infNFe_det_prod_detExport,
   TNFe_infNFe_det_prod_gCred,
+  TNFe_infNFe_det_prod_identProd,
   TNFe_infNFe_det_prod_infProdEmb,
   TNFe_infNFe_det_prod_infProdNFF,
   TNFe_infNFe_det_prod_med,
@@ -43,9 +44,10 @@ import type {
   TNFe_infNFe_infAdic_procRef,
   TNFe_infNFe_infIntermed,
   TNFe_infNFe_pag_detPag_card,
+  TPgtoVinc,
   TTribNFe,
   TVeiculo,
-} from '@sinete/schemas/nfe/PL_010f';
+} from '@sinete/schemas/nfe/PL_010i';
 import type { DecimalInput } from './decimal.ts';
 import type { Instante } from './time.ts';
 
@@ -103,8 +105,23 @@ export type Emitente = DocumentoPessoa & {
   readonly IM?: string;
   readonly CNAE?: string;
   readonly CRT: Crt;
+  /**
+   * Regime de apuração do IBS e da CBS (C21a, NT 2025.002 v1.60): 1 Simples (CRT 1 ou 2) com opção pelo regime regular;
+   * 2 e 3 CRT 3 com opção pendente pelo Simples (CRT 1 ou 2) sem o regime regular; 4 CRT 3 com opção pendente e com o
+   * regime regular. A partir do PL_010i.
+   */
+  readonly tpRegimeIBSCBS?: '1' | '2' | '3' | '4';
   readonly ISUFEmit?: string;
+  /** Identificação adicional: CPF de quem emite com CNPJ, ou o contrário. A partir do PL_010i. */
+  readonly gIdentificacaoAdicional?: IdentificacaoAdicional;
+  /** Contranota de produtor rural. A partir do PL_010i. */
+  readonly gContranotaPR?: { readonly cIndOpCN: '1' | '2' | '3' | '4' | '5' };
 };
+
+/** Segundo documento da mesma pessoa (`gIdentificacaoAdicional`, PL_010i): CPF ou CNPJ. */
+export type IdentificacaoAdicional =
+  | { readonly CPFAdicional: string; readonly CNPJAdicional?: never }
+  | { readonly CNPJAdicional: string; readonly CPFAdicional?: never };
 
 /**
  * Indicador da IE do destinatário (E16a): 1 contribuinte do ICMS; 2 contribuinte isento de inscrição (não informar a
@@ -124,6 +141,10 @@ export type Destinatario = (
   readonly ISUF?: string;
   readonly IM?: string;
   readonly email?: string;
+  /** Código do CIB-Obras ou número do CNO, 12 posições. A partir do PL_010i. */
+  readonly cCIBObra?: string;
+  /** Segundo documento do destinatário. A partir do PL_010i. */
+  readonly gIdentificacaoAdicional?: IdentificacaoAdicional;
 };
 
 /** Local de retirada ou de entrega (grupos F e G), quando diferente do endereço do emitente ou destinatário. */
@@ -172,7 +193,8 @@ export type ProdutoEspecifico =
   | { readonly med: TNFe_infNFe_det_prod_med }
   | { readonly arma: readonly TNFe_infNFe_det_prod_arma[] }
   | { readonly comb: TNFe_infNFe_det_prod_comb }
-  | { readonly nRECOPI: string };
+  | { readonly nRECOPI: string }
+  | { readonly identProd: TNFe_infNFe_det_prod_identProd };
 
 /** Produto ou serviço do item (grupo I). */
 export interface Produto {
@@ -191,6 +213,8 @@ export interface Produto {
   readonly gCred?: readonly TNFe_infNFe_det_prod_gCred[];
   readonly tpCredPresIBSZFM?: '0' | '1' | '2' | '3' | '4';
   readonly EXTIPI?: string;
+  /** Número do Demonstrativo de Produto Internado (DPI). A partir do PL_010i. */
+  readonly nDPI?: string;
   /** CFOP de 4 dígitos. */
   readonly CFOP: string;
   /** Unidade comercial (até 6 caracteres). */
@@ -201,6 +225,13 @@ export interface Produto {
   readonly vUnCom: DecimalInput;
   /** Valor bruto; padrão `qCom × vUnCom` arredondado em 2 casas. */
   readonly vProd?: DecimalInput;
+  /**
+   * Valor unitário líquido, sem tributo nenhum (I11b, NT 2026.008), até 10 casas. Anda junto com `vProdLiq`. A partir do
+   * PL_010i, opcional até a SEFAZ marcar a data da I11c-10.
+   */
+  readonly vUnComLiq?: DecimalInput;
+  /** Valor líquido do produto (I11c); padrão `qCom × vUnComLiq`. O montador soma os itens em `vProdLiqTot`. */
+  readonly vProdLiq?: DecimalInput;
   /** GTIN da unidade tributável; padrão igual a `cEAN`. */
   readonly cEANTrib?: string;
   readonly cBarraTrib?: string;
@@ -217,7 +248,10 @@ export interface Produto {
   readonly vOutro?: DecimalInput;
   /** 1 (padrão): o valor do item compõe o total da nota; 0: não compõe. */
   readonly indTot?: '0' | '1';
-  readonly indBemMovelUsado?: '1';
+  /** Fornecimento de bem móvel usado. Os valores 2 e 3 existem a partir do PL_010i. */
+  readonly indBemMovelUsado?: '1' | '2' | '3';
+  /** Atividade do Simples Nacional (NT 2026.005): só com emitente optante ou com opção pendente. A partir do PL_010i. */
+  readonly cAtivSN?: '01' | '02' | '03' | '04' | '90';
   readonly DI?: readonly TNFe_infNFe_det_prod_DI[];
   readonly detExport?: readonly TNFe_infNFe_det_prod_detExport[];
   readonly xPed?: string;
@@ -578,7 +612,18 @@ export type Icms =
   | IcmsSn201
   | IcmsSn202
   | IcmsSn500
-  | IcmsSn900;
+  | IcmsSn900
+  | IcmsPrevistoPagtoAntecip;
+
+/**
+ * ICMS previsto no pagamento antecipado (NB01, NT 2026.008): só na nota de débito 06 (pagamento antecipado) ou na compra
+ * governamental com `tpOperGov` 4. Informe o ICMS que vai incidir no fornecimento, ou zero. Não soma nos totais. A partir
+ * do PL_010i.
+ */
+export interface IcmsPrevistoPagtoAntecip {
+  readonly grupo: 'previstoPagtoAntecip';
+  readonly vICMSPrevisto: DecimalInput;
+}
 
 /**
  * ICMS de partilha para a UF de destino (NA, EC 87/2015), venda interestadual a não contribuinte. Os valores
@@ -783,7 +828,17 @@ export interface Item {
   readonly infAdProd?: string;
   readonly obsItem?: TNFe_infNFe_det_obsItem;
   /** Referência a item de outro DF-e (grupo VC, NT 2025.002). */
-  readonly DFeReferenciado?: { readonly chaveAcesso: string; readonly nItem?: string | number };
+  readonly DFeReferenciado?: DfeReferenciado | readonly DfeReferenciado[];
+  /** NF-e de antecipação de pagamento abatidas deste item (grupo VD). A partir do PL_010i. */
+  readonly gPagAntecipado?: readonly string[];
+}
+
+/** Item de outro DF-e referenciado (grupo VC). Mais de um por item só a partir do PL_010i. */
+export interface DfeReferenciado {
+  readonly chaveAcesso: string;
+  readonly nItem?: string | number;
+  /** Tributo a estornar na nota de perda em estoque (débito 07): 1 IBS/CBS; 2 ICMS; 3 ambos. A partir do PL_010i. */
+  readonly indRefPerda?: '1' | '2' | '3';
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -980,7 +1035,7 @@ export interface DadosNfe {
   readonly tpNF: '0' | '1';
   /** Padrão `'1'`. */
   readonly finNFe?: FinNFe;
-  readonly tpNFDebito?: '01' | '02' | '03' | '04' | '05' | '06' | '07' | '08';
+  readonly tpNFDebito?: '01' | '02' | '03' | '04' | '05' | '06' | '07' | '08' | '09';
   readonly tpNFCredito?: '01' | '02' | '03' | '04' | '05' | '06';
   /** Padrão: 3 com destinatário estrangeiro, 2 com UF de destino diferente da do emitente, 1 nos demais casos. */
   readonly idDest?: '1' | '2' | '3';
@@ -1008,6 +1063,7 @@ export interface DadosNfe {
     readonly tpOperGov: '1' | '2' | '3' | '4';
     readonly refDFeAnt?: readonly string[];
   };
+  /** NF-e de antecipação de pagamento, para a nota inteira. Por item, use o `gPagAntecipado` do item. */
   readonly gPagAntecipado?: readonly string[];
   readonly emitente: Emitente;
   readonly destinatario?: Destinatario;
@@ -1019,6 +1075,8 @@ export interface DadosNfe {
   readonly transporte?: Transporte;
   readonly cobranca?: Cobranca;
   readonly pagamento?: Pagamento;
+  /** Pagamentos vinculados à nota (transação, meio, recebedor e instituição). Repassado como veio. A partir do PL_010i. */
+  readonly gPgtoVinc?: TPgtoVinc;
   readonly infIntermed?: TNFe_infNFe_infIntermed;
   readonly informacoesAdicionais?: InformacoesAdicionais;
   readonly exporta?: TNFe_infNFe_exporta;

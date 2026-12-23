@@ -3,7 +3,7 @@
  *
  * - HTTP/1.1 sempre (o `node:https` não fala h2; o h2 do undici quebra os hosts que renegociam).
  * - Confiança somada por Agent, sem mexer no processo: `ca` = raízes da runtime (ou a loja do sistema, com
- *   `confianca: 'sistema'`) + conjunto ICP-Brasil do `@sinete/cert` + `acsAdicionais`. Nada de `NODE_EXTRA_CA_CERTS`,
+ *   `confianca: 'sistema'`) + conjunto ICP-Brasil e raízes públicas complementares do `@sinete/cert` + `acsAdicionais`. Nada de `NODE_EXTRA_CA_CERTS`,
  *   `setDefaultCACertificates` ou `rejectUnauthorized: false`, e `rejectUnauthorized: true` fixo no Agent, para que
  *   `NODE_TLS_REJECT_UNAUTHORIZED=0` no processo não desligue a conferência do servidor.
  * - Identidade em PEM na memória (nunca o PFX: o OpenSSL 3 recusa o legado). Renegociação iniciada pelo servidor
@@ -13,7 +13,7 @@
 
 import https from 'node:https';
 import tls from 'node:tls';
-import { dersDoPem, pemTlsIcpBrasil } from '@sinete/cert';
+import { dersDoPem, pemConfiancaTls } from '@sinete/cert';
 import { ErroDeConfiguracao, ErroDeTempoEsgotado, ErroNaoSuportado } from '@sinete/core';
 import { classificarFalhaDeTransporte, erroHttp403 } from './classify.ts';
 import { assertSupported, audited, detectarRuntime, makeResponse, prepareRequest, sendViaHelper } from './common.ts';
@@ -149,7 +149,7 @@ export function criarTransporteNode(opcoes: TransporteNodeOpcoes): Transporte {
       keepAlive: opcoes.manterConexao ?? true,
       cert: id.cadeia,
       key: id.chave,
-      ca: [...trustStore(opcoes.confianca ?? 'embarcada'), ...pemTlsIcpBrasil(), ...(opcoes.acsAdicionais ?? [])],
+      ca: [...trustStore(opcoes.confianca ?? 'embarcada'), ...pemConfiancaTls(), ...(opcoes.acsAdicionais ?? [])],
       // Explícito: sem ele, NODE_TLS_REJECT_UNAUTHORIZED=0 no processo desliga a conferência do servidor também aqui.
       rejectUnauthorized: true,
       minVersion: 'TLSv1.2',

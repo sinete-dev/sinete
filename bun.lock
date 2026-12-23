@@ -16,7 +16,7 @@
     },
     "packages/cert": {
       "name": "@sinete/cert",
-      "version": "0.2.2",
+      "version": "0.3.0",
       "dependencies": {
         "@sinete/core": "workspace:^",
         "node-forge": "^1.4.0",
@@ -27,7 +27,7 @@
     },
     "packages/cli": {
       "name": "@sinete/cli",
-      "version": "0.2.3",
+      "version": "0.2.4",
       "bin": {
         "sinete": "./dist/cli.js",
       },
@@ -59,7 +59,7 @@
     },
     "packages/emissor": {
       "name": "@sinete/emissor",
-      "version": "0.3.5",
+      "version": "0.3.6",
       "dependencies": {
         "@sinete/cert": "workspace:^",
         "@sinete/core": "workspace:^",
@@ -88,10 +88,10 @@
     },
     "packages/ibs-cbs": {
       "name": "@sinete/ibs-cbs",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "dependencies": {
         "@sinete/core": "workspace:^",
-        "@sinete/ibs-cbs-dados": "workspace:^",
+        "@sinete/ibs-cbs-dados": "workspace:>=2026.12.0",
       },
       "devDependencies": {
         "@sinete/rejeicoes": "workspace:^",
@@ -99,7 +99,7 @@
     },
     "packages/ibs-cbs-dados": {
       "name": "@sinete/ibs-cbs-dados",
-      "version": "2026.9.3",
+      "version": "2026.12.0",
       "dependencies": {
         "@sinete/core": "workspace:^",
       },
@@ -120,11 +120,11 @@
     },
     "packages/nfe": {
       "name": "@sinete/nfe",
-      "version": "0.6.1",
+      "version": "0.6.2",
       "dependencies": {
         "@sinete/core": "workspace:^",
         "@sinete/ibs-cbs": "workspace:^",
-        "@sinete/ibs-cbs-dados": "workspace:^",
+        "@sinete/ibs-cbs-dados": "workspace:>=2026.12.0",
         "@sinete/rejeicoes": "workspace:^",
         "@sinete/schemas": "workspace:^",
         "@sinete/transport": "workspace:^",
@@ -164,7 +164,7 @@
     },
     "packages/sefaz-sim": {
       "name": "@sinete/sefaz-sim",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "dependencies": {
         "@sinete/cert": "workspace:^",
         "@sinete/core": "workspace:^",
@@ -181,7 +181,7 @@
     },
     "packages/sinete": {
       "name": "sinete",
-      "version": "0.8.0",
+      "version": "0.9.1",
       "bin": {
         "sinete": "./dist/cli.js",
       },
@@ -204,7 +204,7 @@
     },
     "packages/transport": {
       "name": "@sinete/transport",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "dependencies": {
         "@sinete/cert": "workspace:^",
         "@sinete/core": "workspace:^",
@@ -271,6 +271,10 @@
         "@sinete/core": "workspace:^",
         "@sinete/validators": "workspace:^",
       },
+    },
+    "tools/raizes-publicas": {
+      "name": "@sinete/tool-raizes-publicas",
+      "version": "0.0.0",
     },
     "tools/rejeicoes-data": {
       "name": "@sinete/tool-rejeicoes-data",
@@ -683,6 +687,8 @@
     "@sinete/tool-icp-bundle": ["@sinete/tool-icp-bundle@workspace:tools/icp-bundle"],
 
     "@sinete/tool-ie-crosscheck": ["@sinete/tool-ie-crosscheck@workspace:tools/ie-crosscheck"],
+
+    "@sinete/tool-raizes-publicas": ["@sinete/tool-raizes-publicas@workspace:tools/raizes-publicas"],
 
     "@sinete/tool-rejeicoes-data": ["@sinete/tool-rejeicoes-data@workspace:tools/rejeicoes-data"],
 

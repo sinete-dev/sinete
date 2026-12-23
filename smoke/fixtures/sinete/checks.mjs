@@ -75,6 +75,8 @@ import * as m_u_schemas_nfe_PL_010e from 'sinete/schemas/nfe/PL_010e';
 import * as m_p_schemas_nfe_PL_010e from '@sinete/schemas/nfe/PL_010e';
 import * as m_u_schemas_nfe_PL_010f from 'sinete/schemas/nfe/PL_010f';
 import * as m_p_schemas_nfe_PL_010f from '@sinete/schemas/nfe/PL_010f';
+import * as m_u_schemas_nfe_PL_010i from 'sinete/schemas/nfe/PL_010i';
+import * as m_p_schemas_nfe_PL_010i from '@sinete/schemas/nfe/PL_010i';
 import * as m_u_schemas_nfe_consulta_cadastro_PL_010d from 'sinete/schemas/nfe/consulta-cadastro/PL_010d';
 import * as m_p_schemas_nfe_consulta_cadastro_PL_010d from '@sinete/schemas/nfe/consulta-cadastro/PL_010d';
 import * as m_u_schemas_nfe_consulta_protocolo_PL_010d from 'sinete/schemas/nfe/consulta-protocolo/PL_010d';
@@ -103,6 +105,8 @@ import * as m_u_schemas_nfse_1_01_20260209 from 'sinete/schemas/nfse/1.01-202602
 import * as m_p_schemas_nfse_1_01_20260209 from '@sinete/schemas/nfse/1.01-20260209';
 import * as m_u_schemas_nfse_1_01_20260727 from 'sinete/schemas/nfse/1.01-20260727';
 import * as m_p_schemas_nfse_1_01_20260727 from '@sinete/schemas/nfse/1.01-20260727';
+import * as m_u_schemas_nfse_1_02_20261208 from 'sinete/schemas/nfse/1.02-20261208';
+import * as m_p_schemas_nfse_1_02_20261208 from '@sinete/schemas/nfse/1.02-20261208';
 import * as m_u_transport from 'sinete/transport';
 import * as m_p_transport from '@sinete/transport';
 import * as m_u_transport_signer from 'sinete/transport/signer';
@@ -148,6 +152,7 @@ const PARES = [
   ['schemas/mdfe/servicos/3.00b', m_u_schemas_mdfe_servicos_3_00b, m_p_schemas_mdfe_servicos_3_00b],
   ['schemas/nfe/PL_010e', m_u_schemas_nfe_PL_010e, m_p_schemas_nfe_PL_010e],
   ['schemas/nfe/PL_010f', m_u_schemas_nfe_PL_010f, m_p_schemas_nfe_PL_010f],
+  ['schemas/nfe/PL_010i', m_u_schemas_nfe_PL_010i, m_p_schemas_nfe_PL_010i],
   ['schemas/nfe/consulta-cadastro/PL_010d', m_u_schemas_nfe_consulta_cadastro_PL_010d, m_p_schemas_nfe_consulta_cadastro_PL_010d],
   ['schemas/nfe/consulta-protocolo/PL_010d', m_u_schemas_nfe_consulta_protocolo_PL_010d, m_p_schemas_nfe_consulta_protocolo_PL_010d],
   ['schemas/nfe/dist-dfe/PL_NFeDistDFe_104', m_u_schemas_nfe_dist_dfe_PL_NFeDistDFe_104, m_p_schemas_nfe_dist_dfe_PL_NFeDistDFe_104],
@@ -162,6 +167,7 @@ const PARES = [
   ['schemas/nfe/status-servico/PL_009q', m_u_schemas_nfe_status_servico_PL_009q, m_p_schemas_nfe_status_servico_PL_009q],
   ['schemas/nfse/1.01-20260209', m_u_schemas_nfse_1_01_20260209, m_p_schemas_nfse_1_01_20260209],
   ['schemas/nfse/1.01-20260727', m_u_schemas_nfse_1_01_20260727, m_p_schemas_nfse_1_01_20260727],
+  ['schemas/nfse/1.02-20261208', m_u_schemas_nfse_1_02_20261208, m_p_schemas_nfse_1_02_20261208],
   ['transport', m_u_transport, m_p_transport],
   ['transport/signer', m_u_transport_signer, m_p_transport_signer],
   ['validators', m_u_validators, m_p_validators],

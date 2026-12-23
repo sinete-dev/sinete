@@ -152,7 +152,7 @@ func (g *Guard) RSAKex(host string) bool {
 	return rsaKexHosts[host]
 }
 
-// Roots monta a confiança TLS: loja do sistema mais as ACs ICP-Brasil compiladas. No laboratório, só as ACs extras,
+// Roots monta a confiança TLS: loja do sistema mais as ACs ICP-Brasil e as raízes públicas complementares compiladas. No laboratório, só as ACs extras,
 // para provar que a validação do servidor está ligada.
 func (g *Guard) Roots(extraPEM []string) (*x509.CertPool, error) {
 	var pool *x509.CertPool
@@ -166,6 +166,10 @@ func (g *Guard) Roots(extraPEM []string) (*x509.CertPool, error) {
 		pool = sys
 		if !pool.AppendCertsFromPEM([]byte(icpBrasilTLS)) {
 			return nil, fmt.Errorf("bundle ICP-Brasil compilado inválido")
+		}
+		// Vazio quando nenhuma raiz pública complementar está selecionada: aí só valem a loja do sistema e a ICP-Brasil.
+		if raizesPublicasTLS != "" && !pool.AppendCertsFromPEM([]byte(raizesPublicasTLS)) {
+			return nil, fmt.Errorf("raízes públicas complementares compiladas inválidas")
 		}
 	}
 	for i, p := range extraPEM {

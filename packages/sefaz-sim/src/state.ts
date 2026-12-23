@@ -4,7 +4,7 @@
  * determinísticos (a mesma sequência de pedidos com o mesmo relógio dá os mesmos números).
  */
 
-import type { TProtNFe } from '@sinete/schemas/nfe/PL_010f';
+import type { TProtNFe } from '@sinete/schemas/nfe/PL_010i';
 import type { Svc } from './context.ts';
 
 /** Emitente, destinatário ou autor: CNPJ (numérico ou alfanumérico) ou CPF, sem máscara. */

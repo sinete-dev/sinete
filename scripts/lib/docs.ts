@@ -76,7 +76,11 @@ export async function codigosDeErro(): Promise<CodigoDeErro[]> {
   for await (const f of new Glob('packages/*/package.json').scan({ cwd: root })) {
     manifests.set(path.dirname(f), (await Bun.file(path.join(root, f)).json()).name);
   }
-  for await (const f of new Glob('packages/*/src/**/*.ts').scan({ cwd: root })) {
+  // Em ordem fixa: o mesmo código em dois pacotes (`certificado_expirado` no cert e no transport) fica com o primeiro, e a
+  // ordem do `scan` é a do sistema de arquivos, que muda entre o macOS e o Linux da CI.
+  const fontes: string[] = [];
+  for await (const f of new Glob('packages/*/src/**/*.ts').scan({ cwd: root })) fontes.push(f);
+  for (const f of fontes.sort()) {
     // Sem os comentários de bloco: o TSDoc dentro de uma união (`/** alertas 40 e 42; 116 */ | 'x'`) tem `;`.
     const texto = (await Bun.file(path.join(root, f)).text()).replace(/\/\*[\s\S]*?\*\//g, '');
     if (!/extends (?:Erro\w*|\w*Error)\b/.test(texto)) continue;

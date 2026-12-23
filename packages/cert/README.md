@@ -51,6 +51,10 @@ Na cadeia, cada emissor precisa poder emitir (RFC 5280, 6.1.4): BasicConstraints
 
 `certificadosIcpBrasil()`, `pemTlsIcpBrasil()` e `ICP_BRASIL_BUNDLE` (versão e proveniência). O dado vive em `src/data/icp-brasil.json`, gerado por `tools/icp-bundle/build-bundle.ts`; `--check` confere que o arquivo versionado bate com o zip do ITI. Atualizar o bundle é release minor deste pacote.
 
+## Raízes públicas complementares
+
+`raizesPublicasComplementares()`, `pemTlsRaizesPublicas()` e `VERSAO_DAS_RAIZES_PUBLICAS`: raízes de AC pública que servidores DF-e já usam e que a loja embarcada das runtimes ainda não traz (hoje a Root YR da geração Y da Let's Encrypt, vista no `www.nfe.fazenda.gov.br`). Só entra raiz de uma cadeia observada num servidor DF-e. O dado vive em `src/data/raizes-publicas.json`, gerado por `tools/raizes-publicas/build.ts`, que só aceita a raiz cuja assinatura cruzada publicada pela AC verifica contra uma raiz que a runtime já embarca. `pemConfiancaTls()` junta as duas fontes e é o que o `@sinete/transport` soma à loja da runtime.
+
 ## Erros
 
 `ErroCertificado` com `code`: `pfx_invalido`, `pfx_senha_incorreta`, `pfx_nao_suportado`, `pfx_sem_chave`, `pfx_sem_certificado_da_chave`, `certificado_expirado`, `certificado_ainda_nao_valido`, `certificado_invalido`, `algoritmo_nao_suportado`. Detalhes nunca trazem senha, chave ou o PFX.

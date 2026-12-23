@@ -102,7 +102,10 @@ const NFSE_ROOTS: readonly RootSpec[] = [
   { element: 'evento' },
 ];
 
-function nfse(pacote: string): Pick<ModuleSpec, 'documento' | 'pacotes' | 'entries' | 'roots' | 'opaqueElements'> {
+function nfse(
+  pacote: string,
+  versao: string,
+): Pick<ModuleSpec, 'documento' | 'pacotes' | 'entries' | 'roots' | 'opaqueElements'> {
   const dir = `nfse/${pacote}`;
   return {
     documento: 'nfse',
@@ -111,16 +114,26 @@ function nfse(pacote: string): Pick<ModuleSpec, 'documento' | 'pacotes' | 'entri
     opaqueElements: ['{http://www.w3.org/2000/09/xmldsig#}Signature'],
     pacotes: [dir],
     entries: [
-      `${dir}/DPS_v1.01.xsd`,
-      `${dir}/NFSe_v1.01.xsd`,
-      `${dir}/pedRegEvento_v1.01.xsd`,
-      `${dir}/evento_v1.01.xsd`,
+      `${dir}/DPS_v${versao}.xsd`,
+      `${dir}/NFSe_v${versao}.xsd`,
+      `${dir}/pedRegEvento_v${versao}.xsd`,
+      `${dir}/evento_v${versao}.xsd`,
     ],
     roots: NFSE_ROOTS,
   };
 }
 
 export const MODULES: readonly ModuleSpec[] = [
+  {
+    subpath: 'nfe/PL_010i',
+    documento: 'nfe',
+    pl: 'PL_010i_v1.03',
+    pacotes: ['nfe/PL_010i_v1.03'],
+    entries: ['nfe/PL_010i_v1.03/nfe_v4.00.xsd'],
+    roots: NFE_ROOTS,
+    description:
+      'NF-e 4.00 (NT 2025.002 v1.60, NT 2026.005 v1.01, NT 2026.006 v1.02 e NT 2026.008 v1.02): NFe, nfeProc, enviNFe, retEnviNFe, consReciNFe e retConsReciNFe.',
+  },
   {
     subpath: 'nfe/PL_010f',
     documento: 'nfe',
@@ -305,7 +318,7 @@ export const MODULES: readonly ModuleSpec[] = [
   {
     subpath: 'nfse/1.01-20260209',
     pl: 'NFSe_v1.01_20260209',
-    ...nfse('NFSe_v1.01_20260209'),
+    ...nfse('NFSe_v1.01_20260209', '1.01'),
     replaceImports: {
       'xmldsig-core-schema.xsd': {
         por: 'nfse/NFSe_v1.01_20260727/xmldsig-core-schema.xsd',
@@ -328,8 +341,15 @@ export const MODULES: readonly ModuleSpec[] = [
   {
     subpath: 'nfse/1.01-20260727',
     pl: 'NFSe_v1.01_20260727',
-    ...nfse('NFSe_v1.01_20260727'),
+    ...nfse('NFSe_v1.01_20260727', '1.01'),
     description:
       'NFS-e Nacional, leiaute 1.01 com CNPJ alfanumérico (esquemas XSD de 27/07/2026, produção restrita desde 27/07/2026 e produção desde 10/08/2026): DPS, NFSe, pedRegEvento e evento. Grupos IBS/CBS da NT SE/CGNFS-e 004.',
+  },
+  {
+    subpath: 'nfse/1.02-20261208',
+    pl: 'NFSe_v1.02_20261208',
+    ...nfse('NFSe_v1.02_20261208', '1.02'),
+    description:
+      'NFS-e Nacional, leiaute 1.02 (esquemas XSD de 08/12/2026, NT SE/CGNFS-e 009 v1.02, endpoints novos da Sefin Nacional e do ADN): DPS, NFSe, pedRegEvento e evento.',
   },
 ];

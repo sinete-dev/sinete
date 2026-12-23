@@ -7,7 +7,7 @@ import { describe, expect, test } from 'bun:test';
 import type { Ocorrencia } from '@sinete/core';
 import { conferirAssinatura, lerXml, primeiroFilho } from '@sinete/core/xml';
 import { validar } from '@sinete/schemas';
-import { TNFe_infNFeSupl } from '@sinete/schemas/nfe/PL_010f';
+import { TNFe_infNFeSupl } from '@sinete/schemas/nfe/PL_010i';
 import type { DadosNfe, NfeMontada, ResultadoMontagemNfe } from '../../src/index.ts';
 import { assinarNfe, assinaturaQrCode, comQrCode, montarNfe, NFE_NS, urlsNfce } from '../../src/index.ts';
 import { CNPJ_EMIT, CPF, DEST_CONTRIBUINTE, IE_SP, item, nota, opcoes } from '../helpers/nota.ts';

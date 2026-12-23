@@ -42,7 +42,8 @@ export type FamiliaSchema =
   | 'nfe/consulta-cadastro'
   | 'nfe/status-servico'
   | 'nfe/dist-dfe'
-  | 'nfse';
+  | 'nfse'
+  | 'nfse/1.02';
 
 /** A tabela inteira, como dado. */
 export const VIGENCIAS: Readonly<Record<FamiliaSchema, readonly EntradaDeVigencia[]>> = table.familias satisfies Record<

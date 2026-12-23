@@ -631,7 +631,7 @@ describe('montarNfe: tributos do item e totais', () => {
       impostoDevol: { pDevol: '100.00', IPI: { vIPIDevol: '1.50' } },
       infAdProd: 'LOTE 1',
     });
-    expect(det(n).DFeReferenciado).toEqual({ chaveAcesso: chave, nItem: '1' });
+    expect(det(n).DFeReferenciado).toEqual([{ chaveAcesso: chave, nItem: '1' }]);
     const ruim: Item = { ...it, DFeReferenciado: { chaveAcesso: '123' } };
     expect(falha(await montarNfe(nota({ itens: [ruim] }), opcoes()))[0]?.caminho).toBe(
       'itens[0].DFeReferenciado.chaveAcesso',

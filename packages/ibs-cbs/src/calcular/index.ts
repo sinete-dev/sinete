@@ -18,7 +18,11 @@ export type { Variaveis } from './expression.ts';
 export { avaliar, conferirExpressao, ESCALA_INTERNA, VARIAVEIS_DAS_EXPRESSOES } from './expression.ts';
 export { dePercentual, dinheiro, paraPercentual, percentual } from './format.ts';
 export type { ValoresCompraGov } from './govpurchase.ts';
-export { enteDe, REDISTRIBUICAO_A_PARTIR_DE, redistribuir } from './govpurchase.ts';
+export {
+  enteDe,
+  REDISTRIBUICAO_A_PARTIR_DE,
+  redistribuir,
+} from './govpurchase.ts';
 export type {
   AliquotaAplicada,
   AliquotasInformadas,

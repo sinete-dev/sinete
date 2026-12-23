@@ -21,6 +21,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./nfe/PL_010i": {
+      "types": "./dist/nfe/PL_010i.d.ts",
+      "default": "./dist/nfe/PL_010i.js"
+    },
     "./nfe/PL_010f": {
       "types": "./dist/nfe/PL_010f.d.ts",
       "default": "./dist/nfe/PL_010f.js"
@@ -96,6 +100,10 @@
     "./nfse/1.01-20260727": {
       "types": "./dist/nfse/1.01-20260727.d.ts",
       "default": "./dist/nfse/1.01-20260727.js"
+    },
+    "./nfse/1.02-20261208": {
+      "types": "./dist/nfse/1.02-20261208.d.ts",
+      "default": "./dist/nfse/1.02-20261208.js"
     },
     "./package.json": "./package.json"
   },

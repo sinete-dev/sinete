@@ -32,7 +32,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `nfeAutorizadorDaUf`: Autorizador normal de NF-e da UF no ambiente (sem contingência). `nfeAutorizadorDaUf(uf: Uf, ambiente: Ambiente): NfeAutorizador`
 - `nfeContingenciaDaUf`: Autorizador de contingência (SVC) da UF no ambiente. `nfeContingenciaDaUf(uf: Uf, ambiente: Ambiente): 'SVC-AN' | 'SVC-RS'`
 - `nfeEndpoint`: Resolve o endpoint de um serviço de NF-e 4.00. `nfeEndpoint(busca: BuscaEndpointNfe): EndpointResolvido`
-- `nfseEndpoint`: Base REST de uma API da NFS-e Nacional. `homologacao` é a produção restrita. `nfseEndpoint(busca: { readonly ambiente: Ambiente; readonly api: NfseApi; }): EndpointResolvido`
+- `nfseEndpoint`: Base REST de uma API da NFS-e Nacional. `homologacao` é a produção restrita. `versao` é a do leiaute (padrão 1.01): em produção, a Sefin e o ADN atendem a 1.02 em outro endereço. `nfseEndpoint(busca: { readonly ambiente: Ambiente; readonly api: NfseApi; readonly versao?: NfseVersaoLeiaute; }): EndpointResolvido`
 - `perfilTlsDoHost`: Perfil TLS medido do host, ou `undefined` para host fora dos dados. `perfilTlsDoHost(host: string): PerfilTls | undefined`
 - `perfisTls`: Todos os perfis conhecidos. `perfisTls(): readonly PerfilTls[]`
 - `politicaDeHostsPermitidos`: Allowlist fechada de hosts, portas e, opcionalmente, do `tpAmb` do corpo. `politicaDeHostsPermitidos(opcoes: PoliticaDeHostsPermitidosOpcoes): PoliticaDeHosts`
@@ -88,6 +88,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `NfeAutorizador`: Autorizador de NF-e: UF com sefaz própria, virtual (SVAN, SVRS), contingência (SVC-AN, SVC-RS) ou AN. `type NfeAutorizador = 'AM' | 'BA' | 'GO' | 'MG' | 'MS' | 'MT' | 'PE' | 'PR' | 'RS' | 'SP' | 'SVAN' | 'SVRS' | 'SVC-AN' | 'SVC-RS' | 'AN'`
 - `NfeServico`: Serviços NF-e 4.00 como o portal nacional os nomeia. `type NfeServico = 'NFeAutorizacao' | 'NFeRetAutorizacao' | 'NfeConsultaProtocolo' | 'NfeInutilizacao' | 'NfeStatusServico' | 'NfeConsultaCadastro' | 'RecepcaoEvento' | 'NFeDistribuicaoDFe'`
 - `NfseApi`: APIs REST da NFS-e Nacional. Em homologação, o ambiente é a produção restrita. A API de geração do DANFSe do ADN foi suspensa em 03/08/2026 (NT SE/CGNFS-e 008/2026 v1.02, 1) e saiu da lista: o DANFSe é gerado pelo `@sinete/da/nfse`. `type NfseApi = 'sefin' | 'adn' | 'adnContribuintes' | 'parametrizacao' | 'cnc'`
+- `NfseVersaoLeiaute`: Versão do leiaute da NFS-e Nacional: em produção, a 1.02 tem endereços próprios na Sefin e no ADN. `type NfseVersaoLeiaute = '1.01' | '1.02'`
 - `RuntimeDoTransporte`: `type RuntimeDoTransporte = 'node' | 'bun' | 'deno' | 'personalizada'`
 
 ### Constantes

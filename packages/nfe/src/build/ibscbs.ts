@@ -6,7 +6,7 @@
 import { lerXml, primeiroFilho } from '@sinete/core/xml';
 import type { ComplexType } from '@sinete/schemas';
 import { serializar, validar } from '@sinete/schemas';
-import type { TIBSCBSMonoTot, TTribNFe } from '@sinete/schemas/nfe/PL_010f';
+import type { TIBSCBSMonoTot, TTribNFe } from '@sinete/schemas/nfe/PL_010i';
 import { Decimal } from '../decimal.ts';
 import type { Issues } from '../issues.ts';
 
@@ -129,6 +129,13 @@ export function totalIbsCbs(grupos: readonly TTribNFe[]): TIBSCBSMonoTot {
     total.gEstornoCred = {
       vIBSEstCred: f(sum((g) => g.gEstornoCred, 'vIBSEstCred')),
       vCBSEstCred: f(sum((g) => g.gEstornoCred, 'vCBSEstCred')),
+    };
+  }
+  if (grupos.some((g) => g.gTribSN !== undefined)) {
+    // NT 2026.005: o grupo dos optantes do Simples soma à parte, sem entrar no vIBS nem no vCBS.
+    total.gTribSN = {
+      vIBSSN: f(sum((g) => g.gTribSN, 'vIBSSN')),
+      vCBSSN: f(sum((g) => g.gTribSN, 'vCBSSN')),
     };
   }
   return total as TIBSCBSMonoTot;

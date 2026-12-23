@@ -64,6 +64,31 @@ describe('entrada nos dois pacotes de esquemas', () => {
     expect(tem(danfse(alfa), '12.ABC.345/01DE-35')).toBe(true);
   });
 
+  test('1.02: a versão do documento escolhe o pacote, e o que mudou de lugar sai nos mesmos campos', () => {
+    // A DPS 1.02 sem IBSCBS também tem finalidade e destinatário (NT SE/CGNFS-e 009).
+    const base = alfa
+      .replaceAll('versao="1.01"', 'versao="1.02"')
+      .replace(/<IBSCBS><finNFSe>.*?<\/IBSCBS>(?=<\/infDPS>)/, '')
+      .replace('</tpEmit>', '</tpEmit><finNFSe>0</finNFSe>')
+      .replace('</toma>', '</toma><indDest>0</indDest>')
+      .replace('<vDedRed><vDR>50.00</vDR></vDedRed>', '<vAjusteBC><vAjusteBCISSQN>50.00</vAjusteBCISSQN></vAjusteBC>')
+      .replace('<vCalcDR>50.00</vCalcDR>', '<vCalcAjusteBCISSQN>25.00</vCalcAjusteBCISSQN>');
+    const n = readNfse(base);
+    expect(n.modulo).toBe('nfse/1.02-20261208');
+    expect(n.dps.ibscbs).toMatchObject({ finNFSe: '0', indDest: '0', cIndOp: '' });
+    const d = danfse(base);
+    expect(tem(d, 'NFS-e regular')).toBe(true);
+    // Total de ajustes do ISSQN: declarado mais calculado dos documentos (NT 008 v1.03.01).
+    expect(tem(d, '75,00')).toBe(true);
+
+    const ibs = base.replace(
+      '</infDPS>',
+      '<IBSCBS><cIndOp>100301</cIndOp><valores><trib><CST>000</CST><cClassTrib>000001</cClassTrib></trib></valores></IBSCBS></infDPS>',
+    );
+    expect(readNfse(ibs).dps.ibscbs).toMatchObject({ cIndOp: '100301', CST: '000', cClassTrib: '000001' });
+    expect(tem(danfse(ibs), '000 / 000001')).toBe(true);
+  });
+
   test('determinístico', () => {
     expect(gerarPdf(danfse(completa))).toEqual(gerarPdf(danfse(completa)));
   });

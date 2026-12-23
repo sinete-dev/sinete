@@ -92,7 +92,12 @@ export interface ItemClassificado {
   /** Devolução de tributos (`gDevTrib`), só da CBS: percentual devolvido. */
   readonly devolucaoDeTributo?: { readonly pDevTrib: Dec };
   /** `gTransfCred`: valores transferidos (CST 800). */
-  readonly transferenciaDeCredito?: { readonly vIBS: Dec; readonly vCBS: Dec };
+  readonly transferenciaDeCredito?: {
+    /** Período de apuração, `AAAA-MM` (UB106a). O PL_010i exige, e os PL anteriores não têm o campo. */
+    readonly competApur?: string;
+    readonly vIBS: Dec;
+    readonly vCBS: Dec;
+  };
   /** `gAjusteCompet`: ajuste de competência (CST 811). */
   readonly ajusteDeCompetencia?: { readonly competApur: string; readonly vIBS: Dec; readonly vCBS: Dec };
   /** `gEstornoCred`: estorno de crédito. */
@@ -206,7 +211,7 @@ export interface IBSCBS {
   readonly CST: string;
   readonly cClassTrib: string;
   readonly gIBSCBS?: GIBSCBS;
-  readonly gTransfCred?: { readonly vIBS: Dec; readonly vCBS: Dec };
+  readonly gTransfCred?: { readonly competApur?: string; readonly vIBS: Dec; readonly vCBS: Dec };
   readonly gAjusteCompet?: { readonly competApur: string; readonly vIBS: Dec; readonly vCBS: Dec };
   readonly gEstornoCred?: { readonly vIBSEstCred: Dec; readonly vCBSEstCred: Dec };
   readonly gCredPresOper?: GCredPresOper;

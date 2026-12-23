@@ -1,7 +1,7 @@
 /**
  * Escolha do pacote de liberação por vigência e conferência do objeto contra o descritor do PL escolhido.
  *
- * O builder monta sempre na forma do PL mais novo (`PL_010f`). Quando a vigência escolhe um PL mais antigo, o objeto é
+ * O builder monta sempre na forma do PL mais novo (`PL_010i`). Quando a vigência escolhe um PL mais antigo, o objeto é
  * serializado com o descritor dele; o serializer ignora campos que o descritor não conhece, então antes de serializar
  * `camposForaDoPl` aponta cada campo que sumiria em silêncio.
  */
@@ -12,12 +12,14 @@ import type { ComplexType, EntradaDeVigencia, Particle } from '@sinete/schemas';
 import { ehComplexType, ehElementParticle, ehWildcard, selecionarPl } from '@sinete/schemas';
 import { TNFe_infNFe as Inf010e } from '@sinete/schemas/nfe/PL_010e';
 import { TNFe_infNFe as Inf010f } from '@sinete/schemas/nfe/PL_010f';
+import { TNFe_infNFe as Inf010i } from '@sinete/schemas/nfe/PL_010i';
 import type { Issues } from '../issues.ts';
 
 /** Descritor de `infNFe` de cada módulo da família `nfe` da tabela de vigências. */
 const INF_NFE: Readonly<Record<string, ComplexType>> = {
   'nfe/PL_010e': Inf010e as ComplexType,
   'nfe/PL_010f': Inf010f as ComplexType,
+  'nfe/PL_010i': Inf010i as ComplexType,
 };
 
 export interface PlEscolhido {

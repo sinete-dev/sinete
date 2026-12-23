@@ -40,9 +40,11 @@ import * as naoRealizada from '@sinete/schemas/nfe/evento-operacao-nao-realizada
 import * as inut from '@sinete/schemas/nfe/inutilizacao/PL_010d';
 import * as nfe010e from '@sinete/schemas/nfe/PL_010e';
 import * as nfe010f from '@sinete/schemas/nfe/PL_010f';
+import * as nfe010i from '@sinete/schemas/nfe/PL_010i';
 import * as status from '@sinete/schemas/nfe/status-servico/PL_009q';
 import * as nfse0209 from '@sinete/schemas/nfse/1.01-20260209';
 import * as nfse0727 from '@sinete/schemas/nfse/1.01-20260727';
+import * as nfse1208 from '@sinete/schemas/nfse/1.02-20261208';
 import { lerXml } from '@sinete/core/xml';
 
 const NFE = 'http://www.portalfiscal.inf.br/nfe';
@@ -55,6 +57,7 @@ export function runChecks() {
   };
   const modules = {
     'nfe/PL_010f': [nfe010f, ['NFeElement', 'nfeProcElement', 'enviNFeElement', 'retEnviNFeElement', 'consReciNFeElement', 'retConsReciNFeElement']],
+    'nfe/PL_010i': [nfe010i, ['NFeElement', 'nfeProcElement', 'enviNFeElement', 'retEnviNFeElement', 'consReciNFeElement', 'retConsReciNFeElement']],
     'nfe/PL_010e': [nfe010e, ['NFeElement', 'nfeProcElement']],
     'mdfe/3.00b': [mdfe, ['mdfeProcElement', 'MDFeElement']],
     'nfe/evento-cancelamento/PL_010d': [canc, ['envEventoElement', 'retEnvEventoElement', 'procEventoNFeElement']],
@@ -71,6 +74,7 @@ export function runChecks() {
     'nfe/dist-dfe/PL_NFeDistDFe_104': [dist, ['distDFeIntElement', 'retDistDFeIntElement', 'resNFeElement', 'resEventoElement']],
     'nfse/1.01-20260209': [nfse0209, ['DPSElement', 'NFSeElement', 'pedRegEventoElement', 'eventoElement']],
     'nfse/1.01-20260727': [nfse0727, ['DPSElement', 'NFSeElement', 'pedRegEventoElement', 'eventoElement']],
+    'nfse/1.02-20261208': [nfse1208, ['DPSElement', 'NFSeElement', 'pedRegEventoElement', 'eventoElement']],
   };
   for (const [subpath, [m, roots]] of Object.entries(modules)) {
     expect(`${subpath}: schema`, m.schema.subpath === subpath && m.schema.fontes.every((f) => /^[0-9a-f]{64}$/.test(f.sha256)));
@@ -120,7 +124,7 @@ export function runChecks() {
   expect('ErroSerializacao', serr instanceof ErroSerializacao && serr.caminho === '/infNFe/ide/cUF');
 
   expect('selecionarPl', selecionarPl('nfe', 'producao', relogioFixo('2026-09-25T12:00:00-03:00')).modulo === 'nfe/PL_010e');
-  expect('VIGENCIAS', Object.keys(VIGENCIAS).length === 17 && VIGENCIAS.nfse?.length === 2 && /^\d{4}-/.test(VIGENCIAS_ATUALIZADAS_EM));
+  expect('VIGENCIAS', Object.keys(VIGENCIAS).length === 18 && VIGENCIAS.nfse?.length === 2 && /^\d{4}-/.test(VIGENCIAS_ATUALIZADAS_EM));
   let vErr;
   try {
     selecionarPl('nfe', 'producao', relogioFixo('2020-01-01T00:00:00Z'));

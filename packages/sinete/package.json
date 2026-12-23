@@ -1,6 +1,6 @@
 {
   "name": "sinete",
-  "version": "0.8.0",
+  "version": "0.9.1",
   "description": "Guarda-chuva do sinete, DF-e brasileiros em TypeScript: um pacote só, com um subpath por pacote @sinete/* (sinete/nfe, sinete/mdfe, sinete/nfse, sinete/da/nfe, sinete/ibs-cbs, sinete/core...) e o bin sinete, com as versões fixadas num conjunto testado junto",
   "keywords": [
     "nfe",
@@ -66,6 +66,10 @@
     "./schemas": {
       "types": "./dist/schemas/index.d.ts",
       "default": "./dist/schemas/index.js"
+    },
+    "./schemas/nfe/PL_010i": {
+      "types": "./dist/schemas/nfe/PL_010i.d.ts",
+      "default": "./dist/schemas/nfe/PL_010i.js"
     },
     "./schemas/nfe/PL_010f": {
       "types": "./dist/schemas/nfe/PL_010f.d.ts",
@@ -142,6 +146,10 @@
     "./schemas/nfse/1.01-20260727": {
       "types": "./dist/schemas/nfse/1.01-20260727.d.ts",
       "default": "./dist/schemas/nfse/1.01-20260727.js"
+    },
+    "./schemas/nfse/1.02-20261208": {
+      "types": "./dist/schemas/nfse/1.02-20261208.d.ts",
+      "default": "./dist/schemas/nfse/1.02-20261208.js"
     },
     "./ibs-cbs-dados": {
       "types": "./dist/ibs-cbs-dados/index.d.ts",

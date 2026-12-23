@@ -332,6 +332,14 @@ async function endpoints(): Promise<void> {
         parametrizacao: 'https://adn.nfse.gov.br/parametrizacao',
         cnc: 'https://adn.nfse.gov.br/cnc',
       },
+      // Leiaute 1.02 (NT SE/CGNFS-e 009): só as APIs com endereço próprio. As outras usam o do 1.01. A página não
+      // publica endereço separado do 1.02 na produção restrita.
+      leiaute102: {
+        fonteAtualizadaEm: '2026-12-18',
+        coletadoEm: '2026-12-22',
+        producaoRestrita: {},
+        producao: { sefin: 'https://sefin.nfse.gov.br/v2', adn: 'https://adn.nfse.gov.br/v2' },
+      },
     },
   };
   await Bun.write(path.join(dataDir, 'endpoints.json'), `${JSON.stringify(doc, null, 2)}\n`);

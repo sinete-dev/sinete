@@ -5,11 +5,10 @@
  * divergência fora do ledger, isto prova, sem contêiner, que o motor segue igual à Calculadora campo a campo.
  */
 import { describe, expect, test } from 'bun:test';
-import { carregarDataset } from '@sinete/ibs-cbs-dados';
-import { DATASET_EMBARCADO } from '@sinete/ibs-cbs-dados/embarcado';
 import { aliquotasOficiais } from '../../src/aliquotas/index.ts';
 import type { OperacaoClassificada, Roc } from '../../src/calcular/index.ts';
 import { calcularEm } from '../../src/calcular/index.ts';
+import { datasetDaCalculadora } from '../dataset-da-calculadora.ts';
 import fixture from './fixtures/oracle-cases.json' with { type: 'json' };
 
 interface FixtureCase {
@@ -27,7 +26,7 @@ interface FixtureCase {
   }[];
 }
 
-const dataset = carregarDataset(DATASET_EMBARCADO);
+const dataset = datasetDaCalculadora();
 const rates = aliquotasOficiais();
 const cases = fixture.cases as unknown as FixtureCase[];
 

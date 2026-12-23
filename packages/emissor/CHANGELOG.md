@@ -1,5 +1,13 @@
 # @sinete/emissor
 
+## 0.3.6
+
+### Patch Changes
+
+- Updated dependencies [a593cbc]
+  - @sinete/cert@0.3.0
+  - @sinete/transport@0.4.1
+
 ## 0.3.5
 
 ### Patch Changes

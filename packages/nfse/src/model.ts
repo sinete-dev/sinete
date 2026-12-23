@@ -1,5 +1,8 @@
 /**
- * Entrada do domínio da DPS (Declaração de Prestação de Serviço) da NFS-e Nacional, leiaute 1.01.
+ * Entrada do domínio da DPS (Declaração de Prestação de Serviço) da NFS-e Nacional, leiautes 1.01 e 1.02.
+ *
+ * A entrada é a mesma nas duas versões. O campo que só existe numa delas diz isso no próprio comentário, e a montagem
+ * recusa (`campo_proibido`) o que não cabe na versão pedida, com a indicação do campo equivalente.
  *
  * Os grupos têm nomes em português (`prestador`, `tomador`, `servico`, `tributacao`, `ibsCbs`) e os campos, o nome do
  * leiaute. Grupos raros ou já bem tipados pelo XSD (endereço, comércio exterior, obra, evento, dedução e redução,
@@ -12,14 +15,12 @@
  */
 
 import type {
-  TCAtvEvento,
   TCBeneficioMunicipal,
   TCComExterior,
   TCExigSuspensa,
   TCInfoCompl,
   TCInfoDedRed,
   TCInfoObra,
-  TCInfoPessoa,
   TCInfoPrestador,
   TCRTCInfoDest,
   TCRTCInfoImovel,
@@ -37,12 +38,21 @@ import type {
   TSTipoRetISSQN,
   TSTribISSQN,
 } from '@sinete/schemas/nfse/1.01-20260727';
+import type {
+  TCAtvEvento,
+  TCComExterior as TCComExterior102,
+  TCInfoAjusteBC,
+  TCInfoPessoa,
+  TCRTCInfoBensMoveis,
+  TCRTCInfoCondominios,
+  TCRTCInfoImovel as TCRTCInfoImovel102,
+} from '@sinete/schemas/nfse/1.02-20261208';
 import type { Valor } from './valores.ts';
 
 /** Prestador: CNPJ, CPF, NIF ou motivo de não ter NIF, mais o regime de tributação (`regTrib`). */
 export type Prestador = TCInfoPrestador;
 
-/** Tomador ou intermediário. */
+/** Tomador ou intermediário. No leiaute 1.01, `xNome` é obrigatório. */
 export type Pessoa = TCInfoPessoa;
 
 /** Local da prestação: município (IBGE, `0000000` para águas marítimas) ou país (ISO, prestação no exterior). */
@@ -62,8 +72,10 @@ export interface Servico {
   readonly cNBS?: string;
   /** Código interno do contribuinte. */
   readonly cIntContrib?: string;
-  readonly comExt?: TCComExterior;
+  /** Comércio exterior. O 1.02 troca `nDI` e `nRE` por `nDUIMP` e `nDUE` e tira `vServMoeda`: use a forma da versão. */
+  readonly comExt?: TCComExterior | TCComExterior102;
   readonly obra?: TCInfoObra;
+  /** Atividade de evento. O `cMun` só existe no 1.02. */
   readonly atvEvento?: TCAtvEvento;
   readonly infoCompl?: TCInfoCompl;
 }
@@ -75,8 +87,13 @@ export interface ValoresDps {
   readonly vReceb?: Valor;
   readonly vDescIncond?: Valor;
   readonly vDescCond?: Valor;
-  /** Dedução ou redução da base de cálculo (percentual, valor ou documentos). */
+  /** Só no 1.01: dedução ou redução da base de cálculo (percentual, valor ou documentos). */
   readonly deducaoReducao?: TCInfoDedRed;
+  /**
+   * Só no 1.02: ajuste da base de cálculo (`vAjusteBC`), que junta a dedução ou redução do ISSQN e o reembolso, repasse
+   * ou ressarcimento do IBS e da CBS (`tpAjusteBC` 101 a 105 e 199 nos documentos).
+   */
+  readonly ajusteBC?: TCInfoAjusteBC;
 }
 
 /** Tributação municipal (ISSQN) como declarada; o valor do imposto é da Sefin. */
@@ -108,7 +125,7 @@ export interface Tributacao {
   readonly totTrib?: TCTribTotal;
 }
 
-/** Classificação do IBS e da CBS do serviço (grupo `IBSCBS/valores/trib/gIBSCBS`). */
+/** Classificação do IBS e da CBS do serviço (grupo `IBSCBS/valores/trib`). */
 export interface ClassificacaoIbsCbs {
   /** CST do IBS/CBS (3 dígitos). */
   readonly CST: string;
@@ -127,8 +144,11 @@ export interface IbsCbsDps {
   readonly finNFSe?: '0';
   /** Consumo pessoal (`1`) ou não (`0`). */
   readonly indFinal?: TSRTCIndFinal;
-  /** Código indicador da operação (Anexo C, 6 dígitos). */
-  readonly cIndOp: string;
+  /**
+   * Código indicador da operação (Anexo C, 6 dígitos). Obrigatório no 1.01. No 1.02 fica de fora quando o CST não
+   * tributa IBS e CBS (E0859).
+   */
+  readonly cIndOp?: string;
   readonly tpOper?: TSRTCTpOper;
   /** Chaves de NFS-e referenciadas (`gRefNFSe`). */
   readonly refNFSe?: readonly string[];
@@ -136,8 +156,13 @@ export interface IbsCbsDps {
   /** Destinatário diferente do tomador (`1`) ou o próprio tomador (`0`). */
   readonly indDest: TSRTCIndDest;
   readonly destinatario?: TCRTCInfoDest;
-  readonly imovel?: TCRTCInfoImovel;
-  /** Reembolso, repasse e ressarcimento (`gReeRepRes`). */
+  /** Imóvel. O 1.02 pede `cMun` e traz os grupos de locação e de unidades: use a forma da versão. */
+  readonly imovel?: TCRTCInfoImovel | TCRTCInfoImovel102;
+  /** Só no 1.02: bens móveis objeto da locação. */
+  readonly bensMoveis?: readonly TCRTCInfoBensMoveis[];
+  /** Só no 1.02: cobrança de condomínio. */
+  readonly condominios?: TCRTCInfoCondominios;
+  /** Só no 1.01 (no 1.02, use `valores.ajusteBC`). Reembolso, repasse e ressarcimento (`gReeRepRes`). */
   readonly reembolsos?: TCRTCInfoReeRepRes;
   readonly classificacao: ClassificacaoIbsCbs;
 }
@@ -167,6 +192,13 @@ export interface DadosDps {
   readonly prestador: Prestador;
   readonly tomador?: Pessoa;
   readonly intermediario?: Pessoa;
+  /**
+   * Só no 1.02: destinatário diferente do tomador (`1`) ou o próprio tomador (`0`), que o leiaute passou a exigir em toda
+   * DPS. Padrão: o de `ibsCbs`, e sem ele `1` com `destinatario` e `0` sem.
+   */
+  readonly indDest?: TSRTCIndDest;
+  /** Só no 1.02: destinatário na DPS sem `ibsCbs`. Padrão: o de `ibsCbs`. */
+  readonly destinatario?: TCRTCInfoDest;
   readonly servico: Servico;
   readonly valores: ValoresDps;
   readonly tributacao: Tributacao;

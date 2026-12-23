@@ -71,6 +71,9 @@ export type MdfeServico =
  */
 export type NfseApi = 'sefin' | 'adn' | 'adnContribuintes' | 'parametrizacao' | 'cnc';
 
+/** Versão do leiaute da NFS-e Nacional: em produção, a 1.02 tem endereços próprios na Sefin e no ADN. */
+export type NfseVersaoLeiaute = '1.01' | '1.02';
+
 /** Perfil TLS medido de um host. */
 export interface PerfilTls {
   readonly host: string;
@@ -301,10 +304,26 @@ export function mdfeEndpoint(busca: { readonly ambiente: Ambiente; readonly serv
   return ref('mdfe', busca.ambiente, endpointsData.mdfe.autorizador, busca.servico, entry, endpointsData.mdfe.fonte);
 }
 
-/** Base REST de uma API da NFS-e Nacional. `homologacao` é a produção restrita. */
-export function nfseEndpoint(busca: { readonly ambiente: Ambiente; readonly api: NfseApi }): EndpointResolvido {
+type NfseBases = Readonly<Record<string, string>>;
+
+/** Bases com endereço próprio no leiaute 1.02; a API que não está aqui atende no endereço do 1.01. */
+function nfseBases102(ambiente: Ambiente): NfseBases {
+  const { producao, producaoRestrita } = endpointsData.nfse.leiaute102;
+  return ambiente === 'producao' ? producao : producaoRestrita;
+}
+
+/**
+ * Base REST de uma API da NFS-e Nacional. `homologacao` é a produção restrita. `versao` é a do leiaute (padrão 1.01):
+ * em produção, a Sefin e o ADN atendem a 1.02 em outro endereço.
+ */
+export function nfseEndpoint(busca: {
+  readonly ambiente: Ambiente;
+  readonly api: NfseApi;
+  readonly versao?: NfseVersaoLeiaute;
+}): EndpointResolvido {
   const env = busca.ambiente === 'producao' ? endpointsData.nfse.producao : endpointsData.nfse.producaoRestrita;
-  const url = (env as Readonly<Record<string, string>>)[busca.api];
+  const url =
+    (busca.versao === '1.02' ? nfseBases102(busca.ambiente)[busca.api] : undefined) ?? (env as NfseBases)[busca.api];
   if (!url) throw new ErroDeConfiguracao(`NFS-e Nacional sem a API ${busca.api}`);
   return ref('nfse', busca.ambiente, 'NFS-e Nacional', busca.api, { url }, endpointsData.nfse.fonte);
 }
@@ -326,6 +345,9 @@ export function todosOsEndpoints(ambiente: Ambiente): EndpointResolvido[] {
   }
   const nfse = ambiente === 'producao' ? endpointsData.nfse.producao : endpointsData.nfse.producaoRestrita;
   for (const [api, url] of Object.entries(nfse)) {
+    out.push(ref('nfse', ambiente, 'NFS-e Nacional', api, { url }, endpointsData.nfse.fonte));
+  }
+  for (const [api, url] of Object.entries(nfseBases102(ambiente))) {
     out.push(ref('nfse', ambiente, 'NFS-e Nacional', api, { url }, endpointsData.nfse.fonte));
   }
   return out;

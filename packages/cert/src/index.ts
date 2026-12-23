@@ -19,6 +19,13 @@ export { abrirPfx, validadeEm } from './keystore.ts';
 export { codificarBase64, decodificarBase64, dersDoPem, pemDoDer } from './pem.ts';
 export type { ConteudoPkcs12, LeitorPkcs12 } from './pkcs12.ts';
 export { leitorPkcs12Forge, senhaNoFormatoLegado } from './pkcs12.ts';
+export type { RaizPublicaComplementar } from './raizes-publicas.ts';
+export {
+  pemConfiancaTls,
+  pemTlsRaizesPublicas,
+  raizesPublicasComplementares,
+  VERSAO_DAS_RAIZES_PUBLICAS,
+} from './raizes-publicas.ts';
 export {
   assinarBytes,
   codificarDigestInfo,

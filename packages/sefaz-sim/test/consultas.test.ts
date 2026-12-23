@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import { validarRaiz } from '@sinete/schemas';
 import * as dist from '@sinete/schemas/nfe/dist-dfe/PL_NFeDistDFe_104';
 import * as canc from '@sinete/schemas/nfe/evento-cancelamento/PL_010d';
-import * as PL_010f from '@sinete/schemas/nfe/PL_010f';
+import * as PL_010i from '@sinete/schemas/nfe/PL_010i';
 import { contentTypeSoap12, envelopeSoap12 } from '@sinete/transport';
 import { montarChaveAcesso } from '@sinete/validators';
 import { transporteSim, URL_BASE_SIM } from '../src/index.ts';
@@ -242,7 +242,7 @@ describe('distribuição de DF-e (AN)', () => {
       ['000000000000004', 'procEventoNFe_v1.00.xsd'],
     ]);
     expect(validarRaiz(dist.resEventoElement, docs[0]?.xml ?? '')).toEqual([]);
-    expect(validarRaiz(PL_010f.nfeProcElement, docs[1]?.xml ?? '')).toEqual([]);
+    expect(validarRaiz(PL_010i.nfeProcElement, docs[1]?.xml ?? '')).toEqual([]);
     expect(validarRaiz(canc.procEventoNFeElement, docs[2]?.xml ?? '')).toEqual([]);
     // O XML da NF-e distribuída é a string recebida.
     expect(docs[1]?.xml).toContain(h.sim.inspecao.nfe(chave)?.xml as string);

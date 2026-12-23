@@ -1,5 +1,6 @@
 /** Transporte do Deno com a API do Deno e o fetch injetados (a execução real está no laboratório TLS). */
 import { describe, expect, test } from 'bun:test';
+import { pemConfiancaTls } from '@sinete/cert';
 import { ErroDeTempoEsgotado, ErroNaoSuportado, loggerEmMemoria } from '@sinete/core';
 import * as nodeEntry from '../src/index.node.ts';
 import type { ApiHttpDeno, HelperTlsExterno, RespostaTransporte } from '../src/index.ts';
@@ -42,7 +43,7 @@ describe('criarTransporteDeno', () => {
     const created = d.created[0] as { cert: string; key: string; caCerts: string[]; http1: boolean; http2: boolean };
     expect(created).toMatchObject({ cert: 'CERT', key: 'KEY', http1: true, http2: false });
     expect(created.caCerts.at(-1)).toBe('EXTRA');
-    expect(created.caCerts.length).toBe(8);
+    expect(created.caCerts.slice(0, -1)).toEqual(pemConfiancaTls());
     const r = await t.enviar({ url: 'https://nfe-homologacao.svrs.rs.gov.br/ws/x', corpo: '<a/>' });
     expect(r.status).toBe(200);
     expect(r.texto()).toBe('<ok/>');

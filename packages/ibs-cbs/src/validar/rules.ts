@@ -1,5 +1,5 @@
 /**
- * Regras de validação da NT 2025.002-RTC v1.52 (item 7, grupos UB e W) que dá para conferir sem banco de dados da
+ * Regras de validação da NT 2025.002-RTC v1.52 (UB18-10, UB37-10 e UB56-20 já com a compra governamental de 2027 e 2028 da v1.61) (item 7, grupos UB e W) que dá para conferir sem banco de dados da
  * SEFAZ: presença e vedação de grupos pelos indicadores de CST, cClassTrib e cCredPres, fórmulas de valores com a
  * tolerância da NT, alíquotas por ano de emissão, compatibilidade com o tipo de nota de débito e crédito e somas dos
  * totais. Cada regra tem o id da NT, o cStat de rejeição, os modelos, a implantação por ambiente e a fonte.
@@ -9,8 +9,9 @@
  */
 import type { ConteudoTributario, RegistroClassTrib, RegistroCst, RegistroTratamento } from '@sinete/ibs-cbs-dados';
 import type { ProvedorDeAliquotas } from '../aliquotas/index.ts';
+import { REDISTRIBUICAO_NA_NOMINAL } from '../calcular/govpurchase.ts';
 import type { DataIso, GCBS, GIBSMun, GIBSUF, GRed, IBSCBS } from '../calcular/index.ts';
-import { Decimal } from '../calcular/index.ts';
+import { Decimal, enteDe } from '../calcular/index.ts';
 import ntData from './data/nt2025002.json' with { type: 'json' };
 import type {
   Ativacao,
@@ -119,6 +120,28 @@ function needsRegular(r: Refs): boolean {
 /** Exceção comum às regras de alíquota por ano (UB18-10, UB37-10, UB56-10, UB56-20). */
 function rateRuleExempt(doc: DocumentoDasRegras): boolean {
   return doc.finNFe === 4 || ['03', '04', '06'].includes(doc.tpNFCredito ?? '');
+}
+
+/** Exceção 2 da UB18-10, da UB37-10 e da UB56-20 na v1.61, mais larga que a da v1.52. */
+function rateRuleExempt161(doc: DocumentoDasRegras): boolean {
+  return (
+    doc.finNFe === 4 ||
+    doc.finNFe === 2 ||
+    ['01', '03', '04', '06'].includes(doc.tpNFCredito ?? '') ||
+    ['04', '09'].includes(doc.tpNFDebito ?? '')
+  );
+}
+
+/**
+ * Ente contratante quando a nota é de compra governamental com a redistribuição do art. 473 na alíquota nominal: emissão
+ * em 2027 ou 2028 e tpEnteGov de 1 a 4 (UB18-10, UB37-10 e exceção 6 da UB56-20).
+ * A UB18-20 e a UB37-20, que conferem o IBS dessa nota, só valem a partir de 29/03/2027 e ainda não estão aqui.
+ */
+function enteDaNominal(ctx: ContextoDaRegra): ReturnType<typeof enteDe> | undefined {
+  const tp = ctx.documento.gCompraGov?.tpEnteGov;
+  const { inicio, fim, entes } = REDISTRIBUICAO_NA_NOMINAL;
+  if (tp === undefined || ctx.emissao < inicio || ctx.emissao > fim) return undefined;
+  return entes.includes(tp) ? enteDe(tp) : undefined;
 }
 
 function yearOf(date: DataIso): number {
@@ -314,7 +337,7 @@ function enteRules(e: EnteSpec): Regra[] {
             report(it.nItem, `pAliqEfet do ${e.label} ${red.pAliqEfet}, calculado ${expected.setScale(4).toString()}`);
           }
         }),
-      'Em compra governamental a partir de 2027 a NT não considera a redistribuição do art. 473 da LC 214/2025 na fórmula, e a Calculadora da RFB (e o @sinete/ibs-cbs/calcular) aplicam a redistribuição à alíquota efetiva: a regra acusa esses casos até a NT tratar o tema.',
+      'Em compra governamental de 2027 e 2028 a redistribuição do art. 473 da LC 214/2025 já vem na alíquota nominal (v1.61: UB18-20, UB37-20 e UB56-20, exceção 6). De 2029 em diante a NT ainda não trata a parte transferida da CBS, que o @sinete/ibs-cbs/calcular aplica à alíquota efetiva, como a Calculadora da RFB: a regra acusa esses casos.',
     ),
     rule(e.value[0], e.value[1], `v do ${e.label} = vBC x alíquota - vDif - vDevTrib`, BOTH, (ctx, report) =>
       each(ctx, (it, g, ib) => {
@@ -338,7 +361,8 @@ function rateByYear(year: number): (typeof nt.aliquotasPorAnoDeEmissao)[number] 
 
 function rateRule(id: string, cStat: string, e: EnteSpec, field: 'pIBSUF' | 'pIBSMun' | 'pCBS'): Regra {
   return rule(id, cStat, `alíquota do ${e.label} pelo ano de emissão`, BOTH, (ctx, report) => {
-    if (rateRuleExempt(ctx.documento)) return;
+    if (field === 'pCBS' ? rateRuleExempt(ctx.documento) : rateRuleExempt161(ctx.documento)) return;
+    if (field !== 'pCBS' && enteDaNominal(ctx) !== undefined) return;
     const row = rateByYear(yearOf(ctx.emissao));
     const expected = row?.[field];
     if (expected === null || expected === undefined) return;
@@ -507,13 +531,16 @@ export const REGRAS: readonly Regra[] = [
     'alíquota da CBS vigente a partir de 2027',
     BOTH,
     (ctx, report) => {
-      if (yearOf(ctx.emissao) < 2027 || rateRuleExempt(ctx.documento) || !ctx.aliquotas) return;
+      if (yearOf(ctx.emissao) < 2027 || rateRuleExempt161(ctx.documento) || !ctx.aliquotas) return;
       const rate = ctx.aliquotas.referencia(ctx.emissao).CBS;
       if (rate.valor === null) return;
+      // Exceção 6 (v1.61): na compra da União, a CBS leva também as alíquotas do IBS dos dois entes.
+      const ano = enteDaNominal(ctx) === 'uniao' ? rateByYear(yearOf(ctx.emissao)) : undefined;
+      const vigente = dec(rate.valor).add(dec(ano?.pIBSUF)).add(dec(ano?.pIBSMun));
       withIbscbs(ctx, (it, ib, r) => {
         const g = ib.gIBSCBS?.gCBS;
         if (!g) return;
-        const expected = needsRegular(r) ? ZERO : dec(rate.valor);
+        const expected = needsRegular(r) ? ZERO : vigente;
         if (!dec(g.pCBS).eq(expected)) report(it.nItem, `pCBS ${g.pCBS}, vigente ${expected.toString()}`);
       });
     },
@@ -973,6 +1000,11 @@ export const NAO_IMPLEMENTADAS: readonly NaoImplementada[] = [
   {
     id: 'UB14-50',
     motivo: 'Depende da tabela de índice de mistura do biocombustível por código ANP, fora do dataset.',
+  },
+  {
+    id: 'UB18-20, UB37-20',
+    motivo:
+      'Nominal do IBS na compra governamental de 2027 e 2028 (NT 2025.002 v1.61): homologação em 29/03/2027 e produção em 26/04/2027. A UB18-10 e a UB37-10 não conferem esses casos.',
   },
   { id: 'UB66a-10', motivo: 'Grupo gALCZFMCBS (CBS zero em áreas incentivadas) ainda não modelado.' },
   { id: 'UB66a-20', motivo: 'Grupo gALCZFMCBS ainda não modelado.' },

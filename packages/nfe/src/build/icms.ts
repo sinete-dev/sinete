@@ -3,7 +3,7 @@
  * derivados são calculados com as fórmulas das regras de validação do MOC 7.0 Anexo I, citadas em cada conta.
  */
 
-import type { TNFe_infNFe_det_imposto_ICMS } from '@sinete/schemas/nfe/PL_010f';
+import type { TNFe_infNFe_det_imposto_ICMS } from '@sinete/schemas/nfe/PL_010i';
 import type { DecimalInput } from '../decimal.ts';
 import { Decimal } from '../decimal.ts';
 import type { FormatoDecimal } from '../format.ts';
@@ -416,6 +416,9 @@ export function buildIcms(
         break;
       }
     }
+  } else if (input.grupo === 'previstoPagtoAntecip') {
+    const vICMSPrevisto = ctx.req(input.vICMSPrevisto, `${path}.vICMSPrevisto`, M);
+    grupo = { ICMSPrevistoPagtoAntecip: { vICMSPrevisto: S(vICMSPrevisto) } };
   } else if (input.grupo === 'Part') {
     const pRedBC = ctx.opt(input.pRedBC, `${path}.pRedBC`, PO);
     const p = proprio(input, pRedBC, true) as { out: Out; vICMS: Decimal };

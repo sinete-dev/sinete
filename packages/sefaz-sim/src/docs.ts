@@ -9,8 +9,8 @@ import type { resEvento, resNFe } from '@sinete/schemas/nfe/dist-dfe/PL_NFeDistD
 import { resEvento as ResEvento, resNFe as ResNFe } from '@sinete/schemas/nfe/dist-dfe/PL_NFeDistDFe_104';
 import type { TRetEvento } from '@sinete/schemas/nfe/evento-cancelamento/PL_010d';
 import { TRetEvento as RetEvento } from '@sinete/schemas/nfe/evento-cancelamento/PL_010d';
-import type { TProtNFe } from '@sinete/schemas/nfe/PL_010f';
-import { TProtNFe as ProtNFe } from '@sinete/schemas/nfe/PL_010f';
+import type { TProtNFe } from '@sinete/schemas/nfe/PL_010i';
+import { TProtNFe as ProtNFe } from '@sinete/schemas/nfe/PL_010i';
 import { NFE_NS } from './services.ts';
 import type { RegistroEvento, RegistroNfe } from './state.ts';
 
