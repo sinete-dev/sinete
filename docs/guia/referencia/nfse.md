@@ -32,6 +32,7 @@ Entrada do domínio (`DadosDps`), montagem validada no XSD vigente (`montarDps`,
 - `recuperarEventoRegistrado`: Consulta os eventos da chave e devolve o evento `tpEvento`, na sequência `nSeqEvento` (o cancelamento, e101101, é sempre a 1), que a Sefin registrou para ela. `recuperarEventoRegistrado(cliente: ClienteNfse, chave: string, tpEvento: string, nSeqEvento?: number, opcoes?: OperacaoNfseOpcoes): Promise<RecuperacaoEvento>`
 - `resolverEnvioSemResposta`: Depois de um envio sem resposta (timeout, conexão caída) ou recusado com E0014, descobre se a DPS gerou NFS-e: consulta pelo Id da DPS e, achando a chave, lê a NFS-e. `resolverEnvioSemResposta(cliente: ClienteNfse, dpsAssinada: string, anterior?: ResultadoNfse<NfseGerada>, opcoes?: EnvioOpcoes): Promise<ResolucaoEnvio>`
 - `rotuloDoCaminho`: Rótulo em português do caminho de uma ocorrência da DPS: `Grupo, Campo` quando os dois são conhecidos (`Tomador, CNPJ`), só um deles quando falta o outro, e `Dados da DPS` quando nenhum é. `rotuloDoCaminho(caminho: string): string`
+- `sincronizarDistribuicao`: Percorre a distribuição do ADN a partir do cursor de quem integra até o fim da fila. O sinete não guarda nada: o cursor é o `ultNSU` que `aoReceber` grava. Erro de transporte ou resposta fora do contrato (inclusive um HTTP 429 sem corpo conhecido) é exceção, e o que já foi gravado continua valendo. `sincronizarDistribuicao(cliente: Pick<ClienteNfse, 'distribuicaoDFe'>, opcoes: SincronizacaoNfseOpcoes): Promise<SincronizacaoNfse>`
 
 ### Interfaces
 
@@ -41,14 +42,17 @@ Entrada do domínio (`DadosDps`), montagem validada no XSD vigente (`montarDps`,
 - `CancelamentoPedido`: Cancelamento (e101101): 1 erro na emissão, 2 serviço não prestado, 9 outros; motivo com 15 a 255 caracteres. Membros: `chave`, `autor`, `cMotivo`, `xMotivo`.
 - `ChaveNfse`: Partes da chave de acesso da NFS-e. Membros: `chave`, `cMun`, `ambGer`, `tpInsc`, `inscricao`, `nNFSe`, `anoMes`, `cNum`, `dv`.
 - `ClassificacaoIbsCbs`: Classificação do IBS e da CBS do serviço (grupo `IBSCBS/valores/trib`). Membros: `CST`, `cClassTrib`, `cCredPres`, `tributacaoRegular`, `diferimento`.
-- `ClienteNfse`: Membros: `opcoes`, `ambiente`, `autorizar()`, `substituir()`, `consultar()`, `consultarDps()`, `registrarEvento()`, `cancelar()`, `solicitarAnaliseFiscal()`, `consultarEventos()`, `parametros`.
+- `ClienteNfse`: Membros: `opcoes`, `ambiente`, `autorizar()`, `substituir()`, `consultar()`, `consultarDps()`, `registrarEvento()`, `cancelar()`, `solicitarAnaliseFiscal()`, `consultarEventos()`, `distribuicaoDFe()`, `distribuicaoEventos()`, `parametros`.
 - `ClienteNfseOpcoes`: Membros: `transporte`, `ambiente`, `relogio`, `assinador`, `logger`, `timeoutMs`, `cacheParametros`, `validadeParametrosMs`, `versaoLeiaute`, `endpoint`, `verAplic`.
 - `ConvenioMunicipal`: Convênio do município com o Sistema Nacional NFS-e. Membros: `aderenteAmbienteNacional`, `aderenteEmissorNacional`, `situacaoEmissaoPadraoContribuintesRFB`, `aderenteMAN`, `permiteAproveitamentoDeCreditos`, `bruto`.
 - `DadosDps`: Membros: `serie`, `nDPS`, `dCompet`, `tpEmit`, `cMotivoEmisTI`, `chNFSeRej`, `cLocEmi`, `substituicao`, `prestador`, `tomador`, `intermediario`, `indDest`, `destinatario`, `servico`, `valores`, `tributacao`, `ibsCbs`.
+- `DistribuicaoNfse` (estende `EventosDistribuidosNfse`): Lote da distribuição. A resposta do ADN não traz o maior NSU disponível, então o único sinal de fim da fila é o lote vazio. O tamanho do lote não é definido: não conclua que acabou porque vieram poucos. Membros: `ultNSU`, `tipoConsulta`.
+- `DistribuicaoNfseOpcoes` (estende `EnvioOpcoes`): Membros: `interessado`.
 - `DpsMontada`: DPS montada e validada, pronta para assinar. Membros: `xml`, `id`, `ambiente`, `modulo`, `versaoLeiaute`, `dhEmi`, `dCompet`.
 - `EntradaCache`: Resposta crua guardada no cache. Membros: `status`, `corpo`, `expiraEm`.
 - `EnvioOpcoes`: Membros: `signal`.
 - `EventoRegistrado`: Evento registrado (`evento` do Anexo II), com o XML como veio. Membros: `xml`, `id`, `chaveAcesso`, `tpEvento`, `nSeqEvento`, `dhProc`.
+- `EventosDistribuidosNfse`: Eventos de uma NFS-e no ADN. Membros: `documentos`, `alertas`, `dataHoraProcessamento`, `versaoAplicativo`.
 - `FiltroEventos`: Tipo e sequência do evento procurado, os dois obrigatórios. Membros: `tpEvento`, `nSeqEvento`.
 - `IbsCbsDps`: Grupo `IBSCBS` da DPS: o que o emitente declara (NT SE/CGNFS-e 004). Membros: `finNFSe`, `indFinal`, `cIndOp`, `tpOper`, `refNFSe`, `tpEnteGov`, `indDest`, `destinatario`, `imovel`, `bensMoveis`, `condominios`, `reembolsos`, `classificacao`.
 - `IdDpsPartes`: Membros: `cLocEmi`, `emitente`, `serie`, `nDPS`.
@@ -67,12 +71,15 @@ Entrada do domínio (`DadosDps`), montagem validada no XSD vigente (`montarDps`,
 - `RejeicaoNfse` (estende `Recusado`): Rejeição da NFS-e: o `cStat` é o código do primeiro erro (`E0312`), o `xMotivo` a descrição dele, e `erros` traz a lista inteira na ordem da resposta. Membros: `erros`, `statusHttp`.
 - `RespostaParametrizacao`: Resposta de uma consulta cujo formato não foi observado: a mensagem e o JSON como veio. Membros: `mensagem`, `dados`.
 - `Servico`: Membros: `local`, `cTribNac`, `cTribMun`, `xDescServ`, `cNBS`, `cIntContrib`, `comExt`, `obra`, `atvEvento`, `infoCompl`.
+- `SincronizacaoNfseOpcoes` (estende `DistribuicaoNfseOpcoes`): Membros: `ultNSU`, `aoReceber`, `maxLotes`.
 - `Substituicao`: NFS-e substituída por esta DPS (grupo `subst`). Membros: `chSubstda`, `cMotivo`, `xMotivo`.
 - `Tributacao`: Membros: `issqn`, `federal`, `totTrib`.
 - `ValoresDps`: Membros: `vServ`, `vReceb`, `vDescIncond`, `vDescCond`, `deducaoReducao`, `ajusteBC`.
 
 ### Tipos
 
+- `DistribuicaoNfseConsulta`: `ultNSU`: os documentos depois deste NSU (use `0` na primeira vez). `NSU`: um documento só, para reler um que faltou. `type DistribuicaoNfseConsulta = { readonly ultNSU: string | number; } | { readonly NSU: string | number; }`
+- `DocumentoDistribuidoNfse`: Documento da distribuição. `xml` é o texto de dentro do gzip: guarde-o, não reserialize.
 - `InscricaoFederal`: Inscrição do emitente da DPS: CNPJ (14, numérico ou alfanumérico) ou CPF (11). `type InscricaoFederal = { readonly CNPJ: string; readonly CPF?: never; } | { readonly CPF: string; readonly CNPJ?: never; }`
 - `LocalPrestacao`: Local da prestação: município (IBGE, `0000000` para águas marítimas) ou país (ISO, prestação no exterior). `type LocalPrestacao = { readonly cLocPrestacao: string; readonly cPaisPrestacao?: never; } | { readonly cPaisPrestacao: string; readonly cLocPrestacao?: never; }`
 - `NfseLida`: Leitura da NFS-e: a forma do 1.01 ou a do 1.02, pela `versao` do documento. `type NfseLida = TCNFSe | TCNFSe102`
@@ -83,6 +90,7 @@ Entrada do domínio (`DadosDps`), montagem validada no XSD vigente (`montarDps`,
 - `ResultadoMontagemDps`: `type ResultadoMontagemDps = { readonly ok: true; readonly valor: DpsMontada; } | { readonly ok: false; readonly ocorrencias: readonly Ocorrencia[]; }`
 - `ResultadoNfse`: Desfecho de uma operação da NFS-e: gerada ou registrada, ou rejeitada. Não há pendente nem denegação na NFS-e. `type ResultadoNfse<T> = Autorizado<T> | RejeicaoNfse`
 - `ResultadoPedidoEvento`: `type ResultadoPedidoEvento = { readonly ok: true; readonly valor: PedidoEventoMontado; } | { readonly ok: false; readonly ocorrencias: readonly Ocorrencia[]; }`
+- `SincronizacaoNfse`: Como o laço terminou. `ultNSU` é o cursor do último lote entregue a `aoReceber`.
 - `Valor`: Valor aceito na entrada. Prefira texto (`'1500.00'`): número binário pode não representar a casa decimal exata. `type Valor = string | number`
 - `VersaoLeiauteNfse`: Versão do leiaute: `1.01` (padrão) ou `1.02` (NT SE/CGNFS-e 009). `type VersaoLeiauteNfse = NfseVersaoLeiaute`
 
