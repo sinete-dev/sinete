@@ -116,12 +116,17 @@ describe('extratores', () => {
         "y":{"@type":"slate","value":[{"type":"link","data":{"url":"/nfse/pt-br/nfs-e-via/nt-010.pdf"}}]}}}}}`,
     );
     expect(extrairPaginaGovBr(html, pagina)).toEqual([
-      { id: `${pagina}/nt-011.pdf`, titulo: 'NT 011 <v1.0> (na página: Baixar)' },
+      { id: `${pagina}/nt-011.pdf`, titulo: 'Baixar (na pasta: NT 011 <v1.0>)' },
       { id: 'https://www.gov.br/nfse/pt-br/nfs-e-via/nt-010.pdf', titulo: 'nt-010.pdf' },
     ]);
+    // Dois rótulos no corpo, sem título na pasta: nenhum deles é apresentado como o da pasta.
+    const doisRotulos = pagHtml(
+      `{"content":{"data":{"items":[],"blocks":{"x":{"@type":"html","html":"\\u003Ca href=\\"/nfse/pt-br/nfs-e-via/nt-010.pdf\\">NT 010\\u003C/a>\\u003Ca href=\\"/nfse/pt-br/nfs-e-via/nt-010.pdf\\">Baixar\\u003C/a>"}}}}}`,
+    );
+    expect(extrairPaginaGovBr(doisRotulos, pagina).map((i) => i.titulo)).toEqual(['NT 010, Baixar']);
     // Revisão no mesmo endereço que só troca o rótulo do corpo também muda o título.
     const [revisada] = extrairPaginaGovBr(html.replace('Baixar', 'NT 011 v1.1'), pagina);
-    expect(revisada?.titulo).toBe('NT 011 <v1.0> (na página: NT 011 v1.1)');
+    expect(revisada?.titulo).toBe('NT 011 v1.1 (na pasta: NT 011 <v1.0>)');
     // Sem conteúdo no estado, falha: página de erro não pode passar por "tudo saiu".
     expect(() => extrairPaginaGovBr(pagHtml('{"content":{}}'), pagina)).toThrow(/sem conteúdo/);
   });
