@@ -212,6 +212,13 @@ export function createPgStore(sql: Sql): TransmissaoStore {
 
 Este adaptador passou nos 14 casos básicos da suíte de contrato contra o PostgreSQL do PGlite (27/set/2026). Isso verifica os comportamentos cobertos pela suíte nesse ambiente; rode-a também contra a instância que vai para produção. Em MySQL, garanta a existência da linha com `INSERT IGNORE` e pegue a trava com `UPDATE transmissao SET token = ?, trava_ate = NOW(6) + INTERVAL ? MICROSECOND WHERE tipo = ? AND ref = ? AND (token IS NULL OR trava_ate <= NOW(6))`. O intervalo é `prazoMs * 1000`, e a trava foi obtida se o comando afetou uma linha. A regra é a mesma do PostgreSQL: a condição da trava e a escrita devem estar no mesmo comando, usando o relógio do banco.
 
+Em SQLite, o mesmo desenho passa nos 23 casos da suíte, com duas conexões ao mesmo arquivo (`bun:sqlite`, 23/dez/2026). O que muda:
+
+- **Relógio.** O `now()` do banco em milissegundos é `CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER)`. Guarde as datas como inteiro.
+- **`meta`.** Vai como texto, com `JSON.stringify` e `JSON.parse`.
+- **`registrarTentativa`.** Não há `FOR UPDATE`. Use dois comandos numa só transação, aberta com `BEGIN IMMEDIATE`. Com `alertar`, o primeiro marca o alerta, por `tipo`, `ref` e `gravacao`, com `alertado_em IS NULL` e `RETURNING ref`: só quem recebe a linha alertou. O segundo conta a tentativa. Fora da transação, uma queda entre os dois perde o alerta, e a suíte não simula essa queda.
+- **Conexão.** Use `PRAGMA journal_mode=WAL` e `PRAGMA busy_timeout=5000`. O arquivo tem de estar no disco da mesma máquina.
+
 ## Lembrar recusas (opcional)
 
 `registrarRecusa` e `recusaRecente` são opcionais e devem ser implementados juntos. Com os dois, a barreira de recusas fica ligada por padrão: o emissor conta as recusas definitivas iguais de cada par (`tipo`, `ref`), comparando o resumo SHA-256 do conteúdo recusado e o mesmo `cStat`, o código de status da resposta fiscal. Recusas transitórias do serviço, identificadas pelo perfil do documento, não entram nessa conta.

@@ -35,9 +35,35 @@ console.log(autorizador, d.tipo);
 - **Serviços sem documento** (status do serviço, recibo consultado sem a nota) vão à SVC num cliente criado com `criarClienteNfe({ ..., contingencia: 'svc' })`; a emissão não precisa disso.
 - **Inutilização só no ambiente normal.** A inutilização comunica que uma faixa de números não será usada. A SVC não oferece esse serviço (NT 2013.007 v1.03, item 04.5), e `inutilizar()` vai sempre ao autorizador normal da UF, mesmo no cliente com `contingencia: 'svc'`: se ele estiver parado, guarde a faixa e inutilize quando ele voltar. Acre, Bahia e São Paulo desligaram a inutilização em 11/11/2026 (NT 2023.002 v1.02, itens 2.5 e 5.1): nessas UFs, `inutilizar()` lança `servico_nao_oferecido` sem enviar nada.
 
-Para verificar a disponibilidade antes de decidir, `nfe.cliente.statusServico()` devolve o `cStat`, o código de status da resposta do serviço: 107 significa em operação; 108, paralisado momentaneamente; 109, paralisado sem previsão (MOC 7.0, tabela 4.4.1). A consulta usa a UF configurada no cliente. A decisão de entrar em contingência é do emitente, mas a SVC só autoriza depois que a SEFAZ da UF a ativa manualmente, para uma parada programada ou não (NT 2013.007 v1.03, item 03).
+Para verificar a disponibilidade antes de decidir, `nfe.cliente.statusServico()` devolve o `cStat`, o código de status da resposta do serviço: 107 significa em operação; 108, paralisado momentaneamente; 109, paralisado sem previsão (MOC 7.0, tabela 4.4.1). A consulta usa a UF das opções do emissor: crie-o com `uf: 'SP'`, por exemplo, porque a emissão não precisa dela e sem ela o status e a inutilização lançam `ErroDeConfiguracao`. A decisão de entrar em contingência é do emitente, mas a SVC só autoriza depois que a SEFAZ da UF a ativa manualmente, para uma parada programada ou não (NT 2013.007 v1.03, item 03).
 
 Antes de mandar a nota à SVC, consulte o status nela, num cliente criado com `contingencia: 'svc'`: 107 indica a SVC ativada; 113, "SVC será desabilitada" na data e hora informadas em `xMotivo`, o texto que explica o status; 114, desabilitada pela SEFAZ de origem (item 04.7). Só entre com 107. A nota enviada à SVC sem ativação é recusada com 114 (item 04.1, regras C03.2 e GB02.2). Essa recusa não autoriza a nota nem consome seu número; o emissor descarta a gravação recusada.
+
+O cliente se cria com o mesmo certificado, e serve também ao EPEC e ao FS-DA, sem a opção `contingencia`:
+
+```ts
+import { relogioDoSistema } from 'sinete/core';
+import { abrirCertificado } from 'sinete/emissor';
+import { criarClienteNfe } from 'sinete/nfe';
+import { criarTransporte, hostsDoAmbiente, politicaDeHostsPermitidos } from 'sinete/transport';
+
+const { assinador, identidade, titular } = await abrirCertificado({ pfx, senha });
+const transporte = criarTransporte({
+  identidade,
+  politica: politicaDeHostsPermitidos({ hosts: hostsDoAmbiente('homologacao'), tpAmb: '2' }),
+});
+const svc = criarClienteNfe({
+  transporte,
+  assinador,
+  ambiente: 'homologacao',
+  uf: 'SP',
+  relogio: relogioDoSistema,
+  contingencia: 'svc',
+  ...(titular.cnpj === undefined ? {} : { autor: { CNPJ: titular.cnpj } }),
+});
+console.log((await svc.statusServico()).cStat); // 107: ativada
+await transporte.fechar();
+```
 
 ## EPEC da NF-e
 

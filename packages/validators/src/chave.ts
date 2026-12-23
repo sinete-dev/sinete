@@ -177,7 +177,8 @@ export function lerChaveAcesso(entrada: string, opcoes: LerChaveAcessoOpcoes = {
   // tpEmis e cNF dependem do leiaute escolhido: 1.10 não tem tpEmis e usa cNF de 9 posições
   const tpEmisRaw = chave.slice(34, 35);
   const layout = opcoes.leiaute ?? '2.00';
-  if (layout === '2.00' && !rules.tpEmis.valores.includes(tpEmisRaw)) {
+  const tpEmisDoModelo = (rules.tpEmis.acrescimosPorModelo as Readonly<Record<string, readonly string[]>>)[mod] ?? [];
+  if (layout === '2.00' && !rules.tpEmis.valores.includes(tpEmisRaw) && !tpEmisDoModelo.includes(tpEmisRaw)) {
     return fail('chave_tpemis_invalido', `Forma de emissão ${tpEmisRaw} fora do domínio do tpEmis`);
   }
   const cNF = layout === '2.00' ? chave.slice(35, 43) : chave.slice(34, 43);
@@ -216,7 +217,10 @@ export function lerChaveAcesso(entrada: string, opcoes: LerChaveAcessoOpcoes = {
     ) {
       return fail('chave_serie_invalida', 'NFC-e de emitente pessoa física usa a série 920 a 969 (NT 2023.002)');
     }
-    const tpEmisOk = (e.tpEmisPorModelo as Readonly<Record<string, readonly string[]>>)[mod] ?? rules.tpEmis.valores;
+    const tpEmisOk = (e.tpEmisPorModelo as Readonly<Record<string, readonly string[]>>)[mod] ?? [
+      ...rules.tpEmis.valores,
+      ...tpEmisDoModelo,
+    ];
     if (layout === '1.10' || !tpEmisOk.includes(tpEmisRaw)) {
       return fail('chave_tpemis_invalido', `Forma de emissão ${tpEmisRaw} não permitida para o modelo ${mod}`);
     }

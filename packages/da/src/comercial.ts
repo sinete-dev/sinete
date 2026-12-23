@@ -165,10 +165,51 @@ const doItem = (it: ItemView): NotaComercial['itens'][number] => ({
   vDesc: it.vDesc,
 });
 
+/** Toda soma possível com parte das parcelas, inclusive nenhuma. */
+function somasDe(parcelas: readonly bigint[]): bigint[] {
+  const somas = [0n];
+  for (const p of parcelas) if (p > 0n) somas.push(...somas.map((s) => s + p));
+  return somas;
+}
+
+/**
+ * Sobre que valor o tributo percentual do item foi calculado. O XML não diz, então vale a base de cada tributo cobrado. A do
+ * IBS e da CBS soma o II e o IS e pode não ter o ICMS, o FCP, a partilha do destino e o ISS.
+ * - `cheio`: todas são iguais a uma dessas contas sem abater o desconto e diferentes das que abatem.
+ * - `outro`: alguma passa do dobro do valor líquido (fornecimento quase gratuito) sem que todas sejam `cheio`.
+ * - `liquido`: o resto, inclusive na dúvida.
+ */
+function baseDoTributo(it: ItemView, bruto: bigint, desc: bigint): 'cheio' | 'liquido' | 'outro' {
+  const liquido = bruto - desc;
+  const ii = centavos(it.vII);
+  const comIs = ii + centavos(it.is?.vIS);
+  const pago = (...v: (string | undefined)[]): boolean => v.some((x) => centavos(x) > 0n);
+  /** Cada base, sem o que se soma ao valor do item. A do retido na monofasia é só da parte retida e não diz nada. */
+  const bases = [
+    ...(Number(it.is?.pIS) > 0 && pago(it.is?.vIS) ? [centavos(it.is?.vBCIS) - ii] : []),
+    ...(it.ibscbs && pago(it.ibscbs.vIBSUF, it.ibscbs.vIBSMun, it.ibscbs.vCBS)
+      ? [centavos(it.ibscbs.vBC) - comIs]
+      : []),
+    ...it.mono.filter((m) => !m.adRem && !m.retido && pago(m.valor)).map((m) => centavos(m.base) - comIs),
+  ];
+  const deducoes = somasDe(it.foraDaBase.map(centavos));
+  const casa = (b: bigint, valor: bigint): boolean =>
+    deducoes.some((x) => b - (valor - x) <= 2n && valor - x - b <= 2n);
+  if (desc > 0n && bases.length > 0 && bases.every((b) => casa(b, bruto) && !casa(b, liquido))) return 'cheio';
+  // Aqui contam todas as bases, a do retido inclusive, e sem tirar o II: o que importa é não multiplicar o desconto.
+  const vIS = centavos(it.is?.vIS);
+  const todas = [
+    centavos(it.is?.vBCIS),
+    ...[it.ibscbs?.vBC, ...it.mono.filter((m) => !m.adRem).map((m) => m.base)].map((b) => centavos(b) - vIS),
+  ];
+  return todas.some((b) => b > 2n * liquido) ? 'outro' : 'liquido';
+}
+
 /**
  * Tributo do item nos valores dele. O percentual se reparte na proporção de cada um (produto, frete, seguro, outras
  * despesas e desconto), que é a composição da base do IBS e da CBS. O por unidade de medida vai todo no produto: não
- * depende do frete nem do desconto. A sobra do arredondamento fica no produto, para a soma dar o valor cobrado.
+ * depende do frete nem do desconto. Se o tributo foi calculado sem abater o desconto, o desconto fica como no XML e a
+ * proporção é sobre o valor cheio. Se a base não tem relação com o valor do item, vai todo no produto. A sobra do arredondamento fica no produto, para a soma dar o valor cobrado.
  */
 function repartir(it: ItemView, total: bigint): NotaComercial['itens'][number] {
   const [prod, frete, seg, outro, desc] = [it.vProd, it.vFrete, it.vSeg, it.vOutro, it.vDesc].map(centavos) as [
@@ -178,12 +219,16 @@ function repartir(it: ItemView, total: bigint): NotaComercial['itens'][number] {
     bigint,
     bigint,
   ];
-  const porUnidade = centavos(it.vTribPorUnidade);
+  const bruto = prod + frete + seg + outro;
+  const liquido = bruto - desc;
+  const sobre = baseDoTributo(it, bruto, desc);
+  const cheia = sobre === 'cheio';
+  const porUnidade = sobre === 'outro' ? total : centavos(it.vTribPorUnidade);
   const tributo = { percentual: total - porUnidade, porUnidade };
-  const base = prod + frete + seg + outro - desc;
+  const base = cheia ? bruto : liquido;
   const com = (v: bigint): bigint => (base > 0n ? v + dividir(v * tributo.percentual, base) : v);
-  const [f, s, o, d] = [com(frete), com(seg), com(outro), com(desc)];
-  const p = base + total - f - s - o + d;
+  const [f, s, o, d] = [com(frete), com(seg), com(outro), cheia ? desc : com(desc)];
+  const p = liquido + total - f - s - o + d;
   const valor = (v: bigint, xml: string): string => (xml ? decimal(v, 2) : '');
   return {
     vUnCom: unitario(p, it, Number(base) / 100, tributo),
