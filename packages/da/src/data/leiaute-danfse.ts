@@ -128,6 +128,30 @@ export const QR_DANFSE: Fonte & {
   quadroTexto: { x: 158, y: 33.6, w: 47.2, h: 6.8 },
 };
 
+/**
+ * DANFSe Especial v1.0 (seção 3 e Anexo II): as operações do item 99 da lista nacional, que passaram a ter NFS-e com o
+ * IBS e a CBS e não são sujeitas ao ISSQN. A NT as chama de "novos fatos geradores" e não cita o código. Quem lista os
+ * códigos 99.01.01 a 99.05.01 é a NT SE/CGNFS-e 009 (2.15). O que o modelo muda em relação ao Padrão: título e quadro da
+ * direita do cabeçalho (3.4), bloco da operação sem o código municipal, blocos de imóveis, bens móveis e condomínios,
+ * sem o bloco do ISSQN e sem o indicador municipal (3.1). `limites`: registros impressos em cada lista, e depois deles a
+ * indicação de que há mais (notas 5 e 6).
+ */
+export const ESPECIAL_DANFSE: Fonte & {
+  readonly itemNacional: string;
+  readonly titulo: readonly [string, string];
+  readonly operacao: string;
+  readonly limites: { readonly imoveis: number; readonly bensMoveis: number; readonly condominios: number };
+  readonly mais: string;
+} = {
+  source:
+    'NT SE/CGNFS-e 008/2026 v1.03.01, 3, 3.1, 3.4, 3.4.1 (tabela e notas 5 a 7) e Anexo II; NT SE/CGNFS-e 009, 2.15',
+  itemNacional: '99',
+  titulo: ['DANFSe Especial v1.0', 'Documento Auxiliar da NFS-e'],
+  operacao: 'Operação Não Sujeita ao ISSQN',
+  limites: { imoveis: 5, bensMoveis: 10, condominios: 5 },
+  mais: '(...)',
+};
+
 /** Rótulos do local da obra ou do imóvel nas informações complementares (notas 9 e 10). */
 interface DadosDoLocal {
   readonly cCIB: string;
@@ -270,6 +294,16 @@ export const OPCOES_DANFSE: Fonte & { readonly opcoes: Readonly<Record<string, R
       '3': 'Redução da BC em valor',
       '4': 'Alíquota Diferenciada',
     },
+    // Só no 1.02 (`TSRTCTpCobranca` e `TSRTCTpDesconto`), para o DANFSe Especial.
+    tpCobranca: {
+      '01': 'Condomínio Ordinário',
+      '02': 'Condomínio Privativo',
+      '03': 'Fundo de Promoção e Propaganda (FPP)',
+      '04': 'Impostos e Taxas',
+      '05': 'Fundo de Reserva',
+      '99': 'Outra Cobrança',
+    },
+    tpDesconto: { '1': 'Desconto Incondicionado', '2': 'Desconto Condicionado' },
     // O XSD escreve "Intermediario" sem acento; o DANFSe usa a grafia do rótulo do bloco.
     tpRetISSQN: { '1': 'Não Retido', '2': 'Retido pelo Tomador', '3': 'Retido pelo Intermediário' },
     tpRetPisCofins: {
