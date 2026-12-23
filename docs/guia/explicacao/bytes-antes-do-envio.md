@@ -25,11 +25,11 @@ O campo `cStat` contém o código de situação da resposta fiscal. O emissor us
 | `autorizado` | o serviço autorizador autorizou estes bytes, ou a consulta encontrou o documento autorizado e confirmou seu conteúdo | guardados pelo `aoDecidir`, depois apagados |
 | `denegado` | uso denegado (só NF-e): o número fica consumido, com ou sem prova do conteúdo (veja abaixo) | guardados pelo `aoDecidir`, depois apagados |
 | `ja-guardado` | a função `jaGuardado` do integrador confirmou que o documento destes bytes já foi guardado; esta tentativa não foi ao serviço autorizador | apagados, sem `aoDecidir` |
-| `recusado` | o serviço autorizador recusou estes bytes | descartados, exceto nos `cStat` indefinidos |
+| `recusado` | o serviço autorizador recusou estes bytes | descartados |
 | `pendente` | o resultado ainda não foi confirmado: sem resposta, consulta indecisa ou lote em processamento; também inclui a emissão em contingência sem envio | ficam |
 | `divergente` | há outro documento no número destes bytes, ou a chave foi autorizada sem `digVal`, o resumo criptográfico que permite conferir o conteúdo registrado; também ocorre, com `situacaoPosterior: 'divergente'`, quando o documento destes bytes já foi cancelado ou encerrado fora deste fluxo | ficam |
 
-Os `cStat` indefinidos são as recusas que não provam que o número está livre: a duplicidade que nem a consulta nem o reenvio resolveram e os códigos de lote em processamento. Na NF-e e no MDF-e, o Manifesto Eletrônico de Documentos Fiscais, são 103 e 105 da recepção em lote e 204 e 539 da duplicidade. Na NFS-e, é E0014, que indica que a DPS já gerou uma nota. As fontes são o MOC 7.0, Anexo I, tabela 4.4.1 e regras 204 e 539; o MOC MDF-e 3.00b, Visão Geral 4.2.6 e Anexo I, F81 e F82; e o Anexo I da NFS-e Nacional v1.01. A tabela está em `src/data/cstat.json` do `@sinete/emissor`. Descartar os bytes nesses casos liberaria o número com um documento possivelmente autorizado.
+Há recusas que não provam que o número está livre: a duplicidade que nem a consulta nem o reenvio resolveram e os códigos de lote em processamento. O desfecho delas é `pendente`, com o código em `cStat`, e os bytes ficam. Na NF-e e no MDF-e, o Manifesto Eletrônico de Documentos Fiscais, são 103 e 105 da recepção em lote e 204 e 539 da duplicidade. Na NFS-e, é E0014, que indica que a DPS já gerou uma nota. As fontes são o MOC 7.0, Anexo I, tabela 4.4.1 e regras 204 e 539; o MOC MDF-e 3.00b, Visão Geral 4.2.6 e Anexo I, F81 e F82; e o Anexo I da NFS-e Nacional v1.01. A tabela está em `src/data/cstat.json` do `@sinete/emissor`. Descartar os bytes nesses casos liberaria o número com um documento possivelmente autorizado.
 
 ## O papel que sai antes da autorização
 

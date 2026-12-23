@@ -36,7 +36,7 @@ import {
   resolverEnvioSemResposta,
 } from '@sinete/mdfe';
 import { conteudoMdfe } from './conteudo.ts';
-import { codigosDe, consultaSemResposta, manterImpresso, manterReenviado } from './cstat.ts';
+import { codigosDe, consultaSemResposta, manterImpresso, manterIndefinido, manterReenviado } from './cstat.ts';
 import type { PdfMdfeOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
 
@@ -327,11 +327,14 @@ export function perfilMdfe(
       modo: 'primeiro' | 'retomada',
       env?: EnvioOpcoes,
     ): Promise<DesfechoMdfe> =>
-      manterImpresso(
-        'mdfe',
-        await (modo === 'primeiro'
-          ? autorizar(cli, xml, true, env)
-          : resolver(cli, xml, undefined, undefined, true, env)),
+      manterIndefinido(
+        CODIGOS.indefinido,
+        manterImpresso(
+          'mdfe',
+          await (modo === 'primeiro'
+            ? autorizar(cli, xml, true, env)
+            : resolver(cli, xml, undefined, undefined, true, env)),
+        ),
       ),
   };
 }

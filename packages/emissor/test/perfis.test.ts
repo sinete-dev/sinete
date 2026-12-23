@@ -96,10 +96,9 @@ describe('perfil da NF-e', () => {
   const enviar = (c: Partial<Record<string, unknown[]>>, modo: 'primeiro' | 'retomada' = 'primeiro') =>
     perfilNfe().enviar(cliente<ClienteNfe>(c as Record<string, unknown[]>), nfe.xml, modo);
 
-  test('reenvio que volta 204 de novo: recusado com o 204, e os bytes ficam (indefinido)', async () => {
+  test('reenvio que volta 204 de novo e a consulta não acha: pendente com o 204, nunca recusado', async () => {
     const d = await enviar({ autorizar: [duplicidade, duplicidade], consultar: [naoConsta, naoConsta] });
-    expect([tipo(d), d.tipo === 'recusado' && d.cStat]).toEqual(['recusado', '204']);
-    expect(perfilNfe().indefinido('204')).toBe(true);
+    expect([tipo(d), d.tipo === 'pendente' && d.cStat]).toEqual(['pendente/consulta-indefinida', '204']);
   });
 
   test('reenvio sem resposta: pendente com o erro do envio', async () => {
@@ -166,7 +165,7 @@ describe('perfil do MDF-e', () => {
     const recusa = { tipo: 'recusado', cStat: '611', xMotivo: 'Rejeição: existe MDF-e não encerrado' };
     expect([tipo(await enviar({ autorizar: [recusa] }))]).toEqual(['recusado']);
     const dup = await enviar({ autorizar: [duplicidade, duplicidade], consultar: [naoConsta, naoConsta] });
-    expect([tipo(dup), dup.tipo === 'recusado' && dup.cStat]).toEqual(['recusado', '204']);
+    expect([tipo(dup), dup.tipo === 'pendente' && dup.cStat]).toEqual(['pendente/consulta-indefinida', '204']);
     const semResposta = await enviar({ autorizar: [timeout(), timeout()], consultar: [naoConsta, naoConsta] });
     expect(tipo(semResposta)).toBe('pendente/sem-resposta');
   });

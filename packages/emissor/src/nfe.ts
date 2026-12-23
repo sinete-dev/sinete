@@ -5,9 +5,9 @@
  *
  * O envio espera o recibo quando a SEFAZ responde 103 (mesmo no envio síncrono), no envio e no reenvio; trata o envio
  * sem resposta (timeout, conexão caída, resposta fora do leiaute, abort depois de o pedido sair), a duplicidade (204,
- * 539) e o erro não catalogado (999) pela consulta da chave com os mesmos bytes; reenvia os mesmos bytes uma vez quando a nota não consta (217); vai
- * sempre ao autorizador do documento e da chave (cUF e, em SVC, o tpEmis), então um emissor atende todas as UFs do
- * certificado.
+ * 539) e o erro não catalogado (999) pela consulta da chave com os mesmos bytes; reenvia os mesmos bytes uma vez quando
+ * a nota não consta (217), menos depois do 999, que sai como `recusado`; vai sempre ao autorizador do documento e da
+ * chave (cUF e, em SVC, o tpEmis), então um emissor atende todas as UFs do certificado.
  */
 
 import type { Denegado, Recusado, Uf } from '@sinete/core';
@@ -53,6 +53,7 @@ import {
   codigosSvc,
   consultaSemResposta,
   manterImpresso,
+  manterIndefinido,
   manterReenviado,
   recusaDoRecibo,
 } from './cstat.ts';
@@ -539,11 +540,14 @@ export function perfilNfe(
       modo: 'primeiro' | 'retomada',
       env?: EnvioOpcoes,
     ): Promise<DesfechoNfe> =>
-      manterImpresso(
-        'nfe',
-        await (modo === 'primeiro'
-          ? autorizar(cli, xml, true, env)
-          : resolver(cli, xml, undefined, undefined, true, env)),
+      manterIndefinido(
+        CODIGOS.indefinido,
+        manterImpresso(
+          'nfe',
+          await (modo === 'primeiro'
+            ? autorizar(cli, xml, true, env)
+            : resolver(cli, xml, undefined, undefined, true, env)),
+        ),
       ),
   };
 }

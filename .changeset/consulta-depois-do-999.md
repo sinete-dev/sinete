@@ -5,10 +5,11 @@
 
 **Mudança que pede atenção: decida pelo desfecho (`tipo`), nunca pelo `cStat`.** O mesmo código pode vir agora em `autorizado`, `recusado` ou `pendente`. Só o `recusado` libera o número. Vale para a NF-e, a NFC-e e o MDF-e, inclusive em emissão normal.
 
-Dois casos apagavam o XML de um documento que a SEFAZ ainda podia autorizar:
+Dois casos apagavam o XML de um documento que a SEFAZ ainda podia autorizar, e um terceiro dizia `recusado` de um documento que ela provavelmente tem:
 
 - **999 (erro não catalogado) na resposta do envio.** A exceção pode vir depois de a SEFAZ gravar a autorização. Agora o emissor consulta a chave na hora. Autorizada, o desfecho é `autorizado`. Se não consta, segue `recusado`. Se a consulta não decide, é `pendente`, com o 999 em `anterior`.
 - **Recusa do serviço no reenvio.** O envio fica sem resposta, a consulta diz que a chave não consta e o reenvio volta com um código que não é da nota. O primeiro envio ainda pode ser processado. Agora é `pendente`, com o `cStat` da recusa.
+- **Duplicidade que ninguém resolve.** O reenvio volta com 204 ou 539 e a consulta ainda não mostra a chave. Era `recusado`, com os bytes guardados. Agora é `pendente`, com o mesmo `cStat`. Com isso, `recusado` sempre vem com o XML descartado.
 
 O que mudar no seu código:
 
@@ -35,6 +36,7 @@ Códigos que podem vir em `pendente` nesta versão, somando as outras mudanças 
 | --- | --- | --- |
 | Primeira resposta em emissão normal ou SVC | 999, se a consulta da chave não decide | 999, se a consulta da chave não decide |
 | Reenvio depois de um envio sem resposta, em qualquer forma de emissão | 108, 109, 114, 179, 203, 280 a 286, 296, 410, 468, 558, 656, 703, 781, 999 | 108, 109, 203, 212, 244, 280 a 286, 296, 462, 528, 611, 655, 662, 671, 675, 678, 686, 712, 999 |
+| Reenvio com duplicidade, e a consulta não mostra a chave | 204, 539 | 204, 539 |
 | Impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC) | os mesmos do reenvio | os mesmos do reenvio |
 | Consulta do recibo recusada, depois do 103 | 106, 108, 109, 214, 215, 223, 239, 243, 248, 252, 280 a 286, 296, 402, 404, 410, 516, 517, 553, 587, 588, 656, 999 | não há |
 

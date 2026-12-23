@@ -118,6 +118,14 @@ export function manterReenviado<P, B>(tipo: 'nfe' | 'mdfe', d: Desfecho<P, B>, s
   return mantem ? pendenteDaRecusa(d) : d;
 }
 
+/**
+ * O código diz que a SEFAZ tem o documento, ou o tem na fila, e a consulta não o achou: ninguém decidiu. `recusado`
+ * liberaria o número de um documento que existe, então o desfecho é `pendente`, com os bytes guardados.
+ */
+export function manterIndefinido<P, B>(indefinido: ReadonlySet<string>, d: Desfecho<P, B>): Desfecho<P, B> {
+  return d.tipo === 'recusado' && indefinido.has(d.cStat) ? pendenteDaRecusa(d) : d;
+}
+
 function pendenteDaRecusa<P, B>(d: Extract<Desfecho<P, B>, { tipo: 'recusado' }>): Desfecho<P, B> {
   const { documento, id, cStat, xMotivo, bruto } = d;
   return { documento, tipo: 'pendente', id, motivo: 'consulta-indefinida', cStat, xMotivo, bruto };
