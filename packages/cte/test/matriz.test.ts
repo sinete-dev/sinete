@@ -40,7 +40,7 @@ test('o que a matriz diz que se confere está no código, e o que está no códi
     simulador: ['sefaz-sim/*.ts', 'sefaz-sim/motivos.json'],
   };
   // Regra de documento que o pacote não emite pode ter o cStat de uma que ele confere.
-  const deFora = ['gtve', 'epec', 'vinculacao-do-pagamento', 'parcial'];
+  const deFora = ['gtve', 'epec', 'vinculacao-do-pagamento', 'parcial', 'paa'];
   for (const [quem, padroes] of Object.entries(fontes)) {
     const codigos = await citados(padroes);
     const divergentes = daMatriz.filter(
@@ -49,4 +49,12 @@ test('o que a matriz diz que se confere está no código, e o que está no códi
     );
     expect(divergentes.map((r) => `${quem}: ${r.chave} ${r.situacao}`)).toEqual([]);
   }
+  // Ao contrário: regra citada no montador com um cStat que o catálogo não tem é código errado ou buraco no catálogo.
+  const conhecidos = new Set(catalogo.rejeicoes.map((r) => r.codigo));
+  const textos = [...new Glob('{build,services,data}/*.{ts,json}').scanSync(SRC)].map((a) => Bun.file(SRC + a).text());
+  const pares = (await Promise.all(textos)).flatMap((t) => [
+    ...t.matchAll(/\[\s*['"]([A-Z][\w.]*)['"],\s*['"](\d{3,4})['"]\s*\]/g),
+  ]);
+  expect(pares.length).toBeGreaterThan(100);
+  expect(pares.filter((m) => !conhecidos.has(m[2] as string)).map((m) => `${m[1]}/${m[2]}`)).toEqual([]);
 });

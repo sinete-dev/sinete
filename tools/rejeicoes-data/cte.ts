@@ -91,6 +91,15 @@ const curadoria = (await Bun.file(path.join(here, 'curadoria-cte.json')).json())
   mensagens?: Record<string, { message: string; source: string; rule: string; doc: string }>;
 };
 
+/**
+ * As regras H029 a H035 (BP-e do excesso de bagagem) trazem as colunas trocadas, `Rej. 891 Obrig.` no lugar de
+ * `Obrig. 891 Rej.`. Volta à ordem das outras, na mesma largura, porque a mensagem se lê pela coluna.
+ */
+const naOrdem = (l: string): string =>
+  l.replace(/\bRej\.(\s+)(\d{3,4})(\s+)Obrig[.,]/, (_, a: string, codigo: string, b: string) => {
+    return `Obrig.${a.slice(1)}${codigo}${b.slice(1)}Rej.  `;
+  });
+
 // 1. Confere os PDFs e extrai o texto
 const texts = new Map<string, string[]>();
 const work = await mkdtemp(path.join(tmpdir(), 'sinete-rejeicoes-cte-'));
@@ -105,7 +114,7 @@ try {
     }
     const txt = path.join(work, `${d.id}.txt`);
     await $`pdftotext -layout ${file} ${txt}`.quiet();
-    texts.set(d.id, (await Bun.file(txt).text()).split('\n'));
+    texts.set(d.id, (await Bun.file(txt).text()).split('\n').map(naOrdem));
   }
 } finally {
   await rm(work, { recursive: true, force: true });
