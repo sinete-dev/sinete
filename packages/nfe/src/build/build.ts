@@ -28,7 +28,7 @@ import type {
   TNFe_infNFe_total_ISSQNtot,
   TTribNFe,
 } from '@sinete/schemas/nfe/PL_010i';
-import { TIS as TISCt, TNFe_infNFeSupl, TTribNFe as TTribNFeCt } from '@sinete/schemas/nfe/PL_010i';
+import { TNFe_infNFeSupl } from '@sinete/schemas/nfe/PL_010i';
 import { lerChaveAcesso, lerCnpj, lerCpf, lerIe, montarChaveAcesso } from '@sinete/validators';
 import arredondamento from '../data/arredondamento.json' with { type: 'json' };
 import produtorRural from '../data/produtor-rural.json' with { type: 'json' };
@@ -69,7 +69,7 @@ import {
   parametrosQrCode,
   urlsNfce,
 } from './nfce.ts';
-import { camposForaDoPl, escolherPl } from './pl.ts';
+import { camposForaDoPl, escolherPl, tipoDoImposto } from './pl.ts';
 import { cfopDeDevolucao, cstComIsento, cstComNaoContribuinte, exclusivoIbsCbs, vencimentos } from './rejeicoes.ts';
 import { conferirTextosDaEntrada, textoXmlValido } from './textos.ts';
 import { buildIcmsUfDest, buildIi, buildIpi, buildIssqn, buildPisCofins, buildPisCofinsSt } from './tributos.ts';
@@ -416,7 +416,7 @@ function montarItem(ctx: Ctx, item: Item, n: number, normal: boolean, semIe: boo
   if (vUnComLiq !== undefined) {
     const calculado = qCom.times(vUnComLiq);
     vProdLiq = (normal ? ctx.calc : ctx.base).call(ctx, p.vProdLiq, calculado, `${pp}.vProdLiq`, D1302, 'produto');
-  } else if (p.vProdLiq !== undefined) {
+  } else if (p.vProdLiq !== undefined && p.vUnComLiq === undefined) {
     ctx.issues.add(`${pp}.vUnComLiq`, 'campo_obrigatorio', 'vProdLiq informado exige vUnComLiq');
   }
   const uTrib = p.uTrib ?? p.uCom;
@@ -1012,6 +1012,9 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
 
   // Grupos repassados (IBSCBS pronto ou da calculadora, IS) chegam como texto: número malformado vira ocorrência antes
   // de qualquer soma, nunca exceção.
+  // O tipo é o do PL da data: o PL_010i exige campos que os anteriores não têm (`competApur` na transferência).
+  const tipoIbsCbs = tipoDoImposto(pl.infNFe, 'IBSCBS');
+  const tipoIs = tipoDoImposto(pl.infNFe, 'IS');
   itens.forEach((m, n) => {
     const imp = m.det.imposto as { IBSCBS?: unknown; IS?: unknown };
     const ib = `itens[${n}].impostos.ibsCbs`;
@@ -1023,9 +1026,9 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     if (ibsDaCalculadora) issues.reclassificarDesde(antes, 'montagem');
     decimaisInvalidos(imp.IS, is, issues);
     if (issues.list.length === antes) {
-      grupoInvalido(TTribNFeCt as ComplexType, 'IBSCBS', imp.IBSCBS, ib, issues);
+      if (tipoIbsCbs !== undefined) grupoInvalido(tipoIbsCbs, 'IBSCBS', imp.IBSCBS, ib, issues);
       if (ibsDaCalculadora) issues.reclassificarDesde(antes, 'montagem');
-      grupoInvalido(TISCt as ComplexType, 'IS', imp.IS, is, issues);
+      if (tipoIs !== undefined) grupoInvalido(tipoIs, 'IS', imp.IS, is, issues);
     }
   });
   // Texto e tamanho dos campos de texto pelo tipo do PL, com o caminho da entrada (ADR 0011); o campo que outra

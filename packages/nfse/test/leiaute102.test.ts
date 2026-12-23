@@ -145,6 +145,14 @@ describe('montagem', () => {
   });
 
   test('destinatário sem indDest vira 1, e indDest 0 com destinatário é recusado', async () => {
+    const semDv = {
+      CNPJ: `${OUTRO.slice(0, 13)}${(Number(OUTRO[13]) + 1) % 10}`,
+      xNome: 'DESTINATARIO SINTETICO LTDA',
+    };
+    const invalido = await montarDps(dps({ destinatario: semDv }), V102);
+    expect(invalido.ok ? [] : invalido.ocorrencias).toMatchObject([
+      { caminho: 'destinatario.CNPJ', code: 'documento_invalido' },
+    ]);
     const destinatario = { CNPJ: OUTRO, xNome: 'DESTINATARIO SINTETICO LTDA' };
     expect(await xmlDe(dps({ destinatario }))).toContain('<indDest>1</indDest><dest>');
     for (const e of [dps({ destinatario, indDest: '0' }), dps({ destinatario, ibsCbs: IBS })]) {

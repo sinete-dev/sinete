@@ -12,6 +12,7 @@ import { serializar } from '@sinete/schemas';
 import type {
   TCDPS,
   TCEmitente,
+  TCInfDPS,
   TCInfNFSe,
   TCPedRegEvt,
   TCRTCIBSCBS,
@@ -43,6 +44,11 @@ const V102: Descricoes = {
   infEvento: v102.TCInfEvento,
   pedido: v102.TCPedRegEvt,
 } as unknown as Descricoes;
+
+/** Tributação municipal da DPS. No 1.02 o grupo `trib` é opcional, embora o tipo usado aqui seja o do 1.01. */
+export function tribMunDe(inf: TCInfDPS): TCInfDPS['valores']['trib']['tribMun'] | undefined {
+  return (inf.valores.trib as TCInfDPS['valores']['trib'] | undefined)?.tribMun;
+}
 
 const descricoes = (versao: string): Descricoes => (versao === '1.02' ? V102 : V101);
 
@@ -142,8 +148,8 @@ function valoresDe(g: GeracaoNfse): TCValoresNFSe {
   const vServ = centavos(v.vServPrest.vServ);
   const descontos = centavos(v.vDescCondIncond?.vDescIncond);
   const vBC = vServ - descontos;
-  const trib = v.trib.tribMun;
-  if (g.aliquota === undefined || trib.tribISSQN !== '1')
+  const trib = tribMunDe(g.dps.infDPS);
+  if (g.aliquota === undefined || trib?.tribISSQN !== '1')
     return { vLiq: reais(vServ - descontos - centavos(v.vDescCondIncond?.vDescCond)) };
   const vISSQN = porcentagem(vBC, g.aliquota);
   const retido = trib.tpRetISSQN !== '1';

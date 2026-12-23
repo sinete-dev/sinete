@@ -35,8 +35,8 @@ const OUT_OF_SCOPE: Readonly<Record<string, string>> = {
   'UB56-10': 'idem',
 };
 
-/** Compra governamental a partir de 2027: a fórmula de pAliqEfet da NT não tem o art. 473 (nota da regra). */
-const GOV_2027 = new Set(['UB28-10', 'UB47-10', 'UB66-10']);
+/** Compra governamental de 2029 em diante: a fórmula de pAliqEfet da NT não tem o art. 473 (nota da regra). */
+const GOV_2029 = new Set(['UB28-10', 'UB47-10', 'UB66-10']);
 
 interface FixtureCase {
   id: string;
@@ -53,7 +53,7 @@ describe('motor x regras da NT nos casos gravados', () => {
 
   test('as exceções citam regras que existem', () => {
     const ids = new Set(REGRAS.map((r) => r.id));
-    for (const id of [...Object.keys(OUT_OF_SCOPE), ...GOV_2027]) expect(ids.has(id)).toBe(true);
+    for (const id of [...Object.keys(OUT_OF_SCOPE), ...GOV_2029]) expect(ids.has(id)).toBe(true);
     expect(cases.length).toBeGreaterThan(50);
   });
 
@@ -74,9 +74,9 @@ describe('motor x regras da NT nos casos gravados', () => {
         ambiente: 'producao',
         ignorarAtivacao: true,
       });
-      const gov2027 = c.op.compraGovernamental !== undefined && c.date >= '2027-01-01';
+      const gov2029 = c.op.compraGovernamental !== undefined && c.date >= '2029-01-01';
       const unexpected = report.violacoes.filter(
-        (v) => !(v.regra in OUT_OF_SCOPE) && !(gov2027 && GOV_2027.has(v.regra)),
+        (v) => !(v.regra in OUT_OF_SCOPE) && !(gov2029 && GOV_2029.has(v.regra)),
       );
       expect(unexpected).toEqual([]);
     });
@@ -188,13 +188,13 @@ describe('motor x regras da NT nos casos gravados', () => {
         ignorarAtivacao: true,
       });
       const gov = op.compraGovernamental !== undefined;
-      const unexpected = report.violacoes.filter((v) => !(v.regra in OUT_OF_SCOPE) && !(gov && GOV_2027.has(v.regra)));
+      const unexpected = report.violacoes.filter((v) => !(v.regra in OUT_OF_SCOPE) && !(gov && GOV_2029.has(v.regra)));
       expect(unexpected).toEqual([]);
     });
   }
 
-  // Com a tabela oficial inteira (CBS de 10,4% e redutor de 39,7%, sem nada informado), nem as regras de alíquota por ano
-  // de emissão ficam de fora: só a fórmula de pAliqEfet da NT na compra governamental, que não tem o art. 473.
+  // Com a tabela oficial inteira (CBS de 10,4% e redutor de 39,7%, sem nada informado), nenhuma regra fica de fora,
+  // nem as de alíquota por ano de emissão nem a fórmula de pAliqEfet na compra governamental.
   test.each([undefined, 1, 2, 4] as const)('2027 com a tabela oficial, compra governamental %p', (tpEnteGov) => {
     const oficial = datasetEmbarcado();
     const op: OperacaoClassificada = {
@@ -218,7 +218,7 @@ describe('motor x regras da NT nos casos gravados', () => {
       aliquotas: rates,
     });
     expect(report.avaliadas).toContain('UB56-20');
-    expect(report.violacoes.filter((v) => !(tpEnteGov !== undefined && GOV_2027.has(v.regra)))).toEqual([]);
+    expect(report.violacoes).toEqual([]);
   });
 
   test('crédito presumido em bem móvel usado passa pela UB120-20', () => {
