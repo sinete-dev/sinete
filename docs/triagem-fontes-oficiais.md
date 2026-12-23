@@ -32,7 +32,7 @@ Datas como o documento as dá, no histórico ou cronograma dele. Os Atos Técnic
 
 O Manual do DANFE NFC-e e QR Code 6.1 (dezembro/2026), aprovado pelo Ato 14/2026, permite os valores dos itens com os tributos incluídos e pede o bloco de IBS, CBS e IS depois do Valor a Pagar. Não dá data própria para essa parte. Classe A, junto com a NT 2026.010 v1.10.
 
-O Manual de Contribuintes das APIs do ADN da NFS-e v1.1 (03/11/2026) muda a API de distribuição: consulta por CNPJ da mesma raiz ou por procuração, com os erros E2243 a E2247. O `@sinete/nfse` ainda não consulta a distribuição (`/contribuintes/DFe/{NSU}`). Classe C: espera a distribuição entrar no pacote.
+O Manual de Contribuintes das APIs do ADN da NFS-e v1.1 (03/11/2026) muda a API de distribuição: consulta por CNPJ da mesma raiz ou por procuração, com os erros E2243 a E2247. Classe A: a consulta entrou no `@sinete/nfse` em 23/12/2026 (`distribuicaoDFe`, `distribuicaoEventos` e `sincronizarDistribuicao`), com a rota no simulador. O manual não define o tamanho do lote, o limite de consumo nem a espera depois do fim da fila, e nada foi conferido no ambiente real.
 
 O que ficou sem conferir nesta triagem: os guias e manuais de uso do Emissor Nacional, do Painel Municipal e das APIs de municípios, o Anexo VIII v1.02.00 e o Anexo X da NFS-e Digi, só identificados pelo título.
 

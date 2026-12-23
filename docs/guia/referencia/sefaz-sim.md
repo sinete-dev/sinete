@@ -55,8 +55,11 @@ A NFS-e Nacional tem simulador próprio (`criarNfseSim`): Sefin Nacional (emiss�
 - `Contribuinte` (estende `Documento`): Situação cadastral de um contribuinte no cadastro simulado da UF. Membros: `UF`, `IE`, `xNome`, `situacao`.
 - `ContribuinteNfseSim`: Contribuinte do cadastro nacional, para o grupo `emit` da NFS-e. Membros: `CNPJ`, `CPF`, `xNome`, `endereco`.
 - `DefinicaoDeServico`: Membros: `servico`, `wsdl`, `operacao`, `estilo`, `autorizadores`, `namespace`, `compactado`, `operacaoEm`.
+- `DistribuicaoNfseSimOpcoes`: Membros: `tamanhoDoLote`, `procuracoes`, `fimDaFila`, `exigirInteressado`.
 - `Documento`: Emitente, destinatário ou autor: CNPJ (numérico ou alfanumérico) ou CPF, sem máscara. Membros: `CNPJ`, `CPF`.
 - `DocumentoDaDistribuicao`: Documento na fila de distribuição de um interessado. Membros: `nsu`, `schema`, `xml`, `chave`.
+- `DocumentoNaFilaSim` (estende `DocumentoParaDistribuir`): Item da fila de uma inscrição. Membros: `NSU`, `geradoEm`.
+- `DocumentoParaDistribuir`: Documento posto na fila de uma inscrição, como o de uma nota emitida por outro sistema. Membros: `interessado`, `xml`, `arquivoXml`, `chaveAcesso`, `tipoDocumento`, `tipoEvento`.
 - `DpsFatos`: Membros: `configuracao`, `dps`, `inf`, `agora`, `dhEmi`, `diaEmissao`, `municipioEmissor`, `municipioIncidencia`, `servico`, `aliquota`, `duplicada`, `substituida`.
 - `EntradaConferenciaAssinatura`: Membros: `documento`, `id`, `elemento`, `agora`, `titular`.
 - `EstadoDeExecucao`: Estado mutável de execução, compartilhado pelos três autorizadores. Membros: `configuracao`, `estado`, `contingencia`, `svcPadrao`, `ativacaoSvc`, `paralisacao`, `paralisacaoMdfe`, `semDigVal`.
@@ -66,18 +69,19 @@ A NFS-e Nacional tem simulador próprio (`criarNfseSim`): Sefin Nacional (emiss�
 - `FatosInutilizacao`: Membros: `id`, `tpAmb`, `cUF`, `ano`, `CNPJ`, `mod`, `serie`, `nNFIni`, `nNFFin`.
 - `FatosNfe`: Campos da NF-e usados pelas regras de autorização. Membros: `id`, `cUF`, `cNF`, `mod`, `serie`, `nNF`, `dhEmi`, `tpEmis`, `cDV`, `tpAmb`, `emitente`, `ide`, `vNF`, `resumo`, `destinatario`, `itens`, `supl`.
 - `IdentidadeDoCertificado` (estende `Documento`): Identidade lida de um certificado: CNPJ ou CPF do `otherName` ICP-Brasil, quando houver. Membros: `certificado`.
-- `InspecaoNfseSim`: Membros: `nfse()`, `nfses()`, `eventos()`.
+- `InspecaoNfseSim`: Membros: `nfse()`, `nfses()`, `eventos()`, `distribuicao()`.
 - `InspecaoSim`: Consultas ao estado para as asserções dos testes. Membros: `nfe()`, `nfes()`, `eventos()`, `inutilizacoes()`, `mdfe()`, `mdfes()`, `eventosMdfe()`, `lote()`, `distribuicao()`.
 - `MunicipioSim`: Membros: `cMun`, `nome`, `convenio`, `convenioDesde`, `servicos`, `prazoCancelamentoDias`, `regimesEspeciais`, `retencoes`, `beneficios`.
 - `NfePendente`: NF-e de um lote assíncrono ainda não processado. Membros: `chave`, `chaveDoEmitente`, `mod`, `serie`, `nNF`.
 - `NfseRegistro`: Uma NFS-e gerada pelo simulador. Membros: `chave`, `idDps`, `xml`, `emitente`, `cLocEmi`, `serie`, `nDPS`, `processadaEm`, `situacao`.
-- `NfseSim`: Membros: `atender()`, `injetarFalha()`, `limparFalhas()`, `inspecao`.
+- `NfseSim`: Membros: `atender()`, `injetarFalha()`, `limparFalhas()`, `distribuir()`, `recusarDistribuicao()`, `inspecao`.
 - `NfseSimOpcoes`: Membros: `relogio`, `assinador`, `ambiente`, `municipios`, `contribuintes`, `exigirCertificado`, `aliquotasIbsCbs`.
-- `NfseSimOpcoesCompletas` (estende `NfseSimOpcoes`): Membros: `regras`.
+- `NfseSimOpcoesCompletas` (estende `NfseSimOpcoes`): Membros: `regras`, `distribuicao`.
 - `NfseSimRegra`: Membros: `codigo`, `fonte`, `violada()`, `complemento()`.
 - `NfseSimRegras`: Membros: `dps`, `evento`.
 - `PedidoSim`: Pedido HTTP como chegou ao simulador. Membros: `metodo`, `caminho`, `cabecalhos`, `corpo`, `certificadoDoCliente`.
 - `PfxSinteticoOpcoes`: Membros: `cadeia`.
+- `ProcuracaoSim`: Membros: `de`, `para`.
 - `ProtocoloSemDigVal`: Protocolos que saem sem `digVal`, opcional no leiaute (`TProtNFe/infProt/digVal` e `TProtMDFe/infProt/digVal`, minOccurs 0), como há autorizador que devolve: `denegacao` só nas denegações da NF-e (110, 301, 302, 303), `todos` também nas autorizações da NF-e e do MDF-e. Membros: `quais`, `onde`.
 - `RegistroEvento`: Membros: `chave`, `tpEvento`, `nSeqEvento`, `cOrgao`, `autor`, `dhEvento`, `dhRegEvento`, `nProt`, `xEvento`, `det`, `xml`, `retEvento`.
 - `RegistroEventoMdfe`: Membros: `chave`, `tpEvento`, `nSeqEvento`, `cOrgao`, `dhEvento`, `dhRegEvento`, `nProt`, `det`, `chNFe`, `xml`, `retEvento`.
@@ -103,12 +107,14 @@ A NFS-e Nacional tem simulador próprio (`criarNfseSim`): Sefin Nacional (emiss�
 
 - `AtivacaoSvc`: Ativação da SVC para uma UF (NT 2013.007 v1.03, item 03): a SEFAZ de origem a ativa (`ativa`, 107 na consulta status), a desativa com aviso (`desativando` até `ate`, 113 na consulta status e a recepção ainda aceita; depois de `ate`, como `inativa`) ou a deixa desligada (`inativa`, 114 na consulta status e na recepção). `type AtivacaoSvc = { readonly situacao: 'ativa'; } | { readonly situacao: 'desativando'; readonly ate: ReturnType<Relogio['agora']>; } | { readonly situacao: 'inativa'; }`
 - `AutorizadorSim`: Autorizador simulado: SEFAZ da UF, SVC (contingência) ou Ambiente Nacional. `type AutorizadorSim = 'uf' | 'svc' | 'an'`
+- `CodigoAdnSim`: Códigos da distribuição do ADN no simulador. `type CodigoAdnSim = 'E2210' | 'E2211' | 'E2212' | 'E2213' | 'E2214' | 'E2215' | 'E2220' | 'E2230' | 'E2240' | 'E2241' | 'E2243' | 'E2244' | 'E2245' | 'E2246' | 'E2247' | 'E999'`
 - `ConferenciaDaAssinatura`
 - `ConferenciaDoCertificado`: `type ConferenciaDoCertificado = { readonly ok: true; readonly identidade: IdentidadeDoCertificado; } | { readonly ok: false; readonly cStat: string; }`
 - `EfeitoSim`: O que fazer com a conexão: responder, derrubar ou deixar sem resposta até o cliente desistir. `type EfeitoSim = 'responder' | 'derrubar' | 'travar'`
 - `FalhaSim`: Falha de rede injetada.
+- `InscricaoSim`: CNPJ ou CPF de uma fila da distribuição. `type InscricaoSim = { readonly CNPJ: string; } | { readonly CPF: string; }`
 - `MdfeServicoSim`: Serviços do MDF-e que o simulador atende (a distribuição de DF-e do MDF-e fica de fora). `type MdfeServicoSim = Exclude<MdfeServico, 'MDFeDistribuicaoDFe'>`
-- `NfseRota`: Rota do simulador, para mirar falhas. `type NfseRota = 'emitir' | 'consultarNfse' | 'consultarDps' | 'evento' | 'consultarEventos' | 'parametrizacao'`
+- `NfseRota`: Rota do simulador, para mirar falhas. `type NfseRota = 'emitir' | 'consultarNfse' | 'consultarDps' | 'evento' | 'consultarEventos' | 'parametrizacao' | 'distribuicaoDFe' | 'distribuicaoEventos'`
 - `PapelSintetico`: Papel do certificado, que decide as extensões. `type PapelSintetico = 'ac' | 'titular' | 'servidor'`
 - `ParametrosDoMotivo`: Valores dos marcadores entre colchetes da mensagem oficial (`nRec`, `chNFe`, `nProt`) ou `campo` do `<nome do campo>`. `type ParametrosDoMotivo = Readonly<Record<string, string>>`
 - `ServicoSim`: Serviço atendido pelo simulador: da NF-e ou do MDF-e, com os nomes que o `@sinete/transport` usa. `type ServicoSim = NfeServico | MdfeServicoSim`
