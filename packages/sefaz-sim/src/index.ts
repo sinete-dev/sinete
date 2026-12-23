@@ -39,6 +39,14 @@ export type {
   NfseSimOpcoes,
   ServicoMunicipalSim,
 } from './nfse/dados.ts';
+export type {
+  CodigoAdnSim,
+  DistribuicaoNfseSimOpcoes,
+  DocumentoNaFilaSim,
+  DocumentoParaDistribuir,
+  InscricaoSim,
+  ProcuracaoSim,
+} from './nfse/distribuicao.ts';
 export { dvChave } from './nfse/documentos.ts';
 export type {
   DpsFatos,
