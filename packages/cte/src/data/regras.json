@@ -61,6 +61,11 @@
     "meses": 6,
     "fonte": "CT-e NT 2024.001 v1.04, regras G040a (930), G065a (931) e G071a (932): ano e mês da chave anteriores a 6 meses da autorização. O sinete confere contra a data de emissão e aceita o próprio mês limite."
   },
+  "pagamentoAntecipado": { "maximo": 99, "fonte": "CT-e NT 2026.002 v1.01, item 7, grupo gPagAntecipado" },
+  "icmsPrevisto": {
+    "exigidoDesde": { "homologacao": "2027-02-01", "producao": "2027-03-01" },
+    "fonte": "CT-e NT 2026.004 v1.02, item 2, Validações do ICMS Previsto em Pagamento Antecipado (1053)"
+  },
   "suframa": {
     "ufs": ["AC", "AM", "RO", "RR"],
     "municipios": ["1600303", "1600600"],

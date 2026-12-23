@@ -52,6 +52,7 @@ import {
 import { montarIbsCbs } from './ibscbs.ts';
 import { montarIcms, montarIcmsUfFim } from './icms.ts';
 import { MODAIS } from './modal.ts';
+import { montarPagamento } from './pagamento.ts';
 import { montarTomadorDoOs } from './participantes.ts';
 import { CAMPOS_DO_OS, conferirTextosDaEntrada } from './textos.ts';
 
@@ -195,7 +196,10 @@ function montarDocumento(c: Contexto, d: DocumentoReferenciado, caminho: string)
 }
 
 /** `dhViagem`, exigida no fretamento eventual e, no CT-e normal, posterior à emissão. */
-function montarFretamento({ ctx, tpCTe, abertura }: Contexto, f: NonNullable<RodoviarioOs['fretamento']>): Obj {
+function montarFretamento(
+  { ctx, tpCTe, abertura, emissao }: Contexto,
+  f: NonNullable<RodoviarioOs['fretamento']>,
+): Obj {
   const caminho = 'rodoviario.fretamento.dhViagem';
   const { dhViagem } = f;
   if (dhViagem === undefined) {
@@ -211,7 +215,7 @@ function montarFretamento({ ctx, tpCTe, abertura }: Contexto, f: NonNullable<Rod
     ctx.issues.add(caminho, 'campo_invalido', 'data inválida');
     return { tpFretamento: f.tpFretamento };
   }
-  if (tpCTe === '0' && dhViagem.getTime() <= abertura.emissao.getTime()) {
+  if (tpCTe === '0' && !emissao.repeteOutro && dhViagem.getTime() <= abertura.emissao.getTime()) {
     ctx.issues.regra(caminho, 'campo_invalido', 'a viagem é posterior à emissão', ['H027', '838']);
   }
   return { tpFretamento: f.tpFretamento, dhViagem: formatarDh(dhViagem, abertura.deslocamentoMin) };
@@ -440,6 +444,7 @@ export async function montarCteOs(entrada: DadosCteOs, opcoes: MontarCteOpcoes):
   const numeroDoEmitente = numeroDoDocumento(emitente.doc);
   const tpCTe = tpCTeDaEntrada(entrada);
   conferirFinalidadeNaContingencia(ctx, tpCTe, tpEmis);
+  const pagamento = montarPagamento(ctx, entrada, abertura);
 
   const tomador = entrada.tomador === undefined ? undefined : montarTomadorDoOs(ctx, entrada.tomador);
   const docDoTomador: Doc | undefined = tomador?.doc;
@@ -472,7 +477,11 @@ export async function montarCteOs(entrada: DadosCteOs, opcoes: MontarCteOpcoes):
     issues.add('impostos.icms.CST', 'campo_invalido', 'o ICMS do CT-e OS não tem a CST 60');
   }
   const respTec = entrada.respTec ?? opcoes.respTec;
-  const emissao: Emissao = { interestadual: inicio?.UF !== fim?.UF, mes: abertura.mes };
+  const emissao: Emissao = {
+    interestadual: inicio?.UF !== fim?.UF,
+    mes: abertura.mes,
+    repeteOutro: entrada.multaJuros !== undefined,
+  };
   const contexto: Contexto = {
     ctx,
     modal,
@@ -520,6 +529,7 @@ export async function montarCteOs(entrada: DadosCteOs, opcoes: MontarCteOpcoes):
     raiz: 'CTeOS',
     tipo: InfCte as ComplexType,
     ide: clean({
+      ...pagamento,
       tpCTe,
       modal: MODAIS[modal].codigo,
       tpServ,

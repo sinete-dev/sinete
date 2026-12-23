@@ -179,42 +179,54 @@ export type BeneficioFiscal =
  * início, quando não é a do emitente) e `indSN` (emitente do Simples Nacional).
  */
 export type Icms =
-  | { readonly CST: '00'; readonly vBC: DecimalInput; readonly pICMS: DecimalInput; readonly vICMS?: DecimalInput }
-  | ({
-      readonly CST: '20';
-      readonly pRedBC: DecimalInput;
-      readonly vBC: DecimalInput;
-      readonly pICMS: DecimalInput;
-      readonly vICMS?: DecimalInput;
-    } & BeneficioFiscal)
-  | ({ readonly CST: '40' | '41' | '51' } & BeneficioFiscal)
-  | ({
-      readonly CST: '60';
-      readonly vBCSTRet: DecimalInput;
-      readonly pICMSSTRet: DecimalInput;
-      readonly vICMSSTRet?: DecimalInput;
-      readonly vCred?: DecimalInput;
-    } & BeneficioFiscal)
-  | ({
-      readonly CST: '90';
-      readonly pRedBC?: DecimalInput;
-      readonly vBC: DecimalInput;
-      readonly pICMS: DecimalInput;
-      readonly vICMS?: DecimalInput;
-      readonly vCred?: DecimalInput;
-      readonly outraUF?: false;
-      readonly indSN?: false;
-    } & BeneficioFiscal)
-  | ({
-      readonly CST: '90';
-      readonly outraUF: true;
-      readonly pRedBC?: DecimalInput;
-      readonly vBC: DecimalInput;
-      readonly pICMS: DecimalInput;
-      readonly vICMS?: DecimalInput;
-      readonly indSN?: false;
-    } & BeneficioFiscal)
-  | { readonly CST: '90'; readonly indSN: true; readonly outraUF?: false };
+  | IcmsPrevisto
+  | ((
+      | { readonly CST: '00'; readonly vBC: DecimalInput; readonly pICMS: DecimalInput; readonly vICMS?: DecimalInput }
+      | ({
+          readonly CST: '20';
+          readonly pRedBC: DecimalInput;
+          readonly vBC: DecimalInput;
+          readonly pICMS: DecimalInput;
+          readonly vICMS?: DecimalInput;
+        } & BeneficioFiscal)
+      | ({ readonly CST: '40' | '41' | '51' } & BeneficioFiscal)
+      | ({
+          readonly CST: '60';
+          readonly vBCSTRet: DecimalInput;
+          readonly pICMSSTRet: DecimalInput;
+          readonly vICMSSTRet?: DecimalInput;
+          readonly vCred?: DecimalInput;
+        } & BeneficioFiscal)
+      | ({
+          readonly CST: '90';
+          readonly pRedBC?: DecimalInput;
+          readonly vBC: DecimalInput;
+          readonly pICMS: DecimalInput;
+          readonly vICMS?: DecimalInput;
+          readonly vCred?: DecimalInput;
+          readonly outraUF?: false;
+          readonly indSN?: false;
+        } & BeneficioFiscal)
+      | ({
+          readonly CST: '90';
+          readonly outraUF: true;
+          readonly pRedBC?: DecimalInput;
+          readonly vBC: DecimalInput;
+          readonly pICMS: DecimalInput;
+          readonly vICMS?: DecimalInput;
+          readonly indSN?: false;
+        } & BeneficioFiscal)
+      | { readonly CST: '90'; readonly indSN: true; readonly outraUF?: false }
+    ) & { readonly vICMSPrevisto?: never });
+
+/**
+ * ICMS que incidirá na prestação futura (`gICMSPrevistoPagtoAntecip`), 0 quando não há. Fica no lugar da CST no CT-e do
+ * pagamento antecipado (`tpPagAnt` 1).
+ */
+export interface IcmsPrevisto {
+  readonly vICMSPrevisto: DecimalInput;
+  readonly CST?: never;
+}
 
 /** Diferencial de alíquota na UF de fim, para tomador não contribuinte (`ICMSUFFim`). Os valores vão como informados. */
 export interface IcmsUfFim {
@@ -550,6 +562,24 @@ export type Contingencia =
   | { readonly tpEmis: '2'; readonly dhCont: Instante; readonly xJust: string }
   | { readonly tpEmis: '7' | '8' };
 
+/**
+ * Pagamento antes da prestação (NT 2026.002): `tpPagAnt` 1 no CT-e do pagamento, e 3 no da prestação já paga, com as chaves
+ * dos CT-e do pagamento, de 1 a 99, da mesma empresa.
+ */
+export type PagamentoAntecipado =
+  | { readonly tpPagAnt: '1' }
+  | { readonly tpPagAnt: '3'; readonly chaves: readonly string[] };
+
+/**
+ * CT-e que cobra só a multa e os juros de outro, já autorizado (NT 2026.004). Repete os dados do referenciado, com o ICMS na
+ * CST 41 e o IBS e a CBS só do acréscimo. O referenciado também é normal: o complementar e o de substituição não têm como ser
+ * cobrados assim (rejeição 1082).
+ */
+export interface MultaJuros {
+  /** Chave do CT-e referenciado, do mesmo emitente e do mesmo modelo. */
+  readonly chave: string;
+}
+
 /** O que todo CT-e modelo 57 leva, qualquer que seja a finalidade. */
 export interface DadosComunsCte {
   readonly serie: number | string;
@@ -582,6 +612,8 @@ export interface DadosComunsCte {
   readonly autXML?: readonly DocumentoPessoa[];
   readonly respTec?: ResponsavelTecnico;
   readonly contingencia?: Contingencia;
+  readonly pagamentoAntecipado?: PagamentoAntecipado;
+  readonly multaJuros?: MultaJuros;
 }
 
 /** CT-e que este substitui (`infCteSub`). Leiaute igual ao do normal, com a prestação inteira corrigida. */
@@ -789,7 +821,19 @@ export type ModalOs = 'rodoviario' | 'aereo' | 'aquaviario' | 'ferroviario';
 export interface DadosComunsCteOs
   extends Pick<
     DadosComunsCte,
-    'serie' | 'nCT' | 'cCT' | 'CFOP' | 'natOp' | 'tpImp' | 'envio' | 'prestacao' | 'autXML' | 'respTec' | 'contingencia'
+    | 'serie'
+    | 'nCT'
+    | 'cCT'
+    | 'CFOP'
+    | 'natOp'
+    | 'tpImp'
+    | 'envio'
+    | 'prestacao'
+    | 'autXML'
+    | 'respTec'
+    | 'contingencia'
+    | 'pagamentoAntecipado'
+    | 'multaJuros'
   > {
   readonly tpServ: TipoDeServicoOs;
   /** Padrão `rodoviario`. */

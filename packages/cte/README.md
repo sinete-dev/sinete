@@ -37,7 +37,7 @@ else for (const o of r.ocorrencias) console.log(o.caminho, o.mensagem);
 
 **Modal:** o grupo informado (`rodoviario`, `aereo`, `aquaviario`, `ferroviario`, `dutoviario` ou `multimodal`) define o `modal` do CT-e, e só um deles entra. O aéreo exige a origem e o destino em `complemento.fluxo`. Os contêineres do aquaviário só vão no redespacho intermediário e no serviço vinculado. O `tpServ` `'4'` exige `multimodais`, as chaves dos CT-e do operador, que tem de ser o tomador. As regras conferidas são G025 a G032, G055 a G058, G070 a G075 do Anexo I e, da NT 2025.001, 371 a 374 (dutoviário) e 759 (cabotagem). O DACTE ainda não está no pacote, para nenhum modal nem documento.
 
-**O que ainda não monta:** compra governamental, CBS zero em área incentivada (ZFM e ALC), pagamento antecipado, multa e juros, DC-e nos documentos transportados e CT-e globalizado.
+**O que ainda não monta:** compra governamental, CBS zero em área incentivada (ZFM e ALC), DC-e nos documentos transportados e CT-e globalizado.
 
 As regras conferidas são as obrigatórias do MOC CT-e 4.00, Anexo I, com as mudanças das notas técnicas até a 2026.005, menos as que dependem do cadastro ou da base da SEFAZ. A existência do município na tabela do IBGE não é conferida, só se o código é da UF informada. O teto do valor da prestação (G046) é conferido, embora a SEFAZ possa aumentá-lo para um contribuinte.
 
@@ -137,6 +137,19 @@ As alíquotas e os valores saem do `@sinete/ibs-cbs`, pelo município de fim da 
 - **Simples Nacional.** O `CRT` e o `tpRegimeIBSCBS` do emitente decidem quais grupos vão no CT-e (NT 2026.005). O `gTribSN` leva a alíquota efetiva da apuração de quem emite. O MEI não informa IBS nem CBS.
 
 Nenhum desses grupos foi conferido pela SEFAZ.
+
+### Pagamento antecipado, multa e juros
+
+```ts sem-checagem
+// O CT-e do pagamento, com o ICMS que incidirá na prestação no lugar da CST
+{ pagamentoAntecipado: { tpPagAnt: '1' }, impostos: { icms: { vICMSPrevisto: '510.06' }, ibsCbs } }
+// O CT-e da prestação já paga
+{ pagamentoAntecipado: { tpPagAnt: '3', chaves: [chaveDoPagamento] } }
+// O CT-e que cobra só a multa e os juros de outro
+{ multaJuros: { chave }, impostos: { icms: { CST: '41' }, ibsCbs } }
+```
+
+O `vICMSPrevisto` é exigido no CT-e do pagamento a partir de 01/02/2027 em homologação e de 01/03/2027 em produção (NT 2026.004). Zero quando não haverá ICMS. O CT-e de multa e juros repete os dados do referenciado, e o IBS e a CBS são só os do acréscimo. A NT exige que os dois sejam normais (rejeição 1082): o complementar e o de substituição ficam sem esse caminho. O sinete não abate o pagamento: a base do IBS e da CBS é a que você informa.
 
 ### Contingência
 

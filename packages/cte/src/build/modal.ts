@@ -204,7 +204,13 @@ function montarAquaviario(
   const mesmo =
     destinatario !== undefined &&
     [emitente, numeroDoDocumento(atores.remetente?.doc), numeroDoDocumento(tomador?.doc)].includes(destinatario);
-  if (a.tpNav === '1' && mesmo && CFOP_DE_CABOTAGEM.includes(entrada.CFOP) && entrada.impostos.icms.CST !== '00') {
+  if (
+    a.tpNav === '1' &&
+    mesmo &&
+    !emissao.repeteOutro &&
+    CFOP_DE_CABOTAGEM.includes(entrada.CFOP) &&
+    !['00', undefined].includes(entrada.impostos.icms.CST)
+  ) {
     ctx.issues.regra(
       'impostos.icms.CST',
       'combinacao_invalida',

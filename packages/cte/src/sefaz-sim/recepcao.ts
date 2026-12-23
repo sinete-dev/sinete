@@ -30,6 +30,8 @@ import {
   chavesRelacionadas,
   conferirCanceladoDoOs,
   conferirComplementar,
+  conferirMultaJuros,
+  conferirPagamentoAntecipado,
   conferirSubstituicao,
   conferirSubstituicaoDoOs,
   conferirSubstituicaoDoSimplificado,
@@ -187,7 +189,9 @@ export async function recepcao(p: PedidoCteSim): Promise<string> {
   const atraso = p.agora.getTime() - dhEmiMs;
   if (atraso < -CINCO_MINUTOS) return rej('212');
   const foraDoPrazo = atraso > PRAZO_DE_EMISSAO;
-  if (foraDoPrazo && !offline) return rej('228');
+  // G103, exceção 2 (NT 2026.004): o prazo não vale para a multa e juros nem para a prestação já paga.
+  const semPrazo = em(ide, 'gMultaJuros') !== undefined || em(ide, 'gPagAntecipado') !== undefined;
+  if (foraDoPrazo && !offline && !semPrazo) return rej('228');
   if (emitente.CNPJ !== undefined && !cnpjValido(emitente.CNPJ)) return rej('207');
   const qr = await conferirQrCode(p, raiz, chave, cUF, assinatura.identidade.certificado.spki);
   if (qr !== undefined) return ret(qr);
@@ -213,11 +217,13 @@ export async function recepcao(p: PedidoCteSim): Promise<string> {
   }
   const naoComplementa = tpCTe === '1' ? conferirComplementar(p, inf) : undefined;
   if (naoComplementa !== undefined) return ret(naoComplementa);
+  const semReferencia = conferirPagamentoAntecipado(p, inf) ?? conferirMultaJuros(p, inf);
+  if (semReferencia !== undefined) return ret(semReferencia);
 
   const uf = ufPorCUf(cUF)?.sigla ?? 'RS';
   const dhRecbto = formatarDh(p.agora, deslocamentoDaUf(uf));
   const nProt = novoProtocolo(p, cUF, dhRecbto);
-  const autorizado = statusSim(foraDoPrazo ? '150' : '100');
+  const autorizado = statusSim(foraDoPrazo && offline ? '150' : '100');
   const xml = ret(autorizado, {
     versao: '4.00',
     infProt: {

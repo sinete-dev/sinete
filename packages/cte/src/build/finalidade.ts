@@ -58,8 +58,8 @@ export function conferirFinalidadeNaContingencia(ctx: Ctx, tpCTe: TpCTe | TpCTeS
 }
 
 /** O emitente do CT-e relacionado é o deste. `emitente` tem as 14 posições da chave. */
-export function mesmoEmitente(lido: string | undefined, emitente: string | undefined): boolean {
-  return lido === undefined || emitente === undefined || lido === emitente.padStart(14, '0');
+export function mesmoEmitente(lido: string | undefined, emitente: string | undefined, digitos = 14): boolean {
+  return lido === undefined || emitente === undefined || lido === emitente.padStart(digitos, '0');
 }
 
 /** `infCteComp`: um grupo por CT-e complementado. */
