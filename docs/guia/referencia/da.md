@@ -15,7 +15,9 @@ O layout é uma função pura do XML para um `Documento` (páginas de operaçõe
 - `gerarHtml`: Documento HTML com uma `<svg>` por página, pronto para visualizar ou imprimir. `gerarHtml(documento: Documento): string`
 - `gerarPdf`: Serializa o `Documento` num PDF 1.4. `gerarPdf(documento: Documento, opcoes?: PdfOpcoes): Uint8Array`
 - `gerarSvg`: Uma página como SVG autocontido, em mm. Passe o `documento` para que os logotipos entrem como data URI. `gerarSvg(pagina: Pagina, documento?: Documento): string`
+- `lerImagem`: Identifica o formato e lê as dimensões; lança `imagem_invalida` para o que não for PNG nem JPEG. `lerImagem(bytes: Uint8Array): ImagemDoDocumento`
 - `matrizQr`: Matriz de módulos do QR Code de `texto` (true = escuro), sem a zona de silêncio. `matrizQr(texto: string, opcoes?: QrOpcoes): boolean[][]`
+- `medirTexto`: Mede um texto pelas larguras das fontes padrão do PDF, para quem monta um `Documento` próprio. Devolve o texto que vai no `OpTexto`, porque é dele a largura. Espaços nas pontas e repetidos saem, como o navegador faz no SVG. `medirTexto(texto: string, fonte: NomeDaFonte, tamanho: number): TextoMedido`
 
 ### Classes
 
@@ -36,6 +38,7 @@ O layout é uma função pura do XML para um `Documento` (páginas de operaçõe
 - `Pagina`: Membros: `w`, `h`, `ops`.
 - `PdfOpcoes`: Membros: `comprimir`, `informacoes`.
 - `QrOpcoes`: Membros: `nivelDeCorrecao`, `mascara`.
+- `TextoMedido`: Texto pronto para um `OpTexto`: os campos `s` e `w`. Membros: `s`, `w`.
 
 ### Tipos
 

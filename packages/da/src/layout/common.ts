@@ -4,7 +4,7 @@ import { code128Chave, modules, QUIET_MODULES } from '../barcode/code128.ts';
 import { matrizQr } from '../barcode/qr.ts';
 import type { Documento, EstatisticasDeEncaixe, ImagemDoDocumento, NomeDaFonte, Pagina } from '../model.ts';
 import type { Canvas } from '../render/canvas.ts';
-import { loadImage } from '../render/image.ts';
+import { lerImagem } from '../render/image.ts';
 import { widthMm } from '../render/text.ts';
 
 /** Opções comuns a todos os documentos auxiliares. */
@@ -22,7 +22,7 @@ export class DocBuilder {
 
   constructor(options: DaOpcoes) {
     if (options.logo) {
-      const img = loadImage(options.logo);
+      const img = lerImagem(options.logo);
       this.images.logo = img;
       this.logo = { ref: 'logo', img };
     }
