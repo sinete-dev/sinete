@@ -115,6 +115,7 @@ export type {
   CalculadoraIbsCbs,
   PedidoIbsCbsItem,
   PedidoIbsCbsNota,
+  RecusaPelaNt,
   RespostaIbsCbs,
 } from './ports.ts';
 export { rotuloDoCaminho } from './rotulo.ts';

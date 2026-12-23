@@ -5,12 +5,14 @@
  * `Signature` por splice (ADR 0003) e nada mais toca nela.
  */
 
-import type { Ambiente, Assinador, ContextoDeTempo, Ocorrencia, Uf } from '@sinete/core';
+import type { Ambiente, Assinador, ContextoDeTempo, Ocorrencia, RegimeDaVirada, Uf } from '@sinete/core';
 import {
   ErroDeConfiguracao,
   ErroDeValidacao,
   ehUf,
+  exigirRegimeDaVirada,
   formatarVerProc,
+  regimeNaData,
   relogioFixo,
   tpAmbDoAmbiente,
   ufPorSigla,
@@ -51,7 +53,7 @@ import type {
   Referenciada,
   ResponsavelTecnico,
 } from '../model.ts';
-import type { AliquotaIbsCbsInformada, CalculadoraIbsCbs, PedidoIbsCbsItem } from '../ports.ts';
+import type { AliquotaIbsCbsInformada, CalculadoraIbsCbs, PedidoIbsCbsItem, RecusaPelaNt } from '../ports.ts';
 import { calculadoraIbsCbs } from '../rtc.ts';
 import type { Instante } from '../time.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
@@ -111,6 +113,13 @@ export interface MontarNfeOpcoes {
    * dataset, alíquotas, base ou regras, ou para calcular fora do sinete.
    */
   readonly ibsCbs?: CalculadoraIbsCbs;
+  /**
+   * Regime da CBS e do IBS de 01/01 a 28/02/2027: `'2026'` (CBS 0,9% e IBS 0,1%, fora do total), `'2027'` (CBS 10,4% e
+   * IBS 0,05% e 0,05%, no total) ou `'misto'` (CBS 0,9% e IBS 0,05% e 0,05%, fora do total). O valor vale para cálculo,
+   * total, pagamento, compra governamental e regras da NT. Fora do período não muda nada. Padrão: `'2026'`, a decisão do
+   * STF na ADI 8.053, conferida em 23/12/2026.
+   */
+  readonly regimeDaVirada?: RegimeDaVirada;
   /** Fuso do emitente em minutos; padrão pela UF (`data/fusos.json`). */
   readonly deslocamentoMin?: number;
   /** Versão do aplicativo emissor (`verProc`); padrão `sinete <versão do @sinete/nfe>` (`formatarVerProc`). */
@@ -176,6 +185,12 @@ export interface NfeMontada {
    * produção, a alíquota informada é responsabilidade de quem a informou.
    */
   readonly aliquotasInformadas?: readonly AliquotaIbsCbsInformada[];
+  /**
+   * Só na nota com IBS e CBS de 01/01 a 28/02/2027: o regime usado e as rejeições que o texto publicado da NT 2025.002
+   * prevê para ela (só os itens calculados pelo motor são conferidos). A montagem não recusa por isso. Guarde junto com a
+   * nota e alerte quem opera.
+   */
+  readonly virada?: { readonly regime: RegimeDaVirada; readonly recusasPelaNt: readonly RecusaPelaNt[] };
 }
 
 export type ResultadoMontagemNfe =
@@ -689,6 +704,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   const agora = opcoes.tempo.emissao.agora();
   // Um instante de fato gerador por montagem: o mesmo vai para a calculadora e para a regra de composição do vItem.
   const fatoGerador = opcoes.tempo.fatoGerador.agora();
+  const regimeDaVirada = exigirRegimeDaVirada(opcoes.regimeDaVirada);
   const dhEmi = formatarDh(agora, offset);
   const aamm = dhEmi.slice(2, 4) + dhEmi.slice(5, 7);
   const tpAmb = tpAmbDoAmbiente(opcoes.ambiente);
@@ -923,6 +939,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     .map((it, n) => ({ it, n }))
     .filter(({ it }) => it.impostos.ibsCbs?.classificacao !== undefined);
   let aliquotasInformadas: readonly AliquotaIbsCbsInformada[] = [];
+  let recusasPelaNt: readonly RecusaPelaNt[] = [];
   // Com item classificado, a B25.1-30 é da calculadora, com as regras das opções dela. Sem nenhum, ela não roda.
   if (classificados.length === 0 && !nfce) {
     notaDeDebitoBloqueada(entrada, finNFeIn, { ambiente: opcoes.ambiente, emissao: diaBrasilia(agora) }, issues);
@@ -1008,6 +1025,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       nota: {
         fatoGerador,
         emissao: agora,
+        regimeDaVirada,
         ambiente: opcoes.ambiente,
         mod,
         tpNF: entrada.tpNF,
@@ -1040,6 +1058,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     });
     issues.addAll(resp.ocorrencias ?? [], 'montagem');
     aliquotasInformadas = resp.aliquotasInformadas ?? [];
+    recusasPelaNt = resp.recusasPelaNt ?? [];
     // A calculadora que recusou já disse por quê: o grupo que faltar é consequência da ocorrência dela, e uma segunda
     // ocorrência por item repetiria a causa. `ibscbs_calculo` fica para a calculadora que omite um item sem explicar.
     const explicou = (resp.ocorrencias?.length ?? 0) > 0;
@@ -1097,7 +1116,9 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   const gruposIbsCbs = itens
     .map((m) => (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS)
     .filter((g): g is TTribNFe => g !== undefined);
-  const somaTributosNoItem = diaBrasilia(fatoGerador) >= reforma.vItemSomaTributosDesde;
+  const diaDoFato = diaBrasilia(fatoGerador);
+  const somaTributosNoItem =
+    regimeNaData(diaDoFato, regimeDaVirada)?.somaNoTotal ?? diaDoFato >= reforma.vItemSomaTributosDesde;
   let vNFTot = Decimal.ZERO;
   // vItem e vNFTot existem quando a nota tem tributo da reforma: IBS/CBS ou IS (NT 2025.002, VB01 e W60).
   const temReforma = gruposIbsCbs.length > 0 || itens.some((m) => (m.det.imposto as { IS?: unknown }).IS !== undefined);
@@ -1558,6 +1579,9 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       infNFe: inf,
       xml,
       ...(aliquotasInformadas.length === 0 ? {} : { aliquotasInformadas }),
+      ...(temReforma && [agora, fatoGerador].some((i) => regimeNaData(diaBrasilia(i), regimeDaVirada) !== undefined)
+        ? { virada: { regime: regimeDaVirada, recusasPelaNt } }
+        : {}),
     },
   };
 }

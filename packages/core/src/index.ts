@@ -72,3 +72,12 @@ export type {
 export type { CUf, DescricaoTabelaUfs, FonteDeDados, Regiao, Uf, UnidadeFederativa } from './uf.ts';
 export { ehCUf, ehUf, TABELA_UFS, UFS, ufPorCUf, ufPorSigla } from './uf.ts';
 export { formatarVerProc } from './verproc.ts';
+export type { DefinicaoDoRegimeDaVirada, RegimeDaVirada } from './virada.ts';
+export {
+  dataDoRegime,
+  exigirRegimeDaVirada,
+  PERIODO_DA_VIRADA,
+  REGIME_DA_VIRADA_PADRAO,
+  REGIMES_DA_VIRADA,
+  regimeNaData,
+} from './virada.ts';

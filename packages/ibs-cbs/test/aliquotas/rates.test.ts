@@ -32,14 +32,28 @@ describe('tabela oficial', () => {
     const r = official.nominal('2026-06-15', place);
     expect([r.CBS.valor, r.IBSUF.valor, r.IBSMun.valor]).toEqual(['0.9', '0.1', '0']);
     expect(r.CBS).toMatchObject({ situacao: 'oficial', legal: 'LC 214/2025, art. 346' });
+    expect(r.CBS.nota).toBeUndefined();
     expect(ehSimulada(r)).toBe(false);
-    expect(official.referencia('2026-12-31').CBS.valor).toBe('0.9');
+    // Em janeiro e fevereiro de 2027 valem as do regime escolhido. O padrão é o de 2026.
+    const valores = (regime?: '2026' | '2027' | 'misto') => {
+      const x = official.nominal('2027-02-28', undefined, regime);
+      return [x.CBS.valor, x.IBSUF.valor, x.IBSMun.valor];
+    };
+    expect(valores()).toEqual(['0.9', '0.1', '0']);
+    expect(valores('2026')).toEqual(['0.9', '0.1', '0']);
+    expect(valores('2027')).toEqual(['10.4', '0.05', '0.05']);
+    expect(valores('misto')).toEqual(['0.9', '0.05', '0.05']);
+    // A alíquota informada para o período vale nele, e as outras seguem o regime.
+    const informada = comAliquotasInformadas(official, [
+      { tributo: 'CBS', valor: '1.5', motivo: 'teste', vigencia: { inicio: '2027-01-01', fim: '2027-02-28' } },
+    ]).referencia('2027-01-15', 'misto');
+    expect([informada.CBS.valor, informada.IBSUF.valor]).toEqual(['1.5', '0.05']);
   });
 
   test('CBS de 2027: 10,5% da Resolução do Senado 61/2026 menos 0,1 ponto (art. 347), só em 2027', () => {
     const cbs = (data: string) => official.nominal(data, place).CBS;
-    expect(cbs('2026-12-31')).toMatchObject({ situacao: 'oficial', valor: '0.9' });
-    for (const data of ['2027-01-01', '2027-12-31']) {
+    expect(cbs('2027-02-28')).toMatchObject({ situacao: 'oficial', valor: '0.9' });
+    for (const data of ['2027-03-01', '2027-12-31']) {
       expect(cbs(data)).toMatchObject({
         situacao: 'oficial',
         valor: '10.4',
@@ -56,10 +70,10 @@ describe('tabela oficial', () => {
 
   // Os testes de alíquota desconhecida abaixo usam 2029, sem norma, para não mudar a cada resolução.
   test('2027 e 2028: IBS 0,05% + 0,05% oficial (art. 344)', () => {
-    const r = official.nominal('2027-01-01', place);
+    const r = official.nominal('2027-03-01', place);
     expect(r.IBSUF).toMatchObject({ situacao: 'oficial', valor: '0.05' });
     expect(r.IBSMun).toMatchObject({ situacao: 'oficial', valor: '0.05' });
-    expect(exigirAliquota(r.IBSUF, '2027-01-01')).toBe('0.05');
+    expect(exigirAliquota(r.IBSUF, '2027-03-01')).toBe('0.05');
     expect(official.nominal('2028-12-31', place).IBSMun).toMatchObject({ situacao: 'oficial', valor: '0.05' });
   });
 
@@ -179,7 +193,7 @@ describe('alíquotas informadas pelo usuário', () => {
       },
     ]);
     expect(p.id).toBe(`oficial ${TABELA_ALIQUOTAS.versaoDosDados} + 1 informada(s)`);
-    const r = p.nominal('2027-02-01', place);
+    const r = p.nominal('2027-03-01', place);
     expect(r.CBS).toMatchObject({
       situacao: 'informada',
       valor: '8.8',
@@ -188,7 +202,7 @@ describe('alíquotas informadas pelo usuário', () => {
     });
     expect(r.IBSUF.situacao).toBe('oficial');
     expect(ehSimulada(r)).toBe(true);
-    expect(p.referencia('2027-02-01').CBS.valor).toBe('8.8');
+    expect(p.referencia('2027-03-01').CBS.valor).toBe('8.8');
   });
 
   test('filtros por vigência, local e tipo de alíquota', () => {

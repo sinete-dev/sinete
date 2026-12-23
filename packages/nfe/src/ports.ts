@@ -4,7 +4,7 @@
  * lugar (ou testa com alíquotas fixas) injeta a sua em `MontarNfeOpcoes.ibsCbs`.
  */
 
-import type { Ambiente, Ocorrencia, Uf } from '@sinete/core';
+import type { Ambiente, Ocorrencia, RegimeDaVirada, Uf } from '@sinete/core';
 import type { TTribNFe } from '@sinete/schemas/nfe/PL_010i';
 import type { Decimal } from './decimal.ts';
 import type { Instante } from './time.ts';
@@ -69,6 +69,11 @@ export interface PedidoIbsCbsNota {
   readonly fatoGerador: Instante;
   /** Instante da emissão (o do `dhEmi`): decide quais regras de validação da NT já estão implantadas no ambiente. */
   readonly emissao: Instante;
+  /**
+   * Regime de 01/01 a 28/02/2027 (`MontarNfeOpcoes.regimeDaVirada`). O total da nota segue este valor: uma calculadora
+   * própria precisa usar as alíquotas dele.
+   */
+  readonly regimeDaVirada?: RegimeDaVirada;
   readonly ambiente: Ambiente;
   readonly mod: '55' | '65';
   readonly tpNF: '0' | '1';
@@ -107,6 +112,16 @@ export interface AliquotaIbsCbsInformada {
   readonly motivo: string;
 }
 
+/** Rejeição que o texto publicado da NT prevê para uma nota montada em outro regime da virada. */
+export interface RecusaPelaNt {
+  /** Regra da NT 2025.002 (`UB18-10`). */
+  readonly regra: string;
+  readonly cStat: string;
+  /** Número do item na nota; ausente quando a regra é da nota inteira. */
+  readonly nItem?: number;
+  readonly mensagem: string;
+}
+
 /** Resultado da calculadora: o grupo `IBSCBS` de cada item pedido, já na forma lexical do leiaute. */
 export interface RespostaIbsCbs {
   readonly itens: readonly { readonly nItem: number; readonly IBSCBS: TTribNFe }[];
@@ -115,6 +130,8 @@ export interface RespostaIbsCbs {
    * ou vazio quando todas foram oficiais; a calculadora de fora do sinete que não sabe dizer pode omitir.
    */
   readonly aliquotasInformadas?: readonly AliquotaIbsCbsInformada[];
+  /** O que a SEFAZ recusaria pelo texto publicado da NT. A montagem repassa em `NfeMontada.virada`. */
+  readonly recusasPelaNt?: readonly RecusaPelaNt[];
   /**
    * Problemas de classificação ou de dado (`caminho` relativo ao item, como `itens[2].impostos.ibsCbs`). A ocorrência sem
    * `origem` entra como `montagem` (ADR 0011); marque `entrada` a que aponta um valor da nota.
