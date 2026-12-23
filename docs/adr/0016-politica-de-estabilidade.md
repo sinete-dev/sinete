@@ -3,6 +3,7 @@
 - Status: aceito
 - Data: 01/out/2026
 - Emenda: 01/out/2026, a pendência da faixa do `@sinete/ibs-cbs-dados` foi resolvida (seção 6, "Faixa aberta").
+- Emenda: 23/dez/2026, a base de cálculo deixa de ser a pendência do `@sinete/ibs-cbs`: a NT 2026.008 removeu a UB16-10 (seções 5 e 9).
 - Complementa o [ADR 0001](0001-tooling-monorepo.md) (versões independentes por pacote, changesets), o [ADR 0008](0008-divisao-de-pacotes.md) (pacotes e subpaths), o [ADR 0010](0010-fronteira-emissor.md) (desfecho do emissor), o [ADR 0011](0011-origem-e-rotulo-das-ocorrencias.md) (`origem` e caminho das ocorrências) e o [ADR 0015](0015-nomes-em-portugues.md) (nomes da API pública).
 
 ## Contexto
@@ -86,7 +87,7 @@ Experimentais na data deste ADR:
 | Subpath | Por quê | Sai quando |
 |---|---|---|
 | `@sinete/transport/signer` | a forma do cliente e o lançador `@sinete/signer` dependem do [ADR 0014](0014-distribuicao-do-signer.md), ainda proposto | o ADR 0014 for aceito e os binários forem publicados pela release |
-| `@sinete/nfe/ibs-cbs` | reexporta o `@sinete/ibs-cbs` inteiro, cuja calculadora espera a norma da base de cálculo (NT 2025.002, UB16-10, "implementação futura") | o `@sinete/ibs-cbs` sair 1.0 |
+| `@sinete/nfe/ibs-cbs` | reexporta o `@sinete/ibs-cbs` inteiro, cujo motor ainda não cobre toda a NT 2025.002 (a tributação monofásica é recusada, e o Imposto Seletivo não é calculado) | o `@sinete/ibs-cbs` sair 1.0 |
 | `@sinete/emissor/perfil` | `criarEmissor`, `PerfilDocumento`, `ContingenciaDoPerfil` e os tipos que só servem a quem implementa um perfil de documento ganham gancho a cada ADR do emissor (ADR 0012, 0013); quem usa os `criarEmissor<Doc>` não depende deles | o perfil passar um ciclo de minors sem gancho novo, ou um segundo perfil fora do repositório pedir estabilidade |
 
 Os `criarEmissorNfe`, `criarEmissorMdfe` e `criarEmissorNfse` dos subpaths `@sinete/emissor/nfe`, `/mdfe` e `/nfse` são estáveis; os `perfil<Doc>` desses subpaths são experimentais pela regra acima.
@@ -129,7 +130,7 @@ Estado na data deste ADR, para depois do 0.3.0:
 | `@sinete/cert` | pode sair 1.0 | nada além da seção 7, que fixa o padrão do `completarCadeia` |
 | `@sinete/schemas` | pode sair 1.0 | nada além da seção 4; o motor de regex mais estrito que a spec, se vier de homologação, é mudança de validação com changeset |
 | `@sinete/transport` | raiz pode sair 1.0 com `./signer` experimental | o ADR 0014 para o `./signer` |
-| `@sinete/ibs-cbs` | espera | a norma da base de cálculo do IBS/CBS |
+| `@sinete/ibs-cbs` | espera | a tributação monofásica e as regras da NT 2025.002 ainda fora do motor (`NAO_IMPLEMENTADAS`) |
 | `@sinete/nfe` | pode sair 1.0 com `./ibs-cbs` experimental | depois do 0.3.0 (caminho e `origem` das ocorrências da entrada) |
 | `@sinete/ibs-cbs-dados` | sem 1.0 | segue a seção 6 |
 | `@sinete/mdfe` | espera | resposta do WSDL confirmada na SEFAZ real; o modal além do rodoviário é aditivo |
