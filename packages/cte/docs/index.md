@@ -18,7 +18,7 @@ Já emite por outra biblioteca? Leia também [migrar de outra biblioteca](migrar
 - [Cancelar](cancelamento.md).
 - [Corrigir com carta de correção](carta-de-correcao.md).
 - [Registrar a entrega](comprovante-entrega.md) e o insucesso na entrega.
-- Imprimir de novo um CT-e antigo: [o passo 4 da emissão](emitir.md#4-imprima-o-dacte) parte só do `cteProc` guardado.
+- Imprimir de novo um CT-e antigo: [o passo 4 da emissão](emitir.md#4-imprima-o-dacte) parte do `cteProc` guardado. O cancelado precisa também do [evento](cancelamento.md).
 - [Emitir em contingência](contingencia.md): off-line e pela SEFAZ Virtual de Contingência.
 
 ## Outros CT-e

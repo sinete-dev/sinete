@@ -67,7 +67,7 @@ await writeFile('dacte-10.pdf', pdf);
 console.log('DACTE:', new TextDecoder().decode(pdf.slice(0, 4)));
 ```
 
-`dacte` parte só do `cteProc`, então serve também para reimprimir um CT-e antigo, com o arquivo guardado. Ele desenha o documento, e `gerarPdf` devolve os bytes do PDF. `gerarSvg` e `gerarHtml`, do mesmo módulo, dão os outros formatos. Em homologação, o DACTE sai com a marca de sem valor fiscal.
+`dacte` parte só do `cteProc`, então serve também para reimprimir um CT-e antigo, com o arquivo guardado. Se ele foi cancelado depois, passe o evento, como em [cancelar](cancelamento.md): o `cteProc` não sabe do cancelamento, e sem isso o DACTE sai como válido. Ele desenha o documento, e `gerarPdf` devolve os bytes do PDF. `gerarSvg` e `gerarHtml`, do mesmo módulo, dão os outros formatos. Em homologação, o DACTE sai com a marca de sem valor fiscal.
 
 ## O que o programa escreve
 

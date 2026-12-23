@@ -38,6 +38,7 @@ const PROGRAMAS: Readonly<Record<string, () => Promise<unknown>>> = {
   emitir: () => import('../exemplos/emitir.ts'),
   migracao: () => import('../exemplos/migracao.ts'),
   icms: () => import('../exemplos/icms.ts'),
+  'insucesso-entrega': () => import('../exemplos/insucesso-entrega.ts'),
   'ibs-cbs': () => import('../exemplos/ibs-cbs.ts'),
   'retomar-pendentes': () => import('../exemplos/retomar-pendentes.ts'),
   recusas: () => import('../exemplos/recusas.ts'),
