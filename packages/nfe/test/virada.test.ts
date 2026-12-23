@@ -412,6 +412,9 @@ describe('devolução e retorno seguem a nota de origem (origemIbsCbs)', () => {
       const dezembro = devolver(DEVOLUCAO, { fatoGerador: '2026-12-10' });
       expect(resumo(await montar(dezembro, '2027-01-20T10:00:00', emitente))).toEqual({ ...DE_2026, recusas: [] });
       const marco = await montar(devolver(DEVOLUCAO, { fatoGerador: '2027-03-02' }), '2027-03-15T10:00:00', emitente);
+      // Complemento de 27/02 da nota emitida em 26/02 para entrega em 01/03: a origem é posterior à emissão.
+      const complemento = devolver({ finNFe: '2' }, { fatoGerador: '2027-03-01' });
+      expect((await montar(complemento, '2027-02-27T10:00:00', emitente)).xml).toContain('<pCBS>10.4');
       expect(resumo(marco)).toEqual({ ...DE_2027, recusas: undefined });
     }
   });
@@ -434,7 +437,6 @@ describe('devolução e retorno seguem a nota de origem (origemIbsCbs)', () => {
       expect(montar(d, '2027-01-20T10:00:00', '2026')).rejects.toThrow(erro);
     await recusa(devolver(DEVOLUCAO, { fatoGerador: '2027-01-10' }), /origemIbsCbs\.regime.*campo_obrigatorio/);
     await recusa(devolver(DEVOLUCAO, { fatoGerador: '2027-02-30', regime: '2026' }), /origemIbsCbs\.fatoGerador/);
-    await recusa(devolver(DEVOLUCAO, { fatoGerador: '2027-12-10' }), /origemIbsCbs\.fatoGerador.*depois da emissão/);
     await recusa(devolver(DEVOLUCAO, { fatoGerador: '10/01/2027', regime: '2026' }), /origemIbsCbs\.fatoGerador/);
     await recusa(devolver(DEVOLUCAO, { fatoGerador: '2027-01-10', regime: '2025' as never }), /origemIbsCbs\.regime/);
     await recusa(

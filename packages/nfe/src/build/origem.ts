@@ -38,7 +38,6 @@ function meioDia(dia: string): Instante | undefined {
 /** Data e regime da origem, ou `undefined` quando a nota não os informa. O que falta ou não combina vira ocorrência. */
 export function conferirOrigemIbsCbs(
   entrada: DadosNfe,
-  emissao: Instante,
   issues: Issues,
 ): { readonly fatoGerador: Instante; readonly regime: RegimeDaVirada | undefined } | undefined {
   const o = entrada.origemIbsCbs;
@@ -56,8 +55,7 @@ export function conferirOrigemIbsCbs(
     issues.add('origemIbsCbs.fatoGerador', 'campo_invalido', 'dia do fato gerador da origem inválido; use AAAA-MM-DD');
     return undefined;
   }
-  if (o.fatoGerador > formatarDh(emissao, -180).slice(0, 10))
-    issues.add('origemIbsCbs.fatoGerador', 'campo_invalido', 'a operação de origem não pode ser depois da emissão');
+  // Fato gerador depois da emissão é aceito: a origem pode ser uma nota emitida em fevereiro para entrega em março.
   if (o.regime === undefined && regimeNaData(o.fatoGerador) !== undefined)
     issues.add(
       'origemIbsCbs.regime',

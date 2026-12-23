@@ -827,7 +827,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   const fatoDaNota = opcoes.tempo.fatoGerador.agora();
   const regimeDoEmitente = exigirRegimeDaVirada(opcoes.regimeDaVirada);
   // A devolução e as outras notas que repetem a origem seguem a data e o regime dela (LC 214/2025, art. 17).
-  const origem = conferirOrigemIbsCbs(entrada, agora, issues);
+  const origem = conferirOrigemIbsCbs(entrada, issues);
   const fatoGerador = origem?.fatoGerador ?? fatoDaNota;
   const regimeDaVirada = origem?.regime ?? regimeDoEmitente;
   // O ponto único de quando IBS e CBS são cobrados na nota: decide o vItem, o vNFTot e a base do ICMS. O regime da
