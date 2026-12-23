@@ -586,8 +586,7 @@ export type PagamentoAntecipado =
 
 /**
  * CT-e que cobra só a multa e os juros de outro, já autorizado (NT 2026.004). Repete os dados do referenciado, com o ICMS na
- * CST 41 e o IBS e a CBS só do acréscimo. O referenciado também é normal: o complementar e o de substituição não têm como ser
- * cobrados assim (rejeição 1082).
+ * CST 41 e o IBS e a CBS só do acréscimo. É sempre normal (rejeição 1082) e do mesmo modal do referenciado (1083).
  */
 export interface MultaJuros {
   /** Chave do CT-e referenciado, do mesmo emitente e do mesmo modelo. */
