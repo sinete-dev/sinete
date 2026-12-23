@@ -78,16 +78,20 @@ function conferirSerie(ctx: Ctx, serie: number, emitenteCpf: boolean): void {
   }
 }
 
+/** O CFOP está na relação dos que o CT-e aceita. */
+export function conferirCfopDeTransporte(ctx: Ctx, CFOP: string): boolean {
+  if (regras.cfop.valores.includes(CFOP)) return true;
+  ctx.issues.regra('CFOP', 'cfop_invalido', `${CFOP} não é CFOP de transporte aceito no CT-e`, ['G049', '676']);
+  return false;
+}
+
 /** CFOP e as UFs dele. A UF inválida tem a ocorrência dela, e a regra que a compara não é avaliada. */
 export function conferirCfop(
   ctx: Ctx,
   CFOP: string,
   [ini, fim, emit]: readonly [ini: string, fim: string, emit: string],
 ): void {
-  if (!regras.cfop.valores.includes(CFOP)) {
-    ctx.issues.regra('CFOP', 'cfop_invalido', `${CFOP} não é CFOP de transporte aceito no CT-e`, ['G049', '676']);
-    return;
-  }
+  if (!conferirCfopDeTransporte(ctx, CFOP)) return;
   if (!ehUf(emit) || ![ini, fim].every((uf) => uf === 'EX' || ehUf(uf))) return;
   const digito = fim === 'EX' ? '7' : ini === fim ? '5' : '6';
   if (!CFOP.startsWith(digito)) {
@@ -267,14 +271,20 @@ export type CabecalhoDaEntrada = Pick<
   'serie' | 'nCT' | 'cCT' | 'CFOP' | 'natOp' | 'tpImp' | 'envio' | 'retira' | 'xDetRetira' | 'emitente' | 'contingencia'
 >;
 
+/** 57, CT-e; 67, CT-e OS. */
+export type ModeloCte = '57' | '67';
+
 /** Emitente, numeração e emissão já conferidos. */
 export interface Abertura {
+  readonly modelo: ModeloCte;
   readonly emitente: { readonly doc: Doc | undefined; readonly grupo: Obj };
   readonly homologacao: boolean;
   readonly cUF: string;
   readonly serie: number;
   readonly nCT: number;
   readonly dhEmi: string;
+  /** O instante do `dhEmi`. */
+  readonly emissao: Instante;
   readonly deslocamentoMin: number;
   readonly tpEmis: '1' | '2' | '7' | '8';
   readonly tpAmb: '1' | '2';
@@ -288,7 +298,12 @@ export interface Abertura {
 }
 
 /** Confere e monta o começo do CT-e. Só a UF inválida do emitente impede de seguir. */
-export function abrirMontagem(ctx: Ctx, entrada: CabecalhoDaEntrada, opcoes: MontarCteOpcoes): Abertura | undefined {
+export function abrirMontagem(
+  ctx: Ctx,
+  entrada: CabecalhoDaEntrada,
+  opcoes: MontarCteOpcoes,
+  modelo: ModeloCte = '57',
+): Abertura | undefined {
   const { issues } = ctx;
   const uf = entrada.emitente.endereco.UF;
   if (!ehUf(uf)) {
@@ -313,12 +328,14 @@ export function abrirMontagem(ctx: Ctx, entrada: CabecalhoDaEntrada, opcoes: Mon
   const tpEmis = entrada.contingencia?.tpEmis ?? '1';
   const offline = conferirContingencia(ctx, entrada.contingencia, uf, agora);
   return {
+    modelo,
     emitente,
     homologacao: opcoes.ambiente === 'homologacao',
     cUF,
     serie,
     nCT,
     dhEmi,
+    emissao: agora,
     deslocamentoMin,
     tpEmis,
     tpAmb,
@@ -330,7 +347,7 @@ export function abrirMontagem(ctx: Ctx, entrada: CabecalhoDaEntrada, opcoes: Mon
       cCT,
       CFOP: entrada.CFOP,
       natOp: entrada.natOp,
-      mod: '57',
+      mod: modelo,
       serie: String(serie),
       nCT: String(nCT),
       dhEmi,
@@ -342,15 +359,15 @@ export function abrirMontagem(ctx: Ctx, entrada: CabecalhoDaEntrada, opcoes: Mon
       cMunEnv: envio.cMun,
       xMunEnv: envio.xMun,
       UFEnv: envio.UF,
-      // No leiaute, 0 é sim e 1 é não.
-      retira: entrada.retira === true ? '0' : '1',
+      // No leiaute, 0 é sim e 1 é não. O CT-e OS não tem o campo.
+      retira: modelo === '67' ? undefined : entrada.retira === true ? '0' : '1',
       xDetRetira: entrada.xDetRetira,
     }),
   };
 }
 
 export interface Fecho {
-  readonly raiz: 'CTe' | 'CTeSimp';
+  readonly raiz: 'CTe' | 'CTeSimp' | 'CTeOS';
   /** Descritor do `infCte` da raiz. */
   readonly tipo: ComplexType;
   /** O que o `ide` tem além do da abertura. */
@@ -382,7 +399,7 @@ export function fecharMontagem<T>(ctx: Ctx, a: Abertura, f: Fecho): Fechado<T> |
       cUF: a.cUF,
       aamm: dhEmi.slice(2, 4) + dhEmi.slice(5, 7),
       emitente: numeroDoDocumento(a.emitente.doc) as string,
-      mod: '57',
+      mod: a.modelo,
       serie: a.serie,
       nNF: a.nCT,
       tpEmis,
@@ -412,7 +429,9 @@ export function fecharMontagem<T>(ctx: Ctx, a: Abertura, f: Fecho): Fechado<T> |
   // Serialização canônica e validação estrita contra o schema, antes de qualquer assinatura.
   let xml: string;
   try {
-    xml = `<${f.raiz} xmlns="${CTE_NS}">${serializar(f.tipo, 'infCte', infCte as never, CTE_NS)}</${f.raiz}>`;
+    // Só a raiz do CT-e OS leva a versão.
+    const versao = f.raiz === 'CTeOS' ? ` versao="${VERSAO}"` : '';
+    xml = `<${f.raiz} xmlns="${CTE_NS}"${versao}>${serializar(f.tipo, 'infCte', infCte as never, CTE_NS)}</${f.raiz}>`;
   } catch (err) {
     if (!(err instanceof ErroSerializacao)) throw err;
     issues.add(err.caminho, 'schema', err.message, 'montagem');

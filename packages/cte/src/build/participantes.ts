@@ -11,6 +11,7 @@ import type {
   Participante,
   Remetente,
   TomadorDoSimplificado,
+  TomadorOs,
 } from '../model.ts';
 import type { Ctx, Doc, Obj } from './contexto.ts';
 import { clean, digits, numeroDoDocumento } from './contexto.ts';
@@ -253,6 +254,13 @@ export function montarTomadorDoSimplificado(ctx: Ctx, t: TomadorDoSimplificado, 
   const { grupo } = tomador;
   const nome = homologacao ? { xNome: XNOME_HOMOLOGACAO } : {};
   return { ...tomador, grupo: { toma: TOMA[t.papel], indIEToma: t.indIEToma, ...grupo, ...nome } };
+}
+
+/** Grupo `toma` do CT-e OS. O MOC não pede o nome literal em homologação no modelo 67. */
+export function montarTomadorDoOs(ctx: Ctx, t: TomadorOs): Montado {
+  const tomador = participante(ctx, t, 'tomador', 'tomador', false);
+  conferirIndicador(ctx, t.indIEToma, tomador);
+  return tomador;
 }
 
 function conferirIndicador(

@@ -1,6 +1,6 @@
 # @sinete/cte
 
-CT-e 4.00, modelo 57. **Pacote privado, em construção:** não está no npm nem no guarda-chuva `sinete`, e publicá-lo é uma decisão à parte. O recorte, a ordem das entregas e o destino de cada parte estão no [ADR 0017](../../docs/adr/0017-cte.md).
+CT-e 4.00, modelos 57 e 67 (CT-e OS). **Pacote privado, em construção:** não está no npm nem no guarda-chuva `sinete`, e publicá-lo é uma decisão à parte. O recorte, a ordem das entregas e o destino de cada parte estão no [ADR 0017](../../docs/adr/0017-cte.md).
 
 Status: nada foi enviado à SEFAZ, nem em homologação.
 
@@ -35,9 +35,9 @@ else for (const o of r.ocorrencias) console.log(o.caminho, o.mensagem);
 
 **O que monta hoje:** CT-e modelo 57 normal, complementar e de substituição, nos seis modais, em emissão normal ou em contingência, nos serviços normal, subcontratação, redespacho, redespacho intermediário e vinculado a multimodal.
 
-**Modal:** o grupo informado (`rodoviario`, `aereo`, `aquaviario`, `ferroviario`, `dutoviario` ou `multimodal`) define o `modal` do CT-e, e só um deles entra. O aéreo exige a origem e o destino em `complemento.fluxo`. Os contêineres do aquaviário só vão no redespacho intermediário e no serviço vinculado. O `tpServ` `'4'` exige `multimodais`, as chaves dos CT-e do operador, que tem de ser o tomador. As regras conferidas são G025 a G032, G055 a G058, G070 a G075 do Anexo I e, da NT 2025.001, 371 a 374 (dutoviário) e 759 (cabotagem). O DACTE ainda é só do rodoviário.
+**Modal:** o grupo informado (`rodoviario`, `aereo`, `aquaviario`, `ferroviario`, `dutoviario` ou `multimodal`) define o `modal` do CT-e, e só um deles entra. O aéreo exige a origem e o destino em `complemento.fluxo`. Os contêineres do aquaviário só vão no redespacho intermediário e no serviço vinculado. O `tpServ` `'4'` exige `multimodais`, as chaves dos CT-e do operador, que tem de ser o tomador. As regras conferidas são G025 a G032, G055 a G058, G070 a G075 do Anexo I e, da NT 2025.001, 371 a 374 (dutoviário) e 759 (cabotagem). O DACTE ainda não está no pacote, para nenhum modal nem documento.
 
-**O que ainda não monta:** compra governamental, CBS zero em área incentivada (ZFM e ALC), pagamento antecipado, multa e juros, DC-e nos documentos transportados, CT-e globalizado e CT-e OS.
+**O que ainda não monta:** compra governamental, CBS zero em área incentivada (ZFM e ALC), pagamento antecipado, multa e juros, DC-e nos documentos transportados e CT-e globalizado.
 
 As regras conferidas são as obrigatórias do MOC CT-e 4.00, Anexo I, com as mudanças das notas técnicas até a 2026.005, menos as que dependem do cadastro ou da base da SEFAZ. A existência do município na tabela do IBGE não é conferida, só se o código é da UF informada. O teto do valor da prestação (G046) é conferido, embora a SEFAZ possa aumentá-lo para um contribuinte.
 
@@ -58,6 +58,33 @@ await montarCte({ ...dados, substituicao: { chave, alteraTomador: true } }, opco
 - **Contingência.** A SVC só autoriza o CT-e normal. A substituição também não sai na off-line.
 
 O que depende do CT-e relacionado (participantes, UFs, tipo de serviço, NF-e, tomador e prazo) só a SEFAZ confere. O simulador confere também.
+
+### CT-e OS
+
+`montarCteOs` monta o modelo 67, com o `tpServ` 6 (pessoas), 7 (valores) ou 8 (excesso de bagagem), normal, complementar ou de substituição.
+
+```ts sem-checagem
+await montarCteOs(
+  {
+    ...comuns, // serie, nCT, CFOP, natOp, emitente e prestacao
+    tpServ: '6',
+    tomador: { ...empresa, indIEToma: '1' },
+    inicio: cuiaba,
+    fim: saoPaulo,
+    percurso: ['MS'],
+    servico: { xDescServ: 'FRETAMENTO CONTINUO', qCarga: '40' },
+    rodoviario: { TAF, veiculo, fretamento: { tpFretamento: '2' } },
+    impostos: { icms, federais: { vINSS: '0.00' } },
+  },
+  opcoes,
+);
+```
+
+- **Pessoas.** Exige tomador, início, fim, percurso entre UFs que não fazem divisa e, no rodoviário, o fretamento com o TAF da ANTT (entre UFs) ou o registro estadual (dentro da UF). Com tomador pessoa jurídica, o `vINSS` é obrigatório e pode ser zero.
+- **Valores.** Exige tomador, fim e as GTV-e em `gtve`, cujos componentes somam o valor da prestação. Não leva o grupo `rodoviario`.
+- **Excesso de bagagem.** Exige os documentos referenciados, em papel ou BP-e. O tomador é opcional.
+- **IBS e CBS.** O município da alíquota é o de início para pessoas (LC 214/2025, art. 11, VI) e o de fim para valores (NT 2025.001, item 14). Para o excesso de bagagem as fontes não dizem: aqui ele segue o das pessoas, e isso não foi verificado.
+- **O que falta.** O CT-e OS é montado e assinado (`assinarCte`), mas `criarClienteCte` e o emissor ainda não o transmitem. A GTV-e (modelo 64) é só relacionada, nunca emitida. O evento dela no CT-e OS (110170) foi revogado pela NT 2023.001 v1.03.
 
 ### CT-e Simplificado
 

@@ -1,6 +1,6 @@
 /** Documentos transportados e de transporte anterior (`infDoc` e `docAnt`), com as regras do Anexo I. */
 
-import { lerChaveAcesso } from '@sinete/validators';
+import { calcularDvChaveAcesso, lerChaveAcesso } from '@sinete/validators';
 import regras from '../data/regras.json' with { type: 'json' };
 import { D1203_OPC, D1302, D1302_OPC } from '../decimal.ts';
 import type { RegraMoc } from '../issues.ts';
@@ -40,6 +40,20 @@ export interface Emissao {
   readonly mes: number;
 }
 
+/**
+ * Lê a chave. O `@sinete/validators` ainda não conhece o modelo 64 (GTV-e), que tem a composição do CT-e OS: depois do dígito
+ * conferido na chave de verdade, os outros componentes são lidos como se fossem do modelo 67.
+ */
+function lerChave(valor: string, caminho: string): ReturnType<typeof lerChaveAcesso> {
+  const r = lerChaveAcesso(valor, { caminho });
+  if (r.ok || r.erro.code !== 'chave_modelo_invalido') return r;
+  const chave = valor.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  if (chave.slice(20, 22) !== '64') return r;
+  const base = `${chave.slice(0, 20)}67${chave.slice(22, 43)}`;
+  const lida = lerChaveAcesso(`${base}${calcularDvChaveAcesso(base)}`, { caminho });
+  return lida.ok ? { ok: true, valor: { ...lida.valor, chave, mod: '64' } } : lida;
+}
+
 /** Confere uma chave relacionada e a devolve normalizada, com as 14 posições do emitente dela (`000` e o CPF, ou o CNPJ). */
 export function conferirChave(
   ctx: Ctx,
@@ -49,7 +63,7 @@ export function conferirChave(
   vistas: Map<string, string>,
   emissao: Emissao,
 ): { readonly chave: string; readonly emitente: string | undefined } {
-  const r = lerChaveAcesso(valor, { caminho });
+  const r = lerChave(valor, caminho);
   if (!r.ok || r.valor.mod !== tipo.mod) {
     const motivo = r.ok ? `modelo ${r.valor.mod} diferente de ${tipo.mod}` : r.erro.mensagem;
     ctx.issues.regra(caminho, 'chave_invalida', `chave de ${tipo.nome} inválida: ${motivo}`, tipo.invalida);

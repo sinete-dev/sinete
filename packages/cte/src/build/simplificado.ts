@@ -324,6 +324,7 @@ export async function montarCteSimplificado(
   const tributos = await montarIbsCbs(
     {
       ctx,
+      modelo: 57,
       emitente: entrada.emitente,
       documentos: { emitente: emitente.doc, tomador: tomador.doc },
       tempo: opcoes.tempo,
@@ -332,8 +333,10 @@ export async function montarCteSimplificado(
         ib: p.ibsCbs,
         caminho: `prestacoes[${n}].ibsCbs`,
         vPrest: itens[n]?.valores.vPrest ?? Decimal.ZERO,
-        inicio: { cMun: p.inicio.cMun, UF: ufInicio },
-        fim: { cMun: p.fim.cMun, UF: ufFim },
+        locais: [
+          { cMun: p.fim.cMun, UF: ufFim },
+          { cMun: p.inicio.cMun, UF: ufInicio },
+        ],
       })),
     },
     opcoes.ibsCbs ?? {},
