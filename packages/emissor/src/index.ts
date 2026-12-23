@@ -17,6 +17,7 @@ export type {
   EscopoContingencia,
   MudancaContingencia,
 } from './contingencia.ts';
+export { ehTransitorio } from './cstat.ts';
 export type {
   ConteudoRegistrado,
   Desfecho,
