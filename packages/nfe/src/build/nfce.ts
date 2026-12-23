@@ -412,7 +412,7 @@ export function pagamentoNfce(pag: PagMontado, aPagar: Decimal, issues: Issues):
     issues.add(
       'pagamento.detPag',
       'pagamento_invalido',
-      `pagamentos (${total.toFixed(2)}) abaixo do total da NFC-e (${aPagar.toFixed(2)}, com IBS, CBS e IS) (NT 2025.002 v1.61, YA03-10, rejeição 865)`,
+      `pagamentos (${total.toFixed(2)}) abaixo do total da NFC-e (${aPagar.toFixed(2)}) (NT 2025.002 v1.61, YA03-10, rejeição 865)`,
     );
   }
   // O troco informado é sempre pagamentos menos o total, também com o pagamento posterior (YA09-10 não tem exceção).
