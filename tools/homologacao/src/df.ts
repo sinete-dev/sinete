@@ -315,7 +315,7 @@ function cenario(nome: string): { icms: Icms; cBenef?: string; rotulo: string } 
   }
 }
 
-function nota(nome: string, vPag: string): DadosNfe {
+function nota(nome: string): DadosNfe {
   const c = cenario(nome);
   return {
     serie: opt.serie as string,
@@ -349,13 +349,15 @@ function nota(nome: string, vPag: string): DadosNfe {
       },
     ],
     transporte: { modFrete: '9' },
-    pagamento: { detPag: [{ indPag: '0', tPag: '01', vPag }] },
+    pagamento: { detPag: [{ indPag: '0', tPag: '01', vPag: '0.00' }] },
     informacoesAdicionais: { infCpl: `Teste de homologacao do sinete: ${c.rotulo}` },
   };
 }
 
-async function montar(nome: string, vPag: string) {
-  const r = await montarNfe(nota(nome, vPag), {
+async function montar(nome: string) {
+  const r = await montarNfe(nota(nome), {
+    // O pagamento é o total da nota: o vNFTot, que a partir de 2027 inclui IBS e CBS.
+    pagamentoIgualTotal: true,
     ambiente: AMBIENTE,
     tempo: contextoDeTempo({ emissao: relogioDoSistema }),
     verProc: 'sinete-homologacao',
@@ -383,11 +385,8 @@ async function emitir(): Promise<void> {
   if (opt.enviar && tentativas.length >= MAX_AUTORIZACOES) {
     throw new Error(`limite de ${MAX_AUTORIZACOES} autorizações atingido (${tentativasPath})`);
   }
-  // Primeira montagem só para ler o vNF; a nota enviada é a segunda, com o pagamento igual ao total.
-  const previa = await montar(nome, '0.01');
-  const vNF = /<vNF>([^<]+)<\/vNF>/.exec(previa.xml)?.[1];
-  if (!vNF) throw new Error('vNF ausente na montagem');
-  const b = await montar(nome, vNF);
+  const b = await montar(nome);
+  const vPag = /<vPag>([^<]+)<\/vPag>/.exec(b.xml)?.[1];
   const assinada = await assinarNfe(b, signer);
   registrar('local', 'assinatura da NF-e (assinarNfe) [e-CPF emitente]', `chave ${b.chave}`);
   if (!assinada.startsWith(b.xml.slice(0, b.xml.indexOf('</infNFe>'))))
@@ -397,7 +396,9 @@ async function emitir(): Promise<void> {
   const xsd = xsdOficial(b.pl.pl, assinada);
   const icms = /<ICMS>([\s\S]*?)<\/ICMS>/.exec(assinada)?.[1] ?? '';
   const ibscbs = /<IBSCBS>([\s\S]*?)<\/IBSCBS>/.exec(assinada)?.[1] ?? '';
-  log(`[${runtime}] ${nome}: chave ${b.chave} | PL ${b.pl.pl} | vNF ${vNF} | assinatura confere | XSD oficial: ${xsd}`);
+  log(
+    `[${runtime}] ${nome}: chave ${b.chave} | PL ${b.pl.pl} | vPag ${vPag} | assinatura confere | XSD oficial: ${xsd}`,
+  );
   log(`  ICMS ${icms}`);
   log(`  IBSCBS ${ibscbs}`);
   const arq = join(estado, `nfe-${arquivoDe(b.chave)}-assinada.xml`);

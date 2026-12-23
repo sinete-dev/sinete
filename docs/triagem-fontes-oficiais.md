@@ -27,9 +27,12 @@ Datas como o documento as dá, no histórico ou cronograma dele. Os Atos Técnic
 | Ato Técnico Conjunto 10/2026, Ato Técnico Conjunto 13/2026, Ato Técnico Conjunto 14/2026, Ato Técnico Conjunto 16/2026 | Aprovação RFB/CGIBS das versões acima | D | não se aplica | na publicação no DOU | Confirmam quais versões valem |
 | NFS-e NT 008 v1.03.01 | DANFSe v2.1 | A | não se aplica | na publicação | Leiaute v2.1 no `@sinete/da`, em PR própria. O DANFSe Especial (seção 3) fica para depois |
 | NFS-e NT 009 v1.02, Anexo VI v1.04.02 | Leiaute 1.02 da DPS | A | produção restrita no XSD 1.02 de 08/12/2026 | XSD 1.02 de 08/12/2026 | Leiaute 1.02 opcional no `@sinete/nfse` (#97 e #98). O 1.01 continua o padrão |
+| NFS-e NT 010 v1.00 | NFS-e Via: `modPagamento` 6 (sem cobrança) e evento de manifestação do adquirente (203202 e 203204) | B | sem data | sem data | O sinete não emite NFS-e Via. Entra se um consumidor pedir |
 | NFS-e NT 011 v1.00 | NFS-e Digi, leiaute preliminar | C | sem data | sem data ("será publicado no portal da NFS-e o cronograma") | Espera o cronograma e o XSD |
 
 O Manual do DANFE NFC-e e QR Code 6.1 (dezembro/2026), aprovado pelo Ato 14/2026, permite os valores dos itens com os tributos incluídos e pede o bloco de IBS, CBS e IS depois do Valor a Pagar. Não dá data própria para essa parte. Classe A, junto com a NT 2026.010 v1.10.
+
+O Manual de Contribuintes das APIs do ADN da NFS-e v1.1 (03/11/2026) muda a API de distribuição: consulta por CNPJ da mesma raiz ou por procuração, com os erros E2243 a E2247. O `@sinete/nfse` ainda não consulta a distribuição (`/contribuintes/DFe/{NSU}`). Classe B: vale quando ela entrar.
 
 O que ficou sem conferir nesta triagem: os guias e manuais de uso do Emissor Nacional, do Painel Municipal e das APIs de municípios, o Anexo VIII v1.02.00 e o Anexo X da NFS-e Digi, só identificados pelo título.
 
