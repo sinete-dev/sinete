@@ -62,6 +62,7 @@ Exemplo de um item vendido por 15,00 ao consumidor, com ICMS de 18%, CBS de 10,4
 | `vBC` do ICMS | 15,00 | com `ibsCbsNaBaseDoIcms: true` |
 
 - **Preço cheio em `vUnCom`.** Com 15,00 no `vUnCom`, o total passaria de 15,00, porque os tributos somariam de novo. Na NFC-e paga com 15,00, a montagem recusa com `pagamento_invalido`. Na NF-e, a nota sai com o total maior.
+- **Fatura e duplicatas.** O sinete não altera a `cobranca` informada. O cliente deve o `vNFTot`, então a fatura calculada pelo `vNF` deixa IBS e CBS sem cobrar. Nenhuma regra da SEFAZ liga os dois valores: o MOC só confere a fatura contra ela mesma e contra a soma das parcelas (Y05-10, Y06-10 e Y10-10). Por isso a nota sai, com o aviso `cobranca_difere_do_total`. Com entrada, cobrança parcial ou retenção, a diferença pode estar certa.
 - **DANFE.** O documento mostra os preços já com os tributos, como o cliente os vê, e o XML continua sem eles (NT 2026.010, itens 4.8 a 4.13).
 - **`vUnComLiq` e `vProdLiq`.** São outro valor: o preço sem tributo nenhum, nem o ICMS. São opcionais por enquanto.
 - **Base do ICMS.** Sem escolha sua, o sinete a calcula sem IBS e CBS e devolve um aviso. Veja [a seção seguinte](#ibs-e-cbs-na-base-do-icms).
@@ -107,7 +108,7 @@ O que a opção alcança, e o que fica fora:
 | Diferimento (CST 51 e 90) | `vICMSOp` e `vICMSDif` partem da nova base |
 | FCP da operação própria | usa a mesma base do ICMS |
 | `vBC` informado | fica como veio, e precisa chegar já reduzido |
-| Substituição tributária | fora. A base da ST por MVA continua sem IBS e CBS, e o `vICMSST` diminui, porque o ICMS próprio abatido é maior. Quando é o sinete que calcula a retenção, a nota traz o aviso `icms_st_menor_com_ibs_cbs`. Confira a regra do seu estado. Se IBS e CBS entram na base da ST, informe o `vBCST`. Se a dedução deve ser a de antes, informe o `vICMSDeducaoST`. No FCP da ST, que não tem campo de dedução, informe o `vBCFCPST`. Se o valor calculado está certo, repita-o em `vICMSST` e em `vFCPST`, e o aviso não vem |
+| Substituição tributária | fora. A base da ST por MVA continua sem IBS e CBS, e o `vICMSST` diminui, porque o ICMS próprio abatido é maior. Quando é o sinete que calcula a retenção, a nota traz o aviso `icms_st_menor_com_ibs_cbs`. Confira a regra do seu estado. Se IBS e CBS entram na base da ST, informe o `vBCST`. Se a dedução deve ser a de antes, informe o `vICMSDeducaoST`. No FCP da ST, que não tem campo de dedução, informe o `vBCFCPST`. Se o valor calculado está certo, repita-o em `vICMSST` e em `vFCPST`, e o aviso não vem. Fora da MVA (pauta e lista de preços, por exemplo), informe os dois também depois de ajustar o `vBCST` |
 | DIFAL e FCP da UF de destino (`icmsUfDest`) | fora. Todos os valores do grupo são informados por você |
 | Imposto Seletivo | fora. A Lei Kandir o inclui na base do ICMS desde 01/01/2027 (art. 13, § 1º, III, acrescentado pela LC 227/2026), e o sinete ainda não o soma. No item com IS, informe o `vBC` |
 | Simples Nacional (CSOSN), partilha (`ICMSPart`) e ICMS monofásico | fora |
