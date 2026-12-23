@@ -470,10 +470,10 @@ export function lerCte(xml: string): VistaCte {
     globalizado: campo('indGlobalizado') === '1' ? texto(grupo(norm?.infGlobalizado), 'xObs') : undefined,
     inicio: simplificado
       ? pontaDasPrestacoes(itens, campo('UFIni'), 'xMunIni')
-      : `${campo('UFIni')} - ${campo('xMunIni')}`,
+      : [campo('UFIni'), campo('xMunIni')].filter(Boolean).join(' - '),
     fim: simplificado
       ? pontaDasPrestacoes(itens, campo('UFFim'), 'xMunFim')
-      : `${campo('UFFim')} - ${campo('xMunFim')}`,
+      : [campo('UFFim'), campo('xMunFim')].filter(Boolean).join(' - '),
     situacao: situacao(prot, campo('tpEmis')),
     qrCode: texto(grupo(cte.infCTeSupl), 'qrCodCTe'),
     emitente: pessoa(emit, 'enderEmit') as PessoaDacte,
@@ -522,7 +522,7 @@ export function lerCte(xml: string): VistaCte {
       texto(imp, 'infAdFisco'),
     ].filter(Boolean),
     ...(os ? { os: servicoDoOs(ide, norm) } : {}),
-    modal: os ? modalDoOs(norm) : modalDacte(ide, compl, grupo(norm?.infModal)),
+    modal: os ? modalDoOs(ide, norm) : modalDacte(ide, compl, grupo(norm?.infModal)),
     usoDoEmissor: livres(compl?.ObsCont),
     aoFisco: livres(compl?.ObsFisco),
     veiculosNovos: lista(norm?.veicNovos).map((v) => [

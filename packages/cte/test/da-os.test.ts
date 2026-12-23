@@ -98,6 +98,16 @@ describe('DACTE OS', () => {
     expect(t).toContain('SEGURADORA 2');
   });
 
+  test('outro modal não leva o quadro do rodoviário, e sem locais os campos ficam vazios', async () => {
+    const aereo = await desenhar(pessoas({ modal: 'aereo', percurso: undefined, rodoviario: undefined }));
+    expect(campo(aereo, 'MODAL')).toBe('AÉREO');
+    expect(textosDe(aereo)).not.toContain('INFORMAÇÕES ESPECÍFICAS DO MODAL RODOVIÁRIO');
+    expect(textosDe(aereo)).toContain('SEGURO DA VIAGEM');
+    const semLocais = await desenhar(bagagem({ inicio: undefined, fim: undefined }));
+    expect(textosDe(semLocais).filter((s) => s.trim() === '-')).toEqual([]);
+    for (const d of [aereo, semLocais]) conferirFolhas(d);
+  });
+
   test('o OS ainda sem protocolo, com o CT-e OS cancelado que ele repõe', async () => {
     const { emitente } = cte();
     const c = await certificado({ cnpj: 'CNPJ' in emitente ? emitente.CNPJ : '' });

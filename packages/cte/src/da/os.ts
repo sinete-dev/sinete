@@ -25,8 +25,8 @@ export function servicoDoOs(ide: Grupo, norm: Grupo | undefined): ServicoDoOs {
   };
 }
 
-/** Seguros, modal rodoviário e, na continuação, os seguros a mais e os componentes das GTV-e. */
-export function modalDoOs(norm: Grupo | undefined): ModalDacte {
+/** Seguros, o quadro do modal rodoviário, o único que o OS tem, e, na continuação, os seguros a mais e os componentes das GTV-e. */
+export function modalDoOs(ide: Grupo, norm: Grupo | undefined): ModalDacte {
   const rodo = grupo(grupo(norm?.infModal)?.rodoOS);
   const veiculo = grupo(rodo?.veic);
   const dono = grupo(veiculo?.prop);
@@ -97,7 +97,7 @@ export function modalDoOs(norm: Grupo | undefined): ModalDacte {
           ],
         ],
       },
-      modal,
+      ...(['', '01'].includes(texto(ide, 'modal')) ? [modal] : []),
     ],
     complementares,
   };
