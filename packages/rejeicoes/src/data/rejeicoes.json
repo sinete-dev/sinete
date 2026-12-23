@@ -6124,7 +6124,7 @@
         {
           "documento": "moc70-anexo1",
           "id": "N28-20",
-          "campo": "N28"
+          "campo": "I08"
         }
       ],
       "categoria": "regra-negocio"
@@ -6759,7 +6759,7 @@
         {
           "documento": "moc70-anexo1",
           "id": "E16a-40",
-          "campo": "E16a"
+          "campo": "B25a"
         }
       ],
       "categoria": "regra-negocio",
@@ -14574,7 +14574,7 @@
         {
           "documento": "nt2025002",
           "id": "I07-30",
-          "campo": "I07"
+          "campo": "P01"
         }
       ],
       "categoria": "reforma"

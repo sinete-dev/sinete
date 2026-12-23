@@ -545,6 +545,9 @@
     "5E17-90": { "campo": "C26", "motivo": "A regra exige o grupo de contranota de produtor rural." },
     "5E17-100": { "campo": "C26", "motivo": "A regra recusa o grupo de contranota de produtor rural." },
     "N28-10": { "campo": "E18", "motivo": "A regra exige a inscrição SUFRAMA do destinatário." },
+    "N28-20": { "campo": "I08", "motivo": "O CFOP do item é que não está na lista da desoneração Suframa." },
+    "E16a-40": { "campo": "B25a", "motivo": "A regra pede indFinal=1 com destinatário não contribuinte." },
+    "I07-30": { "campo": "P01", "motivo": "A regra exige o grupo do Imposto de Importação quando há nDPI." },
     "UB66a-10": { "campo": "C22", "motivo": "A regra exige a inscrição SUFRAMA do emitente." },
     "5AF17-10": {
       "campo": "F15",

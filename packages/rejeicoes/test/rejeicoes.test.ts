@@ -106,6 +106,10 @@ describe('catálogo', () => {
     expect(campos('623')).toEqual(['E03']);
     expect(campos('625')).toEqual(['E18']);
     expect(campos('1190')).toEqual(['C22']);
+    // CFOP, indFinal e grupo do II, e não o campo que dispara a regra.
+    expect(campos('626')).toEqual(['I08']);
+    expect(campos('696')).toEqual(['B25a']);
+    expect(campos('1305')).toEqual(['P01']);
     // O texto da 1C03-10 traz 935, mas a mensagem dela é a do 936 na tabela 4.4.2.
     expect(campos('935')).toEqual(['W03']);
     expect(campos('936')).toEqual(['C03']);
@@ -116,7 +120,8 @@ describe('catálogo', () => {
     }
     // Fora as da curadoria, todo `campo` é o id da própria regra, sem a ordem e o sufixo.
     const curadas = (
-      '5AF17-10 5AF17-20 5BG17-10 5BG17-20 W04b-10 ' + '1C17-60 1C17-70 5E17-80 C17-43 5E17-90 5E17-100 N28-10 UB66a-10'
+      '5AF17-10 5AF17-20 5BG17-10 5BG17-20 W04b-10 ' +
+      '1C17-60 1C17-70 5E17-80 C17-43 5E17-90 5E17-100 N28-10 N28-20 E16a-40 I07-30 UB66a-10'
     ).split(' ');
     for (const r of REJEICOES)
       for (const g of r.regras)
