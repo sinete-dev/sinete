@@ -226,8 +226,16 @@ export interface ProtocoloNfe {
   readonly nfeProc?: string;
 }
 
+/**
+ * Rejeição da NF-e. `loteProcessado` quer dizer que ela veio no protocolo da nota, com o lote já julgado. Sem o campo, a
+ * recusa é do pedido (o envio ou a consulta do recibo), e um lote recebido antes ainda pode estar na fila.
+ */
+export interface RecusadoAutorizacao extends Recusado {
+  readonly loteProcessado?: true;
+}
+
 /** Desfecho da autorização: autorizada, denegada (número consumido), rejeitada ou pendente (recibo em `referencia`). */
-export type ResultadoAutorizacao = ResultadoSefaz<ProtocoloNfe, ProtocoloNfe>;
+export type ResultadoAutorizacao = Exclude<ResultadoSefaz<ProtocoloNfe, ProtocoloNfe>, Recusado> | RecusadoAutorizacao;
 
 /** Situação da NF-e na consulta protocolo. */
 export interface ConsultaNfe {
@@ -810,7 +818,7 @@ function desfechoDoProtocolo({ p, embutido }: ProtocoloLido, a: DocumentoAssinad
   const status = { cStat: p.cStat, xMotivo: p.xMotivo };
   const autorizada = cstatEm(p.cStat, 'autorizada');
   const denegada = cstatEm(p.cStat, 'denegada');
-  if (!autorizada && !denegada) return rejeitado(status);
+  if (!autorizada && !denegada) return { ...rejeitado(status), loteProcessado: true };
   let full: ProtocoloNfe = p;
   if (a) {
     if (`NFe${p.chNFe}` !== a.id) {

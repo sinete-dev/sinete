@@ -20,11 +20,18 @@ import type { CertificadoAberto } from './certificado.ts';
 import { abrirCertificado } from './certificado.ts';
 import type { ContingenciaDoPerfil, ContingenciaOpcoes, MudancaContingencia } from './contingencia.ts';
 import { criarContingencia } from './contingencia.ts';
-import { podeEstarNaSefaz, respostaALembrar } from './cstat.ts';
+import { respostaALembrar } from './cstat.ts';
 import type { Desfecho, DesfechoDecidido, SituacaoPosterior, TipoDocumento } from './desfecho.ts';
 import { destinoDosBytes } from './desfecho.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
-import { herdarMarca, JANELA_RECUSA_PENDENTE_MS, lerRecusa, resumo, sequenciaDeRecusas } from './recusa-pendente.ts';
+import {
+  comMarcas,
+  evidenciaEmVigor,
+  JANELA_RECUSA_PENDENTE_MS,
+  lerRecusa,
+  resumo,
+  sequenciaDeRecusas,
+} from './recusa-pendente.ts';
 import type { EnvioOpcoes } from './sinal.ts';
 import { conferirSinal, falhaSemResposta } from './sinal.ts';
 import type { RegistroTransmissao, TransmissaoStore, Trava } from './store.ts';
@@ -252,8 +259,9 @@ export interface DescartarOpcoes extends EnvioOpcoes {
  *
  * - `consta`: a SEFAZ tem o documento. Chame `retomar`, que guarda o que existe.
  * - `consulta-indefinida`: a resposta não diz se ele está lá (serviço parado, consumo indevido).
- * - `ultima-resposta`: a consulta não acha o documento, mas a última resposta ao envio, em `cStat`, diz que a SEFAZ o
- *   tem ou o tem na fila (duplicidade, lote recebido). Chame `retomar`: a resposta nova decide.
+ * - `ultima-resposta`: a consulta não acha o documento, mas uma resposta ao envio destes bytes, em `cStat`, disse que a
+ *   SEFAZ o tem (duplicidade) ou o recebeu num lote sem resultado, há menos de 24 horas. Chame `retomar`: a resposta
+ *   nova decide.
  * - `sem-resposta`: a consulta falhou; o erro está em `causa`.
  * - `recente`: há um envio em curso, ou o último (feito à mão ou pela retomada), a gravação ou outro `descartar` tem
  *   menos de 5 minutos, e a consulta ainda pode não mostrar um documento recém-gravado. Tente depois.
@@ -534,12 +542,13 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
           if (recusa === undefined) return;
           // Como acima, a falha do banco aqui não muda o desfecho.
           try {
-            const r = { digest: await resumo(registro.xml), ...recusa };
+            const { evidencia, ...rejeicao } = recusa;
+            const r = { digest: await resumo(registro.xml), ...rejeicao };
             const anterior = await sequenciaDeRecusas(store, registro);
             await recusas.registrarRecusa(
               perfil.tipo,
               registro.ref,
-              herdarMarca(anterior, r),
+              comMarcas(anterior, r, evidencia, clock.agora().getTime()),
               JANELA_RECUSA_PENDENTE_MS,
             );
           } catch (e) {
@@ -619,13 +628,11 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
       }
       // A SEFAZ já disse que tem este documento, ou que o tem na fila: o "não consta" de agora não desmente.
       const ultima = await lerRecusa(recusas, perfil.tipo, ref, JANELA_RECUSA_PENDENTE_MS);
-      if (
-        ultima !== undefined &&
-        podeEstarNaSefaz(perfil.tipo, ultima.cStat) &&
-        ultima.digest === (await resumo(registro.xml))
-      ) {
-        const { cStat, xMotivo } = ultima;
-        return { tipo: 'mantido', motivo: 'ultima-resposta', id, cStat, xMotivo };
+      const visto = evidenciaEmVigor(ultima, await resumo(registro.xml), clock.agora().getTime());
+      if (visto !== undefined) {
+        const { cStat } = visto;
+        const texto = ultima?.cStat === cStat ? { xMotivo: ultima.xMotivo } : {};
+        return { tipo: 'mantido', motivo: 'ultima-resposta', id, cStat, ...texto };
       }
       if (!(await store.renovar(trava, prazoMs))) {
         throw new ErroTravaPerdida('a trava venceu durante a consulta; outro processo pode ter assumido');

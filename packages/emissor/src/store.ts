@@ -169,7 +169,8 @@ export interface TransmissaoStore {
    * um `INSERT ... ON CONFLICT` com a conta no banco), para dois processos não perderem uma recusa.
    *
    * O `xMotivo` guardado é sempre o da última chamada, também quando ela só soma 1: a retomada marca nele que já avisou
-   * do número preso, e um store que ficasse com o primeiro a faria avisar de novo em outro processo.
+   * do número preso, e o emissor marca nele que a SEFAZ já disse que tem o documento. Um store que ficasse com o
+   * primeiro perderia as marcas.
    */
   registrarRecusa?(tipo: TipoDocumento, ref: string, recusa: Recusa, janelaMs: number): Promise<void>;
   /**

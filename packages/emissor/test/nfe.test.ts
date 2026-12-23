@@ -694,6 +694,80 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       });
     }
 
+    /** Envia com o 204 ou com o lote sem recibo, e a retomada seguinte volta com `depois` na consulta ou no reenvio. */
+    async function vistaEDepois(vista: '204' | '103', depois: string, onde: 'consulta' | 'reenvio') {
+      let fase = 0;
+      const lote = vista === '103';
+      const c = await cenario(
+        { recibo: { maxTentativas: 1, esperaMinimaMs: 0 } },
+        {
+          sim: {
+            ...(lote ? { respostaSincrona: 'assincrona' as const, atrasoProcessamentoMs: 3 * 24 * 3_600_000 } : {}),
+            regras: regrasQueRecusam('204', () => !lote && fase <= 1),
+          },
+          esperaAvancaRelogio: true,
+          responder: (caminho, r) => {
+            const consulta = caminho.endsWith('/NFeConsultaProtocolo4');
+            if (fase === 0 && caminho.endsWith('/NFeRetAutorizacao4')) return trocarPorRecusa(r, '280', 'protNFe');
+            if (fase !== 1 || consulta !== (onde === 'consulta')) return r;
+            return trocarPorRecusa(r, depois, 'protNFe');
+          },
+        },
+      );
+      const d = await c.emissor.emitir('nota-vista', n(99));
+      expect(d.tipo).toBe('pendente');
+      fase = 1;
+      for (let i = 0; i < 2; i++) {
+        c.clock.avancar(6 * 60_000);
+        expect(await c.emissor.retomar('nota-vista')).toMatchObject({ tipo: 'pendente', cStat: depois });
+      }
+      fase = 2;
+      c.clock.avancar(6 * 60_000);
+      return { c, d };
+    }
+
+    for (const vista of ['204', '103'] as const) {
+      for (const [depois, onde] of [
+        ['656', 'consulta'],
+        ['280', 'reenvio'],
+        ['999', 'reenvio'],
+      ] as const) {
+        test(`descartar: o ${vista} visto antes vale mesmo depois de ${depois} na ${onde} seguinte, e nada sai`, async () => {
+          const { c, d } = await vistaEDepois(vista, depois, onde);
+          const guardada = await c.store.recusaRecente?.('nfe', 'nota-vista', 1e10);
+          // A rejeição de verdade fica na conta, com o que a SEFAZ disse antes na marca.
+          expect(guardada?.cStat).toBe(depois);
+          expect(guardada?.xMotivo).toMatch(new RegExp(`^\\[visto ${vista} [0-9a-z]+\\] `));
+          const r = await (await c.novoEmissor()).descartar('nota-vista');
+          expect(r).toEqual({ tipo: 'mantido', motivo: 'ultima-resposta', id: d.id, cStat: vista });
+          expect((await c.store.ler('nfe', 'nota-vista'))?.id).toBe(d.id);
+        });
+      }
+    }
+
+    test('descartar: o lote sem resultado vale 24 horas, e a duplicidade não vence', async () => {
+      for (const vista of ['103', '204'] as const) {
+        const { c } = await vistaEDepois(vista, '999', 'reenvio');
+        c.clock.avancar(23 * 3_600_000);
+        expect(await c.emissor.descartar('nota-vista')).toMatchObject({ motivo: 'ultima-resposta' });
+        c.clock.avancar(2 * 3_600_000);
+        const r = await c.emissor.descartar('nota-vista');
+        expect(r?.tipo).toBe(vista === '103' ? 'descartado' : 'mantido');
+      }
+    });
+
+    test('descartar: o 999 que vem no resultado do lote libera o número, mesmo com a UF que sempre responde 103', async () => {
+      const c = await cenario(
+        {},
+        { sim: { regras: regrasQueRecusam('999'), respostaSincrona: 'assincrona' }, esperaAvancaRelogio: true },
+      );
+      await c.emissor.emitir('nota-999', n(100));
+      c.clock.avancar(6 * 60_000);
+      await c.emissor.retomar('nota-999');
+      c.clock.avancar(6 * 60_000);
+      expect(await c.emissor.descartar('nota-999')).toMatchObject({ tipo: 'descartado' });
+    });
+
     test('descartar: emissor de outro ambiente sobre o mesmo store não consulta nem apaga', async () => {
       const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
       await c.emissor.emitir('nota-999', n(98));

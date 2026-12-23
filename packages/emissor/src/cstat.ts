@@ -238,17 +238,23 @@ export function comVisto<P, B>(d: Desfecho<P, B>, { resposta }: VistoNaSefaz): D
   return { ...d, podeConstar: { cStat: resposta.cStat, xMotivo: resposta.xMotivo } };
 }
 
-/** O que lembrar de uma resposta que deixou os bytes: a de que a SEFAZ tem o documento, ou a rejeição. */
-export function respostaALembrar<P, B>(
-  tipo: TipoDocumento,
-  d: Desfecho<P, B>,
-): { cStat: string; xMotivo: string } | undefined {
-  if (d.tipo === 'pendente') {
-    if (d.podeConstar !== undefined) return d.podeConstar;
-    // A consulta da chave também responde que o lote está na fila, ou que o documento existe sem provar que é este.
-    if (d.cStat !== undefined && podeEstarNaSefaz(tipo, d.cStat)) return { cStat: d.cStat, xMotivo: d.xMotivo ?? '' };
-  }
-  return rejeicaoComBytes(d);
+/** O que lembrar de um desfecho que deixou os bytes: a rejeição, e a resposta de que a SEFAZ tem o documento. */
+export interface Lembranca {
+  readonly cStat: string;
+  readonly xMotivo: string;
+  /** O código da resposta de que a SEFAZ tem o documento ou o tem na fila. A rejeição que veio depois não a desmente. */
+  readonly evidencia?: string;
+}
+
+export function respostaALembrar<P, B>(tipo: TipoDocumento, d: Desfecho<P, B>): Lembranca | undefined {
+  // A consulta da chave também responde que o lote está na fila, ou que o documento existe sem provar que é este.
+  const daResposta =
+    (d.tipo === 'pendente' || d.tipo === 'divergente') && d.cStat !== undefined && podeEstarNaSefaz(tipo, d.cStat)
+      ? { cStat: d.cStat, xMotivo: d.xMotivo ?? '' }
+      : undefined;
+  const visto = (d.tipo === 'pendente' ? d.podeConstar : undefined) ?? daResposta;
+  const lembrar = rejeicaoComBytes(d) ?? visto;
+  return lembrar === undefined || visto === undefined ? lembrar : { ...lembrar, evidencia: visto.cStat };
 }
 
 const PASSA_COM_O_TEMPO: Readonly<Partial<Record<TipoDocumento, ReadonlySet<string>>>> = {

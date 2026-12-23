@@ -239,6 +239,8 @@ export function perfilNfe(
           xml,
           env?.signal === undefined ? opcoes.recibo : { ...opcoes.recibo, ...env },
         );
+        // O recibo já trouxe o resultado do lote: a nota saiu da fila.
+        if (r.tipo !== 'pendente' && (r.tipo !== 'recusado' || r.loteProcessado === true)) delete visto.resposta;
         // A recusa é da consulta do recibo, e a nota pode estar autorizada: os bytes ficam, e `retomar` consulta a chave.
         if (r.tipo === 'recusado' && recusaDoRecibo.has(r.cStat)) {
           const { cStat, xMotivo } = r;
@@ -253,7 +255,6 @@ export function perfilNfe(
             bruto: r,
           };
         }
-        if (r.tipo !== 'pendente') delete visto.resposta;
       }
     } catch (e) {
       const falha = falhaSemResposta(e, env?.signal);
