@@ -87,7 +87,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `IcmsFcp`: FCP da operação própria. `vBCFCP` padrão `vBC`; `vFCP` padrão `vBCFCP × pFCP / 100`. Membros: `vBCFCP`, `pFCP`, `vFCP`.
 - `IcmsPartilha` (estende `Omit<IcmsProprio, 'modBC'>`): Partilha do ICMS entre UF de origem e destino (ICMSPart), CST 10 ou 90 (ou 20). Membros: `grupo`, `orig`, `CST`, `modBC`, `pRedBC`, `st`, `pBCOp`, `UFST`, `desoneracao`.
 - `IcmsPrevistoPagtoAntecip`: ICMS previsto no pagamento antecipado (NB01, NT 2026.008): só na nota de débito 06 (pagamento antecipado) ou na compra governamental com `tpOperGov` 4. Informe o ICMS que vai incidir no fornecimento, ou zero. Não soma nos totais. A partir do PL_010i. Membros: `grupo`, `vICMSPrevisto`.
-- `IcmsProprio`: Parte própria do ICMS. `vBC` padrão: valor da operação (vProd + vFrete + vSeg + vOutro - vDesc) já reduzido por `pRedBC`, sem IBS e CBS. Onde o fisco estadual os inclui na base a partir de 2027, informe o `vBC`. Membros: `modBC`, `vBC`, `pICMS`, `vICMS`.
+- `IcmsProprio`: Parte própria do ICMS. `vBC` padrão: valor da operação (vProd + vFrete + vSeg + vOutro - vDesc) já reduzido por `pRedBC`, sem IBS e CBS. Onde o fisco estadual os inclui na base a partir de 2027, informe o `vBC`, já reduzido, e o `vBCST` da substituição tributária. Membros: `modBC`, `vBC`, `pICMS`, `vICMS`.
 - `IcmsRepasseSt` (estende `IcmsStRetido`): Repasse de ICMS-ST retido anteriormente para a UF de destino (ICMSST), CST 41 ou 60. Membros: `grupo`, `orig`, `CST`, `vBCSTRet`, `vICMSSTRet`, `vBCSTDest`, `vICMSSTDest`.
 - `IcmsSn101` (estende `IcmsBase`): Simples Nacional 101: com permissão de crédito. `vCredICMSSN` padrão: valor da operação × pCredSN / 100. Membros: `CSOSN`, `pCredSN`, `vCredICMSSN`.
 - `IcmsSn102`: Simples Nacional 102, 103, 300, 400. Membros: `CSOSN`, `orig`, `grupo`.
@@ -191,7 +191,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 
 Reexporta o motor inteiro (`@sinete/ibs-cbs`: alíquotas, cálculo, regras da NT 2025.002 e determinação de CST e cClassTrib) e o leitor do dataset (`@sinete/ibs-cbs-dados`: `carregarDataset`, `conferirDataset`, diff, tipos). O dataset embarcado não entra aqui, para não ir para o bundle de quem não o usa: `carregarDatasetEmbarcado()`, na raiz do `@sinete/nfe`, o importa sob demanda. `Dec`, `DataIso` e `Vigencia` vêm do motor (os de `Dec` e `DataIso` são os mesmos; a `Vigencia` dos dados, com os campos do dataset, fica acessível pelos tipos que a usam).
 
-Experimental (ADR 0016, seção 5) até o `@sinete/ibs-cbs` sair 1.0: a calculadora espera a norma da base de cálculo (NT 2025.002, UB16-10), e este subpath pode mudar em minor, sempre com changeset.
+Experimental (ADR 0016, seção 5) até o `@sinete/ibs-cbs` sair 1.0: a calculadora ainda não cobre a NT 2025.002 inteira (a monofasia é recusada), e este subpath pode mudar em minor, sempre com changeset.
 
 @experimental
 

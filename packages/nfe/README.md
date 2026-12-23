@@ -73,7 +73,7 @@ const r = await montarNfe(nota, { ambiente: 'homologacao', tempo: time });
 // item com impostos.ibsCbs.classificacao = { CST: '000', cClassTrib: '000001', vBC: '1000.00' }
 
 // Com opções: base para item sem vBC, alíquotas informadas, dataset verificado em runtime.
-const ibsCbs = calculadoraIbsCbs({ base: (item) => item.vProd.minus(item.vDesc).toFixed(2), aliquotas: minhasAliquotas });
+const ibsCbs = calculadoraIbsCbs({ base: (item) => item.vProd.minus(item.vDesc).minus(item.vICMS).toFixed(2), aliquotas: minhasAliquotas });
 const r2 = await montarNfe(nota, { ambiente: 'homologacao', tempo: time, ibsCbs });
 ```
 
@@ -103,7 +103,7 @@ interface CalculadoraIbsCbs {
 
 ### O que a calculadora padrão decide
 
-- **Base.** O motor recebe a base já apurada, e a composição dela (NT 2025.002, UB16-10) ainda é "implementação futura, aguardando orientação normativa". A calculadora usa o `vBC` da classificação do item ou a função `base` das opções; sem as duas, o item vira ocorrência `ibscbs_base_ausente`, nunca uma base presumida.
+- **Base.** O motor recebe a base já apurada, e a SEFAZ não confere a composição dela (a NT 2026.008 removeu a UB16-10). A calculadora usa o `vBC` da classificação do item ou a função `base` das opções; sem as duas, o item vira ocorrência `ibscbs_base_ausente`, nunca uma base presumida.
 - **Local da operação.** `cMunFGIBS` (campo B12a), senão o destino (entrega, depois destinatário; LC 214/2025, art. 11), senão o emitente. Destino no exterior cai no emitente. Exportado como `localDaOperacao`.
 - **Datas.** O fato gerador escolhe dados e alíquotas; a emissão escolhe as regras da NT implantadas no ambiente (`PedidoIbsCbsNota.emissao`).
 - **Erros como ocorrências.** `ErroClassificacao`, `ErroRegimeNaoSuportado` e `ErroAliquotaDesconhecida` viram `Ocorrencia` no caminho do item (`itens[n].impostos.ibsCbs`), e cada violação das regras do `@sinete/ibs-cbs/validar`, `ibscbs_regra_nt` com a regra, a rejeição e a fonte. O `montarNfe` devolve `{ ok: false, ocorrencias }`. Outros erros propagam.
@@ -121,7 +121,7 @@ interface CalculadoraIbsCbs {
 
 ### Experimental: `@sinete/nfe/ibs-cbs`
 
-O subpath `@sinete/nfe/ibs-cbs` reexporta o `@sinete/ibs-cbs` inteiro, cuja calculadora espera a norma da base de cálculo (NT 2025.002, UB16-10). Até o `@sinete/ibs-cbs` sair 1.0, o subpath é experimental ([ADR 0016](../../docs/adr/0016-politica-de-estabilidade.md), seção 5): pode mudar em minor, sempre com changeset. A raiz do `@sinete/nfe`, inclusive a calculadora padrão usada pelo `montarNfe`, segue a política de estabilidade.
+O subpath `@sinete/nfe/ibs-cbs` reexporta o `@sinete/ibs-cbs` inteiro, cuja calculadora ainda não cobre a NT 2025.002 inteira: a monofasia, por exemplo, é recusada com `ibscbs_regime_nao_suportado`. Até o `@sinete/ibs-cbs` sair 1.0, o subpath é experimental ([ADR 0016](../../docs/adr/0016-politica-de-estabilidade.md), seção 5): pode mudar em minor, sempre com changeset. A raiz do `@sinete/nfe`, inclusive a calculadora padrão usada pelo `montarNfe`, segue a política de estabilidade.
 
 ## Serviços (`criarClienteNfe`)
 

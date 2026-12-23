@@ -49,8 +49,8 @@ export interface CalculadoraIbsCbsOpcoes {
   /** Alíquotas. Padrão: `aliquotasOficiais()` do `@sinete/ibs-cbs/aliquotas`; troque por um provedor com alíquotas informadas. */
   readonly aliquotas?: ProvedorDeAliquotas;
   /**
-   * Base do IBS/CBS do item que não trouxe `vBC`, em texto com até 2 casas. A composição da base (NT 2025.002, UB16-10)
-   * ainda é "implementação futura, aguardando orientação normativa": sem esta função, item sem `vBC` vira ocorrência
+   * Base do IBS/CBS do item que não trouxe `vBC`, em texto com até 2 casas. A SEFAZ não confere a composição da base
+   * (a NT 2026.008 removeu a UB16-10), e o sinete não presume uma: sem esta função, item sem `vBC` vira ocorrência
    * `ibscbs_base_ausente` em vez de uma base presumida.
    */
   readonly base?: (item: PedidoIbsCbsItem, nota: PedidoIbsCbsNota) => string;
@@ -230,8 +230,7 @@ function calcularCom(
       issues.push({
         caminho: `${caminho(it.nItem)}.classificacao.vBC`,
         code: 'ibscbs_base_ausente',
-        mensagem:
-          'informe vBC do IBS/CBS ou CalculadoraIbsCbsOpcoes.base: a composição da base (UB16-10) ainda não tem regra publicada',
+        mensagem: 'informe vBC do IBS/CBS ou CalculadoraIbsCbsOpcoes.base: o sinete não presume a base',
         origem: 'entrada',
       });
       continue;

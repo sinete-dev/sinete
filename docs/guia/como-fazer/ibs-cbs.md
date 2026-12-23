@@ -27,7 +27,10 @@ const item: DadosNfe['itens'][number] = {
 import { criarEmissorNfe } from 'sinete/emissor/nfe';
 import { calculadoraIbsCbs } from 'sinete/nfe';
 
-const ibsCbs = calculadoraIbsCbs({ base: (item) => item.vProd.minus(item.vDesc).toFixed(2) });
+const ibsCbs = calculadoraIbsCbs({
+  // Exemplo com ICMS e desconto. Frete, seguro, outras despesas e os outros tributos dependem da sua operação.
+  base: (item) => item.vProd.minus(item.vDesc).minus(item.vICMS).toFixed(2),
+});
 const nfe = await criarEmissorNfe({ pfx, senha, ambiente: 'homologacao', store, aoDecidir, montagem: { ibsCbs } });
 ```
 
@@ -61,7 +64,7 @@ Exemplo de um item vendido por 15,00 ao consumidor, com ICMS de 18%, CBS de 10,4
 - **Preço cheio em `vUnCom`.** Com 15,00 no `vUnCom`, o total passaria de 15,00, porque os tributos somariam de novo. Na NFC-e paga com 15,00, a montagem recusa com `pagamento_invalido`. Na NF-e, a nota sai com o total maior.
 - **DANFE.** O documento mostra os preços já com os tributos, como o cliente os vê, e o XML continua sem eles (NT 2026.010, itens 4.8 a 4.13).
 - **`vUnComLiq` e `vProdLiq`.** São outro valor: o preço sem tributo nenhum, nem o ICMS. São opcionais por enquanto.
-- **Base do ICMS.** O sinete calcula o `vBC` do ICMS sobre `vProd` mais frete, seguro e outras despesas, menos o desconto, **sem IBS e CBS**. Os fiscos de São Paulo (Resposta à Consulta 33083/2026) e do Paraná (Consulta 48/2026) entendem que, a partir de 2027, os dois entram nessa base, e o assunto está em disputa na Justiça. Confirme com a contabilidade o que vale na sua UF. Para incluí-los, informe o `vBC` em `impostos.icms`, e o sinete calcula o ICMS sobre ele.
+- **Base do ICMS.** O sinete calcula o `vBC` do ICMS sobre `vProd` mais frete, seguro e outras despesas, menos o desconto, **sem IBS e CBS**. Os fiscos de São Paulo (Resposta à Consulta 33083/2026) e do Paraná (Consulta 48/2026) entendem que, a partir de 2027, os dois entram nessa base, e o assunto está em disputa na Justiça. Confirme com a contabilidade o que vale na sua UF. Para incluí-los, informe o `vBC` em `impostos.icms`, e o sinete calcula o ICMS sobre ele. O `vBC` informado é a base final: com `pRedBC`, passe-o já reduzido. Na substituição tributária, a base da ST (`st.vBCST`) é calculada à parte, também sem IBS e CBS. Se eles entram nela, informe o `vBCST`.
 
 A fonte é a NT 2026.008 v1.02 (novembro de 2026): na introdução, `vProd` é o valor "desconsiderados os valores de IBS, CBS e IS", e as regras VB01-10 e VB01-20 somam `vIBS`, `vCBS` e `vIS`. A primeira versão dela dizia que `vProd` conteria os tributos. Na v1.02 esse trecho aparece riscado, mas a NT 2025.002 v1.61 ainda o repete ao transcrever as duas regras. Elas ainda não têm data para começar a valer.
 
@@ -111,7 +114,7 @@ O motor (`sinete/ibs-cbs` ou `@sinete/ibs-cbs`) calcula sem depender da montagem
 
 ## Armadilhas
 
-- **Base presumida por conta própria.** Como a composição da base pela UB16-10 não está implementada nas regras usadas pelo sinete, você precisa fornecer a base; documente de onde ela vem no seu sistema.
+- **Base presumida por conta própria.** A SEFAZ não confere a composição da base: a NT 2026.008 removeu a regra que faria isso (UB16-10). Você fornece o `vBC` conforme a legislação da operação, e o sinete não o presume. Documente de onde ele vem no seu sistema.
 - **Relógio único.** Reprocessar uma nota antiga com o relógio de hoje pode trocar os dados e as alíquotas aplicáveis. Passe o fato gerador da operação (`contextoDeTempo({ emissao, fatoGerador })`).
 - **Dataset trocado sem verificação.** Para carregar um novo conjunto de dados sem atualizar o pacote, verifique o pacote de dados com `conferirDataset` antes de chamar `carregarDataset`. A verificação confere os hashes das tabelas e do conjunto contra o manifesto.
 
