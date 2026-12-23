@@ -132,6 +132,14 @@ describe('na data em que IBS e CBS somam no total', () => {
     expect(await codigos(com({ vICMSST: '5.31' }))).toBeUndefined();
     expect(await codigos(com({ vICMSDeducaoST: '18.00' }))).toBeUndefined();
     expect(await codigos(com({}, { vBC: '100.00' }))).toBeUndefined();
+    // A retenção que já era zero não diminui, e a do valor próprio informado na nota complementar também não.
+    expect(await codigos(com({ vBCST: '90.00' }))).toBeUndefined();
+    const complementar = {
+      ...com({}, { vICMS: '18.00' }),
+      finNFe: '2',
+      referenciadas: [{ refNFe: '35260911222333000181550010000001231000000013' }],
+    } as DadosNfe;
+    expect(await codigos(complementar)).toBeUndefined();
     expect(await codigos(com({}), NAO)).toBeUndefined();
     expect(await codigos(com({}), {})).toEqual([['icms_sem_ibs_cbs', [1]]]);
   });

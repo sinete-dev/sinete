@@ -94,19 +94,12 @@ export function buildIcms(
   totais: IcmsTotais;
   /** O sinete calculou o `vBC` do ICMS próprio, num grupo em que a opção de incluir IBS e CBS vale. */
   baseCalculada: boolean;
-  /**
-   * O sinete calculou o `vICMSST` ou o `vFCPST` deduzindo um imposto próprio que IBS e CBS na base aumentaram: a retenção
-   * sai menor do que sem eles.
-   */
-  stReduzida: boolean;
 } {
   const t = zeroIcmsTotais();
   // Simples Nacional (CSOSN) e partilha (ICMSPart) ficam fora da opção: nenhuma fonte trata da base deles.
   const aceitaIbsCbs = !('CSOSN' in input) && input.grupo === undefined;
   const vOpProprio = aceitaIbsCbs ? base.vOp.plus(base.vIbsCbs) : base.vOp;
   let baseCalculada = false;
-  let fcpCalculado = false;
-  let stReduzida = false;
   const S = (d: Decimal): string => ctx.s(d, M);
 
   /** Parte própria: modBC, vBC (reduzida por pRedBC quando houver), pICMS, vICMS. MOC N15, N16, N17 (RV N17, nota *4). */
@@ -156,7 +149,6 @@ export function buildIcms(
     orfao(i.vBCFCP, i.pFCP !== undefined || i.vFCP !== undefined, 'vBCFCP', 'pFCP');
     if (pFCP === undefined && i.vFCP === undefined) return {};
     const vBCFCP = ctx.base(i.vBCFCP, vBC, `${path}.vBCFCP`, M, 'icms');
-    fcpCalculado = i.vBCFCP === undefined;
     const vFCP = ctx.calc(i.vFCP, vBCFCP.percent(pFCP ?? Decimal.ZERO), `${path}.vFCP`, M, 'icms');
     t.vFCP = t.vFCP.plus(vFCP);
     return { ...(withBase ? { vBCFCP: S(vBCFCP) } : {}), pFCP: ctx.so(pFCP, PO), vFCP: S(vFCP) };
@@ -199,9 +191,6 @@ export function buildIcms(
       M,
       'icms',
     );
-    const proprioMaior = baseCalculada && !base.vIbsCbs.isZero();
-    if (proprioMaior && i.vICMSST === undefined && i.vICMSDeducaoST === undefined && !vICMSProprio.isZero())
-      stReduzida = true;
     t.vBCST = t.vBCST.plus(vBCST);
     t.vST = t.vST.plus(vICMSST);
     const out: Out = {
@@ -223,7 +212,6 @@ export function buildIcms(
         M,
         'icms',
       );
-      if (proprioMaior && fcpCalculado && i.vFCPST === undefined && !vFCPProprio.isZero()) stReduzida = true;
       t.vFCPST = t.vFCPST.plus(vFCPST);
       Object.assign(out, { vBCFCPST: S(vBCFCPST), pFCPST: ctx.so(pFCPST, PO), vFCPST: S(vFCPST) });
     }
@@ -360,7 +348,6 @@ export function buildIcms(
     orfao(i.vFCPEfet, !temFcp || i.pFCPDif !== undefined || i.vFCPDif !== undefined, 'vFCPEfet', 'pFCPDif');
     if (pFCP !== undefined || i.vFCP !== undefined) {
       const vBCFCP = ctx.base(i.vBCFCP, vBC ?? Decimal.ZERO, `${path}.vBCFCP`, M, 'icms');
-      fcpCalculado = i.vBCFCP === undefined;
       const vFCP = ctx.calc(i.vFCP, vBCFCP.percent(pFCP ?? Decimal.ZERO), `${path}.vFCP`, M, 'icms');
       const pFCPDif = ctx.opt(i.pFCPDif, `${path}.pFCPDif`, PO);
       const vFCPDif = ctx.calc(i.vFCPDif, vFCP.percent(pFCPDif ?? Decimal.ZERO), `${path}.vFCPDif`, M, 'icms');
@@ -674,10 +661,5 @@ export function buildIcms(
     }
   }
   const [name, body] = Object.entries(grupo)[0] as [string, Out];
-  return {
-    grupo: { [name]: clean(body) } as unknown as TNFe_infNFe_det_imposto_ICMS,
-    totais: t,
-    baseCalculada,
-    stReduzida,
-  };
+  return { grupo: { [name]: clean(body) } as unknown as TNFe_infNFe_det_imposto_ICMS, totais: t, baseCalculada };
 }
