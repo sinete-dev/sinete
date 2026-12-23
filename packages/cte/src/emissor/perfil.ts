@@ -113,16 +113,7 @@ function manterOffline(d: DesfechoCte): DesfechoCte {
   return mesmoXmlPodeVencer(d.cStat) ? comoPendente(d) : d;
 }
 
-/**
- * A recusa do reenvio, depois de um envio sem resposta: o primeiro ainda pode chegar à SEFAZ. A recusa que o mesmo XML pode
- * vencer depois (108, 661, 999) não impede que ele seja autorizado, e os bytes ficam para a retomada consultar. As outras
- * valem para os dois envios, que levam os mesmos bytes, e a da SVC desativada (114) também.
- */
-function depoisDoIncerto(d: Extract<DesfechoCte, { tipo: 'recusado' }>): DesfechoCte {
-  return mesmoXmlPodeVencer(d.cStat) && !svcDesativada(d.cStat) ? comoPendente(d) : d;
-}
-
-/** Autoriza; sem resposta, 204, 539 ou 570, resolve pela consulta. `reenvia` limita o reenvio a um: falso, este já é o reenvio. */
+/** Autoriza; sem resposta, 204, 539, 570 ou reenvio recusado, resolve pela consulta. `reenvia` limita o reenvio a um: falso, este já é o reenvio. */
 async function autorizar(cli: ClienteCte, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoCte> {
   let r: ResultadoAutorizacao;
   try {
@@ -136,7 +127,12 @@ async function autorizar(cli: ClienteCte, xml: string, reenvia: boolean, env?: E
       // O CT-e de substituição já autorizado volta com 570, e não 204. Se não consta, a recusa é definitiva: sem reenvio.
       if (talvezDoProprio(cStat)) return resolver(cli, xml, { recusa: r }, false, env);
       if (duplicidade(cStat)) return resolver(cli, xml, { recusa: r }, reenvia, env);
-      return reenvia ? recusado(xml, r) : depoisDoIncerto(recusado(xml, r));
+      if (reenvia) return recusado(xml, r);
+      // Este já é o reenvio, e o primeiro envio ainda pode chegar à SEFAZ. A recusa que o mesmo XML vence depois (108, 661)
+      // não impede que ele seja autorizado: os bytes ficam. As outras valem para os dois, mas o primeiro pode ter sido
+      // autorizado antes delas (114, 228), e só a consulta diz.
+      if (mesmoXmlPodeVencer(cStat) && !svcDesativada(cStat)) return comoPendente(recusado(xml, r));
+      return resolver(cli, xml, { recusa: r }, false, env);
     case 'autorizado':
       // Protocolo sem digVal: nada prova que é destes bytes, e a consulta decide.
       if (r.valor.cteProc === undefined) return resolver(cli, xml, {}, false, env);

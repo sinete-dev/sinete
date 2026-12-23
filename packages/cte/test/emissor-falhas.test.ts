@@ -22,7 +22,7 @@ import { CNPJ_EMIT, cte, EMISSAO } from './helpers/cte.ts';
  * recusada sem a SEFAZ olhar o CT-e.
  */
 const ACOES = ['responde', 'perde-ida', 'perde-volta', 'atrasa', '108', '678', '999'] as const;
-type Acao = (typeof ACOES)[number] | '114' | '661' | '676';
+type Acao = (typeof ACOES)[number] | '114' | '228' | '661' | '676';
 
 const SENHA = 'senha-sintetica';
 const REF = 'cte-1';
@@ -46,6 +46,8 @@ interface Cenario {
   /** Uma ação por chamada. Sem mais nenhuma, a chamada responde. */
   roteiro: Acao[];
   chamadas: number;
+  /** A chamada em que chega à SEFAZ o que estava na rede. */
+  chegaNaChamada?: number;
   /** Entrega à SEFAZ o que ainda está na rede. */
   entregar(): Promise<void>;
 }
@@ -70,6 +72,7 @@ async function cenario(store?: (s: TransmissaoStore) => TransmissaoStore): Promi
     transporte: () => {
       const real = redirecionarCteParaSim(transporteSim(sim, { certificadoDoCliente: titular.der }), URL_BASE_SIM);
       const enviar = async (p: PedidoTransporte): ReturnType<typeof real.enviar> => {
+        if (c.chamadas === c.chegaNaChamada) await entregar();
         const acao = c.roteiro[c.chamadas++] ?? 'responde';
         if (acao === 'responde') return real.enviar(p);
         if (acao === 'perde-volta') await real.enviar(p);
@@ -178,12 +181,23 @@ describe('falha em cada chamada', () => {
 });
 
 test('a recusa que vale para os dois envios libera o número, mesmo depois de um envio sem resposta', async () => {
-  // 114: a SVC desativada também recusa o que ainda estiver a caminho. 676: o CFOP é o mesmo nos dois.
+  // 114: a SVC desativada também recusa o que ainda estiver a caminho. 676: o CFOP é o mesmo nos dois. A consulta confirma.
   for (const cStat of ['114', '676'] as const) {
     const c = await cenario();
     c.roteiro = ['perde-ida', 'responde', cStat];
     expect(resumo(await c.emissor.emitir(REF, cte()))).toBe(`recusado ${cStat}`);
     expect(await c.store.ler(TIPO, REF)).toBeUndefined();
+  }
+});
+
+test('a recusa que veio depois de o primeiro envio ser autorizado não descarta o CT-e', async () => {
+  // A SVC desligada (114) e o prazo de emissão (228) são conferidos antes da duplicidade.
+  for (const cStat of ['114', '228', '676'] as const) {
+    const c = await cenario();
+    c.roteiro = ['atrasa', 'responde', cStat];
+    c.chegaNaChamada = 2;
+    expect(resumo(await c.emissor.emitir(REF, cte()))).toBe('autorizado 100');
+    expect(c.guardados).toHaveLength(1);
   }
 });
 
