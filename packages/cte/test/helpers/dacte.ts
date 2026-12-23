@@ -3,7 +3,7 @@ import { expect } from 'bun:test';
 import { relogioManual } from '@sinete/core';
 import type { Documento } from '@sinete/da';
 import { dacte } from '../../src/da/index.ts';
-import type { CteMontado, CteSimplificadoMontado, DadosCte } from '../../src/index.ts';
+import type { CteMontado, CteOsMontado, CteSimplificadoMontado, DadosCte } from '../../src/index.ts';
 import { chaveDoc, cte, outraPessoa, SAO_PAULO } from './cte.ts';
 import { assinar, cenario, certificado, montado } from './sim.ts';
 
@@ -62,8 +62,8 @@ let cert: ReturnType<typeof certificado> | undefined;
 /** O `cteProc` que o simulador autorizou. */
 export const cteProc = async (dados?: DadosCte): Promise<string> => procDe(await montado(dados));
 
-/** O `cteProc`, ou o `cteSimpProc`, de um CT-e montado. */
-export async function procDe(m: CteMontado | CteSimplificadoMontado): Promise<string> {
+/** O `cteProc`, o `cteSimpProc` ou o `cteOSProc` de um CT-e montado. */
+export async function procDe(m: CteMontado | CteSimplificadoMontado | CteOsMontado): Promise<string> {
   cert ??= certificado();
   const c = await cert;
   const r = await cenario(c).cliente.autorizar(await assinar(m, c));

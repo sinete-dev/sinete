@@ -85,7 +85,7 @@ await montarCteOs(
 - **Excesso de bagagem.** Exige os documentos referenciados, em papel ou BP-e. O tomador é opcional.
 - **IBS e CBS.** O município da alíquota é o de início para pessoas (LC 214/2025, art. 11, VI) e o de fim para valores (NT 2025.001, item 14). Para o excesso de bagagem as fontes não dizem: aqui ele segue o das pessoas, e isso não foi verificado.
 - **Transmissão.** `assinarCte`, `criarClienteCte` e o emissor aceitam o CT-e OS, pelo serviço CTeRecepcaoOSV4. Ele aceita o cancelamento, a carta de correção, com a lista de campos vedados do modelo 67, e a prestação em desacordo.
-- **O que falta.** O DACTE OS. A GTV-e (modelo 64) é só relacionada, nunca emitida. O evento dela no CT-e OS (110170) foi revogado pela NT 2023.001 v1.03.
+- **O que fica de fora.** A GTV-e (modelo 64) é só relacionada, nunca emitida. O evento dela no CT-e OS (110170) foi revogado pela NT 2023.001 v1.03.
 
 ### CT-e Simplificado
 
@@ -258,6 +258,7 @@ const pdf = gerarPdf(dacte(cteProc, { logo }));
 
 - **Nada some.** Documentos originários, componentes, observações e veículos novos que não cabem na primeira folha continuam nas seguintes, com o cabeçalho repetido. O texto que não cabe no campo dele sai inteiro nas observações gerais, com o nome do campo. O que ainda assim ficar cortado é contado em `estatisticas.cortados`.
 - **Simplificado.** Nem o MOC nem a NT 2024.002 trazem um modelo de DACTE para ele. O `dacte` usa o do Anexo II com o que o documento tem: sai o quadro de remetente e destinatário, entra o papel do tomador e entra a tabela das prestações. Cada documento originário diz de qual prestação é, e os componentes do valor saem somados pelo nome.
+- **CT-e OS.** O mesmo `dacte` desenha o DACTE OS (Anexo II, item 6), com o percurso, o serviço, o seguro e o veículo. O modelo não tem lugar para os documentos referenciados, as GTV-e e os tributos federais: os dois primeiros saem numa tabela, só quando existem, e o último, nas observações.
 - **Situação.** Sem protocolo, o DACTE sai com a marca "SEM VALOR FISCAL". Na off-line, sai com "EMITIDO EM CONTINGÊNCIA OFF-LINE" (Ajuste SINIEF 09/07, cláusula décima terceira).
 - **Cancelamento.** Passe o `procEventoCTe` em `cancelado`. O evento de outro CT-e, ou não registrado, lança `ErroDa` com `evento_incompativel`. Com `true`, a marca sai sem protocolo.
 - **IBS e CBS.** O modelo oficial não tem quadro para eles. Os valores saem nas observações gerais.

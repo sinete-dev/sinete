@@ -1,7 +1,7 @@
 {
-  "descricao": "Medidas, textos fixos e rótulos do DACTE do modelo 57.",
+  "descricao": "Medidas, textos fixos e rótulos do DACTE (modelo 57) e do DACTE OS (modelo 67).",
   "fontes": [
-    "MOC CT-e 4.00, Anexo II (DACTE), itens 2.4 a 2.21, 3 e 5.1 a 5.11",
+    "MOC CT-e 4.00, Anexo II (DACTE), itens 2.4 a 2.21, 3 a 5.11 e 6",
     "Ajuste SINIEF 09/07, cláusula décima terceira, V, 'a', redação do Ajuste SINIEF 26/26, efeitos a partir de 05/10/2026 (expressão da contingência off-line)",
     "XSD do CT-e 4.00, PL_CTe_400_NT2026.005_RTC_SN_1.01 (significado dos códigos)",
     "CT-e NT 2024.002 v1.05, leiaute do CT-e Simplificado (tpCTe, toma e tpMed). A NT não traz modelo de DACTE"
@@ -38,7 +38,26 @@
     "1": "SUBCONTRATAÇÃO",
     "2": "REDESPACHO",
     "3": "REDESPACHO INTERMEDIÁRIO",
-    "4": "SERVIÇO VINCULADO A MULTIMODAL"
+    "4": "SERVIÇO VINCULADO A MULTIMODAL",
+    "6": "TRANSPORTE DE PESSOAS",
+    "7": "TRANSPORTE DE VALORES",
+    "8": "EXCESSO DE BAGAGEM"
+  },
+  "respSegDoOs": {
+    "4": "EMITENTE DO CT-e",
+    "5": "TOMADOR DE SERVIÇO"
+  },
+  "tpFretamento": {
+    "1": "EVENTUAL",
+    "2": "CONTÍNUO"
+  },
+  "tpCompDaGtve": {
+    "1": "CUSTÓDIA",
+    "2": "EMBARQUE",
+    "3": "TEMPO DE ESPERA",
+    "4": "MALOTE",
+    "5": "AD VALOREM",
+    "6": "OUTROS"
   },
   "cst": {
     "ICMS00": "TRIBUTAÇÃO NORMAL ICMS",

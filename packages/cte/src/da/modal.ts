@@ -28,6 +28,8 @@ export interface ModalDacte {
   readonly tabela?: TabelaDacte;
   /** Artigos perigosos: na continuação, como o Anexo II pede para os casos específicos. */
   readonly perigosos?: TabelaDacte;
+  /** Outras tabelas da continuação. A vazia não sai. */
+  readonly complementares?: readonly TabelaDacte[];
 }
 
 const doModal: typeof textos.doModal = textos.doModal;
