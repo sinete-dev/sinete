@@ -445,7 +445,7 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
 
   async function cancelar(p: CancelamentoMdfeEmissor, env?: EnvioOpcoes): Promise<DesfechoCancelamentoMdfe> {
     conferirSinal(env?.signal, 'cancelar');
-    const busca: BuscaDoEvento = { tpEvento: CANCELAMENTO };
+    const busca: BuscaDoEvento = { tpEvento: CANCELAMENTO, situacao: 'cancelado' };
     let nProt = p.nProt;
     if (nProt === undefined) {
       let rec: RecuperacaoEvento;

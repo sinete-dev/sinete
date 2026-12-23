@@ -3,4 +3,44 @@
 "sinete": minor
 ---
 
-NF-e, NFC-e e MDF-e: a resposta 999 (erro não catalogado) ao envio devolvia `recusado` e apagava o XML, e a SEFAZ pode ter autorizado o documento antes da exceção. Agora o emissor consulta a chave na hora. Se ela está autorizada, o desfecho é `autorizado`. Se não consta, continua `recusado`, com o XML apagado. Se a consulta não responde ou não decide, o desfecho é `pendente`, com o 999 em `anterior`, e a retomada resolve. 108, 109 e 656 em emissão normal não mudam. Fonte: MOC 7.0 Anexo I, tabela 4.4.2.
+**Mudança que pede atenção: decida pelo desfecho (`tipo`), nunca pelo `cStat`.** O mesmo código pode vir agora em `autorizado`, `recusado` ou `pendente`. Só o `recusado` libera o número. Vale para a NF-e, a NFC-e e o MDF-e, inclusive em emissão normal.
+
+Dois casos apagavam o XML de um documento que a SEFAZ ainda podia autorizar:
+
+- **999 (erro não catalogado) na resposta do envio.** A exceção pode vir depois de a SEFAZ gravar a autorização. Agora o emissor consulta a chave na hora. Autorizada, o desfecho é `autorizado`. Se não consta, segue `recusado`. Se a consulta não decide, é `pendente`, com o 999 em `anterior`.
+- **Recusa do serviço no reenvio.** O envio fica sem resposta, a consulta diz que a chave não consta e o reenvio volta com um código que não é da nota. O primeiro envio ainda pode ser processado. Agora é `pendente`, com o `cStat` da recusa.
+
+O que mudar no seu código:
+
+```ts
+// Antes: o número saía pelo código
+const d = await emissor.emitir(ref, entrada);
+if ('cStat' in d && ['108', '109', '656', '999'].includes(d.cStat ?? '')) {
+  await liberarNumero(ref);
+}
+
+// Depois: o número sai pelo tipo
+const d = await emissor.emitir(ref, entrada);
+if (d.tipo === 'recusado') {
+  await liberarNumero(ref);
+} else if (d.tipo === 'pendente') {
+  // Não libere o número nem emita outra nota: a retomada resolve com o mesmo XML.
+  await marcarAguardando(ref, d.id, d.cStat);
+}
+```
+
+Códigos que podem vir em `pendente` nesta versão, somando as outras mudanças dela:
+
+| Situação | NF-e e NFC-e | MDF-e |
+| --- | --- | --- |
+| Primeira resposta em emissão normal ou SVC | 999, se a consulta da chave não decide | 999, se a consulta da chave não decide |
+| Reenvio depois de um envio sem resposta, em qualquer forma de emissão | 108, 109, 114, 179, 203, 280 a 286, 296, 410, 468, 558, 656, 703, 781, 999 | 108, 109, 203, 212, 244, 280 a 286, 296, 462, 528, 611, 655, 662, 671, 675, 678, 686, 712, 999 |
+| Impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC) | os mesmos do reenvio | os mesmos do reenvio |
+| Consulta do recibo recusada, depois do 103 | 106, 108, 109, 214, 215, 223, 239, 243, 248, 252, 280 a 286, 296, 402, 404, 410, 516, 517, 553, 587, 588, 656, 999 | não há |
+
+- O 114 só fica pendente na mesma chamada do envio sem resposta, ou no documento impresso.
+- Quando a consulta da chave não decide, o `cStat` é o dela, e pode ser outro.
+- Em emissão normal, 108, 109 e 656 (678 no MDF-e) na primeira resposta continuam `recusado`: a SEFAZ recusa antes de processar a nota.
+- **Limite do 999 seguido de "não consta":** o XML sai do store, e a consulta feita na hora pode não ver uma autorização recém-gravada. Emita de novo com o mesmo número. Se a nota do 999 entrou, a SEFAZ responde 204 ou 539 e o desfecho é `divergente`, com a chave registrada em `chaveRegistrada` quando ela a informa.
+
+Fontes: MOC 7.0 Anexo I, tabela 4.4.2, itens 4.3.1 e 4.3.4 e regras B03 e B04.

@@ -58,7 +58,9 @@ export type Falha =
   /** Exceção antes de processar. */
   | '999'
   /** A SEFAZ processa, e a exceção vem depois. */
-  | '999-depois';
+  | '999-depois'
+  /** A SEFAZ responde a consulta sem os eventos: só a situação diz que o documento foi cancelado. */
+  | 'sem-evento';
 
 export const FALHAS_SOAP: readonly Falha[] = [
   'ok',
@@ -272,6 +274,10 @@ export function mundo(doc: Doc, certs: Certs): Mundo {
           return await recusar(pedido, TIPO(doc) === 'mdfe' ? '678' : '656');
         case '999':
           return await recusar(pedido, '999');
+        case 'sem-evento': {
+          const r = await sefaz.transporte.enviar(pedido);
+          return troca(r, r.texto().replaceAll(/<(procEvento(?:NFe|MDFe))[ >].*<\/\1>/gs, ''));
+        }
         case '999-depois':
           await sefaz.transporte.enviar(pedido);
           return await recusar(pedido, '999');

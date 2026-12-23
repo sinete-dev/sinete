@@ -180,3 +180,19 @@ describe.each(['nfe', 'mdfe', 'nfse'] as const)('eventos: %s', (doc) => {
     expect(defeitos).toEqual([]);
   }, 120_000);
 });
+
+test.each(['nfe', 'mdfe'] as const)(
+  '%s cancelado, e a consulta não traz o evento: pendente, nunca recusado',
+  async (doc) => {
+    const m = mundo(doc, certs);
+    const p = await m.processo();
+    const { id } = await p.emitir();
+    m.clock.avancar(60_000);
+    // A consulta do protocolo, o pedido registrado com 999 na resposta e a consulta que o confere.
+    m.falhas = ['ok', '999-depois', 'sem-evento'];
+    const d = await p.cancelar(id);
+    expect(m.cancelada(id)).toBe(true);
+    expect(d).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida' });
+    expect((await p.cancelar(id)).tipo).toBe('registrado');
+  },
+);

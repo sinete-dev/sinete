@@ -463,6 +463,24 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(await c.store.ler('nfe', 'nota-999')).toBeUndefined();
     });
 
+    test('a consulta não vê a nota recém-autorizada: recusado, e emitir de novo com o mesmo número acusa a que existe', async () => {
+      let atrasada = true;
+      const c = await cenario(
+        {},
+        {
+          responder: (caminho, r) => {
+            if (!atrasada) return r;
+            if (!caminho.endsWith('/NFeConsultaProtocolo4')) return responder(caminho, r);
+            atrasada = false;
+            return trocarPorRecusa(r, '217', 'protNFe');
+          },
+        },
+      );
+      const d = await c.emissor.emitir('nota-999', n(83));
+      expect(d).toMatchObject({ tipo: 'recusado', cStat: '999' });
+      expect(await c.emissor.emitir('nota-999', n(83))).toMatchObject({ tipo: 'divergente', chaveRegistrada: d.id });
+    });
+
     test('a consulta também não decide: pendente, com o 999 em anterior, e a retomada guarda', async () => {
       let sim: SefazSim | undefined;
       const c = await cenario(

@@ -135,6 +135,8 @@ interface BuscaDoEvento {
   readonly nSeqEvento?: number;
   /** O evento registrado é o deste pedido (mesmo conteúdo)? Sem ela, basta o tipo e a sequência. */
   readonly confere?: (evento: EventoRegistrado) => boolean;
+  /** Situação que a consulta mostra quando o evento foi registrado, mesmo sem o evento legível. */
+  readonly situacao?: 'cancelada';
 }
 
 /** `xCorrecao` do pedido de CC-e dentro do `procEventoNFe`. */
@@ -649,14 +651,17 @@ export async function criarEmissorNfe(opcoes: EmissorNfeOpcoes): Promise<Emissor
         bruto: rec.consulta,
       };
     const c = rec.consulta;
-    if (consultaSemResposta('nfe', c))
+    // Cancelada sem o evento legível, ou consulta recusada pelo serviço: não decidiu.
+    const semEvento =
+      !rec.registrado && busca.situacao !== undefined && c.tipo === 'autorizado' && c.valor.situacao === busca.situacao;
+    if (semEvento || consultaSemResposta('nfe', c))
       return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
     return eventoRecusado(falha, c);
   }
 
   async function cancelar(p: CancelamentoNfeEmissor, o?: EnvioOpcoes): Promise<DesfechoCancelamentoNfe> {
     conferirSinal(o?.signal, 'cancelar');
-    const busca: BuscaDoEvento = { tpEvento: CANCELAMENTO };
+    const busca: BuscaDoEvento = { tpEvento: CANCELAMENTO, situacao: 'cancelada' };
     let nProt = p.nProt;
     if (nProt === undefined) {
       let rec: RecuperacaoEvento;
