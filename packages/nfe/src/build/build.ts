@@ -70,7 +70,14 @@ import {
   urlsNfce,
 } from './nfce.ts';
 import { camposForaDoPl, escolherPl, tipoDoImposto } from './pl.ts';
-import { cfopDeDevolucao, cstComIsento, cstComNaoContribuinte, exclusivoIbsCbs, vencimentos } from './rejeicoes.ts';
+import {
+  cfopDeDevolucao,
+  cstComIsento,
+  cstComNaoContribuinte,
+  exclusivoIbsCbs,
+  notaDeDebitoBloqueada,
+  vencimentos,
+} from './rejeicoes.ts';
 import { conferirTextosDaEntrada, textoXmlValido } from './textos.ts';
 import { buildIcmsUfDest, buildIi, buildIpi, buildIssqn, buildPisCofins, buildPisCofinsSt } from './tributos.ts';
 import type { Familia } from './values.ts';
@@ -916,6 +923,10 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     .map((it, n) => ({ it, n }))
     .filter(({ it }) => it.impostos.ibsCbs?.classificacao !== undefined);
   let aliquotasInformadas: readonly AliquotaIbsCbsInformada[] = [];
+  // Com item classificado, a B25.1-30 é da calculadora, com as regras das opções dela. Sem nenhum, ela não roda.
+  if (classificados.length === 0 && !nfce) {
+    notaDeDebitoBloqueada(entrada, finNFeIn, { ambiente: opcoes.ambiente, emissao: diaBrasilia(agora) }, issues);
+  }
   if (classificados.length > 0) {
     const calculadora = opcoes.ibsCbs ?? calculadoraPadrao();
     const reqs: PedidoIbsCbsItem[] = classificados.map(({ it, n }) => {

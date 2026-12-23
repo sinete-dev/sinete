@@ -1187,6 +1187,19 @@ test('a partir de 2027 o vIS soma no item mesmo sem IBSCBS; o fato gerador é li
   expect(det(m).vItem).toBe('15.00');
 });
 
+test('nota de débito 03 e 08 bloqueada (B25.1-30) também sem item classificado', async () => {
+  const bloqueio = async (tpNFDebito: '03' | '07' | '08', em: string, ambiente: 'producao' | 'homologacao') => {
+    const tempo = contextoDeTempo({ emissao: relogioFixo(em) });
+    const r = await montarNfe(nota({ finNFe: '6', tpNFDebito }), opcoes({ tempo, ambiente }));
+    return r.ok ? [] : r.ocorrencias.filter((o) => o.caminho === 'tpNFDebito').map((o) => o.code);
+  };
+  expect(await bloqueio('03', '2026-12-14T00:00:00-03:00', 'producao')).toEqual(['ibscbs_regra_nt']);
+  expect(await bloqueio('08', '2026-12-14T00:00:00-03:00', 'producao')).toEqual(['ibscbs_regra_nt']);
+  expect(await bloqueio('03', '2026-12-13T23:59:59-03:00', 'producao')).toEqual([]);
+  expect(await bloqueio('03', '2026-12-13T23:59:59-03:00', 'homologacao')).toEqual(['ibscbs_regra_nt']);
+  expect(await bloqueio('07', '2026-12-14T00:00:00-03:00', 'producao')).toEqual([]);
+});
+
 test('nota só com IS: vItem e vNFTot sem IBSCBSTot', async () => {
   const time = contextoDeTempo({
     emissao: relogioFixo(EMISSAO),
