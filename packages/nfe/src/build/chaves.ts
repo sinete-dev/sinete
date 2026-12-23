@@ -13,6 +13,24 @@ export function raiz(documento: string): string {
   return lerCnpj(d).ok ? d.slice(0, 8) : d;
 }
 
+/** O que estas regras leem de uma chave. */
+export interface PartesDaChave {
+  readonly chave: string;
+  readonly cUF: string;
+  readonly mod: string;
+  readonly serie: string;
+}
+
+/**
+ * Partes da referência sigilosa (`refNFeSig`), lidas pela posição: o `cNF` vem zerado e o DV é o da chave original
+ * (NT 2022.003, BA02a), que a leitura comum recusaria. `undefined` fora da forma, que a montagem recusa.
+ */
+export function lerSigilosa(chave: string): PartesDaChave | undefined {
+  const c = chave.replace(/\s/g, '').toUpperCase();
+  if (!/^[0-9]{6}[0-9A-Z]{12}[0-9]{26}$/.test(c)) return undefined;
+  return { chave: c, cUF: c.slice(0, 2), mod: c.slice(20, 22), serie: c.slice(22, 25) };
+}
+
 /** Emitente da chave, pela raiz. `undefined` na chave inválida e na nota avulsa. */
 export function emitenteDaChave(chave: string): string | undefined {
   const r = lerChaveAcesso(chave);

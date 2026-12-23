@@ -202,7 +202,7 @@ O segundo lote da NT 2025.002 v1.60 passa a conferir os grupos que o PL_010i tro
 - **Segundo documento (C24, C25, E22 e E23, 1291 a 1294 e 1299 a 1302):** do mesmo tipo do primeiro, ou inválido.
 - **Contranota de produtor (C26 e C27, 1295 a 1298):** NF-e normal de entrada, com a nota do destinatário quando o `cIndOpCN` é 1, 2 ou 3. Se a referenciada é de saída, só a SEFAZ sabe.
 - **DPI (I07, 1303 a 1305):** fora da NFC-e, com o dígito certo e com o Imposto de Importação.
-- **`DFeReferenciado` (VC01-60, VC02-60 e VC04, 1326, 1193 e 1331 a 1335):** mais de um no item só na nota de débito 07, notas devolvidas do mesmo emitente, e `indRefPerda` com o tributo que ele estorna.
+- **`DFeReferenciado` (VC01-60, VC02-60 e VC04, 1326, 1193 e 1331 e 1333 a 1335):** mais de um no item só na nota de débito 07, notas devolvidas do mesmo emitente, e `indRefPerda` com o tributo que ele estorna. A falta do `indRefPerda` (VC04-20, 1332) fica de fora, porque só vale em 26/04/2027.
 - **Pagamento antecipado no item (VD01 e VD03, 1146, 1338, 1339 e 1341).**
 
 A data exige todas as leituras de fuso: a nota emitida na virada só é recusada quando seria recusada em qualquer uma.

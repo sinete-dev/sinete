@@ -117,6 +117,8 @@ describe('contranota de produtor rural (C26 e C27)', () => {
 
   test('cIndOpCN de 1 a 3 referencia a nota do destinatário, pela raiz do CNPJ', async () => {
     expect(await contranota('3')).toEqual(['referenciadas 1297']);
+    const refNFeSig = `${chave().slice(0, 35)}00000000${chave()[43]}`;
+    expect(await contranota('3', { referenciadas: [{ refNFeSig }] })).toEqual([]);
     expect(await contranota('2', { referenciadas: [{ refNFe: chave({ emitente: TERCEIRO }) }] })).toEqual([
       'referenciadas[0].refNFe 1298',
     ]);
@@ -158,6 +160,11 @@ describe('DFeReferenciado (VC01-60, VC02-60 e VC04)', () => {
     expect(await recusas({ ...perda, itens: [comum({ DFeReferenciado })] })).toEqual([]);
   });
 
+  test('a nota sem IBS e CBS não passa por estas regras', async () => {
+    const DFeReferenciado = [{ chaveAcesso: chave() }, { chaveAcesso: chave({ emitente: TERCEIRO }) }];
+    expect(await recusas({ finNFe: '4', itens: [{ ...base, DFeReferenciado }] })).toEqual([]);
+  });
+
   test('as notas devolvidas são do mesmo emitente', async () => {
     const de = (chaveAcesso: string) => comum({ DFeReferenciado: { chaveAcesso } });
     expect(await recusas({ finNFe: '4', itens: [de(chave()), de(outro)] })).toEqual([]);
@@ -170,7 +177,7 @@ describe('DFeReferenciado (VC01-60, VC02-60 e VC04)', () => {
     const com = (indRefPerda: '1' | '2' | '3', impostos: Item['impostos'], extra: Partial<DadosNfe> = perda) =>
       recusas({
         ...extra,
-        itens: [{ ...base, impostos, DFeReferenciado: { chaveAcesso: chave(), nItem: 1, indRefPerda } }],
+        itens: [{ ...base, impostos, DFeReferenciado: { chaveAcesso: chave(), nItem: 1, indRefPerda } }, comum()],
       });
     const { icms } = base.impostos;
     if (icms === undefined) throw new Error('o item de teste tem ICMS');

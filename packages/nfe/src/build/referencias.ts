@@ -7,7 +7,7 @@ import type { ChaveAcesso } from '@sinete/validators';
 import { lerChaveAcesso } from '@sinete/validators';
 import type { Issues } from '../issues.ts';
 import type { DadosNfe, DfeReferenciado } from '../model.ts';
-import { serieAvulsa, soAlfanumerico } from './chaves.ts';
+import { lerSigilosa, serieAvulsa, soAlfanumerico } from './chaves.ts';
 
 /** Nota de crédito que referencia a nota de origem no cabeçalho, uma só (B25-40): multa e juros, retorno e redução. */
 const CREDITO_COM_UMA_ORIGEM: ReadonlySet<string> = new Set(['01', '03', '04']);
@@ -67,10 +67,10 @@ export function referencias(input: DadosNfe, contexto: ContextoDasReferencias, i
     const mesmoEmitente = finNFe === '2' || (credito && CREDITO_DO_MESMO_EMITENTE.has(tpNFCredito));
     const emitente = soAlfanumerico(input.emitente.CNPJ ?? input.emitente.CPF ?? '');
     refs.forEach((r, n) => {
-      const [campo, valor] = 'refNFe' in r ? ['refNFe', r.refNFe] : 'refNFeSig' in r ? ['refNFeSig', r.refNFeSig] : [];
-      const chave = valor === undefined ? undefined : ler(valor);
+      const sigilosa = 'refNFeSig' in r;
+      const chave = 'refNFe' in r ? ler(r.refNFe) : sigilosa ? lerSigilosa(r.refNFeSig) : undefined;
       if (chave === undefined) return;
-      const caminho = `referenciadas[${n}].${campo}`;
+      const caminho = `referenciadas[${n}].${sigilosa ? 'refNFeSig' : 'refNFe'}`;
       if (credito && chave.mod !== '55' && !(tpNFCredito === '03' && chave.mod === '65'))
         issues.add(
           caminho,

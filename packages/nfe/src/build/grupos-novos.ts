@@ -72,7 +72,8 @@ function contranota(input: DadosNfe, contexto: ContextoDosGruposNovos, issues: I
     issues.add(p, 'grupo_vedado', 'a contranota de produtor rural é NF-e normal de entrada (C26-20, rejeição 1296)');
   if (!['1', '2', '3'].includes(g.cIndOpCN)) return;
   const refs = input.referenciadas ?? [];
-  if (!refs.some((r) => 'refNFe' in r))
+  // A referência sigilosa também é de uma NF-e. A regra cita só a `refNFe`, e na dúvida não se recusa.
+  if (!refs.some((r) => 'refNFe' in r || 'refNFeSig' in r))
     issues.add(
       'referenciadas',
       'campo_obrigatorio',
@@ -96,15 +97,17 @@ function contranota(input: DadosNfe, contexto: ContextoDosGruposNovos, issues: I
  * Segundo documento igual ao primeiro tipo ou inválido, 1291 a 1294 e 1299 a 1302 (C24, C25, E22 e E23). Contranota de
  * produtor, 1295 a 1298 (C26 e C27). DPI na NFC-e, com DV errado ou sem o Imposto de Importação, 1303 a 1305 (I07).
  * `DFeReferenciado` repetido fora da nota de débito 07, 1326 (VC01-60), e de emitentes diferentes na devolução, 1193
- * (VC02-60). `indRefPerda` fora da nota de débito 07 ou sem o tributo que ele estorna, 1331 a 1335 (VC04). Pagamento
+ * (VC02-60). `indRefPerda` fora da nota de débito 07 ou sem o tributo que ele estorna, 1331 e 1333 a 1335 (VC04). Pagamento
  * antecipado na NFC-e, no cabeçalho e no item, repetido ou de outro modelo, 1146, 1338, 1339 e 1341 (VD).
  *
- * O que depende da nota referenciada (VC02-70, o `tpNF` da C27-10) fica para a SEFAZ.
+ * Só na nota com IBS e CBS, a que a NT aplica as regras dela. O que depende da nota referenciada (VC02-70, o `tpNF` da
+ * C27-10) fica para a SEFAZ, e a falta do `indRefPerda` (VC04-20, 1332) só vale no lote seguinte, em 26/04/2027.
  */
 export function gruposNovos(input: DadosNfe, contexto: ContextoDosGruposNovos, issues: Issues): void {
   const { nfce, finNFe, ambiente, dias } = contexto;
   const inicio = reforma.gruposNovosConferidos[ambiente === 'producao' ? 'producao' : 'homologacao'];
   if (!dias.every((dia) => dia >= inicio)) return;
+  if (!input.itens.some((it) => it.impostos.ibsCbs !== undefined)) return;
   const emit = {
     cpf: ['C24-10, rejeição 1291', 'C24-20, rejeição 1292'],
     cnpj: ['C25-10, rejeição 1293', 'C25-20, rejeição 1294'],
