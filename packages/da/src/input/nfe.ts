@@ -82,6 +82,8 @@ export interface ItemView {
   readonly vTribPorFora: string;
   /** Serviço (ISSQN) ou item com `indTot` 0, que o `vProd` do ICMSTot não soma. */
   readonly foraDoVProd: boolean;
+  /** Serviço (ISSQN), que soma no `vServ`. */
+  readonly servico: boolean;
 }
 
 /** Tributo monofásico: por percentual, a base é em valor; por unidade de medida (`adRem`), é uma quantidade. */
@@ -238,6 +240,7 @@ function item(d: TNFe_infNFe_det): ItemView {
     pIPI: str(ipiTrib, 'pIPI') ?? '',
     vTotTrib: str(imp, 'vTotTrib') ?? '',
     infAdProd: d.infAdProd ?? '',
+    servico: imp.ISSQN !== undefined,
     foraDoVProd: imp.ISSQN !== undefined || str(p, 'indTot') === '0',
     ...ibsCbsDoItem(imp),
   };
@@ -290,6 +293,9 @@ function monofasia(m: Rec | undefined): ParcelaMonoView[] {
         adRem,
       );
       parcela(grupo?.gMonoRet as Rec | undefined, `${t} MONO RETIDO ANTES`, '', '', `v${t}MonoRet`, adRem);
+      // Mistura de EAC fora do percentual obrigatório: a base é quantidade também no ad valorem (UB94a, UB104a).
+      const bio = grupo?.gpBioDiferenca as Rec | undefined;
+      parcela(bio, `${t} MONO DIF. EAC`, 'qBCBioComb', '', `v${t}Diferenca`, true);
     }
   }
   return out;

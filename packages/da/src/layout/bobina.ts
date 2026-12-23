@@ -221,6 +221,8 @@ export function bobina(
         ['IS R$', ibs.vIS],
         ['CBS monofásica R$', ibs.vCBSMono],
         ['IBS monofásico R$', ibs.vIBSMono],
+        ['CBS mono. retenção R$', ibs.vCBSMonoReten],
+        ['IBS mono. retenção R$', ibs.vIBSMonoReten],
       ] as const
     ).filter(([, valor]) => f.positivo(valor));
     if (linhas.length > 0) {

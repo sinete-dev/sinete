@@ -23,6 +23,7 @@ const valorDe = (doc: Documento, rotulo: string): string | undefined => {
 
 interface ItemTeste {
   readonly qCom?: string;
+  readonly vUnCom?: string;
   readonly vProd: string;
   readonly extras?: string;
   readonly vIBS?: string;
@@ -51,6 +52,7 @@ function xmlDe(
         : '';
       return p
         .replace(/<qCom>[^<]*/, `<qCom>${it.qCom ?? '1.0000'}`)
+        .replace(/<vUnCom>[^<]*/, (x) => (it.vUnCom ? `<vUnCom>${it.vUnCom}` : x))
         .replace(/<vProd>[^<]*/, `<vProd>${it.vProd}`)
         .replace('<indTot>', `${it.extras ?? ''}<indTot>`)
         .replace(/<IBSCBS>.*?<\/IBSCBS>/, `${is}<IBSCBS><CST>000</CST><cClassTrib>000001</cClassTrib>${g}</IBSCBS>`);
@@ -78,6 +80,51 @@ describe('valores comerciais', () => {
     );
     expect(c.itens[0]).toMatchObject({ vUnCom: '9.99', vProd: '29.97' });
     expect(c).toMatchObject({ total: '29.97', tot: { vProd: '29.97' } });
+  });
+
+  test('quantidade fracionada: o unitário sai do vUnCom, não do total em centavos', () => {
+    // 10,45% por fora (0,05% de IBS e 10,40% de CBS).
+    const casos = [
+      ['39.99', '0.1500'],
+      ['9.99', '0.5000'],
+      ['5.799', '1.0000'],
+      ['5.799', '37.4310'],
+      ['12.90', '1.2350'],
+      ['0.35', '1200.0000'],
+    ] as const;
+    for (const [preco, qCom] of casos)
+      for (const casas of [4, 10]) {
+        const vUnCom = (Number(preco) / 1.1045).toFixed(casas);
+        const bruto = Number(vUnCom) * Number(qCom);
+        const vProd = bruto.toFixed(2);
+        const vIBS = (Number(vProd) * 0.0005).toFixed(2);
+        const vCBS = (Number(vProd) * 0.104).toFixed(2);
+        const vNFTot = (Number(vProd) + Number(vIBS) + Number(vCBS)).toFixed(2);
+        const xml = xmlDe([{ qCom, vUnCom, vProd, vIBS, vCBS }], { vProd, vNF: vProd }, vNFTot);
+        const c = de(xml.replace('<pIBSMun>0.05', '<pIBSMun>0.00'));
+        expect([qCom, casas, c.itens[0]?.vUnCom]).toEqual([qCom, casas, preco]);
+      }
+    // vUnCom com duas casas.
+    const c = de(
+      xmlDe([{ qCom: '0.1500', vUnCom: '36.19', vProd: '5.43', vCBS: '0.57' }], { vProd: '5.43', vNF: '5.43' }, '6.00'),
+    );
+    expect(c.itens[0]).toMatchObject({ vUnCom: '39.99', vProd: '6.00' });
+  });
+
+  test('serviço: o tributo entra no total dos serviços, não no dos produtos', () => {
+    const xml = xmlDe(
+      [
+        { vProd: '100.00', vCBS: '10.40' },
+        { vProd: '50.00', vCBS: '5.20' },
+      ],
+      { vProd: '50.00', vNF: '150.00' },
+      '165.60',
+    )
+      .replace(/<ICMS>.*?<\/ICMS>/, '<ISSQN><vBC>100.00</vBC><vAliq>5.00</vAliq><vISSQN>5.00</vISSQN></ISSQN>')
+      .replace('</ICMSTot>', '</ICMSTot><ISSQNtot><vServ>100.00</vServ><dCompet>2027-01-10</dCompet></ISSQNtot>');
+    expect(de(xml)).toMatchObject({ vServ: '110.40', tot: { vProd: '55.20' }, total: '165.60' });
+    const t = texts(danfe(xml));
+    expect(t.slice(t.indexOf('CÁLCULO DO ISSQN'))).toContain('110,40');
   });
 
   test('frete, seguro, outras despesas e desconto levam a parte deles, e a soma fecha no vNFTot', () => {
@@ -159,6 +206,16 @@ describe('DANFE com os valores comerciais', () => {
     expect(t).not.toContain('(+)');
   });
 
+  test('NFC-e: a retenção monofásica aparece no bloco, mesmo sozinha', () => {
+    const xml = xmlDe(itens, tot, '29.97', '65').replace(
+      /<gIBS>.*?<\/gCBS>(?=.*?<\/IBSCBSTot>)/s,
+      '<gMono><vIBSMono>0.00</vIBSMono><vCBSMono>0.00</vCBSMono><vIBSMonoReten>5.00</vIBSMonoReten><vCBSMonoReten>2.00</vCBSMonoReten><vIBSMonoRet>0.00</vIBSMonoRet><vCBSMonoRet>0.00</vCBSMonoRet></gMono>',
+    );
+    const doc = danfe(xml);
+    expect(valorDe(doc, 'IBS mono. retenção R$')).toBe('5,00');
+    expect(valorDe(doc, 'CBS mono. retenção R$')).toBe('2,00');
+  });
+
   test('NFC-e de 2026: os tributos não estão no total, e o bloco não diz que estão', () => {
     const doc = danfe(xmlDe(itens, tot, '27.12', '65'));
     expect(valorDe(doc, 'Valor a Pagar R$')).toBe('27,12');
@@ -174,7 +231,7 @@ describe('DANFE com os valores comerciais', () => {
   test('monofasia no item: ad rem com quantidade e sem %, ad valorem com base e %', () => {
     const mono =
       '<gIBSCBSMono><gIBSMonoAdValorem><gMonoPadrao><vBCMono>100.00</vBCMono><pAliqMonoUF>1.0000</pAliqMonoUF><vIBSMonoUF>1.00</vIBSMonoUF><pAliqMonoMun>0.5000</pAliqMonoMun><vIBSMonoMun>0.50</vIBSMonoMun><vIBSMono>1.50</vIBSMono></gMonoPadrao></gIBSMonoAdValorem>' +
-      '<gCBSMonoAdRem><gMonoPadrao><qBCMono>20.0000</qBCMono><adRemCBS>0.2500</adRemCBS><vCBSMono>5.00</vCBSMono></gMonoPadrao><gMonoReten><qBCMonoReten>4.0000</qBCMonoReten><adRemCBSReten>0.5000</adRemCBSReten><vCBSMonoReten>2.00</vCBSMonoReten></gMonoReten></gCBSMonoAdRem>' +
+      '<gCBSMonoAdRem><gMonoPadrao><qBCMono>20.0000</qBCMono><adRemCBS>0.2500</adRemCBS><vCBSMono>5.00</vCBSMono></gMonoPadrao><gMonoReten><qBCMonoReten>4.0000</qBCMonoReten><adRemCBSReten>0.5000</adRemCBSReten><vCBSMonoReten>2.00</vCBSMonoReten></gMonoReten><gpBioDiferenca><qBCBioComb>3.0000</qBCBioComb><vCBSDiferenca>0.30</vCBSDiferenca></gpBioDiferenca></gCBSMonoAdRem>' +
       '<vTotIBSMonoItem>1.50</vTotIBSMonoItem><vTotCBSMonoItem>7.00</vTotCBSMonoItem></gIBSCBSMono>';
     const xml = xmlDe([{ vProd: '100.00', mono }], { vProd: '100.00', vNF: '100.00' }, '108.50');
     const t = texts(danfe(xml));
@@ -182,6 +239,7 @@ describe('DANFE com os valores comerciais', () => {
     expect(t).toContain('IBS MONO MUN BC 100,00 0,50% 0,50');
     expect(t).toContain('CBS MONO QTD 20,00 AD REM 0,25 5,00');
     expect(t).toContain('CBS MONO RETENÇÃO QTD 4,00 AD REM 0,50 2,00');
+    expect(t).toContain('CBS MONO DIF. EAC QTD 3,00 0,30');
     expect(de(xml).itens[0]?.vProd).toBe('108.50');
   });
 });

@@ -22,6 +22,8 @@ export interface NotaComercial {
   /** Um por item da nota, na mesma ordem. */
   readonly itens: readonly (ValoresComerciais & { readonly vUnCom: string })[];
   readonly tot: ValoresComerciais;
+  /** Total dos serviços (ISSQN), que o `vProd` não soma. */
+  readonly vServ: string;
   /** Valor total da nota: o `vNFTot` quando informado, senão o `vNF`. */
   readonly total: string;
 }
@@ -43,21 +45,74 @@ function decimal(n: bigint, casas: number): string {
 /** Divisão de inteiros não negativos, metade para cima. */
 const dividir = (a: bigint, b: bigint): bigint => (a * 2n + b) / (b * 2n);
 
+/** Valor sem o arredondamento, por base e alíquota; sem alíquota, ou se a conta não explica o valor, o do XML. */
+function semArredondar(valor: string, base: string, aliquota: string, divisor: number): { v: number; erro: number } {
+  const v = Number(valor) || 0;
+  const calculado = (Number(base) * Number(aliquota)) / divisor;
+  if (base && aliquota && Math.abs(calculado - v) <= 0.01) return { v: calculado, erro: 0 };
+  return { v, erro: v === 0 ? 0 : 0.005 };
+}
+
 /**
- * Preço unitário do total comercial, com o menor número de casas (2 a 10) que, multiplicado pela quantidade, devolve o
- * total: o preço anunciado de 9,99 sai 9,99, e não uma dízima.
+ * Estimativa do preço unitário comercial: o `vUnCom` do XML, que tem até 10 casas, com o tributo do item por alíquota,
+ * porque o total em centavos não distingue 39,99 de 40,00 em 0,150 kg. `folga` é o erro possível da estimativa, pelos
+ * arredondamentos que o XML já traz.
  */
-function unitario(total: bigint, qCom: string, original: string): string {
-  const [i = '0', d = ''] = qCom.split('.');
-  if (!/^\d+$/.test(i) || !/^\d*$/.test(d)) return original;
+function estimar(it: ItemView, base: number, tributo: number): { preco: number; folga: number } | undefined {
+  const vUnCom = Number(it.vUnCom);
+  if (!(vUnCom > 0) || !(base > 0)) return undefined;
+  const g = it.ibscbs;
+  const parcelas = [
+    ...(g
+      ? ([
+          [g.vIBSUF, g.vBC, g.pIBSUF, 100],
+          [g.vIBSMun, g.vBC, g.pIBSMun, 100],
+          [g.vCBS, g.vBC, g.pCBS, 100],
+        ] as const)
+      : []),
+    // O IS pode somar percentual e valor por unidade; só o caso simples tem conta aqui.
+    ...(it.is ? [[it.is.vIS, it.is.vBCIS, it.is.adRemIS ? '' : it.is.pIS, 100] as const] : []),
+    ...it.mono.map((m) => [m.valor, m.base, m.aliquota, m.adRem ? 1 : 100] as const),
+  ];
+  let exato = tributo;
+  let erro = 0;
+  for (const [valor, b, aliquota, divisor] of parcelas) {
+    const r = semArredondar(valor, b, aliquota, divisor);
+    exato += r.v - (Number(valor) || 0);
+    // Sobre a mesma base, a razão é a própria alíquota; sobre outra, entra o arredondamento das duas bases.
+    erro += r.erro + (Number(b) === base ? 0 : (0.01 * r.v) / base);
+  }
+  const fator = 1 + exato / base;
+  const casas = (it.vUnCom.split('.')[1] ?? '').replace(/0+$/, '').length;
+  const doUnitario = casas >= 10 ? 0 : 0.5 / 10 ** Math.max(casas, 2);
+  const daRazao = (vUnCom * erro) / base;
+  return { preco: vUnCom * fator, folga: doUnitario * fator + daRazao + 1e-9 };
+}
+
+/**
+ * Preço unitário comercial: o de menos casas (2 a 10) que cabe na estimativa feita do `vUnCom` e, vezes a quantidade, dá
+ * o total do item. Até dois centavos passam, porque o total soma o produto e cada tributo já arredondados. Se nenhum
+ * servir, o de menos casas que dá o total exato.
+ */
+function unitario(total: bigint, it: ItemView, base: number, tributo: number): string {
+  const [i = '0', d = ''] = it.qCom.split('.');
+  if (!/^\d+$/.test(i) || !/^\d*$/.test(d)) return it.vUnCom;
   const q = BigInt(i + d);
-  if (q === 0n) return original;
+  if (q === 0n) return it.vUnCom;
   const escalaQ = 10n ** BigInt(d.length);
+  /** Diferença, em centavos, entre o preço vezes a quantidade e o total do item. */
+  const sobra = (u: bigint, casas: number): bigint => dividir(u * q, 10n ** BigInt(casas - 2) * escalaQ) - total;
+  const estimativa = estimar(it, base, tributo);
+  if (estimativa)
+    for (let casas = 2; casas <= 10; casas++) {
+      const u = estimativa.preco.toFixed(casas);
+      const dif = sobra(BigInt(u.replace('.', '')), casas);
+      if (Math.abs(Number(u) - estimativa.preco) <= estimativa.folga && dif >= -2n && dif <= 2n) return u;
+    }
   let u = 0n;
   for (let casas = 2; casas <= 10; casas++) {
-    const escala = 10n ** BigInt(casas - 2);
-    u = dividir(total * escala * escalaQ, q);
-    if (dividir(u * q, escala * escalaQ) === total) return decimal(u, casas);
+    u = dividir(total * 10n ** BigInt(casas - 2) * escalaQ, q);
+    if (sobra(u, casas) === 0n) return decimal(u, casas);
   }
   return decimal(u, 10);
 }
@@ -89,7 +144,7 @@ function repartir(it: ItemView, tributo: bigint): NotaComercial['itens'][number]
   const p = base + tributo - f - s - o + d;
   const valor = (v: bigint, xml: string): string => (xml ? decimal(v, 2) : '');
   return {
-    vUnCom: unitario(p, it.qCom, it.vUnCom),
+    vUnCom: unitario(p, it, Number(base) / 100, Number(tributo) / 100),
     vProd: decimal(p, 2),
     vFrete: valor(f, it.vFrete),
     vSeg: valor(s, it.vSeg),
@@ -110,10 +165,11 @@ export function valoresComerciais(nota: NotaView): NotaComercial {
     vOutro: t.vOutro ?? '',
     vDesc: t.vDesc ?? '',
   };
+  const vServ = nota.issqn?.vServ ?? '';
   const tributos = nota.itens.map((it) => centavos(it.vTribPorFora));
   const diferenca = informado ? centavos(vNFTot) - centavos(t.vNF) : 0n;
   if (diferenca <= 0n || tributos.reduce((a, b) => a + b, 0n) !== diferenca)
-    return { itens: nota.itens.map(doItem), tot, total };
+    return { itens: nota.itens.map(doItem), tot, vServ, total };
   const itens = nota.itens.map((it, i) => (tributos[i] === 0n ? doItem(it) : repartir(it, tributos[i] as bigint)));
   // Os totais levam só o que os itens ganharam: o vProd do ICMSTot não inclui serviço nem item fora do total.
   const somar = (k: keyof ValoresComerciais): string =>
@@ -133,6 +189,13 @@ export function valoresComerciais(nota: NotaView): NotaComercial {
       vOutro: somar('vOutro'),
       vDesc: somar('vDesc'),
     },
+    vServ: decimal(
+      nota.itens.reduce(
+        (a, it, i) => (it.servico ? a + centavos(itens[i]?.vProd) - centavos(it.vProd) : a),
+        centavos(vServ),
+      ),
+      2,
+    ),
     total,
   };
 }

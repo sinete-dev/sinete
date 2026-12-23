@@ -786,7 +786,7 @@ export function danfeA4(
     frame(c, paisagem ? 'ISSQN' : 'CÁLCULO DO ISSQN', y, RH);
     const s = nota.issqn;
     const v = (x: string | undefined): FieldValue => ({ v: f.num(x || '0'), align: 'r' });
-    fields(c, y + TITLE, fmt.issqn, [{ v: nota.emit.IM }, v(s?.vServ), v(s?.vBC), v(s?.vISS)]);
+    fields(c, y + TITLE, fmt.issqn, [{ v: nota.emit.IM }, v(comercial.vServ), v(s?.vBC), v(s?.vISS)]);
     return y + TITLE + RH;
   }
 
