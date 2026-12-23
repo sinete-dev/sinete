@@ -59,7 +59,7 @@ import type { Instante } from '../time.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
 import { VERSAO_PACOTE } from '../versao-gerada.ts';
 import { conferirDestinatario } from './destinatario.ts';
-import { decimaisInvalidos, grupoInvalido, ibsCbsDoItem, totalIbsCbs } from './ibscbs.ts';
+import { aliquotasDeOutroRegime, decimaisInvalidos, grupoInvalido, ibsCbsDoItem, totalIbsCbs } from './ibscbs.ts';
 import type { IcmsTotais } from './icms.ts';
 import { buildIcms, zeroIcmsTotais } from './icms.ts';
 import type { NfceSupl, PagMontado, QrCodeNfceOpcoes } from './nfce.ts';
@@ -187,10 +187,14 @@ export interface NfeMontada {
   readonly aliquotasInformadas?: readonly AliquotaIbsCbsInformada[];
   /**
    * Só na nota com IBS e CBS de 01/01 a 28/02/2027: o regime usado e as rejeições que o texto publicado da NT 2025.002
-   * prevê para ela (só os itens calculados pelo motor são conferidos). A montagem não recusa por isso. Guarde junto com a
-   * nota e alerte quem opera.
+   * prevê para ela. A montagem não recusa por isso. Guarde junto com a nota e alerte quem opera.
    */
-  readonly virada?: { readonly regime: RegimeDaVirada; readonly recusasPelaNt: readonly RecusaPelaNt[] };
+  readonly virada?: {
+    readonly regime: RegimeDaVirada;
+    readonly recusasPelaNt: readonly RecusaPelaNt[];
+    /** Números dos itens que `recusasPelaNt` não cobre: grupo pronto ou calculadora que não confere as regras. */
+    readonly itensNaoConferidos: readonly number[];
+  };
 }
 
 export type ResultadoMontagemNfe =
@@ -939,7 +943,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     .map((it, n) => ({ it, n }))
     .filter(({ it }) => it.impostos.ibsCbs?.classificacao !== undefined);
   let aliquotasInformadas: readonly AliquotaIbsCbsInformada[] = [];
-  let recusasPelaNt: readonly RecusaPelaNt[] = [];
+  let recusasPelaNt: readonly RecusaPelaNt[] | undefined;
   // Com item classificado, a B25.1-30 é da calculadora, com as regras das opções dela. Sem nenhum, ela não roda.
   if (classificados.length === 0 && !nfce) {
     notaDeDebitoBloqueada(entrada, finNFeIn, { ambiente: opcoes.ambiente, emissao: diaBrasilia(agora) }, issues);
@@ -1058,7 +1062,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     });
     issues.addAll(resp.ocorrencias ?? [], 'montagem');
     aliquotasInformadas = resp.aliquotasInformadas ?? [];
-    recusasPelaNt = resp.recusasPelaNt ?? [];
+    recusasPelaNt = resp.recusasPelaNt;
     // A calculadora que recusou já disse por quê: o grupo que faltar é consequência da ocorrência dela, e uma segunda
     // ocorrência por item repetiria a causa. `ibscbs_calculo` fica para a calculadora que omite um item sem explicar.
     const explicou = (resp.ocorrencias?.length ?? 0) > 0;
@@ -1117,8 +1121,24 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     .map((m) => (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS)
     .filter((g): g is TTribNFe => g !== undefined);
   const diaDoFato = diaBrasilia(fatoGerador);
-  const somaTributosNoItem =
-    regimeNaData(diaDoFato, regimeDaVirada)?.somaNoTotal ?? diaDoFato >= reforma.vItemSomaTributosDesde;
+  // O regime da virada decide a CBS e o IBS. O vIS, quando informado, segue a data da NT.
+  const somaIsNoItem = diaDoFato >= reforma.vItemSomaTributosDesde;
+  const somaTributosNoItem = regimeNaData(diaDoFato, regimeDaVirada)?.somaNoTotal ?? somaIsNoItem;
+  // O grupo pronto não passa pela calculadora: com as alíquotas do outro regime, o total sairia sem o tributo destacado.
+  if (finNFeIn === '1') {
+    entrada.itens.forEach((it, n) => {
+      const g = it.impostos.ibsCbs?.grupo;
+      const diverge =
+        g === undefined ? [] : aliquotasDeOutroRegime(g, diaDoFato, regimeDaVirada, entrada.gCompraGov !== undefined);
+      if (diverge.length > 0)
+        issues.add(
+          `itens[${n}].impostos.ibsCbs.grupo`,
+          'ibscbs_regime_divergente',
+          `grupo com ${diverge.join(', ')} numa nota de ${diaDoFato} no regime '${regimeDaVirada}'; escolha em regimeDaVirada o regime com que o grupo foi calculado`,
+        );
+    });
+    if (!issues.empty) return { ok: false, ocorrencias: issues.classificadas };
+  }
   let vNFTot = Decimal.ZERO;
   // vItem e vNFTot existem quando a nota tem tributo da reforma: IBS/CBS ou IS (NT 2025.002, VB01 e W60).
   const temReforma = gruposIbsCbs.length > 0 || itens.some((m) => (m.det.imposto as { IS?: unknown }).IS !== undefined);
@@ -1126,7 +1146,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     for (const m of itens) {
       let vItem = composicao(m, m.indTot);
       const g = (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS;
-      if (somaTributosNoItem) {
+      if (somaIsNoItem) {
         // VB01-10: o vIS soma no item por si, com ou sem grupo IBSCBS no mesmo item.
         const is = (m.det.imposto as { IS?: { vIS?: string } }).IS?.vIS;
         if (is !== undefined) vItem = vItem.plus(Decimal.of(is));
@@ -1580,7 +1600,15 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       xml,
       ...(aliquotasInformadas.length === 0 ? {} : { aliquotasInformadas }),
       ...(temReforma && [agora, fatoGerador].some((i) => regimeNaData(diaBrasilia(i), regimeDaVirada) !== undefined)
-        ? { virada: { regime: regimeDaVirada, recusasPelaNt } }
+        ? {
+            virada: {
+              regime: regimeDaVirada,
+              recusasPelaNt: recusasPelaNt ?? [],
+              itensNaoConferidos: entrada.itens.flatMap(({ impostos: { ibsCbs } }, n) =>
+                ibsCbs !== undefined && (ibsCbs.grupo !== undefined || recusasPelaNt === undefined) ? [n + 1] : [],
+              ),
+            },
+          }
         : {}),
     },
   };

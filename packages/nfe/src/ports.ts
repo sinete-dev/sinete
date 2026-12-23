@@ -130,7 +130,10 @@ export interface RespostaIbsCbs {
    * ou vazio quando todas foram oficiais; a calculadora de fora do sinete que não sabe dizer pode omitir.
    */
   readonly aliquotasInformadas?: readonly AliquotaIbsCbsInformada[];
-  /** O que a SEFAZ recusaria pelo texto publicado da NT. A montagem repassa em `NfeMontada.virada`. */
+  /**
+   * O que a SEFAZ recusaria pelo texto publicado da NT. A montagem repassa em `NfeMontada.virada`. Ausente quando a
+   * calculadora não confere as regras.
+   */
   readonly recusasPelaNt?: readonly RecusaPelaNt[];
   /**
    * Problemas de classificação ou de dado (`caminho` relativo ao item, como `itens[2].impostos.ibsCbs`). A ocorrência sem

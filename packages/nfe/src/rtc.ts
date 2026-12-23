@@ -339,7 +339,7 @@ function calcularCom(
     });
   }
 
-  let recusasPelaNt: readonly RecusaPelaNt[] = [];
+  let recusasPelaNt: readonly RecusaPelaNt[] | undefined;
   if (options.regras !== false) {
     const doc = documentoDoRoc(roc, {
       modelo: op.modelo as 55 | 65,
@@ -399,7 +399,7 @@ function calcularCom(
       IBSCBS: grupoDoLeiaute(r.IBSCBS, porItem.get(r.nItem)?.indDoacao),
     })),
     ...(informadas.length === 0 ? {} : { aliquotasInformadas: informadas }),
-    ...(recusasPelaNt.length === 0 ? {} : { recusasPelaNt }),
+    ...(recusasPelaNt === undefined ? {} : { recusasPelaNt }),
     ...(issues.length === 0 ? {} : { ocorrencias: issues }),
   };
 }

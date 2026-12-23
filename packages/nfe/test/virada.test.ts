@@ -163,6 +163,82 @@ describe('nota off-line que atravessa a virada', () => {
   });
 });
 
+describe('grupo pronto e Imposto Seletivo', () => {
+  /** Grupo IBSCBS que outro sistema calcularia, tirado de uma nota no regime dado. */
+  async function pronta(modelo: '55' | '65', regime: RegimeDaVirada, extra: Partial<DadosNfe> = {}): Promise<DadosNfe> {
+    const r = await montar(comIbsCbs(modelo), '2027-01-15T10:00:00', regime);
+    const grupo = (r.infNFe.det[0] as unknown as { imposto: { IBSCBS: never } }).imposto.IBSCBS;
+    const d = comIbsCbs(modelo, extra);
+    return { ...d, itens: d.itens.map((i) => ({ ...i, impostos: { ...i.impostos, ibsCbs: { grupo } } })) };
+  }
+
+  test('com as alíquotas do regime escolhido, passa e sai como não conferido', async () => {
+    for (const [regime, esperado] of Object.entries(NO_PERIODO)) {
+      const r = await montar(
+        await pronta('65', regime as RegimeDaVirada),
+        '2027-01-15T10:00:00',
+        regime as RegimeDaVirada,
+      );
+      expect(resumo(r)).toEqual({ ...esperado, recusas: [] });
+      expect(r.virada?.itensNaoConferidos).toEqual([1]);
+    }
+  });
+
+  test('com as de outro regime, a montagem recusa e diz qual opção trocar', async () => {
+    const erro = async (grupo: RegimeDaVirada, regime: Regime): Promise<string> =>
+      montar(await pronta('65', grupo), '2027-01-15T10:00:00', regime).then(
+        () => 'montou',
+        (e: Error) => e.message,
+      );
+    expect(await erro('2027', undefined)).toMatch(
+      /ibscbs_regime_divergente.*pCBS 10\.40?0*, pIBSUF 0\.050?0*, pIBSMun 0\.05/,
+    );
+    expect(await erro('2026', '2027')).toMatch(/pCBS 0\.90?0*, pIBSUF 0\.1/);
+    expect(await erro('2027', 'misto')).toMatch(/grupo com pCBS 10\.40?0* numa nota/);
+    expect(await erro('misto', '2026')).toMatch(/grupo com pIBSUF 0\.050?0*, pIBSMun 0\.050?0* numa nota/);
+  });
+
+  test('fora do período e na devolução, o grupo pronto não é comparado com o regime', async () => {
+    expect(resumo(await montar(await pronta('55', '2026'), '2027-03-01T10:00:00', '2027')).p).toEqual(DE_2026.p);
+    const devolucao = await pronta('55', '2026', {
+      finNFe: '4',
+      natOp: 'DEVOLUCAO',
+      destinatario: DEST_CONTRIBUINTE,
+      NFref: [{ refNFe: '35261211222333000181550010000001231123456784' }],
+      pagamento: { detPag: [{ tPag: '90', vPag: '0' }] },
+    } as Partial<DadosNfe>);
+    const itens = devolucao.itens.map((i) => ({ ...i, produto: { ...i.produto, CFOP: '5202' } }));
+    expect(resumo(await montar({ ...devolucao, itens }, '2027-01-15T10:00:00', '2027')).p).toEqual(DE_2026.p);
+  });
+
+  test('na compra do estado com o regime de 2027, o IBS de 0,1% da UF é da redistribuição', async () => {
+    const d = await pronta('55', '2027', {
+      destinatario: DEST_CONTRIBUINTE,
+      gCompraGov: { tpEnteGov: '2', pRedutor: '39.7', tpOperGov: '1' },
+    } as Partial<DadosNfe>);
+    const itens = d.itens.map((i) => {
+      const grupo = structuredClone(i.impostos.ibsCbs?.grupo) as unknown as {
+        gIBSCBS: { gIBSUF: { pIBSUF: string }; gIBSMun: { pIBSMun: string } };
+      };
+      grupo.gIBSCBS.gIBSUF.pIBSUF = '0.1000';
+      grupo.gIBSCBS.gIBSMun.pIBSMun = '0.0000';
+      return { ...i, impostos: { ...i.impostos, ibsCbs: { grupo } } };
+    });
+    const r = await montar({ ...d, itens } as unknown as DadosNfe, '2027-01-15T10:00:00', '2027');
+    expect(resumo(r).p).toEqual([10.4, 0.1, 0]);
+  });
+
+  test('o vIS informado soma no total nos três regimes', async () => {
+    const is = { CSTIS: '000', cClassTribIS: '000001', vBCIS: '1000.00', pIS: '10.0000', vIS: '100.00' } as const;
+    const d = comIbsCbs('55');
+    const itens = d.itens.map((i) => ({ ...i, impostos: { ...i.impostos, is } }));
+    for (const [regime, esperado] of Object.entries(NO_PERIODO)) {
+      const r = await montar({ ...d, itens } as DadosNfe, '2027-01-15T10:00:00', regime as RegimeDaVirada);
+      expect(r.infNFe.total.vNFTot).toBe((Number(esperado.vNFTot) + 100).toFixed(2));
+    }
+  });
+});
+
 test('nota sem IBS e CBS não ganha o campo virada, e regime inválido é erro de configuração', async () => {
   const r = await montar(nota(), '2027-01-15T10:00:00', '2026');
   expect(r.virada).toBeUndefined();
