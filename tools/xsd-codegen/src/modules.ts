@@ -124,6 +124,10 @@ const CTE_MODAIS: readonly { readonly arquivo: string; readonly elemento: string
   { arquivo: 'cteModalDutoviario_v4.00.xsd', elemento: 'duto' },
   { arquivo: 'cteMultiModal_v4.00.xsd', elemento: 'multimodal' },
 ];
+/** Os modais do CT-e Simplificado, com os mesmos schemas do normal (`TModTranspSimp` e NT 2024.002, G018). */
+const CTE_MODAIS_SIMPLIFICADO: typeof CTE_MODAIS = CTE_MODAIS.filter((m) =>
+  ['rodo', 'aereo', 'aquav'].includes(m.elemento),
+);
 /**
  * Schemas específicos dos eventos que o emitente ou o tomador registra (MOC CT-e 4.00, item 3.7.1, NT 2023.002 e NT
  * 2026.004). Fora: EPEC (encerrado pela NT 2026.004), vinculação de pagamento e eventos do fisco (ADR 0017).
@@ -509,6 +513,22 @@ export const MODULES: readonly ModuleSpec[] = [
     anyBindings: { 'TCTe.infCte.infCTeNorm.infModal': CTE_MODAIS.map((m) => m.elemento) },
     description:
       'CT-e 4.00, modelo 57 (NT 2026.005 v1.01): CTe, cteProc e retCTe (retorno da recepção síncrona), com o infModal (xs:any) ligado aos modais como dado.',
+  },
+  {
+    ...cte('simplificado/4.00'),
+    entries: [
+      `${CTE_400}/procCTeSimp_v4.00.xsd`,
+      ...CTE_MODAIS_SIMPLIFICADO.map((m) => `${CTE_400}/${m.arquivo}`),
+      `${CTE_400}/retCTeSimp_v4.00.xsd`,
+    ],
+    roots: [
+      { element: 'cteSimpProc' },
+      { element: 'CTeSimp', type: 'TCTeSimp' },
+      { element: 'retCTeSimp', type: 'TRetCTeSimp' },
+    ],
+    anyBindings: { 'TCTeSimp.infCte.infModal': CTE_MODAIS_SIMPLIFICADO.map((m) => m.elemento) },
+    description:
+      'CT-e Simplificado 4.00, modelo 57 (NT 2024.002 v1.05 e NT 2026.004): CTeSimp, cteSimpProc e retCTeSimp, com o infModal (xs:any) ligado como dado aos três modais que ele aceita.',
   },
   {
     ...cte('eventos/4.00'),

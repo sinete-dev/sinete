@@ -22,6 +22,35 @@ export function cteXml(modal: string = RODO, tpModal = '01'): string {
   return `<CTe xmlns="${CTE}"><infCte Id="CTe${CHAVE}" versao="4.00"><ide><cUF>35</cUF><cCT>00000001</cCT><CFOP>5353</CFOP><natOp>PRESTACAO DE SERVICO DE TRANSPORTE</natOp><mod>57</mod><serie>1</serie><nCT>1</nCT><dhEmi>2026-12-23T10:00:00-03:00</dhEmi><tpImp>1</tpImp><tpEmis>1</tpEmis><cDV>0</cDV><tpAmb>2</tpAmb><tpCTe>0</tpCTe><procEmi>0</procEmi><verProc>sinete</verProc><cMunEnv>3550308</cMunEnv><xMunEnv>SAO PAULO</xMunEnv><UFEnv>SP</UFEnv><modal>${tpModal}</modal><tpServ>0</tpServ><cMunIni>3550308</cMunIni><xMunIni>SAO PAULO</xMunIni><UFIni>SP</UFIni><cMunFim>3509502</cMunFim><xMunFim>CAMPINAS</xMunFim><UFFim>SP</UFFim><retira>1</retira><indIEToma>1</indIEToma><toma3><toma>0</toma></toma3></ide><emit><CNPJ>00000000000000</CNPJ><IE>000000000000</IE><xNome>TRANSPORTADORA SINTETICA</xNome><enderEmit>${endereco}</enderEmit><CRT>3</CRT></emit><rem><CNPJ>00000000000000</CNPJ><IE>000000000000</IE><xNome>REMETENTE SINTETICO</xNome><enderReme>${endereco}</enderReme></rem><dest><CPF>00000000000</CPF><xNome>DESTINATARIO SINTETICO</xNome><enderDest>${endereco}</enderDest></dest><vPrest><vTPrest>100.00</vTPrest><vRec>100.00</vRec><Comp><xNome>FRETE PESO</xNome><vComp>100.00</vComp></Comp></vPrest><imp><ICMS><ICMS00><CST>00</CST><vBC>100.00</vBC><pICMS>12.00</pICMS><vICMS>12.00</vICMS></ICMS00></ICMS></imp><infCTeNorm><infCarga><vCarga>1000.00</vCarga><proPred>CARGA SINTETICA</proPred><infQ><cUnid>01</cUnid><tpMed>PESO BRUTO</tpMed><qCarga>10.0000</qCarga></infQ></infCarga><infDoc><infNFe><chave>35261200000000000000550010000000011000000011</chave></infNFe></infDoc><infModal versaoModal="4.00">${modal}</infModal></infCTeNorm></infCte><infCTeSupl><qrCodCTe>https://dfe-portal.svrs.rs.gov.br/cte/qrCode?chCTe=${CHAVE}&amp;tpAmb=2</qrCodCTe></infCTeSupl>${assinaturaDeForma(`CTe${CHAVE}`)}</CTe>`;
 }
 
+/** CT-e Simplificado com uma prestação e uma NF-e, tirado do normal: o que os dois têm igual não se repete aqui. */
+export function cteSimpXml(modal: string = RODO, tpModal = '01'): string {
+  const n = cteXml(modal, tpModal);
+  const parte = (re: RegExp): string => {
+    const [achado] = re.exec(n) ?? [];
+    if (achado === undefined) throw new Error(`fixture do CT-e sem ${re}`);
+    return achado;
+  };
+  const ide = parte(/<ide>.*<\/ide>/)
+    .replace('<tpCTe>0<', '<tpCTe>5<')
+    .replace(/<cMunIni>.*?<\/xMunIni>/, '')
+    .replace(/<cMunFim>.*?<\/xMunFim>/, '')
+    .replace(/<indIEToma>.*<\/toma3>/, '');
+  const toma = `<toma><toma>0</toma><indIEToma>1</indIEToma><CNPJ>00000000000000</CNPJ><IE>000000000000</IE><xNome>TOMADOR SINTETICO</xNome><enderToma>${endereco}</enderToma></toma>`;
+  const det = `<det nItem="1"><cMunIni>3550308</cMunIni><xMunIni>SAO PAULO</xMunIni><cMunFim>3509502</cMunFim><xMunFim>CAMPINAS</xMunFim><vPrest>100.00</vPrest><vRec>100.00</vRec><infNFe><chNFe>35261200000000000000550010000000011000000010</chNFe></infNFe></det>`;
+  const corpo = [
+    ide,
+    parte(/<emit>.*<\/emit>/),
+    toma,
+    parte(/<infCarga>.*<\/infCarga>/).replace(/<tpMed>[^<]*</, '<tpMed>01<'),
+    det,
+    parte(/<infModal .*<\/infModal>/),
+    parte(/<imp>.*<\/imp>/),
+    '<total><vTPrest>100.00</vTPrest><vTRec>100.00</vTRec></total>',
+  ].join('');
+  const fim = n.slice(n.indexOf('</infCte>') + '</infCte>'.length).replace('</CTe>', '</CTeSimp>');
+  return `<CTeSimp xmlns="${CTE}"><infCte Id="CTe${CHAVE}" versao="4.00">${corpo}</infCte>${fim}`;
+}
+
 /** eventoCTe com o detEvento dado. */
 export function eventoXml(tpEvento: string, det: string): string {
   const id = `ID${tpEvento}${CHAVE}001`;

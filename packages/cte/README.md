@@ -11,6 +11,7 @@ Tipos e descritores gerados do `PL_CTe_400_NT2026.005 RTC SN_1.01` (em produçã
 | Subpath | Raízes |
 | --- | --- |
 | `@sinete/cte/schemas/4.00` | `CTe`, `cteProc`, `retCTe`, com o `infModal` ligado aos seis modais |
+| `@sinete/cte/schemas/simplificado/4.00` | `CTeSimp`, `cteSimpProc`, `retCTeSimp`, com o `infModal` ligado aos três modais do Simplificado (rodoviário, aéreo e aquaviário) |
 | `@sinete/cte/schemas/eventos/4.00` | `eventoCTe`, `retEventoCTe`, `procEventoCTe`, com o `detEvento` ligado aos eventos do emitente e do tomador |
 | `@sinete/cte/schemas/servicos/4.00` | `consStatServCTe`, `retConsStatServCTe`, `consSitCTe`, `retConsSitCTe` |
 
