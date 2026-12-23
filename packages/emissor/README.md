@@ -61,7 +61,7 @@ const desfecho = await nfe.emitir(
   'pedido-42',
   async () => {
     const pedido = await db.pedidos.rascunho('pedido-42'); // lança se já não é rascunho
-    return { entrada: { nfe: notaDe(pedido), montagem: { time: contextoDeTempo({ emissao: relogioFixo(pedido.emissao) }) } }, meta: { numero: pedido.numero } };
+    return { entrada: { nfe: notaDe(pedido), montagem: { tempo: contextoDeTempo({ emissao: relogioFixo(pedido.emissao) }) } }, meta: { numero: pedido.numero } };
   },
   { aoDecidir: guardarPedido, jaGuardado: async (registro) => (await db.pedidos.chave('pedido-42')) === registro.id },
 );

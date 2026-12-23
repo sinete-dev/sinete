@@ -48,6 +48,7 @@ import type {
   Emitente,
   Endereco,
   EnderecoExterior,
+  Icms,
   Item,
   Local,
   Referenciada,
@@ -222,10 +223,15 @@ export interface AvisoNfe {
    * `icms_sem_ibs_cbs`: IBS e CBS somam no total da nota, o sinete calculou a base do ICMS sem eles e
    * `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` não foi informada.
    *
+   * `icms_st_menor_com_ibs_cbs`: com `ibsCbsNaBaseDoIcms: true`, o ICMS próprio (ou o FCP) aumentou, e o `vICMSST` (ou o
+   * `vFCPST`) que o sinete calcula por diferença diminuiu. Não há fonte que diga se IBS e CBS entram na base da
+   * substituição tributária. Para mudar o valor, informe `vBCST` ou `vICMSDeducaoST` (no FCP, `vBCFCPST`). Para
+   * confirmá-lo, informe o `vICMSST` e o `vFCPST` calculados, e o aviso não vem.
+   *
    * `devolucao_sem_origem`: devolução ou retorno emitido a partir de 01/01/2027 sem `DadosNfe.origemIbsCbs`. As alíquotas
    * de IBS e CBS são as do fato gerador e do regime de quem emite, e podem não ser as da operação original.
    */
-  readonly code: 'icms_sem_ibs_cbs' | 'devolucao_sem_origem';
+  readonly code: 'icms_sem_ibs_cbs' | 'icms_st_menor_com_ibs_cbs' | 'devolucao_sem_origem';
   readonly mensagem: string;
   /** Números dos itens (`nItem`). */
   readonly itens: readonly number[];
@@ -466,8 +472,25 @@ interface ItemMontado {
   readonly vProdLiq: Decimal | undefined;
   /** O sinete calculou o `vBC` do ICMS próprio (`buildIcms`). */
   baseIcmsCalculada: boolean;
+  /** Retenção da ST (ICMS e FCP) calculada sem IBS e CBS na base do ICMS próprio. */
+  stSemIbsCbs?: Decimal;
   /** Refaz o ICMS com o IBS e a CBS na base; ausente quando a opção não os inclui neste item. */
   readonly refazerIcms: ((ctx: Ctx, vIbsCbs: Decimal) => void) | undefined;
+}
+
+/**
+ * O ICMS como seria sem IBS e CBS na base, para comparar a retenção da ST: sem os valores próprios informados, que na nota
+ * normal já são os da base com eles, e sem a base da ST que o sinete sabe calcular (MVA).
+ */
+function semValoresDaOpcao(icms: Icms): Icms {
+  const copia: Record<string, unknown> = { ...icms };
+  for (const k of ['vICMS', 'vFCP', 'vICMSOp', 'vICMSDif', 'vFCPDif', 'vFCPEfet']) delete copia[k];
+  const st = copia.st as Record<string, unknown> | undefined;
+  if (st?.modBCST === '4') {
+    const { vBCST: _, vBCFCPST: __, ...resto } = st;
+    copia.st = resto;
+  }
+  return copia as unknown as Icms;
 }
 
 /**
@@ -613,6 +636,7 @@ function montarItem(
     baseIcmsCalculada: false,
   };
   let refazerIcms: ItemMontado['refazerIcms'];
+  let stSemIbsCbs: Decimal | undefined;
   if (imp.icms !== undefined) {
     const entradaIcms = imp.icms;
     const calcular = (c: Ctx, vIbsCbs: Decimal, alvo: Pick<ItemMontado, 'icms' | 'baseIcmsCalculada'>): void => {
@@ -623,6 +647,9 @@ function montarItem(
     };
     if (icmsDepois && imp.ibsCbs !== undefined) {
       calcular(ctx.semOcorrencias(), z, icmsDoItem);
+      const semIbsCbs = ctx.conferir ? semValoresDaOpcao(entradaIcms) : entradaIcms;
+      const t = buildIcms(ctx.semOcorrencias(), semIbsCbs, { vOp, vIPI: v.vIPI, vIbsCbs: z }, `${ip}.icms`).totais;
+      stSemIbsCbs = t.vST.plus(t.vFCPST);
       refazerIcms = (c: Ctx, vIbsCbs: Decimal): void => calcular(c, vIbsCbs, montado);
     } else calcular(ctx, z, icmsDoItem);
   } else if (imp.issqn === undefined && imp.ibsCbs === undefined && !semIe) {
@@ -714,6 +741,7 @@ function montarItem(
     det: det as unknown as TNFe_infNFe_det,
     ...icmsDoItem,
     refazerIcms,
+    ...(stSemIbsCbs ? { stSemIbsCbs } : {}),
     indTot: (p.indTot ?? '1') === '1',
     issqn: imp.issqn !== undefined,
     faturamentoDireto: (especifico as { veicProd?: { tpOp?: string } }).veicProd?.tpOp === '2',
@@ -1138,6 +1166,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     let resp = await calculadora.calcular({ nota: notaDoPedido, itens: itensDoPedido });
     // Com IBS e CBS na base do ICMS, a base deles (que exclui o ICMS) e o ICMS dependem um do outro: recalcula até o
     // ICMS do pedido ser o do item. O `vBC` de IBS e CBS informado não muda com o ICMS, e uma volta basta.
+    const estados = new Set<string>();
     for (let volta = 1; ibsCbsNoIcms && volta < VOLTAS_DA_BASE; volta++) {
       for (const { n } of classificados) {
         const m = itens[n] as ItemMontado;
@@ -1154,6 +1183,10 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
         );
       });
       if (!mudou) break;
+      // O arredondamento pode alternar entre estados de um centavo de diferença: no primeiro repetido, para.
+      const estado = JSON.stringify(novos.map((i) => [i.vICMS, i.vICMSST, i.vFCP, i.vFCPST].map(String)));
+      if (estados.has(estado)) break;
+      estados.add(estado);
       itensDoPedido = novos;
       resp = await calculadora.calcular({ nota: notaDoPedido, itens: novos });
     }
@@ -1291,6 +1324,16 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       code: 'devolucao_sem_origem',
       mensagem: `devolução sem a nota de origem: IBS e CBS calculados pelo fato gerador de ${diaDoFato}, e a alíquota tem de ser a da operação original; informe origemIbsCbs`,
       itens: calculados,
+    });
+  const stMenor = itens
+    .filter((m) => m.stSemIbsCbs?.gt(m.icms.vST.plus(m.icms.vFCPST)))
+    .map((m) => Number(m.det.nItem));
+  if (stMenor.length > 0)
+    avisos.push({
+      code: 'icms_st_menor_com_ibs_cbs',
+      mensagem:
+        'com IBS e CBS na base, o ICMS ou o FCP próprio deduzido da substituição tributária aumentou, e a retenção calculada diminuiu; confira a regra do seu estado e mude vBCST ou vICMSDeducaoST (no FCP, vBCFCPST), ou confirme o valor em vICMSST e vFCPST',
+      itens: stMenor,
     });
   const soma = (f: (m: ItemMontado) => Decimal, filtro: (m: ItemMontado) => boolean = () => true): Decimal =>
     itens.filter(filtro).reduce((acc, m) => acc.plus(f(m)), Decimal.ZERO);
