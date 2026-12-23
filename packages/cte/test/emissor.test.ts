@@ -304,8 +304,8 @@ describe('emitir e retomar', () => {
       expect(await guardado(cStat)).toBe(false);
     }
     // Quem transmite (280, 286), a LCR fora (296), o consumo indevido (678), o credenciamento (203), a NF-e que ainda não
-    // está na base (661), a hora adiantada (212) e o erro fora do catálogo (999): o mesmo XML pode passar depois.
-    for (const cStat of ['280', '286', '296', '678', '203', '661', '212', '999']) {
+    // está na base (661), o CT-e referenciado que ainda não foi cancelado (826), a hora adiantada (212) e o erro fora do catálogo (999): o mesmo XML pode passar depois.
+    for (const cStat of ['280', '286', '296', '678', '203', '661', '826', '212', '999']) {
       expect(resumo(await recusar(cStat))).toBe(`pendente consulta-indefinida ${cStat}`);
       expect(await guardado(cStat)).toBe(true);
     }
