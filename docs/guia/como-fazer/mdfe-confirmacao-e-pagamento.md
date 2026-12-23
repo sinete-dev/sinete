@@ -200,7 +200,9 @@ const r = await recuperarEventoRegistrado(emissor.cliente, chave, '110117', { au
 if (r.registrado) await guardarEvento(chave, r.evento.procEventoMDFe);
 ```
 
-Na alteração, use `'110118'` e `nSeqEvento`. `registrado: false` diz que a consulta não mostrou o evento, e não que ele não existe: consulte de novo antes de reenviar.
+Na alteração, use `'110118'` e `nSeqEvento`, e **confira se o evento encontrado é o seu**. Todas as alterações do MDF-e saem do mesmo emitente e dividem a mesma sequência, então outro processo pode ter usado o número com outro pagamento. Compare o `infPag` de `r.evento.procEventoMDFe` (contratante, valores, parcelas e banco) com o que você enviou. Se for diferente, a sua alteração não foi registrada: envie de novo com o próximo número. Para não chegar a isso, numere as alterações de cada MDF-e num lugar só.
+
+`registrado: false` diz que a consulta não mostrou o evento, e não que ele não existe: consulte de novo antes de reenviar.
 
 ## Veja também
 
