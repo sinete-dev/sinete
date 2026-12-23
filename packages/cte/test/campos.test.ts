@@ -357,6 +357,11 @@ describe('o que a montagem aceita não vira campo inválido', () => {
     });
   }
 
+  test('chave da ferrovia de origem nula, de um JSON, não vira exceção', async () => {
+    const original = ENTRADAS.ferroviario as Entrada;
+    const e = trocar(original, ['ferroviario', 'trafegoMutuo', 'chCTeFerroOrigem'], null as never);
+    expect((await montar(e, original)).every((o) => o.caminho.includes('chCTeFerroOrigem'))).toBe(true);
+  });
   test('contêiner com nota sem a chave no Simplificado, que não o aceita', async () => {
     const original = ENTRADAS.simplificado as Entrada;
     const { aquaviario } = ENTRADAS.conteineres as DadosCte;

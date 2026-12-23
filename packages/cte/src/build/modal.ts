@@ -255,7 +255,7 @@ function montarFerroviario(ctx: Ctx, f: Ferroviario, emissao: Emissao): Obj {
         ferrEmi: t.ferrEmi,
         vFrete: ctx.reqTexto(t.vFrete, `${onde}.vFrete`, D1302),
         chCTeFerroOrigem:
-          origem === undefined
+          origem == null
             ? undefined
             : conferirChave(ctx, origem, `${onde}.chCTeFerroOrigem`, FERRO_ORIGEM, new Map(), emissao).chave,
         ferroEnv: lista(t.ferrovias)?.map((v, n) => {
