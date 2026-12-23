@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
+import { ErroDeValidacao } from '@sinete/core';
 import { validarRaiz } from '@sinete/schemas';
 import type { CertificadoSintetico } from '@sinete/sefaz-sim';
 import type { ComprovanteEntregaCte, InsucessoEntregaCte, ResultadoEventoCte } from '../src/index.ts';
@@ -125,7 +126,7 @@ describe('comprovante de entrega', () => {
     expect(await hashDaEntrega(chave, new Uint8Array([1, 2, 3]))).toBe(esperado);
     const emGrupos = chave.replace(/(\d{4})/g, '$1 ').trim();
     expect(await hashDaEntrega(emGrupos, new Uint8Array([1, 2, 3]))).toBe(esperado);
-    await expect(hashDaEntrega('123', new Uint8Array())).rejects.toThrow();
+    await expect(hashDaEntrega('123', new Uint8Array())).rejects.toBeInstanceOf(ErroDeValidacao);
   });
 });
 

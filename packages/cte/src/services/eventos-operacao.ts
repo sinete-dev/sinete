@@ -4,6 +4,7 @@
  * 2023.002 v1.01.
  */
 
+import { ErroDeValidacao } from '@sinete/core';
 import { codificarBase64 } from '@sinete/core/xml';
 import type { ComplexType } from '@sinete/schemas';
 import { lerChaveAcesso, lerCnpj, lerCpf } from '@sinete/validators';
@@ -98,7 +99,7 @@ export interface CancelarPrestacaoDesacordoCte extends EventoDaChave {
  */
 export async function hashDaEntrega(chave: string, imagem: Uint8Array): Promise<string> {
   const c = lerChaveAcesso(chave, { caminho: 'chave' });
-  if (!c.ok) throw c.erro;
+  if (!c.ok) throw new ErroDeValidacao('chave do CT-e inválida', [c.erro]);
   const texto = new TextEncoder().encode(c.valor.chave + codificarBase64(imagem));
   return codificarBase64(new Uint8Array(await crypto.subtle.digest('SHA-1', texto)));
 }

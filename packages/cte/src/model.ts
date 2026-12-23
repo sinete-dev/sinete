@@ -397,7 +397,6 @@ export interface ResponsavelTecnico {
 /** Tipo do serviço: 0 normal; 1 subcontratação; 2 redespacho; 3 redespacho intermediário. */
 export type TipoDeServico = '0' | '1' | '2' | '3';
 
-/** CT-e modelo 57 normal, rodoviário. */
 /**
  * Emissão em contingência, sempre com número novo: o CT-e que já saiu como normal não vira contingência (MOC Visão Geral,
  * item 11.3). A off-line (`tpEmis` 2) leva a entrada em contingência e o motivo. A SVC (`tpEmis` 7 na SVC-RS, 8 na SVC-SP)
@@ -407,6 +406,7 @@ export type Contingencia =
   | { readonly tpEmis: '2'; readonly dhCont: Instante; readonly xJust: string }
   | { readonly tpEmis: '7' | '8' };
 
+/** CT-e modelo 57 normal, rodoviário. */
 export interface DadosCte {
   readonly serie: number | string;
   readonly nCT: number | string;

@@ -1,0 +1,43 @@
+{
+  "descricao": "Códigos que decidem o destino dos bytes gravados e a recuperação de eventos no emissor do CT-e, no formato do data/cstat.json do @sinete/emissor, para onde vão na publicação (ADR 0017). `eventoJaRegistrado`: resposta a um pedido de evento que pode já estar registrado, e a consulta confirma. `transitorio`: recusa do serviço, não do CT-e. `campoVolatil`: recusa que se corrige só no que muda sozinho a cada montagem (data de emissão, código numérico, assinatura, QR Code) ou no certificado.",
+  "fontes": [
+    "MOC CT-e 4.00 Visão Geral, regras A01 a A07 (280 a 286), B03 (108), B04 (109), C09 (114, SVC não ativada), D01 a D07 (290 a 296), E01 a E03 (298, 297 e 213) e N16 (631, duplicidade de evento)",
+    "MOC CT-e 4.00 Anexo I, regras G157 (539), G158 (204), G102 (212), G103 (228), G014 (227), G015 (253) e G212 a G217 (850 a 855)",
+    "MOC CT-e 4.00 Visão Geral, item 6.2.1 (218, a resposta ao cancelamento de CT-e já cancelado)"
+  ],
+  "atualizadoEm": "2026-12-23",
+  "duplicidade": ["204", "539"],
+  "eventoJaRegistrado": ["218", "631"],
+  "transitorio": ["108", "109", "114"],
+  "campoVolatil": [
+    "108",
+    "212",
+    "213",
+    "227",
+    "228",
+    "253",
+    "280",
+    "281",
+    "282",
+    "283",
+    "284",
+    "285",
+    "286",
+    "290",
+    "291",
+    "292",
+    "293",
+    "294",
+    "295",
+    "296",
+    "297",
+    "298",
+    "539",
+    "850",
+    "851",
+    "852",
+    "853",
+    "854",
+    "855"
+  ]
+}

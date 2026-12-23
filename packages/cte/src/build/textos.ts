@@ -70,6 +70,7 @@ export const CAMPOS: readonly CampoDeTexto[] = [
   ['cobranca.fatura.nFat', `${norm}.cobr.fat.nFat`],
   ['cobranca.duplicatas[].nDup', `${norm}.cobr.dup.nDup`],
   ...campos('respTec', 'infRespTec', ['xContato', 'email']),
+  ['contingencia.xJust', 'ide.xJust'],
 ];
 
 /**
