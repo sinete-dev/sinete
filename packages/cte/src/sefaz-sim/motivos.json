@@ -20,7 +20,6 @@
     "135": "Evento registrado e vinculado a CT-e",
     "136": "Evento registrado, mas não vinculado a CT-e",
     "150": "Autorizado Uso de CTe, autorização fora de prazo",
-    "202": "Rejeição: Falha no reconhecimento da autoria ou integridade do arquivo digital",
     "204": "Rejeição: Duplicidade de CTe [nProt:[nProt]][dhAut: [dhAut]]",
     "207": "Rejeição: CNPJ do emitente inválido",
     "212": "Rejeição: Data de emissão CTe posterior a data de recebimento",

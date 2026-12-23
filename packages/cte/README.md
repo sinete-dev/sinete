@@ -146,6 +146,18 @@ if (d.tipo === 'pendente') await agendarRetomada('viagem-42'); // emissor.retoma
 - **Contingência.** Vai na entrada (`contingencia`). A automática do `@sinete/emissor` ainda não existe no CT-e.
 - **Tipos.** O `documento` do desfecho e o `tipo` do registro valem `'cte'` em runtime, mas o tipo público ainda não tem esse caso (ADR 0017). O `ehTransitorio` do `@sinete/emissor` não atende o CT-e: use `ehTransitorioCte`.
 
+## Rejeições
+
+`@sinete/cte/rejeicoes` é o catálogo de rejeições do CT-e, gerado das regras de validação do MOC 4.00 e das NT posteriores (`tools/rejeicoes-data/cte.ts`), com a fonte de cada código. Os mais comuns têm causa provável, correção e, quando a solução está na mão de quem emite, uma orientação sem termo técnico. O cliente e o emissor já devolvem essa `dica` no desfecho `recusado`.
+
+```ts sem-checagem
+import { rejeicaoCtePorCodigo } from '@sinete/cte/rejeicoes';
+
+rejeicaoCtePorCodigo('523')?.mensagem; // 'Vedado cancelamento quando existir evento Carta de Correção'
+```
+
+O CT-e não tem tabela consolidada de rejeições. O catálogo é a união das regras publicadas, então um código que a SEFAZ use sem regra escrita não está nele, e uma regra do MOC que uma NT revogou continua.
+
 ## Simulador
 
 `@sinete/cte/sefaz-sim` é a SEFAZ simulada do CT-e, com estado e relógio injetado, para testes. Atende recepção, consulta, status e eventos nos seis autorizadores e nas duas SVC, e usa o transporte em processo e o servidor HTTPS do `@sinete/sefaz-sim`.
