@@ -29,6 +29,7 @@ export type {
   EventoDeAuditoria,
   HelperTlsExterno,
   IdentidadeTls,
+  InutilizacaoEncerrada,
   MdfeServico,
   MotivoDaSefaz,
   NfceAutorizador,
