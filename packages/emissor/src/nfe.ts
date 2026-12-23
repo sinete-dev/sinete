@@ -534,6 +534,11 @@ export function perfilNfe(
       }
       return { id: r.valor.chave, xml: await assinarNfe(r.valor, ctx.assinador) };
     },
+    async situacao(cli: ClienteNfe, xml: string, env?: EnvioOpcoes): Promise<SituacaoNaSefaz> {
+      const r = await cli.consultar(chaveDe(xml), xml, env);
+      if (r.tipo !== 'recusado') return { situacao: 'consta', cStat: r.cStat, xMotivo: r.xMotivo };
+      return { situacao: r.cStat === NAO_CONSTA ? 'nao-consta' : 'indefinida', cStat: r.cStat, xMotivo: r.xMotivo };
+    },
     enviar: async (
       cli: ClienteNfe,
       xml: string,
@@ -575,7 +580,7 @@ export interface CancelamentoNfeEmissor {
   readonly autor?: AutorDocumento;
 }
 
-export interface EmissorNfe extends Emissor<EntradaNfe, ClienteNfe, ProtocoloNfe, BrutoNfe> {
+export interface EmissorNfe extends Emissor<EntradaNfe, ClienteNfe, ProtocoloNfe, BrutoNfe>, EmissorComDescarte {
   /** Passagem direta para `cliente.consultar` (ADR 0010): a situação da chave na SEFAZ, sem estado do emissor. */
   consultar(chave: string, nfeAssinada?: string, opcoes?: EnvioOpcoes): Promise<ResultadoConsulta>;
   /**
@@ -752,6 +757,7 @@ export async function criarEmissorNfe(opcoes: EmissorNfeOpcoes): Promise<Emissor
     emitir: base.emitir,
     assinar: base.assinar,
     retomar: base.retomar,
+    descartar: base.descartar,
     fechar: base.fechar,
     get cliente(): ClienteNfe {
       return base.cliente;

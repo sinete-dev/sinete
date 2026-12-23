@@ -321,6 +321,11 @@ export function perfilMdfe(
       if (!r.ok) throw new ErroDeValidacao('o MDF-e não passou na validação', r.ocorrencias);
       return { id: r.valor.chave, xml: await assinarMdfe(r.valor, ctx.assinador) };
     },
+    async situacao(cli: ClienteMdfe, xml: string, env?: EnvioOpcoes): Promise<SituacaoNaSefaz> {
+      const r = await cli.consultar(chaveDe(xml), xml, env);
+      if (r.tipo !== 'recusado') return { situacao: 'consta', cStat: r.cStat, xMotivo: r.xMotivo };
+      return { situacao: r.cStat === NAO_CONSTA ? 'nao-consta' : 'indefinida', cStat: r.cStat, xMotivo: r.xMotivo };
+    },
     enviar: async (
       cli: ClienteMdfe,
       xml: string,
@@ -360,7 +365,7 @@ export interface CancelamentoMdfeEmissor {
   readonly nProt?: string | undefined;
 }
 
-export interface EmissorMdfe extends Emissor<EntradaMdfe, ClienteMdfe, ProtocoloMdfe, BrutoMdfe> {
+export interface EmissorMdfe extends Emissor<EntradaMdfe, ClienteMdfe, ProtocoloMdfe, BrutoMdfe>, EmissorComDescarte {
   /** Passagem direta para `cliente.consultar` (ADR 0010): a situação da chave na SEFAZ, sem estado do emissor. */
   consultar(chave: string, mdfeAssinado?: string, opcoes?: EnvioOpcoes): Promise<ResultadoConsulta>;
   /**
@@ -526,6 +531,7 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
     emitir: base.emitir,
     assinar: base.assinar,
     retomar: base.retomar,
+    descartar: base.descartar,
     fechar: base.fechar,
     get cliente(): ClienteMdfe {
       return base.cliente;

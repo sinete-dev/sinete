@@ -265,6 +265,12 @@ export function perfilNfse(
       if (!r.ok) throw new ErroDeValidacao('a DPS não passou na validação', r.ocorrencias);
       return { id: r.valor.id, xml: await assinarDps(r.valor, ctx.assinador) };
     },
+    async situacao(cli: ClienteNfse, xml: string, env?: EnvioOpcoes): Promise<SituacaoNaSefaz> {
+      const r = await resolverEnvioSemResposta(cli, xml, undefined, env);
+      // `divergente` e `indefinida` com chave: a Sefin tem uma NFS-e para esta DPS.
+      if (r.acao === 'reenviar') return { situacao: 'nao-consta' };
+      return { situacao: r.acao === 'indefinida' && r.chaveAcesso === undefined ? 'indefinida' : 'consta' };
+    },
     enviar: (cli: ClienteNfse, xml: string, modo: 'primeiro' | 'retomada', env?: EnvioOpcoes): Promise<DesfechoNfse> =>
       modo === 'primeiro' ? autorizar(cli, xml, true, env) : resolver(cli, xml, undefined, undefined, true, env),
   };
@@ -288,7 +294,7 @@ export interface EmissorNfseOpcoes extends EmissorOpcoes<NfseGerada, BrutoNfse>,
 /** Pedido de cancelamento do emissor: o autor, se faltar, é o titular do certificado. */
 export type CancelamentoNfseEmissor = Omit<CancelamentoPedido, 'autor'> & { readonly autor?: InscricaoFederal };
 
-export interface EmissorNfse extends Emissor<DadosDps, ClienteNfse, NfseGerada, BrutoNfse> {
+export interface EmissorNfse extends Emissor<DadosDps, ClienteNfse, NfseGerada, BrutoNfse>, EmissorComDescarte {
   /**
    * Emite a DPS substituta (com o grupo `substituicao`), com a mesma gravação e retomada do `emitir`. A Sefin gera a
    * nova NFS-e e registra sozinha o cancelamento por substituição da anterior.
@@ -408,6 +414,7 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
     emitir: base.emitir,
     assinar: base.assinar,
     retomar: base.retomar,
+    descartar: base.descartar,
     fechar: base.fechar,
     get cliente(): ClienteNfse {
       return base.cliente;

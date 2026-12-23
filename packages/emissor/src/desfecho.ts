@@ -39,6 +39,12 @@ interface DesfechoBase {
   readonly documento: TipoDocumento;
   /** Identidade dos bytes: a chave de acesso na NF-e e no MDF-e, o Id da DPS na NFS-e. */
   readonly id: string;
+  /**
+   * Só no `emitir`: já havia bytes gravados para a `ref`, e o desfecho é o deles. **A entrada passada agora não foi
+   * usada nem conferida.** Se ela tem uma correção, resolva primeiro os gravados (`retomar`, ou `descartar` quando a
+   * SEFAZ não tem o documento) e emita de novo.
+   */
+  readonly entradaIgnorada?: true;
 }
 
 /** A SEFAZ autorizou estes bytes. `proc` é o documento com o protocolo, com os bytes gravados dentro. */
