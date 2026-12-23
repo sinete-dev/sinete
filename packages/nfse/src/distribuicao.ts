@@ -75,7 +75,10 @@ export type DocumentoDistribuidoNfse = DocumentoBase &
       }
   );
 
-/** Eventos de uma NFS-e no ADN. */
+/**
+ * Eventos de uma NFS-e no ADN. Nada rodou contra o ADN: os nomes dos campos vêm de uma cópia do Swagger publicada por
+ * terceiro, a oficial exige certificado, e a leitura pode falhar ou devolver `outro` se o serviço responder diferente.
+ */
 export interface EventosDistribuidosNfse {
   readonly documentos: readonly DocumentoDistribuidoNfse[];
   readonly alertas: readonly MensagemNfse[];
@@ -84,8 +87,12 @@ export interface EventosDistribuidosNfse {
 }
 
 /**
- * Lote da distribuição. A resposta do ADN não traz o maior NSU disponível, então o único sinal de fim da fila é o lote
- * vazio. O tamanho do lote não é definido: não conclua que acabou porque vieram poucos.
+ * Lote da distribuição. Só o lote vazio é fim da fila, não um lote pequeno. Nada rodou contra o ADN: os nomes dos
+ * campos vêm de uma cópia do Swagger publicada por terceiro, a oficial exige certificado, e a leitura pode falhar ou
+ * devolver `outro` se o serviço responder diferente.
+ *
+ * A resposta do ADN não traz o maior NSU disponível, e o tamanho do lote não é definido. Se o NSU vier com outro nome,
+ * o documento sai com `NSU` ausente e `ultNSU` não avança.
  */
 export interface DistribuicaoNfse extends EventosDistribuidosNfse {
   /** Maior NSU do lote, ou o da consulta quando não veio nenhum. É o próximo `ultNSU`. */
@@ -304,9 +311,15 @@ export type SincronizacaoNfse =
   | { readonly motivo: 'recusado'; readonly ultNSU: string; readonly lotes: number; readonly recusa: RejeicaoNfse };
 
 /**
- * Percorre a distribuição do ADN a partir do cursor de quem integra até o fim da fila. O sinete não guarda nada: o cursor
- * é o `ultNSU` que `aoReceber` grava. Erro de transporte ou resposta fora do contrato (inclusive um HTTP 429 sem corpo
- * conhecido) é exceção, e o que já foi gravado continua valendo.
+ * Percorre a fila do ADN a partir do `ultNSU` que `aoReceber` grava. Nada rodou contra o ADN: os nomes dos campos vêm
+ * de uma cópia do Swagger publicada por terceiro, a oficial exige certificado, e a leitura pode falhar. Confira no
+ * primeiro lote se veio `outro` sem `arquivoXml`: o cursor passa por ele.
+ *
+ * O sinete não guarda nada: o cursor é de quem integra. Se o `ArquivoXml` vier com outro nome, não há exceção: o item
+ * vira `outro` sem conteúdo, o laço segue até `fim`, e o documento precisa ser pedido de novo pelo NSU. Se for o NSU, o
+ * lote não avança e a função lança `ErroRespostaInvalida` antes de chamar `aoReceber`. Erro de transporte ou resposta
+ * fora do contrato (inclusive um HTTP 429 sem corpo conhecido) também é exceção, e o que já foi gravado continua
+ * valendo.
  *
  * Quanto esperar para chamar de novo depois de `fim` não está no manual de contribuintes. O dos municípios, que é de
  * outra API, pede no mínimo uma hora.
