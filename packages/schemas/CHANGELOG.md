@@ -1,5 +1,20 @@
 # @sinete/schemas
 
+## 0.4.0
+
+### Minor Changes
+
+- d1e0b4f: NF-e e NFC-e no PL_010i, o pacote em produção desde 14/12/2026 (NT 2025.002 v1.60, NT 2026.005, NT 2026.006 e NT 2026.008). O montador escolhe o PL pela data, sem mudança de quem usa.
+  
+  - Item: `vUnComLiq` e `vProdLiq` (o total `vProdLiqTot` é somado pelo montador), `nDPI`, `cAtivSN`, `identProd`, `gPagAntecipado`, mais de um `DFeReferenciado` e o `indRefPerda`, e `indBemMovelUsado` 2 e 3.
+  - Emitente e destinatário: `tpRegimeIBSCBS`, `gIdentificacaoAdicional`, `gContranotaPR` e `cCIBObra`.
+  - ICMS previsto no pagamento antecipado (`grupo: 'previstoPagtoAntecip'`), pagamentos vinculados (`gPgtoVinc`), `tpNFDebito` 09 e o total `gTribSN` do Simples Nacional.
+  - Em `@sinete/ibs-cbs`, `transferenciaDeCredito` aceita `competApur`, que o PL_010i exige.
+  - No objeto montado (`infNFe`), `det[].DFeReferenciado` agora é sempre uma lista. O XML com um só não muda.
+  - Campo do PL_010i informado numa data de PL anterior volta como `campo_fora_do_pl`.
+- c8de048: NFS-e Nacional: módulo `nfse/1.02-20261208` (NT SE/CGNFS-e 009), com DPS, NFS-e, pedido de evento e evento, e a família de vigência `nfse/1.02`. A família `nfse` continua escolhendo o 1.01.
+- 656075e: NF-e e NFC-e: módulo `nfe/PL_010i`, do pacote PL_010i_v1.03 (NT 2025.002 v1.60, NT 2026.005, NT 2026.006 e NT 2026.008).
+
 ## 0.3.0
 
 ### Minor Changes
