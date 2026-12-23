@@ -20,6 +20,8 @@ export const CODIGOS_OCORRENCIA_CTE = [
   'cfop_invalido',
   'tomador_invalido',
   'valor_divergente',
+  'ibscbs_invalido',
+  'aliquota_desconhecida',
   'schema',
 ] as const;
 

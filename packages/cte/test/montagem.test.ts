@@ -32,8 +32,8 @@ function ok(r: ResultadoMontagemCte): CteMontado {
 }
 
 /** Caminho e rejeição de cada ocorrência (`CFOP 676`); sem rejeição, o código (`serie serie_invalida`). */
-function achados(e: DadosCte, o = opcoes()): string[] {
-  const r = montarCte(e, o);
+async function achados(e: DadosCte, o = opcoes()): Promise<string[]> {
+  const r = await montarCte(e, o);
   if (r.ok) return [];
   for (const i of r.ocorrencias) {
     expect(CODIGOS_OCORRENCIA_CTE as readonly string[]).toContain(
@@ -46,11 +46,11 @@ function achados(e: DadosCte, o = opcoes()): string[] {
 }
 
 const com = (icms: Icms): DadosCte => cte({ impostos: { icms } });
-const icmsDe = (icms: Icms): unknown => ok(montarCte(com(icms), opcoes())).infCte.imp.ICMS;
+const icmsDe = async (icms: Icms): Promise<unknown> => ok(await montarCte(com(icms), opcoes())).infCte.imp.ICMS;
 
 describe('montarCte: normal rodoviário', () => {
-  test('chave, identificação, valores e padrões', () => {
-    const v = ok(montarCte(cte(), opcoes()));
+  test('chave, identificação, valores e padrões', async () => {
+    const v = ok(await montarCte(cte(), opcoes()));
     const c = lerChaveAcesso(v.chave);
     expect(c.ok && [c.valor.mod, c.valor.aamm, c.valor.cnpj, c.valor.serie, c.valor.nNF, c.valor.tpEmis]).toEqual([
       '57',
@@ -85,8 +85,8 @@ describe('montarCte: normal rodoviário', () => {
     expect(infCTeNorm?.infModal).toEqual({ versaoModal: '4.00', rodo: { RNTRC: '12345678' } });
   });
 
-  test('o XML volta igual pelo descritor do schema, com o namespace do CT-e', () => {
-    const v = ok(montarCte(cte(), opcoes()));
+  test('o XML volta igual pelo descritor do schema, com o namespace do CT-e', async () => {
+    const v = ok(await montarCte(cte(), opcoes()));
     expect(v.xml.startsWith('<CTe xmlns="http://www.portalfiscal.inf.br/cte"><infCte Id="CTe')).toBe(true);
     const infCte = v.xml
       .slice(v.xml.indexOf('<infCte'), -'</CTe>'.length)
@@ -98,34 +98,34 @@ describe('montarCte: normal rodoviário', () => {
     expect(lido).toMatchObject({ valor: v.infCte } as never);
   });
 
-  test('em homologação os quatro participantes levam a literal; em produção, o nome', () => {
+  test('em homologação os quatro participantes levam a literal; em produção, o nome', async () => {
     const e = cte({ expedidor: outraPessoa(), recebedor: outraPessoa({ endereco: SAO_PAULO }) });
     const nomes = (v: CteMontado): unknown[] =>
       (['rem', 'exped', 'receb', 'dest', 'emit'] as const).map((g) => v.infCte[g]?.xNome);
-    expect(nomes(ok(montarCte(e, opcoes())))).toEqual([
+    expect(nomes(ok(await montarCte(e, opcoes())))).toEqual([
       ...Array(4).fill(XNOME_HOMOLOGACAO),
       'TRANSPORTADORA SINTETICA LTDA',
     ]);
     // O nome trocado pela literal não é conferido; em produção, é.
     const longo = cte({ remetente: remetente({ xNome: 'X'.repeat(61) }) });
-    expect(achados(longo)).toEqual([]);
-    expect(achados(longo, opcoes({ ambiente: 'producao' }))).toEqual(['remetente.xNome campo_invalido']);
-    const producao = ok(montarCte(e, opcoes({ ambiente: 'producao' })));
+    expect(await achados(longo)).toEqual([]);
+    expect(await achados(longo, opcoes({ ambiente: 'producao' }))).toEqual(['remetente.xNome campo_invalido']);
+    const producao = ok(await montarCte(e, opcoes({ ambiente: 'producao' })));
     expect(nomes(producao)[0]).toBe('PRODUTOR RURAL SINTETICO');
     expect(producao.tpAmb).toBe('1');
   });
 
-  test('cCT sorteado nunca repete o número, e o informado é respeitado', () => {
+  test('cCT sorteado nunca repete o número, e o informado é respeitado', async () => {
     let vez = 0;
     const aleatorio = (b: Uint8Array): Uint8Array => b.fill(0).fill(vez++ === 0 ? 10 : 77, 3);
-    expect(ok(montarCte(cte(), opcoes({ aleatorio }))).cCT).toBe('00000077');
-    expect(ok(montarCte(cte({ cCT: '12345678' }), opcoes())).chave.slice(35, 43)).toBe('12345678');
-    expect(achados(cte({ cCT: '123' }))).toEqual(['cCT campo_invalido']);
+    expect(ok(await montarCte(cte(), opcoes({ aleatorio }))).cCT).toBe('00000077');
+    expect(ok(await montarCte(cte({ cCT: '12345678' }), opcoes())).chave.slice(35, 43)).toBe('12345678');
+    expect(await achados(cte({ cCT: '123' }))).toEqual(['cCT campo_invalido']);
   });
 
-  test('tomador de fora do CT-e vira toma4 e mantém o nome em homologação', () => {
+  test('tomador de fora do CT-e vira toma4 e mantém o nome em homologação', async () => {
     const outro = outraPessoa({ fone: '(65) 3000-0000', email: 'tomador@exemplo.invalid' });
-    const v = ok(montarCte(cte({ tomador: { outro, indIEToma: '9' } }), opcoes()));
+    const v = ok(await montarCte(cte({ tomador: { outro, indIEToma: '9' } }), opcoes()));
     expect((v.infCte.ide as never as Record<string, unknown>).toma4).toMatchObject({
       toma: '4',
       CPF: CPF_2,
@@ -134,19 +134,19 @@ describe('montarCte: normal rodoviário', () => {
     });
   });
 
-  test('participante do exterior sai com o CNPJ zerado', () => {
+  test('participante do exterior sai com o CNPJ zerado', async () => {
     const e = cte({
       CFOP: '7358',
       fim: { cMun: '9999999', xMun: 'EXTERIOR', UF: 'EX' },
       destinatario: { exterior: true, xNome: 'COMPRADOR SINTETICO', endereco: EXTERIOR },
       tomador: { papel: 'remetente', indIEToma: '1' },
     });
-    expect(ok(montarCte(e, opcoes())).infCte.dest).toMatchObject({ CNPJ: '00000000000000' });
+    expect(ok(await montarCte(e, opcoes())).infCte.dest).toMatchObject({ CNPJ: '00000000000000' });
     const noBrasil = cte({ destinatario: { exterior: true, xNome: 'X SINTETICO', endereco: SAO_PAULO } });
-    expect(achados(noBrasil)).toContain('destinatario.exterior combinacao_invalida');
+    expect(await achados(noBrasil)).toContain('destinatario.exterior combinacao_invalida');
   });
 
-  test('grupos opcionais: complemento, veículos, cobrança, coleta, autorizados e responsável técnico', () => {
+  test('grupos opcionais: complemento, veículos, cobrança, coleta, autorizados e responsável técnico', async () => {
     const e = cte({
       envio: { cMun: '3550308', xMun: 'SAO PAULO', UF: 'SP' },
       retira: true,
@@ -172,7 +172,7 @@ describe('montarCte: normal rodoviário', () => {
       autXML: [{ CPF: CPF_2 }],
       respTec: { CNPJ: CNPJ_TERCEIRO, xContato: 'CONTATO', email: 'contato@exemplo.invalid', fone: '6530000000' },
     });
-    const v = ok(montarCte(e, opcoes()));
+    const v = ok(await montarCte(e, opcoes()));
     expect(v.infCte.ide).toMatchObject({ retira: '0', UFEnv: 'SP' });
     expect(v.infCte.compl?.Entrega as unknown).toEqual({
       noPeriodo: { tpPer: '4', dIni: '2026-12-26', dFim: '2026-12-28' },
@@ -181,16 +181,16 @@ describe('montarCte: normal rodoviário', () => {
     expect(v.infCte.autXML as unknown).toEqual([{ CPF: CPF_2 }]);
   });
 
-  test('respTec das opções vale quando o CT-e não traz o próprio', () => {
+  test('respTec das opções vale quando o CT-e não traz o próprio', async () => {
     const respTec = { CNPJ: CNPJ_TERCEIRO, xContato: 'CONTATO', email: 'contato@exemplo.invalid', fone: '6530000000' };
-    expect(ok(montarCte(cte(), opcoes({ respTec }))).infCte.infRespTec).toEqual(respTec);
+    expect(ok(await montarCte(cte(), opcoes({ respTec }))).infCte.infRespTec).toEqual(respTec);
   });
 });
 
 describe('montarCte: ICMS', () => {
   const deson = { vICMSDeson: '10', cBenef: 'MT123456' };
-  test('cada situação vai para o grupo dela', () => {
-    expect(icmsDe({ CST: '20', pRedBC: '20', vBC: '100', pICMS: '12', ...deson })).toEqual({
+  test('cada situação vai para o grupo dela', async () => {
+    expect(await icmsDe({ CST: '20', pRedBC: '20', vBC: '100', pICMS: '12', ...deson })).toEqual({
       ICMS20: {
         CST: '20',
         pRedBC: '20.00',
@@ -201,39 +201,43 @@ describe('montarCte: ICMS', () => {
         cBenef: 'MT123456',
       },
     } as never);
-    expect(icmsDe({ CST: '41' })).toEqual({ ICMS45: { CST: '41' } } as never);
-    expect(icmsDe({ CST: '60', vBCSTRet: '100', pICMSSTRet: '12', vCred: '2.4' })).toEqual({
+    expect(await icmsDe({ CST: '41' })).toEqual({ ICMS45: { CST: '41' } } as never);
+    expect(await icmsDe({ CST: '60', vBCSTRet: '100', pICMSSTRet: '12', vCred: '2.4' })).toEqual({
       ICMS60: { CST: '60', vBCSTRet: '100.00', vICMSSTRet: '12.00', pICMSSTRet: '12.00', vCred: '2.40' },
     } as never);
-    expect(icmsDe({ CST: '90', vBC: '100', pICMS: '7' })).toEqual({
+    expect(await icmsDe({ CST: '90', vBC: '100', pICMS: '7' })).toEqual({
       ICMS90: { CST: '90', vBC: '100.00', pICMS: '7.00', vICMS: '7.00' },
     } as never);
-    expect(icmsDe({ CST: '90', outraUF: true, vBC: '100', pICMS: '7' })).toEqual({
+    expect(await icmsDe({ CST: '90', outraUF: true, vBC: '100', pICMS: '7' })).toEqual({
       ICMSOutraUF: { CST: '90', vBCOutraUF: '100.00', pICMSOutraUF: '7.00', vICMSOutraUF: '7.00' },
     } as never);
-    expect(icmsDe({ CST: '90', indSN: true })).toEqual({ ICMSSN: { CST: '90', indSN: '1' } } as never);
+    expect(await icmsDe({ CST: '90', indSN: true })).toEqual({ ICMSSN: { CST: '90', indSN: '1' } } as never);
   });
 
-  test('imposto calculado com arredondamento comercial; o informado tem um centavo de tolerância', () => {
+  test('imposto calculado com arredondamento comercial; o informado tem um centavo de tolerância', async () => {
     // 10,50 × 5% = 0,525: metade para cima
-    expect(icmsDe({ CST: '00', vBC: '10.50', pICMS: '5' })).toMatchObject({ ICMS00: { vICMS: '0.53' } });
-    expect(icmsDe({ CST: '00', vBC: '10.50', pICMS: '5', vICMS: '0.52' })).toMatchObject({ ICMS00: { vICMS: '0.52' } });
-    expect(achados(com({ CST: '00', vBC: '10.50', pICMS: '5', vICMS: '0.51' }))).toEqual(['impostos.icms.vICMS 675']);
-    expect(achados(com({ CST: '60', vBCSTRet: '100', pICMSSTRet: '12', vICMSSTRet: '13' }))).toEqual([
+    expect(await icmsDe({ CST: '00', vBC: '10.50', pICMS: '5' })).toMatchObject({ ICMS00: { vICMS: '0.53' } });
+    expect(await icmsDe({ CST: '00', vBC: '10.50', pICMS: '5', vICMS: '0.52' })).toMatchObject({
+      ICMS00: { vICMS: '0.52' },
+    });
+    expect(await achados(com({ CST: '00', vBC: '10.50', pICMS: '5', vICMS: '0.51' }))).toEqual([
+      'impostos.icms.vICMS 675',
+    ]);
+    expect(await achados(com({ CST: '60', vBCSTRet: '100', pICMSSTRet: '12', vICMSSTRet: '13' }))).toEqual([
       'impostos.icms.vICMSSTRet 675',
     ]);
   });
 
-  test('entrada fora da união é ocorrência', () => {
-    expect(achados(com({ CST: '10' } as never))).toEqual(['impostos.icms.CST campo_invalido']);
-    expect(achados(com({ CST: '40', vICMSDeson: '1' } as never))).toEqual(['impostos.icms combinacao_invalida']);
-    expect(achados(com({ CST: '90', indSN: true, outraUF: true } as never))).toEqual([
+  test('entrada fora da união é ocorrência', async () => {
+    expect(await achados(com({ CST: '10' } as never))).toEqual(['impostos.icms.CST campo_invalido']);
+    expect(await achados(com({ CST: '40', vICMSDeson: '1' } as never))).toEqual(['impostos.icms combinacao_invalida']);
+    expect(await achados(com({ CST: '90', indSN: true, outraUF: true } as never))).toEqual([
       'impostos.icms combinacao_invalida',
     ]);
-    expect(achados(com({ CST: '00', pICMS: '12' } as never))).toEqual(['impostos.icms.vBC campo_obrigatorio']);
+    expect(await achados(com({ CST: '00', pICMS: '12' } as never))).toEqual(['impostos.icms.vBC campo_obrigatorio']);
   });
 
-  test('diferencial de alíquota na UF de fim', () => {
+  test('diferencial de alíquota na UF de fim', async () => {
     const icmsUfFim = {
       vBCUFFim: '100',
       pFCPUFFim: '0',
@@ -243,7 +247,7 @@ describe('montarCte: ICMS', () => {
       vICMSUFFim: '6',
       vICMSUFIni: '0',
     };
-    const v = ok(montarCte(cte({ impostos: { icms: { CST: '41' }, icmsUfFim, vTotTrib: '1' } }), opcoes()));
+    const v = ok(await montarCte(cte({ impostos: { icms: { CST: '41' }, icmsUfFim, vTotTrib: '1' } }), opcoes()));
     expect(v.infCte.imp).toMatchObject({ vTotTrib: '1.00', ICMSUFFim: { vICMSUFFim: '6.00', vICMSUFIni: '0.00' } });
   });
 });
@@ -390,25 +394,25 @@ describe('montarCte: regras do MOC', () => {
     ['CNPJ do autorizado (G193)', cte({ autXML: [{ CNPJ: '00000000000000' }] }), ['autXML[0].CNPJ 699']],
     ['multimodal ainda não montado', cte({ tpServ: '4' as never }), ['tpServ campo_invalido']],
   ];
-  test.each(casos)('%s', (_nome, entrada, esperado) => {
-    expect(achados(entrada)).toEqual([...esperado]);
+  test.each(casos)('%s', async (_nome, entrada, esperado) => {
+    expect(await achados(entrada)).toEqual([...esperado]);
   });
 
-  test('a NF-e do mês limite ainda passa, e o início fora da UF aceita 6932', () => {
-    ok(montarCte(cte({ documentos: { nfe: [{ chave: chaveDoc(1, '55', { aamm: '2606' }) }] } }), opcoes()));
-    ok(montarCte(cte({ CFOP: '6932', inicio: { cMun: '5002704', xMun: 'CAMPO GRANDE', UF: 'MS' } }), opcoes()));
+  test('a NF-e do mês limite ainda passa, e o início fora da UF aceita 6932', async () => {
+    ok(await montarCte(cte({ documentos: { nfe: [{ chave: chaveDoc(1, '55', { aamm: '2606' }) }] } }), opcoes()));
+    ok(await montarCte(cte({ CFOP: '6932', inicio: { cMun: '5002704', xMun: 'CAMPO GRANDE', UF: 'MS' } }), opcoes()));
   });
 
-  test('tomador isento em UF que aceita', () => {
+  test('tomador isento em UF que aceita', async () => {
     const endereco = { ...CUIABA, cMun: '4106902', xMun: 'CURITIBA', UF: 'PR' as const };
     const e = cte({
       expedidor: outraPessoa({ IE: 'isento', endereco }),
       tomador: { papel: 'expedidor', indIEToma: '2' },
     });
-    expect(ok(montarCte(e, opcoes())).infCte.exped?.IE).toBe('ISENTO');
+    expect(ok(await montarCte(e, opcoes())).infCte.exped?.IE).toBe('ISENTO');
   });
 
-  test('nota em papel e outros documentos, com as unidades de transporte e de carga', () => {
+  test('nota em papel e outros documentos, com as unidades de transporte e de carga', async () => {
     const valores = { vBC: '0', vICMS: '0', vBCST: '0', vST: '0', vProd: '100', vNF: '100' };
     const nota = {
       mod: '04' as const,
@@ -422,7 +426,7 @@ describe('montarCte: regras do MOC', () => {
     const carga = { tpUnidCarga: '1' as const, idUnidCarga: 'CONT1' };
     const transporte = { tpUnidTransp: '1' as const, idUnidTransp: 'ABC1D23', infUnidCarga: [carga] };
     const nf = { ...nota, dPrev: '2026-12-30', infUnidTransp: [transporte] };
-    const v = ok(montarCte(cte({ documentos: { nf: [nf] } }), opcoes()));
+    const v = ok(await montarCte(cte({ documentos: { nf: [nf] } }), opcoes()));
     expect(v.infCte.infCTeNorm?.infDoc as unknown).toEqual({
       infNF: [
         {
@@ -440,43 +444,45 @@ describe('montarCte: regras do MOC', () => {
     const outros = [
       { tpDoc: '99' as const, descOutros: 'ROMANEIO', dEmi: '2026-12-20', vDocFisc: '5', infUnidCarga: [carga] },
     ];
-    ok(montarCte(cte({ documentos: { outros } }), opcoes()));
-    expect(achados(cte({ documentos: { nf: [{ ...nf, infUnidCarga: [carga] } as never] } }))).toEqual([
+    ok(await montarCte(cte({ documentos: { outros } }), opcoes()));
+    expect(await achados(cte({ documentos: { nf: [{ ...nf, infUnidCarga: [carga] } as never] } }))).toEqual([
       'documentos.nf[0] combinacao_invalida',
     ]);
     const longa = { ...nf, infUnidTransp: [{ ...transporte, idUnidTransp: 'X'.repeat(21) }] };
-    expect(achados(cte({ documentos: { nf: [longa] } }))).toEqual([
+    expect(await achados(cte({ documentos: { nf: [longa] } }))).toEqual([
       'documentos.nf[0].infUnidTransp[0].idUnidTransp campo_invalido',
     ]);
   });
 
-  test('subcontratação, com CT-e e papel; emitente e tomador conferidos (G061 a G065a)', () => {
+  test('subcontratação, com CT-e e papel; emitente e tomador conferidos (G061 a G065a)', async () => {
     const anterior = subcontratacao().transportesAnteriores?.[0];
     const papel = [{ tpDoc: '10' as const, serie: '1', nDoc: '9', dEmi: '2026-12-01' }];
-    const v = ok(montarCte(subcontratacao({ transportesAnteriores: [{ ...anterior, papel } as never] }), opcoes()));
+    const v = ok(
+      await montarCte(subcontratacao({ transportesAnteriores: [{ ...anterior, papel } as never] }), opcoes()),
+    );
     expect(v.infCte.infCTeNorm?.docAnt?.emiDocAnt[0]?.idDocAnt).toHaveLength(2);
-    const de = (cteAnterior: string[], extra: object = {}): string[] =>
-      achados(subcontratacao({ transportesAnteriores: [{ ...anterior, ...extra, cte: cteAnterior } as never] }));
+    const de = async (cteAnterior: string[], extra: object = {}): Promise<string[]> =>
+      await achados(subcontratacao({ transportesAnteriores: [{ ...anterior, ...extra, cte: cteAnterior } as never] }));
     const chave = chaveDoc(5, '57');
-    expect(de([chave, chave])).toEqual(['transportesAnteriores[0].cte[1] 543']);
-    expect(de([chaveDoc(5)])).toEqual(['transportesAnteriores[0].cte[0] 844']);
-    expect(de([chaveDoc(5, '57', { aamm: '2605' })])).toEqual(['transportesAnteriores[0].cte[0] 931']);
-    expect(de([chave], { CNPJ: CNPJ_TERCEIRO })).toEqual([
+    expect(await de([chave, chave])).toEqual(['transportesAnteriores[0].cte[1] 543']);
+    expect(await de([chaveDoc(5)])).toEqual(['transportesAnteriores[0].cte[0] 844']);
+    expect(await de([chaveDoc(5, '57', { aamm: '2605' })])).toEqual(['transportesAnteriores[0].cte[0] 931']);
+    expect(await de([chave], { CNPJ: CNPJ_TERCEIRO })).toEqual([
       'transportesAnteriores[0].cte[0] 733',
       'transportesAnteriores[0] 745',
     ]);
     // CT-e anterior autorizado na SVC-SP: a chave tem tpEmis 8.
-    expect(de([chaveDoc(5, '57', { tpEmis: '8' })])).toEqual([]);
-    expect(de([])).toEqual(['transportesAnteriores[0] campo_obrigatorio']);
-    expect(de([chave], { IE: IE_MT })).toEqual(['transportesAnteriores[0] combinacao_invalida']);
+    expect(await de([chaveDoc(5, '57', { tpEmis: '8' })])).toEqual([]);
+    expect(await de([])).toEqual(['transportesAnteriores[0] campo_obrigatorio']);
+    expect(await de([chave], { IE: IE_MT })).toEqual(['transportesAnteriores[0] combinacao_invalida']);
   });
 
-  test('CT-e anterior de transportador pessoa física: a chave leva 000 e o CPF', () => {
+  test('CT-e anterior de transportador pessoa física: a chave leva 000 e o CPF', async () => {
     // O segundo CPF, com 000 na frente, também é um CNPJ válido, e a chave de modelo 57 não diz qual dos dois é.
     for (const CPF of [CPF_1, '00123456797']) {
       const pessoa = outraPessoa({ CPF, IE: IE_MT, xNome: 'TRANSPORTADOR AUTONOMO' });
-      const de = (emitente: string): string[] =>
-        achados(
+      const de = async (emitente: string): Promise<string[]> =>
+        await achados(
           subcontratacao({
             tomador: { indIEToma: '1', outro: pessoa },
             transportesAnteriores: [
@@ -484,62 +490,66 @@ describe('montarCte: regras do MOC', () => {
             ],
           }),
         );
-      expect(de(CPF)).not.toContain('transportesAnteriores[0].cte[0] 733');
-      expect(de(CPF_2)).toContain('transportesAnteriores[0].cte[0] 733');
+      expect(await de(CPF)).not.toContain('transportesAnteriores[0].cte[0] 733');
+      expect(await de(CPF_2)).toContain('transportesAnteriores[0].cte[0] 733');
     }
   });
 
-  test('redespacho intermediário: expedidor e recebedor, sem documentos (G037, G055, G056)', () => {
+  test('redespacho intermediário: expedidor e recebedor, sem documentos (G037, G055, G056)', async () => {
     const base = subcontratacao({ tpServ: '3' });
-    expect(achados(base)).toEqual(['expedidor 474', 'recebedor 475', 'documentos 694']);
+    expect(await achados(base)).toEqual(['expedidor 474', 'recebedor 475', 'documentos 694']);
     const { remetente: _r, destinatario: _d, documentos: _doc, ...resto } = base;
     const pessoa = outraPessoa();
-    const v = ok(montarCte({ ...resto, expedidor: pessoa, recebedor: pessoa }, opcoes()));
+    const v = ok(await montarCte({ ...resto, expedidor: pessoa, recebedor: pessoa }, opcoes()));
     expect([v.infCte.rem, v.infCte.infCTeNorm?.infDoc]).toEqual([undefined, undefined]);
   });
 });
 
 describe('montarCte: textos, números e datas da entrada', () => {
-  test('todo campo da tabela de textos tem elemento no infCte', () => {
+  test('todo campo da tabela de textos tem elemento no infCte', async () => {
     expect(camposSemElemento(TCTe_infCte as never, CAMPOS)).toEqual([]);
   });
 
-  test('texto fora do tipo, número com casas a mais e data que não existe', () => {
-    expect(achados(cte({ natOp: 'X'.repeat(61) }))).toEqual(['natOp campo_invalido']);
-    expect(achados(cte({ carga: { ...cte().carga, vCarga: '1.234' } }))).toEqual(['carga.vCarga decimal_invalido']);
-    expect(achados(cte({ carga: { ...cte().carga, vCarga: '1,5' } }))).toEqual(['carga.vCarga decimal_invalido']);
-    expect(achados(cte({ carga: { ...cte().carga, vCarga: Number.NaN } }))).toEqual(['carga.vCarga decimal_invalido']);
-    expect(achados(cte({ carga: { ...cte().carga, vCarga: -1 } }))).toEqual(['carga.vCarga decimal_invalido']);
-    expect(achados(cte({ carga: { ...cte().carga, vCarga: '1'.repeat(14) } }))).toEqual([
+  test('texto fora do tipo, número com casas a mais e data que não existe', async () => {
+    expect(await achados(cte({ natOp: 'X'.repeat(61) }))).toEqual(['natOp campo_invalido']);
+    expect(await achados(cte({ carga: { ...cte().carga, vCarga: '1.234' } }))).toEqual([
+      'carga.vCarga decimal_invalido',
+    ]);
+    expect(await achados(cte({ carga: { ...cte().carga, vCarga: '1,5' } }))).toEqual(['carga.vCarga decimal_invalido']);
+    expect(await achados(cte({ carga: { ...cte().carga, vCarga: Number.NaN } }))).toEqual([
+      'carga.vCarga decimal_invalido',
+    ]);
+    expect(await achados(cte({ carga: { ...cte().carga, vCarga: -1 } }))).toEqual(['carga.vCarga decimal_invalido']);
+    expect(await achados(cte({ carga: { ...cte().carga, vCarga: '1'.repeat(14) } }))).toEqual([
       'carga.vCarga decimal_invalido',
     ]);
     const entrega = (dProg: string): DadosCte => cte({ complemento: { entrega: { data: { tpPer: '1', dProg } } } });
-    expect(achados(entrega('2027-02-29'))).toEqual(['complemento.entrega.data.dProg campo_invalido']);
-    ok(montarCte(entrega('2028-02-29'), opcoes()));
+    expect(await achados(entrega('2027-02-29'))).toEqual(['complemento.entrega.data.dProg campo_invalido']);
+    ok(await montarCte(entrega('2028-02-29'), opcoes()));
   });
 
-  test('várias ocorrências saem juntas', () => {
-    expect(achados(cte({ CFOP: '1', serie: -1, natOp: '' }))).toEqual([
+  test('várias ocorrências saem juntas', async () => {
+    expect(await achados(cte({ CFOP: '1', serie: -1, natOp: '' }))).toEqual([
       'CFOP 676',
       'serie serie_invalida',
       'natOp campo_invalido',
     ]);
   });
 
-  test('o que só o schema recusa sai como ocorrência da montagem, sem exceção', () => {
-    const r = montarCte(cte({ tpImp: '9' as never }), opcoes());
+  test('o que só o schema recusa sai como ocorrência da montagem, sem exceção', async () => {
+    const r = await montarCte(cte({ tpImp: '9' as never }), opcoes());
     expect(r.ok ? [] : r.ocorrencias.map((i) => [i.code, i.origem])).toEqual([['schema', 'montagem']]);
-    const semUf = montarCte(
+    const semUf = await montarCte(
       cte({ emitente: { ...cte().emitente, endereco: { ...CUIABA, UF: 'XX' } } as never }),
       opcoes(),
     );
     expect(semUf.ok).toBe(false);
   });
 
-  test('nenhuma entrada torta vira exceção não tipada', () => {
+  test('nenhuma entrada torta vira exceção não tipada', async () => {
     for (const torta of [cte({ serie: 'a' }), cte({ nCT: '1.5' }), cte({ tomador: { papel: 'emitente' } as never })]) {
       try {
-        expect(montarCte(torta, opcoes()).ok).toBe(false);
+        expect((await montarCte(torta, opcoes())).ok).toBe(false);
       } catch (err) {
         expect(err).toBeInstanceOf(ErroSinete);
       }

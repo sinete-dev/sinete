@@ -1,0 +1,19 @@
+{
+  "descricao": "Grupos de IBS e CBS que o CT-e leva por CRT e tpRegimeIBSCBS do emitente (chave `CRT` ou `CRT/tpRegimeIBSCBS`). `gIBSCBS`: quando a CST o exige. `cbsZerada`: o gIBSCBS leva a CBS com alíquota zero. `gTribSN`: subgrupos obrigatórios. A combinação ausente é recusada pelas regras 01 a 03 do item 4 (rejeições 1090 a 1092); o MEI não leva o grupo IBSCBS (rejeição 1107).",
+  "regimes": {
+    "1": { "gIBSCBS": false, "cbsZerada": false, "gTribSN": ["gIBSSN", "gCBSSN"] },
+    "1/1": { "gIBSCBS": true, "cbsZerada": false, "gTribSN": [] },
+    "2": { "gIBSCBS": true, "cbsZerada": true, "gTribSN": ["gCBSSN"] },
+    "2/1": { "gIBSCBS": true, "cbsZerada": false, "gTribSN": [] },
+    "3": { "gIBSCBS": true, "cbsZerada": false, "gTribSN": [] },
+    "3/2": { "gIBSCBS": true, "cbsZerada": false, "gTribSN": ["gIBSSN", "gCBSSN"] },
+    "3/3": { "gIBSCBS": true, "cbsZerada": false, "gTribSN": ["gCBSSN"] },
+    "3/4": { "gIBSCBS": true, "cbsZerada": false, "gTribSN": [] }
+  },
+  "totalSemIbsCbsAte": "2026",
+  "fontes": [
+    "CT-e NT 2026.005 v1.01, itens 2.2 (orientação de preenchimento), 4 (regras do emitente) e 6 (regras do Simples Nacional)",
+    "CT-e NT 2026.004 v1.02, itens 3 (doação, 1055 a 1057), 4 (vTotDFe, 365) e 5 (valor a receber, 531)",
+    "CT-e NT 2025.001 v1.14b, itens 5 (validações do IBS e da CBS) e 7 (vTotDFe, 360)"
+  ]
+}

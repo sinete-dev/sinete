@@ -26,16 +26,33 @@ Na consulta de situação, o `protCTe` e o `procEventoCTe` do retorno vêm como 
 import { contextoDeTempo, relogioDoSistema } from '@sinete/core';
 import { montarCte } from '@sinete/cte';
 
-const r = montarCte(dados, { ambiente: 'homologacao', tempo: contextoDeTempo({ emissao: relogioDoSistema }) });
+const r = await montarCte(dados, { ambiente: 'homologacao', tempo: contextoDeTempo({ emissao: relogioDoSistema }) });
 if (r.ok) console.log(r.valor.chave);
 else for (const o of r.ocorrencias) console.log(o.caminho, o.mensagem);
 ```
 
 **O que monta hoje:** CT-e modelo 57 normal, modal rodoviário, emissão normal, nos serviços normal, subcontratação, redespacho e redespacho intermediário.
 
-**O que ainda não monta:** IBS e CBS (sem eles, a SEFAZ recusa em homologação o CT-e de quem está obrigado), contingência, outros modais, serviço vinculado a multimodal, DC-e nos documentos transportados, CT-e globalizado, complementar, de substituição, Simplificado e OS.
+**O que ainda não monta:** compra governamental, CBS zero em área incentivada (ZFM e ALC), pagamento antecipado, multa e juros, contingência, outros modais, serviço vinculado a multimodal, DC-e nos documentos transportados, CT-e globalizado, complementar, de substituição, Simplificado e OS.
 
 As regras conferidas são as obrigatórias do MOC CT-e 4.00, Anexo I, com as mudanças das notas técnicas até a 2026.005, menos as que dependem do cadastro ou da base da SEFAZ. A existência do município na tabela do IBGE não é conferida, só se o código é da UF informada. O teto do valor da prestação (G046) é conferido, embora a SEFAZ possa aumentá-lo para um contribuinte.
+
+### IBS e CBS
+
+```ts sem-checagem
+impostos: {
+  icms: { CST: '00', vBC: '4250.50', pICMS: '12' },
+  ibsCbs: { CST: '000', cClassTrib: '000001', vBC: '3740.44' },
+}
+```
+
+As alíquotas e os valores saem do `@sinete/ibs-cbs`, pelo município de fim da prestação. A base é de quem emite: o sinete não presume uma. `opcoes.ibsCbs` troca o dataset ou as alíquotas.
+
+- **Sem `ibsCbs`** o CT-e é montado do mesmo jeito. A SEFAZ recusa em homologação o de quem está obrigado (rejeição 310). Em produção essa exigência ainda não tem data.
+- **Total do documento (`vTotDFe`).** Em 2026 é o valor da prestação. A partir de 2027 soma o IBS e a CBS, e o valor a receber, quando não informado, também.
+- **Simples Nacional.** O `CRT` e o `tpRegimeIBSCBS` do emitente decidem quais grupos vão no CT-e (NT 2026.005). O `gTribSN` leva a alíquota efetiva da apuração de quem emite. O MEI não informa IBS nem CBS.
+
+Nenhum desses grupos foi conferido pela SEFAZ.
 
 ## Assinatura e transmissão
 

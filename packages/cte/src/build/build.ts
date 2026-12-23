@@ -11,6 +11,7 @@ import { lerXml, primeiroFilho } from '@sinete/core/xml';
 import type { ComplexType, DescricaoModuloSchema } from '@sinete/schemas';
 import { ErroSerializacao, serializar, validar } from '@sinete/schemas';
 import { lerChaveAcesso, lerCnpj, montarChaveAcesso } from '@sinete/validators';
+import ibsCbs from '../data/ibs-cbs.json' with { type: 'json' };
 import regras from '../data/regras.json' with { type: 'json' };
 import { D1104, D1302, D1302_OPC, Decimal, formatarDecimal } from '../decimal.ts';
 import type { Complemento, DadosCte, ResponsavelTecnico, Rodoviario } from '../model.ts';
@@ -22,6 +23,8 @@ import type { Obj } from './contexto.ts';
 import { Ctx, clean, digits, lista, numeroDoDocumento } from './contexto.ts';
 import type { Emissao } from './documentos.ts';
 import { montarDocumentos, montarTransportesAnteriores } from './documentos.ts';
+import type { IbsCbsOpcoes } from './ibscbs.ts';
+import { montarIbsCbs } from './ibscbs.ts';
 import { montarIcms, montarIcmsUfFim } from './icms.ts';
 import type { Participantes } from './participantes.ts';
 import { montarEmitente, montarParticipantes } from './participantes.ts';
@@ -40,6 +43,8 @@ export interface MontarCteOpcoes {
   readonly verProc?: string;
   /** Responsável técnico padrão, usado quando o CT-e não traz `respTec`. */
   readonly respTec?: ResponsavelTecnico;
+  /** Dataset e alíquotas do IBS e da CBS; padrão, os oficiais embarcados. */
+  readonly ibsCbs?: IbsCbsOpcoes;
   /** Fonte de aleatoriedade para o cCT; padrão `crypto.getRandomValues`. */
   readonly aleatorio?: (bytes: Uint8Array) => Uint8Array;
 }
@@ -161,7 +166,13 @@ function montarComplemento(ctx: Ctx, c: Complemento): Obj {
   });
 }
 
-function montarPrestacao(ctx: Ctx, entrada: DadosCte): Obj {
+interface Valores {
+  readonly vTPrest: Decimal;
+  readonly componentes: readonly { readonly xNome: string; readonly vComp: Decimal }[];
+}
+
+/** O total da prestação: o informado ou a soma dos componentes. */
+function lerValores(ctx: Ctx, entrada: DadosCte): Valores {
   const p = entrada.prestacao;
   const componentes = (p.componentes ?? []).map((c, n) => ({
     xNome: c.xNome,
@@ -172,21 +183,28 @@ function montarPrestacao(ctx: Ctx, entrada: DadosCte): Obj {
   }
   const vTPrest =
     ctx.num(p.vTPrest, 'prestacao.vTPrest', D1302) ?? componentes.reduce((soma, c) => soma.add(c.vComp), Decimal.ZERO);
-  const vRec = ctx.num(p.vRec, 'prestacao.vRec', D1302) ?? vTPrest;
   if (vTPrest.cmp(Decimal.parse(regras.limites.vTPrest)) > 0) {
     ctx.issues.regra('prestacao.vTPrest', 'campo_invalido', `valor acima de ${regras.limites.vTPrest}`, [
       'G046',
       '650',
     ]);
   }
-  if (vRec.cmp(vTPrest) > 0) {
-    ctx.issues.regra('prestacao.vRec', 'valor_divergente', 'o valor a receber passa do valor da prestação', [
+  return { vTPrest, componentes };
+}
+
+/** `vTotDFe` é o total da prestação e, a partir de 2027, o IBS e a CBS (NT 2026.004, item 4). */
+function montarPrestacao(ctx: Ctx, entrada: DadosCte, { vTPrest, componentes }: Valores, vTotDFe: Decimal): Obj {
+  const p = entrada.prestacao;
+  const vRec = ctx.num(p.vRec, 'prestacao.vRec', D1302) ?? vTotDFe;
+  if (vRec.cmp(vTotDFe) > 0) {
+    ctx.issues.regra('prestacao.vRec', 'valor_divergente', 'o valor a receber passa do total do documento', [
       'G048',
       '531',
     ]);
   }
   return clean({
     vTPrest: formatarDecimal(vTPrest, D1302),
+    vTPrestLiq: ctx.texto(p.vTPrestLiq, 'prestacao.vTPrestLiq', D1302),
     vRec: formatarDecimal(vRec, D1302),
     Comp: lista(componentes)?.map((c) => ({ xNome: c.xNome, vComp: formatarDecimal(c.vComp, D1302) })),
   });
@@ -303,7 +321,7 @@ function montarRespTec(ctx: Ctx, r: ResponsavelTecnico): Obj {
  * Monta o CT-e. Devolve as ocorrências, todas de uma vez, em vez do documento quando alguma regra falha. Entrada
  * inválida nunca é exceção.
  */
-export function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): ResultadoMontagemCte {
+export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Promise<ResultadoMontagemCte> {
   const ctx = new Ctx();
   const { issues } = ctx;
   const falha = (): ResultadoMontagemCte => ({ ok: false, ocorrencias: issues.list });
@@ -318,7 +336,8 @@ export function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Resultado
   }
   const homologacao = opcoes.ambiente === 'homologacao';
   const cUF = ufPorSigla(uf)?.cUF as string;
-  const dhEmi = formatarDh(opcoes.tempo.emissao.agora(), opcoes.deslocamentoMin ?? deslocamentoDaUf(uf));
+  const deslocamentoMin = opcoes.deslocamentoMin ?? deslocamentoDaUf(uf);
+  const dhEmi = formatarDh(opcoes.tempo.emissao.agora(), deslocamentoMin);
   const tpAmb = tpAmbDoAmbiente(opcoes.ambiente);
 
   // Município de envio, início e fim (G178, G180, G182)
@@ -344,6 +363,21 @@ export function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Resultado
   };
   const { icms, icmsUfFim, vTotTrib, infAdFisco } = entrada.impostos;
   const respTec = entrada.respTec ?? opcoes.respTec;
+  const valores = lerValores(ctx, entrada);
+  const ib = await montarIbsCbs(
+    {
+      ctx,
+      entrada,
+      vTPrest: valores.vTPrest,
+      emitente: emitente.doc,
+      tomador: participantes.tomador?.doc,
+      tempo: opcoes.tempo,
+      deslocamentoMin,
+    },
+    opcoes.ibsCbs ?? {},
+  );
+  const soma = ib !== undefined && dhEmi.slice(0, 4) > ibsCbs.totalSemIbsCbsAte ? ib.tributos : Decimal.ZERO;
+  const vTotDFe = valores.vTPrest.add(soma);
   const grupos = {
     compl: entrada.complemento === undefined ? undefined : montarComplemento(ctx, entrada.complemento),
     emit: emitente.grupo,
@@ -351,12 +385,14 @@ export function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Resultado
     exped: participantes.atores.expedidor?.grupo,
     receb: participantes.atores.recebedor?.grupo,
     dest: participantes.atores.destinatario?.grupo,
-    vPrest: montarPrestacao(ctx, entrada),
+    vPrest: montarPrestacao(ctx, entrada, valores, vTotDFe),
     imp: clean({
       ICMS: montarIcms(ctx, icms, 'impostos.icms'),
       vTotTrib: ctx.texto(vTotTrib, 'impostos.vTotTrib', D1302),
       infAdFisco,
       ICMSUFFim: icmsUfFim === undefined ? undefined : montarIcmsUfFim(ctx, icmsUfFim, 'impostos.icmsUfFim'),
+      IBSCBS: ib?.grupo,
+      vTotDFe: ib === undefined ? undefined : formatarDecimal(vTotDFe, D1302),
     }),
     infCTeNorm: montarNormal(ctx, entrada, participantes, emissao),
     autXML: lista(montarAutorizados(ctx, entrada, participantes)),

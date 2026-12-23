@@ -25,7 +25,7 @@ const codigo = (r: { readonly tipo: string; readonly cStat: string }): string =>
 
 describe('assinatura e QR Code', () => {
   test('o CT-e assinado confere, passa no schema e leva o QR Code da UF', async () => {
-    const m = montado();
+    const m = await montado();
     const xml = await assinar(m, c);
     expect(validarRaiz(CTeElement, xml)).toEqual([]);
     expect((await conferirAssinatura(xml, { id: m.id, elemento: 'infCte' })).ok).toBe(true);
@@ -40,7 +40,7 @@ describe('assinatura e QR Code', () => {
 describe('autorizar', () => {
   test('autoriza, monta o cteProc byte a byte e consulta', async () => {
     const { sim, cliente, pedidos } = cenario(c);
-    const m = montado();
+    const m = await montado();
     const xml = await assinar(m, c);
     const r = await cliente.autorizar(`<?xml version="1.0" encoding="UTF-8"?>\n${xml}`);
     if (r.tipo !== 'autorizado') throw new Error(JSON.stringify(r));
@@ -70,14 +70,14 @@ describe('autorizar', () => {
 
   test('CT-e de outro ambiente é recusado antes do envio', async () => {
     const { cliente, pedidos } = cenario(c);
-    const xml = await assinar(montado(undefined, { ambiente: 'producao' }), c);
+    const xml = await assinar(await montado(undefined, { ambiente: 'producao' }), c);
     await expect(cliente.autorizar(xml)).rejects.toBeInstanceOf(ErroPolitica);
     expect(pedidos).toHaveLength(0);
   });
 
   test('rejeições da SEFAZ são desfecho, não exceção', async () => {
     const { sim, cliente, relogio } = cenario(c);
-    const m = montado();
+    const m = await montado();
     const xml = await assinar(m, c);
     const outro = await certificado({ cnpj: CNPJ_TERCEIRO });
     expect(codigo(await cliente.autorizar(await assinar(m, outro)))).toBe('recusado 213');
@@ -93,7 +93,7 @@ describe('autorizar', () => {
 
   test('duplicidade: 204 com a mesma chave, 539 com outro cCT', async () => {
     const { cliente } = cenario(c);
-    const m = montado();
+    const m = await montado();
     const xml = await assinar(m, c);
     await cliente.autorizar(xml);
     expect(codigo(await cliente.autorizar(xml))).toBe('recusado 204');
@@ -105,7 +105,7 @@ describe('autorizar', () => {
 
   test('a chave com tpEmis de SVC vai à SVC da UF, na autorização e na consulta', async () => {
     const { sim, cliente, pedidos } = cenario(c);
-    const m = comIde(montado(), { tpEmis: '7' });
+    const m = comIde(await montado(), { tpEmis: '7' });
     const xml = await assinar(m, c);
     expect(codigo(await cliente.autorizar(xml))).toBe('recusado 114');
     sim.definirSvc('MT', true);
@@ -119,7 +119,7 @@ describe('autorizar', () => {
   });
 
   test('protocolo de outro conteúdo ou de outra chave não vira cteProc', async () => {
-    const m = montado();
+    const m = await montado();
     const xml = await assinar(m, c);
     const trocando = (de: RegExp, para: string): Promise<unknown> => {
       const cen = cenario(c);
@@ -143,7 +143,7 @@ describe('autorizar', () => {
 
   test('documento que não é CT-e assinado é erro de configuração', async () => {
     const { cliente } = cenario(c);
-    const m = montado();
+    const m = await montado();
     await expect(cliente.autorizar(m.xml)).rejects.toBeInstanceOf(ErroDeConfiguracao);
     await expect(cliente.autorizar('<NFe/>')).rejects.toBeInstanceOf(ErroDeConfiguracao);
     expect(() => documentoAssinadoCte('<CTe', 'CTe', 'infCte')).toThrow(ErroDeConfiguracao);
@@ -171,7 +171,7 @@ describe('statusServico', () => {
 describe('resolverEnvioSemResposta', () => {
   test('sem resposta depois de processar: conclui com o protocolo da consulta', async () => {
     const { sim, cliente } = cenario(c);
-    const m = montado();
+    const m = await montado();
     const xml = await assinar(m, c);
     sim.injetarFalha({ tipo: 'travar', fase: 'depois' }, { servico: 'CTeRecepcaoSincV4' });
     expect(await cliente.autorizar(xml).catch((e: unknown) => e)).toBeInstanceOf(ErroDeTempoEsgotado);
@@ -183,7 +183,7 @@ describe('resolverEnvioSemResposta', () => {
 
   test('sem resposta antes de processar: reenvia os mesmos bytes', async () => {
     const { sim, cliente } = cenario(c);
-    const xml = await assinar(montado(), c);
+    const xml = await assinar(await montado(), c);
     sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' });
     await cliente.autorizar(xml).catch(() => undefined);
     expect(await resolverEnvioSemResposta(cliente, xml)).toEqual({ acao: 'reenviar', cteAssinado: xml });
@@ -191,7 +191,7 @@ describe('resolverEnvioSemResposta', () => {
 
   test('a mesma chave com outro conteúdo é divergente', async () => {
     const { cliente } = cenario(c);
-    const m = montado();
+    const m = await montado();
     await cliente.autorizar(await assinar(m, c));
     const outro = { ...m, xml: m.xml.replace(/<vTPrest>[^<]+/, '<vTPrest>1.00') };
     const xml = await assinar(outro, c);
@@ -205,7 +205,7 @@ describe('resolverEnvioSemResposta', () => {
 
   test('o número de outra chave é divergente: 539 no envio, 216 na consulta', async () => {
     const { cliente } = cenario(c);
-    const m = montado();
+    const m = await montado();
     await cliente.autorizar(await assinar(m, c));
     const xml = await assinar(comIde(m, { cCT: '87654321' }), c);
     const anterior = await cliente.autorizar(xml);
@@ -219,7 +219,7 @@ describe('resolverEnvioSemResposta', () => {
 
   test('serviço paralisado e chave antiga não decidem', async () => {
     const { sim, cliente, relogio } = cenario(c);
-    const xml = await assinar(montado(), c);
+    const xml = await assinar(await montado(), c);
     sim.definirParalisacao('108', 'MT');
     expect((await resolverEnvioSemResposta(cliente, xml)).acao).toBe('indefinida');
     sim.definirParalisacao(undefined, 'MT');

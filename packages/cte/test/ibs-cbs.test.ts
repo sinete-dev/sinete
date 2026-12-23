@@ -1,0 +1,200 @@
+import { describe, expect, test } from 'bun:test';
+import { contextoDeTempo, relogioFixo } from '@sinete/core';
+import { aliquotasOficiais, comAliquotasInformadas } from '@sinete/ibs-cbs/aliquotas';
+import { calcularEm } from '@sinete/ibs-cbs/calcular';
+import { datasetEmbarcado } from '@sinete/ibs-cbs-dados/embarcado';
+import tabela from '../src/data/ibs-cbs.json' with { type: 'json' };
+import type { DadosCte, Emitente, IbsCbs, MontarCteOpcoes } from '../src/index.ts';
+import { montarCte, rotuloDoCaminho } from '../src/index.ts';
+import { CNPJ_EMIT, cte, destinatario, EXTERIOR, opcoes } from './helpers/cte.ts';
+import { montado } from './helpers/sim.ts';
+
+const INTEGRAL: IbsCbs = { CST: '000', cClassTrib: '000001', vBC: '1000.00' };
+const IBS = { pIBSSN: '1.5' };
+const CBS = { pCBSSN: '0.123', vCBSSN: '5.23' };
+
+type Regime = Pick<Emitente, 'CRT' | 'tpRegimeIBSCBS'>;
+function com(ibsCbs: IbsCbs | undefined, regime: Regime = { CRT: '3' }, extra: Partial<DadosCte> = {}): DadosCte {
+  const b = cte();
+  return cte({
+    emitente: { ...b.emitente, ...regime } as Emitente,
+    impostos: { ...b.impostos, ...(ibsCbs === undefined ? {} : { ibsCbs }) },
+    ...extra,
+  });
+}
+
+/** Caminho e rejeição, ou o código, de cada ocorrência. */
+async function achados(e: DadosCte, o: MontarCteOpcoes = opcoes()): Promise<string[]> {
+  const r = await montarCte(e, o);
+  if (r.ok) return [];
+  for (const i of r.ocorrencias) expect(rotuloDoCaminho(i.caminho)).not.toBe('Dados do CT-e');
+  return r.ocorrencias.map((i) => `${i.caminho} ${/rejeição (\d{3,4})\)$/.exec(i.mensagem)?.[1] ?? i.code}`);
+}
+
+const imp = async (e: DadosCte, o: Partial<MontarCteOpcoes> = {}): Promise<unknown> => (await montado(e, o)).infCte.imp;
+
+describe('regime normal', () => {
+  test('alíquotas de 2026, com o total do documento sem o IBS e a CBS', async () => {
+    const m = await montado(com(INTEGRAL));
+    expect(m.infCte.imp.IBSCBS).toEqual({
+      CST: '000',
+      cClassTrib: '000001',
+      gIBSCBS: {
+        vBC: '1000.00',
+        gIBSUF: { pIBSUF: '0.10', vIBSUF: '1.00' },
+        gIBSMun: { pIBSMun: '0.00', vIBSMun: '0.00' },
+        vIBS: '1.00',
+        gCBS: { pCBS: '0.90', vCBS: '9.00' },
+      },
+    });
+    expect(m.infCte.imp.vTotDFe).toBe('4250.50');
+    expect(m.infCte.vPrest.vRec).toBe('4250.50');
+  });
+
+  test('a partir de 2027 o total e o valor a receber levam o IBS e a CBS', async () => {
+    const em = '2029-03-10T10:00:00-04:00';
+    const aliquotas = comAliquotasInformadas(aliquotasOficiais(), [
+      { tributo: 'IBSUF', valor: '0.05', motivo: 'teste' },
+      { tributo: 'IBSMun', valor: '0.05', motivo: 'teste' },
+      { tributo: 'CBS', valor: '8.5', motivo: 'teste' },
+    ]);
+    const e = com(INTEGRAL, { CRT: '3' }, { documentos: { outros: [{ tpDoc: '00', nDoc: '1' }] } });
+    const o = { tempo: contextoDeTempo({ emissao: relogioFixo(em) }), ibsCbs: { aliquotas } };
+    const m = await montado(e, o);
+    expect(m.infCte.imp.vTotDFe).toBe('4336.50');
+    expect(m.infCte.vPrest.vRec).toBe('4336.50');
+    const vRec = (v: string): DadosCte => ({ ...e, prestacao: { vTPrest: '4250.50', vRec: v } });
+    expect((await montado(vRec('4336.50'), o)).infCte.vPrest.vRec).toBe('4336.50');
+    expect(await achados(vRec('4336.51'), opcoes(o))).toEqual(['prestacao.vRec 531']);
+  });
+
+  test('redução, sem alíquota, estorno e doação', async () => {
+    const reduzida = await imp(com({ CST: '200', cClassTrib: '200001', vBC: '1000' }));
+    expect(reduzida).toMatchObject({
+      IBSCBS: { gIBSCBS: { gCBS: { gRed: { pRedAliq: '100.00', pAliqEfet: '0.00' } } } },
+    });
+    const exportacao = await montado(com({ CST: '410', cClassTrib: '410004' }));
+    expect(exportacao.infCte.imp.IBSCBS).toEqual({ CST: '410', cClassTrib: '410004' });
+    const gEstornoCred = { vIBSEstCred: '1', vCBSEstCred: '2.5' };
+    expect(await imp(com({ CST: '410', cClassTrib: '410026', indDoacao: '1', gEstornoCred }))).toMatchObject({
+      IBSCBS: { indDoacao: '1', gEstornoCred: { vIBSEstCred: '1.00', vCBSEstCred: '2.50' } },
+    });
+  });
+
+  test('o que a SEFAZ recusa sai como ocorrência', async () => {
+    const casos: [IbsCbs, string[]][] = [
+      [{ ...INTEGRAL, CST: '999' }, ['impostos.ibsCbs 311']],
+      [{ ...INTEGRAL, cClassTrib: '999999' }, ['impostos.ibsCbs 312']],
+      [{ ...INTEGRAL, CST: '200' }, ['impostos.ibsCbs 313']],
+      [{ CST: '200', cClassTrib: '200003', vBC: '1' }, ['impostos.ibsCbs 388']],
+      [{ CST: '410', cClassTrib: '410004', vBC: '1' }, ['impostos.ibsCbs.vBC 314']],
+      [{ CST: '000', cClassTrib: '000001' }, ['impostos.ibsCbs.vBC 315']],
+      [{ ...INTEGRAL, vBC: '1.234' }, ['impostos.ibsCbs.vBC decimal_invalido']],
+      [{ CST: '410', cClassTrib: '410004', indDoacao: '1' }, ['impostos.ibsCbs.indDoacao 1056']],
+      [{ CST: '410', cClassTrib: '410003' }, ['impostos.ibsCbs.indDoacao 1057']],
+      [{ CST: '410', cClassTrib: '410026', indDoacao: '1' }, ['impostos.ibsCbs ibscbs_invalido']],
+      [{ ...INTEGRAL, gTribSN: { gCBSSN: CBS } }, ['impostos.ibsCbs.gTribSN.gCBSSN 1102']],
+    ];
+    for (const [ib, esperado] of casos) expect(await achados(com(ib))).toEqual(esperado);
+    const proprio = destinatario({ CNPJ: CNPJ_EMIT } as never);
+    expect(await achados(com({ ...INTEGRAL, indDoacao: '1' }, { CRT: '3' }, { destinatario: proprio }))).toContain(
+      'impostos.ibsCbs.indDoacao 1055',
+    );
+  });
+
+  test('alíquota que o sinete não conhece é falta de dado, e não zero', async () => {
+    const tempo = contextoDeTempo({ emissao: relogioFixo('2033-03-10T10:00:00-04:00') });
+    const r = await montarCte(com(INTEGRAL), opcoes({ tempo }));
+    if (r.ok) throw new Error('montou sem alíquota');
+    const o = r.ocorrencias.find((i) => i.caminho === 'impostos.ibsCbs');
+    expect(o).toMatchObject({ code: 'aliquota_desconhecida', origem: 'montagem' });
+  });
+
+  test('o local da operação é o fim da prestação; no exterior, o início', async () => {
+    const vistos: string[] = [];
+    const oficiais = aliquotasOficiais();
+    const aliquotas = {
+      ...oficiais,
+      nominal: (data: string, local: Parameters<typeof oficiais.nominal>[1]) => {
+        vistos.push(`${local?.uf} ${local?.cMun}`);
+        return oficiais.nominal(data, local);
+      },
+    };
+    await montado(com(INTEGRAL), { ibsCbs: { aliquotas } });
+    const fim = { cMun: '9999999', xMun: 'EXTERIOR', UF: 'EX' } as const;
+    const dest = destinatario({ CNPJ: undefined, IE: undefined, exterior: true, endereco: EXTERIOR } as never);
+    const paraFora = com(INTEGRAL, { CRT: '3' }, { fim, CFOP: '7358', destinatario: dest });
+    await montarCte(paraFora, opcoes({ ibsCbs: { aliquotas } }));
+    expect([...new Set(vistos)]).toEqual(['SP 3550308', 'MT 5103403']);
+  });
+});
+
+describe('Simples Nacional (NT 2026.005)', () => {
+  const gTribSN = { gIBSSN: IBS, gCBSSN: CBS };
+  const sem: IbsCbs = { CST: '000', cClassTrib: '000001' };
+
+  test('o que cada regime leva', async () => {
+    const casos: [Regime, IbsCbs, string][] = [
+      [{ CRT: '1' }, { ...sem, gTribSN }, 'gIBSSN gCBSSN'],
+      [{ CRT: '1', tpRegimeIBSCBS: '1' }, INTEGRAL, 'gIBSCBS 0.90'],
+      [{ CRT: '2' }, { ...INTEGRAL, gTribSN: { gCBSSN: CBS } }, 'gIBSCBS 0.00 gCBSSN'],
+      [{ CRT: '2', tpRegimeIBSCBS: '1' }, INTEGRAL, 'gIBSCBS 0.90'],
+      [{ CRT: '3', tpRegimeIBSCBS: '2' }, { ...INTEGRAL, gTribSN }, 'gIBSCBS 0.90 gIBSSN gCBSSN'],
+      [{ CRT: '3', tpRegimeIBSCBS: '3' }, { ...INTEGRAL, gTribSN: { gCBSSN: CBS } }, 'gIBSCBS 0.90 gCBSSN'],
+      [{ CRT: '3', tpRegimeIBSCBS: '4' }, INTEGRAL, 'gIBSCBS 0.90'],
+    ];
+    expect(casos.length).toBe(Object.keys(tabela.regimes).length - 1);
+    for (const [regime, ib, esperado] of casos) {
+      const { infCte } = await montado(com(ib, regime));
+      const g = infCte.imp.IBSCBS;
+      const partes = [
+        ...(g?.gIBSCBS === undefined ? [] : ['gIBSCBS', g.gIBSCBS.gCBS.pCBS]),
+        ...Object.keys(g?.gTribSN ?? {}),
+      ];
+      expect(partes.join(' ')).toBe(esperado);
+      expect(infCte.emit.tpRegimeIBSCBS).toBe(regime.tpRegimeIBSCBS as never);
+      expect(infCte.imp.vTotDFe).toBe('4250.50');
+    }
+  });
+
+  test('valor pela alíquota efetiva sobre o total da prestação, ou o informado', async () => {
+    expect((await montado(com({ ...sem, gTribSN }, { CRT: '1' }))).infCte.imp.IBSCBS?.gTribSN).toEqual({
+      gIBSSN: { pIBSSN: '1.50', vIBSSN: '63.76' },
+      gCBSSN: { pCBSSN: '0.123', vCBSSN: '5.23' },
+    });
+  });
+
+  test('as combinações que a SEFAZ recusa', async () => {
+    const [ibs, cbs] = ['impostos.ibsCbs.gTribSN.gIBSSN', 'impostos.ibsCbs.gTribSN.gCBSSN'];
+    const casos: [Regime, IbsCbs | undefined, string[]][] = [
+      [{ CRT: '1', tpRegimeIBSCBS: '2' }, undefined, ['emitente.tpRegimeIBSCBS 1090']],
+      [{ CRT: '3', tpRegimeIBSCBS: '1' }, INTEGRAL, ['emitente.tpRegimeIBSCBS 1091']],
+      [{ CRT: '4', tpRegimeIBSCBS: '1' }, undefined, ['emitente.tpRegimeIBSCBS 1092']],
+      [{ CRT: '4' }, sem, ['impostos.ibsCbs 1107']],
+      [{ CRT: '1' }, { ...INTEGRAL, gTribSN }, ['impostos.ibsCbs.vBC 1100']],
+      [{ CRT: '1' }, sem, [`${ibs} 1101`, `${cbs} 1101`]],
+      [{ CRT: '1', tpRegimeIBSCBS: '1' }, { ...INTEGRAL, gTribSN }, [`${ibs} 1102`, `${cbs} 1102`]],
+      [{ CRT: '2' }, INTEGRAL, [`${cbs} 1103`]],
+      [{ CRT: '2' }, { ...INTEGRAL, gTribSN }, [`${ibs} 1104`]],
+      [{ CRT: '3', tpRegimeIBSCBS: '2' }, { ...INTEGRAL, gTribSN: { gCBSSN: CBS } }, [`${ibs} 1105`]],
+      [{ CRT: '3', tpRegimeIBSCBS: '3' }, { ...INTEGRAL, gTribSN }, [`${ibs} 1106`]],
+      [{ CRT: '3', tpRegimeIBSCBS: '3' }, INTEGRAL, [`${cbs} 1106`]],
+    ];
+    for (const [regime, ib, esperado] of casos) expect(await achados(com(ib, regime))).toEqual(esperado);
+  });
+});
+
+test('todo cClassTrib que o dataset libera para o modelo 57 é calculado', () => {
+  const dataset = datasetEmbarcado();
+  const c = dataset.em('2026-12-23');
+  const doCte = c.classTribs().filter((x) => c.permitidoEm(x, 57));
+  expect(doCte.length).toBeGreaterThan(5);
+  for (const x of doCte) {
+    // Nenhum exige grupo que a entrada do CT-e não tem.
+    const estorno = x.grupos.gEstornoCred === 'obrigatorio';
+    const item = { n: 1, cst: x.cst, cClassTrib: x.codigo, base: '0.00' };
+    const itens = [estorno ? { ...item, estornoDeCredito: { vIBSEstCred: '0.00', vCBSEstCred: '0.00' } } : item];
+    const op = { modelo: 57, local: { uf: 'SP', cMun: '3550308' }, itens };
+    expect(calcularEm(op, { dataset, aliquotas: aliquotasOficiais(), data: '2026-12-23' }).itens).toHaveLength(1);
+  }
+});
