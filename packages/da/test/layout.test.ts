@@ -312,7 +312,7 @@ describe('formatos em bobina e simplificados', () => {
       'Consulte pela Chave de Acesso em',
       'CONSUMIDOR CPF: 111.444.777-35',
       'Protocolo de autorização: 135260000000001',
-      'TRIBUTOS MERAMENTE INFORMATIVOS (Já incluídos no valor a pagar) CBS R$',
+      'TRIBUTOS MERAMENTE INFORMATIVOS CBS R$',
       'IBS UF R$',
       'Valor a Pagar R$',
       'Troco R$',

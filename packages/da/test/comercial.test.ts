@@ -21,14 +21,25 @@ const valorDe = (doc: Documento, rotulo: string): string | undefined => {
   return s[s.indexOf(rotulo) + 1];
 };
 
+/** Produto com frete, seguro e outras despesas e sem o desconto, que é a base do tributo. */
+const liquido = (it: ItemTeste): string => {
+  const v = (tag: string): number => Number(new RegExp(`<${tag}>([^<]*)`).exec(it.extras ?? '')?.[1] ?? 0);
+  return (Number(it.vProd) + v('vFrete') + v('vSeg') + v('vOutro') - v('vDesc')).toFixed(2);
+};
+
 interface ItemTeste {
   readonly qCom?: string;
   readonly vUnCom?: string;
   readonly vProd: string;
   readonly extras?: string;
+  /** Padrão: o valor líquido do item, com frete, seguro e outras despesas e sem o desconto. */
+  readonly vBC?: string;
   readonly vIBS?: string;
   readonly vCBS?: string;
   readonly vIS?: string;
+  readonly pIS?: string;
+  readonly adRemIS?: string;
+  readonly qTrib?: string;
   readonly mono?: string;
 }
 
@@ -46,9 +57,9 @@ function xmlDe(
       if (it === undefined) return p;
       const g = it.mono
         ? it.mono
-        : `<gIBSCBS><vBC>${it.vProd}</vBC><gIBSUF><pIBSUF>0.05</pIBSUF><vIBSUF>${it.vIBS ?? '0.00'}</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.05</pIBSMun><vIBSMun>0.00</vIBSMun></gIBSMun><vIBS>${it.vIBS ?? '0.00'}</vIBS><gCBS><pCBS>10.40</pCBS><vCBS>${it.vCBS ?? '0.00'}</vCBS></gCBS></gIBSCBS>`;
+        : `<gIBSCBS><vBC>${it.vBC ?? liquido(it)}</vBC><gIBSUF><pIBSUF>0.05</pIBSUF><vIBSUF>${it.vIBS ?? '0.00'}</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.05</pIBSMun><vIBSMun>0.00</vIBSMun></gIBSMun><vIBS>${it.vIBS ?? '0.00'}</vIBS><gCBS><pCBS>10.40</pCBS><vCBS>${it.vCBS ?? '0.00'}</vCBS></gCBS></gIBSCBS>`;
       const is = it.vIS
-        ? `<IS><CSTIS>000</CSTIS><cClassTribIS>000001</cClassTribIS><vBCIS>${it.vProd}</vBCIS><pIS>2.5000</pIS><adRemIS>0.1500</adRemIS><uTrib>LT</uTrib><qTrib>10.0000</qTrib><vIS>${it.vIS}</vIS></IS>`
+        ? `<IS><CSTIS>000</CSTIS><cClassTribIS>000001</cClassTribIS><vBCIS>${it.vBC ?? liquido(it)}</vBCIS><pIS>${it.pIS ?? '2.5000'}</pIS><adRemIS>${it.adRemIS ?? '0.1500'}</adRemIS><uTrib>LT</uTrib><qTrib>${it.qTrib ?? '10.0000'}</qTrib><vIS>${it.vIS}</vIS></IS>`
         : '';
       return p
         .replace(/<qCom>[^<]*/, `<qCom>${it.qCom ?? '1.0000'}`)
@@ -69,6 +80,52 @@ function xmlDe(
 const de = (xml: string) => valoresComerciais(readNota(xml));
 
 describe('valores comerciais', () => {
+  test('tributo sobre o valor cheio de um item quase gratuito vai todo no produto, e o desconto fica como no XML', () => {
+    const v = de(
+      xmlDe(
+        [{ vProd: '100.00', extras: '<vDesc>99.99</vDesc>', vBC: '100.00', vIBS: '0.05', vCBS: '10.40' }],
+        { vProd: '100.00', vDesc: '99.99', vNF: '0.01' },
+        '10.46',
+      ),
+    );
+    expect(v.itens[0]).toMatchObject({ vProd: '110.45', vDesc: '99.99' });
+    expect(v.tot).toMatchObject({ vProd: '110.45', vDesc: '99.99' });
+    expect(v.total).toBe('10.46');
+  });
+
+  test('monofásico ad valorem sobre o valor cheio: o desconto também fica como no XML', () => {
+    const mono =
+      '<gIBSCBSMono><gIBSMonoAdValorem><gMonoPadrao><vBCMono>100.00</vBCMono><pAliqMonoUF>1.0000</pAliqMonoUF><vIBSMonoUF>1.00</vIBSMonoUF><pAliqMonoMun>0.5000</pAliqMonoMun><vIBSMonoMun>0.50</vIBSMonoMun><vIBSMono>1.50</vIBSMono></gMonoPadrao></gIBSMonoAdValorem>' +
+      '<vTotIBSMonoItem>1.50</vTotIBSMonoItem></gIBSCBSMono>';
+    const v = de(
+      xmlDe(
+        [{ vProd: '100.00', extras: '<vDesc>99.99</vDesc>', mono }],
+        { vProd: '100.00', vDesc: '99.99', vNF: '0.01' },
+        '1.51',
+      ),
+    );
+    expect(v.itens[0]).toMatchObject({ vProd: '101.50', vDesc: '99.99' });
+  });
+
+  test('IS dentro da base da CBS: o desconto comum leva a parte dele', () => {
+    // Líquido de 80,00, IS de 2,00 e CBS de 10,40% sobre 82,00.
+    const xml = xmlDe(
+      [
+        {
+          vProd: '100.00',
+          extras: '<vDesc>20.00</vDesc>',
+          vBC: '82.00',
+          vCBS: '8.53',
+          vIS: '2.00',
+          adRemIS: '0.0000',
+        },
+      ],
+      { vProd: '100.00', vDesc: '20.00', vNF: '80.00' },
+      '90.53',
+    ).replace('<vBCIS>82.00', '<vBCIS>80.00');
+    expect(de(xml).itens[0]).toMatchObject({ vProd: '113.16', vDesc: '22.63' });
+  });
+
   test('preço de gôndola: três unidades a 9,99 com os tributos dentro', () => {
     // 29,97 cobrados: 27,12 sem os tributos, 0,03 de IBS e 2,82 de CBS.
     const c = de(
@@ -263,6 +320,30 @@ describe('DANFE com os valores comerciais', () => {
     const t = texts(danfe(xmlDe([{ vProd: '100.00', vIS: '4.00' }], tot, '27.12')));
     expect(t).toContain('IS BC 100,00 2,50% QTD 10,00 LT AD REM 0,15 4,00');
     expect(t).not.toContain('0,15%');
+  });
+
+  test('Imposto Seletivo só por unidade: o pIS zero do leiaute não é um percentual', () => {
+    // 1,50 por unidade sobre 8,50: o preço é 10,00, e 0,150 kg custa 1,28 mais 0,23 de IS, já arredondados.
+    const it = { qCom: '0.1500', vUnCom: '8.50', vProd: '1.28', vIS: '0.23', pIS: '0.0000', adRemIS: '1.5000' };
+    // Sem o grupo de tributação regular: só o IS soma no item.
+    const xml = xmlDe([{ ...it, qTrib: '0.1500', mono: ' ' }], { vProd: '1.28', vNF: '1.28' }, '1.51');
+    expect(de(xml).itens[0]?.vUnCom).toBe('10.00');
+    const t = texts(danfe(xml));
+    expect(t).toContain('IS QTD 0,15 LT AD REM 1,50 0,23');
+    // O inverso: valor por unidade zero ao lado do percentual.
+    const p = xmlDe(
+      [{ vProd: '100.00', vIS: '2.50', adRemIS: '0.0000' }],
+      { vProd: '100.00', vNF: '100.00' },
+      '102.50',
+    );
+    expect(texts(danfe(p))).toContain('IS BC 100,00 2,50% 2,50');
+    expect(texts(danfe(p))).not.toContain('AD REM');
+  });
+
+  test('NFC-e: vNFTot que não fecha com os tributos não diz que eles estão no valor a pagar', () => {
+    const doc = danfe(xmlDe(itens, tot, '29.90', '65'));
+    expect(valorDe(doc, 'Valor a Pagar R$')).toBe('29,90');
+    expect(texts(doc)).toContain('TRIBUTOS MERAMENTE INFORMATIVOS CBS R$');
   });
 
   test('monofasia no item: ad rem com quantidade e sem %, ad valorem com base e %', () => {

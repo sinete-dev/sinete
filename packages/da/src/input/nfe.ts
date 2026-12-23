@@ -303,13 +303,25 @@ function monofasia(m: Rec | undefined): ParcelaMonoView[] {
   return out;
 }
 
+const positivo = (s: string | undefined): boolean => Number(s) > 0;
+
+/**
+ * Alíquotas do IS que valem no item. O leiaute obriga `vBCIS` e `pIS`, então o IS só por unidade de medida chega com `pIS`
+ * zero: a base e a alíquota zeradas não são um critério, nem a por unidade zerada ao lado de um percentual.
+ */
+function criteriosDoIS(is: Rec): { percentual: boolean; porUnidade: boolean } {
+  const [p, u] = [positivo(str(is, 'pIS')), positivo(str(is, 'adRemIS'))];
+  return { percentual: p || !u, porUnidade: u };
+}
+
 /** Parte ad rem do que o item soma no total: a do IS e a de cada tributo monofásico. */
 function tributoPorUnidade(is: Rec | undefined, m: Rec | undefined): string {
   const partes: string[] = [];
-  if (is?.adRemIS !== undefined) {
+  const criterios = is && criteriosDoIS(is);
+  if (is && criterios?.porUnidade) {
     const vIS = Number(str(is, 'vIS') ?? 0);
     const adRem = Number(str(is, 'adRemIS')) * Number(str(is, 'qTrib') ?? 0);
-    partes.push((is.pIS === undefined ? vIS : Math.min(vIS, adRem)).toFixed(2));
+    partes.push((criterios.percentual ? Math.min(vIS, adRem) : vIS).toFixed(2));
   }
   for (const t of ['IBS', 'CBS'] as const) {
     const g = m?.[`g${t}MonoAdRem`] as Rec | undefined;
@@ -330,6 +342,7 @@ function ibsCbsDoItem(imp: Rec): Pick<ItemView, 'ibscbs' | 'is' | 'mono' | 'vTri
   const mun = g?.gIBSMun as Rec | undefined;
   const cbs = g?.gCBS as Rec | undefined;
   const m = ib?.gIBSCBSMono as Rec | undefined;
+  const criterios = is && criteriosDoIS(is);
   return {
     mono: monofasia(m),
     vTribPorUnidade: tributoPorUnidade(is, m),
@@ -357,9 +370,9 @@ function ibsCbsDoItem(imp: Rec): Pick<ItemView, 'ibscbs' | 'is' | 'mono' | 'vTri
     ...(is
       ? {
           is: {
-            vBCIS: str(is, 'vBCIS') ?? '',
-            pIS: str(is, 'pIS') ?? '',
-            adRemIS: str(is, 'adRemIS') ?? '',
+            vBCIS: (criterios?.percentual && str(is, 'vBCIS')) || '',
+            pIS: (criterios?.percentual && str(is, 'pIS')) || '',
+            adRemIS: (criterios?.porUnidade && str(is, 'adRemIS')) || '',
             uTrib: str(is, 'uTrib') ?? '',
             qTrib: str(is, 'qTrib') ?? '',
             vIS: str(is, 'vIS') ?? '',

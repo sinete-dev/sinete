@@ -26,6 +26,8 @@ export interface NotaComercial {
   readonly vServ: string;
   /** Valor total da nota: o `vNFTot` quando informado, senão o `vNF`. */
   readonly total: string;
+  /** Os tributos por fora estão no `total`: ele menos o `vNF` é a soma dos tributos dos itens. */
+  readonly tributosNoTotal: boolean;
 }
 
 /** Valor do XML (até duas casas) em centavos. */
@@ -163,7 +165,8 @@ const doItem = (it: ItemView): NotaComercial['itens'][number] => ({
 /**
  * Tributo do item nos valores dele. O percentual se reparte na proporção de cada um (produto, frete, seguro, outras
  * despesas e desconto), que é a composição da base do IBS e da CBS. O por unidade de medida vai todo no produto: não
- * depende do frete nem do desconto. A sobra do arredondamento fica no produto, para a soma dar o valor cobrado.
+ * depende do frete nem do desconto. O percentual calculado sobre mais que o dobro do valor líquido também. A sobra do
+ * arredondamento fica no produto, para a soma dar o valor cobrado.
  */
 function repartir(it: ItemView, total: bigint): NotaComercial['itens'][number] {
   const [prod, frete, seg, outro, desc] = [it.vProd, it.vFrete, it.vSeg, it.vOutro, it.vDesc].map(centavos) as [
@@ -173,9 +176,15 @@ function repartir(it: ItemView, total: bigint): NotaComercial['itens'][number] {
     bigint,
     bigint,
   ];
-  const porUnidade = centavos(it.vTribPorUnidade);
-  const tributo = { percentual: total - porUnidade, porUnidade };
   const base = prod + frete + seg + outro - desc;
+  // Fornecimento quase gratuito tributado pelo valor cheio: na proporção do líquido, um desconto de 99,99 em 100,00
+  // sairia por milhares. O IS entra na base do IBS e da CBS, e outras diferenças pequenas são normais: só a base acima
+  // do dobro do líquido tira o tributo da proporção.
+  const vIS = centavos(it.is?.vIS ?? '');
+  const doIbsCbs = [it.ibscbs?.vBC ?? '', ...it.mono.filter((m) => !m.adRem).map((m) => m.base)];
+  const bases = [centavos(it.is?.vBCIS ?? ''), ...doIbsCbs.map((v) => centavos(v) - vIS)];
+  const porUnidade = bases.some((v) => v > 2n * base) ? total : centavos(it.vTribPorUnidade);
+  const tributo = { percentual: total - porUnidade, porUnidade };
   const com = (v: bigint): bigint => (base > 0n ? v + dividir(v * tributo.percentual, base) : v);
   const [f, s, o, d] = [com(frete), com(seg), com(outro), com(desc)];
   const p = base + total - f - s - o + d;
@@ -206,7 +215,7 @@ export function valoresComerciais(nota: NotaView): NotaComercial {
   const tributos = nota.itens.map((it) => centavos(it.vTribPorFora));
   const diferenca = informado ? centavos(vNFTot) - centavos(t.vNF) : 0n;
   if (diferenca <= 0n || tributos.reduce((a, b) => a + b, 0n) !== diferenca)
-    return { itens: nota.itens.map(doItem), tot, vServ, total };
+    return { itens: nota.itens.map(doItem), tot, vServ, total, tributosNoTotal: false };
   const itens = nota.itens.map((it, i) => (tributos[i] === 0n ? doItem(it) : repartir(it, tributos[i] as bigint)));
   // Os totais levam só o que os itens ganharam. O tributo do item fora do total (indTot 0) soma no vNFTot, então entra
   // também no total dos produtos; o do serviço vai para o total dos serviços.
@@ -235,5 +244,6 @@ export function valoresComerciais(nota: NotaView): NotaComercial {
       2,
     ),
     total,
+    tributosNoTotal: true,
   };
 }
