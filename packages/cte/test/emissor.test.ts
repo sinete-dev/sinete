@@ -1,0 +1,242 @@
+/** `criarEmissorCte` contra o simulador do CT-e, com o PFX sintético e os bytes gravados no store em memória. */
+import { beforeAll, describe, expect, test } from 'bun:test';
+import type { RelogioManual } from '@sinete/core';
+import { ErroDeConfiguracao, relogioManual } from '@sinete/core';
+import type { TransmissaoStore } from '@sinete/emissor';
+import { criarBancoMemoria, criarMemoriaStore } from '@sinete/emissor/memoria';
+import type { CertificadoSintetico } from '@sinete/sefaz-sim';
+import { certificadoSintetico, pfxSintetico, transporteSim, URL_BASE_SIM } from '@sinete/sefaz-sim';
+import type { PedidoTransporte, PoliticaDeHosts } from '@sinete/transport';
+import type { DesfechoCte, EmissorCte, EmissorCteOpcoes } from '../src/emissor/index.ts';
+import { criarEmissorCte, ehTransitorioCte, perfilCte } from '../src/emissor/index.ts';
+import type { DadosCte } from '../src/index.ts';
+import { cteHostsDoAmbiente } from '../src/index.ts';
+import type { SefazSimCte } from '../src/sefaz-sim/index.ts';
+import { criarSefazSimCte, redirecionarCteParaSim } from '../src/sefaz-sim/index.ts';
+import { CNPJ_EMIT, cte, EMISSAO } from './helpers/cte.ts';
+
+const SENHA = 'senha-sintetica';
+const RECEPCAO = { servico: 'CTeRecepcaoSincV4' } as const;
+const EVENTO = { servico: 'CTeRecepcaoEventoV4' } as const;
+const XJUST = 'Carga recusada antes da coleta';
+
+let titular: CertificadoSintetico;
+let pfx: Uint8Array;
+beforeAll(async () => {
+  const relogio = relogioManual(EMISSAO);
+  const ac = await certificadoSintetico({ relogio, papel: 'ac', diasDeValidade: 3650 });
+  titular = await certificadoSintetico({ relogio, papel: 'titular', cnpj: CNPJ_EMIT, emissor: ac });
+  pfx = pfxSintetico(titular, SENHA, { cadeia: [ac] });
+}, 60_000);
+
+interface Cenario {
+  readonly relogio: RelogioManual;
+  readonly sim: SefazSimCte;
+  readonly store: TransmissaoStore;
+  readonly emissor: EmissorCte;
+  readonly guardados: string[];
+  /** Serviços chamados, na ordem. */
+  readonly servicos: string[];
+}
+
+async function cenario(extra: Partial<EmissorCteOpcoes> = {}): Promise<Cenario> {
+  const relogio = relogioManual(EMISSAO);
+  const sim = criarSefazSimCte({ relogio });
+  const store = criarMemoriaStore({ relogio, banco: criarBancoMemoria() });
+  const guardados: string[] = [];
+  const servicos: string[] = [];
+  const emissor = await criarEmissorCte({
+    pfx,
+    senha: SENHA,
+    ambiente: 'homologacao',
+    uf: 'MT',
+    relogio,
+    store,
+    timeoutMs: 200,
+    aoDecidir: (r, d) => {
+      guardados.push(`${r.ref} ${d.tipo}`);
+    },
+    transporte: ({ politica }) => {
+      const real = redirecionarCteParaSim(transporteSim(sim, { certificadoDoCliente: titular.der }), URL_BASE_SIM);
+      return {
+        ...real,
+        enviar: async (p: PedidoTransporte) => {
+          // A política do emissor sobre a URL da SEFAZ, antes do redirecionamento.
+          if (politica === undefined) throw new Error('transporte sem política de hosts');
+          await politica.conferir({
+            url: new URL(p.url),
+            metodo: p.metodo ?? 'POST',
+            corpo: p.corpo,
+            endpoint: undefined,
+          });
+          servicos.push(new URL(p.url).pathname.split('/').pop() as string);
+          return real.enviar(p);
+        },
+      };
+    },
+    ...extra,
+  });
+  return { relogio, sim, store, emissor, guardados, servicos };
+}
+
+const resumo = (d: DesfechoCte | undefined): string =>
+  d === undefined ? '' : [d.tipo, 'motivo' in d ? d.motivo : '', 'cStat' in d ? d.cStat : ''].filter(Boolean).join(' ');
+
+async function autorizado(c: Cenario, e: DadosCte = cte()): Promise<Extract<DesfechoCte, { tipo: 'autorizado' }>> {
+  const d = await c.emissor.emitir('cte-1', e);
+  if (d.tipo !== 'autorizado') throw new Error(resumo(d));
+  return d;
+}
+
+describe('emitir e retomar', () => {
+  test('guarda o cteProc com os bytes gravados e apaga a gravação', async () => {
+    const c = await cenario();
+    const d = await autorizado(c);
+    expect(c.guardados).toEqual(['cte-1 autorizado']);
+    expect(d.proc).toContain(c.sim.cte(d.id)?.xml as string);
+    expect(await c.store.ler('cte' as never, 'cte-1')).toBeUndefined();
+    expect(d.documento as string).toBe('cte');
+  });
+
+  test('sem resposta depois de a SEFAZ autorizar: a consulta conclui, sem reenviar', async () => {
+    const c = await cenario();
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'depois' }, RECEPCAO);
+    expect(resumo(await c.emissor.emitir('cte-1', cte()))).toBe('autorizado 100');
+    expect(c.servicos).toEqual(['CTeRecepcaoSincV4', 'CTeConsultaV4']);
+  });
+
+  test('sem resposta antes de a SEFAZ receber: reenvia uma vez os mesmos bytes', async () => {
+    const c = await cenario();
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, RECEPCAO);
+    expect(resumo(await c.emissor.emitir('cte-1', cte()))).toBe('autorizado 100');
+    expect(c.servicos).toEqual(['CTeRecepcaoSincV4', 'CTeConsultaV4', 'CTeRecepcaoSincV4']);
+  });
+
+  test('nem a consulta responde: fica pendente, e a retomada termina com os mesmos bytes', async () => {
+    const c = await cenario();
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'depois' }, RECEPCAO);
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, { servico: 'CTeConsultaV4' });
+    const d = await c.emissor.emitir('cte-1', cte());
+    expect(resumo(d)).toBe('pendente sem-resposta');
+    const gravado = await c.store.ler('cte' as never, 'cte-1');
+    expect(gravado?.id).toBe(d.id);
+    expect(c.guardados).toEqual([]);
+    const r = await c.emissor.retomar('cte-1');
+    expect(resumo(r)).toBe('autorizado 100');
+    expect(r?.tipo === 'autorizado' && r.proc).toContain(gravado?.xml as string);
+    expect(c.guardados).toEqual(['cte-1 autorizado']);
+  });
+
+  test('número já usado por outro CT-e é divergente e não apaga os bytes', async () => {
+    const c = await cenario();
+    const d = await autorizado(c, cte({ cCT: '11111111' }));
+    const outro = await c.emissor.emitir('cte-2', cte({ cCT: '22222222' }));
+    expect(resumo(outro)).toBe('divergente 539');
+    expect(outro.tipo === 'divergente' && outro.chaveRegistrada).toBe(d.id);
+    expect(await c.store.ler('cte' as never, 'cte-2')).toBeDefined();
+  });
+
+  test('a recusa do serviço não é barrada na repetição', async () => {
+    const c = await cenario({ recusaRepetida: { limite: 1 } });
+    const naSvc = cte({ contingencia: { tpEmis: '7' } });
+    for (let i = 0; i < 3; i++) expect(resumo(await c.emissor.emitir('svc', naSvc))).toBe('recusado 114');
+    expect([ehTransitorioCte('114'), ehTransitorioCte('228')]).toEqual([true, false]);
+  });
+
+  test('outra hora de emissão e outro cCT são o mesmo conteúdo para a barreira; outro valor não é', async () => {
+    const c = await cenario();
+    const { conteudoParaRecusa: conteudo, recusaPorCampoVolatil: volatil } = perfilCte({ uf: 'MT' });
+    const um = await c.emissor.assinar(cte());
+    c.relogio.avancar(60_000);
+    const dois = await c.emissor.assinar(cte());
+    const outro = await c.emissor.assinar(cte({ natOp: 'OUTRA NATUREZA' }));
+    expect(um.id).not.toBe(dois.id);
+    expect(conteudo?.(um.xml)).toBe(conteudo?.(dois.xml) as string);
+    expect(conteudo?.(outro.xml)).not.toBe(conteudo?.(um.xml) as string);
+    expect(conteudo?.(um.xml)).toContain('<vTPrest>');
+    expect([volatil?.('228'), volatil?.('207')]).toEqual([true, false]);
+  });
+});
+
+describe('transporte', () => {
+  test('a política entregue ao transporte aceita os hosts do CT-e, e só eles', async () => {
+    let politica: PoliticaDeHosts | undefined;
+    const c = await cenario({
+      transporte: (padrao) => {
+        politica = padrao.politica;
+        throw new ErroDeConfiguracao('parou aqui');
+      },
+    });
+    await expect(c.emissor.emitir('cte-1', cte())).rejects.toThrow('parou aqui');
+    const conferir = async (host: string): Promise<unknown> =>
+      politica?.conferir({
+        url: new URL(`https://${host}/ws`),
+        metodo: 'POST',
+        corpo: '<tpAmb>2</tpAmb>',
+        endpoint: undefined,
+      });
+    for (const host of cteHostsDoAmbiente('homologacao')) await conferir(host);
+    const deProducao = cteHostsDoAmbiente('producao').find((h) => !cteHostsDoAmbiente('homologacao').includes(h));
+    for (const host of ['exemplo.com.br', deProducao as string]) await expect(conferir(host)).rejects.toThrow();
+  });
+
+  test('contingência automática é recusada', async () => {
+    await expect(cenario({ contingencia: { automatica: true } } as never)).rejects.toBeInstanceOf(ErroDeConfiguracao);
+  });
+});
+
+describe('eventos', () => {
+  test('cancelar sem protocolo; sem resposta, a consulta recupera; de novo, devolve o registrado', async () => {
+    const c = await cenario();
+    const { id: chave } = await autorizado(c);
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'depois' }, EVENTO);
+    const d = await c.emissor.cancelar({ chave, xJust: XJUST });
+    expect(d).toMatchObject({ tipo: 'registrado', cStat: '135', recuperado: true });
+    expect(d.tipo === 'registrado' && d.procEvento).toContain('<procEventoCTe');
+    const antes = c.servicos.length;
+    expect(await c.emissor.cancelar({ chave, xJust: XJUST })).toMatchObject({ tipo: 'registrado', recuperado: true });
+    expect(c.servicos.slice(antes)).toEqual(['CTeConsultaV4']);
+  });
+
+  test('cancelar com protocolo um CT-e já cancelado (218) devolve o evento registrado', async () => {
+    const c = await cenario();
+    const { id: chave, protocolo } = await autorizado(c);
+    const pedido = { chave, xJust: XJUST, nProt: protocolo.nProt as string };
+    expect(await c.emissor.cancelar(pedido)).toMatchObject({ tipo: 'registrado', recuperado: false });
+    expect(await c.emissor.cancelar(pedido)).toMatchObject({ tipo: 'registrado', recuperado: true });
+  });
+
+  test('cancelar o que não consta ou passou do prazo é recusado', async () => {
+    const c = await cenario();
+    const { id: chave } = await c.emissor.assinar(cte());
+    expect(await c.emissor.cancelar({ chave, xJust: XJUST })).toMatchObject({ tipo: 'recusado', cStat: '217' });
+    const outro = await autorizado(c);
+    c.relogio.avancar(169 * 3_600_000);
+    const tarde = await c.emissor.cancelar({ chave: outro.id, xJust: XJUST });
+    expect(tarde).toMatchObject({ tipo: 'recusado', cStat: '220' });
+  });
+
+  test('carta de correção: a mesma é recuperada, e outra no mesmo sequencial é recusada', async () => {
+    const c = await cenario();
+    const { id: chave } = await autorizado(c);
+    const correcoes = [
+      { grupoAlterado: 'compl', campoAlterado: 'xObs', valorAlterado: 'Entregar na doca 2 & 3' },
+      { grupoAlterado: 'infQ', campoAlterado: 'tpMed', valorAlterado: 'PESO BRUTO', nroItemAlterado: 1 },
+    ];
+    const carta = { chave, nSeqEvento: 1, correcoes };
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'depois' }, EVENTO);
+    expect(await c.emissor.cartaCorrecao(carta)).toMatchObject({ tipo: 'registrado', recuperado: true });
+    expect(await c.emissor.cartaCorrecao(carta)).toMatchObject({ tipo: 'registrado', recuperado: true });
+    const outra = { ...carta, correcoes: correcoes.slice(0, 1) };
+    expect(await c.emissor.cartaCorrecao(outra)).toMatchObject({ tipo: 'recusado', cStat: '631' });
+    expect(await c.emissor.cartaCorrecao({ ...outra, nSeqEvento: 2 })).toMatchObject({ recuperado: false });
+  });
+
+  test('abortado antes de sair, lança; o CT-e segue autorizado', async () => {
+    const c = await cenario();
+    const { id: chave } = await autorizado(c);
+    const signal = AbortSignal.abort();
+    await expect(c.emissor.cancelar({ chave, xJust: XJUST }, { signal })).rejects.toMatchObject({ code: 'cancelado' });
+    expect(c.sim.cte(chave)?.situacao).toBe('autorizado');
+  });
+});

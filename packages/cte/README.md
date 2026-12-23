@@ -122,6 +122,30 @@ O registro volta como `autorizado` (135, 136 ou 134), com o `procEventoCTe` pron
 - **CT-e autorizado na SVC.** O cancelamento vai à SVC, que não aceita outro evento (rejeição 530). Os outros eventos vão ao autorizador da UF, onde o CT-e chega por compartilhamento. O MOC não diz em quanto tempo.
 - **Evento sem resposta, ou 631.** `recuperarEventoRegistrado(cliente, chave, { tpEvento, nSeqEvento })` consulta quem recebe o evento e devolve o que foi registrado com aquele sequencial. Compare o conteúdo com o que você enviou antes de dar o evento por seu: outro processo pode ter usado o mesmo número.
 
+## Emissor
+
+`@sinete/cte/emissor` junta tudo com estado: grava os bytes assinados antes do envio, trava o CT-e entre processos e retoma sempre com os mesmos bytes. É o motor do `@sinete/emissor`, com o mesmo `TransmissaoStore`, os mesmos desfechos e o mesmo `retomarPendentes`.
+
+```ts sem-checagem
+import { criarEmissorCte } from '@sinete/cte/emissor';
+
+const emissor = await criarEmissorCte({
+  pfx,
+  senha,
+  ambiente: 'homologacao',
+  uf: 'MT',
+  store,
+  aoDecidir: async (registro, desfecho) => guardar(registro.ref, desfecho),
+});
+const d = await emissor.emitir('viagem-42', dados);
+if (d.tipo === 'pendente') await agendarRetomada('viagem-42'); // emissor.retomar('viagem-42')
+```
+
+- **`cancelar` e `cartaCorrecao`** confirmam pela consulta o pedido que ficou sem resposta e devolvem o evento com `recuperado: true`. O `cancelar` sem `nProt` o tira da consulta. Os outros eventos estão em `emissor.cliente`.
+- **Hosts.** O emissor troca a política de hosts do transporte pela do CT-e. A função `transporte` recebe a política já trocada.
+- **Contingência.** Vai na entrada (`contingencia`). A automática do `@sinete/emissor` ainda não existe no CT-e.
+- **Tipos.** O `documento` do desfecho e o `tipo` do registro valem `'cte'` em runtime, mas o tipo público ainda não tem esse caso (ADR 0017). O `ehTransitorio` do `@sinete/emissor` não atende o CT-e: use `ehTransitorioCte`.
+
 ## Simulador
 
 `@sinete/cte/sefaz-sim` é a SEFAZ simulada do CT-e, com estado e relógio injetado, para testes. Atende recepção, consulta, status e eventos nos seis autorizadores e nas duas SVC, e usa o transporte em processo e o servidor HTTPS do `@sinete/sefaz-sim`.
