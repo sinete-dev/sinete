@@ -7,7 +7,7 @@
 import type { Ambiente, Ocorrencia, Uf } from '@sinete/core';
 import type { TTribNFe } from '@sinete/schemas/nfe/PL_010i';
 import type { Decimal } from './decimal.ts';
-import type { CreditoPresumidoIbsCbs, MonofasiaIbsCbs } from './model.ts';
+import type { ApuracaoIbsCbs, CreditoPresumidoIbsCbs, CreditoPresumidoZfmIbs, MonofasiaIbsCbs } from './model.ts';
 import type { Instante } from './time.ts';
 
 /** Um item classificado, com os valores que a calculadora pode precisar para a base do IBS/CBS. */
@@ -37,6 +37,12 @@ export interface PedidoIbsCbsItem {
   readonly gALCZFMCBS?: { readonly tpALCZFMCBS: '1' | '2'; readonly nProcSuframa?: string };
   /** Estorno de crédito (UB116). Uma calculadora própria precisa devolvê-lo no grupo. */
   readonly gEstornoCred?: { readonly vIBSEstCred: Decimal; readonly vCBSEstCred: Decimal; readonly dPerda?: string };
+  /** Transferência de crédito (UB106). Uma calculadora própria precisa devolvê-la no grupo. */
+  readonly gTransfCred?: ApuracaoIbsCbs<Decimal>;
+  /** Ajuste de competência (UB112). Uma calculadora própria precisa devolvê-lo no grupo. */
+  readonly gAjusteCompet?: ApuracaoIbsCbs<Decimal>;
+  /** Crédito presumido da Zona Franca (UB131). Uma calculadora própria precisa devolvê-lo no grupo. */
+  readonly gCredPresIBSZFM?: CreditoPresumidoZfmIbs<Decimal>;
   /** Monofasia de combustíveis (UB84). Uma calculadora própria precisa devolver o `gIBSCBSMono`. */
   readonly gIBSCBSMono?: MonofasiaIbsCbs<Decimal>;
   /** Do grupo `comb` do produto: código da ANP e percentual de biocombustível, para as regras de mistura da NT. */

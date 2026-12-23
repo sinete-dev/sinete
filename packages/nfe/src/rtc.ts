@@ -19,6 +19,7 @@ import { aliquotasOficiais, ErroAliquotaDesconhecida } from '@sinete/ibs-cbs/ali
 import type {
   CreditoPresumido,
   CreditoPresumidoTributo,
+  CreditoPresumidoZfm,
   IBSCBS,
   ItemClassificado,
   LocalDaOperacao,
@@ -32,6 +33,7 @@ import type { Regra } from '@sinete/ibs-cbs/validar';
 import { documentoDoRoc, validar } from '@sinete/ibs-cbs/validar';
 import type { DatasetIbsCbs } from '@sinete/ibs-cbs-dados';
 import { Decimal } from './decimal.ts';
+import type { ApuracaoIbsCbs } from './model.ts';
 import type {
   AliquotaIbsCbsInformada,
   CalculadoraIbsCbs,
@@ -145,6 +147,12 @@ function creditoDoMotor(it: PedidoIbsCbsItem, nota: PedidoIbsCbsNota): CreditoPr
     ...(c.declaracaoDePagamento === true ? { declaracaoDePagamento: true } : {}),
   };
 }
+
+const apuracao = (g: ApuracaoIbsCbs<Decimal>): { competApur: string; vIBS: string; vCBS: string } => ({
+  competApur: g.competApur,
+  vIBS: g.vIBS.toFixed(2),
+  vCBS: g.vCBS.toFixed(2),
+});
 
 /** Converte o grupo do motor para o do leiaute: os códigos numéricos do motor viram texto. */
 function grupoDoLeiaute(g: IBSCBS, indDoacao: '1' | undefined): GrupoIbsCbs {
@@ -277,9 +285,9 @@ function calcularCom(
       });
       continue;
     }
-    // O item monofásico não tem gIBSCBS, e a base dele vai no próprio grupo.
-    const base =
-      it.gIBSCBSMono !== undefined ? '0.00' : it.vBC !== undefined ? it.vBC.toFixed(2) : options.base?.(it, nota);
+    // Sem gIBSCBS não há base: a da monofasia vai no próprio grupo, e os outros três já vêm apurados.
+    const semBase = it.gIBSCBSMono ?? it.gTransfCred ?? it.gAjusteCompet ?? it.gCredPresIBSZFM;
+    const base = semBase !== undefined ? '0.00' : it.vBC !== undefined ? it.vBC.toFixed(2) : options.base?.(it, nota);
     if (base === undefined) {
       issues.push({
         caminho: `${caminho(it.nItem)}.classificacao.vBC`,
@@ -338,6 +346,17 @@ function calcularCom(
             },
           }),
       ...(it.gIBSCBSMono === undefined ? {} : { monofasia: textos(it.gIBSCBSMono) as Monofasia }),
+      ...(it.gTransfCred === undefined ? {} : { transferenciaDeCredito: apuracao(it.gTransfCred) }),
+      ...(it.gAjusteCompet === undefined ? {} : { ajusteDeCompetencia: apuracao(it.gAjusteCompet) }),
+      ...(it.gCredPresIBSZFM === undefined
+        ? {}
+        : {
+            creditoZfm: {
+              competApur: it.gCredPresIBSZFM.competApur,
+              tpCredPresIBSZFM: Number(it.gCredPresIBSZFM.tpCredPresIBSZFM) as CreditoPresumidoZfm['tpCredPresIBSZFM'],
+              vCredPresIBSZFM: it.gCredPresIBSZFM.vCredPresIBSZFM.toFixed(2),
+            },
+          }),
       ...(it.gEstornoCred === undefined
         ? {}
         : {

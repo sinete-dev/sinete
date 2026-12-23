@@ -38,10 +38,12 @@ export { formatarDecimal, problemaDeFormato } from './format.ts';
 export type { CodigoOcorrenciaNfe } from './issues.ts';
 export { CODIGOS_OCORRENCIA_NFE } from './issues.ts';
 export type {
+  ApuracaoIbsCbs,
   ClassificacaoIbsCbs,
   Cobranca,
   Contingencia,
   CreditoPresumidoIbsCbs,
+  CreditoPresumidoZfmIbs,
   Crt,
   CstPisCofinsOutras,
   DadosNfe,
