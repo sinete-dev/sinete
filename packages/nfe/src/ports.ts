@@ -27,6 +27,8 @@ export interface PedidoIbsCbsItem {
   readonly gTribRegular?: { readonly CSTReg: string; readonly cClassTribReg: string };
   /** Redução da base de bem de capital usado (UB16a). Uma calculadora própria precisa aplicá-la. */
   readonly gRedBC?: { readonly vRedBCIBS?: Decimal; readonly vRedBCCBS?: Decimal };
+  /** Percentuais de diferimento (UB21, UB40 e UB59). Uma calculadora própria precisa aplicá-los. */
+  readonly gDif?: { readonly pDifUF: Decimal; readonly pDifMun: Decimal; readonly pDifCBS: Decimal };
   /** Transição do art. 408 (UB56a): a CBS sai zero. Uma calculadora própria precisa aplicá-la. */
   readonly indTransicao408?: '1';
   /** CBS zero em área incentivada (UB66a). Uma calculadora própria precisa aplicá-la. */

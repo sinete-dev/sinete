@@ -91,6 +91,11 @@ export function ibsCbsNoTotal(g: TTribNFe, faturamentoDireto: boolean): Decimal 
   }
 }
 
+/** O item leva menos IBS ou CBS ao total por causa de diferimento (`vDif`). */
+export function temDiferimento(g: TTribNFe): boolean {
+  return !somaCampo(g.gIBSCBS, 'vDif').isZero();
+}
+
 /** `IBSCBSTot` a partir dos grupos dos itens (NT 2025.002, W35-10 a W59g-10). */
 export function totalIbsCbs(grupos: readonly TTribNFe[]): TIBSCBSMonoTot {
   const f = (d: Decimal): string => d.toFixed(2);
