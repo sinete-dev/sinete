@@ -72,10 +72,14 @@ const duplicidade: (cStat: string) => boolean = conjunto(codigos.duplicidade);
 const talvezDoProprio: (cStat: string) => boolean = conjunto(codigos.talvezDoProprio);
 const campoVolatil: (cStat: string) => boolean = conjunto(codigos.campoVolatil);
 const transitorio: (cStat: string) => boolean = conjunto(codigos.transitorio);
-const podePassar: (cStat: string) => boolean = conjunto(codigos.mesmoXmlPodePassar);
-const talvezPasse: (cStat: string) => boolean = conjunto(codigos.mesmoXmlTalvezPasse);
+const dasDuasListas: (cStat: string) => boolean = conjunto([
+  ...codigos.mesmoXmlPodePassar,
+  ...codigos.mesmoXmlTalvezPasse,
+]);
 const svcDesativada: (cStat: string) => boolean = conjunto(codigos.svcDesativada);
-const foraDoCatalogo = (cStat: string): boolean => rejeicaoCtePorCodigo(cStat) === undefined;
+/** O mesmo XML pode passar depois dessa recusa, ou ela não está no catálogo e não se sabe. */
+const mesmoXmlPodeVencer = (cStat: string): boolean =>
+  dasDuasListas(cStat) || rejeicaoCtePorCodigo(cStat) === undefined;
 
 /**
  * A recusa com esse `cStat` é do serviço, não do CT-e (paralisado, SVC não ativada). Faz pelo CT-e o
@@ -106,17 +110,16 @@ function comoPendente(d: Extract<DesfechoCte, { tipo: 'recusado' }>): DesfechoCt
  */
 function manterOffline(d: DesfechoCte): DesfechoCte {
   if (d.tipo !== 'recusado' || d.id.slice(34, 35) !== '2') return d;
-  return podePassar(d.cStat) || talvezPasse(d.cStat) || foraDoCatalogo(d.cStat) ? comoPendente(d) : d;
+  return mesmoXmlPodeVencer(d.cStat) ? comoPendente(d) : d;
 }
 
 /**
- * A recusa do reenvio, depois de um envio sem resposta. A que não olhou o CT-e (108, 678, 999) não diz o que houve com o
- * primeiro, que ainda pode chegar à SEFAZ e ser autorizado: os bytes ficam para a retomada consultar. A recusa do próprio
- * CT-e vale para os dois envios, que levam os mesmos bytes, e a da SVC desativada (114) também.
+ * A recusa do reenvio, depois de um envio sem resposta: o primeiro ainda pode chegar à SEFAZ. A recusa que o mesmo XML pode
+ * vencer depois (108, 661, 999) não impede que ele seja autorizado, e os bytes ficam para a retomada consultar. As outras
+ * valem para os dois envios, que levam os mesmos bytes, e a da SVC desativada (114) também.
  */
 function depoisDoIncerto(d: Extract<DesfechoCte, { tipo: 'recusado' }>): DesfechoCte {
-  if (svcDesativada(d.cStat)) return d;
-  return podePassar(d.cStat) || foraDoCatalogo(d.cStat) ? comoPendente(d) : d;
+  return mesmoXmlPodeVencer(d.cStat) && !svcDesativada(d.cStat) ? comoPendente(d) : d;
 }
 
 /** Autoriza; sem resposta, 204, 539 ou 570, resolve pela consulta. `reenvia` limita o reenvio a um: falso, este já é o reenvio. */

@@ -22,7 +22,7 @@ import { CNPJ_EMIT, cte, EMISSAO } from './helpers/cte.ts';
  * recusada sem a SEFAZ olhar o CT-e.
  */
 const ACOES = ['responde', 'perde-ida', 'perde-volta', 'atrasa', '108', '678', '999'] as const;
-type Acao = (typeof ACOES)[number] | '114' | '230';
+type Acao = (typeof ACOES)[number] | '114' | '661' | '676';
 
 const SENHA = 'senha-sintetica';
 const REF = 'cte-1';
@@ -178,13 +178,23 @@ describe('falha em cada chamada', () => {
 });
 
 test('a recusa que vale para os dois envios libera o número, mesmo depois de um envio sem resposta', async () => {
-  // 114: a SVC desativada também recusa o que ainda estiver a caminho. 230: a inscrição é a mesma nos dois.
-  for (const cStat of ['114', '230'] as const) {
+  // 114: a SVC desativada também recusa o que ainda estiver a caminho. 676: o CFOP é o mesmo nos dois.
+  for (const cStat of ['114', '676'] as const) {
     const c = await cenario();
     c.roteiro = ['perde-ida', 'responde', cStat];
     expect(resumo(await c.emissor.emitir(REF, cte()))).toBe(`recusado ${cStat}`);
     expect(await c.store.ler(TIPO, REF)).toBeUndefined();
   }
+});
+
+test('a recusa que o mesmo XML pode vencer depois guarda os bytes do envio sem resposta', async () => {
+  // 661: a NF-e pode chegar à base depois do reenvio e antes do primeiro envio, que ainda está na rede.
+  const c = await cenario();
+  c.roteiro = ['atrasa', 'responde', '661'];
+  const d = await c.emissor.emitir(REF, cte());
+  expect(resumo(d)).toBe('pendente consulta-indefinida 661');
+  expect(await defeito(c, d, false)).toBeUndefined();
+  expect(resumo(await c.emissor.retomar(REF))).toBe('autorizado 100');
 });
 
 describe('queda entre os passos', () => {
