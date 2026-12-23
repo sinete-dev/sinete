@@ -116,6 +116,7 @@
     "660": "Rejeição: Vedado o cancelamento se possuir CTe complementar associado",
     "664": "Rejeição: Evento não permitido para CTe Substituído",
     "677": "Rejeição: Órgão de recepção do evento inválido",
+    "679": "Rejeição: O modal do CTe deve ser Multimodal para Evento Registros do Multimodal",
     "681": "Rejeição: Informação não pode ser alterada por carta de correção",
     "731": "Rejeição: Consulta a uma Chave de Acesso muito antiga",
     "732": "Rejeição: Chave de acesso inválida (modelo diferente de 57)",

@@ -25,6 +25,7 @@ export interface RegistroCte {
   readonly tpServ: string;
   /** Emitido por transportador autônomo (NFF ou PAA) ou MEI: dá crédito presumido ao tomador. */
   readonly deAutonomoOuMei: boolean;
+  readonly modal: string;
   /** O CT-e relaciona NF-e (`infNFe`). */
   readonly relacionaNfe: boolean;
   readonly serie: string;

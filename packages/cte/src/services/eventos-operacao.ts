@@ -1,6 +1,6 @@
 /**
- * Eventos da operação de transporte: comprovante de entrega e insucesso na entrega (do emitente), prestação do serviço
- * em desacordo (do tomador) e o cancelamento de cada um. Fontes: MOC CT-e 4.00 Visão Geral, itens 6.5, 6.6, 6.8 e 6.9; NT
+ * Eventos da operação de transporte: registro do multimodal, comprovante de entrega e insucesso na entrega (do emitente), prestação do serviço
+ * em desacordo (do tomador) e o cancelamento de cada um. Fontes: MOC CT-e 4.00 Visão Geral, itens 6.3, 6.5, 6.6, 6.8 e 6.9; NT
  * 2023.002 v1.01.
  */
 
@@ -17,6 +17,7 @@ import {
   evCECTe,
   evIECTe,
   evPrestDesacordo,
+  evRegMultimodal,
 } from '../schemas/eventos/4.00.ts';
 import type { CteTipoDeEvento, EventoPronto } from './eventos.ts';
 import { exigir, sequencial, textos } from './eventos.ts';
@@ -74,6 +75,14 @@ export interface CancelarInsucessoEntregaCte extends EventoDaChave {
   readonly nProt: string;
   /** Protocolo do insucesso na entrega a cancelar. */
   readonly nProtIE: string;
+}
+
+/** Registro do multimodal, do operador de transporte multimodal sobre o CT-e dele. */
+export interface RegistroMultimodalCte extends EventoDaChave {
+  /** Tipo do documento utilizado e ressalvas (Lei 9.611/98), de 15 a 1000 caracteres. */
+  readonly xRegistro: string;
+  /** Número do documento lançado no CT-e multimodal, até 44 dígitos. */
+  readonly nDoc?: string;
 }
 
 /** O tomador do serviço, autor do evento. */
@@ -174,6 +183,10 @@ export function autor(issues: Issues, t: AutorTomador): NonNullable<EventoPronto
   if (r.ok) return { CNPJ: r.valor };
   issues.validador(r.erro, ['N04', '627']);
   return { CNPJ: '' };
+}
+
+export function prepararRegistroMultimodal(p: RegistroMultimodalCte): EventoPronto {
+  return preparar('110160', p, evRegMultimodal, ['xRegistro', 'nDoc']);
 }
 
 export function prepararComprovante(p: ComprovanteEntregaCte): EventoPronto {
