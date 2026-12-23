@@ -48,7 +48,7 @@ export async function status(p: PedidoCteSim): Promise<string> {
 
 export async function consulta(p: PedidoCteSim): Promise<string> {
   let cUF = '43';
-  const ret = (s: StatusSim, protCTe = ''): string => {
+  const ret = (s: StatusSim, documentos = ''): string => {
     const xml = serializarRaiz(retConsSitCTeElement, {
       versao: '4.00',
       tpAmb: p.estado.tpAmb,
@@ -58,7 +58,7 @@ export async function consulta(p: PedidoCteSim): Promise<string> {
       cUF: cUF as TRetConsSitCTe['cUF'],
     });
     const fim = xml.lastIndexOf('</retConsSitCTe>');
-    return `${xml.slice(0, fim)}${protCTe}${xml.slice(fim)}`;
+    return `${xml.slice(0, fim)}${documentos}${xml.slice(fim)}`;
   };
   const pre = await preludio(p, consSitCTeElement);
   if (!pre.ok) return ret(pre.status);
@@ -75,7 +75,10 @@ export async function consulta(p: PedidoCteSim): Promise<string> {
   if (meses(hoje.slice(2, 4), hoje.slice(5, 7)) - meses(chCTe.slice(2, 4), chCTe.slice(4, 6)) > MESES_DA_CONSULTA) {
     return ret(statusSim('731'));
   }
-  const doAutorizador = [...p.estado.ctes.values()].filter((r) => r.autorizador === p.autorizador);
+  // A SVC só conhece o que passou por ela. A SEFAZ da UF recebe por compartilhamento o que a SVC autorizou e registrou.
+  const conhece = (r: { readonly autorizador: string }): boolean =>
+    !ehSvc(p.autorizador) || r.autorizador === p.autorizador;
+  const doAutorizador = [...p.estado.ctes.values()].filter(conhece);
   const achado = doAutorizador.find((r) => r.chave === chCTe);
   if (achado === undefined) {
     // L05 e L06: a mesma numeração do emitente com outra chave. A numeração vai da UF ao número, sem o ano e o mês.
@@ -85,8 +88,11 @@ export async function consulta(p: PedidoCteSim): Promise<string> {
     return ret(statusSim(outro.cCT !== chCTe.slice(35, 43) ? '216' : '600'));
   }
   // O retConsSitCTe envolve o documento num elemento de mesmo nome com `versao` e um `xs:any`.
+  const eventos = p.estado.eventos
+    .filter((e) => e.chave === chCTe && conhece(e))
+    .map((e) => `<procEventoCTe versao="4.00">${e.procEventoCTe}</procEventoCTe>`);
   return ret(
     statusSim(achado.situacao === 'cancelado' ? '101' : '100'),
-    `<protCTe versao="4.00">${achado.protCTe}</protCTe>`,
+    `<protCTe versao="4.00">${achado.protCTe}</protCTe>${eventos.join('')}`,
   );
 }

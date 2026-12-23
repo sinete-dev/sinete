@@ -1,0 +1,32 @@
+{
+  "descricao": "Campos do CT-e modelo 57 que a carta de correção não altera (rejeição 681), por grupo do leiaute, com os nomes da fonte. A comparação ignora maiúsculas. `enderReme` é o nome do leiaute para o `enderRem` da fonte.",
+  "fonte": "NT 2024.001 v1.04, Atualização da tabela de campos vedados para alteração por Carta de Correção, tabela 1 (substitui o item 13.1 do MOC CT-e 4.00 Visão Geral)",
+  "atualizadoEm": "2026-12-23",
+  "modelo57": {
+    "infCte": ["versao", "Id"],
+    "ide": ["cUF", "cCT", "mod", "serie", "nCT", "tpEmis", "cDV", "tpAmb", "dhEmi", "modal", "CFOP", "cMunIni"],
+    "enderToma": ["UF"],
+    "toma3": ["Toma"],
+    "toma4": ["CNPJ", "CPF", "IE"],
+    "emit": ["CNPJ", "IE"],
+    "rem": ["CNPJ", "CPF", "IE"],
+    "enderRem": ["UF"],
+    "dest": ["CNPJ", "CPF", "IE"],
+    "enderDest": ["UF"],
+    "enderReceb": ["UF"],
+    "enderExped": ["UF"],
+    "vPrest": ["vTPrest"],
+    "Comp": ["vComp"],
+    "vPresComp": ["vTPrest"],
+    "compComp": ["vComp"],
+    "infNFe": ["Chave"],
+    "ICMS00": ["CST", "vBC", "pICMS", "vICMS"],
+    "ICMS20": ["CST", "pRedBC", "vBC", "pICMS", "vICMS", "cBenef"],
+    "ICMS45": ["CST", "cBenef"],
+    "ICMS60": ["CST", "vBCSTRet", "vICMSSTRet", "pICMSSTRet", "vCred", "cBenef"],
+    "ICMS90": ["CST", "pRedBC", "vBC", "pICMS", "vICMS", "vCred", "cBenef"],
+    "ICMSOutraUF": ["CST", "pRedBCOutraUF", "vBCOutraUF", "pICMSOutraUF", "vICMSOutraUF", "cBenef"],
+    "ICMSSN": ["indSN", "CST"],
+    "enderReme": ["UF"]
+  }
+}

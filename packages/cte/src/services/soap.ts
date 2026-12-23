@@ -78,7 +78,8 @@ export async function chamar(c: ChamadaSoap): Promise<RespostaSoap> {
     break;
   }
   if (ret === undefined) throw invalida(`resposta de ${c.endpoint.host} sem <${c.retorno}>`);
-  if (primeiroFilho(ret, 'cStat', CTE_NS) === undefined) {
+  const comStatus = primeiroFilho(ret, 'infEvento', CTE_NS) ?? ret;
+  if (primeiroFilho(comStatus, 'cStat', CTE_NS) === undefined) {
     throw invalida(`<${c.retorno}> de ${c.endpoint.host} sem cStat`);
   }
   c.logger.debug('cte.soap.resposta', { ...contexto, status: res.status });

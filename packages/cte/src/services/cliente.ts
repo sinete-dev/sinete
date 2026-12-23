@@ -1,5 +1,6 @@
 /**
- * Serviços do CT-e 4.00 sobre o `@sinete/transport`: status, autorização síncrona e consulta da situação.
+ * Serviços do CT-e 4.00 sobre o `@sinete/transport`: status, autorização síncrona, consulta da situação e eventos
+ * (cancelamento e carta de correção).
  *
  * O autorizador sai da UF da chave. A chave com `tpEmis` de SVC (7 ou 8) vai à SVC da UF, que é a única que responde por
  * ela: o CT-e autorizado na SVC é consultado nela a qualquer tempo, e o que a UF autorizou só existe na UF (MOC Visão
@@ -9,7 +10,7 @@
  * resposta, nunca gere outro `cCT` nem outro `dhEmi` para o mesmo número: use `resolverEnvioSemResposta`.
  */
 
-import type { Ambiente, Logger, ResultadoSefaz, Uf } from '@sinete/core';
+import type { Ambiente, Assinador, Logger, Ocorrencia, Relogio, ResultadoSefaz, Uf } from '@sinete/core';
 import {
   criarAutorizado,
   criarRecusado,
@@ -22,8 +23,8 @@ import {
   ufPorSigla,
 } from '@sinete/core';
 import type { DocumentoXml, ElementoXml } from '@sinete/core/xml';
-import { elementosFilhos, primeiroFilho, textoDe } from '@sinete/core/xml';
-import { decodificar, serializarRaiz } from '@sinete/schemas';
+import { assinarXml, elementosFilhos, lerXml, primeiroFilho, textoDe } from '@sinete/core/xml';
+import { decodificar, serializar, serializarRaiz, validar } from '@sinete/schemas';
 import type { EndpointResolvido, Transporte } from '@sinete/transport';
 import { ErroPolitica } from '@sinete/transport';
 import type { ChaveAcesso } from '@sinete/validators';
@@ -31,9 +32,21 @@ import { lerChaveAcesso } from '@sinete/validators';
 import { CTE_NS } from '../build/build.ts';
 import { cteEndpoint, emitidoNaSvc } from '../endpoints.ts';
 import { TProtCTe, TRetCTe } from '../schemas/4.00.ts';
+import type { TEvento_infEvento as InfEvento } from '../schemas/eventos/4.00.ts';
+import { TEvento_infEvento, TRetEvento } from '../schemas/eventos/4.00.ts';
 import type { TConsStatServ } from '../schemas/servicos/4.00.ts';
 import { consSitCTeElement, consStatServCTeElement, TRetConsStatServ } from '../schemas/servicos/4.00.ts';
+import { deslocamentoDaUf, formatarDh } from '../time.ts';
 import { cstatEm } from './cstat.ts';
+import type { CancelarCte, CartaCorrecaoCte, EventoPronto } from './eventos.ts';
+import {
+  autorDaChave,
+  elementoDoEvento,
+  exigir,
+  prepararCancelamento,
+  prepararCartaCorrecao,
+  svcAceita,
+} from './eventos.ts';
 import type { DocumentoAssinado } from './proc.ts';
 import { avulso, documentoAssinadoCte, embutido, envelope } from './proc.ts';
 import type { CteServicoCliente, RespostaSoap } from './soap.ts';
@@ -55,6 +68,10 @@ export interface ClienteCteOpcoes {
   readonly ambiente: Ambiente;
   /** UF do emitente, para o status do serviço. Nos outros serviços vale a da chave. */
   readonly uf: Uf;
+  /** Relógio de emissão: `dhEvento`. */
+  readonly relogio: Relogio;
+  /** Assina os eventos. */
+  readonly assinador: Assinador;
   readonly logger?: Logger;
   /** Prazo por requisição; padrão o do transporte. */
   readonly timeoutMs?: number;
@@ -66,6 +83,14 @@ export interface ClienteCteOpcoes {
 export interface EnvioOpcoes {
   /** Cancela a requisição em curso. */
   readonly signal?: AbortSignal;
+}
+
+export interface ConsultaOpcoes extends EnvioOpcoes {
+  /**
+   * Pergunta à SEFAZ da UF, mesmo que o CT-e seja da SVC. É ela que registra os eventos que a SVC não aceita. Sem a
+   * opção, a consulta vai a quem autorizou o CT-e.
+   */
+  readonly autorizador?: 'uf';
 }
 
 export interface StatusServicoOpcoes extends EnvioOpcoes {
@@ -114,6 +139,22 @@ export interface ConsultaCte {
 
 export type ResultadoConsulta = ResultadoSefaz<ConsultaCte, never>;
 
+/** Evento registrado pela SEFAZ (cStat 135, 136 ou 134). */
+export interface EventoRegistradoCte {
+  readonly chCTe: string;
+  readonly tpEvento: string;
+  readonly nSeqEvento: string;
+  readonly nProt?: string;
+  readonly dhRegEvento?: string;
+  readonly xEvento?: string;
+  /** `retEventoCTe` como veio na resposta. */
+  readonly retEventoCTe: string;
+  /** `procEventoCTe` com o evento assinado byte a byte e o retorno. */
+  readonly procEventoCTe: string;
+}
+
+export type ResultadoEventoCte = ResultadoSefaz<EventoRegistradoCte, never>;
+
 export interface ClienteCte {
   readonly opcoes: ClienteCteOpcoes;
   statusServico(opcoes?: StatusServicoOpcoes): Promise<ResultadoSefaz<StatusServico, never>>;
@@ -123,7 +164,17 @@ export interface ClienteCte {
    */
   autorizar(cteAssinado: string, opcoes?: EnvioOpcoes): Promise<ResultadoAutorizacao>;
   /** Situação do CT-e; com o CT-e assinado, confere o `digVal` e monta o `cteProc`. */
-  consultar(chave: string, cteAssinado?: string, opcoes?: EnvioOpcoes): Promise<ResultadoConsulta>;
+  consultar(chave: string, cteAssinado?: string, opcoes?: ConsultaOpcoes): Promise<ResultadoConsulta>;
+  /**
+   * Cancela o CT-e (110111), em até 168 horas da autorização. O CT-e com carta de correção, comprovante de entrega,
+   * MDF-e ou CT-e complementar associado não é cancelável. O autorizado na SVC é cancelado nela.
+   */
+  cancelar(pedido: CancelarCte, opcoes?: EnvioOpcoes): Promise<ResultadoEventoCte>;
+  /**
+   * Carta de correção (110110). Sem resposta, ou com a rejeição 631, use `recuperarEventoRegistrado` com o sequencial enviado antes de mandar
+   * outra com o sequencial seguinte.
+   */
+  cartaCorrecao(pedido: CartaCorrecaoCte, opcoes?: EnvioOpcoes): Promise<ResultadoEventoCte>;
 }
 
 function lerChaveDeCte(chave: string, caminho: string): ChaveAcesso {
@@ -212,8 +263,67 @@ export function criarClienteCte(opcoesDoCliente: ClienteCteOpcoes): ClienteCte {
     ...(c.tpEmis !== undefined && emitidoNaSvc(c.tpEmis) ? { contingencia: 'svc' } : {}),
   });
 
+  async function enviarEvento(chave: string, e: EventoPronto, signal?: AbortSignal): Promise<ResultadoEventoCte> {
+    const c = lerChaveDeCte(chave, 'chave');
+    const nSeqEvento = String(e.nSeqEvento);
+    const id = `ID${e.tpEvento}${c.chave}${nSeqEvento.padStart(3, '0')}`;
+    const inf = {
+      Id: id,
+      cOrgao: c.cUF,
+      tpAmb,
+      ...autorDaChave(c),
+      chCTe: c.chave,
+      dhEvento: formatarDh(opcoesDoCliente.relogio.agora(), deslocamentoDaUf(c.uf)),
+      tpEvento: e.tpEvento,
+      nSeqEvento,
+      detEvento: { versaoEvento: '4.00', [elementoDoEvento(e.tpEvento)]: e.detalhe },
+    } as unknown as InfEvento;
+    const evento = `<eventoCTe xmlns="${CTE_NS}" versao="4.00">${serializar(TEvento_infEvento, 'infEvento', inf, CTE_NS)}</eventoCTe>`;
+    const infEl = primeiroFilho(lerXml(evento).raiz, 'infEvento', CTE_NS) as ElementoXml;
+    const doSchema = (o: Ocorrencia): Ocorrencia => ({ ...o, code: 'schema', origem: 'montagem' });
+    exigir('evento do CT-e', validar(TEvento_infEvento, infEl).map(doSchema));
+    const assinado = await assinarXml(evento, { id }, opcoesDoCliente.assinador);
+    // A SVC só aceita o cancelamento (N09): os outros eventos do CT-e autorizado nela vão ao autorizador da UF.
+    const destino: DestinoCte = svcAceita(e.tpEvento)
+      ? destinoDaChave('CTeRecepcaoEventoV4', c)
+      : { servico: 'CTeRecepcaoEventoV4', uf: c.uf };
+    const r = await call(destino, assinado, 'retEventoCTe', signal);
+    const ret = decodificar(TRetEvento, r.ret, r.doc.texto).valor.infEvento;
+    logger.info('cte.evento', { chCTe: c.chave, tpEvento: e.tpEvento, cStat: ret.cStat });
+    const status = { cStat: ret.cStat, xMotivo: ret.xMotivo };
+    if (!cstatEm(ret.cStat, 'eventoRegistrado')) return criarRecusado(status);
+    // O retorno tem de ser deste evento: chave, tipo e sequência, quando vierem, iguais aos enviados.
+    const outro =
+      (ret.chCTe ?? c.chave) !== c.chave ||
+      (ret.tpEvento ?? e.tpEvento) !== e.tpEvento ||
+      Number(ret.nSeqEvento ?? nSeqEvento) !== e.nSeqEvento;
+    if (outro) {
+      throw new ErroRespostaInvalida('retEventoCTe de outro evento', {
+        detalhes: { chCTe: ret.chCTe, tpEvento: ret.tpEvento, nSeqEvento: ret.nSeqEvento },
+      });
+    }
+    return criarAutorizado(status, {
+      chCTe: c.chave,
+      tpEvento: e.tpEvento,
+      nSeqEvento,
+      retEventoCTe: avulso(r.doc, r.ret),
+      procEventoCTe: envelope('procEventoCTe', [assinado, embutido(r.doc, r.ret)]),
+      ...(ret.nProt === undefined ? {} : { nProt: ret.nProt }),
+      ...(ret.dhRegEvento === undefined ? {} : { dhRegEvento: ret.dhRegEvento }),
+      ...(ret.xEvento === undefined ? {} : { xEvento: ret.xEvento }),
+    });
+  }
+
   return {
     opcoes: opcoesDoCliente,
+
+    async cancelar(p: CancelarCte, opcoes: EnvioOpcoes = {}): Promise<ResultadoEventoCte> {
+      return enviarEvento(p.chave, prepararCancelamento(p), opcoes.signal);
+    },
+
+    async cartaCorrecao(p: CartaCorrecaoCte, opcoes: EnvioOpcoes = {}): Promise<ResultadoEventoCte> {
+      return enviarEvento(p.chave, prepararCartaCorrecao(p), opcoes.signal);
+    },
 
     async statusServico(opcoes: StatusServicoOpcoes = {}): Promise<ResultadoSefaz<StatusServico, never>> {
       const cUF = ufPorSigla(uf)?.cUF as TConsStatServ['cUF'];
@@ -253,14 +363,16 @@ export function criarClienteCte(opcoesDoCliente: ClienteCteOpcoes): ClienteCte {
       return criarAutorizado(status, comProc(lido, a));
     },
 
-    async consultar(chave: string, cteAssinado?: string, opcoes: EnvioOpcoes = {}): Promise<ResultadoConsulta> {
+    async consultar(chave: string, cteAssinado?: string, opcoes: ConsultaOpcoes = {}): Promise<ResultadoConsulta> {
       const c = lerChaveDeCte(chave, 'chCTe');
       const a = cteAssinado === undefined ? undefined : documentoAssinadoCte(cteAssinado, 'CTe', 'infCte');
       if (a !== undefined && a.id !== `CTe${c.chave}`) {
         throw new ErroDeConfiguracao('o CT-e assinado não é o da chave consultada');
       }
       const msg = serializarRaiz(consSitCTeElement, { versao: '4.00', tpAmb, xServ: 'CONSULTAR', chCTe: c.chave });
-      const r = await call(destinoDaChave('CTeConsultaV4', c), msg, 'retConsSitCTe', opcoes.signal);
+      const destino: DestinoCte =
+        opcoes.autorizador === 'uf' ? { servico: 'CTeConsultaV4', uf: c.uf } : destinoDaChave('CTeConsultaV4', c);
+      const r = await call(destino, msg, 'retConsSitCTe', opcoes.signal);
       const texto = (local: string): string => {
         const el = primeiroFilho(r.ret, local, CTE_NS);
         return el === undefined ? '' : textoDe(el).trim();

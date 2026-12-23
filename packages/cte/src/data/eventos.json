@@ -1,0 +1,21 @@
+{
+  "descricao": "Eventos do CT-e que o cliente envia: elemento do detEvento, descrição, maior nSeqEvento e se a SVC aceita (a N09 só deixa o cancelamento).",
+  "fontes": [
+    "MOC CT-e 4.00 Visão Geral, item 5.1.5 (N09), itens 6.2 (cancelamento, O01 e O06) e 6.4 (carta de correção, O01)"
+  ],
+  "atualizadoEm": "2026-12-23",
+  "eventos": {
+    "110111": {
+      "elemento": "evCancCTe",
+      "descEvento": "Cancelamento",
+      "maxSeq": 1,
+      "svc": true
+    },
+    "110110": {
+      "elemento": "evCCeCTe",
+      "descEvento": "Carta de Correcao",
+      "maxSeq": 20,
+      "svc": false
+    }
+  }
+}
