@@ -8,22 +8,7 @@ import { lerChaveAcesso, lerCnpj, lerCpf } from '@sinete/validators';
 import reforma from '../data/reforma.json' with { type: 'json' };
 import type { Issues } from '../issues.ts';
 import type { DadosNfe, DfeReferenciado, IdentificacaoAdicional } from '../model.ts';
-
-const soAlfanumerico = (s: string): string => s.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
-
-/** Emitente da chave: a raiz do CNPJ ou o CPF. `undefined` na chave inválida e na nota avulsa, em que o CNPJ é o da SEFAZ. */
-function emitenteDaChave(chave: string): string | undefined {
-  const r = lerChaveAcesso(chave);
-  if (!r.ok) return undefined;
-  const serie = Number(r.valor.serie);
-  if (serie >= 890 && serie <= 919) return undefined;
-  return raiz(r.valor.emitente);
-}
-/** Raiz do CNPJ, ou o CPF com zeros à esquerda, como na chave: as 14 posições são CNPJ quando o DV dele confere. */
-const raiz = (documento: string): string => {
-  const d = documento.padStart(14, '0');
-  return lerCnpj(d).ok ? d.slice(0, 8) : d;
-};
+import { emitenteDaChave, raiz, soAlfanumerico } from './chaves.ts';
 
 /** DV do número da DPI: módulo 11 com pesos de 2 a 9 da direita para a esquerda, como na chave de acesso (I07-20). */
 function dvDaDpiConfere(nDPI: string): boolean {
@@ -87,7 +72,8 @@ function contranota(input: DadosNfe, contexto: ContextoDosGruposNovos, issues: I
     issues.add(p, 'grupo_vedado', 'a contranota de produtor rural é NF-e normal de entrada (C26-20, rejeição 1296)');
   if (!['1', '2', '3'].includes(g.cIndOpCN)) return;
   const refs = input.referenciadas ?? [];
-  if (!refs.some((r) => 'refNFe' in r))
+  // A referência sigilosa também é de uma NF-e. A regra cita só a `refNFe`, e na dúvida não se recusa.
+  if (!refs.some((r) => 'refNFe' in r || 'refNFeSig' in r))
     issues.add(
       'referenciadas',
       'campo_obrigatorio',
@@ -95,7 +81,7 @@ function contranota(input: DadosNfe, contexto: ContextoDosGruposNovos, issues: I
     );
   const d = input.destinatario;
   const documento = d?.CNPJ ?? d?.CPF;
-  const destinatario = documento === undefined ? undefined : raiz(soAlfanumerico(documento));
+  const destinatario = documento === undefined ? undefined : raiz(documento);
   refs.forEach((r, n) => {
     const emitente = 'refNFe' in r ? emitenteDaChave(r.refNFe) : undefined;
     if (emitente !== undefined && destinatario !== undefined && emitente !== destinatario)
@@ -111,15 +97,17 @@ function contranota(input: DadosNfe, contexto: ContextoDosGruposNovos, issues: I
  * Segundo documento igual ao primeiro tipo ou inválido, 1291 a 1294 e 1299 a 1302 (C24, C25, E22 e E23). Contranota de
  * produtor, 1295 a 1298 (C26 e C27). DPI na NFC-e, com DV errado ou sem o Imposto de Importação, 1303 a 1305 (I07).
  * `DFeReferenciado` repetido fora da nota de débito 07, 1326 (VC01-60), e de emitentes diferentes na devolução, 1193
- * (VC02-60). `indRefPerda` fora da nota de débito 07 ou sem o tributo que ele estorna, 1331 a 1335 (VC04). Pagamento
+ * (VC02-60). `indRefPerda` fora da nota de débito 07 ou sem o tributo que ele estorna, 1331 e 1333 a 1335 (VC04). Pagamento
  * antecipado na NFC-e, no cabeçalho e no item, repetido ou de outro modelo, 1146, 1338, 1339 e 1341 (VD).
  *
- * O que depende da nota referenciada (VC02-70, o `tpNF` da C27-10) fica para a SEFAZ.
+ * Só na nota com IBS e CBS, a que a NT aplica as regras dela. O que depende da nota referenciada (VC02-70, o `tpNF` da
+ * C27-10) fica para a SEFAZ, e a falta do `indRefPerda` (VC04-20, 1332) só vale no lote seguinte, em 26/04/2027.
  */
 export function gruposNovos(input: DadosNfe, contexto: ContextoDosGruposNovos, issues: Issues): void {
   const { nfce, finNFe, ambiente, dias } = contexto;
   const inicio = reforma.gruposNovosConferidos[ambiente === 'producao' ? 'producao' : 'homologacao'];
   if (!dias.every((dia) => dia >= inicio)) return;
+  if (!input.itens.some((it) => it.impostos.ibsCbs !== undefined)) return;
   const emit = {
     cpf: ['C24-10, rejeição 1291', 'C24-20, rejeição 1292'],
     cnpj: ['C25-10, rejeição 1293', 'C25-20, rejeição 1294'],

@@ -73,7 +73,11 @@ describe('referência no cabeçalho', () => {
     for (const extra of [{ finNFe: '4' }, credito('01')] as const)
       expect(await recusas({ ...extra, ...cabecalho(chave({ emitente: OUTRO, cUF: '41' })) })).toEqual([]);
     // A referência sigilosa zera só o cNF: emitente e UF continuam na chave.
-    const sigilosa = { referenciadas: [{ refNFeSig: chave({ emitente: OUTRO, cUF: '41', cNF: '00000000' }) }] };
+    // O DV continua o da chave original, e não o da zerada.
+    const original = chave({ emitente: OUTRO, cUF: '41' });
+    const refNFeSig = `${original.slice(0, 35)}00000000${original[43]}`;
+    expect(refNFeSig).not.toBe(chave({ emitente: OUTRO, cUF: '41', cNF: '00000000' }));
+    const sigilosa = { referenciadas: [{ refNFeSig }] };
     expect(await recusas({ finNFe: '2', ...sigilosa })).toEqual([
       'referenciadas[0].refNFeSig 269',
       'referenciadas[0].refNFeSig 678',

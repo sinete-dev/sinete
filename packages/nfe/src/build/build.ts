@@ -58,6 +58,7 @@ import type { Instante } from '../time.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
 import { VERSAO_PACOTE } from '../versao-gerada.ts';
 import { apuradosDoPedido } from './apurados.ts';
+import { regrasDaOperacao } from './compra-gov.ts';
 import { avisosDoCredito, creditoDoPedido } from './credito.ts';
 import { conferirDestinatario } from './destinatario.ts';
 import { tipoDaNota } from './finalidade.ts';
@@ -1288,6 +1289,8 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   gruposDaFinalidade(entrada, daEmissao, issues);
   gruposNovos(entrada, daEmissao, issues);
   if (!nfce) tipoDaNota(entrada, finNFeIn, agora, issues);
+  const saida = (entrada.dhSaiEnt === undefined ? dhEmi : formatarDh(entrada.dhSaiEnt, offset)).slice(0, 10);
+  regrasDaOperacao(entrada, { nfce, finNFe: finNFeIn, saida }, issues);
   referencias(entrada, { finNFe: finNFeIn, semReferencia: nfce || tipo2, cUF }, issues);
   // Texto e tamanho dos campos de texto pelo tipo do PL, com o caminho da entrada (ADR 0011); o campo que outra
   // conferência já recusou fica só com a ocorrência dela.

@@ -1,7 +1,22 @@
 {
-  "descricao": "Onde a inscrição na Suframa do destinatário (ISUF) é aceita na NF-e: UFs inteiras e, no Amapá, só os municípios listados. Fora delas, rejeição 251.",
-  "atualizadoEm": "2026-09-28",
-  "fonte": "MOC 7.0 Anexo I, RV E18-30 (rejeição 251, modelo 55, obrigatória)",
+  "descricao": "Onde a inscrição na Suframa do destinatário (ISUF) é aceita na NF-e: UFs inteiras e, no Amapá, só os municípios listados. Fora delas, rejeição 251. A mesma área vale para a subapuração do IBS no item (tpCredPresIBSZFM). inscricaoDoEmitente: municípios em que o emitente pode ter inscrição (ISUFEmit).",
+  "atualizadoEm": "2026-12-23",
+  "fonte": "MOC 7.0 Anexo I, RV E18-30 (rejeição 251, modelo 55, obrigatória); NT 2025.002 v1.61, RV I05k-20 (rejeição 1166)",
   "ufs": ["AC", "AM", "RO", "RR"],
-  "municipios": { "AP": ["1600303", "1600600"] }
+  "municipios": { "AP": ["1600303", "1600600"] },
+  "inscricaoDoEmitente": {
+    "zonaFranca": ["1302603", "1303569", "1301902"],
+    "areasDeLivreComercio": [
+      "1304062",
+      "1600303",
+      "1600600",
+      "1100106",
+      "1400100",
+      "1400159",
+      "1200104",
+      "1200252",
+      "1200203"
+    ],
+    "fonte": "NT 2025.002 v1.61, RV C22-10 (rejeição 1185)"
+  }
 }
