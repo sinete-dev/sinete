@@ -72,6 +72,8 @@ export type Emitente = DocumentoPessoa & {
    * com a opção pelo Simples pendente (2 como CRT 1, 3 como CRT 2, 4 com o regime regular). Nos outros casos, não informe.
    */
   readonly tpRegimeIBSCBS?: '1' | '2' | '3' | '4';
+  /** Inscrição na Suframa, exigida na CBS zero em área incentivada. O dígito verificador não é conferido. */
+  readonly ISUFEmit?: string;
   readonly endereco: EnderecoEmitente;
 };
 
@@ -261,6 +263,11 @@ export interface IbsCbs {
   readonly indDoacao?: '1';
   readonly gEstornoCred?: { readonly vIBSEstCred: DecimalInput; readonly vCBSEstCred: DecimalInput };
   readonly gTribSN?: TributacaoDoSimples;
+  /**
+   * CBS zero na ZFM ou numa ALC (`gALCZFMCBS`, LC 214/2025, arts. 451 e 466). Exige `emitente.ISUFEmit`, e a prestação, o
+   * emitente e o tomador pessoa jurídica na mesma área.
+   */
+  readonly areaIncentivada?: boolean;
 }
 
 /** Impostos (`imp`). */
@@ -746,10 +753,7 @@ export type TipoDeMedida = TCTeSimp_infCte_infCarga_infQ['tpMed'];
 export type TipoDeServicoOs = '6' | '7' | '8';
 
 /** Emitente do CT-e OS, sempre pessoa jurídica. */
-export type EmitenteOs = Extract<Emitente, { readonly CNPJ: string }> & {
-  /** Inscrição na Suframa. */
-  readonly ISUFEmit?: string;
-};
+export type EmitenteOs = Extract<Emitente, { readonly CNPJ: string }>;
 
 /** Tomador do CT-e OS, com os dados dele. */
 export type TomadorOs = Participante & { readonly xFant?: string; readonly indIEToma: IndicadorIeTomador };

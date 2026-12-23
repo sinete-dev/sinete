@@ -7,7 +7,7 @@
  */
 
 import type { Recusado } from '@sinete/core';
-import { tpAmbDoAmbiente } from '@sinete/core';
+import { ErroDeConfiguracao, tpAmbDoAmbiente } from '@sinete/core';
 import { elementosFilhos, lerXml, primeiroFilho, textoDe } from '@sinete/core/xml';
 import type { ContingenciaOpcoes, DesfechoEvento, Emissor, EmissorOpcoes, EnvioOpcoes } from '@sinete/emissor';
 import { criarEmissor } from '@sinete/emissor/perfil';
@@ -27,6 +27,7 @@ import type { CancelarCte, CartaCorrecaoCte } from '../services/eventos.ts';
 import type { EventoProcuradoCte, RecuperacaoEventoCte } from '../services/recuperar.ts';
 import { recuperarEventoRegistrado } from '../services/recuperar.ts';
 import { abortado, causaDaPendencia, conferirSinal, eventoRecusado, falhaSemResposta } from './comum.ts';
+import { DESATIVANDO_MS } from './contingencia.ts';
 import type { BrutoCte, EntradaCte, PerfilCteOpcoes } from './perfil.ts';
 import { perfilCte } from './perfil.ts';
 
@@ -40,7 +41,8 @@ export interface EmissorCteOpcoes extends Omit<EmissorOpcoes<ProtocoloCte, Bruto
   /**
    * Contingência automática (ADR 0013), desligada por padrão: depois de `limiteFalhas` falhas da SEFAZ da UF na janela,
    * e com a SVC da UF ligada, o CT-e novo sai pela SVC até a SEFAZ voltar ou a SVC ser desligada. Só o CT-e normal vai
-   * à SVC. O que já foi gravado nunca muda. A SVC não leva `xJust`.
+   * à SVC. O que já foi gravado nunca muda. Depois de uma recusa 108 ou 109, emita de novo com outro `nCT`: o emissor não
+   * troca o número, e o que saiu como normal não se reaproveita. `sondaMs` de no máximo 15 minutos. A SVC não leva `xJust`.
    */
   readonly contingencia?: Omit<ContingenciaOpcoes, 'xJust'>;
 }
@@ -134,6 +136,10 @@ function comHostsDoCte(opcoes: EmissorCteOpcoes): (padrao: CriarTransporteOpcoes
  * validade é recusado aqui (`ErroCertificado`).
  */
 export async function criarEmissorCte(opcoes: EmissorCteOpcoes): Promise<EmissorCte> {
+  const { sondaMs } = opcoes.contingencia ?? {};
+  if (sondaMs !== undefined && sondaMs > DESATIVANDO_MS) {
+    throw new ErroDeConfiguracao('no CT-e, a sonda da contingência (sondaMs) é de no máximo 15 minutos');
+  }
   const base = await criarEmissor(perfilCte(opcoes), { ...opcoes, transporte: comHostsDoCte(opcoes) });
 
   /** Depois de um pedido sem resposta, ou recusado porque o evento já existe: a consulta decide. */

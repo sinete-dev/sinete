@@ -74,6 +74,7 @@ export interface Montado {
   readonly doc: Doc | undefined;
   readonly ie: string | undefined;
   readonly uf: string;
+  readonly cMun: string;
   readonly grupo: Obj;
 }
 
@@ -127,7 +128,7 @@ function participante(
     [r.grupoEndereco]: ender,
     email: p.email,
   });
-  return { caminho, doc, ie, uf: p.endereco.UF, grupo };
+  return { caminho, doc, ie, uf: p.endereco.UF, cMun: p.endereco.cMun, grupo };
 }
 
 export function montarEmitente(ctx: Ctx, e: Emitente): { readonly doc: Doc | undefined; readonly grupo: Obj } {
@@ -157,6 +158,7 @@ export function montarEmitente(ctx: Ctx, e: Emitente): { readonly doc: Doc | und
       }),
       CRT: e.CRT,
       tpRegimeIBSCBS: e.tpRegimeIBSCBS,
+      ISUFEmit: e.ISUFEmit,
     }),
   };
 }

@@ -29,7 +29,7 @@ export const CAMPOS: readonly CampoDeTexto[] = [
   ['complemento.fluxo.passagens[]', 'compl.fluxo.pass.xPass'],
   ['complemento.obsCont[].xTexto', 'compl.ObsCont.xTexto'],
   ['complemento.obsFisco[].xTexto', 'compl.ObsFisco.xTexto'],
-  ...campos('emitente', 'emit', ['xNome', 'xFant']),
+  ...campos('emitente', 'emit', ['xNome', 'xFant', 'ISUFEmit']),
   ...campos('emitente.endereco', 'emit.enderEmit', ENDERECO),
   ...(
     [
@@ -118,7 +118,6 @@ const IGUAIS_NO_OS =
 
 export const CAMPOS_DO_OS: readonly CampoDeTexto[] = [
   ...CAMPOS.filter(([entrada]) => IGUAIS_NO_OS.test(entrada)),
-  ['emitente.ISUFEmit', 'emit.ISUFEmit'],
   ...campos('tomador', 'toma', ['xNome', 'xFant', 'email']),
   ...campos('tomador.endereco', 'toma.enderToma', [...ENDERECO, 'cPais', 'xPais']),
   ['servico.xDescServ', `${norm}.infServico.xDescServ`],

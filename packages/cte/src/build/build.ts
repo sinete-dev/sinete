@@ -191,6 +191,7 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
       modelo: 57,
       emitente: entrada.emitente,
       documentos: { emitente: emitente.doc, tomador: participantes.tomador?.doc },
+      municipioDoTomador: participantes.tomador?.cMun,
       tempo: opcoes.tempo,
       deslocamentoMin,
       itens: [

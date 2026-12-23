@@ -333,6 +333,7 @@ export async function montarCteSimplificado(
       modelo: 57,
       emitente: entrada.emitente,
       documentos: { emitente: emitente.doc, tomador: tomador.doc },
+      municipioDoTomador: tomador.cMun,
       tempo: opcoes.tempo,
       deslocamentoMin: abertura.deslocamentoMin,
       itens: prestacoes.map((p, n) => ({

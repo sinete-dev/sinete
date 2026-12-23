@@ -37,7 +37,7 @@ else for (const o of r.ocorrencias) console.log(o.caminho, o.mensagem);
 
 **Modal:** o grupo informado (`rodoviario`, `aereo`, `aquaviario`, `ferroviario`, `dutoviario` ou `multimodal`) define o `modal` do CT-e, e só um deles entra. O aéreo exige a origem e o destino em `complemento.fluxo`. Os contêineres do aquaviário só vão no redespacho intermediário e no serviço vinculado. O `tpServ` `'4'` exige `multimodais`, as chaves dos CT-e do operador, que tem de ser o tomador. As regras conferidas são G025 a G032, G055 a G058, G070 a G075 do Anexo I e, da NT 2025.001, 371 a 374 (dutoviário) e 759 (cabotagem). O DACTE ainda não está no pacote, para nenhum modal nem documento.
 
-**O que ainda não monta:** compra governamental, CBS zero em área incentivada (ZFM e ALC), DC-e nos documentos transportados e CT-e globalizado.
+**O que ainda não monta:** compra governamental, DC-e nos documentos transportados e CT-e globalizado.
 
 As regras conferidas são as obrigatórias do MOC CT-e 4.00, Anexo I, com as mudanças das notas técnicas até a 2026.005, menos as que dependem do cadastro ou da base da SEFAZ. A existência do município na tabela do IBGE não é conferida, só se o código é da UF informada. O teto do valor da prestação (G046) é conferido, embora a SEFAZ possa aumentá-lo para um contribuinte.
 
@@ -132,6 +132,7 @@ impostos: {
 
 As alíquotas e os valores saem do `@sinete/ibs-cbs`, pelo município de fim da prestação. A base é de quem emite: o sinete não presume uma. `opcoes.ibsCbs` troca o dataset ou as alíquotas.
 
+- **Área incentivada.** `areaIncentivada: true` zera a CBS na ZFM ou numa ALC e informa a que valeria fora dela (NT 2026.002). Exige `emitente.ISUFEmit`, sem conferir o dígito dele, e a prestação, o emitente e o tomador pessoa jurídica na mesma área. No CT-e OS, só os dois últimos.
 - **Sem `ibsCbs`** o CT-e é montado do mesmo jeito. A SEFAZ recusa em homologação o de quem está obrigado (rejeição 310). Em produção essa exigência ainda não tem data.
 - **Total do documento (`vTotDFe`).** Em 2026 é o valor da prestação. A partir de 2027 soma o IBS e a CBS, e o valor a receber, quando não informado, também.
 - **Simples Nacional.** O `CRT` e o `tpRegimeIBSCBS` do emitente decidem quais grupos vão no CT-e (NT 2026.005). O `gTribSN` leva a alíquota efetiva da apuração de quem emite. O MEI não informa IBS nem CBS.
@@ -242,7 +243,7 @@ if (d.tipo === 'pendente') await agendarRetomada('viagem-42'); // emissor.retoma
 
 - **`cancelar` e `cartaCorrecao`** confirmam pela consulta o pedido que ficou sem resposta e devolvem o evento com `recuperado: true`. O `cancelar` sem `nProt` o tira da consulta. Os outros eventos estão em `emissor.cliente`.
 - **Hosts.** O emissor troca a política de hosts do transporte pela do CT-e. A função `transporte` recebe a política já trocada.
-- **Contingência.** Vai na entrada (`contingencia`), ou liga sozinha com `contingencia: { automatica: true }` nas opções do emissor. Depois de 3 falhas da SEFAZ da UF em 5 minutos, ele pergunta à SVC da UF, e o CT-e novo sai por ela se estiver ligada. Volta quando a SEFAZ da UF responde 107 ou a SVC é desligada. `aoMudarContingencia` avisa cada mudança. O CT-e pendente fica com os mesmos bytes. O complementar e o de substituição não vão à SVC, e a off-line nunca entra sozinha.
+- **Contingência.** Vai na entrada (`contingencia`), ou liga sozinha com `contingencia: { automatica: true }` nas opções do emissor. Depois de 3 falhas da SEFAZ da UF em 5 minutos, ele pergunta à SVC da UF, e o CT-e novo sai por ela se estiver ligada. Volta quando a SEFAZ da UF responde 107 ou a SVC é desligada. `aoMudarContingencia` avisa cada mudança. O CT-e pendente fica com os mesmos bytes, e o recusado com 108 ou 109 volta a ser emitido com **outro `nCT`**: o emissor não troca o número sozinho, e o que já saiu como normal não se reaproveita na SVC. `sondaMs` vai até 15 minutos. O complementar e o de substituição não vão à SVC, e a off-line nunca entra sozinha.
 - **Tipos.** O `documento` do desfecho e o `tipo` do registro valem `'cte'` em runtime, mas o tipo público ainda não tem esse caso (ADR 0017). O `ehTransitorio` do `@sinete/emissor` não atende o CT-e: use `ehTransitorioCte`.
 
 ## DACTE

@@ -147,6 +147,39 @@ function conferirDoacao({ ctx, ib, caminho: doGrupo, documentos }: ItemDoPedido,
   }
 }
 
+/** A área incentivada que tem todos os municípios, se houver uma. */
+const areaDe = (municipios: readonly string[]): readonly string[] | undefined =>
+  tabela.areasIncentivadas.areas.find((area) => municipios.every((m) => area.includes(m)));
+
+/** CBS zero na ZFM ou numa ALC: a inscrição do emitente na Suframa, e todos na mesma área (NT 2026.002, item 6). */
+function conferirAreaIncentivada(p: ItemDoPedido, regime: Regime): void {
+  if (p.ib.areaIncentivada !== true) return;
+  const { ctx, emitente, documentos } = p;
+  const caminho = `${p.caminho}.areaIncentivada`;
+  if (!regime.gIBSCBS || regime.cbsZerada) {
+    ctx.issues.add(caminho, 'combinacao_invalida', 'o regime do emitente já não leva a CBS da área incentivada');
+  }
+  if (emitente.ISUFEmit === undefined) {
+    const mensagem = 'a CBS zero em área incentivada exige a inscrição do emitente na Suframa';
+    ctx.issues.regra('emitente.ISUFEmit', 'campo_obrigatorio', mensagem, ['NT 2026.002', '1021']);
+  }
+  const tomador = documentos.tomador !== undefined && 'CNPJ' in documentos.tomador ? [p.municipioDoTomador] : [];
+  // No CT-e OS, a NT só olha o emitente e o tomador.
+  const daPrestacao = p.modelo === 57 ? p.locais.map((l) => l?.cMun) : [];
+  const municipios = [emitente.endereco.cMun, ...tomador, ...daPrestacao].filter((m) => m !== undefined);
+  if (areaDe(municipios) === undefined) {
+    const mensagem = 'a prestação, o emitente e o tomador pessoa jurídica têm de ser da mesma área incentivada';
+    ctx.issues.regra(caminho, 'combinacao_invalida', mensagem, ['NT 2026.002', '1022']);
+  }
+}
+
+/** O emitente que informa a inscrição na Suframa é de um município da ZFM ou de uma ALC. */
+function conferirInscricaoNaSuframa(ctx: Ctx, e: Emitente): void {
+  if (e.ISUFEmit === undefined || areaDe([e.endereco.cMun]) !== undefined) return;
+  const mensagem = 'o município do emitente não é de área incentivada';
+  ctx.issues.regra('emitente.ISUFEmit', 'combinacao_invalida', mensagem, ['NT 2026.002', '1015']);
+}
+
 /** O que o regime não leva sai zerado, sem depender de alíquota que o documento não informa. */
 function semAliquotaOficial(regime: Regime): { readonly aliquotasInformadas?: AliquotasInformadas } {
   if (!regime.gIBSCBS) {
@@ -181,6 +214,10 @@ function calcularIbsCbs(p: ItemDoPedido, regime: Regime, fontes: Required<IbsCbs
                   },
                 }),
             ...semAliquotaOficial(regime),
+            // O CT-e não leva o tipo nem o processo da Suframa, que são da NF-e.
+            ...(ib.areaIncentivada === true && regime.gIBSCBS && !regime.cbsZerada
+              ? { areaIncentivada: { tpALCZFMCBS: 1 } }
+              : {}),
           },
         ],
       },
@@ -241,6 +278,7 @@ interface Contexto {
   readonly modelo: 57 | 67;
   readonly emitente: Emitente;
   readonly documentos: { readonly emitente: Doc | undefined; readonly tomador: Doc | undefined };
+  readonly municipioDoTomador: string | undefined;
   readonly tempo: ContextoDeTempo;
   readonly deslocamentoMin: number;
 }
@@ -268,6 +306,7 @@ export interface TributosDoCte {
 export async function montarIbsCbs(p: PedidoIbsCbs, opcoes: IbsCbsOpcoes): Promise<TributosDoCte> {
   const { itens, ...contexto } = p;
   const antes = p.ctx.issues.list.length;
+  conferirInscricaoNaSuframa(p.ctx, p.emitente);
   const regime = regimeDoEmitente(p.ctx, p.emitente);
   const montados: (IbsCbsMontado | undefined)[] = [];
   for (const { ib, ...item } of itens) {
@@ -277,6 +316,16 @@ export async function montarIbsCbs(p: PedidoIbsCbs, opcoes: IbsCbsOpcoes): Promi
     (i) => i.ib !== undefined && localDaPrestacao({ ...contexto, ...i }) === LOCAL_PROVISORIO,
   );
   return { itens: montados, conhecidos: !semLocal && p.ctx.issues.list.length === antes };
+}
+
+type GrupoIbsCbs = NonNullable<Roc['itens'][number]['IBSCBS']['gIBSCBS']>;
+
+/** O `gALCZFMCBS` do CT-e só tem a alíquota e o valor. */
+function semTipoDaArea(g: GrupoIbsCbs): GrupoIbsCbs {
+  const { gALCZFMCBS: area, ...gCBS } = g.gCBS;
+  if (area === undefined) return g;
+  const { pAliqEfetRegCBS, vTribRegCBS } = area;
+  return { ...g, gCBS: { ...gCBS, gALCZFMCBS: { pAliqEfetRegCBS, vTribRegCBS } as typeof area } };
 }
 
 async function montarItem(
@@ -311,7 +360,8 @@ async function montarItem(
       '315',
     ]);
   }
-  const leva = regime.gIBSCBS ? gIBSCBS : undefined;
+  conferirAreaIncentivada(p, regime);
+  const leva = regime.gIBSCBS && gIBSCBS !== undefined ? semTipoDaArea(gIBSCBS) : undefined;
   return {
     grupo: clean({ CST, cClassTrib, indDoacao: ib.indDoacao, gIBSCBS: leva, gTribSN, gEstornoCred }),
     tributos: leva === undefined ? Decimal.ZERO : Decimal.parse(leva.vIBS).add(Decimal.parse(leva.gCBS.vCBS)),

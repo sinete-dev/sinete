@@ -355,6 +355,11 @@ describe('contingência automática', () => {
     expect(avisos).toEqual(['entrou 57 MT', 'saiu 57 MT']);
   });
 
+  test('sonda mais espaçada que os últimos 15 minutos da SVC é recusada', async () => {
+    const contingencia = { automatica: true, sondaMs: 15 * 60_000 + 1 };
+    await expect(cenario({ contingencia })).rejects.toBeInstanceOf(ErroDeConfiguracao);
+  });
+
   test('o 114 na autorização encerra a contingência na hora', async () => {
     const { c, avisos } = await foraDoAr({});
     for (const n of [1, 2]) await emitir(c, n);

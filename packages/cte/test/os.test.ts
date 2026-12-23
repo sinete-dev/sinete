@@ -98,7 +98,6 @@ describe('documento', () => {
     };
     const m = await osMontado(
       pessoas({
-        emitente: { ...emitente, ISUFEmit: '12345678' },
         complemento: { xCaracSer: 'EXECUTIVO', xObs: 'VIAGEM SINTETICA' },
         seguros: [{ respSeg: '4', xSeg: 'SEGURADORA SINTETICA', nApol: '10' }],
         rodoviario: {
@@ -125,8 +124,7 @@ describe('documento', () => {
         respTec: { CNPJ: CNPJ_TERCEIRO, xContato: 'FULANO', email: 'a@example.com', fone: '6533334444' },
       }),
     );
-    const { emit, imp, infCTeNorm } = m.infCte;
-    expect(emit.ISUFEmit).toBe('12345678');
+    const { imp, infCTeNorm } = m.infCte;
     expect(infCTeNorm?.infModal?.rodoOS.infFretamento?.dhViagem).toBe('2026-12-24T08:00:00-04:00');
     expect(infCTeNorm?.infModal?.rodoOS.veic?.prop).toMatchObject({ CNPJ: CNPJ_TERCEIRO, tpProp: '2' });
     expect([imp.infTribFed?.vCSLL, imp.vTotDFe]).toEqual(['5.00', '3000.00']);
