@@ -371,6 +371,7 @@ describe('o que a montagem aceita não vira campo inválido', () => {
   const SOBRAS: readonly (readonly [string, readonly string[], unknown])[] = [
     ['sem hora', ['complemento', 'entrega', 'hora'], { tpHor: '0', hProg: '', hIni: 'x', hFim: '' }],
     ['hora certa', ['complemento', 'entrega', 'hora'], { tpHor: '1', hProg: '08:00:00', hIni: '', hFim: 'x' }],
+    ['hora nula, de um JSON', ['complemento', 'entrega', 'hora'], null],
     ['intervalo', ['complemento', 'entrega', 'hora'], { tpHor: '4', hIni: '08:00:00', hFim: '09:00:00', hProg: '' }],
     ['CST 00', ['impostos', 'icms'], { CST: '00', vBC: '100.00', pICMS: '12', cBenef: '' }],
     ['Simples Nacional', ['impostos', 'icms'], { CST: '90', indSN: true, cBenef: '' }],
