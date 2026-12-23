@@ -136,7 +136,7 @@ await retomarPendentes({
 
 `segurar` grava a marca e avisa quem resolve. A marca é do par `tipo` e `ref`, como no store: só pela `ref`, segurar um MDF-e seguraria também a nota de mesma `ref`. Depois da ação, tire a marca e chame `emissor.retomar(ref)`. Não espere pela execução seguinte: a retomada automática ignora a gravação com mais de `idadeMaximaMs` (3 dias por padrão), e segurar o documento não renova essa idade. Ele ficaria sem autorização e sem alerta. Os bytes continuam no store, e `retomar` funciona em qualquer idade. O prazo legal de transmissão continua correndo enquanto o documento está seguro (veja `prazoContingencia`).
 
-Se o erro está no próprio documento (a chave errada de uma NF-e da carga, por exemplo, ou o 999 que se repete), a retomada nunca vai resolver. Enquanto houver bytes gravados, `emitir` reenvia esses bytes e ignora a entrada corrigida. O desfecho diz isso com `entradaIgnorada: true`: mostre a quem está emitindo que a correção não foi usada.
+Se o erro está no próprio documento (a chave errada de uma NF-e da carga, por exemplo, ou o 999 que se repete), a retomada nunca vai resolver. A recusa que não é da nota, como o 203 no reenvio de um envio sem resposta, também prende o número até a causa ser resolvida. Enquanto houver bytes gravados, `emitir` reenvia esses bytes e ignora a entrada corrigida. O desfecho diz isso com `entradaIgnorada: true`: mostre a quem está emitindo que a correção não foi usada.
 
 Para liberar o número, uma pessoa decide e chama `descartar`. Ele pega a trava, consulta a SEFAZ e só apaga os bytes se ela disser que o documento não consta. Não apague a linha do store à mão. Depois, emita o documento corrigido, com o mesmo número:
 

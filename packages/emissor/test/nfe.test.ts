@@ -549,6 +549,42 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(noSim(c, 91).map((x) => x.chave)).toEqual([e.id]);
     });
 
+    test('203 no reenvio de um envio sem resposta: o número fica preso, e o descartar o libera para a nota corrigida', async () => {
+      let habilitado = false;
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('203', () => !habilitado) } });
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'NFeAutorizacao', vezes: 1 });
+      const d = await c.emissor.emitir('nota-203', n(94));
+      expect(d).toMatchObject({ tipo: 'pendente', cStat: '203' });
+      c.clock.avancar(10 * 60_000);
+      expect(await c.emissor.retomar('nota-203')).toMatchObject({ tipo: 'pendente', cStat: '203', id: d.id });
+      const corrigida = n(94, { informacoesAdicionais: { infCpl: 'corrigida' } });
+      expect(await c.emissor.emitir('nota-203', corrigida)).toMatchObject({ tipo: 'pendente', entradaIgnorada: true });
+      expect(await c.emissor.descartar('nota-203')).toMatchObject({ tipo: 'descartado', registro: { id: d.id } });
+      habilitado = true;
+      const e = autorizado(await c.emissor.emitir('nota-203', corrigida));
+      expect(noSim(c, 94).map((x) => x.chave)).toEqual([e.id]);
+      expect(e.proc).toContain('corrigida');
+    });
+
+    test('203 na primeira resposta, sem envio anterior: recusado, e o número sai na hora', async () => {
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('203') } });
+      expect(await c.emissor.emitir('nota-203', n(95))).toMatchObject({ tipo: 'recusado', cStat: '203' });
+      expect(await c.store.ler('nfe', 'nota-203')).toBeUndefined();
+    });
+
+    test('203 no reenvio, mas o primeiro envio foi autorizado: o descartar recusa, e a retomada guarda a nota', async () => {
+      let recusa = false;
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('203', () => recusa) } });
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'depois' }, { servico: 'NFeAutorizacao', vezes: 1 });
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'NfeConsultaProtocolo', vezes: 1 });
+      const d = await c.emissor.emitir('nota-203', n(96));
+      expect(d.tipo).toBe('pendente');
+      recusa = true;
+      c.clock.avancar(6 * 60_000);
+      expect(await c.emissor.descartar('nota-203')).toMatchObject({ tipo: 'mantido', motivo: 'consta', cStat: '100' });
+      expect(autorizado(await c.emissor.retomar('nota-203')).id).toBe(d.id);
+    });
+
     test('descartar: a nota consta, e os bytes ficam para a retomada guardar', async () => {
       const c = await cenario();
       c.sim.injetarFalha({ tipo: 'derrubar', fase: 'depois' }, { servico: 'NFeAutorizacao', vezes: 1 });
