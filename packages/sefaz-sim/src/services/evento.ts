@@ -61,7 +61,7 @@ const X_EVENTO: Readonly<Record<string, string>> = {
   '112120': 'Importacao em ALC/ZFM nao convertida em isencao',
   '112140': 'Fornecimento nao realizado com pagamento antecipado',
   '211140': 'Solicitacao de Apropriacao de Credito de Combustivel',
-  '211150': 'Solicitacao de Apropriacao de Credito para bens e servicos que dependem de atividade do adquirente',
+  '211150': 'Apropriacao de Credito por atividade do adquirente',
   '211130': 'Imobilizacao de Item',
   '110001': 'Cancelamento de Evento',
 };

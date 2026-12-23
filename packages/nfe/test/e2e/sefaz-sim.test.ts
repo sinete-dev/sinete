@@ -902,6 +902,8 @@ describe('eventos por item da NT 2026.011: 112120, 112140, 211140 e 211150', () 
     expect(a.valor.procEventoNFe).toContain(
       '<gCredito nItem="1"><vCredIBS>0.00</vCredIBS><vCredCBS>9.00</vCredCBS></gCredito>',
     );
+    // O texto do evento na resposta tem até 60 caracteres no schema.
+    expect(/<xEvento>([^<]+)</.exec(a.valor.procEventoNFe ?? '')?.[1]?.length).toBeLessThanOrEqual(60);
     // Item inválido não sai daqui.
     s.caminhos.length = 0;
     await expect(
