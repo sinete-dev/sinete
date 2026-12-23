@@ -150,6 +150,7 @@ function factsOf(nfe: ElementoXml): { facts: FatosNfe; inf: ElementoXml } {
     };
   });
   const tpNFCredito = text(ide, 'tpNFCredito');
+  const tpNFDebito = text(ide, 'tpNFDebito');
   const supl = at(nfe, 'infNFeSupl');
   const qrCode = text(supl, 'qrCode')?.trim();
   const facts: FatosNfe = {
@@ -177,6 +178,7 @@ function factsOf(nfe: ElementoXml): { facts: FatosNfe; inf: ElementoXml } {
       indFinal: req(ide, 'indFinal'),
       indPres: req(ide, 'indPres'),
       ...(tpNFCredito === undefined ? {} : { tpNFCredito }),
+      ...(tpNFDebito === undefined ? {} : { tpNFDebito }),
     },
     itens,
     vNF: req(inf, 'total/ICMSTot/vNF'),
