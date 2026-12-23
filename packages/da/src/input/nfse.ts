@@ -66,6 +66,29 @@ export interface LocalNfseView {
   readonly cEndPost: string;
 }
 
+/** Unidade imobiliária da operação: o CIB ou o endereço, e a inscrição (NT 008/2026, 3.1.2). */
+export interface UnidadeNfseView {
+  readonly inscImobFisc: string;
+  readonly cCIB: string;
+  readonly end?: EnderecoNfseView;
+}
+
+/** Imóveis da operação para o DANFSe Especial. No 1.01 não há município nem `gLocacao`, e a unidade é uma só. */
+export interface ImoveisNfseView {
+  readonly cMun: string;
+  readonly locacao: Readonly<
+    Record<'pCopropriedade' | 'vTotOper' | 'vDescIncondTot' | 'vDescCondTot' | 'dVencOrig', string>
+  >;
+  readonly unidades: readonly UnidadeNfseView[];
+}
+
+/** Cobrança ou desconto do condomínio: código do tipo, descrição e valor (3.1.4). */
+export interface ItemCondominioView {
+  readonly tipo: string;
+  readonly descricao: string;
+  readonly valor: string;
+}
+
 export interface NfseView {
   /** Chave de acesso: o `Id` sem o prefixo "NFS" (NT 008/2026, 2.4.5). */
   readonly chave: string;
@@ -80,6 +103,7 @@ export interface NfseView {
   readonly xLocIncid: string;
   readonly xTribNac: string;
   readonly xTribMun: string;
+  readonly xNBS: string;
   readonly xOutInf: string;
   readonly emit: PessoaNfseView & { readonly UF: string };
   /** Valores calculados pela Sefin (`infNFSe/valores`). */
@@ -184,6 +208,13 @@ export interface NfseView {
       readonly indDest: string;
       readonly dest?: PessoaNfseView;
       readonly imovel: LocalNfseView;
+      readonly imoveis?: ImoveisNfseView;
+      readonly bensMoveis: readonly Readonly<Record<'cNCMBemMovel' | 'xNCMBemMovel' | 'qtdNCMBemMovel', string>>[];
+      readonly condominios?: {
+        readonly dVencOrig: string;
+        readonly cobrancas: readonly ItemCondominioView[];
+        readonly descontos: readonly ItemCondominioView[];
+      };
       readonly CST: string;
       readonly cClassTrib: string;
     };
@@ -196,6 +227,11 @@ function rec(v: unknown): Rec {
 
 function s(r: Rec, k: string): string {
   return str(r, k) ?? '';
+}
+
+/** Lista de registros, mesmo quando o leitor entrega um só. */
+function lista(v: unknown): Rec[] {
+  return (Array.isArray(v) ? v : v === undefined ? [] : [v]).map(rec);
 }
 
 function pick<K extends string>(r: Rec, keys: readonly K[]): Record<K, string> {
@@ -273,6 +309,7 @@ function view(n: Rec, modulo: string): NfseView {
       'xLocIncid',
       'xTribNac',
       'xTribMun',
+      'xNBS',
       'xOutInf',
     ] as const),
     emit: {
@@ -358,6 +395,7 @@ function view(n: Rec, modulo: string): NfseView {
               cIndOp: s(rec(dIbs), 'cIndOp'),
               ...(dDest.dest === undefined ? {} : { dest: pessoa(dDest.dest) as PessoaNfseView }),
               imovel: local(v102 ? unidadeUnica(dIbs) : rec(rec(dIbs).imovel)),
+              ...especial(rec(dIbs), v102),
               ...pick(gIbs, ['CST', 'cClassTrib'] as const),
             },
           }
@@ -379,6 +417,66 @@ function local(r: Rec): LocalNfseView {
     ...pick(r, ['inscImobFisc', 'cCIB'] as const),
     CEP: s(end, 'CEP'),
     cEndPost: s(rec(end.endExt), 'cEndPost'),
+  };
+}
+
+type Dps = NonNullable<NfseView['dps']['ibscbs']>;
+
+/** Imóveis, bens móveis e condomínio da operação, os blocos próprios do DANFSe Especial (NT 008/2026, 3.1.2 a 3.1.4). */
+function especial(ibs: Rec, v102: boolean): Pick<Dps, 'imoveis' | 'bensMoveis' | 'condominios'> {
+  const im = rec(ibs.imovel);
+  const unidade = (u: Rec): UnidadeNfseView => {
+    const e = rec(u.end);
+    const ext = rec(e.endExt);
+    return {
+      ...pick(u, ['inscImobFisc', 'cCIB'] as const),
+      ...(u.end === undefined
+        ? {}
+        : {
+            end: {
+              cMun: '',
+              cPais: '',
+              ...pick(e, ['CEP', 'xLgr', 'nro', 'xCpl', 'xBairro'] as const),
+              ...pick(ext, ['cEndPost', 'xCidade', 'xEstProvReg'] as const),
+            },
+          }),
+    };
+  };
+  const cond = rec(ibs.condominios);
+  return {
+    ...(ibs.imovel === undefined
+      ? {}
+      : {
+          imoveis: {
+            cMun: s(im, 'cMun'),
+            locacao: pick(rec(im.gLocacao), [
+              'pCopropriedade',
+              'vTotOper',
+              'vDescIncondTot',
+              'vDescCondTot',
+              'dVencOrig',
+            ] as const),
+            unidades: v102 ? lista(im.gUnidImob).map(unidade) : [unidade(im)],
+          },
+        }),
+    bensMoveis: lista(ibs.bensMoveis).map((b) => pick(b, ['cNCMBemMovel', 'xNCMBemMovel', 'qtdNCMBemMovel'] as const)),
+    ...(ibs.condominios === undefined
+      ? {}
+      : {
+          condominios: {
+            dVencOrig: s(cond, 'dVencOrig'),
+            cobrancas: lista(cond.gCobranca).map((c) => ({
+              tipo: s(c, 'tpCobranca'),
+              descricao: s(c, 'xTpCobranca'),
+              valor: s(c, 'vCobranca'),
+            })),
+            descontos: lista(cond.gDesconto).map((c) => ({
+              tipo: s(c, 'tpDesconto'),
+              descricao: s(c, 'xTpDesconto'),
+              valor: s(c, 'vDesconto'),
+            })),
+          },
+        }),
   };
 }
 
