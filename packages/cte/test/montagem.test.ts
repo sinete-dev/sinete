@@ -508,8 +508,10 @@ describe('montarCte: regras do MOC', () => {
 describe('montarCte: textos, números e datas da entrada', () => {
   test('a UF inválida do emitente não vira erro de CFOP', async () => {
     const { emitente: e } = cte();
-    const comUf = cte({ emitente: { ...e, endereco: { ...e.endereco, UF: 'XX' as never } } });
-    expect(await achados(comUf)).toEqual(['emitente.endereco.UF campo_invalido']);
+    for (const UF of ['XX', 'EX']) {
+      const comUf = cte({ emitente: { ...e, endereco: { ...e.endereco, UF: UF as never } } });
+      expect(await achados(comUf)).toEqual(['emitente.endereco.UF campo_invalido']);
+    }
   });
 
   test('todo campo da tabela de textos tem elemento no infCte', async () => {

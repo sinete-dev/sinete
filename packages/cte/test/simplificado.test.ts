@@ -325,7 +325,8 @@ describe('regras da NT 2024.002', () => {
 
   test('a UF inválida sai uma vez, no campo dela', async () => {
     expect(await achados({ ufInicio: 'XX' })).toEqual(['ufInicio campo_invalido']);
-    expect(await achados({ ufFim: undefined })).toEqual(['ufFim campo_invalido']);
+    const ibsCbs = { CST: '000', cClassTrib: '000001', vBC: '1000.00' };
+    expect(await achados({ ufFim: undefined, ...daPrimeira({ ibsCbs }) })).toEqual(['ufFim campo_invalido']);
     expect(rotuloDoCaminho('ufInicio')).toBe('UF de início');
   });
 
@@ -338,6 +339,7 @@ describe('regras da NT 2024.002', () => {
     const r = await montarCteSimplificado(simplificado({ aquaviario: { ...AQUAVIARIO, balsas } }), opcoes());
     expect(r.ok ? [] : r.ocorrencias.map((o) => rotuloDoCaminho(o.caminho).split(',')[0])).toEqual(['Modal']);
     expect(rotuloDoCaminho('/infCte/det[2]/vPrest')).toStartWith('Prestação 2');
+    expect(rotuloDoCaminho('/infCte/det/vPrest')).toStartWith('Prestação 1');
   });
 
   test('a tabela só troca regra que o CT-e normal usa', async () => {

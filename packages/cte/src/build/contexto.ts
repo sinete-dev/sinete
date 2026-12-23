@@ -108,7 +108,6 @@ export class Ctx {
     return valor;
   }
 
-  /** O código do município tem de ser da UF informada; no exterior, `9999999`. */
   /** UF do CT-e, que pode ser o exterior. Devolve se ela é válida. */
   uf(uf: string, caminho: string): boolean {
     if (uf === 'EX' || ehUf(uf)) return true;
@@ -116,6 +115,7 @@ export class Ctx {
     return false;
   }
 
+  /** O código do município tem de ser da UF informada; no exterior, `9999999`. */
   municipio(m: Pick<Municipio, 'cMun' | 'UF'>, caminho: string, regra?: RegraMoc): void {
     if (!this.uf(m.UF, `${caminho}.UF`)) return;
     if (!/^\d{7}$/.test(m.cMun)) {
