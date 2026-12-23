@@ -48,7 +48,10 @@
       "name": "@sinete/cte",
       "version": "0.0.0",
       "dependencies": {
+        "@sinete/core": "workspace:^",
+        "@sinete/ibs-cbs": "workspace:^",
         "@sinete/schemas": "workspace:^",
+        "@sinete/validators": "workspace:^",
       },
     },
     "packages/da": {

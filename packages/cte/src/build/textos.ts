@@ -1,0 +1,79 @@
+/**
+ * Texto e tamanho dos campos de texto do CT-e conferidos na entrada (ADR 0011). O tipo de cada campo vem do schema,
+ * nunca de um número escrito aqui: a tabela só diz qual elemento do `infCte` recebe cada campo da entrada.
+ */
+
+import type { CampoDeTexto, ComplexType } from '@sinete/schemas';
+import { conferirTextos } from '@sinete/schemas';
+import type { Issues } from '../issues.ts';
+import type { DadosCte } from '../model.ts';
+
+const norm = 'infCTeNorm';
+
+const campos = (entrada: string, xml: string, nomes: readonly string[]): readonly CampoDeTexto[] =>
+  nomes.map((c) => [`${entrada}.${c}`, `${xml}.${c}`] as const);
+
+const ENDERECO = ['xLgr', 'nro', 'xCpl', 'xBairro', 'xMun'];
+
+/** Só os campos copiados sem transformação: documentos, telefone, CEP e números a montagem formata e confere. */
+export const CAMPOS: readonly CampoDeTexto[] = [
+  ['natOp', 'ide.natOp'],
+  ['xDetRetira', 'ide.xDetRetira'],
+  ['envio.xMun', 'ide.xMunEnv'],
+  ['inicio.xMun', 'ide.xMunIni'],
+  ['fim.xMun', 'ide.xMunFim'],
+  ...campos('tomador.outro', 'ide.toma4', ['xNome', 'xFant', 'email']),
+  ...campos('tomador.outro.endereco', 'ide.toma4.enderToma', [...ENDERECO, 'cPais', 'xPais']),
+  ...campos('complemento', 'compl', ['xCaracAd', 'xCaracSer', 'xEmi', 'origCalc', 'destCalc', 'xObs']),
+  ...campos('complemento.fluxo', 'compl.fluxo', ['xOrig', 'xDest', 'xRota']),
+  ['complemento.fluxo.passagens[]', 'compl.fluxo.pass.xPass'],
+  ['complemento.obsCont[].xTexto', 'compl.ObsCont.xTexto'],
+  ['complemento.obsFisco[].xTexto', 'compl.ObsFisco.xTexto'],
+  ...campos('emitente', 'emit', ['xNome', 'xFant']),
+  ...campos('emitente.endereco', 'emit.enderEmit', ENDERECO),
+  ...(
+    [
+      ['remetente', 'rem', 'enderReme'],
+      ['expedidor', 'exped', 'enderExped'],
+      ['recebedor', 'receb', 'enderReceb'],
+      ['destinatario', 'dest', 'enderDest'],
+    ] as const
+  ).flatMap(([entrada, xml, ender]) => [
+    ...campos(entrada, xml, ['xNome', 'email']),
+    ...campos(`${entrada}.endereco`, `${xml}.${ender}`, [...ENDERECO, 'cPais', 'xPais']),
+  ]),
+  ['remetente.xFant', 'rem.xFant'],
+  ['destinatario.ISUF', 'dest.ISUF'],
+  ['prestacao.componentes[].xNome', 'vPrest.Comp.xNome'],
+  ['impostos.infAdFisco', 'imp.infAdFisco'],
+  ...campos('carga', `${norm}.infCarga`, ['proPred', 'xOutCat']),
+  ['carga.quantidades[].tpMed', `${norm}.infCarga.infQ.tpMed`],
+  ['documentos.nfe[].PIN', `${norm}.infDoc.infNFe.PIN`],
+  ...campos('documentos.nf[]', `${norm}.infDoc.infNF`, ['nRoma', 'nPed', 'serie', 'nDoc', 'nCFOP', 'PIN']),
+  ...campos('documentos.outros[]', `${norm}.infDoc.infOutros`, ['descOutros', 'nDoc']),
+  ...(['nfe', 'nf', 'outros'] as const).flatMap((d) => {
+    const xml = `${norm}.infDoc.${{ nfe: 'infNFe', nf: 'infNF', outros: 'infOutros' }[d]}`;
+    return campos(`documentos.${d}[]`, xml, ['infUnidTransp', 'infUnidCarga']).map(
+      ([de, para]) => [`${de}[]`, para] as const,
+    );
+  }),
+  ...campos('transportesAnteriores[]', `${norm}.docAnt.emiDocAnt`, ['IE', 'xNome']),
+  ...campos('transportesAnteriores[].papel[]', `${norm}.docAnt.emiDocAnt.idDocAnt.idDocAntPap`, [
+    'serie',
+    'subser',
+    'nDoc',
+  ]),
+  ['rodoviario.RNTRC', `${norm}.infModal.rodo.RNTRC`],
+  ...campos('rodoviario.ordensDeColeta[]', `${norm}.infModal.rodo.occ`, ['serie', 'nOcc']),
+  ['rodoviario.ordensDeColeta[].emitente.cInt', `${norm}.infModal.rodo.occ.emiOcc.cInt`],
+  ...campos('veiculosNovos[]', `${norm}.veicNovos`, ['chassi', 'cCor', 'xCor', 'cMod']),
+  ['cobranca.fatura.nFat', `${norm}.cobr.fat.nFat`],
+  ['cobranca.duplicatas[].nDup', `${norm}.cobr.dup.nDup`],
+  ...campos('respTec', 'infRespTec', ['xContato', 'email']),
+];
+
+/** Confere os textos da entrada; o campo que já tem ocorrência de outra conferência não ganha outra. */
+export function conferirTextosDaEntrada(entrada: DadosCte, infCte: ComplexType, issues: Issues): void {
+  const pular = new Set(issues.list.map((i) => i.caminho));
+  for (const t of conferirTextos(entrada, infCte, CAMPOS, pular)) issues.add(t.caminho, 'campo_invalido', t.mensagem);
+}
