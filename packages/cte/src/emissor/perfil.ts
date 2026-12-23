@@ -88,6 +88,16 @@ function recusado(xml: string, r: Recusado): DesfechoCte {
   return { ...idDe(xml), tipo: 'recusado', cStat, xMotivo, ...(dica === undefined ? {} : { dica }), bruto: r };
 }
 
+/**
+ * O CT-e off-line (`tpEmis` 2) já foi impresso e saiu com a carga: a recusa do serviço (108, 109) não pode descartar os
+ * bytes, e vira pendência. Nos outros, ninguém tem o documento, e o número pode ser emitido de novo.
+ */
+function manterOffline(d: DesfechoCte): DesfechoCte {
+  if (d.tipo !== 'recusado' || !transitorio(d.cStat) || d.id.slice(34, 35) !== '2') return d;
+  const { documento, id, cStat, xMotivo, bruto } = d;
+  return { documento, id, tipo: 'pendente', motivo: 'consulta-indefinida', cStat, xMotivo, bruto };
+}
+
 /** Autoriza; sem resposta, 204, 539 ou 570, resolve pela consulta. `reenvia` limita o reenvio a um. */
 async function autorizar(cli: ClienteCte, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoCte> {
   let r: ResultadoAutorizacao;
@@ -239,7 +249,7 @@ export function perfilCte(opcoes: PerfilCteOpcoes): PerfilDocumento<EntradaCte, 
       if (!r.ok) throw new ErroDeValidacao('o CT-e não passou na validação', r.ocorrencias);
       return { id: r.valor.chave, xml: await assinarCte(r.valor, ctx.assinador) };
     },
-    enviar: (cli: ClienteCte, xml: string, modo: ModoEnvio, env?: EnvioOpcoes): Promise<DesfechoCte> =>
-      modo === 'primeiro' ? autorizar(cli, xml, true, env) : resolver(cli, xml, {}, true, env),
+    enviar: async (cli: ClienteCte, xml: string, modo: ModoEnvio, env?: EnvioOpcoes): Promise<DesfechoCte> =>
+      manterOffline(await (modo === 'primeiro' ? autorizar(cli, xml, true, env) : resolver(cli, xml, {}, true, env))),
   };
 }

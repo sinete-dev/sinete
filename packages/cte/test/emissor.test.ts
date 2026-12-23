@@ -243,6 +243,60 @@ describe('emitir e retomar', () => {
     expect([ehTransitorioCte('114'), ehTransitorioCte('228')]).toEqual([true, false]);
   });
 
+  test('off-line com o serviço parado: os bytes ficam, e a retomada autoriza o mesmo XML', async () => {
+    const offline = (nCT: number): DadosCte =>
+      cte({
+        nCT,
+        contingencia: { tpEmis: '2', dhCont: relogioManual(EMISSAO).agora(), xJust: 'Sem acesso à internet na filial' },
+      });
+    for (const cStat of ['108', '109'] as const) {
+      const c = await cenario();
+      const parar = (parado: (servico: string) => boolean): void => {
+        c.aoChamar = (servico) => c.sim.definirParalisacao(parado(servico) ? cStat : undefined, 'MT');
+      };
+      const bytes = async (ref: string): Promise<string | undefined> => (await c.store.ler('cte' as never, ref))?.xml;
+
+      // `emitir` com a autorização parada, e `retomar` com só ela parada e com a consulta parada também.
+      parar((s) => /Recepcao/.test(s));
+      expect(resumo(await c.emissor.emitir('a', offline(1)))).toBe(`pendente consulta-indefinida ${cStat}`);
+      const xml = await bytes('a');
+      expect(xml).toContain('<tpEmis>2</tpEmis>');
+      expect(resumo(await c.emissor.retomar('a'))).toBe(`pendente consulta-indefinida ${cStat}`);
+      expect(await bytes('a')).toBe(xml as string);
+      parar(() => true);
+      expect(resumo(await c.emissor.retomar('a'))).toBe(`pendente consulta-indefinida ${cStat}`);
+      expect(await bytes('a')).toBe(xml as string);
+
+      // O envio cai e a consulta diz que não consta: o reenvio encontra o serviço parado.
+      parar((s) => /Recepcao/.test(s));
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, RECEPCAO);
+      expect(resumo(await c.emissor.emitir('b', offline(2)))).toBe(`pendente consulta-indefinida ${cStat}`);
+      expect(await bytes('b')).toBeDefined();
+
+      parar(() => false);
+      const d = await c.emissor.retomar('a');
+      expect(d?.tipo === 'autorizado' && d.proc.includes((xml as string).replace(/^<\?xml[^>]*\?>/, ''))).toBe(true);
+      expect(await bytes('a')).toBeUndefined();
+    }
+  });
+
+  test('a recusa do documento descarta o off-line, e a do serviço descarta o normal, que ninguém imprimiu', async () => {
+    const c = await cenario();
+    c.sim.definirParalisacao('108', 'MT');
+    expect(resumo(await c.emissor.emitir('normal', cte()))).toBe('recusado 108');
+    expect(await c.emissor.retomar('normal')).toBeUndefined();
+
+    c.sim.definirParalisacao(undefined, 'MT');
+    c.aoResponder = (t) => t.replace(/<cStat>100<\/cStat>/g, '<cStat>203</cStat>');
+    const contingencia = {
+      tpEmis: '2',
+      dhCont: relogioManual(EMISSAO).agora(),
+      xJust: 'Sem acesso à internet na filial',
+    } as const;
+    expect(resumo(await c.emissor.emitir('off', cte({ contingencia })))).toBe('recusado 203');
+    expect(await c.emissor.retomar('off')).toBeUndefined();
+  });
+
   test('outra hora de emissão e outro cCT são o mesmo conteúdo para a barreira; outro valor não é', async () => {
     const c = await cenario();
     const { conteudoParaRecusa: conteudo, recusaPorCampoVolatil: volatil } = perfilCte({ uf: 'MT' });

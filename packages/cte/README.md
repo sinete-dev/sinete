@@ -161,7 +161,7 @@ contingencia: { tpEmis: '2', dhCont: inicioDaParada, xJust: 'Sem acesso à inter
 contingencia: { tpEmis: cteTpEmisDaSvc('MT') }
 ```
 
-- **Off-line (`tpEmis` 2).** Assine, imprima e transmita depois ao autorizador da UF, com o mesmo XML. O `assinarCte` põe o `sign` no QR Code. Depois de 168 horas da emissão a SEFAZ autoriza com o `cStat` 150, que também volta como `autorizado`.
+- **Off-line (`tpEmis` 2).** Assine, imprima e transmita depois ao autorizador da UF, com o mesmo XML. O `assinarCte` põe o `sign` no QR Code. Depois de 168 horas da emissão a SEFAZ autoriza com o `cStat` 150, que também volta como `autorizado`. No emissor, com o serviço parado (108 ou 109), o CT-e off-line fica `pendente` com os bytes guardados, e o `retomar` transmite o mesmo XML depois. A recusa do próprio CT-e volta como `recusado` e descarta os bytes.
 - **SVC (`tpEmis` 7 na SVC-RS, 8 na SVC-SP).** Só autoriza enquanto a SEFAZ de origem a mantém ativa. O cliente escolhe o destino pela chave.
 
 O EPEC e o FS-DA não são montados (NT 2026.004). A NT mantém regras próprias para MG e não diz se a UF aceita a off-line: confirme com a SEFAZ-MG antes de usar lá.
