@@ -175,9 +175,83 @@ O primeiro desfecho é `pendente`: ninguém sabe ainda, e os bytes ficaram no st
 | `pendente` | chamar `retomar` mais tarde, ou deixar para o job. Se a carga já saiu com outro CT-e, [não retome](contingencia.md#o-ct-e-que-ficou-para-trás) |
 | `divergente` | alguém precisa olhar. A SEFAZ tem outro CT-e no número ou, com `conteudo: 'sem-digval'`, a chave está autorizada, mas a resposta não prova que o conteúdo é o seu. Não emita outro antes de conferir |
 
-Para retomar tudo o que ficou parado, agende o `retomarPendentes` do `@sinete/emissor`, como em [retomar documentos pendentes](../../../docs/guia/como-fazer/retomada.md). Ele só pega o que foi gravado há até 3 dias, prazo que muda em `politica.idadeMaximaMs`. Os registros do CT-e têm o `tipo` `cte`, que as páginas gerais ainda não listam e o tipo TypeScript `TipoDocumento` ainda não inclui.
-
 A entrada que não passa na montagem lança `ErroDeValidacao`, com as [mesmas ocorrências](recusas.md) em `erro.ocorrencias`, antes de gravar qualquer coisa.
+
+### O job que retoma os parados
+
+Agende o `retomarPendentes`, do `@sinete/emissor`. O programa é `retomar-pendentes.ts`:
+
+```ts exemplos/retomar-pendentes.ts
+import { criarEmissorCte } from '@sinete/cte/emissor';
+import { retomarPendentes } from '@sinete/emissor';
+import { criarMemoriaStore } from '@sinete/emissor/memoria';
+import { dados } from './dados.ts';
+import { prepararSimulador } from './simulador.ts';
+
+const { gerarPfx, relogio, sim } = await prepararSimulador();
+const store = criarMemoriaStore({ relogio }); // em produção, um TransmissaoStore sobre o seu banco
+const emissor = await criarEmissorCte({
+  ...(await gerarPfx()),
+  relogio, // só no simulador
+  uf: 'MT',
+  ambiente: 'homologacao',
+  store,
+  aoDecidir: (registro, desfecho) => console.log('guardar', registro.ref, desfecho.tipo),
+});
+
+async function emitirSemResposta(nCT: number, fase: 'antes' | 'depois') {
+  sim.injetarFalha({ tipo: 'derrubar', fase }, { servico: 'CTeRecepcaoSincV4' });
+  sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'CTeConsultaV4' });
+  console.log(nCT, (await emissor.emitir(`viagem-${nCT}`, { ...dados, nCT })).tipo);
+}
+
+/** O que o agendador chama a cada 10 minutos. */
+async function job() {
+  relogio.avancar(10 * 60_000); // só no simulador
+  const r = await retomarPendentes({
+    store,
+    usarEmissor: (_registro, retomar) => retomar(emissor),
+    aoAlertar: (registro) => console.log('avisar alguém:', registro.ref),
+  });
+  console.log('job:', JSON.stringify(r.desfechos));
+}
+
+await emitirSemResposta(71, 'depois'); // a SEFAZ autorizou
+await emitirSemResposta(72, 'antes'); // a SEFAZ não recebeu
+await job();
+await job(); // nada ficou parado
+
+await emitirSemResposta(73, 'antes');
+sim.definirParalisacao('108', 'MT');
+for (let i = 0; i < 3; i++) await job(); // na terceira tentativa, o alerta
+sim.definirParalisacao(undefined, 'MT');
+relogio.avancar(3_600_000); // depois do alerta, uma tentativa por hora
+await job();
+await emissor.fechar();
+```
+
+```text saída de retomar-pendentes.ts
+71 pendente
+72 pendente
+guardar viagem-71 autorizado
+guardar viagem-72 autorizado
+job: {"resolvida":2}
+job: {}
+73 pendente
+job: {"sem-desfecho":1}
+job: {"sem-desfecho":1}
+avisar alguém: viagem-73
+job: {"sem-desfecho":1}
+guardar viagem-73 autorizado
+job: {"resolvida":1}
+```
+
+- **`usarEmissor`** entrega o emissor de cada registro. Com um certificado só, é sempre o mesmo. Com vários emitentes, escolha pelo registro, como em [retomar documentos pendentes](../../../docs/guia/como-fazer/retomada.md).
+- **O intervalo** precisa ser maior que 7 minutos, a duração máxima de uma execução. O job pega até 5 CT-e por vez, parados há pelo menos 5 minutos.
+- **`desfechos`** conta o resultado de cada retomada: `resolvida` teve uma resposta definitiva, e `sem-desfecho` continua `pendente`.
+- **`aoAlertar`** é chamado na terceira tentativa sem desfecho. Dali em diante, o job tenta aquele CT-e uma vez por hora.
+- **Depois de 3 dias da gravação, o CT-e sai do job sem alerta.** Ele continua no store, e `emissor.retomar(ref)` ainda o conclui. Mostre os antigos na sua tela com `store.listarPendentes`, passando um `idadeMaximaMs` maior, ou aumente o do job em `politica.idadeMaximaMs`.
+- **Um store com vários documentos** precisa de um filtro: `deveRetomar: (r) => String(r.tipo) === 'cte'`. O tipo TypeScript `TipoDocumento` ainda não inclui `cte`.
 
 ## Armadilhas
 

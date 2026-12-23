@@ -17,6 +17,8 @@ Já emite por outra biblioteca? Leia também [migrar de outra biblioteca](migrar
 - [Resolver um envio sem resposta](sem-resposta.md): a consulta, o reenvio dos mesmos bytes e o emissor, que faz isso sozinho.
 - [Cancelar](cancelamento.md).
 - [Corrigir com carta de correção](carta-de-correcao.md).
+- [Registrar a entrega](comprovante-entrega.md) e o insucesso na entrega.
+- Imprimir de novo um CT-e antigo: [o passo 4 da emissão](emitir.md#4-imprima-o-dacte) parte só do `cteProc` guardado.
 - [Emitir em contingência](contingencia.md): off-line e pela SEFAZ Virtual de Contingência.
 
 ## Outros CT-e
@@ -25,6 +27,7 @@ Já emite por outra biblioteca? Leia também [migrar de outra biblioteca](migrar
 - [Emitir por outro modal](outros-modais.md): aéreo, aquaviário, ferroviário, dutoviário e multimodal.
 - [Emitir o CT-e Simplificado](simplificado.md): várias prestações para um tomador.
 - [Emitir o CT-e OS](cte-os.md): pessoas, valores e excesso de bagagem.
+- [Informar o ICMS](icms.md): isento, reduzido, substituição tributária e Simples Nacional.
 - [Informar IBS e CBS](ibs-cbs.md): no regime normal e no Simples Nacional.
 
 ## Antes de produção

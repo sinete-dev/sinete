@@ -147,9 +147,9 @@ O job só pega o que foi gravado há até 3 dias. Se a falta de acesso puder dur
 
 ### Se o off-line for recusado
 
-A carga já saiu com o DACTE dele, então não troque o número. O MOC (Visão Geral, item 11.5.2) manda gerar o CT-e de novo com a mesma série e o mesmo número, corrigir o erro e pedir a autorização. Não podem mudar o valor, o imposto, o emitente, o tomador, o remetente, o destinatário nem a data de emissão. Se o DACTE mudar, imprima e entregue o novo.
+A carga já saiu com o DACTE dele, então não troque o número. O MOC (Visão Geral, item 11.5.2) manda gerar o CT-e de novo com a mesma série e o mesmo número, corrigir o erro e pedir a autorização. Não podem mudar o valor, o imposto, o emitente, o tomador, o remetente, o destinatário nem a data de emissão. A chave muda a cada montagem, porque o código numérico dela é sorteado. Então o DACTE que acompanha a carga deixa de valer: imprima e entregue o novo.
 
-Para manter a data, use o relógio parado na hora do `dhEmi` original: `const tempo = contextoDeTempo({ emissao: relogioFixo(dhEmi) })`, de `@sinete/core`. No `montarCte`, ele vai nas opções, em `tempo`. No emissor, a entrada vira `{ cte: { ...dados, contingencia }, montagem: { tempo } }`.
+Para manter a data, leia o `dhEmi` do XML gravado e use o relógio parado nele: `const tempo = contextoDeTempo({ emissao: relogioFixo(dhEmi) })`, de `@sinete/core`. No `montarCte`, ele vai nas opções, em `tempo`. No emissor, a entrada vira `{ cte: { ...dados, contingencia }, montagem: { tempo } }`. `contingencia` é a mesma do primeiro, com `dhCont` e `xJust`.
 
 Se o emissor deixou o CT-e `pendente` e o erro é mesmo de dado, como uma chave de NF-e errada, tire a gravação do store antes de emitir o corrigido com a mesma `ref`. Uma retomada pode ter autorizado o CT-e sem a resposta chegar, e descartar nesse momento perde o XML do documento que vale. Por isso, nesta ordem:
 

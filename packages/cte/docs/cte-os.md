@@ -46,9 +46,11 @@ const entrada: DadosCteOs = {
 
 Para outro modal, informe `modal` (`aereo`, `aquaviario` ou `ferroviario`) e deixe `rodoviario` de fora: a montagem recusa o grupo. O `percurso` também só é obrigatório no rodoviário.
 
+Sem o grupo rodoviário, o `TAF` e o `NroRegEstadual` não vão. O `federais.vINSS` só é exigido no transporte de pessoas.
+
 No transporte de pessoas, `servico.qCarga` é o número de passageiros. `TAF` é o termo de autorização de fretamento da ANTT, para a viagem entre UFs. Dentro da UF, use `NroRegEstadual`, o registro na agência estadual. O fretamento é contínuo (`tpFretamento: '2'`) ou eventual (`'1'`, com a data da viagem em `dhViagem`). Com tomador pessoa jurídica, `federais.vINSS` é obrigatório, e pode ser zero.
 
-Cada item de `gtve` tem a `chave` e os `componentes`, com `tpComp` (por exemplo, `1` custódia ou `2` embarque) e `vComp`. Cada item de `documentos` é a `chave` de um bilhete eletrônico (BP-e) do mesmo emitente, ou um documento em papel, com `nDoc` e `dEmi`.
+Cada item de `gtve` tem a `chave` e os `componentes`, com `tpComp` (por exemplo, `1` custódia ou `2` embarque) e `vComp`. Cada item de `documentos` é a `chave` de um bilhete eletrônico (BP-e) do mesmo emitente, ou um documento em papel, com `nDoc` e `dEmi` (`AAAA-MM-DD`).
 
 ## 2. Autorize e imprima
 

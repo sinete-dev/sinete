@@ -40,7 +40,7 @@ Faça por emitente e série: numa série, só um sistema emite por vez. O jeito 
 1. **Resolva o que ficou sem resposta** no sistema antigo, com o XML assinado dele. A SEFAZ pode ter autorizado sem ele saber.
 2. **Continue a numeração.** Na mesma série, o primeiro número é o seguinte ao último que o sistema antigo usou, inclusive em CT-e sem resposta.
 3. **Leve os documentos.** O `cteProc` e os eventos de cada CT-e continuam sendo os documentos fiscais. O sinete não os importa: guarde os arquivos como estão.
-4. **Leve o sequencial das cartas de correção.** A próxima carta de um CT-e antigo usa o `nSeqEvento` seguinte ao já registrado.
+4. **Leve o sequencial das cartas de correção.** A próxima carta de um CT-e antigo usa o `nSeqEvento` seguinte ao já registrado e repete as correções das anteriores, que você tira dos eventos guardados.
 
 O programa é `migracao.ts`. Nele, a SEFAZ autorizou o CT-e 10 do sistema antigo, que não ficou sabendo:
 
