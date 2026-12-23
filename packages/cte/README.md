@@ -229,7 +229,7 @@ if (d.tipo === 'pendente') await agendarRetomada('viagem-42'); // emissor.retoma
 
 - **`cancelar` e `cartaCorrecao`** confirmam pela consulta o pedido que ficou sem resposta e devolvem o evento com `recuperado: true`. O `cancelar` sem `nProt` o tira da consulta. Os outros eventos estão em `emissor.cliente`.
 - **Hosts.** O emissor troca a política de hosts do transporte pela do CT-e. A função `transporte` recebe a política já trocada.
-- **Contingência.** Vai na entrada (`contingencia`). A automática do `@sinete/emissor` ainda não existe no CT-e.
+- **Contingência.** Vai na entrada (`contingencia`), ou liga sozinha com `contingencia: { automatica: true }` nas opções do emissor. Depois de 3 falhas da SEFAZ da UF em 5 minutos, ele pergunta à SVC da UF, e o CT-e novo sai por ela se estiver ligada. Volta quando a SEFAZ da UF responde 107 ou a SVC é desligada. `aoMudarContingencia` avisa cada mudança. O CT-e pendente fica com os mesmos bytes. O complementar e o de substituição não vão à SVC, e a off-line nunca entra sozinha.
 - **Tipos.** O `documento` do desfecho e o `tipo` do registro valem `'cte'` em runtime, mas o tipo público ainda não tem esse caso (ADR 0017). O `ehTransitorio` do `@sinete/emissor` não atende o CT-e: use `ehTransitorioCte`.
 
 ## DACTE

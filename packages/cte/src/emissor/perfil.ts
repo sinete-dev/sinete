@@ -27,6 +27,7 @@ import { lerCteAssinado } from '../services/proc.ts';
 import type { ResolucaoEnvio } from '../services/resolver.ts';
 import { resolverEnvioSemResposta } from '../services/resolver.ts';
 import { abortado, causaDaPendencia, conteudoCte, falhaSemResposta } from './comum.ts';
+import { contingenciaCte } from './contingencia.ts';
 
 /** De onde sai o desfecho do CT-e: a autorização ou a consulta da chave. */
 export type BrutoCte = ResultadoAutorizacao | ResultadoConsulta;
@@ -207,23 +208,25 @@ async function resolver(
 }
 
 export function perfilCte(opcoes: PerfilCteOpcoes): PerfilDocumento<EntradaCte, ClienteCte, ProtocoloCte, BrutoCte> {
+  const cliente = (ctx: ContextoEmissor, uf: Uf): ClienteCte =>
+    criarClienteCte({
+      transporte: ctx.transporte(),
+      assinador: ctx.assinador,
+      ambiente: ctx.ambiente,
+      relogio: ctx.relogio,
+      uf,
+      ...(ctx.logger === undefined ? {} : { logger: ctx.logger }),
+      ...(ctx.timeoutMs === undefined ? {} : { timeoutMs: ctx.timeoutMs }),
+      ...opcoes.cliente,
+    });
   return {
     tipo: TIPO_CTE,
     indefinido: duplicidade,
     transitorio,
     recusaPorCampoVolatil: campoVolatil,
     conteudoParaRecusa: conteudoCte,
-    criarCliente: (ctx: ContextoEmissor): ClienteCte =>
-      criarClienteCte({
-        transporte: ctx.transporte(),
-        assinador: ctx.assinador,
-        ambiente: ctx.ambiente,
-        relogio: ctx.relogio,
-        uf: opcoes.uf,
-        ...(ctx.logger === undefined ? {} : { logger: ctx.logger }),
-        ...(ctx.timeoutMs === undefined ? {} : { timeoutMs: ctx.timeoutMs }),
-        ...opcoes.cliente,
-      }),
+    contingencia: contingenciaCte(cliente),
+    criarCliente: (ctx: ContextoEmissor): ClienteCte => cliente(ctx, opcoes.uf),
     async assinar(entrada: EntradaCte, ctx: ContextoEmissor): Promise<{ readonly id: string; readonly xml: string }> {
       const [cte, soDele] = 'montagem' in entrada ? [entrada.cte, entrada.montagem] : [entrada, undefined];
       const montagem: MontarCteOpcoes = {
