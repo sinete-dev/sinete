@@ -23,7 +23,9 @@ export type SituacaoPosterior = 'cancelado' | 'encerrado';
  * Por que os bytes ficaram pendentes:
  *
  * - `sem-resposta`: o envio (ou a consulta que o resolveria) não teve resposta; o erro vai em `causa`.
- * - `consulta-indefinida`: a consulta da chave respondeu sem decidir (serviço paralisado, consumo indevido).
+ * - `consulta-indefinida`: a SEFAZ respondeu sem decidir (serviço paralisado, consumo indevido). É a resposta da consulta
+ *   da chave ou, no documento impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC), a
+ *   da própria autorização.
  * - `lote-em-processamento`: a SEFAZ recebeu o lote (103) e o recibo não saiu de pendente dentro da espera; o número
  *   do recibo vai em `nRec`. Só na NF-e.
  * - `contingencia`: NFC-e em contingência off-line (tpEmis 9), gravada sem envio enquanto o autorizador está fora; a

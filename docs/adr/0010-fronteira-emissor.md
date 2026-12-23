@@ -2,6 +2,7 @@
 
 - Status: aceito
 - Data: 27/set/2026
+- Emenda: 23/dez/2026, a recusa do serviço não descarta o documento impresso antes da autorização (decisão 5, ajuste 9).
 - Complementa o [ADR 0008](0008-divisao-de-pacotes.md), com um quinto critério de divisão, e revê a decisão 3 do [ADR 0009](0009-verbos-e-caminho-curto.md), que pôs os emissores curtos dentro de cada pacote de documento.
 - 01/out/2026, na política de estabilidade ([ADR 0016](0016-politica-de-estabilidade.md)): `consultar` dos emissores (`EmissorNfe.consultar`, `EmissorMdfe.consultar`, `EmissorNfse.consultar`) é passagem direta do `cliente.consultar` do documento, com o mesmo tipo de retorno, por decisão, e fica assim na 1.0. O desfecho do emissor descreve o que aconteceu com bytes gravados de uma transmissão; a consulta descreve a situação de uma chave na SEFAZ (autorizada, cancelada, não consta), sem bytes gravados nem trava. Devolver `Desfecho` misturaria os dois, e um tipo próprio de consulta no emissor repetiria o do cliente sem acrescentar política. O método existe para quem só tem o emissor à mão não precisar descer ao `cliente`.
 
@@ -58,7 +59,7 @@ Medido na smoke (Deno 2.9.1, tarballs num verdaccio local, 27/set/2026), o impor
 
 - os emissores curtos (`emitir`, `assinar`, `retomar`, `consultar`, `cancelar`, `pdf`);
 - persistência e trava (`TransmissaoStore`), o adaptador de referência em memória e uma suíte de contrato para quem implementa em SQL;
-- a política dos bytes: decidido (autorizado ou denegado: grava e conclui), indefinido (204, 539, 103, 105: mantém) e recusado (descarta); ver o ajuste 5 abaixo;
+- a política dos bytes: decidido (autorizado ou denegado: grava e conclui), indefinido (204, 539, 103, 105: mantém) e recusado (descarta); ver os ajustes 5 e 9 abaixo;
 - recibo assíncrono e resolução do envio sem resposta dentro de `emitir` e `retomar`;
 - cancelamento com recuperação (sem `nProt`, 573, 580), usando a primitiva do documento;
 - regeração do PDF com a marca de cancelado (só o render; guardar é do integrador);
@@ -90,6 +91,7 @@ A implementação (branch `feat/emissor-pacote`) seguiu as decisões acima e a a
 6. **`situacaoAtual` conclui por padrão.** O documento que a consulta acha cancelado ou encerrado fora do fluxo é `autorizado` com `situacaoAtual`, vai para o `aoDecidir` e os bytes são concluídos: o integrador guarda o documento com a situação certa e decide o que mais fazer. Quem não guarda como ativo um documento que a SEFAZ já cancelou escolhe `situacaoPosterior: 'divergente'` (decisão 6).
 7. **Cancelamento da NFS-e pelo `recuperarEventoRegistrado`.** Desde 06/10/2026 o `@sinete/nfse` tem a primitiva, com o mesmo nome dos outros documentos (`recuperarEventoRegistrado(cliente, chave, tpEvento, nSeqEvento = 1, opcoes?)`), e o emissor a usa. Ele confirma o cancelamento sem resposta, ou recusado com E0840 (o equivalente do 573 da NF-e, na lista `eventoJaRegistrado` do `src/data/cstat.json`), pelo `consultarEventos` do cliente, com o tipo do evento e a sequência 1 (a Sefin real não atende a consulta sem os dois, ADR 0004, rodada 4). Sem o e101101 na consulta, a E0840 continua `recusado`, porque o evento vinculado é outro (a substituição, por exemplo). A diferença de forma para a NF-e e o MDF-e é de protocolo: a Sefin só atende a consulta com o tipo e a sequência, então a sequência é parâmetro com padrão 1, e o resultado não traz uma consulta da chave, porque não há outra.
 8. **O `@sinete/da` continua importado sob demanda ou injetado.** A decisão 2 fala em import estático para os pacotes de documento, e é o que os subpaths fazem. O `@sinete/da` é peer opcional só para o `pdf()` e segue o ADR 0009: import em runtime em Node e Bun, módulo passado na opção `da` no Deno e no browser.
+9. **A recusa do serviço não descarta o documento já impresso (23/12/2026).** Até a versão 0.3.6, a NFC-e e o MDF-e off-line, a NF-e em formulário de segurança e a com EPEC perdiam os bytes quando a autorização respondia 108 ou 109, 656 (678 no MDF-e) ou 999, com o papel já na mão de alguém. O MOC do MDF-e (3.00b, Visão Geral, item 11.1) manda transmitir depois com a mesma chave. Agora esse desfecho é `pendente` com `motivo: 'consulta-indefinida'`, `cStat` e `xMotivo`. Os códigos e os `tpEmis` estão em `src/data/cstat.json` (`transitorio`, `consumoIndevido` e `impressoSemAutorizacao`). A alternativa era manter `recusado` e guardar os bytes, como no ajuste 5. As duas fazem a retomada tentar de novo, mas quem recebe `recusado` libera o número e pede correção, e a nota guardada seria autorizada depois com o número já em outra. O motivo não é `contingencia` porque a retomada automática adia esse sem contar tentativa nem alertar. Emissão normal e SVC não mudam: sem autorização não há papel, e o número pode ser usado de novo.
 
 ### 6. O que a migração do primeiro integrador mudou
 

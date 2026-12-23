@@ -509,6 +509,29 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     expect(c.conhecidaAoGravar).toEqual([false, false]);
   });
 
+  test('formulário de segurança (FS-IA, FS-DA) e EPEC com o serviço paralisado: pendente, com os bytes', async () => {
+    const c = await cenario();
+    c.sim.definirParalisacao('108');
+    for (const [i, tpEmis] of (['2', '4', '5'] as const).entries()) {
+      const contingencia = { tpEmis, dhCont: c.clock.agora(), xJust: 'SEFAZ DA UF FORA DO AR NO TESTE' };
+      const ref = `impressa-${tpEmis}`;
+      const d = await c.emissor.emitir(ref, n(60 + i, { contingencia }));
+      expect([tpEmis, d.tipo, d.tipo === 'pendente' && d.cStat]).toEqual([tpEmis, 'pendente', '108']);
+      expect((await c.store.ler('nfe', ref))?.id).toBe(d.id);
+    }
+    c.sim.definirParalisacao(undefined);
+    expect(autorizado(await c.emissor.retomar('impressa-5')).id.charAt(34)).toBe('5');
+  });
+
+  test('SVC com o serviço paralisado: recusado, sem os bytes, porque o DANFE só sai autorizado', async () => {
+    const c = await cenario();
+    c.sim.definirContingencia('SVC-AN');
+    c.sim.definirParalisacao('108', 'svc');
+    const contingencia = { tpEmis: '6', dhCont: c.clock.agora(), xJust: 'SEFAZ DA UF FORA DO AR NO TESTE' } as const;
+    expect(await c.emissor.emitir('svc', n(64, { contingencia }))).toMatchObject({ tipo: 'recusado', cStat: '108' });
+    expect(await c.store.ler('nfe', 'svc')).toBeUndefined();
+  });
+
   test('dois cliques ao mesmo tempo: um transmite, o outro é recusado sem tocar a SEFAZ', async () => {
     const c = await cenario();
     c.sim.injetarFalha({ tipo: 'atraso', ms: 400 }, { servico: 'NFeAutorizacao', vezes: 1 });
