@@ -1,13 +1,19 @@
-/** O CT-e lido do `cteProc`, ou do `CTe` ainda sem protocolo, com os campos que o DACTE mostra. */
+/** O CT-e lido do `cteProc` ou do `cteSimpProc`, ou do documento ainda sem protocolo, com os campos que o DACTE mostra. */
 
 import type { DocumentoXml } from '@sinete/core/xml';
 import { lerXml } from '@sinete/core/xml';
 import { ErroDa } from '@sinete/da';
 import { decodificarRaiz } from '@sinete/schemas';
 import textos from '../data/dacte.json' with { type: 'json' };
+import { D1302, Decimal, formatarDecimal } from '../decimal.ts';
 import { CTeElement, cteProcElement } from '../schemas/4.00.ts';
+import { CTeSimpElement, cteSimpProcElement } from '../schemas/simplificado/4.00.ts';
 import { cstatEm } from '../services/cstat.ts';
+import type { Grupo } from './arvore.ts';
+import { grupo, lista, rotulo, texto, textosDaLista, valor } from './arvore.ts';
 import { emKg, numero } from './formato.ts';
+import type { ModalDacte, TabelaDacte } from './modal.ts';
+import { modalDacte } from './modal.ts';
 
 export interface PessoaDacte {
   readonly nome: string;
@@ -50,6 +56,10 @@ export interface VistaCte {
   readonly expedidor?: PessoaDacte;
   readonly recebedor?: PessoaDacte;
   readonly tomador?: PessoaDacte;
+  /** Papel do tomador, no Simplificado: nele não há os participantes. */
+  readonly papelDoTomador?: string;
+  /** As prestações do Simplificado. */
+  readonly prestacoes?: TabelaDacte;
   readonly carga: Readonly<
     Record<'produto' | 'outras' | 'valor' | 'bruto' | 'baseCalculo' | 'aferido' | 'cubagem' | 'volumes', string>
   >;
@@ -60,27 +70,11 @@ export interface VistaCte {
   readonly documentos: readonly DocumentoDacte[];
   readonly fluxo: Readonly<Record<'origem' | 'passagem' | 'destino', string>>;
   readonly observacoes: readonly string[];
-  readonly RNTRC: string;
+  readonly modal: ModalDacte;
   readonly usoDoEmissor: readonly string[];
   readonly aoFisco: readonly string[];
   readonly veiculosNovos: readonly (readonly string[])[];
 }
-
-type Grupo = Readonly<Record<string, unknown>>;
-
-const grupo = (v: unknown): Grupo | undefined =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Grupo) : undefined;
-const lista = (v: unknown): readonly Grupo[] =>
-  Array.isArray(v) ? v.map((x) => grupo(x) ?? {}) : grupo(v) === undefined ? [] : [v as Grupo];
-const texto = (g: Grupo | undefined, ...nomes: readonly string[]): string => {
-  for (const n of nomes) if (typeof g?.[n] === 'string') return g[n];
-  return '';
-};
-const rotulo = (tabela: Readonly<Record<string, string>>, codigo: string): string => tabela[codigo] ?? codigo;
-const valor = (g: Grupo | undefined, ...nomes: readonly string[]): string => {
-  const v = texto(g, ...nomes);
-  return v === '' ? '' : numero(v);
-};
 
 /** Grupo sem o qual não há DACTE. O leitor é tolerante, então ele pode faltar. */
 function obrigatorio(pai: Grupo | undefined, nome: string): Grupo {
@@ -123,9 +117,83 @@ function daChave(chave: string, tipo?: string): DocumentoDacte {
   };
 }
 
-function documentos(inf: Grupo, norm: Grupo | undefined, remetente: string): DocumentoDacte[] {
+/** Documentos das prestações do Simplificado, com o número da prestação de cada um. */
+function documentosDasPrestacoes(itens: readonly Grupo[]): DocumentoDacte[] {
+  return itens.flatMap((d) => {
+    const item = `PREST. ${texto(d, 'nItem')}`;
+    return [
+      ...lista(d.infNFe).map((n) => daChave(texto(n, 'chNFe'), `NF-e ${item}`)),
+      ...lista(d.infDocAnt).flatMap((a) => [
+        daChave(texto(a, 'chCTe'), `CT-e ANT. ${item}`),
+        ...lista(a.infNFeTranspParcial).map((n) => daChave(texto(n, 'chNFe'), `NF-e PARC. ${item}`)),
+      ]),
+    ];
+  });
+}
+
+function tabelaDePrestacoes(itens: readonly Grupo[], ide: Grupo): TabelaDacte {
+  const tributos = itens.map((d) => ibsECbs(grupo(d.IBSCBS)));
+  // Os valores do Simples têm coluna própria, só quando existem. Com as quatro, os municípios cedem largura.
+  const simples = tributos.some((t) => t.ibsSN !== '' || t.cbsSN !== '');
+  const regular = !simples || tributos.some((t) => t.ibs !== '' || t.cbs !== '');
+  const [municipio, quantia, tributo] = simples && regular ? [36, 20, 18] : [48, 24, 20];
+  return {
+    titulo: 'PRESTAÇÕES',
+    item: 'PRESTAÇÃO',
+    colunas: [
+      ['ITEM', 10],
+      ['INÍCIO', municipio],
+      ['TÉRMINO', municipio],
+      ['VALOR', quantia, true],
+      ['A RECEBER', quantia, true],
+      ...(regular
+        ? ([
+            ['IBS', tributo, true],
+            ['CBS', tributo, true],
+          ] as const)
+        : []),
+      ...(simples
+        ? ([
+            ['IBS SN', tributo, true],
+            ['CBS SN', tributo, true],
+          ] as const)
+        : []),
+    ],
+    linhas: itens.map((d, i) => {
+      const t = tributos[i];
+      return [
+        texto(d, 'nItem'),
+        `${texto(ide, 'UFIni')} - ${texto(d, 'xMunIni')}`,
+        `${texto(ide, 'UFFim')} - ${texto(d, 'xMunFim')}`,
+        valor(d, 'vPrest'),
+        valor(d, 'vRec'),
+        ...(regular ? [t?.ibs ?? '', t?.cbs ?? ''] : []),
+        ...(simples ? [t?.ibsSN ?? '', t?.cbsSN ?? ''] : []),
+      ];
+    }),
+  };
+}
+
+/** UF e município de uma ponta: um só, ou o aviso de que cada prestação tem o seu. */
+function pontaDasPrestacoes(itens: readonly Grupo[], uf: string, campo: 'xMunIni' | 'xMunFim'): string {
+  const [municipio, outro] = new Set(itens.map((d) => texto(d, campo)));
+  return `${uf} - ${outro === undefined ? (municipio ?? '') : 'VER AS PRESTAÇÕES'}`;
+}
+
+/** Os componentes das prestações, somados pelo nome. */
+function componentesDasPrestacoes(itens: readonly Grupo[]): Grupo[] {
+  const soma = new Map<string, Decimal>();
+  for (const c of itens.flatMap((d) => lista(d.Comp))) {
+    const nome = texto(c, 'xNome');
+    soma.set(nome, (soma.get(nome) ?? Decimal.ZERO).add(Decimal.parse(texto(c, 'vComp') || '0')));
+  }
+  return [...soma].map(([xNome, v]) => ({ xNome, vComp: formatarDecimal(v, D1302) }));
+}
+
+function documentos(inf: Grupo, ide: Grupo, norm: Grupo | undefined, remetente: string): DocumentoDacte[] {
   const doc = grupo(norm?.infDoc);
   const saida: DocumentoDacte[] = [
+    ...documentosDasPrestacoes(lista(inf.det)),
     ...lista(doc?.infNFe).map((d) => daChave(texto(d, 'chave'))),
     ...lista(doc?.infDCe).map((d) => daChave(texto(d, 'chave'))),
     ...lista(doc?.infNF).map((d) => ({
@@ -139,6 +207,18 @@ function documentos(inf: Grupo, norm: Grupo | undefined, remetente: string): Doc
       numero: texto(d, 'nDoc'),
     })),
   ];
+  // Os documentos do contêiner só existem nele: os outros serviços do aquaviário os levam no infDoc.
+  for (const c of lista(grupo(grupo(norm?.infModal)?.aquav)?.detCont)) {
+    const docs = grupo(c.infDoc);
+    const tipo = (nome: string, d: Grupo): string => {
+      const rateio = valor(d, 'unidRat');
+      return `${nome} CONT. ${texto(c, 'nCont')}${rateio === '' ? '' : ` RATEIO ${rateio}`}`;
+    };
+    for (const d of lista(docs?.infNFe)) saida.push(daChave(texto(d, 'chave'), tipo('NF-e', d)));
+    for (const d of lista(docs?.infNF)) {
+      saida.push({ tipo: tipo('NF', d), emitente: remetente, numero: `${texto(d, 'serie')}/${texto(d, 'nDoc')}` });
+    }
+  }
   for (const emi of lista(grupo(norm?.docAnt)?.emiDocAnt)) {
     for (const id of lista(emi.idDocAnt)) {
       for (const d of lista(id.idDocAntEle)) saida.push(daChave(texto(d, 'chCTe'), 'CT-e ANTERIOR'));
@@ -155,6 +235,11 @@ function documentos(inf: Grupo, norm: Grupo | undefined, remetente: string): Doc
   for (const d of lista(grupo(norm?.infServVinc)?.infCTeMultimodal)) {
     saida.push(daChave(texto(d, 'chCTeMultimodal'), 'CT-e MULTIMODAL'));
   }
+  const daOrigem = texto(grupo(grupo(grupo(norm?.infModal)?.ferrov)?.trafMut), 'chCTeFerroOrigem');
+  if (daOrigem !== '') saida.push(daChave(daOrigem, 'CT-e FERROVIA ORIGEM'));
+  for (const c of textosDaLista(grupo(ide.gPagAntecipado)?.chDFePagAnt)) saida.push(daChave(c, 'PAGTO. ANTECIPADO'));
+  const comAtraso = texto(grupo(ide.gMultaJuros), 'chCTeRef');
+  if (comAtraso !== '') saida.push(daChave(comAtraso, 'CT-e MULTA E JUROS'));
   const substituido = texto(grupo(norm?.infCteSub), 'chCte');
   if (substituido !== '') saida.push(daChave(substituido, 'CT-e SUBSTITUÍDO'));
   for (const d of lista(inf.infCteComp)) saida.push(daChave(texto(d, 'chCTe'), 'CT-e COMPLEMENTADO'));
@@ -174,17 +259,23 @@ function campoDaMedida(cUnid: string, tpMed: string): Medida | undefined {
   return /\bAFERIDO\b/.test(nome) ? 'aferido' : undefined;
 }
 
-function medidas(carga: Grupo | undefined): { campos: Record<Medida, string>; sobra: string[] } {
+/** No Simplificado, `tpMed` é código. O campo sai do código, e não do texto dele. */
+const MEDIDA_DO_CODIGO: Readonly<Record<string, Medida>> = { '02': 'bruto', '03': 'aferido', '05': 'baseCalculo' };
+
+function medidas(carga: Grupo | undefined, simplificado: boolean): { campos: Record<Medida, string>; sobra: string[] } {
   const campos: Record<Medida, string> = { bruto: '', baseCalculo: '', aferido: '', cubagem: '', volumes: '' };
   const sobra: string[] = [];
   for (const q of lista(carga?.infQ)) {
     const cUnid = texto(q, 'cUnid');
     const qCarga = texto(q, 'qCarga');
-    const campo = campoDaMedida(cUnid, texto(q, 'tpMed'));
+    const tpMed = texto(q, 'tpMed');
+    const emPeso = cUnid === '01' || cUnid === '02';
+    const campo = simplificado && emPeso ? MEDIDA_DO_CODIGO[tpMed] : campoDaMedida(cUnid, tpMed);
     if (campo !== undefined && campos[campo] === '') {
       campos[campo] = numero(cUnid === '02' ? emKg(qCarga) : qCarga, 0);
     } else {
-      sobra.push(`${texto(q, 'tpMed')} ${numero(qCarga, 0)} ${rotulo(textos.cUnid, cUnid)}`);
+      const nome = simplificado ? rotulo(textos.tpMedDoSimplificado, tpMed) : tpMed;
+      sobra.push(`${nome} ${numero(qCarga, 0)} ${rotulo(textos.cUnid, cUnid)}`);
     }
   }
   return { campos, sobra };
@@ -208,24 +299,68 @@ function icms(imp: Grupo | undefined): VistaCte['icms'] {
   };
 }
 
+/** O ICMS previsto do pagamento antecipado, que sai no lugar da CST e não tem campo no Anexo II. */
+function icmsPrevisto(imp: Grupo | undefined): string {
+  const v = valor(grupo(grupo(imp?.ICMS)?.gICMSPrevistoPagtoAntecip), 'vICMSPrevisto');
+  return v === '' ? '' : `ICMS previsto no pagamento antecipado: ${v}.`;
+}
+
+type Tributos = Readonly<Record<'ibs' | 'cbs' | 'ibsSN' | 'cbsSN', string>>;
+
+/** O IBS e a CBS regulares e os do Simples Nacional. Há regime que leva os dois (NT 2026.005, item 2.2). */
+function ibsECbs(g: Grupo | undefined): Tributos {
+  const regular = grupo(g?.gIBSCBS);
+  const simples = grupo(g?.gTribSN);
+  return {
+    ibs: valor(regular, 'vIBS'),
+    cbs: valor(grupo(regular?.gCBS), 'vCBS'),
+    ibsSN: valor(grupo(simples?.gIBSSN), 'vIBSSN'),
+    cbsSN: valor(grupo(simples?.gCBSSN), 'vCBSSN'),
+  };
+}
+
+const partesDosTributos = (t: Tributos): string[][] => [
+  ['IBS', t.ibs],
+  ['CBS', t.cbs],
+  ['IBS SN', t.ibsSN],
+  ['CBS SN', t.cbsSN],
+];
+
+/** O mesmo no Simplificado, com os totais das prestações. */
+function tributosDoTotal(total: Grupo | undefined): string {
+  const g = grupo(total?.IBSCBSTot);
+  if (g === undefined) return '';
+  const simples = grupo(g.gTribSN);
+  return linhaDeTributos([
+    ['IBS/CBS BC', valor(g, 'vBCIBSCBS')],
+    ...partesDosTributos({
+      ibs: valor(grupo(g.gIBS), 'vIBS'),
+      cbs: valor(grupo(g.gCBS), 'vCBS'),
+      ibsSN: valor(simples, 'vIBSSN'),
+      cbsSN: valor(simples, 'vCBSSN'),
+    }),
+    ['Valor total do CT-e', valor(total, 'vTotDFe')],
+  ]);
+}
+
+const linhaDeTributos = (partes: readonly (readonly string[])[]): string =>
+  `${partes
+    .filter(([, v]) => v !== '')
+    .map(([r, v]) => `${r} ${v}`)
+    .join(' | ')}.`;
+
 /** IBS, CBS e total: o Anexo II não tem campo para eles, então saem como texto nas observações. */
 function tributosNovos(imp: Grupo | undefined): string {
   const g = grupo(imp?.IBSCBS);
   if (g === undefined) return '';
-  const regular = grupo(g.gIBSCBS);
-  const simples = grupo(g.gTribSN);
   const partes = [
     ['IBS/CBS CST', texto(g, 'CST')],
     ['cClassTrib', texto(g, 'cClassTrib')],
-    ['BC', valor(regular, 'vBC')],
-    ['IBS', valor(regular, 'vIBS') || valor(grupo(simples?.gIBSSN), 'vIBSSN')],
-    ['CBS', valor(grupo(regular?.gCBS), 'vCBS') || valor(grupo(simples?.gCBSSN), 'vCBSSN')],
+    ['BC', valor(grupo(g.gIBSCBS), 'vBC')],
+    ...partesDosTributos(ibsECbs(g)),
     ['Valor total do CT-e', valor(imp, 'vTotDFe')],
   ];
-  return `${partes
-    .filter(([, v]) => v !== '')
-    .map(([r, v]) => `${r} ${v}`)
-    .join(' | ')}.`;
+  return linhaDeTributos(partes);
 }
 
 function situacao(prot: Grupo | undefined, tpEmis: string): SituacaoDacte {
@@ -253,8 +388,15 @@ function ler(xml: string): { cte: Grupo; prot: Grupo | undefined } {
   if (local === CTeElement.nome && ns === CTeElement.ns) {
     return { cte: decodificarRaiz(CTeElement, doc).valor as unknown as Grupo, prot: undefined };
   }
-  throw new ErroDa('documento_inesperado', `esperado cteProc ou CTe do modelo 57, recebido <${local}>`, {
-    detalhes: { raiz: local, esperado: ['cteProc', 'CTe'] },
+  if (local === cteSimpProcElement.nome && ns === cteSimpProcElement.ns) {
+    const proc = decodificarRaiz(cteSimpProcElement, doc).valor as unknown as Grupo;
+    return { cte: obrigatorio(proc, 'CTeSimp'), prot: grupo(grupo(proc.protCTe)?.infProt) };
+  }
+  if (local === CTeSimpElement.nome && ns === CTeSimpElement.ns) {
+    return { cte: decodificarRaiz(CTeSimpElement, doc).valor as unknown as Grupo, prot: undefined };
+  }
+  throw new ErroDa('documento_inesperado', `esperado cteProc, cteSimpProc, CTe ou CTeSimp, recebido <${local}>`, {
+    detalhes: { raiz: local, esperado: ['cteProc', 'CTe', 'cteSimpProc', 'CTeSimp'] },
   });
 }
 
@@ -265,10 +407,14 @@ export function lerCte(xml: string): VistaCte {
   const inf = obrigatorio(cte, 'infCte');
   const ide = obrigatorio(inf, 'ide');
   const emit = obrigatorio(inf, 'emit');
-  const norm = grupo(inf.infCTeNorm);
+  // No Simplificado, os grupos do infCTeNorm ficam no próprio infCte, e as prestações, no det.
+  const itens = lista(inf.det);
+  const simplificado = itens.length > 0;
+  const norm = simplificado ? inf : grupo(inf.infCTeNorm);
   const compl = grupo(inf.compl);
   const imp = grupo(inf.imp);
-  const prest = grupo(inf.vPrest);
+  const total = grupo(inf.total);
+  const prest = grupo(inf.vPrest) ?? total;
   const carga = grupo(norm?.infCarga);
   const fluxo = grupo(compl?.fluxo);
   const pessoas = {
@@ -278,8 +424,9 @@ export function lerCte(xml: string): VistaCte {
     dest: pessoa(grupo(inf.dest), 'enderDest'),
   };
   const papel = PAPEIS[Number(texto(grupo(ide.toma3), 'toma') || Number.NaN)];
-  const tomador = papel === undefined ? pessoa(grupo(ide.toma4), 'enderToma') : pessoas[papel];
-  const { campos, sobra } = medidas(carga);
+  const toma = grupo(inf.toma);
+  const tomador = papel === undefined ? pessoa(toma ?? grupo(ide.toma4), 'enderToma') : pessoas[papel];
+  const { campos, sobra } = medidas(carga, simplificado);
   const chave = texto(inf, 'Id').replace(/^CTe/, '');
   if (!/^[0-9]{6}[A-Z0-9]{12}[0-9]{26}$/.test(chave)) {
     throw new ErroDa('campo_ausente', 'CT-e sem a chave de acesso no Id');
@@ -301,28 +448,41 @@ export function lerCte(xml: string): VistaCte {
     tpCTe: rotulo(textos.tpCTe, campo('tpCTe')),
     tpServ: rotulo(textos.tpServ, campo('tpServ')),
     globalizado: campo('indGlobalizado') === '1' ? texto(grupo(norm?.infGlobalizado), 'xObs') : undefined,
-    inicio: `${campo('UFIni')} - ${campo('xMunIni')}`,
-    fim: `${campo('UFFim')} - ${campo('xMunFim')}`,
+    inicio: simplificado
+      ? pontaDasPrestacoes(itens, campo('UFIni'), 'xMunIni')
+      : `${campo('UFIni')} - ${campo('xMunIni')}`,
+    fim: simplificado
+      ? pontaDasPrestacoes(itens, campo('UFFim'), 'xMunFim')
+      : `${campo('UFFim')} - ${campo('xMunFim')}`,
     situacao: situacao(prot, campo('tpEmis')),
     qrCode: texto(grupo(cte.infCTeSupl), 'qrCodCTe'),
     emitente: pessoa(emit, 'enderEmit') as PessoaDacte,
-    suframa: texto(grupo(inf.dest), 'ISUF'),
+    // O Simplificado só tem a inscrição do tomador, que é a do destinatário quando é ele quem paga.
+    suframa: texto(grupo(inf.dest) ?? (texto(toma, 'toma') === '3' ? toma : undefined), 'ISUF'),
     ...(pessoas.rem === undefined ? {} : { remetente: pessoas.rem }),
     ...(pessoas.dest === undefined ? {} : { destinatario: pessoas.dest }),
     ...(pessoas.exped === undefined ? {} : { expedidor: pessoas.exped }),
     ...(pessoas.receb === undefined ? {} : { recebedor: pessoas.receb }),
     ...(tomador === undefined ? {} : { tomador }),
+    ...(simplificado
+      ? {
+          papelDoTomador: rotulo(textos.tomaDoSimplificado, texto(toma, 'toma')),
+          prestacoes: tabelaDePrestacoes(itens, ide),
+        }
+      : {}),
     carga: {
       produto: texto(carga, 'proPred'),
       outras: texto(carga, 'xOutCat'),
       valor: valor(carga, 'vCarga'),
       ...campos,
     },
-    componentes: lista(prest?.Comp).map((c) => [texto(c, 'xNome'), valor(c, 'vComp')] as const),
+    componentes: (simplificado ? componentesDasPrestacoes(itens) : lista(prest?.Comp)).map(
+      (c) => [texto(c, 'xNome'), valor(c, 'vComp')] as const,
+    ),
     vTPrest: valor(prest, 'vTPrest'),
-    vRec: valor(prest, 'vRec'),
+    vRec: valor(prest, 'vRec', 'vTRec'),
     icms: icms(imp),
-    documentos: documentos(inf, norm, pessoas.rem?.doc ?? ''),
+    documentos: documentos(inf, ide, norm, pessoas.rem?.doc ?? ''),
     fluxo: {
       origem: texto(fluxo, 'xOrig'),
       passagem: lista(fluxo?.pass)
@@ -334,10 +494,12 @@ export function lerCte(xml: string): VistaCte {
     observacoes: [
       texto(compl, 'xObs'),
       sobra.length === 0 ? '' : `Outras medidas da carga: ${sobra.join(', ')}.`,
+      icmsPrevisto(imp),
       tributosNovos(imp),
+      tributosDoTotal(total),
       texto(imp, 'infAdFisco'),
     ].filter(Boolean),
-    RNTRC: texto(grupo(grupo(norm?.infModal)?.rodo), 'RNTRC'),
+    modal: modalDacte(ide, compl, grupo(norm?.infModal)),
     usoDoEmissor: livres(compl?.ObsCont),
     aoFisco: livres(compl?.ObsFisco),
     veiculosNovos: lista(norm?.veicNovos).map((v) => [

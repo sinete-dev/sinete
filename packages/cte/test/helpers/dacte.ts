@@ -1,8 +1,9 @@
 /** CT-e sintéticos para o DACTE, autorizados pelo simulador ou só assinados. */
+import { expect } from 'bun:test';
 import { relogioManual } from '@sinete/core';
 import type { Documento } from '@sinete/da';
 import { dacte } from '../../src/da/index.ts';
-import type { DadosCte } from '../../src/index.ts';
+import type { CteMontado, CteSimplificadoMontado, DadosCte } from '../../src/index.ts';
 import { chaveDoc, cte, outraPessoa, SAO_PAULO } from './cte.ts';
 import { assinar, cenario, certificado, montado } from './sim.ts';
 
@@ -33,13 +34,39 @@ export const LONGO: DadosCte = cte({
   ],
 });
 
+export const textosDe = (d: Documento, folha?: number): string[] =>
+  (folha === undefined ? d.paginas : d.paginas.slice(folha, folha + 1)).flatMap((p) =>
+    p.ops.flatMap((op) => (op.t === 'texto' ? [op.s] : [])),
+  );
+/** O texto logo depois do rótulo, que é o conteúdo do campo. */
+export const campo = (d: Documento, rotulo: string): string | undefined => {
+  const t = textosDe(d);
+  return t[t.indexOf(rotulo) + 1];
+};
+/** Nada passa da borda, e os campos e tabelas do pé não invadem o que vem depois. */
+export function conferirFolhas(d: Documento): void {
+  expect(d.estatisticas.cortados).toBe(0);
+  for (const p of d.paginas) {
+    for (const op of p.ops) {
+      if (op.t === 'texto') expect(op.y).toBeLessThanOrEqual(291);
+      if (op.t === 'retangulo') {
+        expect(op.h).toBeGreaterThan(0);
+        expect(op.y + op.h).toBeLessThanOrEqual(290.01);
+      }
+    }
+  }
+}
+
 let cert: ReturnType<typeof certificado> | undefined;
 
 /** O `cteProc` que o simulador autorizou. */
-export async function cteProc(dados?: DadosCte): Promise<string> {
+export const cteProc = async (dados?: DadosCte): Promise<string> => procDe(await montado(dados));
+
+/** O `cteProc`, ou o `cteSimpProc`, de um CT-e montado. */
+export async function procDe(m: CteMontado | CteSimplificadoMontado): Promise<string> {
   cert ??= certificado();
   const c = await cert;
-  const r = await cenario(c).cliente.autorizar(await assinar(await montado(dados), c));
+  const r = await cenario(c).cliente.autorizar(await assinar(m, c));
   if (r.tipo !== 'autorizado' || r.valor.cteProc === undefined) throw new Error(JSON.stringify(r));
   return r.valor.cteProc;
 }

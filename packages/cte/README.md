@@ -35,7 +35,7 @@ else for (const o of r.ocorrencias) console.log(o.caminho, o.mensagem);
 
 **O que monta hoje:** CT-e modelo 57 normal, complementar e de substituição, nos seis modais, em emissão normal ou em contingência, nos serviços normal, subcontratação, redespacho, redespacho intermediário e vinculado a multimodal.
 
-**Modal:** o grupo informado (`rodoviario`, `aereo`, `aquaviario`, `ferroviario`, `dutoviario` ou `multimodal`) define o `modal` do CT-e, e só um deles entra. O aéreo exige a origem e o destino em `complemento.fluxo`. Os contêineres do aquaviário só vão no redespacho intermediário e no serviço vinculado. O `tpServ` `'4'` exige `multimodais`, as chaves dos CT-e do operador, que tem de ser o tomador. As regras conferidas são G025 a G032, G055 a G058, G070 a G075 do Anexo I e, da NT 2025.001, 371 a 374 (dutoviário) e 759 (cabotagem). O DACTE ainda não está no pacote, para nenhum modal nem documento.
+**Modal:** o grupo informado (`rodoviario`, `aereo`, `aquaviario`, `ferroviario`, `dutoviario` ou `multimodal`) define o `modal` do CT-e, e só um deles entra. O aéreo exige a origem e o destino em `complemento.fluxo`. Os contêineres do aquaviário só vão no redespacho intermediário e no serviço vinculado. O `tpServ` `'4'` exige `multimodais`, as chaves dos CT-e do operador, que tem de ser o tomador. As regras conferidas são G025 a G032, G055 a G058, G070 a G075 do Anexo I e, da NT 2025.001, 371 a 374 (dutoviário) e 759 (cabotagem).
 
 **O que ainda não monta:** compra governamental, DC-e nos documentos transportados e CT-e globalizado.
 
@@ -248,7 +248,7 @@ if (d.tipo === 'pendente') await agendarRetomada('viagem-42'); // emissor.retoma
 
 ## DACTE
 
-`@sinete/cte/da` desenha o DACTE do CT-e rodoviário em A4 retrato (MOC CT-e 4.00, Anexo II), a partir do XML autorizado, e reexporta os renderizadores do `@sinete/da`.
+`@sinete/cte/da` desenha o DACTE dos seis modais em A4 retrato (MOC CT-e 4.00, Anexo II), a partir do XML autorizado, e reexporta os renderizadores do `@sinete/da`.
 
 ```ts sem-checagem
 import { dacte, gerarPdf } from '@sinete/cte/da';
@@ -256,13 +256,14 @@ import { dacte, gerarPdf } from '@sinete/cte/da';
 const pdf = gerarPdf(dacte(cteProc, { logo }));
 ```
 
-- **Nada some.** Documentos originários, componentes, observações e veículos novos que não cabem na primeira folha continuam nas seguintes, com o cabeçalho repetido. O texto que não cabe no campo dele sai inteiro nas observações gerais, com o nome do campo.
+- **Nada some.** Documentos originários, componentes, observações e veículos novos que não cabem na primeira folha continuam nas seguintes, com o cabeçalho repetido. O texto que não cabe no campo dele sai inteiro nas observações gerais, com o nome do campo. O que ainda assim ficar cortado é contado em `estatisticas.cortados`.
+- **Simplificado.** Nem o MOC nem a NT 2024.002 trazem um modelo de DACTE para ele. O `dacte` usa o do Anexo II com o que o documento tem: sai o quadro de remetente e destinatário, entra o papel do tomador e entra a tabela das prestações. Cada documento originário diz de qual prestação é, e os componentes do valor saem somados pelo nome.
 - **Situação.** Sem protocolo, o DACTE sai com a marca "SEM VALOR FISCAL". Na off-line, sai com "EMITIDO EM CONTINGÊNCIA OFF-LINE" (Ajuste SINIEF 09/07, cláusula décima terceira).
 - **Cancelamento.** Passe o `procEventoCTe` em `cancelado`. O evento de outro CT-e, ou não registrado, lança `ErroDa` com `evento_incompativel`. Com `true`, a marca sai sem protocolo.
 - **IBS e CBS.** O modelo oficial não tem quadro para eles. Os valores saem nas observações gerais.
 - **Canhoto.** `canhoto: false` tira o canhoto, que não é obrigatório.
 
-Os outros modais ainda lançam `formato_incompativel`. A assinatura do XML não é conferida: o DACTE mostra o que está nele.
+A assinatura do XML não é conferida: o DACTE mostra o que está nele.
 
 ## Rejeições
 

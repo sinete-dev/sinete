@@ -156,6 +156,16 @@ describe('conteúdo', () => {
     }
   });
 
+  test('cor de veículo e nome de componente no tamanho máximo não são cortados', async () => {
+    const xNome = 'GERENC. MWMWMWM';
+    const xCor = 'VERMELHO METALICO PEROLADO E TETO PRETO1';
+    const veiculo = { chassi: '9BWZZZ377VT004251', cCor: '1234', xCor, cMod: '123456', vUnit: '1.00', vFrete: '1.00' };
+    const dados = cte({ prestacao: { componentes: [{ xNome, vComp: '4250.50' }] }, veiculosNovos: [veiculo] });
+    const d = dacte(deProducao(await cteProc(dados)));
+    expect(textosDe(d)).toEqual(expect.arrayContaining([xNome, `1234 - ${xCor}`]));
+    expect(d.estatisticas.cortados).toBe(0);
+  });
+
   test('expedidor e recebedor só aparecem quando existem', () => {
     expect(textosDe(casos.producao as Documento)).not.toContain('EXPEDIDOR:');
     expect(textosDe(casos.longo as Documento)).toEqual(expect.arrayContaining(['EXPEDIDOR:', 'RECEBEDOR:']));
@@ -245,6 +255,14 @@ describe('conteúdo', () => {
     expect(textosDe(dacte(xml))).toContain(
       'IBS/CBS CST 000 | cClassTrib 000001 | BC 3.740,44 | IBS 3,74 | CBS 33,66 | Valor total do CT-e 4.250,50.',
     );
+    const comSimples = trocar(
+      trocar(xml, '<vCBS>33.66</vCBS>', '<vCBS>0.00</vCBS>'),
+      '</gIBSCBS></IBSCBS>',
+      '</gIBSCBS><gTribSN><gCBSSN><pCBSSN>2.0000</pCBSSN><vCBSSN>85.01</vCBSSN></gCBSSN></gTribSN></IBSCBS>',
+    );
+    expect(textosDe(dacte(comSimples))).toContain(
+      'IBS/CBS CST 000 | cClassTrib 000001 | BC 3.740,44 | IBS 3,74 | CBS 0,00 | CBS SN 85,01 | Valor total do CT-e 4.250,50.',
+    );
   });
 
   test('CT-e globalizado, e o canhoto que sai quando não se quer', () => {
@@ -314,7 +332,6 @@ describe('entrada e saída', () => {
     expect(erroDe(() => dacte('<nfeProc/>'))).toBe('documento_inesperado');
     expect(erroDe(() => dacte('<CTe xmlns="http://www.portalfiscal.inf.br/cte"/>'))).toBe('campo_ausente');
     expect(erroDe(() => dacte(trocar(simples, /Id="CTe[^"]+"/, 'Id="x"')))).toBe('campo_ausente');
-    expect(erroDe(() => dacte(trocar(simples, '<modal>01</modal>', '<modal>02</modal>')))).toBe('formato_incompativel');
     expect(erroDe(() => dacte(simples, { logo: new Uint8Array([1, 2, 3]) }))).toBe('imagem_invalida');
   });
 
@@ -361,5 +378,21 @@ describe('entrada e saída', () => {
     ]).toEqual(['(65) 3333-4444', '(65) 99999-8888', '190', '23/12/2026', '']);
     expect(quebrar('a'.repeat(100), 20, 7).join('')).toBe('a'.repeat(100));
     expect(quebrar('', 20, 7)).toEqual([]);
+  });
+});
+
+describe('pagamento antecipado e multa e juros (NT 2026.004)', () => {
+  test('o ICMS previsto vai para as observações, e as chaves, para os documentos', async () => {
+    const chave = chaveDoc(77, '57');
+    const previsto = {
+      pagamentoAntecipado: { tpPagAnt: '1' },
+      impostos: { icms: { vICMSPrevisto: '12.50' } },
+    } as const;
+    const pagamento = dacte(await semProtocolo(cte(previsto as never)));
+    expect(textosDe(pagamento).join(' ')).toContain('ICMS previsto no pagamento antecipado: 12,50.');
+    const depois = dacte(await semProtocolo(cte({ pagamentoAntecipado: { tpPagAnt: '3', chaves: [chave] } } as never)));
+    expect(textosDe(depois)).toContain('PAGTO. ANTECIPADO');
+    const multa = { multaJuros: { chave }, impostos: { icms: { CST: '41' } } } as const;
+    expect(textosDe(dacte(await semProtocolo(cte(multa as never))))).toContain('CT-e MULTA E JUROS');
   });
 });
