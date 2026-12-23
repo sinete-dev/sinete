@@ -1,5 +1,17 @@
 # @sinete/mdfe
 
+## 0.6.1
+
+### Patch Changes
+
+- Updated dependencies [ed36047]
+- Updated dependencies [d1e0b4f]
+- Updated dependencies [4de919d]
+- Updated dependencies [c8de048]
+- Updated dependencies [656075e]
+  - @sinete/transport@0.5.0
+  - @sinete/schemas@0.4.0
+
 ## 0.6.0
 
 ### Minor Changes

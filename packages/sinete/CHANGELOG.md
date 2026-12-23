@@ -1,5 +1,80 @@
 # sinete
 
+## 0.10.0
+
+### Minor Changes
+
+- fcbf9a2: `@sinete/da`: `daEvento` ganha a opção `nomeMunicipio`, a mesma do `danfse`. No encerramento do MDF-e (110112), o `evEncMDFe` só traz o código IBGE do município (`cMun`); com a opção, o documento mostra o nome que ela devolve em "MUNICÍPIO DO ENCERRAMENTO". Sem a opção, ou quando ela devolve `undefined`, a linha continua com o código IBGE, como antes.
+- 4584e28: `ehTransitorio(tipo, cStat)` na raiz do `@sinete/emissor`: diz se a recusa é do serviço (paralisado, SVC não ativada, erro não catalogado) e não do documento. Antes, quem precisava da lista tinha que ler o `cstat.json` de dentro do pacote.
+- ed36047: Acre, Bahia e São Paulo desligaram a inutilização em 11/11/2026 (NT 2023.002 v1.02). A partir dessa data, `inutilizar()` nessas UFs lança `servico_nao_oferecido` antes de enviar, em vez de receber 998 ou HTTP 404. `inutilizacaoEncerrada(uf, ambiente)`, do `@sinete/transport`, traz a data e a fonte.
+- d1e0b4f: NF-e e NFC-e no PL_010i, o pacote em produção desde 14/12/2026 (NT 2025.002 v1.60, NT 2026.005, NT 2026.006 e NT 2026.008). O montador escolhe o PL pela data, sem mudança de quem usa.
+  
+  - Item: `vUnComLiq` e `vProdLiq` (o total `vProdLiqTot` é somado pelo montador), `nDPI`, `cAtivSN`, `identProd`, `gPagAntecipado`, mais de um `DFeReferenciado` e o `indRefPerda`, e `indBemMovelUsado` 2 e 3.
+  - Emitente e destinatário: `tpRegimeIBSCBS`, `gIdentificacaoAdicional`, `gContranotaPR` e `cCIBObra`.
+  - ICMS previsto no pagamento antecipado (`grupo: 'previstoPagtoAntecip'`), pagamentos vinculados (`gPgtoVinc`), `tpNFDebito` 09 e o total `gTribSN` do Simples Nacional.
+  - Em `@sinete/ibs-cbs`, `transferenciaDeCredito` aceita `competApur`, que o PL_010i exige.
+  - No objeto montado (`infNFe`), `det[].DFeReferenciado` agora é sempre uma lista. O XML com um só não muda.
+  - Campo do PL_010i informado numa data de PL anterior volta como `campo_fora_do_pl`.
+- 4de919d: NFS-e Nacional: leiaute 1.02 (NT SE/CGNFS-e 009), em produção desde 08/12/2026 em paralelo ao 1.01. O padrão continua o 1.01.
+  
+  - `versaoLeiaute: '1.02'` no `montarDps`, no `criarClienteNfse`, nos pedidos de evento e no `criarEmissorNfse`. Em produção, o 1.02 vai para `sefin.nfse.gov.br/v2`. O envio e a retomada seguem a versão da própria DPS. Consulta, evento e PDF por chave de uma nota da outra versão recebem `versaoLeiaute` na chamada.
+  - **Ligue o 1.02 em dois passos:** primeiro atualize o pacote em todos os processos que usam o mesmo store, inclusive os jobs de retomada, e só depois, em outro deploy, passe `versaoLeiaute: '1.02'`. Um processo na release anterior retomaria a DPS 1.02 no endereço do 1.01 e poderia tratar como recusada, e descartar, uma nota que foi emitida. Para voltar a uma release anterior, volte antes a opção para o 1.01 e espere as DPS 1.02 pendentes terminarem. A release anterior não cancela, não consulta nem gera o PDF das NFS-e já emitidas no 1.02: para elas, mantenha um processo na release nova.
+  - Na entrada, `valores.ajusteBC`, `indDest`, `destinatario`, `ibsCbs.bensMoveis` e `ibsCbs.condominios` são do 1.02, e `valores.deducaoReducao` e `ibsCbs.reembolsos`, do 1.01. O campo da outra versão volta como `campo_proibido`. `ibsCbs.cIndOp` passa a ser opcional no tipo, e a montagem o exige no 1.01.
+  - `NfseGerada.nfse` e `NfseConsultada.nfse` passam a ser `NfseLida`, a união das duas formas. Quem lê campos que mudaram de lugar precisa conferir a `versao`, e o código TypeScript que lia esses campos direto pode deixar de compilar. Vale mesmo sem ligar o 1.02.
+  - `lerChaveNfse` aceita letras nas 4 últimas posições do código numérico.
+  - Transporte: `versao` no `nfseEndpoint`.
+  - DANFSe: lê a NFS-e 1.02, com o total de ajustes do ISSQN e do IBS/CBS da NT 008 v1.03.01.
+  - Correção no emissor: a DPS de prestador com CNPJ alfanumérico lançava erro depois do envio, na emissão e na retomada, por causa das letras no Id.
+- c8de048: NFS-e Nacional: módulo `nfse/1.02-20261208` (NT SE/CGNFS-e 009), com DPS, NFS-e, pedido de evento e evento, e a família de vigência `nfse/1.02`. A família `nfse` continua escolhendo o 1.01.
+- 656075e: NF-e e NFC-e: módulo `nfe/PL_010i`, do pacote PL_010i_v1.03 (NT 2025.002 v1.60, NT 2026.005, NT 2026.006 e NT 2026.008).
+
+### Patch Changes
+
+- 4a3c541: Acertos no PL_010i, na NFS-e 1.02 e no simulador.
+  
+  - `@sinete/nfe`: o grupo `IBSCBS` pronto é conferido pelo PL da data de emissão, e não sempre pelo PL_010i. A transferência de crédito com data de PL anterior volta a montar sem o `competApur`. O `vUnComLiq` malformado dá uma ocorrência só. `DfeReferenciado`, `IcmsPrevistoPagtoAntecip` e `IdentificacaoAdicional` passam a ser exportados.
+  - `@sinete/nfse`: o dígito verificador do CNPJ ou CPF do `destinatario` é conferido na montagem, como o do prestador e o do tomador (`documento_invalido`).
+  - `@sinete/sefaz-sim`: a DPS 1.02 sem o grupo `trib`, que o leiaute aceita, é emitida em vez de lançar erro.
+  - `@sinete/ibs-cbs`: o README corrige o efeito do arredondamento da alíquota efetiva na compra governamental de 2027.
+- 9462cdc: Compra governamental de 2027 e 2028 na NF-e: a redistribuição do art. 473 da LC 214/2025 passa a ir na alíquota nominal, como pede a NT 2025.002 v1.61. Na compra da União, `pCBS` é a soma das alíquotas da CBS e do IBS, e `pIBSUF` e `pIBSMun` saem zerados. Na do Estado e do Distrito Federal, `pIBSUF` leva a soma do IBS, e na do Município, `pIBSMun`. Consórcio público e Comitê Gestor (`tpEnteGov` 5 e 6) deixam de ter redistribuição. Antes, só a alíquota efetiva era redistribuída, e a nota era recusada na montagem pela UB28-10, pela UB47-10 e pela UB66-10 (`ibscbs_regra_nt`).
+  
+  O `validar` segue a v1.61 na UB18-10, na UB37-10 e na UB56-20: a compra governamental tem a alíquota própria, e a regra não se aplica a nota complementar, a nota de crédito 01 nem a nota de débito 04 e 09. Na compra da União, uma classificação com percentual de redução diferente entre a CBS e o IBS (hoje só o 200025) é recusada com `ibscbs_classificacao_invalida` (`entrada_invalida`), porque a NT não diz como somar. O `NAO_IMPLEMENTADAS` lista a UB18-20 e a UB37-20, que conferem a nominal do IBS nesses casos e só entram em homologação em 29/03/2027.
+  
+  A regra já vale para os dois anos, mas a nota de 2028 continua recusada na montagem até o Senado fixar a alíquota da CBS e o redutor de compras governamentais daquele ano. A de 2027 passa a montar.
+- 63efd5d: Tabelas do IBS e da CBS no IT 2025.002 v1.71 (cClassTrib, 30/10/2026) e v1.70 (cCredPres), com a Calculadora offline da RFB V0074 (26/11/2026) no lugar da V0059.
+  
+  - Nove cClassTrib novos: 000006, 200055, 200056, 400003, 400004, 550026, 550027, 550028 e 550029.
+  - Documentos em que o código pode ser usado: 410022, 410023, 410024 e 410025 passam a valer na NF-e. 200001 sai do CT-e OS, 550021 sai da Duimp, e 410028 e 410034 deixam de valer em qualquer documento. 410003, 410037 e 410999 entram na DIR, e 200012 e 200033 saem.
+  - 410014 não permite mais `gCredPresOper`. Os `cCredPres` 01 e 03 não se apropriam mais pela nota, só por evento.
+  - NFS-e: a troca de vínculos NBS x cClassTrib x indicador de operação que a V0059 marcava para 03/11/2026 passa para 07/12/2026. Entre 03/11 e 06/12/2026 valem os vínculos de antes. Dos vínculos novos, 3.084 só mudaram de data ou não mudaram, 112 saíram e 196 entraram (a maioria troca o indicador 020201 pelo 020202 na redução de 200045 e 200046).
+  - Campos novos: `tpDoacao` no cClassTrib (se o `indDoacao` é vedado, obrigatório ou só da doação tributada), e `exigeDeclaracaoDePagamento` e `modelos` no `cCredPres`.
+  - A Calculadora V0074 é distribuída com vigências antecipadas para teste. O dataset usa as datas legais, reconstruídas das migrações que a própria RFB publica.
+- 90527eb: NFC-e com fato gerador a partir de 01/01/2027: pagamento, troco e `pagamentoIgualTotal` passam a usar o `vNFTot`, que soma IBS, CBS e IS (NT 2025.002 v1.61, YA03-10, YA03-20 e YA09-10). Com o `vNF`, a SEFAZ recusaria a nota com 865 ou 869. Até 31/12/2026 os dois totais são iguais e nada muda. Na NF-e, só `pagamentoIgualTotal` muda.
+  
+  - Cobre do cliente o `vNFTot`, não o `vNF`, e informe os pagamentos por ele. Quem informa `vTroco` calcula pelo `vNFTot`. Quem não informa não precisa fazer nada. Na nota sem IBS, CBS e IS não há `vNFTot`, e o valor a cobrar continua sendo o `vNF`.
+  - Atualize antes de 01/01/2027. A versão é minor, e a faixa antiga no `package.json` não a alcança. Quem usa o `sinete` passa para `^0.10.0`. Quem usa os pacotes separados sobe o `@sinete/nfe` para `^0.7.0` e, se usa o `@sinete/emissor`, sobe junto para `^0.4.0`, porque a 0.3 só aceita o `@sinete/nfe` 0.6. O `@sinete/emissor` 0.4 também pede `@sinete/da` `^0.5.0`, `@sinete/nfse` `^0.5.0` e `@sinete/mdfe` `^0.6.1`, de quem usar cada um.
+- Updated dependencies [4a3c541]
+- Updated dependencies [9462cdc]
+- Updated dependencies [fcbf9a2]
+- Updated dependencies [4584e28]
+- Updated dependencies [63efd5d]
+- Updated dependencies [ed36047]
+- Updated dependencies [d1e0b4f]
+- Updated dependencies [4de919d]
+- Updated dependencies [90527eb]
+- Updated dependencies [c8de048]
+- Updated dependencies [656075e]
+  - @sinete/nfe@0.7.0
+  - @sinete/nfse@0.5.0
+  - @sinete/ibs-cbs@0.3.0
+  - @sinete/da@0.5.0
+  - @sinete/emissor@0.4.0
+  - @sinete/ibs-cbs-dados@2026.12.1
+  - @sinete/transport@0.5.0
+  - @sinete/schemas@0.4.0
+  - @sinete/mdfe@0.6.1
+  - @sinete/cli@0.2.5
+
 ## 0.9.1
 
 ### Patch Changes

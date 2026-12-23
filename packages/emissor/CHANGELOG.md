@@ -1,5 +1,49 @@
 # @sinete/emissor
 
+## 0.4.0
+
+### Minor Changes
+
+- 4584e28: `ehTransitorio(tipo, cStat)` na raiz do `@sinete/emissor`: diz se a recusa é do serviço (paralisado, SVC não ativada, erro não catalogado) e não do documento. Antes, quem precisava da lista tinha que ler o `cstat.json` de dentro do pacote.
+- 4de919d: NFS-e Nacional: leiaute 1.02 (NT SE/CGNFS-e 009), em produção desde 08/12/2026 em paralelo ao 1.01. O padrão continua o 1.01.
+  
+  - `versaoLeiaute: '1.02'` no `montarDps`, no `criarClienteNfse`, nos pedidos de evento e no `criarEmissorNfse`. Em produção, o 1.02 vai para `sefin.nfse.gov.br/v2`. O envio e a retomada seguem a versão da própria DPS. Consulta, evento e PDF por chave de uma nota da outra versão recebem `versaoLeiaute` na chamada.
+  - **Ligue o 1.02 em dois passos:** primeiro atualize o pacote em todos os processos que usam o mesmo store, inclusive os jobs de retomada, e só depois, em outro deploy, passe `versaoLeiaute: '1.02'`. Um processo na release anterior retomaria a DPS 1.02 no endereço do 1.01 e poderia tratar como recusada, e descartar, uma nota que foi emitida. Para voltar a uma release anterior, volte antes a opção para o 1.01 e espere as DPS 1.02 pendentes terminarem. A release anterior não cancela, não consulta nem gera o PDF das NFS-e já emitidas no 1.02: para elas, mantenha um processo na release nova.
+  - Na entrada, `valores.ajusteBC`, `indDest`, `destinatario`, `ibsCbs.bensMoveis` e `ibsCbs.condominios` são do 1.02, e `valores.deducaoReducao` e `ibsCbs.reembolsos`, do 1.01. O campo da outra versão volta como `campo_proibido`. `ibsCbs.cIndOp` passa a ser opcional no tipo, e a montagem o exige no 1.01.
+  - `NfseGerada.nfse` e `NfseConsultada.nfse` passam a ser `NfseLida`, a união das duas formas. Quem lê campos que mudaram de lugar precisa conferir a `versao`, e o código TypeScript que lia esses campos direto pode deixar de compilar. Vale mesmo sem ligar o 1.02.
+  - `lerChaveNfse` aceita letras nas 4 últimas posições do código numérico.
+  - Transporte: `versao` no `nfseEndpoint`.
+  - DANFSe: lê a NFS-e 1.02, com o total de ajustes do ISSQN e do IBS/CBS da NT 008 v1.03.01.
+  - Correção no emissor: a DPS de prestador com CNPJ alfanumérico lançava erro depois do envio, na emissão e na retomada, por causa das letras no Id.
+
+### Patch Changes
+
+- d1e0b4f: NF-e e NFC-e no PL_010i, o pacote em produção desde 14/12/2026 (NT 2025.002 v1.60, NT 2026.005, NT 2026.006 e NT 2026.008). O montador escolhe o PL pela data, sem mudança de quem usa.
+  
+  - Item: `vUnComLiq` e `vProdLiq` (o total `vProdLiqTot` é somado pelo montador), `nDPI`, `cAtivSN`, `identProd`, `gPagAntecipado`, mais de um `DFeReferenciado` e o `indRefPerda`, e `indBemMovelUsado` 2 e 3.
+  - Emitente e destinatário: `tpRegimeIBSCBS`, `gIdentificacaoAdicional`, `gContranotaPR` e `cCIBObra`.
+  - ICMS previsto no pagamento antecipado (`grupo: 'previstoPagtoAntecip'`), pagamentos vinculados (`gPgtoVinc`), `tpNFDebito` 09 e o total `gTribSN` do Simples Nacional.
+  - Em `@sinete/ibs-cbs`, `transferenciaDeCredito` aceita `competApur`, que o PL_010i exige.
+  - No objeto montado (`infNFe`), `det[].DFeReferenciado` agora é sempre uma lista. O XML com um só não muda.
+  - Campo do PL_010i informado numa data de PL anterior volta como `campo_fora_do_pl`.
+- 90527eb: NFC-e com fato gerador a partir de 01/01/2027: pagamento, troco e `pagamentoIgualTotal` passam a usar o `vNFTot`, que soma IBS, CBS e IS (NT 2025.002 v1.61, YA03-10, YA03-20 e YA09-10). Com o `vNF`, a SEFAZ recusaria a nota com 865 ou 869. Até 31/12/2026 os dois totais são iguais e nada muda. Na NF-e, só `pagamentoIgualTotal` muda.
+  
+  - Cobre do cliente o `vNFTot`, não o `vNF`, e informe os pagamentos por ele. Quem informa `vTroco` calcula pelo `vNFTot`. Quem não informa não precisa fazer nada. Na nota sem IBS, CBS e IS não há `vNFTot`, e o valor a cobrar continua sendo o `vNF`.
+  - Atualize antes de 01/01/2027. A versão é minor, e a faixa antiga no `package.json` não a alcança. Quem usa o `sinete` passa para `^0.10.0`. Quem usa os pacotes separados sobe o `@sinete/nfe` para `^0.7.0` e, se usa o `@sinete/emissor`, sobe junto para `^0.4.0`, porque a 0.3 só aceita o `@sinete/nfe` 0.6. O `@sinete/emissor` 0.4 também pede `@sinete/da` `^0.5.0`, `@sinete/nfse` `^0.5.0` e `@sinete/mdfe` `^0.6.1`, de quem usar cada um.
+- Updated dependencies [4a3c541]
+- Updated dependencies [9462cdc]
+- Updated dependencies [fcbf9a2]
+- Updated dependencies [63efd5d]
+- Updated dependencies [ed36047]
+- Updated dependencies [d1e0b4f]
+- Updated dependencies [4de919d]
+- Updated dependencies [90527eb]
+  - @sinete/nfe@0.7.0
+  - @sinete/nfse@0.5.0
+  - @sinete/da@0.5.0
+  - @sinete/transport@0.5.0
+  - @sinete/mdfe@0.6.1
+
 ## 0.3.6
 
 ### Patch Changes

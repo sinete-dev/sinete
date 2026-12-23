@@ -1,5 +1,13 @@
 # @sinete/cli
 
+## 0.2.5
+
+### Patch Changes
+
+- Updated dependencies [ed36047]
+- Updated dependencies [4de919d]
+  - @sinete/transport@0.5.0
+
 ## 0.2.4
 
 ### Patch Changes
