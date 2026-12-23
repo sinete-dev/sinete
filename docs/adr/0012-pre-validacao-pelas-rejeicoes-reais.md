@@ -150,6 +150,18 @@ A Tabela de CFOP do Portal da NF-e (Documentos, Diversos; IT 2023.002 v2.10, pub
 
 CFOP fora da tabela versionada nunca é recusado: não é devolução para a 328 e, com o CST 50, não se sabe se é retorno ou remessa. Os testes de grupos do ICMS do `@sinete/nfe` montavam CST 10, 30, 50, 70 e 90 para o consumidor final não contribuinte, que a SEFAZ recusaria com 508; passaram a usar um destinatário contribuinte.
 
+## Tipo da nota de crédito e de débito (23/12/2026)
+
+A leitura da NT 2025.002 v1.61 regra por regra, sem esperar a rejeição aparecer num integrador, mostrou que o `montarNfe` aceitava a nota de crédito e a de débito com o tipo errado. As seis regras abaixo cumprem as quatro condições do critério, são só do modelo 55 e moram em `packages/nfe/src/build/finalidade.ts`:
+
+- crédito informa o tipo (B25.2-20, 1164); débito é de saída (B25-120, 1162) e informa o tipo (B25.1-20, 1009);
+- `tpNFCredito` só no crédito (B25.2-10, 1163) e `tpNFDebito` só no débito (B25.1-10, 1139);
+- crédito 02 só a partir de 2029 (B25.2-30, 1145). O ano é lido em UTC, o primeiro fuso a chegar a 2029.
+
+A I08-144 (328) ganhou na v1.60 a exceção 2, da nota de débito 09, que a conferência de 06/10 não tinha: ela recusava uma nota válida.
+
+A B25-110 (1161, crédito é de entrada) cumpre o critério e ainda não é conferida: entra em outra mudança.
+
 ## A barreira da recusa repetida (656)
 
 A regra do consumo indevido conta a mesma NF-e com a mesma rejeição. Reenviar a mesma nota depois de uma rejeição que só depende dela dá sempre a mesma rejeição; depois de uma que depende do cadastro da SEFAZ (203, 230), pode passar, se a causa foi resolvida fora da nota. O emissor conta as recusas iguais e barra o reenvio só a partir de um limite:

@@ -60,6 +60,7 @@ import { VERSAO_PACOTE } from '../versao-gerada.ts';
 import { apuradosDoPedido } from './apurados.ts';
 import { avisosDoCredito, creditoDoPedido } from './credito.ts';
 import { conferirDestinatario } from './destinatario.ts';
+import { tipoDaNota } from './finalidade.ts';
 import {
   decimaisInvalidos,
   grupoInvalido,
@@ -1716,6 +1717,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   // Regras da SEFAZ que só dependem do documento (ADR 0012).
   cstComIsento(entrada, idDest, issues);
   if (!nfce) {
+    tipoDaNota(entrada, finNFeIn, agora, issues);
     cfopDeDevolucao(entrada, issues);
     cstComNaoContribuinte(entrada, { idDest, uf: emitUf }, issues);
   }
