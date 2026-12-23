@@ -538,6 +538,54 @@
     }
   },
   "camposDasRegras": {
+    "N23-10": {
+      "campo": "I05c",
+      "motivo": "A regra acusa o CEST do item não informado."
+    },
+    "N12-98": {
+      "campo": "I05f",
+      "motivo": "A regra confere o código de benefício fiscal (cBenef) do item."
+    },
+    "X07-10": {
+      "campo": "X10",
+      "motivo": "A regra acusa a UF do transportador não informada."
+    },
+    "I08-94": {
+      "campo": "E03a",
+      "motivo": "A regra acusa o idEstrangeiro informado em operação interestadual."
+    },
+    "C18-20": {
+      "campo": "G09",
+      "motivo": "A regra acusa a UF do local de entrega não informada."
+    },
+    "U01-10": {
+      "campo": "C19",
+      "motivo": "A regra acusa a inscrição municipal do emitente não informada."
+    },
+    "I08-110": {
+      "campo": "I18",
+      "motivo": "A regra exige os dados da DI."
+    },
+    "I08-120": {
+      "campo": "O01",
+      "motivo": "A regra exige o grupo do IPI."
+    },
+    "I08-130": {
+      "campo": "P01",
+      "motivo": "A regra exige o grupo do Imposto de Importação."
+    },
+    "9I03-40": {
+      "campo": "I12",
+      "motivo": "A regra acusa o GTIN da unidade tributável."
+    },
+    "B25d-30": {
+      "campo": "F01",
+      "motivo": "A regra exige o local da retirada."
+    },
+    "UB122-40": {
+      "campo": "I17c",
+      "motivo": "A regra exige indBemMovelUsado=1 no item."
+    },
     "1C17-60": { "campo": "C02", "motivo": "O CNPJ do emitente é que não está no cadastro, e não a IE." },
     "1C17-70": { "campo": "C02a", "motivo": "O CPF do emitente é que não está no cadastro, e não a IE." },
     "5E17-80": { "campo": "E03", "motivo": "O CPF do destinatário é que não está no cadastro, e não a IE." },
