@@ -115,6 +115,8 @@ export interface OperacaoClassificada {
   readonly modelo: number;
   readonly local: LocalDaOperacao;
   readonly compraGovernamental?: CompraGovernamental;
+  /** Tipo de nota de débito. Na perda em estoque (`07`), o estorno de crédito vale com cClassTrib que o veda (UB116-10). */
+  readonly tpNFDebito?: string;
   readonly itens: readonly ItemClassificado[];
 }
 

@@ -518,6 +518,8 @@ export const REGRAS: readonly Regra[] = [
     BOTH,
     (ctx, report) => {
       const d = ctx.documento;
+      // Também com `ignorarAtivacao`, que não olha o CRT das janelas.
+      if (d.crt === 4) return;
       if (
         (d.finNFe === 4 || d.finNFe === 2) &&
         d.emissaoReferenciada !== undefined &&

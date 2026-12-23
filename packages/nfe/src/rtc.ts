@@ -254,6 +254,7 @@ function calcularCom(
   const op: OperacaoClassificada = {
     modelo: Number(nota.mod),
     local: localDaOperacao(nota),
+    ...(nota.tpNFDebito === undefined ? {} : { tpNFDebito: nota.tpNFDebito }),
     ...(nota.compraGov === undefined
       ? {}
       : {
