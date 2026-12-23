@@ -930,6 +930,10 @@ describe('perda no transporte (112130 e 211124) e sucessão (212110 e 212120), N
       '<gPerecimento nItem="1"><vIBS>0.10</vIBS><vCBS>0.90</vCBS><gControleEstoque><qPerecimento>2.0000</qPerecimento>' +
         '<uPerecimento>UN</uPerecimento><vIBS>0.00</vIBS><vCBS>0.45</vCBS></gControleEstoque></gPerecimento>',
     );
+    // Cliente com outra UF e outro autor: o cancelamento tira os dois da chave, como o registro.
+    const outro = s.cliente({ canal: c.emitente, opcoes: { uf: 'RJ', autor: { CNPJ: CNPJ_DEST } } });
+    const doCif = cif.valor.nProt as string;
+    expect((await outro.cancelarEvento({ chave, tpEvento: '112130', nSeqEvento: 1, nProt: doCif })).cStat).toBe('135');
     expect((await s.client.informarPerdaDoAdquirente({ chave, itens: [PERDA] })).cStat).toBe('575');
     const fob = await dest.informarPerdaDoAdquirente({ chave, itens: [PERDA] });
     if (fob.tipo !== 'autorizado') throw new Error(fob.xMotivo);

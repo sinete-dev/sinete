@@ -261,7 +261,7 @@ const r = await criarClienteNfe(opcoes).solicitarCreditoAtividade({
 if (r.tipo !== 'autorizado') throw new Error(`${r.cStat} ${r.xMotivo}`);
 ```
 
-- **Combustível.** O `vIBS` é zero até 2028. Antes disso, a SEFAZ recusa com 1357.
+- **Combustível.** Até o fim de 2028, o `vIBS` é zero. Com valor maior, a SEFAZ recusa com 1357.
 - **Sem cancelamento.** Os estornos dos dois pedidos de crédito (211144 e 211154) ainda não têm schema publicado. Confira os valores antes de enviar.
 - **NFC-e.** O 211150 aceita a chave de uma NFC-e. O sinete a envia ao mesmo endereço da SVRS, o que não foi conferido.
 - **Descrição do evento.** A NT dá 05/04/2027 como a data dos textos novos de `descEvento` do 112120, do 112140, do 211140 e do 211150. O schema oficial de 21/12/2026 já só aceita os novos, e é ele que o sinete segue. Se a SEFAZ os aceita antes da data, não foi conferido.

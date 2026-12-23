@@ -468,7 +468,10 @@ export interface EventoDoEmitentePorItem<I> extends EventoRtcOpcoes {
   readonly itens: readonly I[];
   /** UF do emitente (`cOrgaoAutor`). Padrão: a da chave. */
   readonly ufAutor?: Uf;
-  /** 1 a 99, padrão 1. Cada evento novo da mesma nota soma aos anteriores e leva o número seguinte. */
+  /**
+   * 1 a 99, padrão 1. Cada evento novo da mesma nota soma aos anteriores e leva o número seguinte. Sem resposta, reenvie
+   * com o mesmo número: 573 quer dizer que ele já está registrado, e o número seguinte repetiria os valores.
+   */
   readonly nSeqEvento?: number;
   /** Padrão: o CNPJ ou CPF do emitente na chave. */
   readonly autor?: AutorDocumento;
@@ -481,7 +484,10 @@ export interface EventoDoDestinatarioPorItem<I> extends EventoRtcOpcoes {
   readonly itens: readonly I[];
   /** UF do destinatário (`cOrgaoAutor`). Padrão: `ClienteNfeOpcoes.uf`. */
   readonly ufAutor?: Uf;
-  /** 1 a 99, padrão 1. Cada evento novo da mesma nota soma aos anteriores e leva o número seguinte. */
+  /**
+   * 1 a 99, padrão 1. Cada evento novo da mesma nota soma aos anteriores e leva o número seguinte. Sem resposta, reenvie
+   * com o mesmo número: 573 quer dizer que ele já está registrado, e o número seguinte repetiria os valores.
+   */
   readonly nSeqEvento?: number;
   /** O destinatário da nota. Padrão: `ClienteNfeOpcoes.autor`. */
   readonly autor?: AutorDocumento;
@@ -526,9 +532,15 @@ export interface CancelamentoDeEventoPedido extends EventoRtcOpcoes {
   readonly nSeqEvento: number;
   /** Protocolo de registro do evento a cancelar. */
   readonly nProt: string;
-  /** UF do autor, a mesma do evento a cancelar (rejeição 1178). Padrão: `ClienteNfeOpcoes.uf`. */
+  /**
+   * UF do autor, a mesma do evento a cancelar (rejeição 1178). Padrão: a da chave nos eventos do emitente (1121xx), e
+   * `ClienteNfeOpcoes.uf` nos outros.
+   */
   readonly ufAutor?: Uf;
-  /** O mesmo autor do evento a cancelar (rejeição 1113). Padrão: `ClienteNfeOpcoes.autor`. */
+  /**
+   * O mesmo autor do evento a cancelar (rejeição 1113). Padrão: o emitente da chave nos eventos dele (1121xx), e
+   * `ClienteNfeOpcoes.autor` nos outros.
+   */
   readonly autor?: AutorDocumento;
 }
 
@@ -1507,14 +1519,16 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
 
     async cancelarEvento(p: CancelamentoDeEventoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento> {
       const c = chaveValida(p.chave, 'chave');
-      const uf = ufDoAutor(p.ufAutor, '110001');
+      // Os 1121xx são só do emitente, e o registro deles já tira a UF e o autor da chave.
+      const doEmitente = String(p.tpEvento).startsWith('1121');
+      const uf = ufDoAutor(p.ufAutor ?? (doEmitente ? c.uf : undefined), '110001');
       return enviarEventoRtc(p, c, uf, opcoes, {
         ct: TEventoCancelamentoDeEvento,
         tpEvento: '110001',
         // P15: o número do evento a ser cancelado.
         nSeqEvento: p.nSeqEvento,
         detEvento: detCancelamentoDeEvento(p, c, uf.cUF),
-        autor: autorPadrao(p.autor, 'autor'),
+        autor: doEmitente ? autorDoEmitente(p.autor, c) : autorPadrao(p.autor, 'autor'),
       });
     },
 
