@@ -24,15 +24,20 @@ async function emitirSemResposta(nCT: number, fase: 'antes' | 'depois', montagem
   console.log(nCT, (await emissor.emitir(`viagem-${nCT}`, { cte: { ...dados, nCT }, montagem })).tipo);
 }
 
-/** O job não avisa da recusa definitiva, que apaga os bytes. Quem avisa é o `comAviso`. */
+/** O job não avisa da recusa definitiva, que apaga os bytes. O `comAviso` a guarda para o job gravar. */
+const recusas: { ref: string; cStat: string }[] = [];
 const semAviso: EmissorRetomavel = emissor;
 const comAviso: EmissorRetomavel = {
   async retomar(ref, opcoes) {
     const desfecho = await semAviso.retomar(ref, opcoes);
-    if (desfecho?.tipo === 'recusado') console.log('recusado:', ref, desfecho.cStat);
+    if (desfecho?.tipo === 'recusado') recusas.push({ ref, cStat: desfecho.cStat });
     return desfecho;
   },
 };
+
+async function gravarRecusa(recusa: { ref: string; cStat: string }) {
+  console.log('recusado:', recusa.ref, recusa.cStat); // aqui, grave no seu banco
+}
 
 /** O que o agendador chama a cada 10 minutos. */
 async function job() {
@@ -43,6 +48,10 @@ async function job() {
     aoAlertar: (registro) => console.log('avisar alguém:', registro.ref),
   });
   console.log('job:', JSON.stringify(r.desfechos));
+  for (let recusa = recusas[0]; recusa !== undefined; recusa = recusas[0]) {
+    await gravarRecusa(recusa); // se falhar, o job falha à vista e a recusa continua na fila
+    recusas.shift();
+  }
 }
 
 await emitirSemResposta(71, 'depois'); // a SEFAZ autorizou

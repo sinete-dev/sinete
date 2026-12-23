@@ -208,15 +208,20 @@ async function emitirSemResposta(nCT: number, fase: 'antes' | 'depois', montagem
   console.log(nCT, (await emissor.emitir(`viagem-${nCT}`, { cte: { ...dados, nCT }, montagem })).tipo);
 }
 
-/** O job não avisa da recusa definitiva, que apaga os bytes. Quem avisa é o `comAviso`. */
+/** O job não avisa da recusa definitiva, que apaga os bytes. O `comAviso` a guarda para o job gravar. */
+const recusas: { ref: string; cStat: string }[] = [];
 const semAviso: EmissorRetomavel = emissor;
 const comAviso: EmissorRetomavel = {
   async retomar(ref, opcoes) {
     const desfecho = await semAviso.retomar(ref, opcoes);
-    if (desfecho?.tipo === 'recusado') console.log('recusado:', ref, desfecho.cStat);
+    if (desfecho?.tipo === 'recusado') recusas.push({ ref, cStat: desfecho.cStat });
     return desfecho;
   },
 };
+
+async function gravarRecusa(recusa: { ref: string; cStat: string }) {
+  console.log('recusado:', recusa.ref, recusa.cStat); // aqui, grave no seu banco
+}
 
 /** O que o agendador chama a cada 10 minutos. */
 async function job() {
@@ -227,6 +232,10 @@ async function job() {
     aoAlertar: (registro) => console.log('avisar alguém:', registro.ref),
   });
   console.log('job:', JSON.stringify(r.desfechos));
+  for (let recusa = recusas[0]; recusa !== undefined; recusa = recusas[0]) {
+    await gravarRecusa(recusa); // se falhar, o job falha à vista e a recusa continua na fila
+    recusas.shift();
+  }
 }
 
 await emitirSemResposta(71, 'depois'); // a SEFAZ autorizou
@@ -263,13 +272,14 @@ job: {"sem-desfecho":1}
 guardar viagem-73 autorizado
 job: {"resolvida":1}
 74 pendente
-recusado: viagem-74 228
 job: {"resolvida":1}
+recusado: viagem-74 228
 ```
 
 - **`usarEmissor`** entrega o emissor de cada registro. Com um certificado só, é sempre o mesmo. Com vários emitentes, escolha pelo registro, como em [retomar documentos pendentes](../../../docs/guia/como-fazer/retomada.md).
 - **O intervalo** precisa ser maior que 7 minutos. Depois desse tempo a execução não começa outra retomada, mas termina a que está em curso, então duas execuções ainda podem se encontrar. A trava do store impede o envio duplo. O job pega até 5 CT-e por vez, parados há pelo menos 5 minutos.
-- **A recusa definitiva não chega a nenhum aviso do job.** Se a SEFAZ recusa o CT-e no reenvio, os bytes saem do store, a execução o conta como `resolvida`, e nem `aoDecidir` nem `aoAlertar` são chamados. Por isso o programa envolve o emissor com `comAviso`: grave ali o `cStat` e o `xMotivo` no seu sistema, para alguém corrigir e emitir de novo.
+- **A recusa definitiva não chega a nenhum aviso do job.** Se a SEFAZ recusa o CT-e no reenvio, os bytes saem do store, a execução o conta como `resolvida`, e nem `aoDecidir` nem `aoAlertar` são chamados. Por isso o programa envolve o emissor com `comAviso`, que guarda a recusa numa fila, e o job a grava depois do `retomarPendentes`. Grave o `cStat` e o `xMotivo` no seu sistema, para alguém corrigir e emitir de novo. Não grave dentro do `comAviso`: os bytes já saíram do store, e um erro lançado ali some, também sem aviso.
+- **A fila fica na memória.** Se o processo cair antes de gravar, a recusa se perde. Para achar esse caso, procure no seu sistema os CT-e ainda pendentes para os quais `emissor.retomar(ref)` devolve `undefined`: não há mais bytes no store, e o CT-e precisa que alguém o confira pela chave antes de emitir de novo.
 - **`desfechos`** conta o resultado de cada retomada: `resolvida` teve uma resposta definitiva, autorizada ou recusada, e em `sem-desfecho` os bytes continuam no store: o CT-e está `pendente` ou `divergente`, ou a retomada lançou erro.
 - **`aoAlertar`** é chamado na terceira tentativa sem desfecho e, para o `divergente`, já na primeira, porque tentar de novo não resolve. O segundo argumento diz o caso: o desfecho, ou o `erro` lançado. Dali em diante, o job tenta aquele CT-e uma vez por hora.
 - **Depois de 3 dias da gravação, o CT-e sai do job sem alerta.** Ele continua no store, e `emissor.retomar(ref)` ainda o conclui. Mostre os antigos na sua tela com `store.listarPendentes`, passando um `idadeMaximaMs` maior, ou aumente o do job em `politica.idadeMaximaMs`.
