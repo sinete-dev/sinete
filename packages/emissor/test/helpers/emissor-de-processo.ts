@@ -21,9 +21,17 @@ function perfil(sefaz: string): PerfilDocumento<Entrada, object> {
     indefinido: () => false,
     criarCliente: () => ({}),
     assinar: async (e) => ({ id: `chave-${e.n}`, xml: `<doc id="chave-${e.n}"/>` }),
-    async enviar(_c, xml): Promise<Desfecho> {
+    async enviar(_c, xml, _modo, env): Promise<Desfecho> {
       const id = idDe(xml);
+      await env?.relato?.comecar();
       const r = await pedir('envio', xml);
+      env?.relato?.resposta(
+        r === 'perdida'
+          ? { tipo: 'sem-resposta' }
+          : r === '999'
+            ? { tipo: 'rejeitado' }
+            : { tipo: 'tem', cStat: '100' },
+      );
       if (r === 'perdida') return { documento: 'nfe', tipo: 'pendente', id, motivo: 'sem-resposta' };
       if (r === '999') {
         return { documento: 'nfe', tipo: 'pendente', id, motivo: 'consulta-indefinida', cStat: '999', xMotivo: 'x' };

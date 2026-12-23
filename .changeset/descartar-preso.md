@@ -10,7 +10,11 @@ const r = await emissor.descartar(ref);
 if (r?.tipo === 'descartado') await emissor.emitir(ref, corrigida);
 ```
 
-**O store precisa de `travarParado`, um método novo e opcional do `TransmissaoStore`**, além de `registrarRecusa` e `recusaRecente`. É um `UPDATE` com a condição de parado na própria trava, sem coluna nova, e o guia do store em SQL traz o exemplo. Sem esses métodos, tudo o mais funciona como antes, e `descartar` lança `ErroDeConfiguracao` sem apagar nada. Quando uma resposta ao envio disse que a SEFAZ tem o documento (204) ou o recebeu num lote sem resultado (103), mesmo seguida de outra rejeição, `descartar` devolve `mantido` com `ultima-resposta`, mesmo que a consulta não o ache e por mais tempo que passe. No lote da NF-e, ele consulta também o recibo, e só apaga se a SEFAZ julgou o lote e rejeitou a nota. Todo `mantido` traz `oQueFazer`, com o passo seguinte em texto. O desfecho `pendente` traz essa resposta em `podeConstar`. Sem nenhuma rejeição lembrada para os bytes, devolve `sem-rejeicao`: retome antes.
+**O store precisa de dois métodos novos e opcionais do `TransmissaoStore`, `travarParado` e `anotarEnvios`.** O primeiro pega a trava só do documento parado. O segundo guarda, junto dos bytes, o que a SEFAZ respondeu a cada envio. Nenhum pede coluna nova, e o guia do store em SQL traz os dois. Sem eles, tudo o mais funciona como antes, e `descartar` lança `ErroDeConfiguracao` sem apagar nada.
+
+**Na dúvida, `descartar` recusa, e o tempo não libera nada.** Só sai o documento que a SEFAZ rejeitou, com a resposta de todos os envios conhecida. Se uma delas disse que a SEFAZ o tem (204) ou o recebeu num lote sem resultado (103), ele devolve `mantido` com `ultima-resposta`. No lote da NF-e, consulta também o recibo, e só apaga se a SEFAZ julgou o lote e rejeitou a nota. Sem rejeição, devolve `sem-rejeicao`. Se falta a resposta de algum envio (queda no meio, resposta ilegível, falha do banco), devolve `envio-desconhecido`. Todo `mantido` traz `oQueFazer`, com o passo seguinte em texto.
+
+**Os bytes gravados por uma versão anterior dão sempre `envio-desconhecido`,** mesmo depois de atualizar o store. Confira a chave no portal da SEFAZ e trate esses casos à mão.
 
 **A nota já impressa em contingência não sai por padrão.** Na NFC-e e no MDF-e off-line, no formulário de segurança e no EPEC, `descartar` devolve `mantido` com `impresso`, porque o papel já circula. Para refazer a que a SEFAZ rejeitou, passe `{ mesmoImpresso: true }`.
 

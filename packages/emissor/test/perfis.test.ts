@@ -19,7 +19,8 @@ import type { ClienteNfe } from '@sinete/nfe';
 import type { ClienteNfse } from '@sinete/nfse';
 import { certificadoSintetico, pfxSintetico } from '@sinete/sefaz-sim';
 import { ErroTransporte } from '@sinete/transport';
-import { respostaALembrar } from '../src/cstat.ts';
+import type { Envios } from '../src/envios.ts';
+import { contarEnvios, lerEnvios } from '../src/envios.ts';
 import type { Desfecho, DocumentoAssinado, EmissorOpcoes } from '../src/index.ts';
 import { criarEmissorMdfe, perfilMdfe } from '../src/mdfe.ts';
 import { criarMemoriaStore } from '../src/memoria.ts';
@@ -160,89 +161,141 @@ describe('perfil da NF-e', () => {
   });
 });
 
-describe('a resposta de que a SEFAZ tem o documento acompanha o pendente até o fim da chamada', () => {
-  const abortado = new AbortController();
-  const envia = (doc: 'nfe' | 'mdfe', c: Record<string, unknown[]>): Promise<Desfecho> =>
-    doc === 'nfe'
-      ? perfilNfe().enviar(cliente<ClienteNfe>(c), nfe.xml, 'primeiro')
-      : perfilMdfe().enviar(cliente<ClienteMdfe>(c), mdfe.xml, 'primeiro');
+describe('o que a SEFAZ respondeu a cada envio, para o descartar', () => {
+  type Clientes = Record<string, unknown[]>;
+  /** A anotação que fica depois de uma chamada; `null` quando não se sabe. */
+  async function anotado(
+    doc: 'nfe' | 'mdfe' | 'nfse',
+    c: Clientes,
+    o: { antes?: string; modo?: 'primeiro' | 'retomada'; signal?: AbortSignal; muda?: object } = {},
+  ): Promise<Envios | null> {
+    const store = criarMemoriaStore();
+    const trava = await store.travar(doc, 'doc', 60_000);
+    if (trava === undefined) throw new Error('sem trava');
+    const { xml, id } = { nfe, mdfe, nfse }[doc];
+    let registro = await store.gravar(trava, { xml, id, meta: {} });
+    if (o.antes !== undefined) {
+      await store.anotarEnvios?.(trava, o.antes);
+      registro = (await store.ler(doc, 'doc')) ?? registro;
+    }
+    const relato = contarEnvios(store, trava, registro, o.antes === undefined);
+    const fila = Object.fromEntries(Object.entries(c).map(([k, v]) => [k, [...v]]));
+    const cli = { ...cliente<object>(fila), ambiente: 'homologacao', ...o.muda };
+    const perfil = { nfe: perfilNfe(), mdfe: perfilMdfe(), nfse: perfilNfse() }[doc];
+    const env = { relato, ...(o.signal === undefined ? {} : { signal: o.signal }) };
+    await perfil.enviar(cli as never, xml, o.modo ?? 'primeiro', env).catch(() => undefined);
+    await relato.guardar();
+    return lerEnvios((await store.ler(doc, 'doc'))?.envios) ?? null;
+  }
   const recusa = (cStat: string) => ({ tipo: 'recusado', cStat, xMotivo: `Rejeição ${cStat}` });
+  const lote = { tipo: 'pendente', cStat: '103', xMotivo: 'Lote recebido', referencia: '350000000000001' };
+  const comLote = { recibos: ['350000000000001'], julgado: true };
+  const rejeitado = { recibos: [], julgado: true };
+  const semResposta = { recibos: [], julgado: false };
+  const duas = { consultar: [naoConsta, naoConsta] };
 
   for (const doc of ['nfe', 'mdfe'] as const) {
-    test(`${doc}: 204, a consulta diz que não consta, e o reenvio cai ou volta com outra rejeição`, async () => {
+    test(`${doc}: 204, a consulta diz que não consta, e o reenvio cai ou volta com outra rejeição: a SEFAZ tem`, async () => {
       for (const reenvio of [timeout(), recusa('999'), recusa('280')]) {
-        const d = await envia(doc, { autorizar: [duplicidade, reenvio], consultar: [naoConsta, naoConsta] });
-        expect(d).toMatchObject({ tipo: 'pendente', podeConstar: { cStat: '204' } });
-        expect(respostaALembrar(doc, d)?.prova?.cStat).toBe('204');
+        expect(await anotado(doc, { autorizar: [duplicidade, reenvio], ...duas })).toMatchObject({ tem: '204' });
       }
     });
 
-    test(`${doc}: sem duplicidade nem lote, nada diz que a SEFAZ tem o documento`, async () => {
-      for (const cStat of ['280', '999']) {
-        const d = await envia(doc, { autorizar: [timeout(), recusa(cStat)], consultar: [naoConsta, naoConsta] });
-        expect(d).toMatchObject({ tipo: 'pendente', cStat });
-        expect(d.tipo === 'pendente' && d.podeConstar).toBeUndefined();
-        expect(respostaALembrar(doc, d)).toMatchObject({ cStat });
-        expect(respostaALembrar(doc, d)?.prova?.cStat).toBeUndefined();
+    test(`${doc}: rejeição do envio libera, falta de resposta não, e a recusa do serviço não muda nada`, async () => {
+      expect(await anotado(doc, { autorizar: [timeout(), recusa('999')], ...duas })).toEqual(rejeitado);
+      expect(await anotado(doc, { autorizar: [timeout(), timeout()], ...duas })).toEqual(semResposta);
+      const antes = JSON.stringify(semResposta);
+      for (const c of ['108', '280', doc === 'nfe' ? '656' : '678']) {
+        const servico = { autorizar: [recusa(c)], consultar: [naoConsta] };
+        expect(await anotado(doc, servico, { antes, modo: 'retomada' })).toEqual(semResposta);
+        expect(await anotado(doc, servico, { antes: JSON.stringify(rejeitado), modo: 'retomada' })).toEqual(rejeitado);
       }
+    });
+
+    test(`${doc}: a recusa da consulta não é resposta ao envio`, async () => {
+      const consumo = recusa(doc === 'nfe' ? '656' : '678');
+      expect(await anotado(doc, { autorizar: [timeout()], consultar: [consumo] })).toEqual(semResposta);
+    });
+
+    test(`${doc}: resposta que não deu para ler, ou erro no meio do envio: não se sabe, e a rejeição seguinte não muda isso`, async () => {
+      for (const erro of [new ErroRespostaInvalida('resposta sem o recibo'), new RangeError('queda')]) {
+        expect(await anotado(doc, { autorizar: [erro, recusa('999')], ...duas })).toBeNull();
+      }
+      const depois = { autorizar: [recusa('999')], consultar: [naoConsta] };
+      expect(await anotado(doc, depois, { antes: '', modo: 'retomada' })).toBeNull();
+      expect(await anotado(doc, depois, { antes: 'texto estragado', modo: 'retomada' })).toBeNull();
+      const tem = { autorizar: [duplicidade, timeout()], ...duas, consultar: [naoConsta, naoConsta, naoConsta] };
+      expect(await anotado(doc, tem, { antes: '', modo: 'retomada' })).toMatchObject({ tem: '204' });
     });
   }
 
-  test('nfe: o lote recebido vale mais que a recusa do reenvio e a da consulta do recibo', async () => {
-    const lote = { tipo: 'pendente', cStat: '103', xMotivo: 'Lote recebido', referencia: '350000000000001' };
-    const casos: Record<string, unknown[]>[] = [
-      ...['203', '280', '999'].map((c) => ({
-        autorizar: [lote, recusa(c)],
-        aguardarRecibo: [timeout()],
-        consultar: [naoConsta, naoConsta],
-      })),
-      ...['114', '656', '999'].map((c) => ({ autorizar: [lote], aguardarRecibo: [recusa(c)] })),
-    ];
-    for (const c of casos) {
-      const d = await envia('nfe', c);
-      expect(d).toMatchObject({ tipo: 'pendente', podeConstar: { cStat: '103' } });
-      // A rejeição é a de verdade, para a retomada espaçar por ela, e o lote vai à parte.
-      expect(respostaALembrar('nfe', d)).toMatchObject({
-        cStat: d.tipo === 'pendente' ? d.cStat : '',
-        prova: { cStat: '103' },
-      });
+  test('nfe: o recibo do lote fica até a SEFAZ julgar, e os de dois lotes somam', async () => {
+    const perdido = { aguardarRecibo: [timeout()], ...duas };
+    for (const c of ['203', '280', '999']) {
+      expect(await anotado('nfe', { autorizar: [lote, recusa(c)], ...perdido })).toEqual(comLote);
     }
-    // O protocolo da nota com o 999: o lote já foi julgado, e nada mais está na fila.
+    for (const c of ['114', '656', '999']) {
+      expect(await anotado('nfe', { autorizar: [lote], aguardarRecibo: [recusa(c)] })).toEqual(comLote);
+    }
+    const outro = { ...lote, referencia: '350000000000002' };
+    const dois = { autorizar: [lote, outro], aguardarRecibo: [timeout(), timeout()], ...duas };
+    expect((await anotado('nfe', dois))?.recibos).toEqual(['350000000000001', '350000000000002']);
     const julgado = { ...recusa('999'), loteProcessado: true };
-    const d = await envia('nfe', { autorizar: [lote], aguardarRecibo: [julgado] });
-    expect(d).toMatchObject({ tipo: 'pendente', cStat: '999', motivo: 'lote-em-processamento' });
-    expect(d.tipo === 'pendente' && d.podeConstar).toBeUndefined();
+    expect(await anotado('nfe', { autorizar: [lote], aguardarRecibo: [julgado] })).toEqual(rejeitado);
+    // Julgado o segundo, o primeiro continua sem resultado.
+    const umSo = { autorizar: [lote, outro], aguardarRecibo: [timeout(), julgado], ...duas };
+    expect(await anotado('nfe', umSo)).toEqual(comLote);
   });
 
-  test('nfe: o lote do reenvio não troca o 204 do primeiro envio, que não vence', async () => {
-    const lote = { tipo: 'pendente', cStat: '103', xMotivo: 'Lote recebido', referencia: '350000000000001' };
+  test('a anotação que chegou ao banco e deu erro na volta é retirada antes do envio seguinte', async () => {
+    const store = criarMemoriaStore();
+    const trava = await store.travar('nfe', 'doc', 60_000);
+    if (trava === undefined) throw new Error('sem trava');
+    const registro = await store.gravar(trava, { xml: nfe.xml, id: nfe.id, meta: {} });
+    let cai = true;
+    const instavel = {
+      ...store,
+      async anotarEnvios(t: typeof trava, texto: string): Promise<void> {
+        await store.anotarEnvios?.(t, texto);
+        if (cai) throw new Error('conexão caiu na volta');
+      },
+    };
+    const conta = contarEnvios(instavel, trava, registro, true);
+    await conta.comecar();
+    conta.resposta({ tipo: 'rejeitado' });
+    await expect(conta.guardar()).rejects.toThrow('conexão');
+    cai = false;
+    await conta.comecar();
+    expect(lerEnvios((await store.ler('nfe', 'doc'))?.envios)).toBeUndefined();
+  });
+
+  test('nfe: o lote do reenvio não troca o 204 do primeiro envio', async () => {
     const naFila = { tipo: 'pendente', cStat: '105', xMotivo: 'Lote em processamento' };
     for (const recibo of [naFila, timeout()]) {
-      const c = { autorizar: [duplicidade, lote], aguardarRecibo: [recibo], consultar: [naoConsta, naoConsta] };
-      const d = await envia('nfe', c);
-      expect(d).toMatchObject({ tipo: 'pendente', podeConstar: { cStat: '204' } });
-      expect(respostaALembrar('nfe', d)?.prova?.cStat).toBe('204');
+      const c = { autorizar: [duplicidade, lote], aguardarRecibo: [recibo], ...duas };
+      expect(await anotado('nfe', c)).toMatchObject({ tem: '204' });
     }
   });
 
-  for (const doc of ['nfe', 'mdfe'] as const) {
-    test(`${doc}: resposta ao envio que não deu para ler conta como documento que pode ter sido recebido`, async () => {
-      const ilegivel = new ErroRespostaInvalida('resposta sem o recibo');
-      const d = await envia(doc, { autorizar: [ilegivel, timeout()], consultar: [naoConsta, naoConsta] });
-      expect(d).toMatchObject({ tipo: 'pendente', podeConstar: { cStat: '103' } });
-    });
-  }
-
   test('nfe: o abort durante a consulta não perde o 204', async () => {
-    const cli = cliente<ClienteNfe>({ autorizar: [duplicidade] });
+    const abortado = new AbortController();
     const consultar = async () => {
       abortado.abort();
       return naoConsta;
     };
-    const d = await perfilNfe().enviar({ ...cli, consultar } as unknown as ClienteNfe, nfe.xml, 'primeiro', {
-      signal: abortado.signal,
+    const o = { signal: abortado.signal, muda: { consultar } };
+    expect(await anotado('nfe', { autorizar: [duplicidade] }, o)).toMatchObject({ tem: '204' });
+  });
+
+  test('nfse: E0014 diz que a Sefin tem a DPS; outra rejeição libera', async () => {
+    const e = (cStat: string) => ({ ...recusa(cStat), erros: [], statusHttp: 400 });
+    expect(await anotado('nfse', { autorizar: [e('E0014')], consultarDps: [undefined] })).toMatchObject({
+      tem: 'E0014',
     });
-    expect(d).toMatchObject({ tipo: 'pendente', motivo: 'sem-resposta', podeConstar: { cStat: '204' } });
+    const depois = (cStat: string) => ({ autorizar: [timeout(), e(cStat)], consultarDps: [undefined, undefined] });
+    expect(await anotado('nfse', depois('E0312'))).toEqual(rejeitado);
+    // A lista de certificados revogados fora do ar não julga a DPS.
+    expect(await anotado('nfse', depois('E1206'))).toEqual(semResposta);
   });
 });
 
@@ -326,9 +379,6 @@ describe('perfil da NFS-e', () => {
       'E0014',
     ]);
     expect(autorizar).toHaveLength(1);
-    // O `descartar` lembra essa resposta: a Sefin tem a NFS-e desta DPS.
-    const lembrada = respostaALembrar('nfse', dup);
-    expect(lembrada).toMatchObject({ cStat: 'E0014', prova: { cStat: 'E0014' } });
     expect(tipo(await enviar({ autorizar: [timeout(), timeout()], ...cli }))).toBe('pendente/sem-resposta');
     expect(tipo(await enviar({ consultarDps: [timeout()] }, 'retomada'))).toBe('pendente/sem-resposta');
     await expect(enviar({ autorizar: [new ErroDeConfiguracao('x')] })).rejects.toBeInstanceOf(ErroDeConfiguracao);

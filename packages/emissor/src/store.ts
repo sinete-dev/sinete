@@ -56,6 +56,8 @@ export interface RegistroTransmissao {
   readonly ultimaTentativaEm?: Instante;
   /** Instante do alerta desta gravação; só há um. */
   readonly alertadoEm?: Instante;
+  /** A anotação do `anotarEnvios`, como o emissor a deixou. Texto interno do emissor: não o interprete. */
+  readonly envios?: string;
 }
 
 /** O que o emissor grava. */
@@ -123,6 +125,13 @@ export interface TransmissaoStore {
    * duas. O `descartar` do emissor precisa dele, porque apaga pela consulta, que pode não mostrar um envio recente.
    */
   travarParado?(tipo: TipoDocumento, ref: string, prazoMs: number, paradaHaMs: number): Promise<Trava | undefined>;
+  /**
+   * Opcional: guarda junto dos bytes gravados um texto curto do emissor, que substitui o anterior e volta em
+   * `RegistroTransmissao.envios`. Texto vazio também se guarda. Ele some com os bytes, no `descartar` e no `concluir`, e
+   * uma gravação nova começa sem ele. Lança `ErroTravaPerdida` se a trava não está em vigor. O `descartar` do emissor
+   * precisa dele: é o que diz se a SEFAZ já respondeu que tem o documento.
+   */
+  anotarEnvios?(trava: Trava, texto: string): Promise<void>;
   /** Estende a própria trava ainda em vigor por mais `prazoMs`. `false`: perdida (venceu ou foi assumida). */
   renovar(trava: Trava, prazoMs: number): Promise<boolean>;
   /** Solta a trava, se ainda for dela; sem bytes gravados, não deixa nada para trás. */

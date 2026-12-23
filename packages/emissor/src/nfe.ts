@@ -11,7 +11,7 @@
  */
 
 import type { Denegado, Recusado, Uf } from '@sinete/core';
-import { contextoDeTempo, ErroDeConfiguracao, ErroDeValidacao, ErroRespostaInvalida, ufPorCUf } from '@sinete/core';
+import { contextoDeTempo, ErroDeConfiguracao, ErroDeValidacao, ufPorCUf } from '@sinete/core';
 import { descendentes, lerXml, textoDe } from '@sinete/core/xml';
 import type {
   AutorDocumento,
@@ -49,19 +49,15 @@ import type {
   Sonda,
   SondaSvc,
 } from './contingencia.ts';
-import type { VistoNaSefaz } from './cstat.ts';
 import {
   codigosDe,
   codigosSvc,
-  comVisto,
   consultaSemResposta,
-  loteRecebido,
   manterImpresso,
   manterIndefinido,
   manterReenviado,
-  podeEstarNaSefaz,
   recusaDoRecibo,
-  respostaIlegivel,
+  respostaDaRecusa,
 } from './cstat.ts';
 import type { PdfNfeOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
@@ -80,7 +76,7 @@ import type {
 import { criarEmissor } from './emissor.ts';
 import { eventoRecusado, eventoRegistrado, statusDoRetorno } from './evento.ts';
 import type { EnvioDoPerfilOpcoes, EnvioOpcoes } from './sinal.ts';
-import { abortado, causaDaPendencia, conferirSinal, falhaSemResposta } from './sinal.ts';
+import { abortado, causaDaPendencia, conferirSinal, falhaSemResposta, respostaDaFalha } from './sinal.ts';
 import { fimDaSvcPeloMotivo } from './svc.ts';
 
 /** De onde sai o desfecho da NF-e: a autorização (ou o recibo) ou a consulta da chave. */
@@ -221,36 +217,28 @@ export function perfilNfe(
     reenvia: boolean,
     env?: EnvioDoPerfilOpcoes,
   ): Promise<DesfechoNfe> {
-    const visto: VistoNaSefaz = {};
-    return comVisto(await enviarEResolver(cli, xml, reenvia, visto, env), visto);
-  }
-
-  async function enviarEResolver(
-    cli: ClienteNfe,
-    xml: string,
-    reenvia: boolean,
-    visto: VistoNaSefaz,
-    env?: EnvioDoPerfilOpcoes,
-  ): Promise<DesfechoNfe> {
     const id = chaveDe(xml);
     let r: ResultadoAutorizacao;
     let nRec: string | undefined;
+    await env?.relato?.comecar();
     try {
       r = await cli.autorizar(xml, env);
       // Mesmo com indSinc 1, a SEFAZ pode responder 103 e processar o lote depois: espera o recibo antes de decidir.
       if (r.tipo === 'pendente' && r.referencia !== undefined) {
         nRec = r.referencia;
-        // Até o recibo dar o resultado, a nota pode estar na fila: vale mais que a resposta de qualquer reenvio.
-        visto.resposta = loteRecebido(nRec);
-        // Gravado antes da espera, que leva minutos: se o processo cair nela, o `descartar` ainda sabe do lote.
-        await env?.aoReceberLote?.(nRec);
+        env?.relato?.resposta({ tipo: 'lote', nRec });
+        // Guardado antes da espera, que leva minutos, para o recibo não se perder numa queda. Sem conseguir, não se sabe.
+        await env?.relato?.guardar().catch(() => undefined);
         r = await cli.aguardarRecibo(
           nRec,
           xml,
           env?.signal === undefined ? opcoes.recibo : { ...opcoes.recibo, ...env },
         );
-        // O recibo já trouxe o resultado do lote: a nota saiu da fila.
-        if (r.tipo !== 'pendente' && (r.tipo !== 'recusado' || r.loteProcessado === true)) delete visto.resposta;
+        // Só a rejeição que veio no protocolo da nota encerra o lote.
+        if (r.tipo === 'recusado' && r.loteProcessado === true) {
+          env?.relato?.resposta({ tipo: 'lote-rejeitado', nRec });
+          env?.relato?.resposta(respostaDaRecusa('nfe', r.cStat));
+        }
         // A recusa é da consulta do recibo, e a nota pode estar autorizada: os bytes ficam, e `retomar` consulta a chave.
         if (r.tipo === 'recusado' && recusaDoRecibo.has(r.cStat)) {
           const { cStat, xMotivo } = r;
@@ -269,14 +257,19 @@ export function perfilNfe(
     } catch (e) {
       const falha = falhaSemResposta(e, env?.signal);
       if (falha === undefined) throw e;
-      if (falha instanceof ErroRespostaInvalida) visto.resposta ??= respostaIlegivel;
+      // Com o recibo na mão, o lote já foi dito, e a falha é da consulta dele.
+      if (nRec === undefined) env?.relato?.resposta(respostaDaFalha(falha));
       const d = await resolver(cli, xml, undefined, falha, reenvia, env);
       // O lote foi recebido, e a consulta do recibo caiu: a nota pode estar na fila.
       return nRec !== undefined && d.tipo === 'pendente' && d.nRec === undefined ? { ...d, nRec } : d;
     }
+    if (nRec === undefined) {
+      env?.relato?.resposta(r.tipo === 'recusado' ? respostaDaRecusa('nfe', r.cStat) : { tipo: 'tem', cStat: r.cStat });
+    } else if (r.tipo === 'autorizado' || r.tipo === 'denegado') {
+      env?.relato?.resposta({ tipo: 'tem', cStat: r.cStat });
+    }
     switch (r.tipo) {
       case 'pendente':
-        visto.resposta = { ...(nRec === undefined ? {} : loteRecebido(nRec)), cStat: r.cStat, xMotivo: r.xMotivo };
         // O recibo não saiu de pendente dentro da espera: os bytes ficam, e `retomar` consulta a chave depois.
         return {
           documento: 'nfe',
@@ -291,9 +284,7 @@ export function perfilNfe(
       case 'recusado':
         // 999: a exceção pode ter vindo depois da autorização. Se a chave não consta, fica pendente, sem reenvio.
         if (CODIGOS.semVeredito.has(r.cStat)) return resolver(cli, xml, r, undefined, false, env);
-        if (!CODIGOS.duplicidade.has(r.cStat)) return recusado(id, r, r);
-        visto.resposta = r;
-        return resolver(cli, xml, r, undefined, reenvia, env);
+        return CODIGOS.duplicidade.has(r.cStat) ? resolver(cli, xml, r, undefined, reenvia, env) : recusado(id, r, r);
       case 'denegado':
         // Resposta ao envio destes bytes: o cliente já recusou um digVal diferente, então só falta ou confere.
         return denegado(id, xml, r, r.valor.nfeProc === undefined ? 'sem-digval' : 'confere');
@@ -301,7 +292,6 @@ export function perfilNfe(
         const p = r.valor;
         // Autorização sem digVal: nada prova que é destes bytes; a consulta decide.
         if (p.nfeProc === undefined) {
-          visto.resposta = r;
           const d = await resolver(cli, xml, undefined, undefined, false, env);
           return d.tipo === 'pendente' ? { ...d, anterior: { cStat: r.cStat, xMotivo: r.xMotivo } } : d;
         }
@@ -600,7 +590,8 @@ export function perfilNfe(
       const resposta = { cStat: r.cStat, xMotivo: r.xMotivo };
       if (r.tipo === 'autorizado' || r.tipo === 'denegado') return { situacao: 'consta', ...resposta };
       // Só a rejeição que veio no protocolo da nota encerra o lote, e a duplicidade ali diz que a SEFAZ a tem.
-      const encerrado = r.tipo === 'recusado' && r.loteProcessado === true && !podeEstarNaSefaz('nfe', r.cStat);
+      const encerrado =
+        r.tipo === 'recusado' && r.loteProcessado === true && respostaDaRecusa('nfe', r.cStat).tipo === 'rejeitado';
       return { situacao: encerrado ? 'nao-consta' : 'indefinida', ...resposta };
     },
     enviar: async (

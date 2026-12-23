@@ -12,7 +12,7 @@
  */
 
 import type { Autorizado } from '@sinete/core';
-import { contextoDeTempo, ErroDeConfiguracao, ErroDeValidacao, ErroRespostaInvalida } from '@sinete/core';
+import { contextoDeTempo, ErroDeConfiguracao, ErroDeValidacao } from '@sinete/core';
 import { descendentes, lerXml } from '@sinete/core/xml';
 import type {
   CancelamentoPedido,
@@ -39,15 +39,7 @@ import {
   resolverEnvioSemResposta,
 } from '@sinete/nfse';
 import { conteudoDps } from './conteudo.ts';
-import type { VistoNaSefaz } from './cstat.ts';
-import {
-  codigosDe,
-  comVisto,
-  eventoNfseExiste,
-  eventoRegistradoNfse,
-  manterReenviado,
-  respostaIlegivel,
-} from './cstat.ts';
+import { codigosDe, eventoNfseExiste, eventoRegistradoNfse, manterReenviado, respostaDaRecusa } from './cstat.ts';
 import type { PdfNfseOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
 
@@ -65,8 +57,8 @@ import type {
 } from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
 import { eventoRecusado, eventoRegistrado } from './evento.ts';
-import type { EnvioOpcoes } from './sinal.ts';
-import { abortado, causaDaPendencia, conferirSinal, falhaSemResposta } from './sinal.ts';
+import type { EnvioDoPerfilOpcoes, EnvioOpcoes } from './sinal.ts';
+import { abortado, causaDaPendencia, conferirSinal, falhaSemResposta, respostaDaFalha } from './sinal.ts';
 
 /** De onde sai o desfecho da NFS-e: a emissão ou a NFS-e da consulta da DPS. */
 export type BrutoNfse = ResultadoNfse<NfseGerada> | NfseConsultada;
@@ -176,32 +168,28 @@ export function perfilNfse(
   });
 
   /** Envia; sem resposta ou E0014, resolve pela consulta da DPS. `reenvia` limita o reenvio a um. */
-  async function autorizar(cli: ClienteNfse, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoNfse> {
-    const visto: VistoNaSefaz = {};
-    return comVisto(await enviarEResolver(cli, xml, reenvia, visto, env), visto);
-  }
-
-  async function enviarEResolver(
+  async function autorizar(
     cli: ClienteNfse,
     xml: string,
     reenvia: boolean,
-    visto: VistoNaSefaz,
-    env?: EnvioOpcoes,
+    env?: EnvioDoPerfilOpcoes,
   ): Promise<DesfechoNfse> {
     let r: ResultadoNfse<NfseGerada>;
+    await env?.relato?.comecar();
     try {
       r = await cli.autorizar(xml, env);
     } catch (e) {
       const falha = falhaSemResposta(e, env?.signal);
       if (falha === undefined) throw e;
-      if (falha instanceof ErroRespostaInvalida) visto.resposta ??= respostaIlegivel;
+      env?.relato?.resposta(respostaDaFalha(falha));
       return resolver(cli, xml, undefined, falha, reenvia, env);
     }
+    const dup = r.tipo === 'autorizado' ? undefined : daLista(r, CODIGOS.duplicidade);
+    env?.relato?.resposta(
+      r.tipo === 'autorizado' ? { tipo: 'tem', cStat: r.cStat } : respostaDaRecusa('nfse', (dup ?? r).cStat),
+    );
     if (r.tipo === 'autorizado') return gerada(idDe(xml), r);
-    const dup = daLista(r, CODIGOS.duplicidade);
-    if (dup === undefined) return recusado(idDe(xml), r);
-    visto.resposta = dup;
-    return resolver(cli, xml, dup, undefined, reenvia, env);
+    return dup === undefined ? recusado(idDe(xml), r) : resolver(cli, xml, dup, undefined, reenvia, env);
   }
 
   async function resolver(
@@ -210,7 +198,7 @@ export function perfilNfse(
     anterior: RejeicaoNfse | undefined,
     erroEnvio: unknown,
     reenvia: boolean,
-    env?: EnvioOpcoes,
+    env?: EnvioDoPerfilOpcoes,
   ): Promise<DesfechoNfse> {
     const id = idDe(xml);
     // A recusa que levou à consulta (E0014) vai junto da pendência.
@@ -317,7 +305,12 @@ export function perfilNfse(
       if (r.acao === 'reenviar') return { situacao: 'nao-consta' };
       return { situacao: r.acao === 'indefinida' && r.chaveAcesso === undefined ? 'indefinida' : 'consta' };
     },
-    enviar: (cli: ClienteNfse, xml: string, modo: 'primeiro' | 'retomada', env?: EnvioOpcoes): Promise<DesfechoNfse> =>
+    enviar: (
+      cli: ClienteNfse,
+      xml: string,
+      modo: 'primeiro' | 'retomada',
+      env?: EnvioDoPerfilOpcoes,
+    ): Promise<DesfechoNfse> =>
       modo === 'primeiro' ? autorizar(cli, xml, true, env) : resolver(cli, xml, undefined, undefined, true, env),
   };
 }

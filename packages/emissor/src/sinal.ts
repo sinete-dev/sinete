@@ -9,9 +9,10 @@
  * mesmos bytes.
  */
 
-import { ehErroSinete } from '@sinete/core';
+import { ErroRespostaInvalida, ehErroSinete } from '@sinete/core';
 import { ErroTransporte } from '@sinete/transport';
 import { semResposta } from './desfecho.ts';
+import type { RelatoDosEnvios, RespostaAoEnvio } from './envios.ts';
 
 /** Opções de toda chamada do emissor que vai à rede, com o mesmo `signal` dos clientes dos documentos. */
 export interface EnvioOpcoes {
@@ -21,11 +22,8 @@ export interface EnvioOpcoes {
 
 /** O que o emissor passa ao perfil em cada envio. */
 export interface EnvioDoPerfilOpcoes extends EnvioOpcoes {
-  /**
-   * A SEFAZ recebeu o documento num lote e o resultado vem depois. O perfil chama antes de esperar o recibo, para a
-   * notícia do lote sobreviver a uma queda do processo. Não lança.
-   */
-  readonly aoReceberLote?: (nRec: string) => Promise<void>;
+  /** O perfil com `situacao` diz aqui cada envio e a resposta a ele: é o que o `descartar` sabe dos bytes. */
+  readonly relato?: RelatoDosEnvios;
 }
 
 /** O erro do abort, como o transporte o lança: `ErroTransporte` com `code: 'cancelado'`. */
@@ -48,6 +46,11 @@ export function falhaSemResposta(e: unknown, signal: AbortSignal | undefined): u
   }
   return semResposta(e) ? e : undefined;
 }
+
+/** O que a falha de um envio diz dele: veio uma resposta que não deu para ler, ou não veio nada. */
+export const respostaDaFalha = (falha: unknown): RespostaAoEnvio => ({
+  tipo: falha instanceof ErroRespostaInvalida ? 'ilegivel' : 'sem-resposta',
+});
 
 /** O sinal disparou: o emissor não começa outra chamada à rede. */
 export const abortado = (signal: AbortSignal | undefined): signal is AbortSignal => signal?.aborted === true;

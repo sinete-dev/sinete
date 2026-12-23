@@ -444,7 +444,7 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(await outro.descartar('nota-fila')).toMatchObject({
         tipo: 'mantido',
         motivo: 'ultima-resposta',
-        cStat: queda ? '103' : '105',
+        cStat: '103',
       });
       c.clock.avancar(60 * 60_000);
       await c.sim.processarLotes();
@@ -656,9 +656,9 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       const semParado = await erro((await c.novoEmissor({ store: sem('travarParado') })).descartar('nota-999'));
       expect(semParado).toEqual({ code: 'config_invalida', faltam: ['travarParado'], mensagem: guia });
       expect(semParado?.mensagem).toContain('falta no store travarParado.');
-      const dois = await c.novoEmissor({ store: sem('registrarRecusa', 'recusaRecente') });
+      const dois = await c.novoEmissor({ store: sem('travarParado', 'anotarEnvios') });
       expect(await erro(dois.descartar('nota-999'))).toMatchObject({
-        faltam: ['registrarRecusa', 'recusaRecente'],
+        faltam: ['travarParado', 'anotarEnvios'],
         mensagem: guia,
       });
       // Só um dos dois métodos de recusa: o erro já sai na criação do emissor.
@@ -750,9 +750,7 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
         test(`descartar: o ${vista} visto antes vale mesmo depois de ${depois} na ${onde} seguinte, e nada sai`, async () => {
           const { c, d } = await vistaEDepois(vista, depois, onde);
           const guardada = await c.store.recusaRecente?.('nfe', 'nota-vista', 1e10);
-          // A rejeição de verdade fica na conta, com o que a SEFAZ disse antes na marca.
           expect(guardada?.cStat).toBe(depois);
-          expect(guardada?.xMotivo).toMatch(new RegExp(`^\\[visto ${vista}${vista === '103' ? ' [\\d,]+' : ''}\\] `));
           const r = await (await c.novoEmissor()).descartar('nota-vista');
           expect(r).toMatchObject({ tipo: 'mantido', motivo: 'ultima-resposta', id: d.id, cStat: vista });
           expect((await c.store.ler('nfe', 'nota-vista'))?.id).toBe(d.id);
@@ -800,11 +798,12 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       });
     }
 
-    test('descartar: a prova do 204 passa dos 30 dias da conta de rejeições', async () => {
+    test('descartar: o 204 não depende da conta de rejeições, que vence e se limpa', async () => {
       const { c, irPara } = await vistaEDepois('204', '999', 'reenvio');
+      c.banco.recusas.clear();
       c.clock.avancar(31 * 24 * 3_600_000);
       expect(await c.emissor.descartar('nota-vista')).toMatchObject({ motivo: 'ultima-resposta', cStat: '204' });
-      // A rejeição gravada depois disso recomeça a conta e leva a prova junto.
+      // Nem a rejeição que vem depois o desmente.
       irPara(1);
       expect(await c.emissor.retomar('nota-vista')).toMatchObject({ tipo: 'pendente', cStat: '999' });
       irPara(2);
@@ -833,9 +832,6 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
           fase = 1;
         }
         await expect(c.emissor.emitir('nota-queda', n(101))).rejects.toBeInstanceOf(RangeError);
-        const guardada = await c.store.recusaRecente?.('nfe', 'nota-queda', 1e12);
-        // A rejeição anterior segue na conta, com o lote na marca.
-        expect(guardada?.cStat).toBe(antes ? '999' : '103');
         fase = 2;
         c.clock.avancar(20 * 60_000);
         const outro = await c.novoEmissor();
@@ -845,6 +841,80 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
         expect(autorizado(await outro.retomar('nota-queda')).tipo).toBe('autorizado');
       });
     }
+
+    for (const banco of [true, false]) {
+      test(`descartar: 204, o reenvio vai para um lote e o processo cai${banco ? '' : ', com o banco falhando'}: nada sai`, async () => {
+        let envios = 0;
+        const c = await cenario(
+          {},
+          {
+            sim: { respostaSincrona: 'assincrona', atrasoProcessamentoMs: 12 * 3_600_000 },
+            esperaAvancaRelogio: true,
+            responder: (caminho, r) => {
+              if (caminho.endsWith('/NFeAutorizacao4') && ++envios === 1) return trocarPorRecusa(r, '204', 'protNFe');
+              if (envios === 2 && caminho.endsWith('/NFeRetAutorizacao4')) throw new RangeError('queda do processo');
+              return r;
+            },
+          },
+        );
+        const anotarEnvios = async (): Promise<never> => {
+          throw new Error('banco fora');
+        };
+        const e = await c.novoEmissor(banco ? {} : { store: { ...c.store, anotarEnvios } });
+        await expect(e.emitir('nota-queda', n(104))).rejects.toBeInstanceOf(RangeError);
+        envios = 9;
+        c.clock.avancar(20 * 60_000);
+        expect(await (await c.novoEmissor()).descartar('nota-queda')).toMatchObject(
+          banco ? { motivo: 'ultima-resposta', cStat: '204' } : { motivo: 'envio-desconhecido' },
+        );
+      });
+    }
+
+    test('descartar: a conta das rejeições que não lê nem grava não apaga o 204', async () => {
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('204') } });
+      const falha = async (): Promise<never> => {
+        throw new Error('banco fora');
+      };
+      const store = { ...c.store, registrarRecusa: falha, recusaRecente: falha };
+      const e = await c.novoEmissor({ store, recusaRepetida: false });
+      expect((await e.emitir('nota-204', n(105))).tipo).toBe('pendente');
+      c.clock.avancar(6 * 60_000);
+      expect(await e.descartar('nota-204')).toMatchObject({ motivo: 'ultima-resposta', cStat: '204' });
+    });
+
+    test('descartar: o 656 da consulta não é rejeição da nota, e o envio sem resposta segura', async () => {
+      let consumo = true;
+      const c = await cenario(
+        {},
+        {
+          responder: (caminho, r) =>
+            consumo && caminho.endsWith('/NFeConsultaProtocolo4') ? trocarPorRecusa(r, '656', 'protNFe') : r,
+        },
+      );
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'NFeAutorizacao', vezes: Infinity });
+      expect(await c.emissor.emitir('nota-656', n(106))).toMatchObject({ tipo: 'pendente' });
+      c.sim.limparFalhas();
+      consumo = false;
+      c.clock.avancar(6 * 60_000);
+      expect(await c.emissor.descartar('nota-656')).toMatchObject({ tipo: 'mantido', motivo: 'sem-rejeicao' });
+    });
+
+    test('descartar: a anotação que não grava, e os bytes de antes dela, ficam', async () => {
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+      const anotarEnvios = async (): Promise<never> => {
+        throw new Error('banco fora');
+      };
+      const e = await c.novoEmissor({ store: { ...c.store, anotarEnvios } });
+      expect(await e.emitir('nota-999', n(107))).toMatchObject({ tipo: 'pendente', cStat: '999' });
+      c.clock.avancar(6 * 60_000);
+      const r = await c.emissor.descartar('nota-999');
+      expect(r).toMatchObject({ tipo: 'mantido', motivo: 'envio-desconhecido' });
+      expect(r?.tipo === 'mantido' && r.oQueFazer).toContain('Não há registro');
+      // Outro 999 não conta o que houve no envio de antes.
+      await c.emissor.retomar('nota-999');
+      c.clock.avancar(6 * 60_000);
+      expect(await c.emissor.descartar('nota-999')).toMatchObject({ motivo: 'envio-desconhecido' });
+    });
 
     test('descartar: o 999 que vem no resultado do lote libera o número, mesmo com a UF que sempre responde 103', async () => {
       const c = await cenario(

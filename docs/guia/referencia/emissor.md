@@ -36,7 +36,7 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 - `DesfechoDenegado` (estende `DesfechoBase`): Uso denegado (só NF-e): o número fica consumido e o documento existe na SEFAZ. Membros: `tipo`, `cStat`, `xMotivo`, `conteudo`, `proc`, `protocolo`, `xml`, `bruto`.
 - `DesfechoDivergente` (estende `DesfechoBase`): A SEFAZ tem outro documento no número destes bytes: a mesma chave com outro conteúdo (o `digVal` não confere) ou outra chave (539, E0014). Membros: `tipo`, `chaveRegistrada`, `conteudo`, `cStat`, `xMotivo`, `situacaoAtual`, `proc`, `bruto`.
 - `DesfechoJaGuardado` (estende `DesfechoBase`): O integrador já guardou o documento destes bytes (o gancho `jaGuardado` respondeu sim): a transmissão caiu entre guardar e apagar a gravação. A gravação foi apagada sem ir à SEFAZ. Membros: `tipo`.
-- `DesfechoPendente` (estende `DesfechoBase`): Ninguém sabe ainda o que a SEFAZ fez com estes bytes. Eles ficam gravados; `retomar` continua depois. Membros: `tipo`, `motivo`, `cStat`, `xMotivo`, `nRec`, `causa`, `anterior`, `podeConstar`, `naoConsta`, `bruto`.
+- `DesfechoPendente` (estende `DesfechoBase`): Ninguém sabe ainda o que a SEFAZ fez com estes bytes. Eles ficam gravados; `retomar` continua depois. Membros: `tipo`, `motivo`, `cStat`, `xMotivo`, `nRec`, `causa`, `anterior`, `naoConsta`, `bruto`.
 - `DesfechoRecusado` (estende `DesfechoBase`): A SEFAZ recusou estes bytes. Se o `cStat` está entre os indefinidos do documento (a duplicidade que a consulta não resolveu, por exemplo), os bytes ficam gravados; nos outros, são descartados (`destinoDosBytes`). Membros: `tipo`, `cStat`, `xMotivo`, `dica`, `bruto`.
 - `DocumentoAssinado`: Documento montado e assinado. `id` é a chave de acesso, ou o Id da DPS na NFS-e. Membros: `id`, `xml`.
 - `Emissor`: Membros: `tipo`, `titular`, `emitir()`, `assinar()`, `retomar()`, `cliente`, `fechar()`.
@@ -57,11 +57,11 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 - `Recusa`: O que o emissor lembra de uma recusa definitiva: o resumo dos bytes recusados e o que a SEFAZ respondeu. Membros: `digest`, `cStat`, `xMotivo`.
 - `RecusaRegistrada` (estende `Recusa`): Recusa lembrada, pelo relógio do banco: a última da sequência (`recusadaEm`) e quantas vezes a mesma recusa (mesmo `digest` e mesmo `cStat`) voltou desde a primeira dela (`primeiraEm`). Membros: `recusadaEm`, `vezes`, `primeiraEm`.
 - `RecusaRepetidaOpcoes`: Barreira contra reenviar a mesma nota recusada. Membros: `janelaMs`, `limite`.
-- `RegistroTransmissao`: Bytes gravados de um documento, com a contagem da retomada automática. Membros: `tipo`, `ref`, `xml`, `id`, `gravacao`, `assinadoEm`, `meta`, `tentativas`, `ultimaTentativaEm`, `alertadoEm`.
+- `RegistroTransmissao`: Bytes gravados de um documento, com a contagem da retomada automática. Membros: `tipo`, `ref`, `xml`, `id`, `gravacao`, `assinadoEm`, `meta`, `tentativas`, `ultimaTentativaEm`, `alertadoEm`, `envios`.
 - `ResumoRetomada`: Membros: `candidatas`, `desfechos`, `alertas`, `adiadas`.
 - `RetomadaOpcoes`: Membros: `store`, `usarEmissor`, `politica`, `deveRetomar`, `aoAlertar`, `aoDecidir`, `jaGuardado`, `relogio`, `signal`.
 - `RetomarOpcoes` (estende `GuardaOpcoes<P, B>, EnvioOpcoes`): Opções de `retomar`. `signal` segue o contrato de `emitir`. Membros: `gravacao`.
-- `TransmissaoStore`: Membros: `travar()`, `travarParado()`, `renovar()`, `soltar()`, `ler()`, `gravar()`, `descartar()`, `concluir()`, `listarPendentes()`, `registrarTentativa()`, `registrarRecusa()`, `recusaRecente()`, `registrarFalhaDoAutorizador()`, `contingenciaAtiva()`, `entrarEmContingencia()`, `sairDaContingencia()`, `reservarSonda()`, `marcarFimDaSvc()`.
+- `TransmissaoStore`: Membros: `travar()`, `travarParado()`, `anotarEnvios()`, `renovar()`, `soltar()`, `ler()`, `gravar()`, `descartar()`, `concluir()`, `listarPendentes()`, `registrarTentativa()`, `registrarRecusa()`, `recusaRecente()`, `registrarFalhaDoAutorizador()`, `contingenciaAtiva()`, `entrarEmContingencia()`, `sairDaContingencia()`, `reservarSonda()`, `marcarFimDaSvc()`.
 - `Trava`: Trava de um documento. `token` identifica o dono: renovar, soltar, descartar e concluir só valem com ele. Membros: `tipo`, `ref`, `token`.
 - `TravaOpcoes`: Membros: `prazoMs`, `renovarACadaMs`.
 

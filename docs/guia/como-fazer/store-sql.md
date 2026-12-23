@@ -71,18 +71,23 @@ const COLUNAS = 'tipo, ref, xml, id, meta, gravacao, assinado_em, tentativas, ul
 /** Milissegundos como intervalo, comparado com o relógio do banco. */
 const ms = (n: number): string => `($${n}::double precision * interval '1 millisecond')`;
 
+/** Chave reservada dentro do `meta`, para o `anotarEnvios` não pedir coluna nova. O integrador não a vê. */
+const ENVIOS = 'sinete:envios';
+
 function registro(l: Linha): RegistroTransmissao {
+  const { [ENVIOS]: envios, ...meta } = l.meta;
   return {
     tipo: l.tipo,
     ref: l.ref,
     xml: l.xml,
     id: l.id,
-    meta: l.meta,
+    meta,
     gravacao: l.gravacao,
     assinadoEm: l.assinado_em,
     tentativas: l.tentativas,
     ...(l.ultima_tentativa_em === null ? {} : { ultimaTentativaEm: l.ultima_tentativa_em }),
     ...(l.alertado_em === null ? {} : { alertadoEm: l.alertado_em }),
+    ...(typeof envios === 'string' ? { envios } : {}),
   };
 }
 
@@ -113,6 +118,16 @@ export function createPgStore(sql: Sql): TransmissaoStore {
         [tipo, ref, token, prazoMs, paradaHaMs],
       );
       return r.rows.length === 1 ? { tipo, ref, token } : undefined;
+    },
+
+    // Opcional, e exigido pelo `emissor.descartar`: o que a SEFAZ respondeu a cada envio, junto dos bytes.
+    async anotarEnvios(t, texto) {
+      const r = await sql.query(
+        `UPDATE transmissao SET meta = meta || jsonb_build_object('${ENVIOS}', $4::text)
+         WHERE tipo = $1 AND ref = $2 AND token = $3 AND trava_ate > now() AND xml IS NOT NULL RETURNING ref`,
+        [t.tipo, t.ref, t.token, texto],
+      );
+      if (r.rows.length === 0) throw new ErroTravaPerdida('a trava venceu: outro processo pode ter assumido');
     },
 
     async renovar(t, prazoMs) {
@@ -223,13 +238,13 @@ export function createPgStore(sql: Sql): TransmissaoStore {
 }
 ```
 
-Este adaptador passou nos 15 casos básicos da suíte de contrato contra o PostgreSQL do PGlite (23/dez/2026). Isso verifica os comportamentos cobertos pela suíte nesse ambiente; rode-a também contra a instância que vai para produção. Em MySQL, garanta a existência da linha com `INSERT IGNORE` e pegue a trava com `UPDATE transmissao SET token = ?, trava_ate = NOW(6) + INTERVAL ? MICROSECOND WHERE tipo = ? AND ref = ? AND (token IS NULL OR trava_ate <= NOW(6))`. O intervalo é `prazoMs * 1000`, e a trava foi obtida se o comando afetou uma linha. A regra é a mesma do PostgreSQL: a condição da trava e a escrita devem estar no mesmo comando, usando o relógio do banco.
+Este adaptador passou nos 16 casos básicos da suíte de contrato contra o PostgreSQL do PGlite (23/dez/2026). Isso verifica os comportamentos cobertos pela suíte nesse ambiente; rode-a também contra a instância que vai para produção. Em MySQL, garanta a existência da linha com `INSERT IGNORE` e pegue a trava com `UPDATE transmissao SET token = ?, trava_ate = NOW(6) + INTERVAL ? MICROSECOND WHERE tipo = ? AND ref = ? AND (token IS NULL OR trava_ate <= NOW(6))`. O intervalo é `prazoMs * 1000`, e a trava foi obtida se o comando afetou uma linha. A regra é a mesma do PostgreSQL: a condição da trava e a escrita devem estar no mesmo comando, usando o relógio do banco.
 
 Em SQLite, o mesmo desenho passa nos 23 casos da suíte, com duas conexões ao mesmo arquivo (`bun:sqlite`, 23/dez/2026). O que muda:
 
 - **Relógio.** O `now()` do banco em milissegundos é `CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER)`. Guarde as datas como inteiro.
 - **`travarParado`.** É o mesmo `UPDATE`, com o relógio acima. Este caso ainda não foi rodado no SQLite.
-- **`meta`.** Vai como texto, com `JSON.stringify` e `JSON.parse`.
+- **`meta`.** Vai como texto, com `JSON.stringify` e `JSON.parse`. O `anotarEnvios` troca o `jsonb_build_object` por `json_set(meta, '$."sinete:envios"', ?)`. Este caso ainda não foi rodado no SQLite.
 - **`registrarTentativa`.** Não há `FOR UPDATE`. Use dois comandos numa só transação, aberta com `BEGIN IMMEDIATE`. Com `alertar`, o primeiro marca o alerta, por `tipo`, `ref` e `gravacao`, com `alertado_em IS NULL` e `RETURNING ref`: só quem recebe a linha alertou. O segundo conta a tentativa. Fora da transação, uma queda entre os dois perde o alerta, e a suíte não simula essa queda.
 - **Conexão.** Use `PRAGMA journal_mode=WAL` e `PRAGMA busy_timeout=5000`. O arquivo tem de estar no disco da mesma máquina.
 
@@ -243,7 +258,7 @@ Quando a contagem chega ao limite, 3 por padrão, dentro da janela de 1 hora des
 
 Abaixo do limite da barreira, a mesma nota pode ser enviada novamente, pois a causa pode ter sido resolvida fora dela. A opção `recusaRepetida` permite configurar `limite` e `janelaMs`, ou desligar a barreira com `false`. Sem os dois métodos, o emissor não mantém essa barreira local; com apenas um deles, `criarEmissor` lança `ErroDeConfiguracao`.
 
-A contagem fica numa tabela à parte: `soltar` apaga a linha de `transmissao` quando não há bytes, e a recusa precisa sobreviver a isso e ser visível para outro processo. Basta uma linha por documento, com a sequência atual, o instante da primeira recusa e quantas vezes ela se repetiu. O `xmotivo` é o da última recusa, também quando ela só soma 1: a retomada marca nele, com o prefixo `[avisado]`, que já avisou do número preso. Outra marca, como `[visto 204 t8z3kq]`, lembra que a SEFAZ já disse que tem o documento, com o código e a hora, e é o que impede o `descartar` de apagá-lo. As marcas não aparecem em nenhum retorno do pacote. Guarde o começo do texto se precisar cortar, com pelo menos 40 caracteres. A marca não muda a `ref` nem pede coluna nova. A janela é comparada com o relógio do banco:
+A contagem fica numa tabela à parte: `soltar` apaga a linha de `transmissao` quando não há bytes, e a recusa precisa sobreviver a isso e ser visível para outro processo. Basta uma linha por documento, com a sequência atual, o instante da primeira recusa e quantas vezes ela se repetiu. O `xmotivo` é o da última recusa, também quando ela só soma 1: a retomada marca nele, com o prefixo `[avisado]`, que já avisou do número preso. A marca não aparece em nenhum retorno do pacote. Guarde o começo do texto se precisar cortar, com pelo menos 40 caracteres. A marca não muda a `ref` nem pede coluna nova. A janela é comparada com o relógio do banco:
 
 ```sql
 CREATE TABLE transmissao_recusa (
@@ -309,7 +324,7 @@ export function createPgStoreComRecusas(sql: Sql): TransmissaoStore {
 }
 ```
 
-Com a tabela acima, o `createPgStoreComRecusas` passou nos 19 casos básicos e de recusas da suíte de contrato contra o PostgreSQL do PGlite (23/dez/2026).
+Com a tabela acima, o `createPgStoreComRecusas` passou nos 20 casos básicos e de recusas da suíte de contrato contra o PostgreSQL do PGlite (23/dez/2026).
 
 Apague periodicamente as linhas antigas. Por exemplo, `DELETE FROM transmissao_recusa WHERE recusada_em < now() - interval '30 days'`. Além da barreira, a retomada automática usa essa conta para [espaçar o documento que volta sempre com a mesma rejeição](retomada.md#o-pendente-que-espera-uma-ação), e um documento em contingência pode ficar dias pendente. Limpar antes apaga a conta no meio. Se você ampliar `janelaMs` para mais de 30 dias, aumente também o prazo da limpeza.
 
@@ -421,9 +436,9 @@ export function createPgStoreCompleto(sql: Sql): TransmissaoStore {
 }
 ```
 
-Com a tabela acima, o `createPgStoreCompleto` passou nos 24 casos da suíte de contrato contra o PostgreSQL do PGlite (23/dez/2026).
+Com a tabela acima, o `createPgStoreCompleto` passou nos 25 casos da suíte de contrato contra o PostgreSQL do PGlite (23/dez/2026).
 
-A trava entre dois processos foi provada à parte, num PostgreSQL 16 em servidor próprio, com dois processos do sistema e conexões separadas (23/dez/2026). Quando o envio pega a trava primeiro, o `descartar` devolve `mantido` e nada sai, mesmo que o envio comece e termine entre a leitura e a trava do descarte. Quando o descarte a pega primeiro, o envio recebe `transmissao_em_andamento` sem chegar à SEFAZ. Os 24 casos da suíte passam nesse servidor também.
+A trava entre dois processos foi provada à parte, num PostgreSQL 16 em servidor próprio, com dois processos do sistema e conexões separadas (23/dez/2026). Quando o envio pega a trava primeiro, o `descartar` devolve `mantido` e nada sai, mesmo que o envio comece e termine entre a leitura e a trava do descarte. Quando o descarte a pega primeiro, o envio recebe `transmissao_em_andamento` sem chegar à SEFAZ. Os 25 casos da suíte passam nesse servidor também.
 
 ## A suíte de contrato
 

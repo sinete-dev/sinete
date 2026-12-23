@@ -539,6 +539,32 @@ export function casosDoContrato(opcoes: ContratoOpcoes): readonly CasoContrato[]
       await a.soltar(donos[0] as Trava);
       if ((await parado(a, 'doc', P)) !== undefined) falha('a trava anterior não contou como atividade');
     }),
+    caso(
+      'anotarEnvios, se o store o tem: fica junto dos bytes, só com a trava, e some com eles',
+      async ({ a, b }, falha) => {
+        if (a.anotarEnvios === undefined) return;
+        const anotada = async (): Promise<string | undefined> => (await b.ler('nfe', 'doc'))?.envios;
+        const t = await travar(a, 'doc', LONGO, falha);
+        await a.gravar(t, { xml: XML, id: ID, meta: META });
+        if (((await anotada()) ?? '') !== '') falha('a gravação nova já tem anotação');
+        for (const texto of ['{"recibos":["1"],"julgado":true}', '']) {
+          await a.anotarEnvios(t, texto);
+          if (((await anotada()) ?? '') !== texto) falha(`esperava a anotação ${texto}, veio ${await anotada()}`);
+        }
+        const r = await b.ler('nfe', 'doc');
+        if (JSON.stringify(r?.meta) !== JSON.stringify(META)) falha('a anotação apareceu no meta');
+        await a.anotarEnvios(t, 'velha');
+        const outra = await a.anotarEnvios({ ...t, token: 'outro' }, 'x').then(
+          () => undefined,
+          (e: unknown) => e,
+        );
+        if ((outra as { code?: string } | undefined)?.code !== 'trava_perdida')
+          falha('anotou com uma trava que não é a dele');
+        await a.descartar(t);
+        await a.gravar(t, { xml: XML, id: ID, meta: {} });
+        if (((await anotada()) ?? '') !== '') falha('a anotação sobreviveu aos bytes');
+      },
+    ),
     ...(opcoes.recusas === false ? [] : casosDeRecusa),
     ...(opcoes.contingencia === false ? [] : casosDeContingencia),
   ];

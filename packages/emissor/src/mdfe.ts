@@ -10,7 +10,7 @@
  */
 
 import type { Recusado } from '@sinete/core';
-import { contextoDeTempo, ErroDeValidacao, ErroRespostaInvalida } from '@sinete/core';
+import { contextoDeTempo, ErroDeValidacao } from '@sinete/core';
 import { descendentes, lerXml, textoDe } from '@sinete/core/xml';
 import type {
   AutorDocumento,
@@ -37,15 +37,13 @@ import {
 } from '@sinete/mdfe';
 import { conferirAmbienteGravado } from './ambiente-gravado.ts';
 import { conteudoMdfe } from './conteudo.ts';
-import type { VistoNaSefaz } from './cstat.ts';
 import {
   codigosDe,
-  comVisto,
   consultaSemResposta,
   manterImpresso,
   manterIndefinido,
   manterReenviado,
-  respostaIlegivel,
+  respostaDaRecusa,
 } from './cstat.ts';
 import type { PdfMdfeOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
@@ -63,8 +61,8 @@ import type {
 } from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
 import { eventoRecusado, eventoRegistrado, statusDoRetorno } from './evento.ts';
-import type { EnvioOpcoes } from './sinal.ts';
-import { abortado, causaDaPendencia, conferirSinal, falhaSemResposta } from './sinal.ts';
+import type { EnvioDoPerfilOpcoes, EnvioOpcoes } from './sinal.ts';
+import { abortado, causaDaPendencia, conferirSinal, falhaSemResposta, respostaDaFalha } from './sinal.ts';
 
 /** De onde sai o desfecho do MDF-e: a autorização ou a consulta da chave. */
 export type BrutoMdfe = ResultadoAutorizacao | ResultadoConsulta;
@@ -151,40 +149,33 @@ export function perfilMdfe(
   });
 
   /** Autoriza; sem resposta, 204, 218, 539, 609 ou 999, resolve pela consulta. */
-  async function autorizar(cli: ClienteMdfe, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoMdfe> {
-    const visto: VistoNaSefaz = {};
-    return comVisto(await enviarEResolver(cli, xml, reenvia, visto, env), visto);
-  }
-
-  async function enviarEResolver(
+  async function autorizar(
     cli: ClienteMdfe,
     xml: string,
     reenvia: boolean,
-    visto: VistoNaSefaz,
-    env?: EnvioOpcoes,
+    env?: EnvioDoPerfilOpcoes,
   ): Promise<DesfechoMdfe> {
     const id = chaveDe(xml);
     let r: ResultadoAutorizacao;
+    await env?.relato?.comecar();
     try {
       r = await cli.autorizar(xml, env);
     } catch (e) {
       const falha = falhaSemResposta(e, env?.signal);
       if (falha === undefined) throw e;
-      if (falha instanceof ErroRespostaInvalida) visto.resposta ??= respostaIlegivel;
+      env?.relato?.resposta(respostaDaFalha(falha));
       return resolver(cli, xml, undefined, falha, reenvia, env);
     }
+    env?.relato?.resposta(r.tipo === 'recusado' ? respostaDaRecusa('mdfe', r.cStat) : { tipo: 'tem', cStat: r.cStat });
     switch (r.tipo) {
       case 'recusado':
         // 999: a exceção pode ter vindo depois da autorização. Se a chave não consta, fica pendente, sem reenvio.
         if (CODIGOS.semVeredito.has(r.cStat)) return resolver(cli, xml, r, undefined, false, env);
-        if (!CODIGOS.duplicidade.has(r.cStat)) return recusado(id, r, r);
-        visto.resposta = r;
-        return resolver(cli, xml, r, undefined, reenvia, env);
+        return CODIGOS.duplicidade.has(r.cStat) ? resolver(cli, xml, r, undefined, reenvia, env) : recusado(id, r, r);
       case 'autorizado': {
         const p = r.valor;
         // Protocolo sem digVal: nada prova que é destes bytes; a consulta decide.
         if (p.mdfeProc === undefined) {
-          visto.resposta = r;
           const d = await resolver(cli, xml, undefined, undefined, false, env);
           return d.tipo === 'pendente' ? { ...d, anterior: { cStat: r.cStat, xMotivo: r.xMotivo } } : d;
         }
@@ -200,7 +191,6 @@ export function perfilMdfe(
         };
       }
       default:
-        visto.resposta = r;
         // Sem lote assíncrono no MDF-e: pendência na recepção síncrona só pode ser resolvida pela consulta.
         return {
           documento: 'mdfe',
@@ -220,7 +210,7 @@ export function perfilMdfe(
     anterior: Recusado | undefined,
     erroEnvio: unknown,
     reenvia: boolean,
-    env?: EnvioOpcoes,
+    env?: EnvioDoPerfilOpcoes,
   ): Promise<DesfechoMdfe> {
     const id = chaveDe(xml);
     // A recusa que levou à consulta vai junto da pendência: é o que o emitente precisa ver.
@@ -489,7 +479,7 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
     return eventoRecusado(falha, c);
   }
 
-  async function cancelar(p: CancelamentoMdfeEmissor, env?: EnvioOpcoes): Promise<DesfechoCancelamentoMdfe> {
+  async function cancelar(p: CancelamentoMdfeEmissor, env?: EnvioDoPerfilOpcoes): Promise<DesfechoCancelamentoMdfe> {
     conferirSinal(env?.signal, 'cancelar');
     const busca: BuscaDoEvento = { tpEvento: CANCELAMENTO, situacao: 'cancelado' };
     let nProt = p.nProt;
@@ -537,7 +527,7 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
     }
   }
 
-  async function encerrar(p: EncerramentoPedido, env?: EnvioOpcoes): Promise<DesfechoEncerramentoMdfe> {
+  async function encerrar(p: EncerramentoPedido, env?: EnvioDoPerfilOpcoes): Promise<DesfechoEncerramentoMdfe> {
     conferirSinal(env?.signal, 'encerrar');
     // O MDF-e se encerra uma vez só: o encerramento registrado é o deste pedido quando é do mesmo município.
     const busca: BuscaDoEvento = {

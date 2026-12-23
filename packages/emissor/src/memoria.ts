@@ -36,6 +36,7 @@ interface Gravado {
   tentativas: number;
   ultimaTentativaEm: number | undefined;
   alertadoEm: number | undefined;
+  envios?: string;
 }
 
 interface Linha {
@@ -99,6 +100,7 @@ export function criarMemoriaStore(opcoes: MemoriaOpcoes = {}): TransmissaoStore 
     tentativas: g.tentativas,
     ...(g.ultimaTentativaEm === undefined ? {} : { ultimaTentativaEm: instante(g.ultimaTentativaEm) }),
     ...(g.alertadoEm === undefined ? {} : { alertadoEm: instante(g.alertadoEm) }),
+    ...(g.envios === undefined ? {} : { envios: g.envios }),
   });
 
   return {
@@ -134,6 +136,12 @@ export function criarMemoriaStore(opcoes: MemoriaOpcoes = {}): TransmissaoStore 
       l.travaAte = t + prazoMs;
       l.atividadeEm = t;
       return { tipo, ref, token };
+    },
+
+    async anotarEnvios(trava: Trava, texto: string): Promise<void> {
+      const l = banco.linhas.get(chave(trava.tipo, trava.ref));
+      if (!emVigor(l, trava)) throw new ErroTravaPerdida('a trava venceu: outro processo pode ter assumido');
+      if (l.gravado !== undefined) l.gravado.envios = texto;
     },
 
     async renovar(trava: Trava, prazoMs: number): Promise<boolean> {

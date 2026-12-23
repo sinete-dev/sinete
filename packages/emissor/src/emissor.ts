@@ -20,20 +20,13 @@ import type { CertificadoAberto } from './certificado.ts';
 import { abrirCertificado } from './certificado.ts';
 import type { ContingenciaDoPerfil, ContingenciaOpcoes, MudancaContingencia } from './contingencia.ts';
 import { criarContingencia } from './contingencia.ts';
-import { impressoSemAutorizacao, loteNaFila, loteRecebido, respostaALembrar } from './cstat.ts';
+import { impressoSemAutorizacao, loteNaFila, rejeicaoComBytes } from './cstat.ts';
 import type { Desfecho, DesfechoDecidido, SituacaoPosterior, TipoDocumento } from './desfecho.ts';
 import { destinoDosBytes } from './desfecho.ts';
+import type { RelatoDosEnvios } from './envios.ts';
+import { contarEnvios, lerEnvios } from './envios.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
-import type { Evidencia, RecusaLida } from './recusa-pendente.ts';
-import {
-  comMarcas,
-  evidenciaDestes,
-  JANELA_DA_PROVA_MS,
-  JANELA_RECUSA_PENDENTE_MS,
-  lerRecusa,
-  resumo,
-  sequenciaDeRecusas,
-} from './recusa-pendente.ts';
+import { herdarMarca, JANELA_RECUSA_PENDENTE_MS, lerRecusa, resumo, sequenciaDeRecusas } from './recusa-pendente.ts';
 import type { EnvioDoPerfilOpcoes, EnvioOpcoes } from './sinal.ts';
 import { conferirSinal, falhaSemResposta } from './sinal.ts';
 import type { RegistroTransmissao, TransmissaoStore, Trava } from './store.ts';
@@ -277,8 +270,11 @@ export interface DescartarOpcoes extends EnvioOpcoes {
  * - `ultima-resposta`: a consulta não acha o documento, mas uma resposta ao envio destes bytes, em `cStat`, disse que a
  *   SEFAZ o tem (duplicidade) ou o recebeu num lote sem resultado, e nem a consulta do recibo encerrou o lote. O tempo
  *   não libera. Chame `retomar`.
- * - `sem-rejeicao`: a consulta não acha o documento, mas o store não lembra nenhuma rejeição da SEFAZ a estes bytes: o
- *   envio pode ter chegado sem ninguém saber da resposta. Chame `retomar`, que envia de novo, e a resposta decide.
+ * - `sem-rejeicao`: a consulta não acha o documento, mas o último envio ficou sem resposta, ou nenhum foi feito. Chame
+ *   `retomar`, que envia de novo, e a resposta decide.
+ * - `envio-desconhecido`: a consulta não acha o documento, mas falta saber o que a SEFAZ respondeu a algum envio destes
+ *   bytes: o processo caiu no meio, a resposta não deu para ler, o banco falhou, ou eles são de antes desta versão.
+ *   Chame `retomar`. Se continuar assim, uma pessoa confere a chave no portal da SEFAZ.
  * - `sem-resposta`: a consulta falhou; o erro está em `causa`.
  * - `recente`: há um envio em curso, ou o último (feito à mão ou pela retomada), a gravação ou outro `descartar` tem
  *   menos de 5 minutos, e a consulta ainda pode não mostrar um documento recém-gravado. Tente depois.
@@ -295,6 +291,7 @@ export type ResultadoDescarte =
         | 'consulta-indefinida'
         | 'ultima-resposta'
         | 'sem-rejeicao'
+        | 'envio-desconhecido'
         | 'sem-resposta'
         | 'recente';
       readonly id: string;
@@ -313,7 +310,9 @@ const O_QUE_FAZER: Readonly<Record<MotivoMantido, string>> = {
   'consulta-indefinida': 'A consulta não disse se a SEFAZ tem o documento: tente de novo mais tarde.',
   'ultima-resposta':
     'A SEFAZ já respondeu que tem o documento: retome. Se a resposta for a mesma, confira a chave no portal da SEFAZ. O XML fica guardado.',
-  'sem-rejeicao': 'Nenhuma rejeição da SEFAZ a este XML está registrada, e o envio pode ter chegado: retome antes.',
+  'sem-rejeicao': 'A SEFAZ não rejeitou este XML, e o último envio pode ter chegado: retome antes.',
+  'envio-desconhecido':
+    'Não há registro do que a SEFAZ respondeu a algum envio deste XML: retome. Se continuar assim, confira a chave no portal da SEFAZ. O XML fica guardado.',
   'sem-resposta': 'A consulta não teve resposta: tente de novo mais tarde.',
   recente: 'Há um envio em curso ou feito há pouco: espere 5 minutos e tente de novo.',
 };
@@ -340,8 +339,8 @@ export interface EmissorComDescarte {
    * documento **não consta**. `undefined` se não há nada gravado. Não roda sozinho: quem decide é uma pessoa.
    *
    * O documento impresso em contingência fica, a não ser com `mesmoImpresso: true`. `ErroTravaPerdida` se
-   * a trava venceu durante a consulta, `ErroDeConfiguracao` se o store não tem `travarParado`, `registrarRecusa` e
-   * `recusaRecente`.
+   * a trava venceu durante a consulta, `ErroDeConfiguracao` se o store não tem `travarParado` e
+   * `anotarEnvios`.
    */
   descartar(ref: string, opcoes?: DescartarOpcoes): Promise<ResultadoDescarte | undefined>;
 }
@@ -399,14 +398,6 @@ function resumoParaRecusa(
 
 /** Onde está o texto dos métodos do store, no guia que vai no pacote. */
 const GUIA_DO_STORE = 'docs/guia/como-fazer/store-sql.md';
-
-/** A prova que o store já tinha destes bytes antes de um lote recebido nesta chamada. */
-interface LembradaAntes {
-  readonly prova: Evidencia | undefined;
-}
-
-const semProva = ({ evidencia: _, ...r }: RecusaLida, prova: Evidencia | undefined): RecusaLida =>
-  prova === undefined ? r : { ...r, evidencia: prova };
 
 type StoreComRecusas = TransmissaoStore & Required<Pick<TransmissaoStore, 'registrarRecusa' | 'recusaRecente'>>;
 
@@ -548,31 +539,13 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
     return (): void => clearInterval(t);
   }
 
-  /** Guarda a notícia do lote antes da espera do recibo, com a rejeição anterior destes bytes, que segue na conta. */
-  async function lembrarLote(registro: RegistroTransmissao, nRec: string): Promise<LembradaAntes | undefined> {
-    if (recusas === undefined) return undefined;
-    try {
-      const digest = await resumo(registro.xml);
-      const lida = await sequenciaDeRecusas(store, registro, JANELA_DA_PROVA_MS);
-      const destes = lida?.digest === digest ? lida : undefined;
-      const lote = loteRecebido(nRec);
-      const { cStat, xMotivo } = destes ?? lote;
-      const recusa = comMarcas(lida, { digest, cStat, xMotivo }, lote);
-      await recusas.registrarRecusa(perfil.tipo, registro.ref, recusa, JANELA_RECUSA_PENDENTE_MS);
-      return { prova: destes?.evidencia };
-    } catch (e) {
-      logger.warn('emissor: registrar o lote recebido falhou', { tipo: perfil.tipo, erro: String(e) });
-      return undefined;
-    }
-  }
-
   /** O veredito dos lotes sem resultado, pelo recibo. `nao-consta` só com todos julgados e o documento rejeitado. */
   async function situacaoDosLotes(
-    { cStat, recibos }: Evidencia,
+    recibos: readonly string[],
     xml: string,
     signal: AbortSignal | undefined,
   ): Promise<SituacaoNaSefaz | undefined> {
-    if (!loteNaFila(cStat) || recibos === undefined || perfil.recibo === undefined) return undefined;
+    if (perfil.recibo === undefined) return undefined;
     let ultimo: SituacaoNaSefaz | undefined;
     for (const nRec of recibos) {
       try {
@@ -591,7 +564,7 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
     registro: RegistroTransmissao,
     d: Desfecho<P, B>,
     aoDecidir: AoDecidir<P, B>,
-    antesDoLote?: LembradaAntes,
+    conta?: RelatoDosEnvios,
   ): Promise<void> {
     switch (destinoDosBytes(d, perfil.indefinido)) {
       case 'concluir':
@@ -637,20 +610,21 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
             detalhes: { desfecho: d.tipo },
           });
         }
+        // A falha aqui deixa os bytes sem anotação, e o `descartar` não os apaga.
+        await conta?.guardar().catch((e: unknown) => {
+          logger.warn('emissor: anotar os envios falhou', { tipo: perfil.tipo, erro: String(e) });
+        });
         if (recusas !== undefined) {
-          const recusa = respostaALembrar(perfil.tipo, d);
+          const recusa = rejeicaoComBytes(d);
           if (recusa === undefined) return;
           // Como acima, a falha do banco aqui não muda o desfecho.
           try {
-            const { prova, ...rejeicao } = recusa;
-            const r = { digest: await resumo(registro.xml), ...rejeicao };
-            const lida = await sequenciaDeRecusas(store, registro, JANELA_DA_PROVA_MS);
-            // O lote gravado no meio desta chamada não é prova anterior: o desfecho já diz o que se soube dele.
-            const anterior = antesDoLote === undefined || lida === undefined ? lida : semProva(lida, antesDoLote.prova);
+            const r = { digest: await resumo(registro.xml), ...recusa };
+            const anterior = await sequenciaDeRecusas(store, registro);
             await recusas.registrarRecusa(
               perfil.tipo,
               registro.ref,
-              comMarcas(anterior, r, prova),
+              herdarMarca(anterior, r),
               JANELA_RECUSA_PENDENTE_MS,
             );
           } catch (e) {
@@ -676,6 +650,7 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
     trava: Trava,
     registro: RegistroTransmissao,
     aoDecidir: AoDecidir<P, B>,
+    novo: boolean,
   ): Promise<Desfecho<P, B>> {
     const d: Desfecho<P, B> = {
       documento: perfil.tipo,
@@ -684,7 +659,8 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
       motivo: 'contingencia',
       xMotivo: 'emitida em contingência off-line; a retomada transmite quando o autorizador voltar',
     };
-    await aplicar(trava, registro, d, aoDecidir);
+    // Nada foi enviado: a conta dos envios fica como estava, e a dos bytes novos começa zerada.
+    await aplicar(trava, registro, d, aoDecidir, contarEnvios(store, trava, registro, novo));
     return d;
   }
 
@@ -693,10 +669,8 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
       throw new ErroDeConfiguracao(`descartar: o emissor de ${perfil.tipo} não sabe consultar o documento gravado`);
     }
     conferirSinal(o?.signal, 'descartar');
-    if (store.travarParado === undefined || recusas === undefined) {
-      const faltam = (['travarParado', 'registrarRecusa', 'recusaRecente'] as const).filter(
-        (m) => typeof store[m] !== 'function',
-      );
+    if (store.travarParado === undefined || store.anotarEnvios === undefined) {
+      const faltam = (['travarParado', 'anotarEnvios'] as const).filter((m) => typeof store[m] !== 'function');
       throw new ErroDeConfiguracao(
         `descartar: falta no store ${faltam.join(', ')}. Sem isso, não há como saber se houve um envio agora há pouco ou se a SEFAZ já disse que tem o documento. O código está em ${GUIA_DO_STORE}`,
         { detalhes: { faltam } },
@@ -732,26 +706,18 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
       if (s.situacao !== 'nao-consta') {
         return mantido(s.situacao === 'consta' ? 'consta' : 'consulta-indefinida', id, resposta);
       }
-      // A SEFAZ já disse que tem este documento, ou que o tem na fila: o "não consta" de agora não desmente.
-      const ultima = await lerRecusa(recusas, perfil.tipo, ref, JANELA_DA_PROVA_MS);
-      const digest = await resumo(registro.xml);
-      // Sem memória destes bytes (queda antes de guardar a resposta, tabela limpa, só envios sem resposta), nada prova
-      // que a SEFAZ os julgou: na dúvida, o XML fica.
-      if (ultima?.digest !== digest) return mantido('sem-rejeicao', id, resposta);
-      const visto = evidenciaDestes(ultima, digest);
-      if (visto !== undefined) {
-        const doLote = await situacaoDosLotes(visto, registro.xml, o?.signal);
+      // O "não consta" de agora não basta: só sai o que a SEFAZ rejeitou, com a resposta de todos os envios conhecida.
+      const envios = lerEnvios(registro.envios);
+      if (envios === undefined) return mantido('envio-desconhecido', id, resposta);
+      if (envios.tem !== undefined) return mantido('ultima-resposta', id, { cStat: envios.tem });
+      if (!envios.julgado) return mantido('sem-rejeicao', id, resposta);
+      if (envios.recibos.length > 0) {
+        const doLote = await situacaoDosLotes(envios.recibos, registro.xml, o?.signal);
         if (doLote?.situacao === 'consta') {
           const { situacao: _, ...r } = doLote;
           return mantido('consta', id, r);
         }
-        if (doLote?.situacao !== 'nao-consta') {
-          const { cStat } = visto;
-          return mantido('ultima-resposta', id, {
-            cStat,
-            ...(ultima.cStat === cStat ? { xMotivo: ultima.xMotivo } : {}),
-          });
-        }
+        if (doLote?.situacao !== 'nao-consta') return mantido('ultima-resposta', id, { cStat: '103' });
       }
       if (!(await store.renovar(trava, prazoMs))) {
         throw new ErroTravaPerdida('a trava venceu durante a consulta; outro processo pode ter assumido');
@@ -835,7 +801,7 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         conferirSinal(signal, onde);
         registro = await store.gravar(trava, { xml: a.xml, id: a.id, meta });
         modo = 'primeiro';
-        if (offline) return await emContingencia(trava, registro, guarda.aoDecidir);
+        if (offline) return await emContingencia(trava, registro, guarda.aoDecidir, true);
       } else {
         // Bytes de antes desta chamada: abortada antes de enviar, nada muda.
         conferirSinal(signal, onde);
@@ -848,26 +814,23 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         }
         if (contingencia !== undefined && (await contingencia.seguraOffline(registro.xml, ctx, signal))) {
           conferirSinal(signal, onde);
-          return await emContingencia(trava, registro, guarda.aoDecidir);
+          return await emContingencia(trava, registro, guarda.aoDecidir, false);
         }
         // Os ganchos acima esperam o banco e o integrador: abortado neles, o envio não começa.
         conferirSinal(signal, onde);
       }
       const bytes = registro;
-      let antesDoLote: LembradaAntes | undefined;
+      const conta = contarEnvios(store, trava, bytes, modo === 'primeiro');
       let d = await perfil.enviar(cliente(), bytes.xml, modo, {
         ...(signal === undefined ? {} : { signal }),
-        aoReceberLote: async (nRec: string) => {
-          const antes = await lembrarLote(bytes, nRec);
-          antesDoLote ??= antes;
-        },
+        relato: conta,
       });
       // O abort do chamador não é falha do autorizador: não conta para a contingência automática.
       if (!(signal?.aborted === true && d.tipo === 'pendente' && d.motivo === 'sem-resposta')) {
         await contingencia?.depoisDoEnvio(registro.xml, d as Desfecho, ctx, signal);
       }
       if (opcoes.situacaoPosterior === 'divergente') d = comoDivergente(d);
-      await aplicar(trava, registro, d, guarda.aoDecidir, antesDoLote);
+      await aplicar(trava, registro, d, guarda.aoDecidir, conta);
       return d;
     } finally {
       parar();

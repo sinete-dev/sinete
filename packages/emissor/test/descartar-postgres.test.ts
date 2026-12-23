@@ -213,11 +213,11 @@ describe.skipIf(URL_PG === undefined)('descartar com dois processos no PostgreSQ
     expect(await pedir('retomar nota')).toMatchObject({ tipo: 'autorizado', id: 'chave-1' });
   });
 
-  test('controle: com o travar comum no lugar do travarParado, o mesmo envio perde o XML que a SEFAZ aceitou', async () => {
+  test('mesmo com o travar comum no lugar do travarParado, a anotação do envio do outro processo segura o XML', async () => {
     const r = await descartar(comEnvioNaBrecha((tipo, ref, prazo) => a.store.travar(tipo, ref, prazo)));
-    expect(r).toMatchObject({ tipo: 'descartado' });
+    expect(r).toMatchObject({ tipo: 'mantido', motivo: 'sem-rejeicao' });
     expect([...s.aceitas]).toEqual(['<doc id="chave-1"/>']);
-    expect(await a.store.ler('nfe', 'nota')).toBeUndefined();
+    expect((await a.store.ler('nfe', 'nota'))?.xml).toBe('<doc id="chave-1"/>');
   });
 
   for (const caso of casosDoContrato({

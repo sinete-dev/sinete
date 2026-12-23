@@ -139,12 +139,12 @@ await retomarPendentes({
 
 Se o erro está no próprio documento (a chave errada de uma NF-e da carga, por exemplo, ou o 999 que se repete), a retomada nunca vai resolver. A recusa que não é da nota, como o 203 no reenvio de um envio sem resposta, também prende o número até a causa ser resolvida. Enquanto houver bytes gravados, `emitir` reenvia esses bytes e ignora a entrada corrigida. O desfecho diz isso com `entradaIgnorada: true`: mostre a quem está emitindo que a correção não foi usada.
 
-Para liberar o número, uma pessoa decide e chama `descartar`. Ele pega a trava, consulta a SEFAZ e só apaga os bytes se ela disser que o documento não consta. Não apague a linha do store à mão. O store precisa dos métodos opcionais `travarParado`, `registrarRecusa` e `recusaRecente` ([exemplo em SQL](store-sql.md)), que não pedem coluna nova. Sem eles, `descartar` lança `ErroDeConfiguracao`, que diz qual falta, e nada sai. Depois, emita o documento corrigido, com o mesmo número:
+Para liberar o número, uma pessoa decide e chama `descartar`. Ele pega a trava, consulta a SEFAZ e só apaga os bytes se ela disser que o documento não consta. Não apague a linha do store à mão. O store precisa dos métodos opcionais `travarParado` e `anotarEnvios` ([exemplo em SQL](store-sql.md)), que não pedem coluna nova. Sem eles, `descartar` lança `ErroDeConfiguracao`, que diz qual falta, e nada sai. Depois, emita o documento corrigido, com o mesmo número:
 
 ```ts
 const r = await emissor.descartar(ref);
 if (r?.tipo === 'mantido') {
-  // consta, ultima-resposta, sem-rejeicao e impresso: chame retomar(ref). Os outros motivos: tente de novo mais tarde.
+  // consta, ultima-resposta, sem-rejeicao, envio-desconhecido e impresso: chame retomar(ref). Os outros motivos: tente de novo mais tarde.
   console.log(r.motivo, r.oQueFazer, r.cStat, r.xMotivo);
 } else if (r?.tipo === 'descartado') {
   await emissor.emitir(ref, corrigida);
@@ -155,7 +155,9 @@ if (r?.tipo === 'mantido') {
 
 `mantido` com `motivo: 'recente'` quer dizer que há um envio em curso, ou que o último envio, à mão ou da retomada, tem menos de 5 minutos: a consulta ainda pode não mostrar um documento que acabou de entrar. `ultima-resposta` quer dizer que a consulta não acha o documento, mas uma resposta ao envio destes bytes, em `cStat`, disse que a SEFAZ o tem ou o tem na fila (duplicidade, lote recebido), e nada depois desmentiu. O tempo não libera nem um nem outro. No lote da NF-e, `descartar` consulta também o recibo, que ele guarda no store: se a SEFAZ julgou o lote e rejeitou a nota, os bytes saem. Se o recibo não responde mais, ou se a resposta ao envio veio sem ele, só a consulta da chave decide. Chame `retomar`, e se a resposta for sempre a mesma, confira a chave no portal da SEFAZ. Enquanto não houver veredito, o XML fica e o caso é de atendimento, à mão. Na NFS-e, `sem-resposta` inclui o 404 que não veio da Sefin, como a página de erro de uma rota fora do ar. Um `descartar` que chegou a consultar também conta: se ele voltou `mantido`, espere 5 minutos para tentar de novo.
 
-`sem-rejeicao` quer dizer que a consulta não acha o documento, mas o store não lembra nenhuma rejeição da SEFAZ a esses bytes: só houve envio sem resposta, ou a memória se perdeu. O envio pode ter chegado, então chame `retomar` primeiro, e a resposta a ele decide.
+`sem-rejeicao` quer dizer que a consulta não acha o documento, mas a SEFAZ não rejeitou esses bytes: o último envio ficou sem resposta, nenhum foi feito, ou só veio recusa do serviço (paralisado, consumo indevido, certificado de quem transmite). O envio pode ter chegado, então chame `retomar` primeiro, e a resposta a ele decide.
+
+`envio-desconhecido` quer dizer que falta saber o que a SEFAZ respondeu a algum envio desses bytes: o processo caiu no meio dele, a resposta não deu para ler, o banco falhou ao guardá-la, ou os bytes foram gravados por uma versão sem o `anotarEnvios`. Essa resposta podia ser um lote recebido, então nenhuma rejeição posterior libera o número. Chame `retomar`. Se o motivo for o mesmo depois, uma pessoa confere a chave no portal da SEFAZ e trata o caso à mão.
 
 `impresso` quer dizer que o documento foi impresso em contingência antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC). O papel já pode estar com o cliente ou com a carga, e "não consta" é o esperado até a transmissão: chame `retomar`. Se a SEFAZ o rejeitou e ele vai ser refeito com o mesmo número, passe a opção `descartar(ref, { mesmoImpresso: true })`. As outras conferências continuam valendo.
 

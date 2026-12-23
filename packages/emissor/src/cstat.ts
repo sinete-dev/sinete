@@ -2,6 +2,7 @@
 
 import tabela from './data/cstat.json' with { type: 'json' };
 import type { Desfecho, TipoDocumento } from './desfecho.ts';
+import type { RespostaAoEnvio } from './envios.ts';
 
 export interface CodigosDoDocumento {
   /** O documento já existe na SEFAZ (duplicidade, cancelado, denegado, encerrado, na fila): a consulta decide. */
@@ -214,100 +215,21 @@ export function rejeicaoComBytes<P, B>(d: Desfecho<P, B>): { cStat: string; xMot
 
 const NA_FILA: ReadonlySet<string> = new Set([...tabela.nfe.loteEmProcessamento, ...tabela.mdfe.loteEmProcessamento]);
 
-/** Lote recebido ou em processamento (103, 105): não é rejeição, e a retomada não espaça por causa dele. */
+/** Lote recebido ou em processamento (103, 105). */
 export const loteNaFila = (cStat: string): boolean => NA_FILA.has(cStat);
 
-/** Autorizado, sem o `digVal` que prova que é destes bytes. */
-const AUTORIZADO: ReadonlySet<string> = new Set(['100', '150']);
-
-/** O CT-e roda este emissor com um tipo que não está aqui: ele não tem `descartar`. */
-const DUPLICIDADE: Readonly<Partial<Record<TipoDocumento, ReadonlySet<string>>>> = {
-  nfe: codigosDe('nfe').duplicidade,
-  mdfe: codigosDe('mdfe').duplicidade,
-  nfse: codigosDe('nfse').duplicidade,
+/** Os códigos que dizem algo do documento, ou nada, na resposta ao envio. O CT-e roda este emissor com um tipo que não está aqui. */
+const RESPOSTAS: Readonly<Record<TipoDocumento, { tem: ReadonlySet<string>; naoProcessado: ReadonlySet<string> }>> = {
+  nfe: { tem: codigosDe('nfe').duplicidade, naoProcessado: new Set(tabela.nfe.naoProcessado) },
+  mdfe: { tem: codigosDe('mdfe').duplicidade, naoProcessado: new Set(tabela.mdfe.naoProcessado) },
+  nfse: { tem: codigosDe('nfse').duplicidade, naoProcessado: new Set(tabela.nfse.naoProcessado) },
 };
 
-/**
- * Com esta resposta ao envio, a SEFAZ tem o documento ou o tem na fila: o autorizado sem prova, a duplicidade e o lote.
- * O "não consta" da consulta não basta para o `descartar` apagar. A recusa da consulta do recibo não entra pelo código,
- * que também sai no envio (656, 280): quem lembra o lote é o recibo, com o 103.
- */
-export const podeEstarNaSefaz = (tipo: TipoDocumento, cStat: string): boolean =>
-  AUTORIZADO.has(cStat) || DUPLICIDADE[tipo]?.has(cStat) === true || NA_FILA.has(cStat);
-
-/** Uma resposta de que a SEFAZ tem o documento, ou o recebeu num lote. Não vence: só um veredito a encerra. */
-export interface ProvaNaSefaz {
-  readonly cStat: string;
-  readonly xMotivo: string;
-  /**
-   * Os recibos dos lotes sem resultado, todos eles: a consulta de cada um pode dar o veredito. Sem o campo num lote, há
-   * algum sem recibo conhecido, e só a consulta da chave decide.
-   */
-  readonly recibos?: readonly string[];
-}
-
-/** O que uma chamada viu a SEFAZ dizer do documento, antes da consulta e do reenvio. */
-export interface VistoNaSefaz {
-  resposta?: ProvaNaSefaz;
-}
-
-/**
- * Das duas provas de que a SEFAZ tem o documento, a que fica. A duplicidade vale mais que o lote. Dois lotes somam os
- * recibos, porque qualquer um deles ainda pode autorizar o documento.
- */
-export function provaQueFica<A extends { readonly cStat: string; readonly recibos?: readonly string[] }>(
-  antiga: A | undefined,
-  nova: A | undefined,
-): A | undefined {
-  if (antiga === undefined || nova === undefined) return nova ?? antiga;
-  if (!loteNaFila(nova.cStat)) return nova;
-  if (!loteNaFila(antiga.cStat)) return antiga;
-  const { recibos: _, ...lote } = nova;
-  if (antiga.recibos === undefined || nova.recibos === undefined) return lote as A;
-  return { ...lote, recibos: [...new Set([...antiga.recibos, ...nova.recibos])] } as unknown as A;
-}
-
-/** Um lote recebido: a SEFAZ tem o documento na fila, e ninguém sabe o resultado. */
-export const loteRecebido = (nRec: string): ProvaNaSefaz => ({
-  cStat: '103',
-  xMotivo: 'Lote recebido, sem o resultado',
-  recibos: [nRec],
-});
-
-/** Uma resposta ao envio que não deu para ler (sem recibo, sem protocolo) vale como lote sem recibo conhecido. */
-export const respostaIlegivel: ProvaNaSefaz = {
-  cStat: '103',
-  xMotivo: 'Resposta ao envio que não deu para ler: o documento pode ter sido recebido',
-};
-
-/** Leva no pendente o que a chamada viu, com o que o desfecho de dentro, do reenvio, já traz. */
-export function comVisto<P, B>(d: Desfecho<P, B>, { resposta }: VistoNaSefaz): Desfecho<P, B> {
-  if (d.tipo !== 'pendente') return d;
-  const fica = provaQueFica<ProvaNaSefaz>(resposta, d.podeConstar);
-  if (fica === undefined) return d;
-  const { cStat, xMotivo, recibos } = fica;
-  return { ...d, podeConstar: { cStat, xMotivo, ...(recibos === undefined ? {} : { recibos }) } };
-}
-
-/** O que lembrar de um desfecho que deixou os bytes: a rejeição, e a resposta de que a SEFAZ tem o documento. */
-export interface Lembranca {
-  readonly cStat: string;
-  readonly xMotivo: string;
-  /** A resposta de que a SEFAZ tem o documento ou o tem na fila. A rejeição que veio depois não a desmente. */
-  readonly prova?: ProvaNaSefaz;
-}
-
-export function respostaALembrar<P, B>(tipo: TipoDocumento, d: Desfecho<P, B>): Lembranca | undefined {
-  // A consulta da chave também responde que o lote está na fila, ou que o documento existe sem provar que é este.
-  const daResposta =
-    (d.tipo === 'pendente' || d.tipo === 'divergente') && d.cStat !== undefined && podeEstarNaSefaz(tipo, d.cStat)
-      ? { cStat: d.cStat, xMotivo: d.xMotivo ?? '' }
-      : undefined;
-  const prova = (d.tipo === 'pendente' ? d.podeConstar : undefined) ?? daResposta;
-  const lembrar = rejeicaoComBytes(d) ?? prova;
-  if (lembrar === undefined) return undefined;
-  const { cStat, xMotivo } = lembrar;
-  return { cStat, xMotivo, ...(prova === undefined ? {} : { prova }) };
+/** O que uma recusa ao envio diz do documento, para o `descartar`. */
+export function respostaDaRecusa(tipo: TipoDocumento, cStat: string): RespostaAoEnvio {
+  const { tem, naoProcessado } = RESPOSTAS[tipo];
+  if (tem.has(cStat) || NA_FILA.has(cStat)) return { tipo: 'tem', cStat };
+  return { tipo: naoProcessado.has(cStat) ? 'nao-processado' : 'rejeitado' };
 }
 
 const PASSA_COM_O_TEMPO: Readonly<Partial<Record<TipoDocumento, ReadonlySet<string>>>> = {
