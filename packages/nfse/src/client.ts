@@ -183,7 +183,8 @@ export interface ClienteNfse {
    *
    * **Não conferido no ambiente real.** Os nomes dos campos da resposta vêm de uma cópia do Swagger publicada por
    * terceiro, porque a oficial exige certificado, e nada foi enviado ao ADN. Se o serviço responder com outros nomes, a
-   * leitura pode falhar com `ErroRespostaInvalida` ou devolver o documento como `outro`.
+   * leitura pode falhar com `ErroRespostaInvalida`, devolver o documento como `outro` ou deixar o `NSU` ausente, e então
+   * `ultNSU` não avança.
    */
   distribuicaoDFe(
     consulta: DistribuicaoNfseConsulta,
