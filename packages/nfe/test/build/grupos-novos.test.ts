@@ -165,6 +165,17 @@ describe('DFeReferenciado (VC01-60, VC02-60 e VC04)', () => {
     expect(await recusas({ finNFe: '4', itens: [{ ...base, DFeReferenciado }] })).toEqual([]);
   });
 
+  test('a nota de débito por perda só de ICMS passa pela regra do indRefPerda, e não pelas outras', async () => {
+    const so = (indRefPerda: '1' | '2') =>
+      recusas({
+        ...perda,
+        emitente: emitente({ gIdentificacaoAdicional: { CNPJAdicional: TERCEIRO } }),
+        itens: [{ ...base, DFeReferenciado: { chaveAcesso: chave(), nItem: 1, indRefPerda } }],
+      });
+    expect(await so('2')).toEqual([]);
+    expect(await so('1')).toEqual(['itens[0].impostos.ibsCbs 1333']);
+  });
+
   test('as notas devolvidas são do mesmo emitente', async () => {
     const de = (chaveAcesso: string) => comum({ DFeReferenciado: { chaveAcesso } });
     expect(await recusas({ finNFe: '4', itens: [de(chave()), de(outro)] })).toEqual([]);
@@ -193,6 +204,13 @@ describe('DFeReferenciado (VC01-60, VC02-60 e VC04)', () => {
 });
 
 describe('pagamento antecipado no item (VD01 e VD03)', () => {
+  test('a chave do cabeçalho vai limpa, e a inválida é recusada no caminho dela', async () => {
+    const c = chave({ nNF: 8 });
+    const errada = c.slice(0, 43) + ((Number(c[43]) + 1) % 10);
+    const cabecalho = (...gPagAntecipado: string[]) => recusas({ gPagAntecipado });
+    expect(await cabecalho((c.match(/.{4}/g) as string[]).join(' '))).toEqual([]);
+    expect(await cabecalho(c, errada)).toEqual(['gPagAntecipado[1] chave_dv_invalido']);
+  });
   const com = (...gPagAntecipado: string[]) => ({ itens: [comum({ gPagAntecipado })] });
   test('uma vez só, modelo 55, no item ou no cabeçalho, e fora da NFC-e', async () => {
     expect(await recusas(com(chave(), chave({ nNF: 8 })))).toEqual([]);

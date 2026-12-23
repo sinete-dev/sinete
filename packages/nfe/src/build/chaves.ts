@@ -1,12 +1,14 @@
 /** Leitura da chave de acesso para as regras que comparam emitentes (ADR 0012). */
 
 import { lerChaveAcesso, lerCnpj } from '@sinete/validators';
+import type { Issues } from '../issues.ts';
 
 export const soAlfanumerico = (s: string): string => s.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
 
-/** A chave como vai no XML, sem a pontuação e em maiúsculas. A inválida volta como veio, e quem a confere a recusa. */
-export function chaveDoXml(chave: string): string {
-  const r = lerChaveAcesso(chave);
+/** A chave como vai no XML, sem a pontuação e em maiúsculas. A inválida é recusada no caminho dela, se ainda não foi. */
+export function chaveDoXml(chave: string, caminho: string, issues: Issues): string {
+  const r = lerChaveAcesso(chave, { caminho });
+  if (!r.ok && !issues.list.some((o) => o.caminho === caminho)) issues.list.push(r.erro);
   return r.ok ? r.valor.chave : chave;
 }
 
