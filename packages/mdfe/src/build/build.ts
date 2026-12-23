@@ -409,8 +409,8 @@ function pagamento(ctx: Ctx, p: PagamentoFrete, path: string, dataEmissao: strin
 
 /**
  * Grupos `infPag` do leiaute a partir dos pagamentos do domínio, com as regras de pagamento do Anexo I (F52, F53, F56 a
- * F63). O evento de pagamento da operação (110116) usa o mesmo leiaute e as mesmas regras (Visão Geral, item 6.5.1,
- * K07 a K16); `dataReferencia` é o dia da emissão do MDF-e (`AAAA-MM-DD`), que nenhuma parcela pode anteceder.
+ * F63). Os eventos de pagamento da operação (110116) e de alteração do pagamento (110118) usam o mesmo leiaute e as
+ * mesmas regras (Visão Geral, itens 6.5.1, K07 a K16, e 6.7, K05 a K14); `dataReferencia` é o dia da emissão do MDF-e (`AAAA-MM-DD`), que nenhuma parcela pode anteceder.
  */
 export function pagamentosDoLeiaute(
   pagamentos: readonly PagamentoFrete[],

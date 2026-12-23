@@ -42,10 +42,11 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 ### Interfaces
 
 - `Aereo`: Grupo do modal aéreo (`aereo`, MOC 3.00b Anexo I, 3.2). Membros: `nac`, `matr`, `nVoo`, `cAerEmb`, `cAerDes`, `dVoo`.
+- `AlteracaoPagamentoPedido`: Alteração do pagamento do serviço de transporte (110118; MOC MDF-e 3.00b, Visão Geral, item 6.7). Membros: `chave`, `nProt`, `nSeqEvento`, `dataEmissao`, `pagamento`.
 - `Aquaviario`: Grupo do modal aquaviário (`aquav`, MOC 3.00b Anexo I, 3.4, com o MMSI da NT 2025.001). Membros: `irin`, `tpEmb`, `cEmbar`, `xEmbar`, `nViag`, `cPrtEmb`, `cPrtDest`, `prtTrans`, `tpNav`, `terminaisCarregamento`, `terminaisDescarregamento`, `comboio`, `unidadesCargaVazias`, `unidadesTransporteVazias`, `MMSI`.
 - `CamposMdfe` (estende `Descarregamento = Descarregamento>`): Campos do MDF-e comuns a todos os modais. `D` é o descarregamento do modal: só o aquaviário leva MDF-e transportado. Membros: `tpEmit`, `tpTransp`, `serie`, `nMDF`, `cMDF`, `emitente`, `ufIni`, `ufFim`, `carregamento`, `percurso`, `dhIniViagem`, `indCanalVerde`, `indCarregaPosterior`, `descarregamentos`, `seguros`, `produtoPredominante`, `totais`, `lacres`, `autXML`, `informacoesAdicionais`, `respTec`.
 - `CancelamentoPedido`: Membros: `chave`, `nProt`, `xJust`.
-- `ClienteMdfe`: Membros: `opcoes`, `statusServico()`, `autorizar()`, `consultar()`, `consultarNaoEncerrados()`, `cancelar()`, `encerrar()`, `incluirCondutor()`, `incluirDFe()`, `pagamentoOperacao()`, `confirmarServicoTransporte()`.
+- `ClienteMdfe`: Membros: `opcoes`, `statusServico()`, `autorizar()`, `consultar()`, `consultarNaoEncerrados()`, `cancelar()`, `encerrar()`, `incluirCondutor()`, `incluirDFe()`, `pagamentoOperacao()`, `confirmarServicoTransporte()`, `alterarPagamentoServico()`.
 - `ClienteMdfeOpcoes`: Membros: `transporte`, `assinador`, `ambiente`, `relogio`, `logger`, `timeoutMs`, `deslocamentoMin`, `autor`, `endpoint`.
 - `ComponentePagamento`: Componente do pagamento: 01 vale-pedágio; 02 impostos; 03 despesas; 04 frete; 99 outros. Membros: `tpComp`, `vComp`, `xComp`.
 - `Condutor`: Membros: `xNome`, `CPF`.

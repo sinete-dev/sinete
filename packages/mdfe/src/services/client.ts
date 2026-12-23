@@ -1,8 +1,8 @@
 /**
  * Serviços do MDF-e 3.00 (autorizador único, a SVRS) sobre o `@sinete/transport` e a assinatura do `@sinete/core/xml`:
  * status, autorização síncrona (área de dados em GZip e Base64), consulta da situação, consulta dos não encerrados e
- * eventos (cancelamento, encerramento, inclusão de condutor, inclusão de DF-e, pagamento da operação e confirmação do
- * serviço de transporte pelo contratante).
+ * eventos (cancelamento, encerramento, inclusão de condutor, inclusão de DF-e, pagamento da operação, confirmação do
+ * serviço de transporte pelo contratante e alteração do pagamento).
  *
  * Todo desfecho que chega a uma resposta da SEFAZ é um `ResultadoSefaz` do core, com a dica do catálogo de rejeições do
  * MDF-e na rejeição. Os documentos processados (`mdfeProc`, `procEventoMDFe`) são montados por splice: o XML assinado
@@ -224,6 +224,25 @@ export interface ConfirmacaoServicoPedido {
   readonly contratante: AutorDocumento;
 }
 
+/** Alteração do pagamento do serviço de transporte (110118; MOC MDF-e 3.00b, Visão Geral, item 6.7). */
+export interface AlteracaoPagamentoPedido {
+  readonly chave: string;
+  readonly nProt: string;
+  /** Sequencial do evento para o MDF-e, de 1 a 99 (K01). Cada alteração usa o seguinte. */
+  readonly nSeqEvento: number;
+  /**
+   * Dia da emissão do MDF-e (`AAAA-MM-DD`, o do `dhEmi`), que nenhuma parcela pode anteceder (K11, 736). Sem ele, a
+   * conferência antes do envio só alcança o mês da chave, e o resto fica com a SEFAZ.
+   */
+  readonly dataEmissao?: string;
+  /**
+   * O pagamento como fica, inteiro, de um contratante só: o MOC dá uma ocorrência ao grupo, embora o XSD aceite mais.
+   * Para mudar o de outro contratante, mande outro evento. O leiaute do evento não tem o `indAltoDesemp`,
+   * e o pagamento que o traz é recusado antes do envio.
+   */
+  readonly pagamento: PagamentoFrete;
+}
+
 export interface ClienteMdfe {
   readonly opcoes: ClienteMdfeOpcoes;
   statusServico(opcoes?: EnvioOpcoes): Promise<ResultadoSefaz<StatusServico, never>>;
@@ -246,6 +265,8 @@ export interface ClienteMdfe {
   pagamentoOperacao(p: PagamentoOperacaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
   /** O contratante confirma o serviço de transporte (110117), com o certificado dele. */
   confirmarServicoTransporte(p: ConfirmacaoServicoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
+  /** O emitente troca os dados do pagamento do frete de um contratante (110118). */
+  alterarPagamentoServico(p: AlteracaoPagamentoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -743,6 +764,39 @@ export function criarClienteMdfe(opcoesDoCliente: ClienteMdfeOpcoes): ClienteMdf
         detalhe: {
           nome: 'evConfirmaServMDFe',
           valor: { descEvento: 'Confirmacao Servico Transporte', nProt: nProtValido(p.nProt) },
+        },
+        signal: opcoes?.signal,
+      });
+    },
+
+    async alterarPagamentoServico(p: AlteracaoPagamentoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento> {
+      const c = chaveValida(p.chave, 'chave');
+      if (!Number.isInteger(p.nSeqEvento) || p.nSeqEvento < 1 || p.nSeqEvento > 99) {
+        throw new ErroDeConfiguracao(`nSeqEvento da alteração do pagamento vai de 1 a 99 (K01): ${p.nSeqEvento}`);
+      }
+      if (p.pagamento.indAltoDesemp !== undefined) {
+        throw new ErroDeValidacao('alteração do pagamento inválida', [
+          {
+            caminho: 'pagamento.indAltoDesemp',
+            code: 'campo_invalido',
+            mensagem: 'o leiaute do evento 110118 não tem o indAltoDesemp',
+          },
+        ]);
+      }
+      const { infPag, ocorrencias } = pagamentosDoLeiaute([p.pagamento], diaDaEmissao(c, p.dataEmissao), 'pagamento');
+      if (ocorrencias.length > 0) {
+        throw new ErroDeValidacao(
+          'alteração do pagamento inválida',
+          ocorrencias.map((o) => ({ ...o, caminho: o.caminho.replace(/^pagamento\[0\]/, 'pagamento') })),
+        );
+      }
+      return enviarEvento({
+        c,
+        tpEvento: '110118',
+        nSeqEvento: p.nSeqEvento,
+        detalhe: {
+          nome: 'evAlteracaoPagtoServMDFe',
+          valor: { descEvento: 'Alteracao Pagamento Servico MDFe', nProt: nProtValido(p.nProt), infPag },
         },
         signal: opcoes?.signal,
       });
