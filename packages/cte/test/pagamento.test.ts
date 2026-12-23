@@ -73,7 +73,7 @@ describe('montagem', () => {
     ] as const) {
       expect(await erros(extra)).toEqual(esperado as unknown as string[]);
     }
-    expect(rotuloDoCaminho(`${chaves}[0]`)).toBe('Pagamento antecipado');
+    expect(rotuloDoCaminho(`${chaves}[0]`)).toBe('Chave do pagamento antecipado 1');
   });
 
   test('o ICMS previsto é exigido a partir da data da NT', async () => {
