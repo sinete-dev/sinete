@@ -203,6 +203,11 @@ export interface PagamentoOperacaoPedido {
   readonly nSeqEvento?: number;
   readonly qtdViagens: number;
   readonly nroViagem: number;
+  /**
+   * Dia da emissão do MDF-e (`AAAA-MM-DD`, o do `dhEmi`), que nenhuma parcela pode anteceder (K13, 736). Sem ele, a
+   * conferência antes do envio só alcança o mês da chave, e o resto fica com a SEFAZ.
+   */
+  readonly dataEmissao?: string;
   readonly pagamentos: readonly PagamentoFrete[];
 }
 
@@ -286,6 +291,16 @@ function autorDaChave(c: ChaveAcesso): { CNPJ: string } | { CPF: string } {
   const serie = Number(c.serie);
   const pessoaFisica = (serie >= SERIE_CPF_INI && serie <= SERIE_CPF_FIM) || c.tpEmis === '3';
   return pessoaFisica ? { CPF: c.emitente.slice(3) } : { CNPJ: c.emitente };
+}
+
+/** Dia da emissão do MDF-e para as parcelas: o informado, que tem de ser do mês da chave, ou o primeiro do mês dela. */
+function diaDaEmissao(c: ChaveAcesso, informado: string | undefined): string {
+  const mes = `20${c.aamm.slice(0, 2)}-${c.aamm.slice(2)}`;
+  if (informado === undefined) return `${mes}-01`;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(informado) || informado.slice(0, 7) !== mes) {
+    throw new ErroDeConfiguracao(`dataEmissao tem de ser AAAA-MM-DD no mês da chave (${mes}): ${informado}`);
+  }
+  return informado;
 }
 
 /** Fatia autossuficiente (com o `xmlns` do elemento), para devolver ao chamador fora de um envelope. */
@@ -691,7 +706,7 @@ export function criarClienteMdfe(opcoesDoCliente: ClienteMdfeOpcoes): ClienteMdf
       if (p.pagamentos.length === 0) throw new ErroDeConfiguracao('informe ao menos um pagamento');
       const { infPag, ocorrencias: issues } = pagamentosDoLeiaute(
         p.pagamentos,
-        dataDe(opcoesDoCliente.relogio.agora(), offsetDe(c)),
+        diaDaEmissao(c, p.dataEmissao),
         'pagamentos',
       );
       if (issues.length > 0) throw new ErroDeValidacao('pagamento da operação inválido', issues);

@@ -54,7 +54,7 @@ const centavos = (v: string | undefined): bigint => {
  * Regras de pagamento do evento 110116 (Visão Geral, item 6.5, K07 a K16, as mesmas do grupo infPag do MDF-e), cada
  * uma desligável pelo próprio id, na ordem da tabela.
  */
-function regraPagamento(ctx: ContextoDoPedido, det: ElementoXml, dataEvento: string): string | undefined {
+function regraPagamento(ctx: ContextoDoPedido, det: ElementoXml, dataEmissao: string): string | undefined {
   const dif = (a: bigint, b: bigint): bigint => (a > b ? a - b : b - a);
   for (const pag of all(det, 'infPag')) {
     const indPag = req(pag, 'indPag');
@@ -74,7 +74,7 @@ function regraPagamento(ctx: ContextoDoPedido, det: ElementoXml, dataEvento: str
     for (const [n, p] of prazo.entries()) {
       if (ativa(ctx, 'K12') && req(p, 'nParcela') !== String(n + 1).padStart(3, '0')) return '735';
       const dVenc = req(p, 'dVenc');
-      if (ativa(ctx, 'K13') && dVenc < dataEvento) return '736';
+      if (ativa(ctx, 'K13') && dVenc < dataEmissao) return '736';
       if (ativa(ctx, 'K14') && dVenc < anterior) return '737';
       anterior = dVenc;
     }
@@ -95,13 +95,12 @@ function regrasDoTipo(
   det: ElementoXml,
   m: RegistroMdfe,
   eventos: readonly RegistroEventoMdfe[],
-  dhEvento: string,
   autor: Documento,
 ): { readonly cStat: string; readonly params?: Readonly<Record<string, string>> } | undefined {
   const cancelado = eventos.find((e) => e.tpEvento === '110111');
   const encerrado = eventos.find((e) => e.tpEvento === '110112');
-  const r218 = cancelado && { cStat: '218', parametros: { nProt: cancelado.nProt, dhCanc: cancelado.dhRegEvento } };
-  const r609 = encerrado && { cStat: '609', parametros: { nProt: encerrado.nProt, dhEnc: encerrado.dhRegEvento } };
+  const r218 = cancelado && { cStat: '218', params: { nProt: cancelado.nProt, dhCanc: cancelado.dhRegEvento } };
+  const r609 = encerrado && { cStat: '609', params: { nProt: encerrado.nProt, dhEnc: encerrado.dhRegEvento } };
   const inclusoes = eventos.filter((e) => e.tpEvento === '110115');
   const nProt = text(det, 'nProt');
   switch (tpEvento) {
@@ -164,7 +163,7 @@ function regrasDoTipo(
       if (ativa(ctx, 'K04') && r218) return r218;
       if (ativa(ctx, 'K05') && m.modal !== '1') return { cStat: '722' };
       if (ativa(ctx, 'K06') && m.tpProp !== '0') return { cStat: '723' };
-      const pag = regraPagamento(ctx, det, dhEvento.slice(0, 10));
+      const pag = regraPagamento(ctx, det, m.dhEmi.slice(0, 10));
       return pag === undefined ? undefined : { cStat: pag };
     }
     case '110117': {
@@ -276,7 +275,7 @@ export async function recepcaoEventoMdfe(ctx: ContextoDoPedido): Promise<string>
   if (ativa(ctx, 'J16') && dhEventoMs > ctx.agora + CINCO_MINUTOS) return rejeitado('635');
   // K01: sequencial.
   if (ativa(ctx, 'K01') && tipo !== undefined && nSeq > tipo.maxSeq) return rejeitado('636');
-  const r = regrasDoTipo(ctx, tp, detEv, m, eventos, dhEvento, autor);
+  const r = regrasDoTipo(ctx, tp, detEv, m, eventos, autor);
   if (r !== undefined) return rejeitado(r.cStat, r.params);
 
   const nProt = ctx.rt.estado.nextProtocolo('9', m.cUF, yearOf(ctx.agora, ctx.rt.configuracao.deslocamentoMin));

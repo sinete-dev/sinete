@@ -5,7 +5,7 @@
  */
 import { beforeAll, describe, expect, test } from 'bun:test';
 import type { RelogioManual } from '@sinete/core';
-import { contextoDeTempo, ErroDeTempoEsgotado, ErroDeValidacao, relogioManual } from '@sinete/core';
+import { contextoDeTempo, ErroDeConfiguracao, ErroDeTempoEsgotado, ErroDeValidacao, relogioManual } from '@sinete/core';
 import type { CertificadoSintetico, SefazSim, SefazSimOpcoes } from '@sinete/sefaz-sim';
 import {
   certificadoSintetico,
@@ -22,6 +22,7 @@ import type {
   MontarMdfeOpcoes,
   RecuperacaoEvento,
   RecuperarEventoOpcoes,
+  ResultadoEvento,
 } from '../src/index.ts';
 import {
   assinarMdfe,
@@ -581,6 +582,44 @@ describe('eventos', () => {
         pagamentos: [{ ...pagamentos[0], indPag: '1' as const }] as never,
       }),
     ).rejects.toBeInstanceOf(ErroDeValidacao);
+  });
+
+  test('pagamento da operação: a parcela não antecede a emissão do MDF-e, e não o dia do evento (K13, 736)', async () => {
+    const s = cenario({}, c.transportadora);
+    const base = prestador();
+    const proprietario = { CPF: CPF_CONDUTOR, RNTRC: '87654321', xNome: 'TAC SINTETICO', tpProp: '0' as const };
+    const tracao = { ...base.rodoviario.tracao, proprietario };
+    const a = await s.autorizado({
+      ...base,
+      tpTransp: '2',
+      rodoviario: { ...base.rodoviario, tracao, contratantes: [{ CNPJ: CNPJ_EMIT }] },
+    });
+    s.clock.avancar(20 * 24 * HORA);
+    const pagar = (dVenc: string, dataEmissao?: string): Promise<ResultadoEvento> =>
+      s.client.pagamentoOperacao({
+        chave: a.chave,
+        nProt: a.nProt,
+        qtdViagens: 1,
+        nroViagem: 1,
+        ...(dataEmissao === undefined ? {} : { dataEmissao }),
+        pagamentos: [
+          {
+            CPF: CPF_CONDUTOR,
+            componentes: [{ tpComp: '04', vComp: '1500.00' }],
+            indPag: '1',
+            parcelas: [{ dVenc, vParcela: '1500.00' }],
+            banco: { PIX: 'pix-tac@exemplo.invalid' },
+          },
+        ],
+      });
+    await expect(pagar('2026-08-31')).rejects.toBeInstanceOf(ErroDeValidacao);
+    await expect(pagar('2026-09-25', '2026-09-26')).rejects.toBeInstanceOf(ErroDeValidacao);
+    await expect(pagar('2026-09-30', '2026-10-01')).rejects.toBeInstanceOf(ErroDeConfiguracao);
+    // Sem o dia da emissão, o cliente só conhece o mês da chave, e quem recusa é a SEFAZ.
+    const cedo = await pagar('2026-09-25');
+    expect(cedo.tipo === 'recusado' && cedo.cStat).toBe('736');
+    // Vencida no dia do evento (16/10), e posterior à emissão: é aceita.
+    expect((await pagar('2026-09-30', '2026-09-26')).tipo).toBe('autorizado');
   });
 
   test('confirmação do serviço (110117): cada contratante assina a sua; 631, 222, 748 e 218', async () => {

@@ -74,7 +74,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `MdfeTransportado`: MDF-e transportado (`infMDFeTransp`): outro manifesto levado pela embarcação, só no modal aquaviário e só com carregamento ou descarregamento em AM ou AP (F43, 647; F44, 648). A chave é de MDF-e (modelo 58, F45, 649). Membros: `chave`, `indReentrega`, `unidadesTransporte`, `perigosos`.
 - `MontarMdfeOpcoes`: Membros: `ambiente`, `tempo`, `deslocamentoMin`, `verProc`, `tpEmis`, `respTec`, `aleatorio`.
 - `MunicipioCarregamento`: Membros: `cMun`, `xMun`.
-- `PagamentoOperacaoPedido`: Membros: `chave`, `nProt`, `nSeqEvento`, `qtdViagens`, `nroViagem`, `pagamentos`.
+- `PagamentoOperacaoPedido`: Membros: `chave`, `nProt`, `nSeqEvento`, `qtdViagens`, `nroViagem`, `dataEmissao`, `pagamentos`.
 - `ParcelaPagamento`: Membros: `dVenc`, `vParcela`.
 - `ProdutoPerigoso`: Produto perigoso transportado (`peri`). Membros: `nONU`, `xNomeAE`, `xClaRisco`, `grEmb`, `qTotProd`, `qVolTipo`.
 - `ProdutoPredominante`: Produto predominante (`prodPred`): o de maior valor. Na carga lotação (um único DF-e), `lotacao` leva os locais de carregamento e descarregamento (grupo `infLotacao`, dentro de `prodPred`). Membros: `tpCarga`, `xProd`, `cEAN`, `NCM`, `lotacao`.
