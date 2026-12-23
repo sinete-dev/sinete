@@ -61,6 +61,7 @@ import { conferirDestinatario } from './destinatario.ts';
 import { decimaisInvalidos, grupoInvalido, ibsCbsNoTotal, totalIbsCbs } from './ibscbs.ts';
 import type { IcmsTotais } from './icms.ts';
 import { buildIcms, zeroIcmsTotais } from './icms.ts';
+import { monofasiaDoPedido } from './monofasia.ts';
 import type { NfceSupl, PagMontado, QrCodeNfceOpcoes } from './nfce.ts';
 import {
   assinarParametros,
@@ -1069,6 +1070,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
                 },
               }
             : {}),
+          ...(c.gIBSCBSMono ? { gIBSCBSMono: monofasiaDoPedido(ctx, c.gIBSCBSMono, `${pc}.gIBSCBSMono`) } : {}),
           ...(it.produto.indBemMovelUsado ? { indBemMovelUsado: it.produto.indBemMovelUsado } : {}),
           ...(vBC ? { vBC } : {}),
           NCM: (m.det.prod as { NCM: string }).NCM,

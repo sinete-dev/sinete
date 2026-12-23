@@ -776,6 +776,45 @@ export type PisCofinsSt = {
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
+ * Monofasia de combustíveis (`gIBSCBSMono`, CST 620; NT 2025.002, UB84): o que quem emite informa, com os nomes do
+ * leiaute. A calculadora devolve os valores e os totais. A NT ainda não publicou a tabela de alíquotas por produto: elas
+ * vêm daqui. Cada tributo vai em uma forma só, pelo ano da emissão: em 2026 os dois são ad valorem, em 2027 e 2028 a CBS
+ * passa a ad rem, e de 2029 em diante os dois.
+ */
+export interface MonofasiaIbsCbs<N = DecimalInput> {
+  readonly gIBSMonoAdRem?: {
+    /** `qBCMono` ausente: o `qTrib` do item. */
+    readonly gMonoPadrao?: { readonly qBCMono?: N; readonly adRemIBS: N };
+    readonly gMonoReten?: { readonly qBCMonoReten: N; readonly adRemIBSReten: N };
+    readonly gMonoRet?: { readonly vIBSMonoRet: N };
+    /** Alíquota do biocombustível, aplicada à diferença de `mistura`. */
+    readonly gpBioDiferenca?: { readonly adRemIBSBioComb: N };
+  };
+  readonly gIBSMonoAdValorem?: {
+    readonly gMonoPadrao?: { readonly vBCMono: N; readonly pAliqMonoUF: N; readonly pAliqMonoMun: N };
+    readonly gMonoReten?: { readonly vBCMonoReten: N; readonly pAliqMonoReten: N };
+    readonly gMonoRet?: { readonly vIBSMonoRet: N };
+    /** Valor de referência por unidade e alíquota do biocombustível, aplicados à diferença de `mistura`. */
+    readonly gpBioDiferenca?: { readonly vRefBioComb: N; readonly pAliqIBSBioComb: N };
+  };
+  readonly gCBSMonoAdRem?: {
+    /** `qBCMono` ausente: o `qTrib` do item. */
+    readonly gMonoPadrao?: { readonly qBCMono?: N; readonly adRemCBS: N };
+    readonly gMonoReten?: { readonly qBCMonoReten: N; readonly adRemCBSReten: N };
+    readonly gMonoRet?: { readonly vCBSMonoRet: N };
+    readonly gpBioDiferenca?: { readonly adRemCBSBioComb: N };
+  };
+  readonly gCBSMonoAdValorem?: {
+    readonly gMonoPadrao?: { readonly vBCMono: N; readonly pAliqMonoCBS: N };
+    readonly gMonoReten?: { readonly vBCMonoReten: N; readonly pAliqMonoReten: N };
+    readonly gMonoRet?: { readonly vCBSMonoRet: N };
+    readonly gpBioDiferenca?: { readonly vRefBioComb: N; readonly pAliqCBSBioComb: N };
+  };
+  /** Percentual de biocombustível do produto e o obrigatório, para a diferença de mistura (620004 e 620005). */
+  readonly mistura?: { readonly pBio: N; readonly pBioObrig: N };
+}
+
+/**
  * Classificação do item para IBS/CBS (NT 2025.002): o que o `CalculadoraIbsCbs` recebe. `CST` e `cClassTrib` vêm do
  * cadastro do item (tabela de classificação tributária); o cálculo, as alíquotas e as reduções são da calculadora.
  */
@@ -817,6 +856,11 @@ export interface ClassificacaoIbsCbs {
     readonly vCBSEstCred: DecimalInput;
     readonly dPerda?: string;
   };
+  /**
+   * Monofasia de combustíveis (UB84). Obrigatória na CST 620, que não usa `vBC`. Vazia (`{}`) no `cClassTrib` sem grupo
+   * monofásico, como o 620007.
+   */
+  readonly gIBSCBSMono?: MonofasiaIbsCbs;
 }
 
 /**

@@ -257,7 +257,7 @@ describe('calculadoraIbsCbs', () => {
     expect(inexistente.ocorrencias).toEqual([
       expect.objectContaining({ caminho: 'itens[2].impostos.ibsCbs', code: 'ibscbs_classificacao_invalida' }),
     ]);
-    // Monofasia (CST 620): o motor recusa em vez de zerar.
+    // Monofasia (CST 620) sem o grupo: o motor recusa em vez de zerar.
     const mono = await calc.calcular({ nota: nota(), itens: [item({ CST: '620', cClassTrib: '620001' })] });
     expect(mono.ocorrencias?.map((i) => i.code)).toEqual([expect.stringMatching(/^ibscbs_/)]);
     // 2029: nenhuma alíquota publicada. Uma ocorrência, no item que pediu a alíquota: o 410999 não tem gIBSCBS e não

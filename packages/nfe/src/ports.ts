@@ -7,6 +7,7 @@
 import type { Ambiente, Ocorrencia, Uf } from '@sinete/core';
 import type { TTribNFe } from '@sinete/schemas/nfe/PL_010i';
 import type { Decimal } from './decimal.ts';
+import type { MonofasiaIbsCbs } from './model.ts';
 import type { Instante } from './time.ts';
 
 /** Um item classificado, com os valores que a calculadora pode precisar para a base do IBS/CBS. */
@@ -32,6 +33,8 @@ export interface PedidoIbsCbsItem {
   readonly gALCZFMCBS?: { readonly tpALCZFMCBS: '1' | '2'; readonly nProcSuframa?: string };
   /** Estorno de crédito (UB116). Uma calculadora própria precisa devolvê-lo no grupo. */
   readonly gEstornoCred?: { readonly vIBSEstCred: Decimal; readonly vCBSEstCred: Decimal; readonly dPerda?: string };
+  /** Monofasia de combustíveis (UB84). Uma calculadora própria precisa devolver o `gIBSCBSMono`. */
+  readonly gIBSCBSMono?: MonofasiaIbsCbs<Decimal>;
   /** `indBemMovelUsado` do produto; ausente, o item não é bem usado. */
   readonly indBemMovelUsado?: '1' | '2' | '3';
   /** Base informada por quem emite; ausente, a calculadora determina. */

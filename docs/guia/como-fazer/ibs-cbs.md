@@ -41,10 +41,44 @@ const nfe = await criarEmissorNfe({ pfx, senha, ambiente: 'homologacao', store, 
 - **Bem de capital usado.** Com `indBemMovelUsado` 2 (venda) ou 3 (revenda) no produto, informe em `classificacao.gRedBC` a redução da base já apurada. O `vBC` continua sendo a base cheia. O grupo passa a ser exigido em produção a partir de 22/03/2027.
 - **Zona Franca de Manaus e áreas de livre comércio.** `classificacao.gALCZFMCBS` zera a CBS da operação entre empresas da mesma área e informa a que valeria fora dela. O emitente precisa do `ISUFEmit`.
 - **Transição do art. 408.** `classificacao.indTransicao408: '1'` zera a CBS do fornecimento ainda tributado pelo PIS e pela Cofins.
+- **Monofasia de combustíveis (CST 620).** Informe `classificacao.gIBSCBSMono` no lugar do `vBC`. Veja a seção seguinte.
 - **Perda em estoque.** Na nota de débito 07, informe `classificacao.gEstornoCred` com os valores estornados e o dia da perda (`dPerda`).
 - **Crédito presumido, diferimento e devolução de tributos.** Para informar esses valores, use o grupo pronto. A classificação aceita `cCredPres`, mas a calculadora padrão retorna `ibscbs_nao_suportado` quando ele é informado, pois precisa dos percentuais de crédito por tributo. A classificação não tem campos para informar percentuais de diferimento nem de devolução de tributos.
 
 As ocorrências do IBS/CBS voltam como as outras da montagem: `ErroDeValidacao` no emissor e `ocorrencias` no `montarNfe`. As ocorrências de um item apontam para `itens[n].impostos.ibsCbs` ou seus campos, com índice iniciado em zero. Alíquota desconhecida sai uma vez só, no primeiro item que precisa dela. Há também ocorrências em outros caminhos: violações das regras de totalização apontam para `total.IBSCBSTot`. A propriedade `origem` vale `entrada` quando a ocorrência aponta um valor informado na nota e `montagem` quando decorre do cálculo ou dos dados usados pelo sinete. As violações das regras da NT usam o código `ibscbs_regra_nt`, com a identificação da regra, o código de rejeição e a fonte na mensagem. Veja [como tratar as ocorrências de validação](ocorrencias-de-validacao.md).
+
+## Monofasia de combustíveis
+
+Na CST 620, IBS e CBS vão em `classificacao.gIBSCBSMono`, com os nomes do leiaute. Você informa bases, quantidades e alíquotas. O sinete calcula os valores e os totais, e confere quais grupos o `cClassTrib` exige.
+
+```ts
+import type { ClassificacaoIbsCbs } from 'sinete/nfe';
+
+// As alíquotas são só um exemplo.
+const classificacao: ClassificacaoIbsCbs = {
+  CST: '620',
+  cClassTrib: '620001',
+  gIBSCBSMono: {
+    gIBSMonoAdValorem: { gMonoPadrao: { vBCMono: '6000.00', pAliqMonoUF: '0.05', pAliqMonoMun: '0.05' } },
+    // Sem qBCMono, vale o qTrib do item.
+    gCBSMonoAdRem: { gMonoPadrao: { adRemCBS: '0.6531' } },
+  },
+};
+```
+
+- **As alíquotas são suas.** O sinete não traz a tabela por produto, e um engano na alíquota não é acusado. Confira-a com a contabilidade.
+- **Percentual ou valor por unidade.** Depende do ano da emissão. A devolução e o complemento seguem o ano da nota de origem.
+
+| Emissão | IBS | CBS |
+| --- | --- | --- |
+| 2026 | percentual (`gIBSMonoAdValorem`) | percentual (`gCBSMonoAdValorem`) |
+| 2027 e 2028 | percentual (`gIBSMonoAdValorem`) | por unidade (`gCBSMonoAdRem`) |
+| a partir de 2029 | por unidade (`gIBSMonoAdRem`) | por unidade (`gCBSMonoAdRem`) |
+
+- **Mistura de biocombustível (620004 e 620005).** Informe `mistura` com o percentual do produto (`pBio`) e o obrigatório (`pBioObrig`). O sinete calcula a quantidade da diferença a partir do `qTrib`.
+- **`cClassTrib` sem grupo monofásico (620007).** Mande `gIBSCBSMono: {}`.
+- **Diferimento (620003).** O leiaute não tem grupo para ele, e o sinete recusa com [`ibscbs_regime_nao_suportado`](../erros/ibscbs_regime_nao_suportado.md).
+- **Total da nota.** O imposto devido e o retido somam no `vNFTot` quando IBS e CBS são cobrados. O retido em etapa anterior e a diferença de mistura não somam.
 
 ## O preço do item quando IBS e CBS somam no total
 

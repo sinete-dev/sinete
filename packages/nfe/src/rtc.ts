@@ -20,6 +20,7 @@ import type {
   IBSCBS,
   ItemClassificado,
   LocalDaOperacao,
+  Monofasia,
   OperacaoClassificada,
   Roc,
   TpEnteGov,
@@ -28,6 +29,7 @@ import { calcular, ErroClassificacao, ErroRegimeNaoSuportado } from '@sinete/ibs
 import type { Regra } from '@sinete/ibs-cbs/validar';
 import { documentoDoRoc, validar } from '@sinete/ibs-cbs/validar';
 import type { DatasetIbsCbs } from '@sinete/ibs-cbs-dados';
+import { Decimal } from './decimal.ts';
 import type {
   AliquotaIbsCbsInformada,
   CalculadoraIbsCbs,
@@ -74,6 +76,13 @@ function normalizado(v: string): string {
 }
 
 const caminho = (nItem: number): string => `itens[${nItem - 1}].impostos.ibsCbs`;
+
+/** Grupo com os decimais em texto, como o motor recebe. */
+function textos(grupo: object): object {
+  return Object.fromEntries(
+    Object.entries(grupo).map(([k, v]) => [k, v instanceof Decimal ? v.toString() : textos(v as object)]),
+  );
+}
 
 /** UF do município pelo código IBGE (os dois primeiros dígitos são o cUF). */
 function ufDoMunicipio(cMun: string): string | undefined {
@@ -225,12 +234,15 @@ function calcularCom(
       });
       continue;
     }
-    const base = it.vBC !== undefined ? it.vBC.toFixed(2) : options.base?.(it, nota);
+    // O item monofásico não tem gIBSCBS, e a base dele vai no próprio grupo.
+    const base =
+      it.gIBSCBSMono !== undefined ? '0.00' : it.vBC !== undefined ? it.vBC.toFixed(2) : options.base?.(it, nota);
     if (base === undefined) {
       issues.push({
         caminho: `${caminho(it.nItem)}.classificacao.vBC`,
         code: 'ibscbs_base_ausente',
-        mensagem: 'informe vBC do IBS/CBS ou CalculadoraIbsCbsOpcoes.base: o sinete não presume a base',
+        mensagem:
+          'informe vBC do IBS/CBS (na CST 620, gIBSCBSMono) ou CalculadoraIbsCbsOpcoes.base: o sinete não presume a base',
         origem: 'entrada',
       });
       continue;
@@ -272,6 +284,7 @@ function calcularCom(
               ...(it.gALCZFMCBS.nProcSuframa === undefined ? {} : { nProcSuframa: it.gALCZFMCBS.nProcSuframa }),
             },
           }),
+      ...(it.gIBSCBSMono === undefined ? {} : { monofasia: textos(it.gIBSCBSMono) as Monofasia }),
       ...(it.gEstornoCred === undefined
         ? {}
         : {
