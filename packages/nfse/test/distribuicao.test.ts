@@ -185,6 +185,16 @@ describe('lote', () => {
     expect(v.documentos[3]).toMatchObject({ xml: undefined, arquivoXml: 'H4sIAAAA' });
   });
 
+  test('evento de outra nota vira `outro`, e o NSU também é lido em camelCase', async () => {
+    const outra = `${chave.slice(0, -1)}${(Number(chave.at(-1)) + 1) % 10}`;
+    const { NSU, ...resto } = await item(4, evento, { ChaveAcesso: outra });
+    const v = await consultar(lote([{ ...resto, nsu: NSU }]));
+    expect(v.ultNSU).toBe('4');
+    expect(v.documentos).toMatchObject([{ NSU: '4', tipo: 'outro', motivo: 'o evento é de outra NFS-e', xml: evento }]);
+    const r = await cliente(falso([lote([await item(1, evento, { ChaveAcesso: null })])])).distribuicaoEventos(outra);
+    expect(exigirAutorizado(r).documentos).toMatchObject([{ tipo: 'outro', motivo: 'o evento é de outra NFS-e' }]);
+  });
+
   test('NSU que o JSON não representa sem perda é erro, nunca um cursor arredondado', async () => {
     const corpo = JSON.stringify(lote([await item(1, nota)]).body).replace('"NSU":1,', '"NSU":9007199254740993,');
     await expect(consultar({ status: 200, body: corpo })).rejects.toThrow('NSU fora do formato');

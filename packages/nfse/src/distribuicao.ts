@@ -135,7 +135,7 @@ export function caminhoDaDistribuicao(
 }
 
 function nsuDoItem(item: Json, operacao: string): string | undefined {
-  const v = item.NSU;
+  const v = item.NSU ?? item.nsu;
   if (v === undefined || v === null) return undefined;
   const s = String(v);
   // Acima de 2^53 o JSON.parse já arredondou o número: melhor parar do que guardar um cursor errado.
@@ -144,7 +144,8 @@ function nsuDoItem(item: Json, operacao: string): string | undefined {
   return String(Number(s));
 }
 
-async function documentoDe(item: Json, operacao: string): Promise<DocumentoDistribuidoNfse> {
+/** `chave` é a da consulta de eventos: o documento de outra NFS-e não passa por ela. */
+async function documentoDe(item: Json, operacao: string, chave: string | undefined): Promise<DocumentoDistribuidoNfse> {
   const base: DocumentoBase = {
     NSU: nsuDoItem(item, operacao),
     chaveAcesso: texto(item, 'chaveAcesso'),
@@ -153,6 +154,7 @@ async function documentoDe(item: Json, operacao: string): Promise<DocumentoDistr
     dataHoraGeracao: texto(item, 'dataHoraGeracao'),
   };
   const arquivoXml = texto(item, 'arquivoXml');
+  const esperada = chave ?? base.chaveAcesso;
   const outro = (motivo: string, xml?: string): DocumentoDistribuidoNfse => ({
     ...base,
     tipo: 'outro',
@@ -183,13 +185,13 @@ async function documentoDe(item: Json, operacao: string): Promise<DocumentoDistr
     if (raiz.local === 'evento') {
       const evento = lerEvento(xml, operacao);
       if (evento.tpEvento === '') return outro('evento sem o grupo do tipo', xml);
+      if (esperada !== undefined && evento.chaveAcesso !== esperada) return outro('o evento é de outra NFS-e', xml);
       return { ...base, tipo: 'evento', xml, evento };
     }
     const nfse = lerNfse(xml, operacao);
     const id = nfse.infNFSe?.Id;
     if (id === undefined) return outro('NFS-e sem infNFSe', xml);
-    if (base.chaveAcesso !== undefined && id !== `NFS${base.chaveAcesso}`)
-      return outro('a chave do lote não é a da NFS-e', xml);
+    if (esperada !== undefined && id !== `NFS${esperada}`) return outro('a chave do lote não é a da NFS-e', xml);
     return { ...base, tipo: 'nfse', xml, nfse };
   } catch (e) {
     if (e instanceof ErroRespostaInvalida) return outro(e.message, xml);
@@ -203,6 +205,7 @@ async function lerLote(
   operacao: string,
   vazio: readonly string[],
   semCodigo: string,
+  chave?: string,
 ): Promise<{ readonly json: Json; readonly resultado: ResultadoNfse<EventosDistribuidosNfse> }> {
   const json = lerJson(res.texto());
   const erros = json === undefined ? [] : mensagens(json, 'erros');
@@ -222,7 +225,7 @@ async function lerLote(
     const documentos: DocumentoDistribuidoNfse[] = [];
     for (const item of lote as unknown[]) {
       if (typeof item !== 'object' || item === null) throw fora('com item de lote fora do formato');
-      documentos.push(await documentoDe(item as Json, operacao));
+      documentos.push(await documentoDe(item as Json, operacao, chave));
     }
     const { cStat, xMotivo } = situacoes.distribuicao;
     return { json, resultado: criarAutorizado({ cStat, xMotivo }, { ...base, documentos }) };
@@ -271,8 +274,11 @@ export async function lerDistribuicao(
 }
 
 /** Resposta da consulta de eventos de uma chave. */
-export async function lerEventosDistribuidos(res: RespostaTransporte): Promise<ResultadoNfse<EventosDistribuidosNfse>> {
-  return (await lerLote(res, 'distribuicaoEventos', situacoes.distribuicao.semEventos, 'E2240')).resultado;
+export async function lerEventosDistribuidos(
+  res: RespostaTransporte,
+  chave: string,
+): Promise<ResultadoNfse<EventosDistribuidosNfse>> {
+  return (await lerLote(res, 'distribuicaoEventos', situacoes.distribuicao.semEventos, 'E2240', chave)).resultado;
 }
 
 export interface SincronizacaoNfseOpcoes extends DistribuicaoNfseOpcoes {
