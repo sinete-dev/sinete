@@ -13,7 +13,6 @@
 import type { Ambiente, Assinador, Logger, Ocorrencia, Relogio, ResultadoSefaz, Uf } from '@sinete/core';
 import {
   criarAutorizado,
-  criarRecusado,
   ErroDeConfiguracao,
   ErroDeValidacao,
   ErroRespostaInvalida,
@@ -38,6 +37,7 @@ import type { TConsStatServ } from '../schemas/servicos/4.00.ts';
 import { consSitCTeElement, consStatServCTeElement, TRetConsStatServ } from '../schemas/servicos/4.00.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
 import { cstatEm } from './cstat.ts';
+import { rejeitado } from './desfecho.ts';
 import type { CancelarCte, CartaCorrecaoCte, EventoPronto } from './eventos.ts';
 import {
   autorDaChave,
@@ -322,7 +322,7 @@ export function criarClienteCte(opcoesDoCliente: ClienteCteOpcoes): ClienteCte {
     const ret = decodificar(TRetEvento, r.ret, r.doc.texto).valor.infEvento;
     logger.info('cte.evento', { chCTe: c.chave, tpEvento: e.tpEvento, cStat: ret.cStat });
     const status = { cStat: ret.cStat, xMotivo: ret.xMotivo };
-    if (!cstatEm(ret.cStat, 'eventoRegistrado')) return criarRecusado(status);
+    if (!cstatEm(ret.cStat, 'eventoRegistrado')) return rejeitado(status);
     // O retorno tem de ser deste evento: chave, tipo e sequência, quando vierem, iguais aos enviados.
     const outro =
       (ret.chCTe ?? c.chave) !== c.chave ||
@@ -401,7 +401,7 @@ export function criarClienteCte(opcoesDoCliente: ClienteCteOpcoes): ClienteCte {
       const v = decodificar(TRetConsStatServ, r.ret, r.doc.texto).valor;
       const status = { cStat: v.cStat, xMotivo: v.xMotivo };
       logger.info('cte.status', { cStat: v.cStat });
-      if (!cstatEm(v.cStat, 'servicoEmOperacao')) return criarRecusado(status);
+      if (!cstatEm(v.cStat, 'servicoEmOperacao')) return rejeitado(status);
       return criarAutorizado(status, {
         cUF: v.cUF,
         verAplic: v.verAplic,
@@ -420,10 +420,10 @@ export function criarClienteCte(opcoesDoCliente: ClienteCteOpcoes): ClienteCte {
       const v = decodificar(TRetCTe, r.ret, r.doc.texto).valor;
       logger.info('cte.autorizacao', { chCTe: c.chave, cStat: v.cStat });
       const el = primeiroFilho(r.ret, 'protCTe', CTE_NS);
-      if (el === undefined) return criarRecusado({ cStat: v.cStat, xMotivo: v.xMotivo });
+      if (el === undefined) return rejeitado({ cStat: v.cStat, xMotivo: v.xMotivo });
       const lido = lerProtocolo(r.doc, el);
       const status = { cStat: lido.p.cStat, xMotivo: lido.p.xMotivo };
-      if (!cstatEm(lido.p.cStat, 'autorizado')) return criarRecusado(status);
+      if (!cstatEm(lido.p.cStat, 'autorizado')) return rejeitado(status);
       return criarAutorizado(status, comProc(lido, a));
     },
 
@@ -444,7 +444,7 @@ export function criarClienteCte(opcoesDoCliente: ClienteCteOpcoes): ClienteCte {
       const status = { cStat: texto('cStat'), xMotivo: texto('xMotivo') };
       logger.info('cte.consulta', { chCTe: c.chave, cStat: status.cStat });
       const situacao = (['autorizado', 'cancelado'] as const).find((s) => cstatEm(status.cStat, s));
-      if (situacao === undefined) return criarRecusado(status);
+      if (situacao === undefined) return rejeitado(status);
       // No retConsSitCTe, protCTe e procEventoCTe são envelopes com `versao` e um `xs:any` que traz o documento da
       // versão dele (consSitCTeTiposBasico_v4.00.xsd). O retorno com o conteúdo direto no envelope também é aceito.
       const interno = (el: ElementoXml): ElementoXml => primeiroFilho(el, el.local, CTE_NS) ?? el;

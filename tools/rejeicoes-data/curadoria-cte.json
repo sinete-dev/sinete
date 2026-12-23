@@ -1,0 +1,251 @@
+{
+  "notes": "Curadoria do catálogo do CT-e: causa provável e correção redigidas a partir do MOC CT-e 4.00 e das NT, com a regra citada em referencia. Redação própria; nada de texto de terceiros.",
+  "sanityAllow": {
+    "886": "Termina em 'CTe OS'.",
+    "887": "Termina em 'CTe OS'.",
+    "943": "O marcador do item abre com chave no PDF oficial.",
+    "950": "O marcador do item abre com chave no PDF oficial.",
+    "1083": "A regra traz uma segunda mensagem ('Modal do CTe referenciado deve ser o mesmo do CTe de Multa e Juros') na mesma célula, para a segunda condição."
+  },
+  "mensagens": {
+    "678": {
+      "message": "Consumo Indevido",
+      "source": "MOC CT-e 4.00 Visão Geral, item 8 (as regras CI01 em diante dão só o código; a mensagem está no texto do item 8)",
+      "rule": "8.2.CI01",
+      "doc": "moc400-visao-geral"
+    },
+    "890": {
+      "message": "Evento GTV não é permitido para CTe OS que relaciona GTVe",
+      "source": "MOC CT-e 4.00 Visão Geral, regra 6.7.1.O06",
+      "rule": "6.7.1.O06",
+      "doc": "moc400-visao-geral"
+    }
+  },
+  "entries": {
+    "203": {
+      "causaProvavel": "A inscrição estadual do emitente não está habilitada para emitir CT-e na UF, ou está em situação irregular.",
+      "comoCorrigir": "Confira o credenciamento e a situação da IE na SEFAZ da UF do emitente. O documento não precisa mudar.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G110",
+      "orientacao": "Peça à SEFAZ do seu estado o credenciamento da inscrição estadual para emitir CT-e, ou regularize a situação dela."
+    },
+    "204": {
+      "category": "duplicidade",
+      "causaProvavel": "Já existe CT-e autorizado com a mesma chave. Caso típico: reenvio depois de um envio sem resposta.",
+      "comoCorrigir": "Consulte a chave e recupere o protocolo em vez de reenviar. No cliente, use `resolverEnvioSemResposta`. O emissor já faz essa consulta.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G158"
+    },
+    "212": {
+      "causaProvavel": "A data de emissão está mais de 5 minutos à frente do horário da SEFAZ: relógio do servidor adiantado ou fuso errado em dhEmi.",
+      "comoCorrigir": "Acerte o relógio (NTP) e o fuso da UF do emitente em dhEmi, monte o CT-e de novo e transmita.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G102"
+    },
+    "213": {
+      "category": "certificado",
+      "causaProvavel": "O certificado que assinou o CT-e é de outra empresa: a raiz do CNPJ não é a do emitente.",
+      "comoCorrigir": "Assine com o certificado da matriz ou de uma filial do emitente.",
+      "referencia": "MOC CT-e 4.00 Visão Geral, regra 4.1.9.E03",
+      "orientacao": "Troque o certificado digital pelo da empresa que está emitindo o CT-e."
+    },
+    "218": {
+      "category": "duplicidade",
+      "causaProvavel": "O CT-e já está cancelado. Caso típico: repetição de um cancelamento cuja resposta se perdeu.",
+      "comoCorrigir": "Consulte a chave e guarde o evento de cancelamento que veio na resposta.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G159"
+    },
+    "219": {
+      "causaProvavel": "A SEFAZ registrou a circulação do CT-e, por exemplo na passagem por um posto fiscal, e ele não pode mais ser cancelado.",
+      "comoCorrigir": "Trate a correção pelos caminhos que restam: carta de correção, CT-e complementar ou CT-e de substituição, conforme o erro.",
+      "referencia": "MOC CT-e 4.00 Visão Geral, regra 6.2.1.O10",
+      "orientacao": "O transporte já foi registrado pelo fisco, então o CT-e não pode ser cancelado. Procure o seu contador para escolher a correção."
+    },
+    "220": {
+      "causaProvavel": "O cancelamento só é aceito até 168 horas (7 dias) depois da autorização.",
+      "comoCorrigir": "Depois do prazo, só o fisco libera o cancelamento. Sem a liberação, corrija por carta de correção, CT-e complementar ou CT-e de substituição, conforme o erro.",
+      "referencia": "MOC CT-e 4.00 Visão Geral, regra 6.2.1.O06",
+      "orientacao": "O prazo de 7 dias para cancelar já passou. Para cancelar agora, peça a liberação à SEFAZ do seu estado."
+    },
+    "222": {
+      "causaProvavel": "O nProt do evento não é o protocolo de autorização do CT-e.",
+      "comoCorrigir": "Use o nProt do protCTe guardado no cteProc, ou o que a consulta da chave devolve.",
+      "referencia": "MOC CT-e 4.00 Visão Geral, regra 6.2.1.O09"
+    },
+    "228": {
+      "causaProvavel": "O CT-e foi transmitido mais de 168 horas depois da data de emissão.",
+      "comoCorrigir": "Monte o CT-e com a data de emissão atual, assine e transmita. Se ele ficou preso em contingência off-line, veja o prazo da regra na UF.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G103",
+      "orientacao": "Emita o CT-e de novo com a data de hoje. A SEFAZ só aceita documentos emitidos há até 7 dias."
+    },
+    "230": {
+      "category": "cadastro",
+      "causaProvavel": "A IE do emitente não está no cadastro da UF.",
+      "comoCorrigir": "Confira a IE e a UF do emitente. Se estiverem certas, a inscrição precisa ser cadastrada na SEFAZ.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G108",
+      "orientacao": "Confira a inscrição estadual da sua empresa no cadastro."
+    },
+    "231": {
+      "category": "cadastro",
+      "causaProvavel": "A IE informada é de outro CNPJ, por exemplo a da matriz num CT-e emitido pela filial.",
+      "comoCorrigir": "Use a IE do estabelecimento que emite.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G109",
+      "orientacao": "Confira se a inscrição estadual é a do mesmo CNPJ que está emitindo o CT-e."
+    },
+    "313": {
+      "causaProvavel": "O cClassTrib informado não pertence ao CST do IBS e da CBS.",
+      "comoCorrigir": "Use um cClassTrib do mesmo CST. Os três primeiros dígitos do cClassTrib são o CST.",
+      "referencia": "CT-e NT 2025.001 v1.14b, regra 5.004"
+    },
+    "481": {
+      "causaProvavel": "O tomador foi indicado como contribuinte (indIEToma 1) sem IE, ou com o literal ISENTO.",
+      "comoCorrigir": "Informe a IE do tomador. Se ele não é contribuinte do ICMS, use indIEToma 9.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G022",
+      "orientacao": "Preencha a inscrição estadual do tomador, ou marque que ele não é contribuinte do ICMS."
+    },
+    "482": {
+      "causaProvavel": "O tomador foi indicado como isento de inscrição (indIEToma 2) e a IE dele não é o literal ISENTO.",
+      "comoCorrigir": "Informe ISENTO na IE do tomador, ou troque o indicador para 1 (com a IE) ou 9 (não contribuinte).",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G023"
+    },
+    "489": {
+      "category": "cadastro",
+      "causaProvavel": "A IE do tomador não está no cadastro da UF dele.",
+      "comoCorrigir": "Confira a IE e a UF do tomador. O cadastro da UF pode ser consultado pelo serviço de consulta cadastro.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G153",
+      "orientacao": "Peça ao tomador a inscrição estadual atual e corrija o cadastro dele."
+    },
+    "490": {
+      "category": "cadastro",
+      "causaProvavel": "A IE do tomador é de outro CNPJ.",
+      "comoCorrigir": "Use a IE do mesmo estabelecimento do CNPJ informado no tomador.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G154",
+      "orientacao": "Confira se a inscrição estadual e o CNPJ do tomador são do mesmo estabelecimento."
+    },
+    "519": {
+      "causaProvavel": "O CFOP não combina com as UFs de início e fim da prestação: 5xxx quando são a mesma, 6xxx quando são diferentes, 7xxx quando o fim é no exterior.",
+      "comoCorrigir": "Ajuste o primeiro dígito do CFOP às UFs da prestação.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G050",
+      "orientacao": "Troque o CFOP: os que começam com 5 são para transporte dentro do estado, e com 6 para outro estado."
+    },
+    "521": {
+      "causaProvavel": "O tipo de serviço é subcontratação, redespacho ou redespacho intermediário, e falta o documento do transportador anterior.",
+      "comoCorrigir": "Informe o CT-e do transportador que contratou o serviço nos documentos anteriores (docAnt).",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G059",
+      "orientacao": "Informe o CT-e da transportadora que contratou você."
+    },
+    "523": {
+      "causaProvavel": "O CT-e tem carta de correção registrada, e com ela o cancelamento não é aceito.",
+      "comoCorrigir": "Não há como desfazer a carta. Corrija por CT-e complementar ou CT-e de substituição, conforme o erro.",
+      "referencia": "MOC CT-e 4.00 Visão Geral, regra 6.2.1.O14",
+      "orientacao": "Este CT-e já tem carta de correção, então não pode mais ser cancelado. Procure o seu contador para escolher a correção."
+    },
+    "528": {
+      "causaProvavel": "Há MDF-e autorizado que relaciona o CT-e.",
+      "comoCorrigir": "Cancele antes o MDF-e, se ele ainda aceitar cancelamento, e envie o cancelamento do CT-e de novo.",
+      "referencia": "MOC CT-e 4.00 Visão Geral, regra 6.2.1.Q15",
+      "orientacao": "Cancele primeiro o MDF-e que inclui este CT-e, e depois cancele o CT-e."
+    },
+    "531": {
+      "causaProvavel": "O valor a receber (vRec) é maior que o valor total da prestação (vTPrest).",
+      "comoCorrigir": "Corrija vRec para no máximo vTPrest.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G048",
+      "orientacao": "O valor a receber não pode passar do valor total do serviço."
+    },
+    "539": {
+      "category": "duplicidade",
+      "causaProvavel": "O número já foi autorizado com outra chave: o CT-e foi remontado com outro cCT ou outra data de emissão depois de um envio sem resposta.",
+      "comoCorrigir": "Não reenvie. Recupere o CT-e autorizado pela chave que vem no xMotivo e descarte o local. Para outra prestação, use outro número.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G157"
+    },
+    "585": {
+      "causaProvavel": "A IE do emitente não está autorizada para o modal informado.",
+      "comoCorrigir": "Confira o modal do CT-e e, se estiver certo, peça à UF a autorização da IE para ele.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G111",
+      "orientacao": "Peça à SEFAZ do seu estado a autorização para emitir CT-e no modal que você usa."
+    },
+    "617": {
+      "causaProvavel": "A UF do tomador não aceita contribuinte isento de inscrição estadual (indIEToma 2).",
+      "comoCorrigir": "Use indIEToma 9 quando o tomador não é contribuinte, ou 1 com a IE dele.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G024",
+      "orientacao": "Marque o tomador como não contribuinte, ou informe a inscrição estadual dele."
+    },
+    "631": {
+      "category": "duplicidade",
+      "causaProvavel": "Já existe um evento do mesmo tipo com o mesmo nSeqEvento para o CT-e. Caso típico: repetição de um evento cuja resposta se perdeu.",
+      "comoCorrigir": "Consulte a chave: se o evento registrado é o que você enviou, guarde-o. Se é outro, use o próximo nSeqEvento quando o tipo aceitar mais de um, como a carta de correção.",
+      "referencia": "MOC CT-e 4.00 Visão Geral, regra 5.1.5.N16"
+    },
+    "652": {
+      "causaProvavel": "Uma das NF-e transportadas está cancelada ou denegada.",
+      "comoCorrigir": "Retire a nota ou troque pela que a substituiu.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G043",
+      "orientacao": "Peça ao cliente a nota fiscal válida: uma das notas informadas foi cancelada."
+    },
+    "660": {
+      "causaProvavel": "O CT-e tem CT-e complementar autorizado.",
+      "comoCorrigir": "Cancele antes o CT-e complementar, se ele ainda estiver no prazo.",
+      "referencia": "MOC CT-e 4.00 Visão Geral, regra 6.2.1.O13",
+      "orientacao": "Cancele primeiro o CT-e complementar ligado a este, e depois cancele o original."
+    },
+    "661": {
+      "causaProvavel": "A NF-e transportada não existe na base da SEFAZ: chave digitada errada, ou nota que ainda não chegou à base da UF do CT-e.",
+      "comoCorrigir": "Confira a chave da NF-e. Se estiver certa e a nota estiver autorizada, aguarde alguns minutos e transmita de novo.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G041",
+      "orientacao": "Confira a chave da nota fiscal do cliente. Se a nota acabou de ser emitida, espere alguns minutos e tente de novo."
+    },
+    "670": {
+      "causaProvavel": "A série está entre 890 e 899, faixa reservada.",
+      "comoCorrigir": "Use uma série fora dessa faixa.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G006"
+    },
+    "675": {
+      "causaProvavel": "O valor do ICMS não é a base de cálculo vezes a alíquota.",
+      "comoCorrigir": "Recalcule o vICMS com a base e a alíquota informadas (a SEFAZ tolera R$ 0,01).",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G047"
+    },
+    "678": {
+      "causaProvavel": "A mesma requisição se repetiu mais do que o limite: o mesmo CT-e ou evento com a mesma rejeição, ou a mesma chave consultada muitas vezes em uma hora.",
+      "comoCorrigir": "Pare de repetir. Aguarde uma hora, corrija a rejeição que originou o bloqueio e só então transmita. Bloqueios repetidos podem se tornar permanentes, a critério da UF.",
+      "referencia": "MOC CT-e 4.00 Visão Geral, item 8",
+      "orientacao": "Espere uma hora antes de tentar de novo, e corrija antes o erro que a SEFAZ apontou."
+    },
+    "746": {
+      "causaProvavel": "O tomador é transportadora emitente de CT-e, contribuinte e não é remetente nem destinatário, e o tipo de serviço informado é normal.",
+      "comoCorrigir": "Use o tipo de serviço de subcontratação, redespacho ou redespacho intermediário, com os documentos anteriores. Se o tomador não é contribuinte, use indIEToma 9.",
+      "referencia": "MOC CT-e 4.00 Anexo I, regra G064",
+      "orientacao": "Quando quem paga é outra transportadora, escolha subcontratação ou redespacho e informe o CT-e dela."
+    },
+    "862": {
+      "causaProvavel": "O CT-e tem comprovante de entrega registrado.",
+      "comoCorrigir": "Cancele antes o evento de comprovante de entrega, e depois envie o cancelamento do CT-e.",
+      "referencia": "MOC CT-e 4.00 Visão Geral, regra 6.2.1.Q16",
+      "orientacao": "Cancele primeiro o comprovante de entrega deste CT-e, e depois cancele o CT-e."
+    },
+    "1091": {
+      "causaProvavel": "O emitente é do regime normal (CRT 3) e o tpRegimeIBSCBS informado não é 2, 3 nem 4. O valor 1 é próprio do Simples Nacional.",
+      "comoCorrigir": "Use 2, 3 ou 4, ou não informe o campo. Se o emitente é do Simples Nacional, corrija o CRT.",
+      "referencia": "CT-e NT 2026.005 v1.01, regra 4.02",
+      "orientacao": "Confira o regime tributário da sua empresa no cadastro."
+    }
+  },
+  "correcoes": {
+    "539": {
+      "mensagem": "Duplicidade de CTe, com diferença na Chave de Acesso [chCTe: 99999999999999999999999999999999999999999999][nProt:999999999999999][dhAut: AAAA-MM-DDTHH:MM:SS TZD]",
+      "motivo": "Cada documento parte o marcador da chave num ponto diferente."
+    },
+    "661": {
+      "mensagem": "NFe inexistente na base de dados da SEFAZ",
+      "motivo": "Na NT 2023.002 a quebra de página corta a mensagem depois de 'na base de'."
+    },
+    "990": {
+      "mensagem": "Vedado a utilização do CTe de anulação ou substituição na versão 3.00",
+      "motivo": "A mensagem fica centralizada na célula, metade acima da linha do código."
+    },
+    "991": {
+      "mensagem": "Dados do CTe de substituição não são permitidos na versão 3.00",
+      "motivo": "A mensagem fica centralizada na célula, metade acima da linha do código."
+    },
+    "902": {
+      "mensagem": "Grupo de informações do pedido de emissão da NFF deve ser preenchido apenas para forma de emissão NFF",
+      "motivo": "Na NT 2024.002 um número solto ('527') sai colado no fim da mensagem."
+    }
+  }
+}
