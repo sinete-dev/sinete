@@ -111,6 +111,8 @@ export function conferirCfop(
   }
 }
 
+const PERIODO: readonly string[] = ['0', '1', '2', '3', '4'];
+
 export function montarComplemento(ctx: Ctx, c: Complemento): Obj {
   const { fluxo, entrega } = c;
   let Entrega: Obj | undefined;
@@ -118,6 +120,9 @@ export function montarComplemento(ctx: Ctx, c: Complemento): Obj {
     const d = entrega.data ?? { tpPer: '0' };
     const h = entrega.hora ?? { tpHor: '0' };
     const data = (v: string, campo: string): string => ctx.data(v, `complemento.entrega.data.${campo}`);
+    // O schema reparte os valores entre três grupos, e nenhum deles responde sozinho pelo campo.
+    if (!PERIODO.includes(d.tpPer)) ctx.issues.add('complemento.entrega.data.tpPer', 'campo_invalido', 'use de 0 a 4');
+    if (!PERIODO.includes(h.tpHor)) ctx.issues.add('complemento.entrega.hora.tpHor', 'campo_invalido', 'use de 0 a 4');
     Entrega = {
       ...(d.tpPer === '0'
         ? { semData: { tpPer: '0' } }

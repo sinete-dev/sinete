@@ -544,7 +544,8 @@ describe('montarCte: textos, números e datas da entrada', () => {
   });
 
   test('o que só o schema recusa sai como ocorrência da montagem, sem exceção', async () => {
-    const r = await montarCte(cte({ tpImp: '9' as never }), opcoes());
+    const obsCont = Array.from({ length: 11 }, () => ({ xCampo: 'Campo', xTexto: 'Texto' }));
+    const r = await montarCte(cte({ complemento: { obsCont } }), opcoes());
     expect(r.ok ? [] : r.ocorrencias.map((i) => [i.code, i.origem])).toEqual([['schema', 'montagem']]);
     const semUf = await montarCte(
       cte({ emitente: { ...cte().emitente, endereco: { ...CUIABA, UF: 'XX' } } as never }),
