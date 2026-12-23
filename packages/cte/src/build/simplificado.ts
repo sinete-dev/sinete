@@ -267,6 +267,20 @@ function montarValores(
   };
 }
 
+/**
+ * IBS e CBS só em parte das prestações. O CT-e sem nenhum passa, porque a exigência ainda não tem data em produção
+ * (NT 2026.002, item 2), mas o parcial sairia com o `IBSCBSTot` de só uma parte. Devolve se havia parcial.
+ */
+function conferirIbsCbsParcial(ctx: Ctx, { emitente, prestacoes }: DadosCteSimplificado): boolean {
+  if (emitente.CRT !== '3' || prestacoes.every((p) => p.ibsCbs === undefined)) return false;
+  for (const [n, p] of prestacoes.entries()) {
+    if (p.ibsCbs !== undefined) continue;
+    const mensagem = 'informe o IBS e a CBS em todas as prestações, ou em nenhuma';
+    ctx.issues.regra(`prestacoes[${n}].ibsCbs`, 'campo_obrigatorio', mensagem, ['NT 2026.002', '310']);
+  }
+  return prestacoes.some((p) => p.ibsCbs === undefined);
+}
+
 /** Monta o CT-e Simplificado. Devolve as ocorrências, todas de uma vez, em vez do documento quando alguma regra falha. */
 export async function montarCteSimplificado(
   entrada: DadosCteSimplificado,
@@ -323,6 +337,7 @@ export async function montarCteSimplificado(
       },
     };
   });
+  const parcial = conferirIbsCbsParcial(ctx, entrada);
   const tributos = await montarIbsCbs(
     {
       ctx,
@@ -348,8 +363,8 @@ export async function montarCteSimplificado(
   const { det, total } = montarValores(
     ctx,
     itens.map((i, n) => ({ ...i, ib: tributos.itens[n] })),
-    // Com o IBS e a CBS errados, o total que os soma é desconhecido.
-    { somaTributos, totalConhecido: !somaTributos || tributos.conhecidos },
+    // Com o IBS e a CBS errados ou faltando, o total que os soma é desconhecido.
+    { somaTributos, totalConhecido: !somaTributos || (tributos.conhecidos && !parcial) },
   );
   const { icms, icmsUfFim, vTotTrib, infAdFisco } = entrada.impostos;
   const respTec = entrada.respTec ?? opcoes.respTec;

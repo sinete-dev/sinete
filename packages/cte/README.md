@@ -100,8 +100,8 @@ await montarCteSimplificado(
     tomador: { ...empresa, papel: 'destinatario', indIEToma: '1' },
     carga: { vCarga: '150000.00', proPred: 'SOJA EM GRAOS', quantidades: [{ cUnid: '01', tpMed: '03', qCarga: '30000' }] },
     prestacoes: [
-      { inicio: cuiaba, fim: saoPaulo, vPrest: '4000.00', nfe: [{ chave }] },
-      { inicio: cuiaba, fim: campinas, vPrest: '1050.50', nfe: [{ chave: outraChave }], ibsCbs },
+      { inicio: cuiaba, fim: saoPaulo, vPrest: '4000.00', nfe: [{ chave }], ibsCbs: ibsCbs1 },
+      { inicio: cuiaba, fim: campinas, vPrest: '1050.50', nfe: [{ chave: outraChave }], ibsCbs: ibsCbs2 },
     ],
     impostos: { icms: { CST: '00', vBC: '5050.50', pICMS: '12' } },
   },
@@ -133,7 +133,7 @@ impostos: {
 As alíquotas e os valores saem do `@sinete/ibs-cbs`, pelo município de fim da prestação. A base é de quem emite: o sinete não presume uma. `opcoes.ibsCbs` troca o dataset ou as alíquotas.
 
 - **Área incentivada.** `areaIncentivada: true` zera a CBS na ZFM ou numa ALC e informa a que valeria fora dela (NT 2026.002). Exige `emitente.ISUFEmit`, sem conferir o dígito dele, e a prestação, o emitente e o tomador pessoa jurídica na mesma área. No CT-e OS, só os dois últimos.
-- **Sem `ibsCbs`** o CT-e é montado do mesmo jeito. A SEFAZ recusa em homologação o de quem está obrigado (rejeição 310). Em produção essa exigência ainda não tem data.
+- **Sem `ibsCbs`** o CT-e é montado do mesmo jeito. A SEFAZ recusa em homologação o de quem está obrigado (rejeição 310). Em produção essa exigência ainda não tem data. No Simplificado de emitente do regime normal, informe em todas as prestações ou em nenhuma: o montador recusa o parcial, que sairia com o total de só uma parte.
 - **Total do documento (`vTotDFe`).** Em 2026 é o valor da prestação. A partir de 2027 soma o IBS e a CBS, e o valor a receber, quando não informado, também.
 - **Simples Nacional.** O `CRT` e o `tpRegimeIBSCBS` do emitente decidem quais grupos vão no CT-e (NT 2026.005). O `gTribSN` leva a alíquota efetiva da apuração de quem emite. O MEI não informa IBS nem CBS.
 
