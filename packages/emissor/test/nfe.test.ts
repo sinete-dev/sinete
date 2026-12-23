@@ -391,6 +391,10 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     const envio = doLog('nfe.autorizacao');
     expect(envio).toMatchObject({ chNFe: id, cStat: '103', nRec: expect.stringMatching(/^[0-9]{15}$/) });
     expect(doLog('nfe.recibo')).toMatchObject({ chNFe: id, nRec: envio?.nRec });
+    // Só chave, recibo e código: nada do destinatário nem do XML vai para o log.
+    const campos = (evento: string) => Object.keys(doLog(evento) ?? {}).sort();
+    expect(campos('nfe.autorizacao')).toEqual(['ambiente', 'cStat', 'chNFe', 'modulo', 'nRec', 'sincrono']);
+    expect(campos('nfe.recibo')).toEqual(['ambiente', 'cStat', 'chNFe', 'modulo', 'nRec']);
     expect(c.caminhos.filter((p) => p.endsWith('/NFeRetAutorizacao4')).length).toBeGreaterThan(0);
 
     const lento = await cenario(
