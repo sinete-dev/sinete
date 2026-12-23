@@ -693,6 +693,70 @@ describe('eventos', () => {
       ),
     ).toBe('recusado 218');
   });
+
+  test('alteração do pagamento (110118): o emitente troca as condições de um contratante', async () => {
+    const s = cenario({}, c.transportadora);
+    const b = await s.autorizado(prestador({ nMDF: 11 }));
+    const xJust = 'JUSTIFICATIVA SINTETICA';
+    expect((await s.client.cancelar({ chave: b.chave, nProt: b.nProt, xJust })).tipo).toBe('autorizado');
+    const a = await s.autorizado(prestador());
+    s.clock.avancar(20 * 24 * HORA);
+    const pagamento = {
+      CNPJ: CNPJ_TERCEIRO,
+      xNome: 'CONTRATANTE SINTETICO',
+      componentes: [{ tpComp: '04' as const, vComp: '4500.00' }],
+      indPag: '1' as const,
+      vAdiant: '1000.00',
+      parcelas: [
+        { dVenc: '2026-10-10', vParcela: '1500.00' },
+        { dVenc: '2026-12-10', vParcela: '2000.00' },
+      ],
+      tpAntecip: '1' as const,
+      banco: { codBanco: '001', codAgencia: '1234' },
+    };
+    const pedido = { chave: a.chave, nProt: a.nProt, nSeqEvento: 1, dataEmissao: '2026-09-26', pagamento };
+    const r = await s.client.alterarPagamentoServico(pedido);
+    if (r.tipo !== 'autorizado') throw new Error(JSON.stringify(r));
+    expect(r.valor).toMatchObject({ tpEvento: '110118', xEvento: 'Alteracao Pagamento Servico MDFe' });
+    expect(r.valor.procEventoMDFe).toContain(
+      `<evAlteracaoPagtoServMDFe><descEvento>Alteracao Pagamento Servico MDFe</descEvento><nProt>${a.nProt}</nProt>` +
+        `<infPag><xNome>CONTRATANTE SINTETICO</xNome><CNPJ>${CNPJ_TERCEIRO}</CNPJ><Comp><tpComp>04</tpComp><vComp>4500.00</vComp></Comp>` +
+        '<vContrato>4500.00</vContrato><indPag>1</indPag><vAdiant>1000.00</vAdiant>' +
+        '<infPrazo><nParcela>001</nParcela><dVenc>2026-10-10</dVenc><vParcela>1500.00</vParcela></infPrazo>' +
+        '<infPrazo><nParcela>002</nParcela><dVenc>2026-12-10</dVenc><vParcela>2000.00</vParcela></infPrazo>' +
+        '<tpAntecip>1</tpAntecip><infBanc><codBanco>001</codBanco><codAgencia>1234</codAgencia></infBanc></infPag>',
+    );
+    const cStat = async (p: Partial<typeof pedido>): Promise<string> => {
+      const x = await s.client.alterarPagamentoServico({ ...pedido, ...p });
+      return `${x.tipo} ${x.tipo === 'recusado' ? x.cStat : ''}`;
+    };
+    expect(await cStat({})).toBe('recusado 631');
+    expect(await cStat({ nSeqEvento: 2, nProt: '951260000009999' })).toBe('recusado 222');
+    expect(await cStat({ nSeqEvento: 2 })).toBe('autorizado ');
+
+    // As regras do grupo são conferidas antes do envio, no caminho do pedido.
+    const caminhos = async (p: object): Promise<string[]> => {
+      const e = await s.client.alterarPagamentoServico({ ...pedido, ...p }).catch((x: unknown) => x);
+      if (!(e instanceof ErroDeValidacao)) throw new Error(`esperava ErroDeValidacao: ${String(e)}`);
+      return e.ocorrencias.map((o) => `${o.caminho} ${/rejeição (\d+)/.exec(o.mensagem)?.[1] ?? o.code}`);
+    };
+    expect(await caminhos({ pagamento: { ...pagamento, vContrato: '4600.00' } })).toContain('pagamento.vContrato 746');
+    expect(await caminhos({ pagamento: { ...pagamento, parcelas: [] } })).toContain('pagamento.parcelas 724');
+    expect(
+      await caminhos({
+        dataEmissao: '2026-09-26',
+        pagamento: { ...pagamento, parcelas: [{ dVenc: '2026-09-25', vParcela: '3500.00' }] },
+      }),
+    ).toEqual(['pagamento.parcelas[0].dVenc 736']);
+    expect(await caminhos({ pagamento: { ...pagamento, indAltoDesemp: true } })).toEqual([
+      'pagamento.indAltoDesemp campo_invalido',
+    ]);
+    await expect(s.client.alterarPagamentoServico({ ...pedido, nSeqEvento: 0 })).rejects.toThrow('K01');
+
+    const { dataEmissao: _, ...semData } = pedido;
+    const doB = await s.client.alterarPagamentoServico({ ...semData, chave: b.chave, nProt: b.nProt });
+    expect(doB.tipo === 'recusado' && doB.cStat).toBe('218');
+  });
 });
 
 describe('signal', () => {
@@ -757,6 +821,14 @@ describe('signal', () => {
         () =>
           s.client.confirmarServicoTransporte(
             { chave: a.chave, nProt: a.nProt, nSeqEvento: 1, contratante: { CPF: CPF_EMIT } },
+            { signal },
+          ),
+      ],
+      [
+        'alterarPagamentoServico',
+        () =>
+          s.client.alterarPagamentoServico(
+            { chave: a.chave, nProt: a.nProt, nSeqEvento: 1, pagamento: { ...pagamentos[0] } as never },
             { signal },
           ),
       ],

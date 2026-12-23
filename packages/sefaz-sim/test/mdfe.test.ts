@@ -370,6 +370,27 @@ describe('eventos (J01 a J16 e regras de cada tipo)', () => {
     expect(await cStat(a.chave, pag(nProt, { vAdiant: '100.00', prazo: [['001', '2026-10-10', '900.00']] }))).toBe(
       '135',
     );
+    // A alteração do pagamento (110118) tem as mesmas regras do grupo, com os ids de K05 a K14, e não exige o TAC (K06).
+    const alt = (xml: string): string =>
+      xml
+        .replace(/evPagtoOperMDFe/g, 'evAlteracaoPagtoServMDFe')
+        .replace('Pagamento Operacao MDF-e', 'Alteracao Pagamento Servico MDFe')
+        .replace(/<infViagens>.*<\/infViagens>/, '');
+    expect(await cStat(semTac.chave, alt(pag(prot(semTac.chave))), '110118')).toBe('135');
+    for (const [p, esperado] of [
+      [{ prazo: [] }, '724'],
+      [{ indPag: '0' }, '729'],
+      [{ doc: '<CNPJ>11222333000100</CNPJ>' }, '727'],
+      [{ banco: '<CNPJIPEF>11222333000100</CNPJIPEF>' }, '728'],
+      [{ vContrato: '1100.00' }, '746'],
+      [{ prazo: [['002', '2026-10-10', '1000.00']] }, '735'],
+      [{ prazo: [['001', '2026-09-25', '1000.00']] }, '736'],
+      [{ prazo: invertidas }, '737'],
+      [{ vAdiant: '10.00' }, '738'],
+      [{ indPag: '0', prazo: [], vAdiant: '10.00' }, '739'],
+    ] as const) {
+      expect([p, await cStat(a.chave, alt(pag(nProt, p as Pag)), '110118')]).toEqual([p, esperado]);
+    }
     // Cada regra desliga só a si: sem a K08, o 729 some e o que vale é o K16 (739) do mesmo grupo.
     const h2 = await harness({ regrasMdfeDesligadas: ['K08'] });
     const c2 = await mdfe(h2.c.ecpf, { tpProp: '0' });

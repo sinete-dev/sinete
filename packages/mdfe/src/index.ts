@@ -81,6 +81,7 @@ export type { TrechoInvalido, UfMdfe } from './percurso.ts';
 export { conferirPercurso, saoVizinhas, sugerirPercurso } from './percurso.ts';
 export { rotuloDoCaminho } from './rotulo.ts';
 export type {
+  AlteracaoPagamentoPedido,
   AutorDocumento,
   AutorizarOpcoes,
   CancelamentoPedido,
