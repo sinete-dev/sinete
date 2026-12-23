@@ -37,7 +37,15 @@ import {
 } from '@sinete/mdfe';
 import { conferirAmbienteGravado } from './ambiente-gravado.ts';
 import { conteudoMdfe } from './conteudo.ts';
-import { codigosDe, consultaSemResposta, manterImpresso, manterIndefinido, manterReenviado } from './cstat.ts';
+import type { VistoNaSefaz } from './cstat.ts';
+import {
+  codigosDe,
+  comVisto,
+  consultaSemResposta,
+  manterImpresso,
+  manterIndefinido,
+  manterReenviado,
+} from './cstat.ts';
 import type { PdfMdfeOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
 
@@ -143,6 +151,17 @@ export function perfilMdfe(
 
   /** Autoriza; sem resposta, 204, 218, 539, 609 ou 999, resolve pela consulta. */
   async function autorizar(cli: ClienteMdfe, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoMdfe> {
+    const visto: VistoNaSefaz = {};
+    return comVisto(await enviarEResolver(cli, xml, reenvia, visto, env), visto);
+  }
+
+  async function enviarEResolver(
+    cli: ClienteMdfe,
+    xml: string,
+    reenvia: boolean,
+    visto: VistoNaSefaz,
+    env?: EnvioOpcoes,
+  ): Promise<DesfechoMdfe> {
     const id = chaveDe(xml);
     let r: ResultadoAutorizacao;
     try {
@@ -156,11 +175,14 @@ export function perfilMdfe(
       case 'recusado':
         // 999: a exceção pode ter vindo depois da autorização. Se a chave não consta, fica pendente, sem reenvio.
         if (CODIGOS.semVeredito.has(r.cStat)) return resolver(cli, xml, r, undefined, false, env);
-        return CODIGOS.duplicidade.has(r.cStat) ? resolver(cli, xml, r, undefined, reenvia, env) : recusado(id, r, r);
+        if (!CODIGOS.duplicidade.has(r.cStat)) return recusado(id, r, r);
+        visto.resposta = r;
+        return resolver(cli, xml, r, undefined, reenvia, env);
       case 'autorizado': {
         const p = r.valor;
         // Protocolo sem digVal: nada prova que é destes bytes; a consulta decide.
         if (p.mdfeProc === undefined) {
+          visto.resposta = r;
           const d = await resolver(cli, xml, undefined, undefined, false, env);
           return d.tipo === 'pendente' ? { ...d, anterior: { cStat: r.cStat, xMotivo: r.xMotivo } } : d;
         }
@@ -176,6 +198,7 @@ export function perfilMdfe(
         };
       }
       default:
+        visto.resposta = r;
         // Sem lote assíncrono no MDF-e: pendência na recepção síncrona só pode ser resolvida pela consulta.
         return {
           documento: 'mdfe',

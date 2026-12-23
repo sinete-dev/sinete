@@ -39,7 +39,8 @@ import {
   resolverEnvioSemResposta,
 } from '@sinete/nfse';
 import { conteudoDps } from './conteudo.ts';
-import { codigosDe, eventoNfseExiste, eventoRegistradoNfse, manterReenviado } from './cstat.ts';
+import type { VistoNaSefaz } from './cstat.ts';
+import { codigosDe, comVisto, eventoNfseExiste, eventoRegistradoNfse, manterReenviado } from './cstat.ts';
 import type { PdfNfseOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
 
@@ -169,6 +170,17 @@ export function perfilNfse(
 
   /** Envia; sem resposta ou E0014, resolve pela consulta da DPS. `reenvia` limita o reenvio a um. */
   async function autorizar(cli: ClienteNfse, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoNfse> {
+    const visto: VistoNaSefaz = {};
+    return comVisto(await enviarEResolver(cli, xml, reenvia, visto, env), visto);
+  }
+
+  async function enviarEResolver(
+    cli: ClienteNfse,
+    xml: string,
+    reenvia: boolean,
+    visto: VistoNaSefaz,
+    env?: EnvioOpcoes,
+  ): Promise<DesfechoNfse> {
     let r: ResultadoNfse<NfseGerada>;
     try {
       r = await cli.autorizar(xml, env);
@@ -179,7 +191,9 @@ export function perfilNfse(
     }
     if (r.tipo === 'autorizado') return gerada(idDe(xml), r);
     const dup = daLista(r, CODIGOS.duplicidade);
-    return dup === undefined ? recusado(idDe(xml), r) : resolver(cli, xml, dup, undefined, reenvia, env);
+    if (dup === undefined) return recusado(idDe(xml), r);
+    visto.resposta = dup;
+    return resolver(cli, xml, dup, undefined, reenvia, env);
   }
 
   async function resolver(

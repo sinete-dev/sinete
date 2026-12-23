@@ -220,29 +220,33 @@ const DUPLICIDADE: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
 };
 
 /**
- * Com esta última resposta, a SEFAZ tem o documento ou pode tê-lo na fila: o autorizado sem prova, a duplicidade, o lote e a recusa da consulta
- * do recibo, menos o 999 e o 114, que prendem o número até uma pessoa decidir. O "não consta" da consulta não basta
- * para o `descartar` apagar.
+ * Com esta resposta ao envio, a SEFAZ tem o documento ou o tem na fila: o autorizado sem prova, a duplicidade e o lote.
+ * O "não consta" da consulta não basta para o `descartar` apagar. A recusa da consulta do recibo não entra pelo código,
+ * que também sai no envio (656, 280): quem lembra o lote é o recibo, com o 103.
  */
-export function podeEstarNaSefaz(tipo: TipoDocumento, cStat: string): boolean {
-  if (AUTORIZADO.has(cStat) || DUPLICIDADE[tipo].has(cStat) || NA_FILA.has(cStat)) return true;
-  if (tipo !== 'nfe' || !recusaDoRecibo.has(cStat)) return false;
-  return !SEM_VEREDITO.nfe.has(cStat) && !NAO_PASSA_SOZINHA.nfe.has(cStat);
+export const podeEstarNaSefaz = (tipo: TipoDocumento, cStat: string): boolean =>
+  AUTORIZADO.has(cStat) || DUPLICIDADE[tipo].has(cStat) || NA_FILA.has(cStat);
+
+/** O que uma chamada viu a SEFAZ dizer do documento, antes da consulta e do reenvio. */
+export interface VistoNaSefaz {
+  resposta?: { readonly cStat: string; readonly xMotivo: string };
 }
 
-/**
- * O que lembrar de uma resposta que deixou os bytes: a de que a SEFAZ tem o documento, mesmo quando a consulta seguinte
- * respondeu outra coisa, o lote que ficou na fila, ou a rejeição.
- */
+/** Leva no pendente o que a chamada viu. O desfecho de dentro, do reenvio, é mais novo e vale antes. */
+export function comVisto<P, B>(d: Desfecho<P, B>, { resposta }: VistoNaSefaz): Desfecho<P, B> {
+  if (d.tipo !== 'pendente' || d.podeConstar !== undefined || resposta === undefined) return d;
+  return { ...d, podeConstar: { cStat: resposta.cStat, xMotivo: resposta.xMotivo } };
+}
+
+/** O que lembrar de uma resposta que deixou os bytes: a de que a SEFAZ tem o documento, ou a rejeição. */
 export function respostaALembrar<P, B>(
   tipo: TipoDocumento,
   d: Desfecho<P, B>,
 ): { cStat: string; xMotivo: string } | undefined {
   if (d.tipo === 'pendente') {
-    if (d.anterior !== undefined && podeEstarNaSefaz(tipo, d.anterior.cStat)) return d.anterior;
-    if (d.cStat !== undefined && NA_FILA.has(d.cStat)) return { cStat: d.cStat, xMotivo: d.xMotivo ?? '' };
-    const semRejeicao = d.cStat === undefined || NAO_CONTAM.has(d.cStat);
-    if (semRejeicao && d.nRec !== undefined) return { cStat: '103', xMotivo: 'Lote recebido, sem o resultado' };
+    if (d.podeConstar !== undefined) return d.podeConstar;
+    // A consulta da chave também responde que o lote está na fila, ou que o documento existe sem provar que é este.
+    if (d.cStat !== undefined && podeEstarNaSefaz(tipo, d.cStat)) return { cStat: d.cStat, xMotivo: d.xMotivo ?? '' };
   }
   return rejeicaoComBytes(d);
 }

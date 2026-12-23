@@ -632,15 +632,31 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(await emissor.descartar('nota-999')).toMatchObject({ tipo: 'descartado' });
     });
 
-    test('descartar: store sem travarParado ou sem memória de recusas é erro de configuração, e nada sai', async () => {
+    test('descartar: cada método que falta no store é dito no erro, com o guia, e nada sai', async () => {
       const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
       await c.emissor.emitir('nota-999', n(95));
       c.clock.avancar(6 * 60_000);
-      const { travarParado: _t, ...semParado } = c.store;
-      const { registrarRecusa: _r, recusaRecente: _q, ...semMemoria } = c.store;
-      for (const store of [semParado, semMemoria]) {
-        const emissor = await c.novoEmissor({ store });
-        await expect(emissor.descartar('nota-999')).rejects.toBeInstanceOf(ErroDeConfiguracao);
+      const sem = (...nomes: (keyof TransmissaoStore)[]): TransmissaoStore =>
+        Object.fromEntries(Object.entries(c.store).filter(([k]) => !nomes.includes(k as never))) as never;
+      const erro = (p: Promise<unknown>) =>
+        p.then(
+          () => undefined,
+          (e: ErroDeConfiguracao) => ({ code: e.code, faltam: e.detalhes?.faltam, mensagem: e.message }),
+        );
+      const guia = expect.stringContaining('docs/guia/como-fazer/store-sql.md');
+      const semParado = await erro((await c.novoEmissor({ store: sem('travarParado') })).descartar('nota-999'));
+      expect(semParado).toEqual({ code: 'config_invalida', faltam: ['travarParado'], mensagem: guia });
+      expect(semParado?.mensagem).toContain('falta no store travarParado.');
+      const dois = await c.novoEmissor({ store: sem('registrarRecusa', 'recusaRecente') });
+      expect(await erro(dois.descartar('nota-999'))).toMatchObject({
+        faltam: ['registrarRecusa', 'recusaRecente'],
+        mensagem: guia,
+      });
+      // Só um dos dois métodos de recusa: o erro já sai na criação do emissor.
+      for (const falta of ['registrarRecusa', 'recusaRecente'] as const) {
+        const e = await erro(c.novoEmissor({ store: sem(falta) }));
+        expect(e).toEqual({ code: 'config_invalida', faltam: [falta], mensagem: guia });
+        expect(e?.mensagem).toContain(`falta ${falta}.`);
       }
       expect(await c.store.ler('nfe', 'nota-999')).toBeDefined();
     });

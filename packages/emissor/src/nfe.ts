@@ -49,9 +49,11 @@ import type {
   Sonda,
   SondaSvc,
 } from './contingencia.ts';
+import type { VistoNaSefaz } from './cstat.ts';
 import {
   codigosDe,
   codigosSvc,
+  comVisto,
   consultaSemResposta,
   manterImpresso,
   manterIndefinido,
@@ -211,6 +213,17 @@ export function perfilNfe(
 
   /** Autoriza; 103 espera o recibo; sem resposta, 204, 205, 218, 539, 635 ou 999, resolve pela consulta. */
   async function autorizar(cli: ClienteNfe, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoNfe> {
+    const visto: VistoNaSefaz = {};
+    return comVisto(await enviarEResolver(cli, xml, reenvia, visto, env), visto);
+  }
+
+  async function enviarEResolver(
+    cli: ClienteNfe,
+    xml: string,
+    reenvia: boolean,
+    visto: VistoNaSefaz,
+    env?: EnvioOpcoes,
+  ): Promise<DesfechoNfe> {
     const id = chaveDe(xml);
     let r: ResultadoAutorizacao;
     let nRec: string | undefined;
@@ -219,6 +232,8 @@ export function perfilNfe(
       // Mesmo com indSinc 1, a SEFAZ pode responder 103 e processar o lote depois: espera o recibo antes de decidir.
       if (r.tipo === 'pendente' && r.referencia !== undefined) {
         nRec = r.referencia;
+        // Até o recibo dar o resultado, a nota pode estar na fila: vale mais que a resposta de qualquer reenvio.
+        visto.resposta = { cStat: '103', xMotivo: 'Lote recebido, sem o resultado' };
         r = await cli.aguardarRecibo(
           nRec,
           xml,
@@ -238,6 +253,7 @@ export function perfilNfe(
             bruto: r,
           };
         }
+        if (r.tipo !== 'pendente') delete visto.resposta;
       }
     } catch (e) {
       const falha = falhaSemResposta(e, env?.signal);
@@ -248,6 +264,7 @@ export function perfilNfe(
     }
     switch (r.tipo) {
       case 'pendente':
+        visto.resposta = r;
         // O recibo não saiu de pendente dentro da espera: os bytes ficam, e `retomar` consulta a chave depois.
         return {
           documento: 'nfe',
@@ -262,7 +279,9 @@ export function perfilNfe(
       case 'recusado':
         // 999: a exceção pode ter vindo depois da autorização. Se a chave não consta, fica pendente, sem reenvio.
         if (CODIGOS.semVeredito.has(r.cStat)) return resolver(cli, xml, r, undefined, false, env);
-        return CODIGOS.duplicidade.has(r.cStat) ? resolver(cli, xml, r, undefined, reenvia, env) : recusado(id, r, r);
+        if (!CODIGOS.duplicidade.has(r.cStat)) return recusado(id, r, r);
+        visto.resposta = r;
+        return resolver(cli, xml, r, undefined, reenvia, env);
       case 'denegado':
         // Resposta ao envio destes bytes: o cliente já recusou um digVal diferente, então só falta ou confere.
         return denegado(id, xml, r, r.valor.nfeProc === undefined ? 'sem-digval' : 'confere');
@@ -270,6 +289,7 @@ export function perfilNfe(
         const p = r.valor;
         // Autorização sem digVal: nada prova que é destes bytes; a consulta decide.
         if (p.nfeProc === undefined) {
+          visto.resposta = r;
           const d = await resolver(cli, xml, undefined, undefined, false, env);
           return d.tipo === 'pendente' ? { ...d, anterior: { cStat: r.cStat, xMotivo: r.xMotivo } } : d;
         }

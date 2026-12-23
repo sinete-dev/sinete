@@ -336,6 +336,9 @@ function resumoParaRecusa(
   return resumo(perfil.conteudoParaRecusa?.(xml) ?? xml);
 }
 
+/** Onde está o texto dos métodos do store, no guia que vai no pacote. */
+const GUIA_DO_STORE = 'docs/guia/como-fazer/store-sql.md';
+
 type StoreComRecusas = TransmissaoStore & Required<Pick<TransmissaoStore, 'registrarRecusa' | 'recusaRecente'>>;
 
 /** Janela e limite da barreira de recusa repetida, ou `undefined` sem barreira (desligada ou store sem os métodos). */
@@ -345,7 +348,11 @@ function barreiraDaRecusa(
   const s = opcoes.store;
   const temRegistrar = typeof s.registrarRecusa === 'function';
   if (temRegistrar !== (typeof s.recusaRecente === 'function')) {
-    throw new ErroDeConfiguracao('o store implementa registrarRecusa e recusaRecente juntos, ou nenhum dos dois');
+    const falta = temRegistrar ? 'recusaRecente' : 'registrarRecusa';
+    throw new ErroDeConfiguracao(
+      `o store implementa registrarRecusa e recusaRecente juntos, ou nenhum dos dois: falta ${falta}. O código está em ${GUIA_DO_STORE}`,
+      { detalhes: { faltam: [falta] } },
+    );
   }
   if (opcoes.recusaRepetida === false || !temRegistrar) return undefined;
   const janelaMs = opcoes.recusaRepetida?.janelaMs ?? JANELA_RECUSA_PADRAO_MS;
@@ -571,14 +578,17 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
   }
 
   async function descartar(ref: string, o?: DescartarOpcoes): Promise<ResultadoDescarte | undefined> {
-    const consulta = perfil.situacao;
-    if (consulta === undefined) {
+    if (perfil.situacao === undefined) {
       throw new ErroDeConfiguracao(`descartar: o emissor de ${perfil.tipo} não sabe consultar o documento gravado`);
     }
     conferirSinal(o?.signal, 'descartar');
     if (store.travarParado === undefined || recusas === undefined) {
+      const faltam = (['travarParado', 'registrarRecusa', 'recusaRecente'] as const).filter(
+        (m) => typeof store[m] !== 'function',
+      );
       throw new ErroDeConfiguracao(
-        'descartar: o store precisa de travarParado, registrarRecusa e recusaRecente. Sem eles, não há como saber se houve um envio agora há pouco ou se a SEFAZ já disse que tem o documento',
+        `descartar: falta no store ${faltam.join(', ')}. Sem isso, não há como saber se houve um envio agora há pouco ou se a SEFAZ já disse que tem o documento. O código está em ${GUIA_DO_STORE}`,
+        { detalhes: { faltam } },
       );
     }
     const gravado = await store.ler(perfil.tipo, ref);
@@ -594,7 +604,7 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
       const { id } = registro;
       let s: SituacaoNaSefaz;
       try {
-        s = await consulta(cliente(), registro.xml, o?.signal === undefined ? undefined : { signal: o.signal });
+        s = await perfil.situacao(cliente(), registro.xml, o?.signal === undefined ? undefined : { signal: o.signal });
       } catch (e) {
         const falha = falhaSemResposta(e, o?.signal);
         if (falha === undefined) throw e;

@@ -37,7 +37,7 @@ CREATE TABLE transmissao (
 
 ## O adaptador
 
-O exemplo usa uma interface `Sql` mínima: recebe o texto com parâmetros `$1`, `$2`... e devolve as linhas em `rows`. Você pode implementá-la sobre `pg`, `postgres` ou PGlite, adaptando a chamada e o retorno do driver. As escritas cujo resultado precisa ser conferido usam `RETURNING` para saber se alguma linha mudou. Configure o driver para devolver `timestamptz` como `Date` e `jsonb` como objeto, conforme o tipo `Linha`.
+O exemplo usa uma interface `Sql` mínima: recebe o texto com parâmetros `$1`, `$2`... e devolve as linhas em `rows`. Você pode implementá-la sobre `pg`, `postgres` ou PGlite, adaptando a chamada e o retorno do driver. As escritas cujo resultado precisa ser conferido usam `RETURNING` para saber se alguma linha mudou. O `$6::text::jsonb` do `gravar` evita que o driver converta o texto em JSON outra vez, o que o `postgres` e o do Bun fazem com um parâmetro `jsonb`. Configure o driver para devolver `timestamptz` como `Date` e `jsonb` como objeto, conforme o tipo `Linha`.
 
 ```ts
 import type {
@@ -150,7 +150,7 @@ export function createPgStore(sql: Sql): TransmissaoStore {
       // Reserve a numeração do emitente aqui, na mesma transação, se o seu sistema numera ao gravar.
       const r = await sql.query<Linha>(
         `UPDATE transmissao
-         SET xml = $4, id = $5, meta = $6, gravacao = $7, assinado_em = now(), tentativas = 0,
+         SET xml = $4, id = $5, meta = $6::text::jsonb, gravacao = $7, assinado_em = now(), tentativas = 0,
              ultima_tentativa_em = NULL, alertado_em = NULL, atividade_em = now()
          WHERE tipo = $1 AND ref = $2 AND token = $3 AND trava_ate > now() AND xml IS NULL
          RETURNING ${COLUNAS}`,
@@ -422,6 +422,8 @@ export function createPgStoreCompleto(sql: Sql): TransmissaoStore {
 ```
 
 Com a tabela acima, o `createPgStoreCompleto` passou nos 24 casos da suíte de contrato contra o PostgreSQL do PGlite (23/dez/2026).
+
+A trava entre dois processos foi provada à parte, num PostgreSQL 16 em servidor próprio, com dois processos do sistema e conexões separadas (23/dez/2026). Quando o envio pega a trava primeiro, o `descartar` devolve `mantido` e nada sai, mesmo que o envio comece e termine entre a leitura e a trava do descarte. Quando o descarte a pega primeiro, o envio recebe `transmissao_em_andamento` sem chegar à SEFAZ. Os 24 casos da suíte passam nesse servidor também.
 
 ## A suíte de contrato
 
