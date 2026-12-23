@@ -395,7 +395,7 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     expect(await lento.store.ler('nfe', 'nota-6')).toBeUndefined();
   });
 
-  for (const cStat of ['106', '108'] as const) {
+  for (const cStat of ['106', '108', '215'] as const) {
     test(`lote recebido e a consulta do recibo recusada com ${cStat}: a nota pode estar autorizada, e os bytes ficam`, async () => {
       let sim: SefazSim | undefined;
       const c = await cenario(
@@ -406,7 +406,8 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
           antes: (caminho, corpo) => {
             if (!caminho.endsWith('/NFeRetAutorizacao4')) return corpo;
             if (cStat === '108') sim?.definirParalisacao('108');
-            // 106: um recibo que a SEFAZ não conhece.
+            // 215: recibo fora do leiaute. 106: um recibo que a SEFAZ não conhece.
+            else if (cStat === '215') return corpo.replace(/<nRec>\d+/, '<nRec>35');
             else return corpo.replace(/<nRec>(\d{2})\d{13}/, '<nRec>$19999999999999');
             return corpo;
           },

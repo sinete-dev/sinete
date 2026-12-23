@@ -100,7 +100,31 @@ No documento impresso antes da autorização (NFC-e e MDF-e off-line, formulári
 | 462, 611, 662, 686, 712 (MDF-e) | encerrar o MDF-e anterior, ou incluir os documentos nele |
 | 528, 655, 671, 675 (MDF-e) | autorizar antes o documento da carga, ou esperar a SEFAZ recebê-lo |
 
-Quando falta uma ação, segure o documento até ela acontecer. Mais de 30 rejeições iguais do mesmo documento podem bloquear todas as emissões do emitente por até uma hora (MOC 7.0 Anexo I, item 4.3.1; MOC MDF-e, item 8.2), e a retomada automática chega a esse número em pouco mais de um dia. O `aoAlertar` recebe o `cStat` em `ultimo`: marque a `ref` ali e devolva `false` no `deveRetomar` enquanto a marca existir. `retomar(ref)` continua disponível para depois da ação.
+Quando falta uma ação, segure o documento até ela acontecer. Mais de 30 rejeições iguais do mesmo documento podem bloquear todas as emissões do emitente por até uma hora (MOC 7.0 Anexo I, item 4.3.1; MOC MDF-e, item 8.2), e a retomada automática chega a esse número em pouco mais de um dia. Não dependa do `aoAlertar` para isso: ele é chamado uma vez por gravação, e a vez pode ter ido para um 108 durante a queda. Olhe o desfecho de cada tentativa no `usarEmissor`, e também o do primeiro `emitir`:
+
+```ts
+import { type EmissorRetomavel, retomarPendentes } from 'sinete/emissor';
+
+const ESPERAM_ACAO = new Set(['203', '462', '528', '611', '655', '662', '671', '675', '686', '712']); // MDF-e
+
+await retomarPendentes({
+  store,
+  usarEmissor: async (registro, fn) =>
+    pool.usar(await certificadoDoEmitente(registro.meta), (emissor: EmissorRetomavel) =>
+      fn({
+        retomar: async (ref, opcoes) => {
+          const d = await emissor.retomar(ref, opcoes);
+          if (d?.tipo === 'pendente' && d.cStat !== undefined && ESPERAM_ACAO.has(d.cStat)) await segurar(ref, d.cStat);
+          return d;
+        },
+      }),
+    ),
+  deveRetomar: async (registro) => !(await estaSegurado(registro.ref)),
+  aoAlertar,
+});
+```
+
+`segurar` grava a marca e avisa quem resolve. Depois da ação, tire a marca, e a próxima execução transmite.
 
 Se o erro está no próprio documento (a chave errada de uma NF-e da carga, por exemplo), a retomada nunca vai resolver, e `emitir` ignora a entrada corrigida enquanto houver bytes gravados. Só depois de `consultar` a chave e confirmar que ela não consta (217), descarte os bytes e emita o documento corrigido, com o mesmo número:
 

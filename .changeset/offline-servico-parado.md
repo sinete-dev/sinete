@@ -43,13 +43,38 @@ const store: TransmissaoStore = {
   },
 };
 
-// Quando o documento é off-line e vem `recusado` com 108, 109, 656 (678 no MDF-e) ou 999, e depois de cada retomarPendentes:
-const copia = copias.get(`${tipo}:${ref}`);
-const trava = await store.travar(tipo, ref, 60_000);
-if (copia !== undefined && trava !== undefined) {
-  await store.gravar(trava, { xml: copia.xml, id: copia.id, meta: copia.meta });
-  await store.soltar(trava);
+const PARADO = { nfe: ['108', '109', '656', '999'], mdfe: ['108', '109', '678'] };
+const IMPRESSO = { nfe: ['2', '4', '5', '9'], mdfe: ['2'] }; // tpEmis, o 35º dígito da chave
+
+// Chame com o desfecho de todo emitir e de todo retomar.
+async function devolverBytes(tipo: 'nfe' | 'mdfe', ref: string, d: Desfecho | undefined) {
+  const chave = `${tipo}:${ref}`;
+  const copia = copias.get(chave);
+  if (copia === undefined) return;
+  if (d?.tipo === 'recusado' && PARADO[tipo].includes(d.cStat) && IMPRESSO[tipo].includes(copia.id.charAt(34))) {
+    const trava = await store.travar(tipo, ref, 60_000);
+    if (trava === undefined) throw new Error(`${chave} está em uso: tente devolver a cópia de novo`);
+    try {
+      await store.gravar(trava, { xml: copia.xml, id: copia.id, meta: copia.meta });
+    } finally {
+      await store.soltar(trava);
+    }
+  }
+  copias.delete(chave);
 }
+
+// Na retomada automática, o desfecho só aparece dentro do usarEmissor. O resumo conta a cópia devolvida como `resolvida`,
+// sem alerta, e a próxima execução tenta de novo:
+const usarEmissor: RetomadaOpcoes['usarEmissor'] = (registro, fn) =>
+  pool.usar(certificadoDe(registro), (emissor: EmissorRetomavel) =>
+    fn({
+      retomar: async (ref, opcoes) => {
+        const d = await emissor.retomar(ref, opcoes);
+        await devolverBytes(registro.tipo as 'nfe' | 'mdfe', ref, d);
+        return d;
+      },
+    }),
+  );
 ```
 
 Fontes: MOC 7.0 Anexo I, regras B03 e B04, tabela 4.4.2 e item 4.3.1. MOC MDF-e 3.00b Visão Geral, regras B03 e B04, item 8.2 e item 11.1.
