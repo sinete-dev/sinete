@@ -148,6 +148,24 @@ if (d.tipo === 'pendente') await agendarRetomada('viagem-42'); // emissor.retoma
 - **Contingência.** Vai na entrada (`contingencia`). A automática do `@sinete/emissor` ainda não existe no CT-e.
 - **Tipos.** O `documento` do desfecho e o `tipo` do registro valem `'cte'` em runtime, mas o tipo público ainda não tem esse caso (ADR 0017). O `ehTransitorio` do `@sinete/emissor` não atende o CT-e: use `ehTransitorioCte`.
 
+## DACTE
+
+`@sinete/cte/da` desenha o DACTE do CT-e rodoviário em A4 retrato (MOC CT-e 4.00, Anexo II), a partir do XML autorizado, e reexporta os renderizadores do `@sinete/da`.
+
+```ts sem-checagem
+import { dacte, gerarPdf } from '@sinete/cte/da';
+
+const pdf = gerarPdf(dacte(cteProc, { logo }));
+```
+
+- **Nada some.** Documentos originários, componentes, observações e veículos novos que não cabem na primeira folha continuam nas seguintes, com o cabeçalho repetido. O texto que não cabe no campo dele sai inteiro nas observações gerais, com o nome do campo.
+- **Situação.** Sem protocolo, o DACTE sai com a marca "SEM VALOR FISCAL". Na off-line, sai com "EMITIDO EM CONTINGÊNCIA OFF-LINE" (Ajuste SINIEF 09/07, cláusula décima terceira).
+- **Cancelamento.** Passe o `procEventoCTe` em `cancelado`. O evento de outro CT-e, ou não registrado, lança `ErroDa` com `evento_incompativel`. Com `true`, a marca sai sem protocolo.
+- **IBS e CBS.** O modelo oficial não tem quadro para eles. Os valores saem nas observações gerais.
+- **Canhoto.** `canhoto: false` tira o canhoto, que não é obrigatório.
+
+Os outros modais ainda lançam `formato_incompativel`. A assinatura do XML não é conferida: o DACTE mostra o que está nele.
+
 ## Rejeições
 
 `@sinete/cte/rejeicoes` é o catálogo de rejeições do CT-e, gerado das regras de validação do MOC 4.00 e das NT posteriores (`tools/rejeicoes-data/cte.ts`), com a fonte de cada código. Os mais comuns têm causa provável, correção e, quando a solução está na mão de quem emite, uma orientação sem termo técnico. O cliente e o emissor já devolvem essa `dica` no desfecho `recusado`.
