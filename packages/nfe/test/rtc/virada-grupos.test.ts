@@ -20,6 +20,7 @@ import type { ClassificacaoIbsCbs, DadosNfe, Item, ResultadoMontagemNfe } from '
 import { montarNfe } from '../../src/index.ts';
 import { LOCAIS, notaRtc, opcoesRtc } from './helpers.ts';
 
+const CHAVE_REF = '35261211222333000181550010000001231123456780';
 const REGIMES = ['2026', 'misto', '2027'] as const;
 const NA_VIRADA = ['2027-01-15', '2027-02-28'] as const;
 const DEPOIS = '2027-03-02';
@@ -56,7 +57,7 @@ function nota(c: ClassificacaoIbsCbs, origem?: RegimeDaVirada): DadosNfe {
       : {
           finNFe: '4',
           tpNF: '0',
-          NFref: [{ refNFe: '35270111222333000181550010000000011123456780' }],
+          referenciadas: [{ refNFe: CHAVE_REF }],
           origemIbsCbs: { fatoGerador: '2027-01-15', regime: origem },
         }),
   } as DadosNfe;
@@ -73,7 +74,11 @@ const montar = (n: DadosNfe, dia: string, regimeDaVirada: RegimeDaVirada): Promi
 /** A devolução da nota de 15/01 nas três datas, por emitente em cada regime. */
 async function devolver(c: ClassificacaoIbsCbs, origem: RegimeDaVirada): Promise<ResultadoMontagemNfe[]> {
   const datas = [...NA_VIRADA, DEPOIS];
-  return Promise.all(datas.flatMap((dia) => REGIMES.map((emitente) => montar(nota(c, origem), dia, emitente))));
+  const notas = await Promise.all(
+    datas.flatMap((dia) => REGIMES.map((emitente) => montar(nota(c, origem), dia, emitente))),
+  );
+  for (const r of notas) expect(r.ok && r.valor.xml).toContain(`<NFref><refNFe>${CHAVE_REF}</refNFe></NFref>`);
+  return notas;
 }
 
 function lida(r: ResultadoMontagemNfe): { grupo: Record<string, unknown>; vNFTot: unknown; avisos: string[] } {
