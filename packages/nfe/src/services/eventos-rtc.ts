@@ -71,7 +71,7 @@ export interface ItemNaoFornecido {
 /** Combustível da nota de compra consumido na atividade de quem comprou (evento 211140). */
 export interface ItemDeCombustivelConsumido {
   readonly nItem: number;
-  /** IBS relativo ao consumo. Zero até 2028 (P25-10, rejeição 1357). */
+  /** IBS relativo ao consumo. Zero até o fim de 2028 (P25-10, rejeição 1357). */
   readonly vIBS: DecimalInput;
   readonly vCBS: DecimalInput;
   readonly qComb: DecimalInput;
