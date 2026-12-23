@@ -51,7 +51,7 @@ export type ResolucaoEnvio =
       readonly conteudo: ConteudoDoProtocolo;
       readonly resultado: ResultadoAutorizacao;
     }
-  /** A NF-e não consta na SEFAZ (217): reenvie `nfeAssinada`, os mesmos bytes. */
+  /** A NF-e não consta na SEFAZ (217), ou só o EPEC dela consta (124): reenvie `nfeAssinada`, os mesmos bytes. */
   | { readonly acao: 'reenviar'; readonly nfeAssinada: string }
   /**
    * Existe outra NF-e para o mesmo número: a mesma chave com outro conteúdo (`digVal` diferente) ou outra chave (539 no
@@ -102,7 +102,9 @@ export async function resolverEnvioSemResposta(
   }
   const consulta = await cliente.consultar(chave, nfeAssinada, opcoes);
   if (consulta.tipo === 'recusado') {
-    if (cstatEm(consulta.cStat, 'naoConsta')) return { acao: 'reenviar', nfeAssinada: a.xml };
+    // 124: a chave só tem o EPEC, e a NF-e dele é a que falta transmitir (NT 2014.001 v1.41, item 5.6).
+    if (cstatEm(consulta.cStat, 'naoConsta') || cstatEm(consulta.cStat, 'soEpec'))
+      return { acao: 'reenviar', nfeAssinada: a.xml };
     // 561, 562 e 613 na consulta: a chave local não consta, mas a numeração dela tem outra NF-e (outro mês, outro cNF
     // ou outra chave). É a mesma situação da 539 no envio; o 562 traz a chave registrada no xMotivo.
     if (cstatEm(consulta.cStat, 'outraNfeNoNumero')) {

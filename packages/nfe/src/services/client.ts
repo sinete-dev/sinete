@@ -199,7 +199,12 @@ export interface ConsultaNfe {
   readonly digValConfere?: boolean;
 }
 
-export type ResultadoConsulta = ResultadoSefaz<ConsultaNfe, ConsultaNfe>;
+/** Recusa da consulta. No 124 (a chave só tem o EPEC), `eventos` traz o `procEventoNFe` do EPEC. */
+export interface RecusadoConsulta extends Recusado {
+  readonly eventos?: readonly string[];
+}
+
+export type ResultadoConsulta = Exclude<ResultadoSefaz<ConsultaNfe, ConsultaNfe>, Recusado> | RecusadoConsulta;
 
 /** Evento registrado (cStat 135, 136 ou 155). */
 export interface EventoRegistrado {
@@ -215,6 +220,13 @@ export interface EventoRegistrado {
 }
 
 export type ResultadoEvento = ResultadoSefaz<EventoRegistrado, never>;
+
+/** Recusa do EPEC. No 142 (emitente bloqueado), `pendentes` traz as chaves dos EPEC sem NF-e, até 50 (`chNFePend`). */
+export interface RecusadoEpec extends Recusado {
+  readonly pendentes?: readonly string[];
+}
+
+export type ResultadoEpec = Exclude<ResultadoEvento, Recusado> | RecusadoEpec;
 
 /** Inutilização homologada (cStat 102). */
 export interface Inutilizacao {
@@ -366,6 +378,13 @@ export interface ClienteNfe {
   /** Cancelamento por substituição (110112): só NFC-e (modelo 65). */
   cancelarPorSubstituicao(p: CancelamentoSubstituicaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
   cartaCorrecao(p: CartaCorrecaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
+  /**
+   * Envia ao Ambiente Nacional o EPEC assinado (`assinarEpec`), sem mudar os bytes. Registrado, volta com 136 e o
+   * `procEventoNFe`; a NF-e continua sem autorização, e é ela que se transmite com `autorizar` quando a SEFAZ voltar,
+   * até `prazoContingencia`. Grave o EPEC antes de enviar: sem resposta, reenvie os mesmos bytes. O 573 no reenvio diz
+   * que a chave já tem um EPEC, e o protocolo dele vem de `recuperarEventoRegistrado`, quando a UF voltar a responder.
+   */
+  registrarEpec(epecAssinado: string, opcoes?: EnvioOpcoes): Promise<ResultadoEpec>;
   /** Manifestação do destinatário, registrada no Ambiente Nacional (cOrgao 91). */
   manifestar(p: ManifestacaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
   /**
@@ -742,11 +761,13 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
         : cstatEm(v.cStat, 'denegada')
           ? 'denegada'
           : undefined;
-    if (situacao === undefined) return rejeitado(status);
-    const protEl = primeiroFilho(r.ret, 'protNFe', NFE_NS);
     const eventos = elementosFilhos(r.ret)
       .filter((e) => e.local === 'procEventoNFe' && e.ns === NFE_NS)
       .map((e) => avulso(r.doc, e));
+    // NT 2014.001 v1.41, item 5.6: a chave que só tem o EPEC volta com 124 e o evento, sem protocolo da NF-e.
+    if (situacao === undefined)
+      return cstatEm(v.cStat, 'soEpec') ? { ...rejeitado(status), eventos } : rejeitado(status);
+    const protEl = primeiroFilho(r.ret, 'protNFe', NFE_NS);
     let protocolo: ProtocoloNfe | undefined;
     let digValConfere: boolean | undefined;
     if (protEl) {
@@ -795,18 +816,29 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
     const infEl = primeiroFilho(lerXml(evento).raiz, 'infEvento', NFE_NS) as ElementoXml;
     schemaIssues('evento', validar(p.ct, infEl));
     const assinado = await assinarXml(evento, { id }, opcoesDoCliente.assinador);
+    return (await transmitirEvento({ ...p, assinado })).resultado;
+  }
+
+  /** Envia um evento já assinado. `retorno` é o `infEvento` do `retEvento`, quando o lote foi processado. */
+  async function transmitirEvento(
+    p: Pick<EventoPedido, 'chave' | 'tpEvento' | 'nSeqEvento' | 'endpoint' | 'signal'> & { readonly assinado: string },
+  ): Promise<{ readonly resultado: ResultadoEvento; readonly retorno?: ElementoXml }> {
+    const { assinado } = p;
+    const nSeqEvento = String(p.nSeqEvento);
     const msg = envelope('envEvento', EVENTO_VERSAO, [`<idLote>${idLote()}</idLote>`, assinado]);
     const r = await call(p.endpoint, 'RecepcaoEvento', msg, 'retEnvEvento', p.signal);
     const v = decodificar(TRetEnvEvento, r.ret, r.doc.texto).valor;
     logger.info('nfe.evento', { chNFe: p.chave, tpEvento: p.tpEvento, cStat: v.cStat });
-    if (!cstatEm(v.cStat, 'loteEventoProcessado')) return rejeitado({ cStat: v.cStat, xMotivo: v.xMotivo });
+    if (!cstatEm(v.cStat, 'loteEventoProcessado'))
+      return { resultado: rejeitado({ cStat: v.cStat, xMotivo: v.xMotivo }) };
     const retEl = elementosFilhos(r.ret).find((e) => e.local === 'retEvento' && e.ns === NFE_NS);
     const ret = v.retEvento?.[0]?.infEvento;
     if (!retEl || !ret) throw new ErroRespostaInvalida('lote de evento processado sem retEvento');
     const status = { cStat: ret.cStat, xMotivo: ret.xMotivo };
     // Rejeição antes de qualquer conferência: o retEvento de uma rejeição pode vir sem repetir chave, tipo e sequência
     // (SEFAZ-MT, CC-e rejeitada com 402), e conferir antes descartaria a mensagem real.
-    if (!cstatEm(ret.cStat, 'eventoRegistrado')) return rejeitado(status);
+    const retorno = primeiroFilho(retEl, 'infEvento', NFE_NS) as ElementoXml;
+    if (!cstatEm(ret.cStat, 'eventoRegistrado')) return { resultado: rejeitado(status), retorno };
     // O evento registrado tem de ser este: chave, tipo e sequência, quando vierem, iguais aos enviados.
     const divergentes = (
       [
@@ -820,7 +852,7 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
         detalhes: Object.fromEntries(divergentes.map(([k, veio]) => [k, veio])),
       });
     }
-    return criarAutorizado(status, {
+    const resultado = criarAutorizado(status, {
       chNFe: p.chave,
       tpEvento: p.tpEvento,
       nSeqEvento,
@@ -829,6 +861,7 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
       procEventoNFe: envelope('procEventoNFe', EVENTO_VERSAO, [assinado, recortarElemento(r.doc, retEl)]),
       ...(ret.nProt === undefined ? {} : { nProt: ret.nProt }),
     });
+    return { resultado, retorno };
   }
 
   const client: ClienteNfe = {
@@ -989,6 +1022,29 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
         offsetMinutes: offsetDe(c.uf),
         signal: opcoes?.signal,
       });
+    },
+
+    async registrarEpec(epecAssinado: string, opcoes?: EnvioOpcoes): Promise<ResultadoEpec> {
+      const a = documentoAssinado(epecAssinado, 'evento', 'infEvento');
+      const partes = /^ID110140([0-9]{6}[0-9A-Z]{12}[0-9]{26})01$/.exec(a.id);
+      if (partes === null) throw new ErroDeConfiguracao(`o evento assinado não é um EPEC: ${a.id}`);
+      const inf = primeiroFilho(a.documento.raiz, 'infEvento', NFE_NS) as ElementoXml;
+      const doEvento = primeiroFilho(inf, 'tpAmb', NFE_NS);
+      if (doEvento === undefined || textoDe(doEvento) !== tpAmb)
+        throw new ErroDeConfiguracao(`o EPEC não é do ambiente ${opcoesDoCliente.ambiente} deste cliente`);
+      const { resultado, retorno } = await transmitirEvento({
+        assinado: a.xml,
+        chave: partes[1] as string,
+        tpEvento: '110140',
+        nSeqEvento: 1,
+        endpoint: nfeEndpoint({ ambiente: opcoesDoCliente.ambiente, servico: 'RecepcaoEvento', autorizador: 'AN' }),
+        signal: opcoes?.signal,
+      });
+      if (resultado.tipo !== 'recusado' || retorno === undefined) return resultado;
+      const pendentes = elementosFilhos(retorno)
+        .filter((e) => e.local === 'chNFePend' && e.ns === NFE_NS)
+        .map((e) => textoDe(e).trim());
+      return pendentes.length === 0 ? resultado : { ...resultado, pendentes };
     },
 
     async manifestar(p: ManifestacaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento> {

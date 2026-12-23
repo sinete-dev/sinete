@@ -64,7 +64,7 @@ A NFS-e Nacional tem simulador próprio (`criarNfseSim`): Sefin Nacional (emiss�
 - `EventoNfseRegistro`: Um evento registrado. Membros: `chave`, `tpEvento`, `nSeqEvento`, `id`, `xml`, `recebidoEm`.
 - `FatosEvento`: Membros: `id`, `cOrgao`, `tpAmb`, `autor`, `chNFe`, `dhEvento`, `tpEvento`, `nSeqEvento`, `verEvento`, `det`.
 - `FatosInutilizacao`: Membros: `id`, `tpAmb`, `cUF`, `ano`, `CNPJ`, `mod`, `serie`, `nNFIni`, `nNFFin`.
-- `FatosNfe`: Campos da NF-e usados pelas regras de autorização. Membros: `id`, `cUF`, `cNF`, `mod`, `serie`, `nNF`, `dhEmi`, `tpEmis`, `cDV`, `tpAmb`, `emitente`, `ide`, `vNF`, `destinatario`, `itens`, `supl`.
+- `FatosNfe`: Campos da NF-e usados pelas regras de autorização. Membros: `id`, `cUF`, `cNF`, `mod`, `serie`, `nNF`, `dhEmi`, `tpEmis`, `cDV`, `tpAmb`, `emitente`, `ide`, `vNF`, `resumo`, `destinatario`, `itens`, `supl`.
 - `IdentidadeDoCertificado` (estende `Documento`): Identidade lida de um certificado: CNPJ ou CPF do `otherName` ICP-Brasil, quando houver. Membros: `certificado`.
 - `InspecaoNfseSim`: Membros: `nfse()`, `nfses()`, `eventos()`.
 - `InspecaoSim`: Consultas ao estado para as asserções dos testes. Membros: `nfe()`, `nfes()`, `eventos()`, `inutilizacoes()`, `mdfe()`, `mdfes()`, `eventosMdfe()`, `lote()`, `distribuicao()`.
@@ -79,7 +79,7 @@ A NFS-e Nacional tem simulador próprio (`criarNfseSim`): Sefin Nacional (emiss�
 - `PedidoSim`: Pedido HTTP como chegou ao simulador. Membros: `metodo`, `caminho`, `cabecalhos`, `corpo`, `certificadoDoCliente`.
 - `PfxSinteticoOpcoes`: Membros: `cadeia`.
 - `ProtocoloSemDigVal`: Protocolos que saem sem `digVal`, opcional no leiaute (`TProtNFe/infProt/digVal` e `TProtMDFe/infProt/digVal`, minOccurs 0), como há autorizador que devolve: `denegacao` só nas denegações da NF-e (110, 301, 302, 303), `todos` também nas autorizações da NF-e e do MDF-e. Membros: `quais`, `onde`.
-- `RegistroEvento`: Membros: `chave`, `tpEvento`, `nSeqEvento`, `cOrgao`, `autor`, `dhEvento`, `dhRegEvento`, `nProt`, `xEvento`, `xml`, `retEvento`.
+- `RegistroEvento`: Membros: `chave`, `tpEvento`, `nSeqEvento`, `cOrgao`, `autor`, `dhEvento`, `dhRegEvento`, `nProt`, `xEvento`, `det`, `xml`, `retEvento`.
 - `RegistroEventoMdfe`: Membros: `chave`, `tpEvento`, `nSeqEvento`, `cOrgao`, `dhEvento`, `dhRegEvento`, `nProt`, `det`, `chNFe`, `xml`, `retEvento`.
 - `RegistroInutilizacao`: Membros: `cUF`, `ano`, `CNPJ`, `mod`, `serie`, `nNFIni`, `nNFFin`, `nProt`, `dhRecbto`, `xml`.
 - `RegistroLote`: Membros: `nRec`, `autorizador`, `svc`, `recebidoEm`, `disponivelEm`, `dhRecbto`, `payload`, `pendente`, `transmissor`, `protNFe`, `processadoEm`.
@@ -97,7 +97,7 @@ A NFS-e Nacional tem simulador próprio (`criarNfseSim`): Sefin Nacional (emiss�
 - `ServidorSim` (só na condição `node`): Servidor HTTPS de um simulador (NF-e ou NFS-e). Membros: `urlBase`, `porta`, `fechar()`.
 - `TransporteSimOpcoes`: Membros: `certificadoDoCliente`, `politica`, `timeoutMs`, `recusarEm403`.
 - `TratadorSim`: Atende um pedido HTTP já lido: o `SefazSim` da NF-e e o `NfseSim` da NFS-e. Membros: `atender()`.
-- `VisaoSim`: Consultas somente leitura ao estado, para as regras. Membros: `configuracao`, `contingencia`, `nfe()`, `nfePorNumero()`, `pendentePorNumero()`, `inutilizacaoCom()`, `inutilizacoes()`, `eventos()`, `contribuinte()`.
+- `VisaoSim`: Consultas somente leitura ao estado, para as regras. Membros: `configuracao`, `contingencia`, `nfe()`, `nfePorNumero()`, `pendentePorNumero()`, `inutilizacaoCom()`, `inutilizacoes()`, `eventos()`, `epecs()`, `contribuinte()`.
 
 ### Tipos
 

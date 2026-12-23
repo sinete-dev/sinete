@@ -8,6 +8,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 
 ### Funções
 
+- `assinarEpec`: Assina o EPEC montado e devolve a string final, que vai ao Ambiente Nacional e ao banco sem nenhuma mudança. O certificado é o do emitente da nota. `assinarEpec(epec: EpecMontado, assinador: Assinador): Promise<string>`
 - `assinarNfe`: Assina a NF-e montada: na NFC-e, insere antes o `infNFeSupl` (`comQrCode`, com a assinatura do QR Code quando a contingência off-line pede); depois, a `Signature` como último filho de `NFe`, tudo por splice, e devolve a string final. `assinarNfe(nota: NfeMontada, assinador: Assinador): Promise<string>`
 - `assinaturaQrCode`: Assinatura dos parâmetros do QR Code da NFC-e em contingência off-line com a versão 3 (RSA-SHA1 em Base64, com o certificado que assina a nota; Manual do DANFE NFC-e 6.0, 4.4.2). `assinaturaQrCode(nota: NfeMontada, assinador: Assinador): Promise<string | undefined>`
 - `autorizadorContingencia`: Autorizador SVC da UF e o `tpEmis` que a NF-e emitida nele leva (6 SVC-AN, 7 SVC-RS; MOC 7.0, B22). `autorizadorContingencia(uf: Uf, ambiente: Ambiente): { readonly autorizador: 'SVC-AN' | 'SVC-RS'; readonly tpEmis: '6' | '7'; }`
@@ -26,8 +27,11 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `formatarDh`: `TDateTimeUTC` do instante no deslocamento dado. `formatarDh(data: Instante, deslocamentoMin: number): string`
 - `hashCsrt`: `hashCSRT`: Base64(SHA-1(CSRT + chave de acesso)) (NT 2018.005, campo ZD09). `hashCsrt(csrt: string, chave: string): Promise<string>`
 - `localDaOperacao`: Local da operação para as alíquotas próprias de UF e município: o `cMunFGIBS` informado (campo B12a da NT 2025.002, município de ocorrência do fato gerador do IBS/CBS), senão o destino da mercadoria (entrega ou destinatário, pela LC 214/2025, art. 11, o local da entrega), senão o emitente. `localDaOperacao(nota: PedidoIbsCbsNota): LocalDaOperacao`
+- `montarEpec`: Monta o EPEC da NF-e assinada com `contingencia.tpEmis: '4'`. Guarde a nota: depois da contingência, é ela que vai à SEFAZ, sem nenhuma mudança. `montarEpec(nfeAssinada: string, opcoes: MontarEpecOpcoes): ResultadoMontagemEpec`
 - `montarNfe`: Monta, calcula e valida. Nunca lança por dado do chamador: devolve as ocorrências. `montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Promise<ResultadoMontagemNfe>`
 - `nfeAssinadaDoProc`: NF-e assinada de dentro de um `nfeProc` (ou a própria NF-e assinada), como fatia do texto e sem a declaração XML, pronta para `consultar`, `resolverEnvioSemResposta` e a retomada, que recusam raiz sem `xmlns` próprio. `nfeAssinadaDoProc(xml: string): string`
+- `prazoConciliacaoEpec`: Até quando a NF-e do EPEC precisa estar autorizada, a partir do registro do evento (`dhRegEvento`): 168 horas. Depois disso, o Ambiente Nacional bloqueia novos EPEC do emitente (NT 2014.001 v1.41, item 4). O prazo legal da nota conta da emissão e vence antes: `prazoContingencia`. `prazoConciliacaoEpec(registradoEm: Instante): Instante`
+- `prazoContingencia`: Até quando transmitir a NF-e emitida em contingência com EPEC (`tpEmis` 4) ou em formulário de segurança (`tpEmis` 5 e 2): 168 horas depois da emissão (`dhEmi`). `prazoContingencia(emitidaEm: Instante): Instante`
 - `problemaDeFormato`: Por que o valor não cabe no formato, ou `undefined` se cabe sem perder dígitos. `problemaDeFormato(valor: Decimal, formato: FormatoDecimal): string | undefined`
 - `recortarElemento`: Recorta o elemento da fonte, acrescentando na tag de abertura só as declarações de namespace que ele usa e que estão em ancestrais fora do recorte. O default entra apenas quando difere de `nsPadraoDoPai` (o default do envelope onde a fatia vai morar). `recortarElemento(documento: DocumentoXml, el: ElementoXml, nsPadraoDoPai?: string): string`
 - `recuperarEventoRegistrado`: Consulta a chave e devolve o evento `tpEvento` que a SEFAZ registrou para ela (o de maior `nSeqEvento`, quando há vários, como na CC-e; com `nSeqEvento`, só o dessa sequência). `recuperarEventoRegistrado(cliente: ClienteNfe, chave: string, tpEvento: string, nSeqEvento?: number, opcoes?: EnvioOpcoes): Promise<RecuperacaoEvento>`
@@ -52,7 +56,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `CancelamentoSubstituicaoPedido`: Membros: `chave`, `nProt`, `xJust`, `chNFeRef`, `cOrgaoAutor`, `tpAutor`, `verAplic`, `autor`.
 - `CartaCorrecaoPedido`: Membros: `chave`, `xCorrecao`, `nSeqEvento`, `autor`.
 - `ClassificacaoIbsCbs`: Classificação do item para IBS/CBS (NT 2025.002): o que o `CalculadoraIbsCbs` recebe. `CST` e `cClassTrib` vêm do cadastro do item (tabela de classificação tributária); o cálculo, as alíquotas e as reduções são da calculadora. Membros: `CST`, `cClassTrib`, `vBC`, `indDoacao`, `cCredPres`, `gTribRegular`, `gRedBC`, `indTransicao408`, `gALCZFMCBS`, `gEstornoCred`, `gIBSCBSMono`.
-- `ClienteNfe`: Membros: `opcoes`, `statusServico()`, `autorizar()`, `consultarRecibo()`, `aguardarRecibo()`, `consultar()`, `cancelar()`, `cancelarPorSubstituicao()`, `cartaCorrecao()`, `manifestar()`, `inutilizar()`, `consultarCadastro()`, `distribuicaoDFe()`.
+- `ClienteNfe`: Membros: `opcoes`, `statusServico()`, `autorizar()`, `consultarRecibo()`, `aguardarRecibo()`, `consultar()`, `cancelar()`, `cancelarPorSubstituicao()`, `cartaCorrecao()`, `registrarEpec()`, `manifestar()`, `inutilizar()`, `consultarCadastro()`, `distribuicaoDFe()`.
 - `ClienteNfeOpcoes`: Membros: `transporte`, `assinador`, `ambiente`, `uf`, `relogio`, `logger`, `timeoutMs`, `deslocamentoMin`, `contingencia`, `autor`, `esperar`, `endpointNfce`, `idLote`, `contribuinteExclusivoIbsCbs`.
 - `Cobranca`: Cobrança (grupo Y). `fat.vLiq` padrão `vOrig - vDesc`. Os valores são os informados: quando IBS, CBS e IS somam no total, o que o cliente paga é o `vNFTot`, e a nota avisa se a cobrança for outra (`cobranca_difere_do_total`). Membros: `fatura`, `duplicatas`.
 - `ConsultaNfe`: Situação da NF-e na consulta protocolo. Membros: `chNFe`, `situacao`, `protocolo`, `eventos`, `digValConfere`.
@@ -70,6 +74,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `Endereco`: Endereço no Brasil (`TEnderEmi`, `TEndereco`, `TLocal`). Membros: `xLgr`, `nro`, `xCpl`, `xBairro`, `cMun`, `xMun`, `UF`, `CEP`, `fone`.
 - `EnderecoExterior`: Endereço de destinatário no exterior: o leiaute usa `cMun` 9999999, `xMun` EXTERIOR e `UF` EX. Membros: `exterior`, `xLgr`, `nro`, `xCpl`, `xBairro`, `cPais`, `xPais`, `fone`.
 - `EnvioOpcoes`: Opções de toda chamada que vai à rede. Membros: `signal`.
+- `EpecMontado`: EPEC montado e validado contra o schema, ainda sem assinatura. Membros: `chave`, `id`, `tpAmb`, `dhEvento`, `detEvento`, `xml`.
 - `EventoRegistrado`: Evento registrado (cStat 135, 136 ou 155). Membros: `chNFe`, `tpEvento`, `nSeqEvento`, `nProt`, `dhRegEvento`, `retEvento`, `procEventoNFe`.
 - `FormatoDecimal`: Membros: `nome`, `min`, `max`, `minimoAbaixoDeUm`, `naoNulo`, `digitosInteiros`.
 - `Icms00` (estende `IcmsBase, IcmsProprio`): Membros: `CST`, `pFCP`, `vFCP`.
@@ -110,16 +115,19 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `Item`: Item da nota (grupo H). Membros: `produto`, `impostos`, `impostoDevol`, `infAdProd`, `obsItem`, `DFeReferenciado`, `gPagAntecipado`.
 - `ManifestacaoPedido`: Membros: `chave`, `tipo`, `xJust`, `autor`.
 - `MonofasiaIbsCbs`: Monofasia de combustíveis (`gIBSCBSMono`, CST 620; NT 2025.002, UB84): o que quem emite informa, com os nomes do leiaute. Membros: `gIBSMonoAdRem`, `gIBSMonoAdValorem`, `gCBSMonoAdRem`, `gCBSMonoAdValorem`, `mistura`.
+- `MontarEpecOpcoes`: Membros: `relogio`, `verAplic`.
 - `MontarNfeOpcoes`: Membros: `ambiente`, `tempo`, `ibsCbs`, `ibsCbsNaBaseDoIcms`, `regimeDaVirada`, `deslocamentoMin`, `verProc`, `arredondamento`, `respTec`, `exigencias`, `aleatorio`, `pagamentoIgualTotal`, `qrCode`, `urlQrCode`, `urlChave`.
 - `NfceSupl`: O que a montagem deixa pronto para o `infNFeSupl` da NFC-e. Membros: `versao`, `urlChave`, `base`, `parametros`, `assinar`.
 - `NfeMontada`: Membros: `chave`, `id`, `cNF`, `cDV`, `mod`, `tpEmis`, `dhEmi`, `nfce`, `pl`, `infNFe`, `xml`, `aliquotasInformadas`, `virada`, `avisos`.
 - `OrigemIbsCbs`: Nota que originou a devolução, o retorno ou o complemento, no que ela decide do IBS e da CBS. A devolução usa as alíquotas da operação original (LC 214/2025, art. 17). De 01/01 a 28/02/2027 a data não basta, porque o mesmo dia admite três regimes. Membros: `fatoGerador`, `regime`.
 - `Pagamento`: Pagamento (grupo YA). Ausente, o builder informa `tPag` 90 (sem pagamento) com valor zero. Membros: `detPag`, `vTroco`.
-- `PedidoIbsCbsItem`: Um item classificado, com os valores que a calculadora pode precisar para a base do IBS/CBS. Membros: `nItem`, `CST`, `cClassTrib`, `indDoacao`, `cCredPres`, `gTribRegular`, `gRedBC`, `indTransicao408`, `gALCZFMCBS`, `gEstornoCred`, `gIBSCBSMono`, `indBemMovelUsado`, `vBC`, `NCM`, `CFOP`, `uTrib`, `qTrib`, `vProd`, `vDesc`, `vFrete`, `vSeg`, `vOutro`, `vICMS`, `vICMSST`, `vFCP`, `vFCPST`, `vIPI`, `vPIS`, `vCOFINS`, `vII`, `vISSQN`, `vICMSUFDest`, `vFCPUFDest`.
+- `PedidoIbsCbsItem`: Um item classificado, com os valores que a calculadora pode precisar para a base do IBS/CBS. Membros: `nItem`, `CST`, `cClassTrib`, `indDoacao`, `cCredPres`, `gTribRegular`, `gRedBC`, `indTransicao408`, `gALCZFMCBS`, `gEstornoCred`, `gIBSCBSMono`, `comb`, `indBemMovelUsado`, `vBC`, `NCM`, `CFOP`, `uTrib`, `qTrib`, `vProd`, `vDesc`, `vFrete`, `vSeg`, `vOutro`, `vICMS`, `vICMSST`, `vFCP`, `vFCPST`, `vIPI`, `vPIS`, `vCOFINS`, `vII`, `vISSQN`, `vICMSUFDest`, `vFCPUFDest`.
 - `PedidoIbsCbsNota`: Dados da nota que decidem a regra aplicável (local da operação, vigência, compra governamental). Membros: `fatoGerador`, `emissao`, `regimeDaVirada`, `ambiente`, `mod`, `tpNF`, `finNFe`, `tpNFDebito`, `tpNFCredito`, `emissaoReferenciada`, `indFinal`, `indPres`, `emitente`, `destino`, `munDestinatario`, `cMunFGIBS`, `compraGov`.
 - `PoliticaRecibo` (estende `ConsultaReciboOpcoes`): Política de consulta do recibo (autorização assíncrona). Membros: `maxTentativas`, `esperaMinimaMs`, `multiplicador`, `esperaMaximaMs`.
 - `Produto`: Produto ou serviço do item (grupo I). Membros: `cProd`, `cEAN`, `cBarra`, `xProd`, `NCM`, `NVE`, `CEST`, `indEscala`, `CNPJFab`, `cBenef`, `gCred`, `tpCredPresIBSZFM`, `EXTIPI`, `nDPI`, `CFOP`, `uCom`, `qCom`, `vUnCom`, `vProd`, `vUnComLiq`, `vProdLiq`, `cEANTrib`, `cBarraTrib`, `uTrib`, `qTrib`, `vUnTrib`, `vFrete`, `vSeg`, `vDesc`, `vOutro`, `indTot`, `indBemMovelUsado`, `cAtivSN`, `DI`, `detExport`, `xPed`, `nItemPed`, `nFCI`, `rastro`, `infProdNFF`, `infProdEmb`, `especifico`.
 - `ProtocoloNfe`: Protocolo de uma NF-e (autorização ou denegação). Membros: `chNFe`, `cStat`, `xMotivo`, `nProt`, `dhRecbto`, `digVal`, `verAplic`, `protNFe`, `nfeProc`.
+- `RecusadoConsulta` (estende `Recusado`): Recusa da consulta. No 124 (a chave só tem o EPEC), `eventos` traz o `procEventoNFe` do EPEC. Membros: `eventos`.
+- `RecusadoEpec` (estende `Recusado`): Recusa do EPEC. No 142 (emitente bloqueado), `pendentes` traz as chaves dos EPEC sem NF-e, até 50 (`chNFePend`). Membros: `pendentes`.
 - `RecusadoInutilizacao` (estende `Recusado`): Recusa da inutilização; no 563 com protocolo, `anterior` traz o protocolo da faixa já inutilizada. Membros: `anterior`.
 - `RecusaPelaNt`: Rejeição que o texto publicado da NT prevê para uma nota montada em outro regime da virada. Membros: `regra`, `cStat`, `nItem`, `mensagem`.
 - `ResponsavelTecnico`: Responsável técnico (grupo ZD, NT 2018.005). O `hashCSRT` é calculado pelo builder a partir do CSRT (nunca vai para o XML): Base64(SHA-1(CSRT + chave de acesso)). Membros: `CNPJ`, `xContato`, `email`, `fone`, `csrt`.
@@ -170,9 +178,11 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `RefNfp`: NF de produtor em papel (modelo 04) ou avulsa (01) referenciada (BA10). O modelo 04 foi extinto pelo Ajuste SINIEF 10/2022; o builder só aceita a referência a notas emitidas antes do fim da vigência (`data/produtor-rural.json`).
 - `ResolucaoEnvio`: O que fazer com uma NF-e cujo envio ficou sem resposta ou voltou como duplicidade. `type ResolucaoEnvio = /** * A chave está decidida: autorizada (ou cancelada) com o mesmo conteúdo, e `resultado` traz o protocolo e o `nfeProc``
 - `ResultadoAutorizacao`: Desfecho da autorização: autorizada, denegada (número consumido), rejeitada ou pendente (recibo em `referencia`). `type ResultadoAutorizacao = ResultadoSefaz<ProtocoloNfe, ProtocoloNfe>`
-- `ResultadoConsulta`: `type ResultadoConsulta = ResultadoSefaz<ConsultaNfe, ConsultaNfe>`
+- `ResultadoConsulta`: `type ResultadoConsulta = Exclude<ResultadoSefaz<ConsultaNfe, ConsultaNfe>, Recusado> | RecusadoConsulta`
+- `ResultadoEpec`: `type ResultadoEpec = Exclude<ResultadoEvento, Recusado> | RecusadoEpec`
 - `ResultadoEvento`: `type ResultadoEvento = ResultadoSefaz<EventoRegistrado, never>`
 - `ResultadoInutilizacao`: `type ResultadoInutilizacao = Exclude<ResultadoSefaz<Inutilizacao, never>, Recusado> | RecusadoInutilizacao`
+- `ResultadoMontagemEpec`: `type ResultadoMontagemEpec = { readonly ok: true; readonly valor: EpecMontado; } | { readonly ok: false; readonly ocorrencias: readonly Ocorrencia[]; }`
 - `ResultadoMontagemNfe`: `type ResultadoMontagemNfe = { readonly ok: true; readonly valor: NfeMontada; } | { readonly ok: false; readonly ocorrencias: readonly Ocorrencia[]; }`
 - `RoundingMode`: Decimal exato para os valores da NF-e. Nada de `number` nas contas: um valor é `coef × 10^-scale` com `coef` em `bigint`, então soma, subtração e multiplicação são exatas e só o arredondamento, feito de propósito e com o modo escolhido, descarta dígitos. `type RoundingMode = 'HALF_EVEN' | 'HALF_UP' | 'DOWN'`
 - `TCIBS_NFe`: reexportado de `@sinete/schemas/nfe/PL_010i` (veja a referência dele).

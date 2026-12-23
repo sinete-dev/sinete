@@ -12,8 +12,8 @@ import { validarRaiz } from '@sinete/schemas';
 import * as cad from '@sinete/schemas/nfe/consulta-cadastro/PL_010d';
 import * as consulta from '@sinete/schemas/nfe/consulta-protocolo/PL_010d';
 import * as dist from '@sinete/schemas/nfe/dist-dfe/PL_NFeDistDFe_104';
-import * as canc from '@sinete/schemas/nfe/evento-cancelamento/PL_010d';
 import * as cce from '@sinete/schemas/nfe/evento-cce/PL_010d';
+import * as epec from '@sinete/schemas/nfe/evento-epec/PL_010d';
 import * as inut from '@sinete/schemas/nfe/inutilizacao/PL_010d';
 import * as PL_010i from '@sinete/schemas/nfe/PL_010i';
 import * as status from '@sinete/schemas/nfe/status-servico/PL_009q';
@@ -44,7 +44,7 @@ export const RET_ROOTS: Readonly<Record<keyof typeof SERVICOS_NFE, ElementoRaiz<
   NFeAutorizacao: PL_010i.retEnviNFeElement,
   NFeRetAutorizacao: PL_010i.retConsReciNFeElement,
   NfeConsultaProtocolo: consulta.retConsSitNFeElement,
-  RecepcaoEvento: canc.retEnvEventoElement,
+  RecepcaoEvento: epec.retEnvEventoElement,
   NfeInutilizacao: inut.retInutNFeElement,
   NfeConsultaCadastro: cad.retConsCadElement,
   NFeDistribuicaoDFe: dist.retDistDFeIntElement,
@@ -357,6 +357,24 @@ export const det = {
   ciencia: (): string => '<descEvento>Ciencia da Operacao</descEvento>',
   confirmacao: (): string => '<descEvento>Confirmacao da Operacao</descEvento>',
   desconhecimento: (): string => '<descEvento>Desconhecimento da Operacao</descEvento>',
+  epec: (campos: Readonly<Record<string, string>> = {}): string => {
+    const v = {
+      cOrgaoAutor: '35',
+      tpAutor: '1',
+      dhEmi: INICIO,
+      tpNF: '1',
+      IE: IE_EMITENTE,
+      UF: 'SP',
+      vNF: '15.00',
+      ...campos,
+    };
+    const dest = campos.dest ?? `<CNPJ>${DESTINATARIO}</CNPJ>`;
+    return (
+      `<descEvento>EPEC</descEvento><cOrgaoAutor>${v.cOrgaoAutor}</cOrgaoAutor><tpAutor>${v.tpAutor}</tpAutor><verAplic>TESTE</verAplic>` +
+      `<dhEmi>${v.dhEmi}</dhEmi><tpNF>${v.tpNF}</tpNF><IE>${v.IE}</IE><dest><UF>${v.UF}</UF>${dest}` +
+      `<vNF>${v.vNF}</vNF><vICMS>2.70</vICMS><vST>0.00</vST></dest>`
+    );
+  },
   naoRealizada: (): string =>
     '<descEvento>Operacao nao Realizada</descEvento><xJust>MERCADORIA RECUSADA NA ENTREGA</xJust>',
 };

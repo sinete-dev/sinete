@@ -5,14 +5,26 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import type { RelogioManual } from '@sinete/core';
-import { contextoDeTempo, ErroDeTempoEsgotado, ErroDeValidacao, relogioManual } from '@sinete/core';
+import { contextoDeTempo, ErroDeTempoEsgotado, ErroDeValidacao, relogioFixo, relogioManual } from '@sinete/core';
+import { validarRaiz } from '@sinete/schemas';
+import { procEventoNFeElement } from '@sinete/schemas/nfe/evento-epec/PL_010d';
 import type { CertificadoSintetico, SefazSim, SefazSimOpcoes } from '@sinete/sefaz-sim';
 import { certificadoSintetico, criarSefazSim, iniciarServidorSefazSim, redirecionarParaSim } from '@sinete/sefaz-sim';
 import type { Transporte } from '@sinete/transport';
 import { criarTransporte } from '@sinete/transport';
 import { calcularDvCnpj } from '@sinete/validators';
 import type { ClienteNfe, ClienteNfeOpcoes, DadosNfe } from '../../src/index.ts';
-import { assinarNfe, criarClienteNfe, montarNfe, resolverEnvioSemResposta } from '../../src/index.ts';
+import {
+  assinarEpec,
+  assinarNfe,
+  criarClienteNfe,
+  montarEpec,
+  montarNfe,
+  prazoConciliacaoEpec,
+  prazoContingencia,
+  recuperarEventoRegistrado,
+  resolverEnvioSemResposta,
+} from '../../src/index.ts';
 import { CNPJ_DEST, CNPJ_EMIT, calculadoraFixa, EMISSAO, IE_SP, item, nota, opcoes } from '../helpers/nota.ts';
 
 /** Transmissor terceiro (contabilidade): outra raiz de CNPJ. */
@@ -411,5 +423,127 @@ describe('NF-e contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(r213.dica?.fonte).toContain('F03');
       expect(r213.dica?.comoCorrigir).toContain('e-CNPJ');
     }
+  });
+});
+
+test('FS-DA (tpEmis 5): impressa com a UF parada, a mesma nota é autorizada depois, dentro do prazo', async () => {
+  const k = await cenario();
+  k.sim.definirParalisacao('108');
+  const emissao = k.clock.agora();
+  const n = await k.emitir({ contingencia: { tpEmis: '5', dhCont: emissao, xJust: 'SEFAZ da UF sem resposta' } });
+  expect((await k.client.autorizar(n.xml)).cStat).toBe('108');
+  k.sim.definirParalisacao(undefined);
+  k.clock.avancar(prazoContingencia(emissao).getTime() - emissao.getTime());
+  expect(prazoContingencia(emissao).getTime() - emissao.getTime()).toBe(168 * 3_600_000);
+  const r = await k.client.autorizar(n.xml);
+  expect(r.cStat).toBe('100');
+  expect(r.tipo === 'autorizado' && r.valor.nfeProc?.includes(n.xml)).toBe(true);
+});
+
+describe('EPEC no Ambiente Nacional e a NF-e dele na UF (NT 2014.001)', () => {
+  const HORA = 3_600_000;
+  type C = Cenario;
+  /** NF-e com `tpEmis` 4 e o EPEC dela, os dois assinados. */
+  async function comEpec(k: C, extra: Partial<DadosNfe> = {}): Promise<{ chave: string; xml: string; epec: string }> {
+    const nfe = await k.emitir({
+      ...extra,
+      contingencia: { tpEmis: '4', dhCont: k.clock.agora(), xJust: 'SEFAZ da UF sem resposta' },
+    });
+    const r = montarEpec(nfe.xml, { relogio: k.clock });
+    if (!r.ok) throw new Error(JSON.stringify(r.ocorrencias));
+    return { ...nfe, epec: await assinarEpec(r.valor, c.emitente.assinador) };
+  }
+
+  test('com a UF parada, registra o EPEC; quando ela volta, a mesma nota é autorizada e concilia', async () => {
+    const k = await cenario();
+    k.sim.definirParalisacao('108');
+    const n = await comEpec(k, { nNF: 1 });
+    expect((await k.client.autorizar(n.xml)).cStat).toBe('108');
+    k.caminhos.length = 0;
+    const r = await k.client.registrarEpec(n.epec);
+    expect([r.tipo, r.cStat]).toEqual(['autorizado', '136']);
+    if (r.tipo !== 'autorizado') throw new Error('não registrou');
+    expect(k.caminhos).toEqual(['/an/ws/NFeRecepcaoEvento4']);
+    expect(r.valor).toMatchObject({ chNFe: n.chave, tpEvento: '110140', nSeqEvento: '1' });
+    expect(r.valor.procEventoNFe).toContain(n.epec);
+    expect(validarRaiz(procEventoNFeElement, r.valor.procEventoNFe)).toEqual([]);
+
+    k.sim.definirParalisacao(undefined);
+    const so = await k.client.consultar(n.chave, n.xml);
+    expect([so.tipo, so.cStat, so.tipo === 'recusado' && so.eventos?.length]).toEqual(['recusado', '124', 1]);
+    const rec = await recuperarEventoRegistrado(k.client, n.chave, '110140');
+    expect(rec.registrado && rec.evento.nProt).toBe(r.valor.nProt as string);
+    expect(await resolverEnvioSemResposta(k.client, n.xml)).toEqual({ acao: 'reenviar', nfeAssinada: n.xml });
+
+    expect((await k.client.autorizar(n.xml)).cStat).toBe('100');
+    const depois = await k.client.consultar(n.chave, n.xml);
+    expect(depois.tipo === 'autorizado' && [depois.valor.situacao, depois.valor.eventos.length]).toEqual([
+      'autorizada',
+      1,
+    ]);
+    // Conciliado: passado o prazo, o emitente continua podendo registrar.
+    k.clock.avancar(200 * HORA);
+    expect((await k.client.registrarEpec((await comEpec(k, { nNF: 2 })).epec)).cStat).toBe('136');
+  });
+
+  test('a nota diferente do EPEC é recusada: 692, 691, 467 e, sem EPEC, 468', async () => {
+    const k = await cenario();
+    const n = await comEpec(k, { nNF: 1 });
+    expect((await k.client.autorizar(n.xml)).cStat).toBe('468');
+    await k.client.registrarEpec(n.epec);
+    const normal = await k.client.autorizar((await k.emitir({ nNF: 1 })).xml);
+    expect([normal.cStat, normal.xMotivo.includes(n.chave)]).toEqual(['692', true]);
+    expect(normal.tipo === 'recusado' && normal.dica?.comoCorrigir).toContain('tpEmis 4');
+    const outra = await k.client.autorizar((await comEpec(k, { nNF: 1, cNF: '87654321' })).xml);
+    expect([outra.cStat, outra.xMotivo.includes(n.chave)]).toEqual(['691', true]);
+    const m = await comEpec(k, { nNF: 2, cNF: '11223344' });
+    await k.client.registrarEpec(m.epec);
+    const valor = await comEpec(k, {
+      nNF: 2,
+      cNF: '11223344',
+      itens: [item({ produto: { ...item().produto, qCom: '11' } })],
+    });
+    expect(valor.chave).toBe(m.chave);
+    const div = await k.client.autorizar(valor.xml);
+    expect([div.cStat, div.xMotivo.includes('vNF')]).toEqual(['467', true]);
+    expect(
+      (await k.client.inutilizar({ ano: 2026, serie: 1, nNFIni: 1, nNFFin: 3, xJust: 'numeração pulada' })).cStat,
+    ).toBe('241');
+  });
+
+  test('registro repetido e número já usado: 573, 485 e 661', async () => {
+    const k = await cenario();
+    const n = await comEpec(k, { nNF: 1 });
+    await k.client.registrarEpec(n.epec);
+    expect((await k.client.registrarEpec(n.epec)).cStat).toBe('573');
+    expect((await k.client.registrarEpec((await comEpec(k, { nNF: 1, cNF: '87654321' })).epec)).cStat).toBe('485');
+    await k.client.autorizar((await k.emitir({ nNF: 5 })).xml);
+    expect((await k.client.registrarEpec((await comEpec(k, { nNF: 5 })).epec)).cStat).toBe('661');
+  });
+
+  test('EPEC sem nota há mais de 168 horas bloqueia o emitente, com as chaves pendentes', async () => {
+    const k = await cenario();
+    const n = await comEpec(k, { nNF: 1 });
+    const r = await k.client.registrarEpec(n.epec);
+    if (r.tipo !== 'autorizado') throw new Error('não registrou');
+    const registro = relogioFixo(r.valor.dhRegEvento).agora();
+    k.clock.avancar(prazoConciliacaoEpec(registro).getTime() - k.clock.agora().getTime());
+    const m = await comEpec(k, { nNF: 2 });
+    expect((await k.client.registrarEpec(m.epec)).cStat).toBe('136');
+    k.clock.avancar(1000);
+    const b = await k.client.registrarEpec((await comEpec(k, { nNF: 3 })).epec);
+    expect(b).toMatchObject({ tipo: 'recusado', cStat: '142', pendentes: [n.chave, m.chave] });
+    await k.client.autorizar(n.xml);
+    expect((await k.client.registrarEpec((await comEpec(k, { nNF: 3 })).epec)).cStat).toBe('136');
+  });
+
+  test('recusa antes de enviar: outro evento, outro ambiente e EPEC sem assinatura', async () => {
+    const k = await cenario();
+    const n = await comEpec(k);
+    const producao = k.cliente({ canal: c.emitente, opcoes: { ambiente: 'producao' } });
+    await expect(producao.registrarEpec(n.epec)).rejects.toThrow('ambiente producao');
+    await expect(k.client.registrarEpec(n.epec.replaceAll('110140', '110111'))).rejects.toThrow('não é um EPEC');
+    await expect(k.client.registrarEpec(n.epec.replace(/<Signature.*<\/Signature>/, ''))).rejects.toThrow('assinatura');
+    expect(k.caminhos).toEqual([]);
   });
 });

@@ -35,6 +35,8 @@ export interface PedidoIbsCbsItem {
   readonly gEstornoCred?: { readonly vIBSEstCred: Decimal; readonly vCBSEstCred: Decimal; readonly dPerda?: string };
   /** Monofasia de combustíveis (UB84). Uma calculadora própria precisa devolver o `gIBSCBSMono`. */
   readonly gIBSCBSMono?: MonofasiaIbsCbs<Decimal>;
+  /** Do grupo `comb` do produto: código da ANP e percentual de biocombustível, para as regras de mistura da NT. */
+  readonly comb?: { readonly cProdANP: string; readonly pBio?: string };
   /** `indBemMovelUsado` do produto; ausente, o item não é bem usado. */
   readonly indBemMovelUsado?: '1' | '2' | '3';
   /** Base informada por quem emite; ausente, a calculadora determina. */

@@ -1103,6 +1103,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
         const est = c.gEstornoCred;
         const vEst = (k: 'vIBSEstCred' | 'vCBSEstCred'): Decimal => ctx.req(est?.[k], `${pc}.gEstornoCred.${k}`, D1302);
         const qTrib = Decimal.of((m.det.prod as { qTrib: string }).qTrib);
+        const comb = (m.det.prod as { comb?: { cProdANP: string; pBio?: string } }).comb;
         return {
           nItem: n + 1,
           CST: c.CST,
@@ -1123,6 +1124,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
               }
             : {}),
           ...(c.gIBSCBSMono ? { gIBSCBSMono: monofasiaDoPedido(ctx, c.gIBSCBSMono, `${pc}.gIBSCBSMono`) } : {}),
+          ...(comb ? { comb: { cProdANP: comb.cProdANP, ...(comb.pBio ? { pBio: comb.pBio } : {}) } } : {}),
           ...(it.produto.indBemMovelUsado ? { indBemMovelUsado: it.produto.indBemMovelUsado } : {}),
           ...(vBC ? { vBC } : {}),
           NCM: (m.det.prod as { NCM: string }).NCM,
