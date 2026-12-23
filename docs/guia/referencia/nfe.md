@@ -61,6 +61,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `Desoneracao` (estende `MotivoDesoneracaoIcms>`): Desoneração do ICMS: valor e motivo andam juntos (RV N27a/N28). Membros: `vICMSDeson`, `motDesICMS`, `indDeduzDeson`.
 - `DesoneracaoSt`: Desoneração do ICMS-ST (N33a/N33b): 3 uso na agropecuária; 9 outros; 12 fomento agropecuário. Membros: `vICMSSTDeson`, `motDesICMSST`.
 - `DetalhePagamento`: Membros: `indPag`, `tPag`, `xPag`, `vPag`, `dPag`, `CNPJPag`, `UFPag`, `card`.
+- `DfeReferenciado`: Item de outro DF-e referenciado (grupo VC). Mais de um por item só a partir do PL_010i. Membros: `chaveAcesso`, `nItem`, `indRefPerda`.
 - `Distribuicao`: Membros: `ultNSU`, `maxNSU`, `dhResp`, `documentos`.
 - `DistribuicaoOpcoes` (estende `EnvioOpcoes`): Membros: `cUFAutor`, `autor`.
 - `DocumentoAssinado`: Documento assinado já conferido: a string como veio (sem a declaração XML) e o que se lê dela. Membros: `xml`, `id`, `digestValue`, `documento`.
@@ -85,6 +86,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `Icms90` (estende `IcmsBase, IcmsFcp`): Outras. Tudo opcional; cada parte informada é calculada como nos grupos equivalentes. Membros: `CST`, `modBC`, `vBC`, `pRedBC`, `cBenefRBC`, `pICMS`, `vICMSOp`, `pDif`, `vICMSDif`, `vICMS`, `pFCPDif`, `vFCPDif`, `vFCPEfet`, `st`, `desoneracao`, `desoneracaoSt`.
 - `IcmsFcp`: FCP da operação própria. `vBCFCP` padrão `vBC`; `vFCP` padrão `vBCFCP × pFCP / 100`. Membros: `vBCFCP`, `pFCP`, `vFCP`.
 - `IcmsPartilha` (estende `Omit<IcmsProprio, 'modBC'>`): Partilha do ICMS entre UF de origem e destino (ICMSPart), CST 10 ou 90 (ou 20). Membros: `grupo`, `orig`, `CST`, `modBC`, `pRedBC`, `st`, `pBCOp`, `UFST`, `desoneracao`.
+- `IcmsPrevistoPagtoAntecip`: ICMS previsto no pagamento antecipado (NB01, NT 2026.008): só na nota de débito 06 (pagamento antecipado) ou na compra governamental com `tpOperGov` 4. Informe o ICMS que vai incidir no fornecimento, ou zero. Não soma nos totais. A partir do PL_010i. Membros: `grupo`, `vICMSPrevisto`.
 - `IcmsProprio`: Parte própria do ICMS. `vBC` padrão: valor da operação (vProd + vFrete + vSeg + vOutro - vDesc) já reduzido por `pRedBC`. Membros: `modBC`, `vBC`, `pICMS`, `vICMS`.
 - `IcmsRepasseSt` (estende `IcmsStRetido`): Repasse de ICMS-ST retido anteriormente para a UF de destino (ICMSST), CST 41 ou 60. Membros: `grupo`, `orig`, `CST`, `vBCSTRet`, `vICMSSTRet`, `vBCSTDest`, `vICMSSTDest`.
 - `IcmsSn101` (estende `IcmsBase`): Simples Nacional 101: com permissão de crédito. `vCredICMSSN` padrão: valor da operação × pCredSN / 100. Membros: `CSOSN`, `pCredSN`, `vCredICMSSN`.
@@ -144,6 +146,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `GrupoIbsCbs`: Grupo `IBSCBS` do item, como o `@sinete/nfe` o recebe. `type GrupoIbsCbs = RespostaIbsCbs['itens'][number]['IBSCBS']`
 - `IbsCbsItem`: IBS/CBS do item: pela classificação (a calculadora injetada devolve o grupo) ou já calculado (grupo do schema pronto, por exemplo vindo de outro sistema). `type IbsCbsItem = { readonly classificacao: ClassificacaoIbsCbs; readonly grupo?: never; } | { readonly grupo: TTribNFe; readonly classificacao?: never; }`
 - `Icms`: Tributação do ICMS do item: um grupo por CST (regime normal) ou CSOSN (Simples Nacional).
+- `IdentificacaoAdicional`: Segundo documento da mesma pessoa (`gIdentificacaoAdicional`, PL_010i): CPF ou CNPJ. `type IdentificacaoAdicional = { readonly CPFAdicional: string; readonly CNPJAdicional?: never; } | { readonly CNPJAdicional: string; readonly CPFAdicional?: never; }`
 - `IndIEDest`: Indicador da IE do destinatário (E16a): 1 contribuinte do ICMS; 2 contribuinte isento de inscrição (não informar a IE); 9 não contribuinte. `type IndIEDest = '1' | '2' | '9'`
 - `Instante`: Instante no tempo, como os relógios do `@sinete/core` o devolvem (o tipo `Date`, sem tocar no global). `type Instante = ReturnType<Relogio['agora']>`
 - `Ipi`: `type Ipi = (IpiTributado | IpiNaoTributado) & { /** Código de enquadramento legal; `999` quando não há. */ readonly cEnq: string; readonly CNPJProd?: string; readonly cSelo?: string; readonly qSelo?: string; }`

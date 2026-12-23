@@ -53,6 +53,13 @@ function elementTypes(p: Particle, acc: Map<string, ComplexType>): Map<string, C
   return acc;
 }
 
+/** Tipo de um grupo do `imposto` do item (`IBSCBS`, `IS`) no PL escolhido, ou `undefined` se o PL não o tem. */
+export function tipoDoImposto(infNFe: ComplexType, grupo: string): ComplexType | undefined {
+  let ct: ComplexType | undefined = infNFe;
+  for (const nome of ['det', 'imposto', grupo]) ct = ct?.c ? elementTypes(ct.c, new Map()).get(nome) : undefined;
+  return ct;
+}
+
 /** Aponta cada chave do objeto que o descritor não declara (o serializer a descartaria sem aviso). */
 export function camposForaDoPl(ct: ComplexType, value: unknown, path: string, pl: string, issues: Issues): void {
   if (typeof value !== 'object' || value === null) return;

@@ -11,6 +11,7 @@ import { nfseErroPorCodigo } from '@sinete/rejeicoes/nfse';
 import type { TCDPS, TCInfDPS, TCPedRegEvt } from '@sinete/schemas/nfse/1.01-20260727';
 import type { AliquotaSim, MunicipioSim, NfseSimConfig, ServicoMunicipalSim } from './dados.ts';
 import { convenioDe } from './dados.ts';
+import { tribMunDe } from './documentos.ts';
 
 /** Uma NFS-e gerada pelo simulador. */
 export interface NfseRegistro {
@@ -153,14 +154,14 @@ export const NFSE_REGRAS_PADRAO: NfseSimRegras = {
       'E0312',
       (f) =>
         !mei(f) &&
-        f.inf.valores.trib.tribMun.tribISSQN === '1' &&
+        tribMunDe(f.inf)?.tribISSQN === '1' &&
         f.municipioIncidencia !== undefined &&
         f.aliquota === undefined,
     ),
     regra<DpsFatos>(
       'E0617',
       (f) =>
-        f.inf.valores.trib.tribMun.pAliq !== undefined &&
+        tribMunDe(f.inf)?.pAliq !== undefined &&
         f.inf.prest.regTrib.opSimpNac === '1' &&
         f.municipioIncidencia !== undefined &&
         aderente(convenioDe(f.municipioIncidencia).aderenteEmissorNacional),

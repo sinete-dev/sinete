@@ -435,10 +435,12 @@ export async function montarDps(entrada: DadosDps, opcoes: MontarDpsOpcoes): Pro
   };
   const g = entrada.ibsCbs;
   const dest = entrada.destinatario ?? g?.destinatario;
+  const caminhoDest = entrada.destinatario === undefined ? 'ibsCbs.destinatario' : 'destinatario';
+  conferirDocumento(dest as Doc | undefined, caminhoDest, issues);
   const indDest = entrada.indDest ?? g?.indDest ?? (dest === undefined ? '0' : '1');
   if (versao === '1.02' && dest !== undefined && indDest === '0')
     issues.push({
-      caminho: entrada.destinatario === undefined ? 'ibsCbs.destinatario' : 'destinatario',
+      caminho: caminhoDest,
       code: 'campo_proibido',
       mensagem:
         'indDest 0 diz que o destinatário é o próprio tomador: informe indDest 1 ou tire o destinatário (E0910)',

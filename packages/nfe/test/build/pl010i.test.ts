@@ -1,5 +1,6 @@
 /** Campos do PL_010i (NT 2025.002 v1.60 e NT 2026.005, 2026.006 e 2026.008): montagem, totais e recusa no PL anterior. */
 import { describe, expect, test } from 'bun:test';
+import type { TTribNFe } from '@sinete/schemas/nfe/PL_010i';
 import type { DadosNfe, Item, MontarNfeOpcoes } from '../../src/index.ts';
 import { montarNfe } from '../../src/index.ts';
 import { item, nota, opcoes } from '../helpers/nota.ts';
@@ -108,6 +109,23 @@ describe('PL_010i', () => {
     const n = await montar(nota({ itens: [item({}, icms)] }));
     expect(n.xml).toContain('<ICMSPrevistoPagtoAntecip><vICMSPrevisto>2.70</vICMSPrevisto></ICMSPrevistoPagtoAntecip>');
     expect(n.infNFe.total.ICMSTot.vICMS).toBe('0.00');
+  });
+
+  test('vUnComLiq malformado dá uma ocorrência só, sem dizer que faltou', async () => {
+    const e = nota({ itens: [liquido('1,10', { vProdLiq: '11.00' })] });
+    expect(await problemas(e)).toEqual([['itens[0].produto.vUnComLiq', 'decimal_invalido']]);
+  });
+
+  test('o grupo IBSCBS é conferido pelo PL da data: competApur só é exigido no PL_010i', async () => {
+    const grupo = {
+      CST: '800',
+      cClassTrib: '800001',
+      gTransfCred: { vIBS: '1.00', vCBS: '1.00' },
+    } as unknown as TTribNFe;
+    const e = nota({ itens: [{ ...base, impostos: { ...base.impostos, ibsCbs: { grupo } } }] });
+    const doGrupo = (r: string[][]): string[][] => r.filter(([c]) => c?.startsWith('itens[0].impostos.ibsCbs'));
+    expect(doGrupo(await problemas(e, '2026-09-26T10:00:00-03:00'))).toEqual([]);
+    expect(doGrupo(await problemas(e))).toHaveLength(1);
   });
 
   test('no PL_010f, um DFeReferenciado sai igual, e o que é novo vira ocorrência em vez de sumir', async () => {

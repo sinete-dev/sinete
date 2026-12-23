@@ -403,8 +403,8 @@ interface EnteOut {
 /**
  * Alíquota com a precisão em que sai no XML (percentual com 4 casas, fração com 6), HALF_EVEN. Os valores são calculados
  * com ela, e não com as 8 casas internas, para que `v = vBC x pAliqEfet` feche com o percentual emitido (UB35-10 e
- * análogas). Só muda algo com alíquota informada de 3 ou 4 casas e redução; com as alíquotas oficiais a fração já cabe
- * em 6 casas, e o resultado é o mesmo da Calculadora.
+ * análogas). Muda algo com alíquota informada de 3 ou 4 casas e redução e, nas oficiais, na compra governamental de 2027
+ * (0,05% com o redutor de 39,7% dá 0,03015%); nos outros casos a fração cabe em 6 casas.
  */
 function emittedRate(x: Decimal, divided: boolean): Decimal {
   const scale = divided ? 6 : 4;
