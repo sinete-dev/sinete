@@ -193,10 +193,16 @@ function lerValores(ctx: Ctx, entrada: DadosCte): Valores {
 }
 
 /** `vTotDFe` é o total da prestação e, a partir de 2027, o IBS e a CBS (NT 2026.004, item 4). */
-function montarPrestacao(ctx: Ctx, entrada: DadosCte, { vTPrest, componentes }: Valores, vTotDFe: Decimal): Obj {
+function montarPrestacao(
+  ctx: Ctx,
+  entrada: DadosCte,
+  { vTPrest, componentes }: Valores,
+  vTotDFe: Decimal,
+  totalConhecido: boolean,
+): Obj {
   const p = entrada.prestacao;
   const vRec = ctx.num(p.vRec, 'prestacao.vRec', D1302) ?? vTotDFe;
-  if (vRec.cmp(vTotDFe) > 0) {
+  if (totalConhecido && vRec.cmp(vTotDFe) > 0) {
     ctx.issues.regra('prestacao.vRec', 'valor_divergente', 'o valor a receber passa do total do documento', [
       'G048',
       '531',
@@ -364,6 +370,7 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
   const { icms, icmsUfFim, vTotTrib, infAdFisco } = entrada.impostos;
   const respTec = entrada.respTec ?? opcoes.respTec;
   const valores = lerValores(ctx, entrada);
+  const antes = issues.list.length;
   const ib = await montarIbsCbs(
     {
       ctx,
@@ -376,7 +383,10 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
     },
     opcoes.ibsCbs ?? {},
   );
-  const soma = ib !== undefined && dhEmi.slice(0, 4) > ibsCbs.totalSemIbsCbsAte ? ib.tributos : Decimal.ZERO;
+  const somaTributos = dhEmi.slice(0, 4) > ibsCbs.totalSemIbsCbsAte;
+  const soma = ib !== undefined && somaTributos ? ib.tributos : Decimal.ZERO;
+  // Com o IBS e a CBS errados, o total que os soma é desconhecido.
+  const totalConhecido = !somaTributos || issues.list.length === antes;
   const vTotDFe = valores.vTPrest.add(soma);
   const grupos = {
     compl: entrada.complemento === undefined ? undefined : montarComplemento(ctx, entrada.complemento),
@@ -385,7 +395,7 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
     exped: participantes.atores.expedidor?.grupo,
     receb: participantes.atores.recebedor?.grupo,
     dest: participantes.atores.destinatario?.grupo,
-    vPrest: montarPrestacao(ctx, entrada, valores, vTotDFe),
+    vPrest: montarPrestacao(ctx, entrada, valores, vTotDFe, totalConhecido),
     imp: clean({
       ICMS: montarIcms(ctx, icms, 'impostos.icms'),
       vTotTrib: ctx.texto(vTotTrib, 'impostos.vTotTrib', D1302),
