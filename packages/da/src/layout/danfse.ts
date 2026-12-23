@@ -407,6 +407,14 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
       if (maior[1] <= 1) break;
       limites[maior[0]] = maior[1] - 1;
     }
+    // Com um registro só de fora, o "(...)" ocupa a linha dele: o registro volta.
+    const totais: Record<keyof typeof limites, number> = {
+      imoveis: imoveis?.unidades.length ?? 0,
+      bensMoveis: bens.length,
+      condominios: cond?.cobrancas.length ?? 0,
+      descontos: cond?.descontos.length ?? 0,
+    };
+    for (const [k] of tamanhos()) if (totais[k] === limites[k] + 1 && totais[k] <= L0[k]) limites[k] = totais[k];
     livre = sobra();
   }
   // Só o `xInfComp` pode ser abreviado (2.1.13): os outros campos têm a altura garantida, até onde a descrição do serviço
