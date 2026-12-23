@@ -134,14 +134,14 @@ export const NFSE_FIXTURES: readonly NfseFx[] = [
     totTrib: 'percentuais',
     retPisCofins: '1',
   },
-  // Sem tomador, intermediário nem IBS/CBS, operação não sujeita ao ISSQN, Simples Nacional e competência de 2027
+  // Sem tomador, intermediário nem IBS/CBS, operação não sujeita ao ISSQN, Simples Nacional e competência de março de 2027
   // (sem a linha de PIS e COFINS).
   {
     name: 'danfse-minima',
     leiaute: '20260727',
     tribISSQN: '4',
     totTrib: 'sn',
-    dCompet: '2027-01-10',
+    dCompet: '2027-03-10',
   },
   // Tomador no exterior e textos no limite do leiaute: descrição de 2.000 caracteres, informações complementares e
   // do município de 2.000; tudo numa página, com reticências e a linha dos tributos intacta.

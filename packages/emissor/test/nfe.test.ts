@@ -289,6 +289,31 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     expect(log2.entradas.filter((e) => e.mensagem.includes('alíquota de IBS/CBS informada'))).toEqual([]);
   });
 
+  test('regime da virada: vai na montagem, vale para a nota e o que a NT ainda recusa sai no log', async () => {
+    const [primeiro, ...resto] = n(49).itens;
+    if (primeiro === undefined) throw new Error('nota sem item');
+    const ibsCbs = { classificacao: { CST: '000', cClassTrib: '000001', vBC: '10.00' } };
+    const itens = [{ ...primeiro, impostos: { ...primeiro.impostos, ibsCbs } }, ...resto];
+    const emitir = async (regimeDaVirada: '2026' | '2027' | 'misto', numero: number) => {
+      const log = loggerEmMemoria();
+      const c = await cenario({ logger: log, montagem: { regimeDaVirada } });
+      c.clock.ajustar('2027-01-15T10:00:00-03:00');
+      const d = autorizado(await c.emissor.emitir(`nota-${numero}`, { ...n(numero), itens }));
+      const avisos = log.entradas.filter((e) => e.nivel === 'warn' && e.mensagem.includes('NT 2025.002 publicada'));
+      return { chave: d.id, campos: avisos.map((e) => e.campos) };
+    };
+    const de2026 = await emitir('2026', 49);
+    expect(de2026.campos).toEqual([
+      {
+        chave: de2026.chave,
+        regimeDaVirada: '2026',
+        rejeicoes: ['1026 (UB18-10)', '1036 (UB37-10)', '1037 (UB56-20)'],
+      },
+    ]);
+    expect((await emitir('misto', 50)).campos).toMatchObject([{ rejeicoes: ['1037 (UB56-20)'] }]);
+    expect((await emitir('2027', 51)).campos).toEqual([]);
+  });
+
   test('a SEFAZ autoriza e a rede cai: a retomada, depois de reiniciar, guarda a nota com os mesmos bytes', async () => {
     const c = await cenario();
     // A autorização é processada e a resposta se perde; a consulta de recuperação também não chega.
