@@ -36,6 +36,10 @@ describe('catálogo do CT-e', () => {
     expect(REJEICOES_CTE.length).toBeGreaterThanOrEqual(560);
   });
 
+  test('a dica da hora adiantada (212) não manda montar de novo o off-line, que já está impresso', () => {
+    expect(rejeicaoCtePorCodigo('212')?.comoCorrigir).toMatch(/off-line.*não monte de novo.*mesmo XML/);
+  });
+
   test('mensagens inteiras, com a regra e o item de onde saíram', () => {
     expect(rejeicaoCtePorCodigo('519')).toMatchObject({
       mensagem: 'CFOP inválido para operação',
