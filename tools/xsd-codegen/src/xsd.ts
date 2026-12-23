@@ -68,6 +68,12 @@ export interface BuildOptions {
    */
   readonly untypedAsText?: readonly string[];
   /**
+   * Tipos (`dono` do `xs:any`) cujo curinga sem `processContents="skip"` vira XML bruto em `$any` mesmo assim. O strict
+   * pediria validar o conteúdo pelo schema dele: é o `procEventoCTe` da consulta do CT-e, de qualquer versão, que a
+   * leitura do evento trata à parte.
+   */
+  readonly curingasBrutos?: readonly string[];
+  /**
    * Elementos globais referenciados (`{ns}nome`) que viram wildcard (`$any`, XML bruto) em vez de tipo gerado. Ex.: o
    * `ds:Signature` da NFS-e, que importa o xmldsig completo do W3C (conteúdo misto e `xs:any` lax, fora do subconjunto);
    * a assinatura é conferida pelo verificador do `@sinete/core/xml`, não pelo schema.
@@ -395,7 +401,8 @@ export function buildIR(opts: BuildOptions): SchemaIR {
           return { k: 'choice', min, max, items };
         }
         const ns = attr(el, 'namespace');
-        if (attr(el, 'processContents') !== 'skip' || (ns !== undefined && ns !== '##any')) {
+        const bruto = attr(el, 'processContents') === 'skip' || opts.curingasBrutos?.includes(ownerId);
+        if (!bruto || (ns !== undefined && ns !== '##any')) {
           unsupported.add(`xs:any não ligado e fora de processContents=skip/##any em ${ownerId}`);
           return null;
         }
@@ -421,6 +428,21 @@ export function buildIR(opts: BuildOptions): SchemaIR {
     return out;
   };
 
+  /**
+   * Filhos do tipo complexo, com o `complexContent/extension` que não acrescenta nada trocado pelos filhos da base: é o
+   * `procEventoCTe` do CT-e, que declara um tipo anônimo só para estender o `TProcEvento`. A extensão que acrescenta
+   * partículas ou atributos continua fora do subconjunto.
+   */
+  function semExtensaoVazia(el: ElementoXml): ElementoXml[] {
+    return xsKids(el).flatMap((k) => {
+      const ext = k.local === 'complexContent' ? xsKids(k, 'extension')[0] : undefined;
+      const base = ext && attr(ext, 'base');
+      if (!ext || !base || xsKids(ext).some((f) => f.local !== 'annotation')) return [k];
+      const g = globals.complex.get(qn(ext, base));
+      return g ? semExtensaoVazia(g) : [k];
+    });
+  }
+
   function complexFromEl(el: ElementoXml, id: string, anonymous: boolean): void {
     if (complexDone.has(id)) return;
     complexDone.add(id);
@@ -430,7 +452,7 @@ export function buildIR(opts: BuildOptions): SchemaIR {
     if (doc) c.doc = doc;
     ir.complex[id] = c;
     if (attr(el, 'mixed') === 'true') unsupported.add(`conteúdo misto em ${id}`);
-    for (const k of xsKids(el)) {
+    for (const k of semExtensaoVazia(el)) {
       switch (k.local) {
         case 'annotation':
           break;

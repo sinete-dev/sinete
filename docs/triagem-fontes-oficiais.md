@@ -25,7 +25,7 @@ Datas como o documento as dá, no histórico ou cronograma dele. Os Atos Técnic
 | IT 2025.002 v1.71 | Tabelas cClassTrib e cCredPres | A | já vigente | já vigente | Tabelas atualizadas no `@sinete/ibs-cbs-dados` com a Calculadora V0074 (#102) |
 | IT 2026.003 v1.00 | Tabela de códigos da NF-e ABI (imóveis) | D | não se aplica | não se aplica | O sinete não emite NF-e ABI |
 | Ato Técnico Conjunto 10/2026, Ato Técnico Conjunto 13/2026, Ato Técnico Conjunto 14/2026, Ato Técnico Conjunto 16/2026 | Aprovação RFB/CGIBS das versões acima | D | não se aplica | na publicação no DOU | Confirmam quais versões valem |
-| NFS-e NT 008 v1.03.01 | DANFSe v2.1 | A | não se aplica | na publicação | Leiaute v2.1 no `@sinete/da`, em PR própria. O DANFSe Especial (seção 3) fica para depois |
+| NFS-e NT 008 v1.03.01 | DANFSe v2.1 e DANFSe Especial v1.0 | A | não se aplica | na publicação | Leiaute v2.1 no `@sinete/da`, em PR própria. O DANFSe Especial (seção 3) entrou em seguida, para o item 99 |
 | NFS-e NT 009 v1.02, Anexo VI v1.04.02 | Leiaute 1.02 da DPS | A | produção restrita no XSD 1.02 de 08/12/2026 | XSD 1.02 de 08/12/2026 | Leiaute 1.02 opcional no `@sinete/nfse` (#97 e #98). O 1.01 continua o padrão |
 | NFS-e NT 010 v1.00 | NFS-e Via: `modPagamento` 6 (sem cobrança) e evento de manifestação do adquirente (203202 e 203204) | C | sem data | sem data | O sinete não emite NFS-e Via. Entra se um consumidor pedir |
 | NFS-e NT 011 v1.00 | NFS-e Digi, leiaute preliminar | C | sem data | sem data ("será publicado no portal da NFS-e o cronograma") | Espera o cronograma e o XSD |

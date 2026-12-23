@@ -66,7 +66,9 @@
   ],
   "tpEmis": {
     "valores": ["1", "2", "3", "4", "5", "6", "7", "9"],
-    "source": "MOC 7.0 Anexo I, campo B22 (3 = SCAN, desativado pela NT 2015.002, aceito em chave antiga)"
+    "source": "MOC 7.0 Anexo I, campo B22 (3 = SCAN, desativado pela NT 2015.002, aceito em chave antiga)",
+    "acrescimosPorModelo": { "57": ["8"], "67": ["8"] },
+    "acrescimosSource": "MOC CT-e 4.00 Anexo I, campo tpEmis do CT-e e do CT-e OS (8 = autorização pela SVC-SP), e cteTiposBasico_v4.00.xsd do PL_CTe_400_NT2026.005 RTC SN_1.01"
   },
   "serieNfe": {
     "aplicaAosModelos": ["55", "65"],

@@ -191,6 +191,14 @@ describe('montarMdfe: carga própria do produtor rural (CPF)', () => {
     expect(rejeicoes(r3)).toEqual(expect.arrayContaining(['540', '541']));
   });
 
+  test('CT-e autorizado na SVC-SP (tpEmis 8) entra no MDF-e', async () => {
+    const cte = [{ chave: chaveDoc(5, '57', '8') }];
+    const base = prestador();
+    const descarregamentos = base.descarregamentos.map((d) => ({ cMun: d.cMun, xMun: d.xMun, cte }));
+    const m = ok(await montarMdfe({ ...base, descarregamentos }, opcoes()));
+    expect(m.infMDFe.infDoc.infMunDescarga[0]?.infCTe?.[0]?.chCTe).toBe(cte[0]?.chave as string);
+  });
+
   test('carregamento posterior (F21 a F27)', async () => {
     const base = cargaPropria({
       indCarregaPosterior: true,

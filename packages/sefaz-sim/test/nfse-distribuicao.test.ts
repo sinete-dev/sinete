@@ -91,6 +91,9 @@ describe('acesso', () => {
     expect(await tipo(`cnpjConsulta=${EMITENTE}`)).toBe('InscricaoCertificado');
     expect(await tipo(`cnpjConsulta=${FILIAL}`)).toBe('CnpjBase');
     expect(await tipo(`cnpjConsulta=${DESTINATARIO}`)).toBe('Procuracao');
+    // No fim da fila, o tipo é o do acesso daquela consulta.
+    expect(corpo(await pedir(s, `DFe/1?cnpjConsulta=${FILIAL}`)).TipoConsulta).toBe('CnpjBase');
+    expect(corpo(await pedir(s, `DFe/1?cnpjConsulta=${DESTINATARIO}`)).TipoConsulta).toBe('Procuracao');
     const sem = await pedir(s, `DFe/0?cnpjConsulta=${TERCEIRO}`);
     expect(erro(sem)).toEqual([400, 'E2245', 'REJEICAO']);
     expect(String(sem.corpo)).toContain(`Não há procuração da inscrição ${TERCEIRO} para a inscrição ${EMITENTE}.`);
