@@ -321,7 +321,6 @@ export async function montarCteSimplificado(
       },
     };
   });
-  const antes = issues.list.length;
   const tributos = await montarIbsCbs(
     {
       ctx,
@@ -329,8 +328,7 @@ export async function montarCteSimplificado(
       documentos: { emitente: emitente.doc, tomador: tomador.doc },
       tempo: opcoes.tempo,
       deslocamentoMin: abertura.deslocamentoMin,
-      // Sem a UF, o local é desconhecido, e a ocorrência já saiu no campo dela.
-      itens: (ufs.inicio && ufs.fim ? prestacoes : []).map((p, n) => ({
+      itens: prestacoes.map((p, n) => ({
         ib: p.ibsCbs,
         caminho: `prestacoes[${n}].ibsCbs`,
         vPrest: itens[n]?.valores.vPrest ?? Decimal.ZERO,
@@ -343,9 +341,9 @@ export async function montarCteSimplificado(
   const somaTributos = dhEmi.slice(0, 4) > ibsCbs.totalSemIbsCbsAte;
   const { det, total } = montarValores(
     ctx,
-    itens.map((i, n) => ({ ...i, ib: tributos[n] })),
+    itens.map((i, n) => ({ ...i, ib: tributos.itens[n] })),
     // Com o IBS e a CBS errados, o total que os soma é desconhecido.
-    { somaTributos, totalConhecido: !somaTributos || (ufs.inicio && ufs.fim && issues.list.length === antes) },
+    { somaTributos, totalConhecido: !somaTributos || tributos.conhecidos },
   );
   const { icms, icmsUfFim, vTotTrib, infAdFisco } = entrada.impostos;
   const respTec = entrada.respTec ?? opcoes.respTec;

@@ -212,3 +212,21 @@ test('todo cClassTrib que o dataset libera para o modelo 57 é calculado', () =>
     expect(calcularEm(op, { dataset, aliquotas: aliquotasOficiais(), data: '2026-12-23' }).itens).toHaveLength(1);
   }
 });
+
+test('o município de fim inválido não vira erro do IBS e da CBS', async () => {
+  const { fim } = cte();
+  expect(await achados(com(INTEGRAL, { CRT: '3' }, { fim: { ...fim, UF: 'XX' as never } }))).toEqual([
+    'fim.UF campo_invalido',
+  ]);
+  expect(await achados(com(INTEGRAL, { CRT: '3' }, { fim: { ...fim, cMun: '35' } }))).toEqual([
+    'fim.cMun campo_invalido',
+  ]);
+});
+
+test('com o município de fim inválido, o total de 2027 é desconhecido e não gera a 531', async () => {
+  const o = opcoes({ tempo: contextoDeTempo({ emissao: relogioFixo('2027-03-10T15:00:00.000Z') }) });
+  const base = com(INTEGRAL, { CRT: '3' });
+  const e: DadosCte = { ...base, prestacao: { vTPrest: '4250.50', vRec: '9999.99' } };
+  expect(await achados(e, o)).toEqual(['prestacao.vRec 531']);
+  expect(await achados({ ...e, fim: { ...cte().fim, cMun: '35' } }, o)).toEqual(['fim.cMun campo_invalido']);
+});

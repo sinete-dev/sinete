@@ -1,7 +1,7 @@
 /** `criarEmissorCte` contra o simulador do CT-e, com o PFX sintético e os bytes gravados no store em memória. */
 import { beforeAll, describe, expect, test } from 'bun:test';
 import type { RelogioManual } from '@sinete/core';
-import { ErroDeConfiguracao, relogioManual } from '@sinete/core';
+import { ErroDeConfiguracao, ErroDeValidacao, relogioManual } from '@sinete/core';
 import type { TransmissaoStore } from '@sinete/emissor';
 import { criarBancoMemoria, criarMemoriaStore } from '@sinete/emissor/memoria';
 import type { CertificadoSintetico } from '@sinete/sefaz-sim';
@@ -9,11 +9,12 @@ import { certificadoSintetico, pfxSintetico, transporteSim, URL_BASE_SIM } from 
 import type { PedidoTransporte, PoliticaDeHosts } from '@sinete/transport';
 import type { DesfechoCte, EmissorCte, EmissorCteOpcoes } from '../src/emissor/index.ts';
 import { criarEmissorCte, ehTransitorioCte, perfilCte } from '../src/emissor/index.ts';
-import type { DadosCte } from '../src/index.ts';
+import type { DadosCte, DadosCteSimplificado } from '../src/index.ts';
 import { cteHostsDoAmbiente } from '../src/index.ts';
 import type { SefazSimCte } from '../src/sefaz-sim/index.ts';
 import { criarSefazSimCte, redirecionarCteParaSim } from '../src/sefaz-sim/index.ts';
 import { CNPJ_EMIT, cte, EMISSAO, EXTERIOR } from './helpers/cte.ts';
+import { simplificado } from './helpers/simplificado.ts';
 
 const SENHA = 'senha-sintetica';
 const RECEPCAO = { servico: 'CTeRecepcaoSincV4' } as const;
@@ -92,7 +93,10 @@ async function cenario(extra: Partial<EmissorCteOpcoes> = {}): Promise<Cenario> 
 const resumo = (d: DesfechoCte | undefined): string =>
   d === undefined ? '' : [d.tipo, 'motivo' in d ? d.motivo : '', 'cStat' in d ? d.cStat : ''].filter(Boolean).join(' ');
 
-async function autorizado(c: Cenario, e: DadosCte = cte()): Promise<Extract<DesfechoCte, { tipo: 'autorizado' }>> {
+async function autorizado(
+  c: Cenario,
+  e: DadosCte | DadosCteSimplificado = cte(),
+): Promise<Extract<DesfechoCte, { tipo: 'autorizado' }>> {
   const d = await c.emissor.emitir('cte-1', e);
   if (d.tipo !== 'autorizado') throw new Error(resumo(d));
   return d;
@@ -120,6 +124,19 @@ describe('emitir e retomar', () => {
     c.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, RECEPCAO);
     expect(resumo(await c.emissor.emitir('cte-1', cte()))).toBe('autorizado 100');
     expect(c.servicos).toEqual(['CTeRecepcaoSincV4', 'CTeConsultaV4', 'CTeRecepcaoSincV4']);
+  });
+
+  test('o Simplificado segue o mesmo caminho, pelo serviço dele', async () => {
+    const c = await cenario();
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, { servico: 'CTeRecepcaoSimpV4' });
+    const d = await autorizado(c, simplificado());
+    expect(c.servicos).toEqual(['CTeRecepcaoSimpV4', 'CTeConsultaV4', 'CTeRecepcaoSimpV4']);
+    expect(d.proc).toStartWith('<cteSimpProc ');
+    expect(c.sim.cte(d.id)?.tpCTe).toBe('5');
+    const invalido = c.emissor.emitir('cte-2', { cte: simplificado({ prestacoes: [] }), montagem: {} });
+    await expect(invalido).rejects.toBeInstanceOf(ErroDeValidacao);
+    const xJust = XJUST;
+    expect((await c.emissor.cancelar({ chave: d.id, xJust })).tipo).toBe('registrado');
   });
 
   test('570 no reenvio de uma substituição: a consulta diz se é a dela', async () => {

@@ -5,6 +5,7 @@
  */
 
 import type { ContextoDeTempo } from '@sinete/core';
+import { ehUf } from '@sinete/core';
 import type { ProvedorDeAliquotas } from '@sinete/ibs-cbs/aliquotas';
 import { aliquotasOficiais, ErroAliquotaDesconhecida } from '@sinete/ibs-cbs/aliquotas';
 import type { AliquotasInformadas, LocalDaOperacao, MotivoErroClassificacao, Roc } from '@sinete/ibs-cbs/calcular';
@@ -66,10 +67,17 @@ function regimeDoEmitente(ctx: Ctx, e: Emitente): Regime | undefined {
   return undefined;
 }
 
+/** Brasília. Só entra no lugar do município que já tem ocorrência, para as outras regras da prestação saírem junto. */
+const LOCAL_PROVISORIO: LocalDaOperacao = { uf: 'DF', cMun: '5300108' };
+
 /** Local da operação do transporte de carga: o término da prestação (NT 2026.004, item 8). No exterior, o início. */
-function localDaPrestacao({ fim, inicio, emitente }: ItemDoPedido): LocalDaOperacao {
+function localDaPrestacao({
+  fim,
+  inicio,
+  emitente,
+}: Pick<ItemDoPedido, 'fim' | 'inicio' | 'emitente'>): LocalDaOperacao {
   const m = [fim, inicio].find((x) => x.UF !== 'EX') ?? emitente.endereco;
-  return { uf: m.UF, cMun: m.cMun };
+  return ehUf(m.UF) && /^\d{7}$/.test(m.cMun) ? { uf: m.UF, cMun: m.cMun } : LOCAL_PROVISORIO;
 }
 
 /** Rejeição pela falta de um subgrupo do `gTribSN`, conforme o que o regime exige. */
@@ -192,7 +200,9 @@ function calcularIbsCbs(p: ItemDoPedido, regime: Regime, fontes: Required<IbsCbs
     }
     // Falta de dado do pacote, não da entrada.
     if (e instanceof ErroAliquotaDesconhecida) {
-      ctx.issues.add(caminho, 'aliquota_desconhecida', e.message, 'montagem');
+      if (localDaPrestacao(p) !== LOCAL_PROVISORIO) {
+        ctx.issues.add(caminho, 'aliquota_desconhecida', e.message, 'montagem');
+      }
       return undefined;
     }
     throw e;
@@ -243,18 +253,26 @@ export interface IbsCbsMontado {
   readonly tributos: Decimal;
 }
 
-/** Confere o regime do emitente, mesmo sem IBS e CBS no CT-e, e monta o grupo de cada item que o trouxe, na ordem deles. */
-export async function montarIbsCbs(
-  p: PedidoIbsCbs,
-  opcoes: IbsCbsOpcoes,
-): Promise<readonly (IbsCbsMontado | undefined)[]> {
+export interface TributosDoCte {
+  /** Na ordem dos itens. `undefined` no que não trouxe IBS e CBS, ou no que tem erro. */
+  readonly itens: readonly (IbsCbsMontado | undefined)[];
+  /** Falso quando algum valor não se sabe: há ocorrência no IBS e na CBS, ou no município que decide a alíquota. */
+  readonly conhecidos: boolean;
+}
+
+/** Confere o regime do emitente, mesmo sem IBS e CBS no CT-e, e monta o grupo de cada item que o trouxe. */
+export async function montarIbsCbs(p: PedidoIbsCbs, opcoes: IbsCbsOpcoes): Promise<TributosDoCte> {
   const { itens, ...contexto } = p;
+  const antes = p.ctx.issues.list.length;
   const regime = regimeDoEmitente(p.ctx, p.emitente);
   const montados: (IbsCbsMontado | undefined)[] = [];
   for (const { ib, ...item } of itens) {
     montados.push(ib === undefined ? undefined : await montarItem({ ...contexto, ...item, ib }, regime, opcoes));
   }
-  return montados;
+  const semLocal = itens.some(
+    (i) => i.ib !== undefined && localDaPrestacao({ ...contexto, ...i }) === LOCAL_PROVISORIO,
+  );
+  return { itens: montados, conhecidos: !semLocal && p.ctx.issues.list.length === antes };
 }
 
 async function montarItem(
