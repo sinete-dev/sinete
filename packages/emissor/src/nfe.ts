@@ -366,7 +366,11 @@ export function perfilNfe(
           };
         }
         if (reenvia)
-          return manterReenviado('nfe', await autorizar(cli, res.nfeAssinada, false, env), erroEnvio !== undefined);
+          return manterReenviado(
+            'nfe',
+            await autorizar(cli, res.nfeAssinada, false, env),
+            erroEnvio !== undefined || anterior !== undefined,
+          );
         if (anterior !== undefined) return recusado(id, anterior, anterior);
         if (erroEnvio !== undefined) {
           return { documento: 'nfe', tipo: 'pendente', id, motivo: 'sem-resposta', causa: erroEnvio };

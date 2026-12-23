@@ -39,7 +39,7 @@ import {
   resolverEnvioSemResposta,
 } from '@sinete/nfse';
 import { conteudoDps } from './conteudo.ts';
-import { codigosDe, eventoRegistradoNfse, manterReenviado } from './cstat.ts';
+import { codigosDe, eventoNfseExiste, eventoRegistradoNfse, manterReenviado } from './cstat.ts';
 import type { PdfNfseOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
 
@@ -381,6 +381,9 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
     if (rec.registrado) return eventoRegistrado(rec.evento, rec.evento.xml, eventoRegistradoNfse, true, bruto);
     if ('erro' in falha)
       return { tipo: 'pendente', motivo: 'sem-resposta', causa: causaDaPendencia(env?.signal, falha.erro) };
+    // A E0802 é do próprio evento pedido: ele existe, e a consulta ainda não o mostra.
+    if (eventoNfseExiste.has(falha.cStat))
+      return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto };
     return eventoRecusado<EventoRegistrado, ResultadoNfse<EventoRegistrado>>(falha, falha);
   }
 

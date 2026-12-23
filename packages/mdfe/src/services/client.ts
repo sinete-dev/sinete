@@ -521,7 +521,7 @@ export function criarClienteMdfe(opcoesDoCliente: ClienteMdfeOpcoes): ClienteMdf
       const protEl = primeiroFilho(r.ret, 'protMDFe', MDFE_NS);
       if (protEl === undefined) {
         // Autorizado, cancelado ou encerrado sem o protocolo não é rejeição: o MDF-e pode existir, e a consulta diz.
-        if ((['autorizado', 'cancelado', 'encerrado'] as const).some((c) => cstatEm(v.cStat, c))) {
+        if ((['loteProcessado', 'autorizado', 'cancelado', 'encerrado'] as const).some((c) => cstatEm(v.cStat, c))) {
           throw new ErroRespostaInvalida('resposta da autorização sem o protMDFe do MDF-e', {
             detalhes: { cStat: v.cStat },
           });

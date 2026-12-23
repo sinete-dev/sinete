@@ -276,7 +276,11 @@ export function perfilMdfe(
           };
         }
         if (reenvia)
-          return manterReenviado('mdfe', await autorizar(cli, res.mdfeAssinado, false, env), erroEnvio !== undefined);
+          return manterReenviado(
+            'mdfe',
+            await autorizar(cli, res.mdfeAssinado, false, env),
+            erroEnvio !== undefined || anterior !== undefined,
+          );
         if (anterior !== undefined) return recusado(id, anterior, anterior);
         if (erroEnvio !== undefined) {
           return { documento: 'mdfe', tipo: 'pendente', id, motivo: 'sem-resposta', causa: erroEnvio };

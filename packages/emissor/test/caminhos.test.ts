@@ -48,6 +48,12 @@ const FASES = {
   recibo: ['recibo', 'codigo'],
   /** O envio fica sem resposta, a chave não consta, e o reenvio volta com o código. */
   reenvio: ['sem-resposta', 'codigo'],
+  /** O reenvio recebe 103, e o recibo volta com o código. */
+  'reenvio com recibo': ['sem-resposta', 'recibo', 'codigo'],
+  /** O envio volta com a duplicidade, que a consulta não mostra, e o reenvio volta com o código. */
+  'reenvio depois do grupo E': ['duplicidade', 'codigo'],
+  /** A retomada reenvia, recebe 103, e o recibo volta com o código. */
+  'retomada com recibo': ['recibo', 'codigo'],
   /** A retomada: a chave não consta, e o reenvio volta com o código. */
   retomada: ['codigo'],
 } as const;
@@ -60,6 +66,7 @@ async function destino(tipo: Tipo, mod: string, tpEmis: string, fase: Fase, codi
   const passo = (): unknown => {
     const p = passos.length > 1 ? passos.shift() : passos[0];
     if (p === 'sem-resposta') throw new ErroDeTempoEsgotado('sem resposta', 1);
+    if (p === 'duplicidade') return { ...recusa, cStat: '204' };
     return p === 'recibo' ? { tipo: 'pendente', cStat: '103', xMotivo: 'x', referencia: '1' } : recusa;
   };
   const cliente = {
@@ -73,7 +80,7 @@ async function destino(tipo: Tipo, mod: string, tpEmis: string, fase: Fase, codi
   const d = (await perfil.enviar(
     cliente as never,
     xml(tipo, mod, tpEmis),
-    fase === 'retomada' ? 'retomada' : 'primeiro',
+    fase.startsWith('retomada') ? 'retomada' : 'primeiro',
   )) as Desfecho;
   const bytes = destinoDosBytes(d, perfil.indefinido);
   // O número só é livre no `recusado`: ele nunca vem com os bytes guardados.
@@ -124,10 +131,11 @@ const linhas = celulas
 describe('códigos que apagam', () => {
   test('a página cobre todo modelo, forma de emissão e fase, uma vez', () => {
     const tem = linhas.flatMap((l) => l.tpEmis.map((e) => `${l.tipo} ${l.modelo} ${e} ${l.fase}`)).sort();
+    const TODAS = Object.keys(FASES) as Fase[];
     const formas: readonly [Tipo, string, readonly string[], readonly Fase[]][] = [
-      ['nfe', '55', ['1', '2', '4', '5', '6', '7'], ['envio', 'recibo', 'reenvio', 'retomada']],
-      ['nfe', '65', ['1', '9'], ['envio', 'recibo', 'reenvio', 'retomada']],
-      ['mdfe', '58', ['1', '2'], ['envio', 'reenvio', 'retomada']],
+      ['nfe', '55', ['1', '2', '4', '5', '6', '7'], TODAS],
+      ['nfe', '65', ['1', '9'], TODAS],
+      ['mdfe', '58', ['1', '2'], ['envio', 'reenvio', 'reenvio depois do grupo E', 'retomada']],
       ['nfse', 'DPS', ['-'], ['envio', 'reenvio', 'retomada']],
     ];
     const deve = formas.flatMap(([t, m, es, fs]) => es.flatMap((e) => fs.map((f) => `${t} ${m} ${e} ${f}`))).sort();
@@ -178,6 +186,12 @@ describe('chamadas que apagam', () => {
   // Se só a linha mudou de lugar, atualize a página. Se a chamada é nova, justifique-a lá.
   test('todo descartar e concluir está na página, na linha certa', () => {
     expect(achar(/\.(descartar|concluir)\b/)).toEqual(naPagina('As chamadas que apagam'));
+  });
+
+  test('desfecho recusado de documento só nasce no recusado() de cada perfil', () => {
+    const literais = achar(/tipo: 'recusado',/).map((l) => l.replace(/:\d+$/, ''));
+    // `evento.ts` monta o desfecho de evento, que não passa pelo store.
+    expect(literais).toEqual(['evento.ts', 'mdfe.ts', 'nfe.ts', 'nfse.ts'].map((a) => `${SRC}/${a}`));
   });
 
   test('todo recusado de documento está na página, na linha certa', () => {

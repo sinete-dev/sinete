@@ -227,7 +227,7 @@ describe('status e autorização', () => {
   test('autorizado, cancelado ou encerrado sem o protMDFe não é rejeição: ErroRespostaInvalida', async () => {
     const s = cenario();
     const e = await s.emitir();
-    for (const cStat of ['100', '101', '132']) {
+    for (const cStat of ['100', '101', '104', '132']) {
       const real = redirecionarParaSim(transporteSim(s.sim, { certificadoDoCliente: c.produtor.der }), URL_BASE_SIM);
       const semProtocolo: Transporte = {
         capacidades: real.capacidades,

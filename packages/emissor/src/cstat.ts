@@ -74,6 +74,9 @@ const IMPRESSOS = {
   mdfe: { tpEmis: new Set(tabela.mdfe.impressoSemAutorizacao), podePassar: new Set(tabela.mdfe.mesmoXmlPodePassar) },
 } as const;
 
+/** Recusa de um cancelamento da NFS-e que diz que o próprio evento pedido já existe (E0802). */
+export const eventoNfseExiste: ReadonlySet<string> = new Set(tabela.nfse.eventoExiste);
+
 /** Recusas que o mesmo XML vence depois, por documento (`docs/adr/0010-caminhos-que-apagam.md`, grupo S). */
 const PODE_PASSAR: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
   nfe: IMPRESSOS.nfe.podePassar,
@@ -116,7 +119,7 @@ export function consultaSemResposta(
  * O reenvio dos mesmos bytes voltou com uma recusa que não diz nada do envio anterior: quando este ficou sem resposta, a
  * SEFAZ ainda pode autorizar o documento, mesmo com a consulta entre os dois dizendo que não consta. Em qualquer
  * `tpEmis`, os bytes ficam, e a retomada consulta de novo (ADR 0010, ajuste 12). A SVC desativada (114) só segura na
- * mesma chamada do envio sem resposta (`semResposta`): na retomada, a consulta já teve tempo de achar a nota, e esperar
+ * mesma chamada do envio sem resposta, ou do que a SEFAZ disse já ter (`semResposta`): na retomada, a consulta já teve tempo de achar a nota, e esperar
  * por uma SVC desligada travaria o número.
  */
 export function manterReenviado<P, B>(tipo: TipoDocumento, d: Desfecho<P, B>, semResposta: boolean): Desfecho<P, B> {

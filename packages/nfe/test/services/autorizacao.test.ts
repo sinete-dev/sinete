@@ -296,6 +296,12 @@ describe('autorizar assíncrono e recibo', () => {
     const { c } = await client(t);
     await expect(c.consultarRecibo('351000000000001', nfe)).rejects.toBeInstanceOf(ErroRespostaInvalida);
     await expect(c.consultarRecibo('123')).rejects.toBeInstanceOf(ErroDeConfiguracao);
+    // Autorizada, cancelada ou denegada no topo, sem o protocolo, também não é rejeição.
+    for (const cStat of ['100', '150', '101', '110', '302']) {
+      const retorno = retConsReciNFe({ cStat });
+      const { c: outro } = await client(fakeTransport(soap(retorno)));
+      await expect(outro.consultarRecibo('351000000000001', nfe)).rejects.toMatchObject({ code: 'resposta_invalida' });
+    }
   });
 
   test('aguardarRecibo: espera crescente com teto, respeita retryAfter e para ao sair de pendente', async () => {

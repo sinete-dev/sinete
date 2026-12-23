@@ -12,7 +12,7 @@
     "eventoJaRegistrado": ["573", "580"],
     "transitorio": ["108", "109", "114", "999"],
     "semVeredito": ["999"],
-    "passaComOTempo": ["558", "656", "703", "999"],
+    "passaComOTempo": ["558", "635", "656", "703", "999"],
     "mesmoXmlPodePassar": [
       "108",
       "109",
@@ -39,6 +39,7 @@
       "106",
       "108",
       "109",
+      "114",
       "214",
       "215",
       "223",
@@ -335,7 +336,8 @@
     "eventoJaRegistrado": ["E0802", "E0840"],
     "transitorio": [],
     "semVeredito": [],
-    "mesmoXmlPodePassar": ["E0008"],
+    "eventoExiste": ["E0802"],
+    "mesmoXmlPodePassar": ["E0008", "E1200", "E1203", "E1205", "E1206", "E1207", "E1208", "E1209"],
     "campoVolatil": [
       "E0001",
       "E0008",

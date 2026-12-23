@@ -13,6 +13,7 @@ export type CStatClasse =
   | 'autorizado'
   | 'cancelado'
   | 'encerrado'
+  | 'loteProcessado'
   | 'servicoEmOperacao'
   | 'naoEncerradosLocalizados'
   | 'naoEncerradosNenhum'
