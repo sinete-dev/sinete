@@ -66,7 +66,7 @@ import type { ConteudoRegistrado, Desfecho, DesfechoEvento } from './desfecho.ts
 import type { ContextoEmissor, Emissor, EmissorOpcoes, PerfilDocumento } from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
 import { eventoRecusado, eventoRegistrado, statusDoRetorno } from './evento.ts';
-import type { EnvioDoPerfil, EnvioOpcoes } from './sinal.ts';
+import type { EnvioOpcoes } from './sinal.ts';
 import { abortado, causaDaPendencia, conferirSinal, falhaSemResposta } from './sinal.ts';
 import { fimDaSvcPeloMotivo } from './svc.ts';
 
@@ -200,7 +200,7 @@ export function perfilNfe(
   });
 
   /** Autoriza; 103 espera o recibo; sem resposta, 204, 205, 218, 539, 635 ou 999, resolve pela consulta. */
-  async function autorizar(cli: ClienteNfe, xml: string, reenvia: boolean, env?: EnvioDoPerfil): Promise<DesfechoNfe> {
+  async function autorizar(cli: ClienteNfe, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoNfe> {
     const id = chaveDe(xml);
     let r: ResultadoAutorizacao;
     let nRec: string | undefined;
@@ -278,7 +278,7 @@ export function perfilNfe(
     anterior: Recusado | undefined,
     erroEnvio: unknown,
     reenvia: boolean,
-    env?: EnvioDoPerfil,
+    env?: EnvioOpcoes,
   ): Promise<DesfechoNfe> {
     const id = chaveDe(xml);
     // A recusa que levou à consulta vai junto da pendência: é o que o emitente precisa ver.
@@ -374,12 +374,7 @@ export function perfilNfe(
             causa: causaDaPendencia(env.signal),
           };
         }
-        if (reenvia)
-          return manterReenviado(
-            'nfe',
-            await autorizar(cli, res.nfeAssinada, false, env),
-            erroEnvio !== undefined || anterior !== undefined || env?.incerto === true,
-          );
+        if (reenvia) return manterReenviado('nfe', await autorizar(cli, res.nfeAssinada, false, env));
         if (anterior !== undefined) return recusado(id, anterior, anterior);
         if (erroEnvio !== undefined) {
           return { documento: 'nfe', tipo: 'pendente', id, motivo: 'sem-resposta', causa: erroEnvio };
@@ -551,7 +546,7 @@ export function perfilNfe(
       cli: ClienteNfe,
       xml: string,
       modo: 'primeiro' | 'retomada',
-      env?: EnvioDoPerfil,
+      env?: EnvioOpcoes,
     ): Promise<DesfechoNfe> =>
       manterIndefinido(
         CODIGOS.indefinido,

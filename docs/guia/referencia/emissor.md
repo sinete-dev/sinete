@@ -245,7 +245,6 @@ Como a raiz, este subpath não importa nenhum pacote de documento.
 - `ContingenciaAplicada`: O que entra na nota em contingência. Membros: `desde`, `xJust`.
 - `ContingenciaDoPerfil`: O que o perfil de um documento com contingência automática oferece ao emissor. Hoje, só o da NF-e (55 e 65). `C` é o contexto do emissor; o módulo não depende dele. Experimental, como o perfil (`@sinete/emissor/perfil`). Membros: `escopo()`, `dosBytes()`, `aplicar()`, `offline()`, `sondar()`, `sondarSvc()`, `falha()`, `svcDesativada()`.
 - `ContingenciaDosBytes`: O que os bytes assinados dizem da contingência (pela chave de acesso). Membros: `escopo`, `emContingencia`, `offline`.
-- `EnvioDoPerfil` (estende `EnvioOpcoes`): O que o emissor passa ao perfil no envio. Membros: `incerto`.
 - `PerfilDocumento`: O que muda de um documento para outro. `enviar` nunca monta: recebe os bytes gravados, espera o recibo quando houver, resolve a duplicidade e o envio sem resposta pela consulta, e devolve o desfecho normalizado. Só lança o que não é da SEFAZ nem da rede (configuração, política do transporte, bug). Membros: `tipo`, `indefinido()`, `transitorio()`, `conteudoParaRecusa()`, `recusaPorCampoVolatil()`, `contingencia`, `criarCliente()`, `assinar()`, `enviar()`.
 - `Sonda`: Resultado da consulta de status do autorizador normal: 107 é em operação; 108, 109 ou sem resposta, fora. Membros: `emOperacao`, `detalhe`.
 

@@ -25,7 +25,7 @@ import type { Desfecho, DesfechoDecidido, SituacaoPosterior, TipoDocumento } fro
 import { destinoDosBytes } from './desfecho.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
 import { JANELA_RECUSA_PENDENTE_MS, resumo } from './recusa-pendente.ts';
-import type { EnvioDoPerfil, EnvioOpcoes } from './sinal.ts';
+import type { EnvioOpcoes } from './sinal.ts';
 import { conferirSinal } from './sinal.ts';
 import type { RegistroTransmissao, TransmissaoStore, Trava } from './store.ts';
 
@@ -89,7 +89,7 @@ export interface PerfilDocumento<Entrada, Cliente, P = unknown, B = unknown> {
    * `opcoes.signal` é o da chamada do emissor. Depois do abort, o perfil não começa outra chamada à rede e devolve
    * `pendente` com `motivo: 'sem-resposta'` e o erro `cancelado` em `causa`.
    */
-  enviar(cliente: Cliente, xml: string, modo: ModoEnvio, opcoes?: EnvioDoPerfil): Promise<Desfecho<P, B>>;
+  enviar(cliente: Cliente, xml: string, modo: ModoEnvio, opcoes?: EnvioOpcoes): Promise<Desfecho<P, B>>;
 }
 
 /**
@@ -327,14 +327,6 @@ function conferirOpcoes(opcoes: EmissorOpcoes<never, never>): { prazoMs: number;
 }
 
 /** O autorizado com `situacaoAtual`, como divergente (opção `situacaoPosterior: 'divergente'`). */
-/** Tempo em que a consulta ainda pode não mostrar um envio feito: a maior espera da retomada por uma rejeição que passa. */
-const RECENTE_MS = 3_600_000;
-
-function enviadoHaPouco(r: RegistroTransmissao, clock: Relogio): boolean {
-  const ultimo = Math.max(r.assinadoEm.getTime(), r.ultimaTentativaEm?.getTime() ?? 0);
-  return clock.agora().getTime() - ultimo < RECENTE_MS;
-}
-
 function comoDivergente<P, B>(d: Desfecho<P, B>): Desfecho<P, B> {
   if (d.tipo !== 'autorizado' || d.situacaoAtual === undefined) return d;
   const situacao: SituacaoPosterior = d.situacaoAtual;
@@ -422,29 +414,11 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
     return (): void => clearInterval(t);
   }
 
-  /**
-   * A SEFAZ já respondeu a estes bytes com um código que não prova que ela não tem o documento (999, duplicidade)?
-   * Devolve a resposta, ou `sem-memoria` quando o store não lembra ou falhou.
-   */
-  async function recusaIncerta(
-    registro: RegistroTransmissao,
-  ): Promise<{ readonly cStat: string; readonly xMotivo: string } | 'sem-memoria' | undefined> {
-    if (recusas === undefined) return 'sem-memoria';
-    try {
-      const r = await recusas.recusaRecente(perfil.tipo, registro.ref, JANELA_RECUSA_PENDENTE_MS);
-      return r !== undefined && perfil.indefinido(r.cStat) && r.digest === (await resumo(registro.xml)) ? r : undefined;
-    } catch (e) {
-      logger.warn('emissor: ler a recusa anterior falhou', { tipo: perfil.tipo, erro: String(e) });
-      return 'sem-memoria';
-    }
-  }
-
   async function aplicar(
     trava: Trava,
     registro: RegistroTransmissao,
     d: Desfecho<P, B>,
     aoDecidir: AoDecidir<P, B>,
-    antes?: { readonly cStat: string; readonly xMotivo: string },
   ): Promise<void> {
     switch (destinoDosBytes(d, perfil.indefinido)) {
       case 'concluir':
@@ -491,18 +465,11 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
           });
         }
         if (recusas !== undefined) {
-          let recusa = rejeicaoComBytes(d);
-          // A que diz que a SEFAZ pode ter o documento não se perde numa recusa posterior: `recusaIncerta` a procura.
-          if (d.tipo === 'pendente' && d.anterior !== undefined && perfil.indefinido(d.anterior.cStat)) {
-            recusa = d.anterior;
-          } else if (recusa !== undefined && antes !== undefined && !perfil.indefinido(recusa.cStat)) {
-            recusa = antes;
-          }
+          const recusa = rejeicaoComBytes(d);
           if (recusa === undefined) return;
           // Como acima, a falha do banco aqui não muda o desfecho.
           try {
-            const { cStat, xMotivo } = recusa;
-            const r = { digest: await resumo(registro.xml), cStat, xMotivo };
+            const r = { digest: await resumo(registro.xml), ...recusa };
             await recusas.registrarRecusa(perfil.tipo, registro.ref, r, JANELA_RECUSA_PENDENTE_MS);
           } catch (e) {
             logger.warn('emissor: registrar a recusa falhou', { tipo: perfil.tipo, erro: String(e) });
@@ -626,19 +593,13 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         // Os ganchos acima esperam o banco e o integrador: abortado neles, o envio não começa.
         conferirSinal(signal, onde);
       }
-      const antes = modo === 'retomada' ? await recusaIncerta(registro) : undefined;
-      const incerto = antes !== undefined || (modo === 'retomada' && enviadoHaPouco(registro, clock));
-      const env: EnvioDoPerfil | undefined =
-        signal === undefined && !incerto
-          ? undefined
-          : { ...(signal === undefined ? {} : { signal }), ...(incerto ? { incerto } : {}) };
-      let d = await perfil.enviar(cliente(), registro.xml, modo, env);
+      let d = await perfil.enviar(cliente(), registro.xml, modo, signal === undefined ? undefined : { signal });
       // O abort do chamador não é falha do autorizador: não conta para a contingência automática.
       if (!(signal?.aborted === true && d.tipo === 'pendente' && d.motivo === 'sem-resposta')) {
         await contingencia?.depoisDoEnvio(registro.xml, d as Desfecho, ctx, signal);
       }
       if (opcoes.situacaoPosterior === 'divergente') d = comoDivergente(d);
-      await aplicar(trava, registro, d, guarda.aoDecidir, antes === 'sem-memoria' ? undefined : antes);
+      await aplicar(trava, registro, d, guarda.aoDecidir);
       return d;
     } finally {
       parar();

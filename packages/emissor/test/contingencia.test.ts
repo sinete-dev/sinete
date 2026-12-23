@@ -346,7 +346,7 @@ describe('contingência automática da NF-e: SVC da UF', () => {
     expect(consultasSvc(c)).toBe(consultas);
   });
 
-  test('nota presa na SVC sem resposta: a sonda imediata volta à UF, e a retomada recebe 114, segura na primeira hora e depois descarta os bytes', async () => {
+  test('nota presa na SVC sem resposta: a sonda imediata volta à UF, e o 114 na retomada não libera o número, nem depois de uma hora', async () => {
     const c = await cenario();
     c.sim.definirContingencia('SVC-AN');
     await c.emissor.emitir('nota-1', nota({ nNF: 1 }));
@@ -362,15 +362,24 @@ describe('contingência automática da NF-e: SVC da UF', () => {
     expect(c.mudancas.map((m) => m.tipo)).toEqual(['entrou', 'saiu']);
     expect(tpEmisDa(autorizado(await c.emissor.emitir('nota-4', nota({ nNF: 4 }))).id)).toBe('1');
 
-    // A SVC volta a responder: a consulta não acha a nota, o reenvio dos mesmos bytes recebe 114, e eles saem.
+    // A SVC volta a responder: a consulta não acha a nota, e o reenvio dos mesmos bytes recebe 114. Nenhum prazo prova
+    // que o envio sem resposta se perdeu: os bytes ficam, à mão e no job, que avisa que o número está preso.
     c.sim.limparFalhas();
-    // O envio de há pouco ainda pode estar na fila: na primeira hora, o 114 não libera o número.
     expect(await c.emissor.retomar('nota-3')).toMatchObject({ tipo: 'pendente', cStat: '114', id: p3.id });
-    c.clock.avancar(61 * 60_000);
-    const r3 = await c.emissor.retomar('nota-3');
-    if (r3?.tipo !== 'recusado') throw new Error(`esperava recusado, veio ${r3?.tipo}`);
-    expect([r3.cStat, r3.id]).toEqual(['114', p3.id]);
-    expect(await c.store.ler('nfe', 'nota-3')).toBeUndefined();
+    const avisos: (string | undefined)[] = [];
+    for (let i = 0; i < 3; i++) {
+      c.clock.avancar(61 * 60_000);
+      await retomarPendentes({
+        store: c.store,
+        relogio: c.clock,
+        usarEmissor: (_r, fn) => fn(c.emissor),
+        aoAlertar: (_r, _u, _t, aviso) => {
+          avisos.push(aviso?.motivo);
+        },
+      });
+    }
+    expect(avisos).toEqual(['reenvio-recusado']);
+    expect((await c.store.ler('nfe', 'nota-3'))?.id).toBe(p3.id);
   });
 
   test('999 na SVC, e a SVC é desligada: o 114 não libera o número, nem depois de uma hora, nem na segunda vez', async () => {

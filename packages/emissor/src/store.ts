@@ -160,6 +160,9 @@ export interface TransmissaoStore {
    * 4.3, rejeição 656). A `retomarPendentes` lê a conta para espaçar as tentativas. Precisa sobreviver ao `soltar` e ao `descartar`, que apagam a
    * gravação: guarde fora da linha dos bytes. A leitura e a escrita da sequência vão numa operação só (um `UPDATE` ou
    * um `INSERT ... ON CONFLICT` com a conta no banco), para dois processos não perderem uma recusa.
+   *
+   * A retomada também guarda aqui a marca de que já avisou do número preso, com a `ref` seguida de `:numero-preso`: a
+   * coluna precisa aceitar esse texto, sem chave estrangeira para o documento.
    */
   registrarRecusa?(tipo: TipoDocumento, ref: string, recusa: Recusa, janelaMs: number): Promise<void>;
   /**

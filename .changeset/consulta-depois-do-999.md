@@ -40,7 +40,7 @@ Códigos que podem vir em `pendente` nesta versão, somando as outras mudanças 
 | Impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC) | os mesmos do reenvio | os mesmos do reenvio |
 | Consulta do recibo recusada, depois do 103 | 106, 108, 109, 214, 215, 223, 239, 243, 248, 252, 280 a 286, 296, 402, 404, 410, 516, 517, 553, 587, 588, 656, 999 | não há |
 
-- O 114 só fica pendente na mesma chamada do envio sem resposta, ou no documento impresso.
+- O 114 fica pendente no reenvio, na mesma chamada ou na retomada, e no documento impresso. Na primeira resposta, continua `recusado`.
 - Quando a consulta da chave não decide, o `cStat` é o dela, e pode ser outro.
 - Em emissão normal, 108, 109 e 656 (678 no MDF-e) na primeira resposta continuam `recusado`: a SEFAZ recusa antes de processar a nota.
 - **O custo do 999: o número fica preso.** Quando o 999 vem sempre, a retomada não libera o número, e `emitir` com a mesma `ref` reenvia o XML gravado e ignora a entrada corrigida. Quem libera é uma pessoa: confirma com `consultar` que a chave não consta (217), descarta os bytes com a trava e emite a nota corrigida com o mesmo número. O exemplo está no guia da retomada.

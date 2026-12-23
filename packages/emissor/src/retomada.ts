@@ -26,10 +26,16 @@
 
 import type { Relogio } from '@sinete/core';
 import { ErroDeConfiguracao, ehErroSinete, relogioDoSistema } from '@sinete/core';
-import { presoPelo999 } from './cstat.ts';
+import { numeroPreso } from './cstat.ts';
 import type { Desfecho } from './desfecho.ts';
 import type { AoDecidir, JaGuardado, RetomarOpcoes } from './emissor.ts';
-import { esperaPelaRecusa, sequenciaDeRecusas } from './recusa-pendente.ts';
+import {
+  esperaPelaRecusa,
+  jaAvisouPreso,
+  marcarAvisoPreso,
+  sequenciaDeRecusas,
+  vezesDestesBytes,
+} from './recusa-pendente.ts';
 import type { RegistroTransmissao, TransmissaoStore } from './store.ts';
 
 export interface PoliticaRetomada {
@@ -82,12 +88,14 @@ export interface AvisoRetomada {
   /**
    * - `999-repetido`: a SEFAZ devolve sempre o 999 (erro não catalogado) e a consulta não mostra o documento. O número
    *   está preso: a retomada não o libera sozinha, e uma pessoa precisa decidir.
+   * - `reenvio-recusado`: um envio ficou sem resposta, e o reenvio é recusado por algo que esperar não resolve (114, a
+   *   SVC foi desligada; E0046 na NFS-e, a nota substituída já está cancelada). O número está preso do mesmo jeito.
    * - `divergente`: a SEFAZ tem outro documento no número.
    * - `sem-desfecho`: as tentativas da política acabaram sem decisão.
    *
    * Pode ganhar casos em versão minor (ADR 0016): trate o que não conhece como `sem-desfecho`.
    */
-  readonly motivo: '999-repetido' | 'divergente' | 'sem-desfecho';
+  readonly motivo: '999-repetido' | 'reenvio-recusado' | 'divergente' | 'sem-desfecho';
   /** O que aconteceu e o que fazer, em português, para o canal de erros. */
   readonly mensagem: string;
 }
@@ -95,6 +103,8 @@ export interface AvisoRetomada {
 const MENSAGENS: Readonly<Record<AvisoRetomada['motivo'], string>> = {
   '999-repetido':
     'a SEFAZ respondeu 999 (erro não catalogado) de novo, e a consulta não mostra o documento: o número está preso, e a retomada não o libera sozinha. Se o erro está no documento, confirme pela consulta que a chave não consta (217), descarte os bytes com a trava e emita o corrigido com o mesmo número. Até lá, emitir com a mesma ref reenvia o XML gravado e ignora a entrada nova',
+  'reenvio-recusado':
+    'um envio ficou sem resposta, a consulta não mostra o documento, e o reenvio é recusado por algo que esperar não resolve (114, a SVC foi desligada; E0046, a nota substituída já está cancelada): o número está preso, e a retomada não o libera sozinha. Confirme pela consulta que a chave não consta, descarte os bytes com a trava e emita de novo com o mesmo número. Até lá, emitir com a mesma ref reenvia o XML gravado e ignora a entrada nova',
   divergente:
     'a SEFAZ tem outro documento neste número: confira o que está registrado antes de prosseguir, porque tentar de novo não resolve',
   'sem-desfecho':
@@ -266,18 +276,19 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
     if (agora === undefined || agora.gravacao !== r.gravacao) return 'resolvida';
     const tentativas = r.tentativas + 1;
     const divergente = 'tipo' in ultimo && ultimo.tipo === 'divergente';
-    const sequencia = 'tipo' in ultimo ? await sequenciaDeRecusas(store, r) : undefined;
-    const preso = 'tipo' in ultimo && presoPelo999(r.tipo, ultimo, sequencia?.cStat);
-    const vezes = preso ? (sequencia?.vezes ?? 0) : 0;
+    const preso = 'tipo' in ultimo ? numeroPreso(r.tipo, ultimo) : undefined;
+    const vezes = preso === undefined ? 0 : await vezesDestesBytes(await sequenciaDeRecusas(store, r), r);
+    // O aviso do número preso tem marca própria: o alerta comum pode já ter saído, numa queda, sem dizer isso. As
+    // tentativas à mão também contam em `vezes`, então vale da segunda em diante, e não na segunda exata.
+    const avisarPreso = vezes > 1 && !(await jaAvisouPreso(store, r));
     const t = await store.registrarTentativa(r, {
-      // O primeiro 999 espera o segundo, para o alerta sair com o motivo certo.
-      alertar: divergente || vezes > 1 || (vezes !== 1 && tentativas >= politica.alertarDepoisDe),
+      // A primeira recusa que prende espera a segunda, para o alerta sair com o motivo certo.
+      alertar: divergente || avisarPreso || (vezes !== 1 && tentativas >= politica.alertarDepoisDe),
     });
-    // O alerta comum já saiu (uma queda antes do 999, por exemplo) e não dizia que o número está preso.
-    const aindaNaoDisse = t.registrada && vezes === 2;
-    if (t.alertou || aindaNaoDisse) {
+    if (t.alertou || (t.registrada && avisarPreso)) {
+      if (avisarPreso) await marcarAvisoPreso(store, r, ultimo as Desfecho);
       alertas++;
-      const motivo = divergente ? 'divergente' : preso ? '999-repetido' : 'sem-desfecho';
+      const motivo = divergente ? 'divergente' : (preso ?? 'sem-desfecho');
       await opcoes.aoAlertar(r, ultimo, tentativas, { motivo, mensagem: MENSAGENS[motivo] });
     }
     return 'sem-desfecho';

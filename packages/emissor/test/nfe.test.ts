@@ -546,6 +546,50 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect([await job(c, 61), await job(c, 61), await job(c, 61)]).toEqual([undefined, '999-repetido', undefined]);
     });
 
+    test('o 999 se repetiu em cliques, fora do job: a execução seguinte avisa, mesmo com o alerta comum já gasto', async () => {
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+      await c.emissor.emitir('nota-999', n(88));
+      expect([await job(c), await job(c), await job(c)]).toEqual([undefined, undefined, 'sem-desfecho']);
+      c.sim.limparFalhas();
+      c.clock.avancar(60_000);
+      await c.emissor.retomar('nota-999');
+      await c.emissor.retomar('nota-999');
+      expect([await job(c, 61), await job(c, 61)]).toEqual(['999-repetido', undefined]);
+      // Mais cliques depois do aviso não o repetem.
+      c.clock.avancar(60_000);
+      await c.emissor.retomar('nota-999');
+      expect(await job(c, 61)).toBeUndefined();
+    });
+
+    test('gravação da versão publicada, já alertada e com a conta em 5, sem a marca do aviso: avisa uma vez', async () => {
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+      await c.emissor.emitir('nota-999', n(90));
+      for (let i = 0; i < 4; i++) await c.emissor.retomar('nota-999');
+      const [r] = await c.store.listarPendentes({
+        idadeMaximaMs: 86_400_000,
+        paradaHaMs: 0,
+        intervaloDepoisDoAlertaMs: 0,
+        limite: 1,
+      });
+      if (r === undefined) throw new Error('esperava a gravação pendente');
+      expect((await c.store.registrarTentativa(r, { alertar: true })).alertou).toBe(true);
+      expect([await job(c, 61), await job(c, 61)]).toEqual(['999-repetido', undefined]);
+    });
+
+    test('o 999 que vem pelo recibo também avisa que o número está preso', async () => {
+      const c = await cenario(
+        {},
+        { sim: { regras: regrasQueRecusam('999'), respostaSincrona: 'assincrona' }, esperaAvancaRelogio: true },
+      );
+      expect(await c.emissor.emitir('nota-999', n(89))).toMatchObject({
+        cStat: '999',
+        motivo: 'lote-em-processamento',
+      });
+      expect([await job(c), await job(c)]).toEqual(['999-repetido', undefined]);
+      expect(await c.store.ler('nfe', 'nota-999')).toBeDefined();
+    });
+
     test('o primeiro 999 na terceira tentativa não gasta o alerta: o segundo avisa com o motivo certo', async () => {
       const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
       c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
