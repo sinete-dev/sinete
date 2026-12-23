@@ -29,10 +29,6 @@
           "titulo": "Esquemas XML NF-e - Pacote de Liberação No. 5d(14/08/09) (ZIP)"
         },
         {
-          "id": "exibirArquivo.aspx?conteudo=0XLIO6BXjX0=",
-          "titulo": "Schemas XML NF-e/NFC-e - Pacote de Liberação 010e_v.1.02 (ZIP) - NT 2025.002 v.1.40 , NT 2026.002 v.1.0 e NT 2026.003 v.1.0 - (Publicado em 10/07/2026)"
-        },
-        {
           "id": "exibirArquivo.aspx?conteudo=0Yynu2Ck+bM=",
           "titulo": "Esquemas XML NF-e / NFC-e - Evento Cancelamento (Atualizado em 21/12/2018) (ZIP)"
         },
@@ -47,6 +43,10 @@
         {
           "id": "exibirArquivo.aspx?conteudo=1vG+bcFJAEA=",
           "titulo": "Pacote de liberação No. 5a (10/07/2007) (ZIP)"
+        },
+        {
+          "id": "exibirArquivo.aspx?conteudo=2ZYbFrRFKL8=",
+          "titulo": "Schemas XML NF-e - Pacote de Liberação nº 010i v.1.03 - NT 2025.002 v.1.60 e NT 2026.011 v.1.00 (Publicado em 21/12/2026)"
         },
         {
           "id": "exibirArquivo.aspx?conteudo=2wl0SFyVu/g=",
@@ -90,11 +90,15 @@
         },
         {
           "id": "exibirArquivo.aspx?conteudo=8ITFuBLltXs=",
-          "titulo": "Schemas XML NF-e - Pacote de Liberação nº 010f - NT 2025.002 v.1.50 e NT 2026.007 v.1.00 (Publicado em 31/08/26)"
+          "titulo": "Schemas XML NF-e - Pacote de Liberação nº 010f v.1.04 - NT 2025.002 v.1.50 e NT 2026.007 v.1.00 (Publicado em 31/08/26)"
         },
         {
           "id": "exibirArquivo.aspx?conteudo=8chO69DQYZ8=",
           "titulo": "Esquema XML NF-e/NFC-e - Pacote de Liberação nº 010c (NT 2022.002 v.1.30) (ZIP) - (Publicado em 26/03/2026)"
+        },
+        {
+          "id": "exibirArquivo.aspx?conteudo=9QApq0CONcg=",
+          "titulo": "Schemas XML NF-e - Pacote de Liberação nº 010i v.1.02 - NT 2025.002 v.1.60 e NT 2026.011 v.1.00 (Publicado em 07/12/2026)"
         },
         {
           "id": "exibirArquivo.aspx?conteudo=AFej8q3vClM=",
@@ -127,6 +131,10 @@
         {
           "id": "exibirArquivo.aspx?conteudo=DvO/TV2dV68=",
           "titulo": "Esquemas XML NF-e/NFC-e - Pacote de Liberação No. 9 (Novo leiaute da NF-e, NT 2018.005 v.1.10). Publicado em 27/02/2019."
+        },
+        {
+          "id": "exibirArquivo.aspx?conteudo=EQhOQMgipXY=",
+          "titulo": "Schemas XML NF-e - Pacote de Liberação nº 010g v.1.03 - NT 2026.006 v.1.00 e NT 2026.008 v.1.00 (Publicado em 26/10/26)"
         },
         {
           "id": "exibirArquivo.aspx?conteudo=F/08vf17NhQ=",
@@ -321,6 +329,10 @@
           "titulo": "Esquemas XML NF-e - Pacote de Liberação No. 8e (05/08/2014) (ZIP)"
         },
         {
+          "id": "exibirArquivo.aspx?conteudo=YhWikFoTxUo=",
+          "titulo": "Schemas XML NF-e - Pacote de Liberação nº 010h v.1.03 - NT 2026.006 v.1.00, NT 2026.008 v.1.01 e NT 2026.005 v.1.00 (Publicado em 13/11/2026)"
+        },
+        {
           "id": "exibirArquivo.aspx?conteudo=Z56PxmDvwqI=",
           "titulo": "Esquemas XML NF-e - Pacote de Liberação No. 6t (21/03/2014) (ZIP)"
         },
@@ -339,6 +351,10 @@
         {
           "id": "exibirArquivo.aspx?conteudo=bg4j7fiynz0=",
           "titulo": "Esquemas XML NF-e - Pacote de Liberação No. 6m (01/08/2012) (ZIP)"
+        },
+        {
+          "id": "exibirArquivo.aspx?conteudo=c14derMqb2Y=",
+          "titulo": "Schemas XML NF-e/NFC-e - Pacote de Liberação 010e_v.1.02 (ZIP) - NT 2025.002 v.1.40 , NT 2026.002 v.1.0 e NT 2026.003 v.1.0 - (Publicado em 10/07/2026)"
         },
         {
           "id": "exibirArquivo.aspx?conteudo=cEmKJvnCyLQ=",
@@ -775,6 +791,10 @@
           "titulo": "Nota Técnica 2016.002 - v.1.40 - Publicada em 24/10/2017"
         },
         {
+          "id": "exibirArquivo.aspx?conteudo=7xf05PpO4Z0=",
+          "titulo": "Nota Técnica 2026.006 v1.01 - Publicada em 30/10/2026"
+        },
+        {
           "id": "exibirArquivo.aspx?conteudo=7y4AFjI4sJ4=",
           "titulo": "Nota Técnica 2016.003 - v.2.10 - Publicada em 14/09/2021"
         },
@@ -855,8 +875,16 @@
           "titulo": "Nota Técnica 2025.002.v.1.10 - Publicada em 09/06/2025"
         },
         {
+          "id": "exibirArquivo.aspx?conteudo=BEIigWk+JUg=",
+          "titulo": "Nota Técnica 2026.013 v.1.00 - Publicada em 18/12/2026"
+        },
+        {
           "id": "exibirArquivo.aspx?conteudo=BMPFMBoln3w=",
           "titulo": "Nota Técnica 2010.005 - Publicada em 06/07/2010"
+        },
+        {
+          "id": "exibirArquivo.aspx?conteudo=BMcHSMEoepU=",
+          "titulo": "Nota Técnica 2025.002 v1.53 - Publicada em 30/10/2026"
         },
         {
           "id": "exibirArquivo.aspx?conteudo=BTPBprGTrG4=",
@@ -909,6 +937,10 @@
         {
           "id": "exibirArquivo.aspx?conteudo=CtiBWEXJP0k=",
           "titulo": "Nota Técnica 2016.001 - v.1.00 - Publicada em 01/11/2016"
+        },
+        {
+          "id": "exibirArquivo.aspx?conteudo=DCFRgnlk4g8=",
+          "titulo": "Nota Técnica NT2023.002_v1.02 - Publicada em 27/10/2026"
         },
         {
           "id": "exibirArquivo.aspx?conteudo=DEisbx2XCIs=",
@@ -987,6 +1019,10 @@
           "titulo": "Nota Técnica 2023.003 v.1.20 - Publicada em 08/10/2024"
         },
         {
+          "id": "exibirArquivo.aspx?conteudo=G/xTZsy3NEA=",
+          "titulo": "Nota Técnica 2026.006 v1.02 - Publicada em 02/12/2026"
+        },
+        {
           "id": "exibirArquivo.aspx?conteudo=G2gXyQBCCZQ=",
           "titulo": "Nota Técnica 2020.001 - v.1.50 - Publicada em 06/03/2024"
         },
@@ -1003,8 +1039,16 @@
           "titulo": "Nota Técnica 2018.002 - v.1.00 - Publicada em 23/04/2018"
         },
         {
+          "id": "exibirArquivo.aspx?conteudo=HInG7WD5Sj8=",
+          "titulo": "Nota Técnica 2026.005 v1.00 - Publicada em 30/10/2026"
+        },
+        {
           "id": "exibirArquivo.aspx?conteudo=HXPO8VLbh4o=",
           "titulo": "Nota Técnica 2025.002 v.1.52 - Publicada em 01/10/2026"
+        },
+        {
+          "id": "exibirArquivo.aspx?conteudo=HXzgTeht+5Q=",
+          "titulo": "Nota Técnica 2026.007 v1.11 - Publicada em 30/10/2026"
         },
         {
           "id": "exibirArquivo.aspx?conteudo=HYPw+DBncKo=",
@@ -1171,6 +1215,10 @@
           "titulo": "Nota Técnica 2018.001 - v.1.00 - Publicada em 19/04/2018"
         },
         {
+          "id": "exibirArquivo.aspx?conteudo=PVjdIcA/H2s=",
+          "titulo": "Nota Técnica 2026.008 v1.01 - Publicada em 30/10/2026"
+        },
+        {
           "id": "exibirArquivo.aspx?conteudo=Pa6GWghiG3c=",
           "titulo": "Nota Técnica 2010.007 - Publicada em 29/11/2010"
         },
@@ -1311,6 +1359,10 @@
           "titulo": "Nota Técnica 2025.002.v.1.00 - Publicada em 28/03/2025"
         },
         {
+          "id": "exibirArquivo.aspx?conteudo=YtdheW9Fohk=",
+          "titulo": "Nota Técnica 2025.002 v.1.61 - Publicada em 09/12/2026"
+        },
+        {
           "id": "exibirArquivo.aspx?conteudo=Z1ivX0aahCM=",
           "titulo": "Nota Técnica 2011.004 - Publicada em 26/07/2011"
         },
@@ -1345,6 +1397,10 @@
         {
           "id": "exibirArquivo.aspx?conteudo=bBbBVKSai3U=",
           "titulo": "Nota Técnica 2025.002 v.1.36 - Publicada em 30/04/2026"
+        },
+        {
+          "id": "exibirArquivo.aspx?conteudo=bKlqICSxX2g=",
+          "titulo": "Nota Técnica 2026.010 v.1.10 - Publicada em 07/12/2026"
         },
         {
           "id": "exibirArquivo.aspx?conteudo=c/xA1KV0IBY=",
@@ -1523,6 +1579,10 @@
           "titulo": "Nota Técnica 2024.001 -v.1.10 - Publicada em 17/06/2024"
         },
         {
+          "id": "exibirArquivo.aspx?conteudo=lCYgbVn2A/A=",
+          "titulo": "Nota Técnica 2026.011 v.1.00 - Publicada em 07/12/2026"
+        },
+        {
           "id": "exibirArquivo.aspx?conteudo=lWEyoabukyw=",
           "titulo": "Nota Técnica 2025.002 v.1.40 - Publicada em 20/05/2026"
         },
@@ -1631,6 +1691,10 @@
           "titulo": "Nota Técnica 2007.005 - Publicada em 30/11/2010"
         },
         {
+          "id": "exibirArquivo.aspx?conteudo=rOcNQUi7Alw=",
+          "titulo": "Nota Técnica 2026.008 v1.02 - Publicada em 02/12/2026"
+        },
+        {
           "id": "exibirArquivo.aspx?conteudo=rrVF29xpuiQ=",
           "titulo": "Nota Técnica 2015.003 - v.1.93 - Publicada em 20/01/2017"
         },
@@ -1677,6 +1741,10 @@
         {
           "id": "exibirArquivo.aspx?conteudo=swvdr1Waqik=",
           "titulo": "Nota Técnica 2018.005 - v.1.40 - Publicada em 13/09/2024"
+        },
+        {
+          "id": "exibirArquivo.aspx?conteudo=t+PfSKHC1jQ=",
+          "titulo": "Nota Técnica 2025.002 v.1.60 - Publicada em 04/12/2026"
         },
         {
           "id": "exibirArquivo.aspx?conteudo=t3f8GiTbHG8=",
@@ -1815,6 +1883,10 @@
           "titulo": "Nota Técnica 2020.002 - v.1.01 - Publicada em 19/08/2022"
         },
         {
+          "id": "exibirArquivo.aspx?conteudo=zSgnErINMF8=",
+          "titulo": "Nota Técnica 2026.005 v1.01 - Publicada em 02/12/2026"
+        },
+        {
           "id": "exibirArquivo.aspx?conteudo=zcqqdtzgG8c=",
           "titulo": "Nota Técnica 2019.001 - v.1.20 - Publicada em 20/08/2019"
         }
@@ -1863,6 +1935,10 @@
         {
           "id": "exibirArquivo.aspx?conteudo=6KiYymMwdyQ=",
           "titulo": "Informe Técnico 2024.002 v.1.11 - Publicado em 06/03/2026"
+        },
+        {
+          "id": "exibirArquivo.aspx?conteudo=7/pL4JcNqWM=",
+          "titulo": "Informe Técnico 2026.004 v1.00 - Publicado em 18/12/2026"
         },
         {
           "id": "exibirArquivo.aspx?conteudo=8Jb+bFd3mdM=",
@@ -1949,6 +2025,10 @@
           "titulo": "Informe Técnico 2025.003 - v.1.00 - Publicado em 11/06/2025"
         },
         {
+          "id": "exibirArquivo.aspx?conteudo=WYEtloOC2CQ=",
+          "titulo": "Informe Técnico 2025.002 v1.71 - Publicado em 30/10/2026"
+        },
+        {
           "id": "exibirArquivo.aspx?conteudo=XBgqrMtxPVY=",
           "titulo": "Informe Técnico 2024.001 - v. 1.00 - CORRIGIDO em 09/12/24 - Publicado em 07/12/2024"
         },
@@ -2013,6 +2093,10 @@
           "titulo": "Informe Técnico 2025.004 v.1.10 - Publicado em 24/04/2026"
         },
         {
+          "id": "exibirArquivo.aspx?conteudo=ubZJ18I0T78=",
+          "titulo": "Informe Técnico 2026.003 v1.00 - Publicado em 30/10/2026"
+        },
+        {
           "id": "exibirArquivo.aspx?conteudo=vZg2QuZtVg0=",
           "titulo": "Informe Técnico 2026.001 v.1.01 - meios de pagamento - Publicado em 25/08/2026"
         },
@@ -2027,6 +2111,10 @@
       "url": "https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=hXHrw4cadF8=",
       "itens": [
         {
+          "id": "exibirArquivo.aspx?conteudo=4URZVQmKGDI=",
+          "titulo": "Ato Técnico Conjunto nº 14/2026"
+        },
+        {
           "id": "exibirArquivo.aspx?conteudo=BxFbAhMHvAo=",
           "titulo": "Ato Técnico Conjunto nº 08/2026"
         },
@@ -2035,8 +2123,20 @@
           "titulo": "Ato Técnico Conjunto nº 1/2026"
         },
         {
+          "id": "exibirArquivo.aspx?conteudo=Oz4oZzJL3JU=",
+          "titulo": "Ato Técnico Conjunto nº 16/2026"
+        },
+        {
           "id": "exibirArquivo.aspx?conteudo=VNjdHjP3sDs=",
           "titulo": "Ato Técnico Conjunto nº 2/2026"
+        },
+        {
+          "id": "exibirArquivo.aspx?conteudo=smW4wB7T1Cs=",
+          "titulo": "Ato Técnico Conjunto nº 10/2026"
+        },
+        {
+          "id": "exibirArquivo.aspx?conteudo=yj4S1gt2NpM=",
+          "titulo": "Ato Técnico Conjunto nº 13/2026"
         }
       ]
     },
@@ -2044,6 +2144,10 @@
       "titulo": "Portal da NF-e: Manuais",
       "url": "https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=ndIjl+iEFdE=",
       "itens": [
+        {
+          "id": "exibirArquivo.aspx?conteudo=Dw3K4SSf2zg=",
+          "titulo": "Manual de especificações técnicas do DANFE_NFC-e e Qr_Code Versão 6.1"
+        },
         {
           "id": "exibirArquivo.aspx?conteudo=J+I+v4eN00E=",
           "titulo": "------> Anexo I - Leiaute e Regra de Validação - NF-e e NFC-e"
@@ -2085,10 +2189,6 @@
           "titulo": "------> Anexo IV - Manual de Contingência - NFC-e"
         },
         {
-          "id": "exibirArquivo.aspx?conteudo=k/IuuaW4YiY=",
-          "titulo": "Manual de especificações técnicas do DANFE_NFC-e e Qr_Code Versão 6.0"
-        },
-        {
           "id": "exibirArquivo.aspx?conteudo=tG8+fKpcfbM=",
           "titulo": "Manual de Especificações da Contingência Offline para NFC-e - versão 2.0"
         }
@@ -2099,20 +2199,20 @@
       "url": "https://dfe-portal.svrs.rs.gov.br/Mdfe/Documentos",
       "itens": [
         {
-          "id": "DFE/12/IT 2025.002 v.1.70 - cClassTrib.xlsx",
-          "titulo": "IT 2025.002 v.1.70 - cClassTrib.xlsx"
-        },
-        {
           "id": "DFE/12/IT 2025.002 v.1.70 - cCredPres.xlsx",
           "titulo": "IT 2025.002 v.1.70 - cCredPres.xlsx"
+        },
+        {
+          "id": "DFE/12/Tabela IT 2025.002 v.1.71 - cClassTrib.xlsx",
+          "titulo": "Tabela IT 2025.002 v.1.71 - cClassTrib.xlsx"
         },
         {
           "id": "DFE/12/Tabela_de_meios_de_pagamento - 04032026.xlsx",
           "titulo": "Tabela_de_meios_de_pagamento - 04032026.xlsx"
         },
         {
-          "id": "DFE/16/IT 2025.002 v.1.70 - Tabelas de Classificação do IBS e da CBS.pdf",
-          "titulo": "IT 2025.002 v.1.70 - Tabelas de Classificação do IBS e da CBS.pdf"
+          "id": "DFE/16/IT 2025.002 v.1.71 - Tabelas de Classificação do IBS e da CBS.pdf",
+          "titulo": "IT 2025.002 v.1.71 - Tabelas de Classificação do IBS e da CBS.pdf"
         },
         {
           "id": "DFE/16/IT 2026.001 v.1.01 - Tabelas de Meios de Pagamento para Vinculação com o Split.pdf",
@@ -2229,72 +2329,88 @@
       "url": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual",
       "itens": [
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo-c-indop-ibscbs-snnfse-v1-01.xlsx",
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo-a-municipio-ibge-paises-iso2-snnfse-v1.00-20251210.xlsx",
+          "titulo": "ANEXO_A-MUNICIPIO_IBGE-PAISES_ISO2-v1.00-SNNFSe"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo-b-nbs2-lista-servico-nacional-snnfse-v1.01-20260122.xlsx",
+          "titulo": "ANEXO_B-NBS2-LISTA_SERVICO_NACIONAL-SNNFSe-v1.01"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo-c-indop-ibscbs-snnfse-v1.01.xlsx",
           "titulo": "ANEXO_C-INDOP_IBSCBS-SNNFSe-v1.01"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo_a-municipio_ibge-paises_iso2-v1-00-snnfse-20251210.xlsx",
-          "titulo": "ANEXO_A-MUNICIPIO_IBGE-PAISES_ISO2-v1.00-SNNFSe-20251210"
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo-i-sefin-adn-dps-nfse-snnfse-v1-02-20261210.xlsx",
+          "titulo": "ANEXO_I-SEFIN_ADN-DPS_NFSe-SNNFSe-v1.02 (na pasta: anexo-i-sefin-adn-dps-nfse-snnfse-v1.02-20261210.xlsx)"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo_b-nbs2-lista_servico_nacional-snnfse-v1-01-20260122.xlsx",
-          "titulo": "ANEXO_B-NBS2-LISTA_SERVICO_NACIONAL-SNNFSe-v1.01-20260122"
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo-i-sefin-adn-dps-nfse-snnfse-v1.01-20260209.xlsx",
+          "titulo": "ANEXO_I-SEFIN_ADN-DPS_NFSe-SNNFSe-v1.01"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo_i-sefin_adn-dps_nfse-snnfse-v1-01-20260209.xlsx",
-          "titulo": "ANEXO_I-SEFIN_ADN-DPS_NFSe-SNNFSe-v1.01-20260209"
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo-i-sefin-adn-dps-nfse-snnfse-v1.02-20261208.xlsx",
+          "titulo": "anexo-i-sefin-adn-dps-nfse-snnfse-v1.02-20261208.xlsx"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo_ii-sefin_adn-pedregevt_evt-snnfse-v1-01-20260122.xlsx",
-          "titulo": "ANEXO_II-SEFIN_ADN-PEDREGEVT_EVT-SNNFSe-v1.01-20260122"
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo-ii-sefin-adn-pedregevt-evt-snnfse-v1.01-20260122.xlsx",
+          "titulo": "ANEXO_II-SEFIN_ADN-PEDREGEVT_EVT-SNNFSe-v1.01"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo_iii-cnc-snnfse-v1-00-20251216.xlsx",
-          "titulo": "ANEXO_III-CNC-SNNFSe-v1.00-20251216"
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo-ii-sefin-adn-pedregevt-evt-snnfse-v1.02-20261208.xlsx",
+          "titulo": "ANEXO_II-SEFIN_ADN-PEDREGEVT_EVT-SNNFSe-v1.02"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo_iv-adn-snnfse-v1-00-20251216.xlsx",
-          "titulo": "ANEXO_IV-ADN-SNNFSe-v1.00-20251216"
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo-iii-cnc-snnfse-v1.00-20251216.xlsx",
+          "titulo": "ANEXO_III-CNC-SNNFSe-v1.00"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo_v-painel_adm_municipal-snnfse-v1-00-20251216.xlsx",
-          "titulo": "ANEXO_V-PAINEL_ADM_MUNICIPAL-SNNFSe-v1.00-20251216"
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo-iv-adn-snnfse-v1.00-20251216.xlsx",
+          "titulo": "ANEXO_IV-ADN-SNNFSe-v1.00"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/guia-do-painel-administrativo-municipal-nfs-e-v1-2-out2025.pdf",
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/anexo-v-painel-adm-municipal-snnfse-v1.00-20251216.xlsx",
+          "titulo": "ANEXO_V-PAINEL_ADM_MUNICIPAL-SNNFSe-v1.00"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/esquemas-xsd-v1.01-20260209.zip",
+          "titulo": "NFSe-ESQUEMAS_XSD-v1.01"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/esquemas-xsd-v1.02-20261208.zip",
+          "titulo": "NFSe-ESQUEMAS_XSD-v1.02"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/guia-emissor-publico-nacional-web-snnfse-erv-v1.4-20261208.pdf",
+          "titulo": "Guia do Emissor Público Nacional Web (na pasta: guia-emissor-publico-nacional-web-snnfse-erv-v1.4-20261208-20261208.pdf)"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/guia-painel-administrativo-municipal-snnfse-v1.4-20261208.pdf",
           "titulo": "Guia do Painel Administrativo Municipal"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/guia-emissorpubliconacionalweb_snnfse-ern-v12.pdf",
-          "titulo": "Guia do Emissor Público Nacional Web"
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/manual-contribuintes-api-adn-snnfse-v1-1-20261103.pdf",
+          "titulo": "API - Manual de Contribuintes - Guia de Utilização das APIs do ADN - versão 1.1 (na pasta: manual-contribuintes-api-adn-snnfse-v1.1-20261103.pdf)"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/manual-contribuintes-apis-adn-sistema-nacional-nfse.pdf",
-          "titulo": "API - Manual de Contribuintes - Guia de Utilização das APIs do ADN"
-        },
-        {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/manual-contribuintes-emissor-publico-api-emissao-decisao-administrativa-e-judicial.pdf",
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/manual-contribuintes-emissor-publico-api-emissao-decisao-administrativa-judicial-v1.0-20260126.pdf",
           "titulo": "API - Manual de Contribuintes - Emissor Público Nacional - Emissão por Decisão Administrativa ou Judicial"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/manual-contribuintes-emissor-publico-api-sistema-nacional-nfs-e-v1-2-out2025.pdf",
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/manual-contribuintes-emissor-publico-api-snnfse-v1.0-20250317.pdf",
           "titulo": "API - Manual de Contribuintes - Emissor Público"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/manual-municipios-apis-adn-sistema-nacional-nfs-e-v1-2-out21025.pdf",
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/manual-municipios-api-adn-snnfse-v2.0-20251125.pdf",
           "titulo": "API - Manual de Municípios - ADN (Compartilhamento)"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/manual-municipios-cnc-api-sistema-nacional-nfs-e-v1-2-out21025.pdf",
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/manual-municipios-cnc-api-snnfse-v1.0-20250325.pdf",
           "titulo": "API - Manual de Municípios - CNC (Cadastro Nacional de Contribuintes)"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/manual-municipios-emissor-publico-api-sistema-nacional-nfs-e-v1-2-out21025.pdf",
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/manual-municipios-emissor-publico-api-snnfse-v1.0-20250317.pdf",
           "titulo": "API - Manual de Municípios - Emissor Público"
-        },
-        {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/nfse-esquemas_xsd-v1-01-20260209.zip",
-          "titulo": "NFSe-ESQUEMAS_XSD-v1.01-20260209"
         }
       ]
     },
@@ -2311,28 +2427,64 @@
           "titulo": "ANEXO_C-INDOP_IBSCBS-SNNFSe-PRODREST-v1.01-20260122"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/anexo_i-sefin_adn-dps_nfse-snnfse-prodrest-v1-01-20260209.xlsx",
-          "titulo": "ANEXO_I-SEFIN_ADN-DPS_NFSe-SNNFSe-PRODREST-v1.01-20260209"
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/anexo_i-sefin_adn-dps_nfse-snnfse_prodrest-v1-01-20261124.xlsx",
+          "titulo": "ANEXO_I-SEFIN_ADN-DPS_NFSe-SNNFSe_PRODREST-v1.01-20261124.xlsx"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/anexo_ii-sefin_adn-pedregevt_evt-snnfse-prodrest-v1-01-202601122.xlsx",
-          "titulo": "ANEXO_II-SEFIN_ADN-PEDREGEVT_EVT-SNNFSe-PRODREST-v1.01-202601122"
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/anexo_i-sefin_adn-dps_nfse-snnfse_prodrest-v1-02-20261208.xlsx",
+          "titulo": "ANEXO_I-SEFIN_ADN-DPS_NFSe-SNNFSe_PRODREST-v1.02-20261208"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/esquemas-nfse-rtc-v1-01-20260727.zip",
-          "titulo": "NFSe-ESQUEMAS_XSD-PRODREST-v1.01-20260727"
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/anexo_i-sefin_adn-dps_nfse-snnfse_prodrest-v1-02-20261210.xlsx",
+          "titulo": "Anexo I SEFIN ADN DPS NFSe SNNFSe Produção Restrita versão 1.02 20261210 (na pasta: ANEXO_I-SEFIN_ADN-DPS_NFSe-SNNFSe_PRODREST-v1.02-20261210)"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/anexo_ii-sefin_adn-pedregevt_evt-snnfse_prodrest-v1-01-20261020.xlsx",
+          "titulo": "ANEXO_II-SEFIN_ADN-PEDREGEVT_EVT-SNNFSe_PRODREST-v1.01-20261020.xlsx"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/anexo_ii-sefin_adn-pedregevt_evt-snnfse_prodrest-v1-02-20261208.xlsx",
+          "titulo": "Anexo II SEFIN ADN PEDREGEVT EVT SNNFSe Produção Restrita versão 1.02 20261208 (na pasta: ANEXO_II-SEFIN_ADN-PEDREGEVT_EVT-SNNFSe_PRODREST-v1.02-20261208)"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/documentacao-tecnica-rtc-producao-restrita",
+          "titulo": "Documentação Técnica (Homologação/testes)"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/esquemas-xsd-producao-restrita-20261124.zip",
+          "titulo": "esquemas-xsd-producao-restrita-20261124.zip"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/esquemas-xsd-producao-restrita-20261208.zip",
+          "titulo": "Esquemas XSD Produção Restrita 20261208"
         },
         {
           "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/guia-utilizacao-do-man-v1-00-08abr2026.pdf",
-          "titulo": "Guia para Utilização do Módulo de Apuração Nacional"
+          "titulo": "Guia para Utilização do Módulo de Apuração Nacional (na pasta: Guia para Utilização do MAN v1.00 08abr2026.pdf)"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/guia_emissor_publico_nacional_web_snnfse-ern_versao_1-2-1.pdf",
-          "titulo": "Guia do Emissor Público Nacional Web (com formulário IBS/CBS)"
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/prod-res-guia-emissor-publico-nacional-web-snnfse-ern-v1-4-20261124.pdf",
+          "titulo": "Guia do Emissor Público Nacional Web (com formulário IBS/CBS) versão 1.4 20261124 (na pasta: PROD-RES-guia-emissor-publico-nacional-web-snnfse-ern-v1.4-20261124.pdf)"
         },
         {
-          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/nt-004-se-cgnfse-novo-layout-rtc-v2-00-20251210.pdf",
-          "titulo": "Nota Técnica SE/CGNFS-e nº 004 - Versão 2.0"
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/prod-res-guia-painel-administrativo-municipal-snnfse-v1-4-20261123.pdf",
+          "titulo": "Guia do Painel Administrativo Municipal versão 1.4 20261123 (na pasta: PROD-RES-guia-painel-administrativo-municipal-snnfse-v1.4-20261123.pdf)"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/prod-res-manual-municipios-apis-adn-snnfse-v2-1-20261123.pdf",
+          "titulo": "Manual dos Municípios API ADN versão 2.1 20261123 (na pasta: PROD-RES-manual-municipios-apis-adn-snnfse-v2.1-20261123.pdf)"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/prod-res-manual-municipios-emissor-publico-api-snnfse-v1-2-20261123.pdf",
+          "titulo": "Manual dos Municípios API Emissor Público versão 1.2 20261123 (na pasta: PROD-RES-manual-municípios-emissor-publico-api-snnfse-v1.2-20261123.pdf)"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexovii-indop_ibscbs_v1-03-00-nt009.xlsx",
+          "titulo": "Anexo VII IndOp IBSCBS versão 1.03.00"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-009-se-cgnfse-v1-02.pdf",
+          "titulo": "Nota Técnica SE/CGNFS-e nº 009 v1.02"
         }
       ]
     },
@@ -2341,68 +2493,148 @@
       "url": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc",
       "itens": [
         {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/anexovi-leiautesrn_rtc_ibscbs-v1-01-03-nt004.xlsx",
+          "titulo": "AnexoVI-Leiautes_RN_RTC_IBSCBS-v1.01.03"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/nfse-esquemas_xsd-rtc-v1-00-20251210.zip",
+          "titulo": "Esquemas XSD do AnexoVI v1.01.03"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/nt-004-se-cgnfse-novo-layout-rtc-v2-00-20251210.pdf",
+          "titulo": "Nota Técnica SE/CGNFS-e nº 004 versão 2.00 10/12/2025"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexo_viii-tabela-correlacao-v01-02-00-20261026.xlsx",
+          "titulo": "Anexo VIII v1.02.00 26/10/2026 (na pasta: Anexo_VIII-Tabela-Correlação-v01.02.00-20261026.xlsx)"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexo_x-snnfsedigi-v1-00-1.xlsx",
+          "titulo": "ANEXO_X-SNNFSeDigi-v1.00 (na pasta: ANEXO_X-SNNFSeDigi-v1.00 1.xlsx)"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexovi-leiautesrn_rtc_ibscbs-v1-00-01.xlsx",
+          "titulo": "AnexoVI-LeiautesRN_RTC_IBSCBS-V1.00.01"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexovi-leiautesrn_rtc_ibscbs-v1-01-01.xlsx",
+          "titulo": "AnexoVI-LeiautesRN_RTC_IBSCBS-V1.01.01"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexovi-leiautesrn_rtc_ibscbs-v1-01-02.xlsx",
+          "titulo": "AnexoVI-LeiautesRN_RTC_IBSCBS-V1.01.02"
+        },
+        {
           "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexovi-leiautesrn_rtc_ibscbs-v1-02-00.xlsx",
-          "titulo": "AnexoVI-LeiautesRN_RTC_IBSCBS-V1.02.01 - NT005"
+          "titulo": "AnexoVI-Leiautes_RN_RTC_IBSCBS-v1.02.01 (NT005) (na pasta: AnexoVI-LeiautesRN_RTC_IBSCBS-V1.02.01 - NT005)"
         },
         {
           "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexovi-leiautesrn_rtc_ibscbs-v1-03-00-2013-nt007.xlsx",
-          "titulo": "AnexoVI-LeiautesRN_RTC_IBSCBS-V1.03.00 – NT007"
+          "titulo": "AnexoVI-Leiautes_RN_RTC_IBSCBS-v1.03.00 (NT007) (na pasta: AnexoVI-LeiautesRN_RTC_IBSCBS-V1.03.00 – NT007)"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexovi-leiautesrn_rtc_ibscbs-v1-04-00-2013-nt009.xlsx",
+          "titulo": "AnexoVI-LeiautesRN_RTC_IBSCBS-V1.04.00 – NT009"
         },
         {
           "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexovi-leiautesrn_rtc_ibscbs-v1-04-01-nt009.xlsx",
-          "titulo": "AnexoVI-LeiautesRN_RTC_IBSCBS-v1.04.01 - NT009 v1.01"
+          "titulo": "AnexoVI-LeiautesRN_RTC_IBSCBS-v1.04.01-NT009.xlsx"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexovi-leiautesrn_rtc_ibscbs-v1-04-02-nt009.xlsx",
+          "titulo": "AnexoVI-Leiautes_RN_RTC_IBSCBS-v1.04.02 (NT009 v1.02) (na pasta: AnexoVI-LeiautesRN_RTC_IBSCBS-V1.04.02 NT009)"
         },
         {
           "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexovii-indop_ibscbs_v1-00-00.xlsx",
-          "titulo": "AnexoVII-IndOp_IBSCBS_V1.00.00"
+          "titulo": "AnexoVII-IndOp_IBSCBS-v1.00.00 (na pasta: AnexoVII-IndOp_IBSCBS_V1.00.00)"
         },
         {
           "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexovii-indop_ibscbs_v1-01-00.xlsx",
-          "titulo": "AnexoVII-IndOp_IBSCBS_V1.01.00"
+          "titulo": "AnexoVII-IndOp_IBSCBS-v1.01.00 (na pasta: AnexoVII-IndOp_IBSCBS_V1.01.00)"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexovii-indop_ibscbs_v1-02-00.xlsx",
+          "titulo": "AnexoVII-IndOp_IBSCBS_V1.02.00"
         },
         {
           "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexovii-indop_ibscbs_v1-03-00-nt009.xlsx",
-          "titulo": "AnexoVII-IndOp_IBSCBS_v1.03.00 - NT009 v1.01"
+          "titulo": "AnexoVII-IndOp_IBSCBS-v1.03.00 (NT009 v1.01) (na pasta: AnexoVII-IndOp_IBSCBS_v1.03.00-NT009.xlsx)"
         },
         {
           "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexoviii-correlacaoitemnbsindopcclasstrib_ibscbs_v1-00-00.xlsx",
-          "titulo": "AnexoVIII versão 1.00.00 - Correlação entre Item de Serv., NBS, cClassTrib e cIndOp (AnexoVII)"
+          "titulo": "Anexo VIII v1.00.00 (na pasta: AnexoVIII-CorrelacaoItemNBSIndOpCClassTrib_IBSCBS_V1.00.00)"
         },
         {
           "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexoviii-correlacaoitemnbsindopcclasstrib_ibscbs_v1-01-00.xlsx",
-          "titulo": "AnexoVIII versão 1.01.00 - Correlação entre Item de Serv., NBS, cClassTrib e cIndOp (AnexoVII)"
+          "titulo": "AnexoVIII-CorrelacaoItemNBSIndOpCClassTrib_IBSCBS_V1.01.00"
         },
         {
           "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nota-tecnica-001-se-cgnfse-novo-layout-rtc.pdf",
-          "titulo": "Nota Técnica SE/CGNFS-e nº 001"
+          "titulo": "Nota Técnica SE/CGNFS-e nº 001 (na pasta: Nota Técnica SE/CGNFS-e nº 001, de 01 de agosto de 2024)"
         },
         {
           "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nota-tecnica-009-se-cgnfs-e-v-1-01.pdf",
-          "titulo": "Nota Técnica SE/CGNFS-e nº 009 versão 1.01 (01/10/2026)"
+          "titulo": "Nota-Técnica-009-SE-CGNFS-e-v-1.01.pdf"
         },
         {
           "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nota-tecnica-se-cgnfs-e-no-002-de-28-de-fevereiro-de-2025",
-          "titulo": "Nota Técnica SE/CGNFS-e nº 002"
+          "titulo": "Nota Técnica SE/CGNFS-e nº 002 28/02/2025 (na pasta: Nota Técnica SE/CGNFS-e nº 002, de 28 de fevereiro de 2025)"
         },
         {
           "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-003-1-2-se-cgnfse-novo-layout-rtc.pdf",
-          "titulo": "Nota Técnica SE/CGNFS-e nº 003"
+          "titulo": "Nota Técnica SE/CGNFS-e nº 003 (na pasta: Nota Técnica SE/CGNFS-e nº 003, de 04 de julho de 2025)"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-004-se-cgnfse-novo-layout-rtc.pdf",
+          "titulo": "Nota Técnica SE/CGNFS-e nº 004, de 19 de agosto de 2025"
         },
         {
           "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-005-se-cgnfse-novo-layout-rtc.pdf",
-          "titulo": "Nota Técnica SE/CGNFS-e nº 005"
+          "titulo": "Nota Técnica SE/CGNFS-e nº 005 (na pasta: Nota Técnica SE/CGNFS-e nº 005, de 19 de novembro de 2025)"
         },
         {
           "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-006-se-cgnfse-leiaute-nfse-via.pdf",
-          "titulo": "Nota Técnica SE/CGNFS-e nº 006"
+          "titulo": "Nota Técnica SE/CGNFS-e nº 006 (na pasta: Nota Técnica SE/CGNFS-e nº 006, de 22 de janeiro de 2026)"
         },
         {
           "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-007-se-cgnfse-v1-0.pdf",
-          "titulo": "Nota Técnica SE/CGNFS-e nº 007"
+          "titulo": "Nota Técnica SE/CGNFS-e nº 007 (na pasta: Nota Técnica SE/CGNFS-e nº 007, de 7 de fevereiro de 2026)"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-008-se-cgnfse-danfse-20260505.pdf",
+          "titulo": "Nota Técnica SE/CGNFS-e nº 008, de 5 de maio de 2026"
         },
         {
           "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-008-se-cgnfse-danfse-20260714-v1-02.pdf",
-          "titulo": "Nota Técnica SE/CGNFS-e nº 008"
+          "titulo": "nt-008-se-cgnfse-danfse-20260714-v1-02.pdf"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-008-se-cgnfse-danfse-20261215-v-1-03-01.pdf",
+          "titulo": "Nota Técnica SE/CGNFS-e nº 008 versão 1.03.01 15/12/2026 (na pasta: NT 008- SE-CGNFSe - DANFSe - 20261215 - v. 1.03.01.pdf)"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-008-se-cgnfse-danfse-v1-03.pdf",
+          "titulo": "NT 008- SE-CGNFSe - DANFSe-v1.03"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-009-se-cgnfse-v1-0-1.pdf",
+          "titulo": "NT 009- SE-CGNFSe - V1.0"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-009-se-cgnfse-v1-02.pdf",
+          "titulo": "Nota Técnica SE/CGNFS-e nº 009 versão 1.02 23/10/2026 (na pasta: Nota Técnica SE\\CGNFS-e Nº 009 v1.02)"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-011-se-cgnfse-v1-0.pdf",
+          "titulo": "Nota Técnica SE/CGNFS-e 011 versão 1.00 (na pasta: NT 011- SE-CGNFSe - V1.0.pdf)"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/pl_nfse_nt04_rtcv101-esquemas.zip",
+          "titulo": "Esquemas XSD AnexoVI-LeiautesRN_RTC_IBSCBS-V1.01.02"
+        },
+        {
+          "id": "https://www.gov.br/nfse/pt-br/nfs-e-via/documentacao-tecnica/notas-tecnicas/nt-010-se-cgnfse-leiaute-nfse-via-v-1.00.pdf",
+          "titulo": "Nota Técnica SE/CGNFS-e nº 010 versão 1.00"
         }
       ]
     },
