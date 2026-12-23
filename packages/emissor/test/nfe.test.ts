@@ -380,11 +380,17 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
   });
 
   test('lote recebido (103): espera o recibo; recibo que não sai de pendente mantém os bytes com o nRec', async () => {
+    const logger = loggerEmMemoria();
     const c = await cenario(
-      {},
+      { logger },
       { sim: { respostaSincrona: 'assincrona', atrasoProcessamentoMs: 3000 }, esperaAvancaRelogio: true },
     );
-    autorizado(await c.emissor.emitir('nota-5', n(5)));
+    const { id } = autorizado(await c.emissor.emitir('nota-5', n(5)));
+    // Quem integra registra que a nota passou por recibo, mesmo autorizada: a chave liga o log ao desfecho.
+    const doLog = (evento: string) => logger.entradas.find((e) => e.mensagem === evento)?.campos;
+    const envio = doLog('nfe.autorizacao');
+    expect(envio).toMatchObject({ chNFe: id, cStat: '103', nRec: expect.stringMatching(/^[0-9]{15}$/) });
+    expect(doLog('nfe.recibo')).toMatchObject({ chNFe: id, nRec: envio?.nRec });
     expect(c.caminhos.filter((p) => p.endsWith('/NFeRetAutorizacao4')).length).toBeGreaterThan(0);
 
     const lento = await cenario(
