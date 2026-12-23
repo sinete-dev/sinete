@@ -1,6 +1,6 @@
 /**
  * `@sinete/cte/sefaz-sim`: SEFAZ simulada do CT-e, com estado e relógio injetado, para testes. Atende recepção,
- * consulta, status e eventos (cancelamento e carta de correção) nos seis autorizadores e nas duas SVC, cada um com base própria, sobre o contrato `TratadorSim` do
+ * consulta, status e eventos nos seis autorizadores e nas duas SVC, cada um com base própria, sobre o contrato `TratadorSim` do
  * `@sinete/sefaz-sim`: use com o `transporteSim` e o servidor HTTPS dele. Muda para lá quando o CT-e for publicado (ADR
  * 0017).
  */

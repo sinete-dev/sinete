@@ -1,6 +1,6 @@
 /** Cenário do CT-e contra o simulador em processo: certificado sintético, transporte e cliente. */
 import type { RelogioManual } from '@sinete/core';
-import { relogioManual } from '@sinete/core';
+import { ErroDeValidacao, relogioManual } from '@sinete/core';
 import type { CertificadoSintetico } from '@sinete/sefaz-sim';
 import { certificadoSintetico, transporteSim, URL_BASE_SIM } from '@sinete/sefaz-sim';
 import type { PedidoTransporte, Transporte } from '@sinete/transport';
@@ -79,3 +79,27 @@ export function comIde(c: CteMontado, campos: Readonly<Record<string, string>>):
 }
 
 export const assinar = (c: CteMontado, cert: CertificadoSintetico): Promise<string> => assinarCte(c, cert.assinador);
+
+export const codigo = (r: { readonly tipo: string; readonly cStat: string }): string => `${r.tipo} ${r.cStat}`;
+
+/** Um CT-e autorizado no simulador, na UF ou na SVC. */
+export async function autorizado(
+  cert: CertificadoSintetico,
+  e?: DadosCte,
+  tpEmis?: '7',
+): Promise<Cenario & { readonly chave: string; readonly nProt: string }> {
+  const cen = cenario(cert);
+  cen.sim.definirSvc('MT', true);
+  const normal = await montado(e);
+  const m = tpEmis === undefined ? normal : comIde(normal, { tpEmis });
+  const r = await cen.cliente.autorizar(await assinar(m, cert));
+  if (r.tipo !== 'autorizado') throw new Error(JSON.stringify(r));
+  return { ...cen, chave: m.chave, nProt: r.valor.nProt ?? '' };
+}
+
+/** As ocorrências do `ErroDeValidacao` de um pedido, como `caminho code origem`. */
+export async function ocorrencias(p: Promise<unknown>): Promise<string[]> {
+  const e = await p.catch((x: unknown) => x);
+  if (!(e instanceof ErroDeValidacao)) throw new Error(`esperava ErroDeValidacao, veio ${String(e)}`);
+  return e.ocorrencias.map((o) => `${o.caminho} ${o.code} ${o.origem ?? ''}`.trim());
+}

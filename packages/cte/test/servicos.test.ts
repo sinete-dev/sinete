@@ -14,14 +14,12 @@ import {
 } from '../src/index.ts';
 import { CTeElement, cteProcElement } from '../src/schemas/4.00.ts';
 import { CNPJ_TERCEIRO, chaveDoc } from './helpers/cte.ts';
-import { assinar, cenario, certificado, comIde, montado } from './helpers/sim.ts';
+import { assinar, cenario, certificado, codigo, comIde, montado } from './helpers/sim.ts';
 
 let c: CertificadoSintetico;
 beforeAll(async () => {
   c = await certificado();
 }, 60_000);
-
-const codigo = (r: { readonly tipo: string; readonly cStat: string }): string => `${r.tipo} ${r.cStat}`;
 
 describe('assinatura e QR Code', () => {
   test('o CT-e assinado confere, passa no schema e leva o QR Code da UF', async () => {

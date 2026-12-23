@@ -2,9 +2,10 @@
   "descricao": "Mensagens dos códigos que o simulador do CT-e devolve, com os marcadores entre colchetes trocados pelos valores.",
   "fontes": [
     "MOC CT-e 4.00 Visão Geral, itens 4.1 (grupos A a E), 4.5.5 e 4.6.5",
-    "MOC CT-e 4.00 Visão Geral, itens 5.1.5, 6.2.1 e 6.4.1 (eventos)",
+    "MOC CT-e 4.00 Visão Geral, itens 5.1.5, 6.2.1, 6.4.1, 6.5.1, 6.6.1, 6.8.1 e 6.9.1 (eventos)",
     "MOC CT-e 4.00 Anexo I, item 2.1 (grupo G)",
-    "NT 2026.004 v1.02 (853, 854)"
+    "NT 2026.004 v1.02 (853, 854)",
+    "NT 2023.002 v1.01 (insucesso na entrega)"
   ],
   "atualizadoEm": "2026-12-23",
   "motivos": {
@@ -71,10 +72,27 @@
     "681": "Rejeição: Informação não pode ser alterada por carta de correção",
     "731": "Rejeição: Consulta a uma Chave de Acesso muito antiga",
     "732": "Rejeição: Chave de acesso inválida (modelo diferente de 57)",
+    "755": "Rejeição: Autor do evento prestação do serviço em desacordo deve ser o tomador do serviço do CTe",
+    "787": "Rejeição: Data do evento de Prestação do Serviço em desacordo deve ocorrer em até 45 dias da autorização do CTe",
     "850": "Rejeição: O QR Code do CTe deve ser informado",
     "851": "Rejeição: Endereço do site da UF da Consulta via QR Code diverge do previsto",
     "852": "Rejeição: Parâmetro chave de acesso do QR Code divergente do CTe",
     "853": "Rejeição: Parâmetro sign não informado no QR Code para emissão em contingência",
-    "854": "Rejeição: Parâmetro sign não deve ser informado no QR Code para emissão Normal"
+    "854": "Rejeição: Parâmetro sign não deve ser informado no QR Code para emissão Normal",
+    "860": "Rejeição: Chave de acesso da NFe indicada no comprovante de entrega inválida [chNFe: [chNFe]][Motivo: [Motivo]]",
+    "862": "Rejeição: Vedado o cancelamento quando houver evento de Comprovante de Entrega associado",
+    "865": "Rejeição: Comprovante de entrega deve relacionar NFe para CTe de tipo de serviço Normal",
+    "866": "Rejeição: Protocolo do evento a ser cancelado não existe, não está associado ao CTe ou já está cancelado",
+    "870": "Rejeição: Não é permitido mais de um comprovante de entrega para CTe (exceto CTe Globalizado)",
+    "871": "Rejeição: Comprovante de entrega não pode informar NFe para CTe de tipo de serviço diferente de Normal",
+    "872": "Rejeição: Data e hora da entrega inválida",
+    "873": "Rejeição: Data e hora do hash do comprovante de entrega inválida",
+    "918": "Rejeição: Data e hora da tentativa entrega inválida",
+    "919": "Rejeição: Data e hora do hash do Insucesso de entrega inválida",
+    "920": "Rejeição: Não é permitido mais de um Insucesso de entrega para CTe (exceto CTe Globalizado)",
+    "921": "Rejeição: Insucesso de entrega deve relacionar NFe para CTe de tipo de serviço Normal",
+    "922": "Rejeição: Insucesso de entrega não pode informar NFe para CTe de tipo de serviço diferente de Normal",
+    "923": "Rejeição: Chave de acesso da NFe indicada no Insucesso de entrega inválida [chNFe: [chNFe]][Motivo: [Motivo]]",
+    "926": "Rejeição: Justificativa do insucesso é obrigatória para motivo outros"
   }
 }

@@ -20,7 +20,7 @@ import { CTeElement, retCTeElement } from '../schemas/4.00.ts';
 import { avulso } from '../services/proc.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
 import type { PedidoCteSim, StatusSim } from './contexto.ts';
-import { ehSvc, em, naoAtende, novoProtocolo, statusSim, texto } from './contexto.ts';
+import { documento, ehSvc, em, naoAtende, novoProtocolo, statusSim, texto } from './contexto.ts';
 import { preludio } from './preludio.ts';
 
 const CINCO_MINUTOS = 5 * 60_000;
@@ -46,6 +46,12 @@ function conferirQrCode(p: PedidoCteSim, raiz: ElementoXml, chave: string, cUF: 
   return parametros.has('sign') ? statusSim('854') : undefined;
 }
 
+/** O tomador: um dos participantes (`toma3`) ou outro (`toma4`). */
+function tomador(inf: ElementoXml): Documento {
+  const papel = ['rem', 'exped', 'receb', 'dest'][Number(texto(inf, 'ide/toma3/toma') || '4')];
+  return documento(em(inf, papel ?? 'ide/toma4'));
+}
+
 export async function recepcao(p: PedidoCteSim): Promise<string> {
   const { estado } = p;
   let cUF = '';
@@ -68,8 +74,7 @@ export async function recepcao(p: PedidoCteSim): Promise<string> {
   const id = atributoDe(inf, 'Id') ?? '';
   const chave = id.slice(3);
   cUF = texto(ide, 'cUF');
-  const cnpj = texto(emit, 'CNPJ');
-  const emitente: Documento = cnpj === '' ? { CPF: texto(emit, 'CPF') } : { CNPJ: cnpj };
+  const emitente = documento(emit);
 
   const recusa =
     naoAtende(p, cUF) ??
@@ -149,6 +154,9 @@ export async function recepcao(p: PedidoCteSim): Promise<string> {
     chave,
     autorizador: p.autorizador,
     emitente,
+    tomador: tomador(inf),
+    tpServ: texto(ide, 'tpServ'),
+    relacionaNfe: em(inf, 'infCTeNorm/infDoc/infNFe') !== undefined,
     serie,
     nCT,
     cCT: texto(ide, 'cCT'),

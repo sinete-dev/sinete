@@ -1,6 +1,6 @@
 /**
  * Serviços do CT-e 4.00 sobre o `@sinete/transport`: status, autorização síncrona, consulta da situação e eventos
- * (cancelamento e carta de correção).
+ * (cancelamento, carta de correção, comprovante e insucesso de entrega, e prestação em desacordo).
  *
  * O autorizador sai da UF da chave. A chave com `tpEmis` de SVC (7 ou 8) vai à SVC da UF, que é a única que responde por
  * ela: o CT-e autorizado na SVC é consultado nela a qualquer tempo, e o que a UF autorizou só existe na UF (MOC Visão
@@ -47,6 +47,22 @@ import {
   prepararCartaCorrecao,
   svcAceita,
 } from './eventos.ts';
+import type {
+  CancelarComprovanteEntregaCte,
+  CancelarInsucessoEntregaCte,
+  CancelarPrestacaoDesacordoCte,
+  ComprovanteEntregaCte,
+  InsucessoEntregaCte,
+  PrestacaoDesacordoCte,
+} from './eventos-operacao.ts';
+import {
+  prepararCancelamentoDoComprovante,
+  prepararCancelamentoDoDesacordo,
+  prepararCancelamentoDoInsucesso,
+  prepararComprovante,
+  prepararDesacordo,
+  prepararInsucesso,
+} from './eventos-operacao.ts';
 import type { DocumentoAssinado } from './proc.ts';
 import { avulso, documentoAssinadoCte, embutido, envelope } from './proc.ts';
 import type { CteServicoCliente, RespostaSoap } from './soap.ts';
@@ -175,6 +191,21 @@ export interface ClienteCte {
    * outra com o sequencial seguinte.
    */
   cartaCorrecao(pedido: CartaCorrecaoCte, opcoes?: EnvioOpcoes): Promise<ResultadoEventoCte>;
+  /** Comprovante de entrega (110180): um só por CT-e, até ser cancelado. */
+  comprovanteEntrega(pedido: ComprovanteEntregaCte, opcoes?: EnvioOpcoes): Promise<ResultadoEventoCte>;
+  /** Cancela o comprovante de entrega (110181). */
+  cancelarComprovanteEntrega(pedido: CancelarComprovanteEntregaCte, opcoes?: EnvioOpcoes): Promise<ResultadoEventoCte>;
+  /** Insucesso na entrega (110190): um só por CT-e, até ser cancelado. */
+  insucessoEntrega(pedido: InsucessoEntregaCte, opcoes?: EnvioOpcoes): Promise<ResultadoEventoCte>;
+  /** Cancela o insucesso na entrega (110191). */
+  cancelarInsucessoEntrega(pedido: CancelarInsucessoEntregaCte, opcoes?: EnvioOpcoes): Promise<ResultadoEventoCte>;
+  /**
+   * Prestação do serviço em desacordo (610110), do tomador, em até 45 dias da autorização. O assinador e o certificado
+   * do transporte são os dele.
+   */
+  prestacaoDesacordo(pedido: PrestacaoDesacordoCte, opcoes?: EnvioOpcoes): Promise<ResultadoEventoCte>;
+  /** Cancela a prestação em desacordo (610111), pelo mesmo tomador. */
+  cancelarPrestacaoDesacordo(pedido: CancelarPrestacaoDesacordoCte, opcoes?: EnvioOpcoes): Promise<ResultadoEventoCte>;
 }
 
 function lerChaveDeCte(chave: string, caminho: string): ChaveAcesso {
@@ -271,7 +302,7 @@ export function criarClienteCte(opcoesDoCliente: ClienteCteOpcoes): ClienteCte {
       Id: id,
       cOrgao: c.cUF,
       tpAmb,
-      ...autorDaChave(c),
+      ...(e.autor ?? autorDaChave(c)),
       chCTe: c.chave,
       dhEvento: formatarDh(opcoesDoCliente.relogio.agora(), deslocamentoDaUf(c.uf)),
       tpEvento: e.tpEvento,
@@ -323,6 +354,39 @@ export function criarClienteCte(opcoesDoCliente: ClienteCteOpcoes): ClienteCte {
 
     async cartaCorrecao(p: CartaCorrecaoCte, opcoes: EnvioOpcoes = {}): Promise<ResultadoEventoCte> {
       return enviarEvento(p.chave, prepararCartaCorrecao(p), opcoes.signal);
+    },
+
+    async comprovanteEntrega(p: ComprovanteEntregaCte, opcoes: EnvioOpcoes = {}): Promise<ResultadoEventoCte> {
+      return enviarEvento(p.chave, prepararComprovante(p), opcoes.signal);
+    },
+
+    async cancelarComprovanteEntrega(
+      p: CancelarComprovanteEntregaCte,
+      opcoes: EnvioOpcoes = {},
+    ): Promise<ResultadoEventoCte> {
+      return enviarEvento(p.chave, prepararCancelamentoDoComprovante(p), opcoes.signal);
+    },
+
+    async insucessoEntrega(p: InsucessoEntregaCte, opcoes: EnvioOpcoes = {}): Promise<ResultadoEventoCte> {
+      return enviarEvento(p.chave, prepararInsucesso(p), opcoes.signal);
+    },
+
+    async cancelarInsucessoEntrega(
+      p: CancelarInsucessoEntregaCte,
+      opcoes: EnvioOpcoes = {},
+    ): Promise<ResultadoEventoCte> {
+      return enviarEvento(p.chave, prepararCancelamentoDoInsucesso(p), opcoes.signal);
+    },
+
+    async prestacaoDesacordo(p: PrestacaoDesacordoCte, opcoes: EnvioOpcoes = {}): Promise<ResultadoEventoCte> {
+      return enviarEvento(p.chave, prepararDesacordo(p), opcoes.signal);
+    },
+
+    async cancelarPrestacaoDesacordo(
+      p: CancelarPrestacaoDesacordoCte,
+      opcoes: EnvioOpcoes = {},
+    ): Promise<ResultadoEventoCte> {
+      return enviarEvento(p.chave, prepararCancelamentoDoDesacordo(p), opcoes.signal);
     },
 
     async statusServico(opcoes: StatusServicoOpcoes = {}): Promise<ResultadoSefaz<StatusServico, never>> {
