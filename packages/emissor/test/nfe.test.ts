@@ -577,6 +577,59 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect([await job(c, 61), await job(c, 61)]).toEqual(['999-repetido', undefined]);
     });
 
+    const semMemoria = (s: TransmissaoStore): TransmissaoStore => {
+      const { registrarRecusa: _r, recusaRecente: _q, ...resto } = s;
+      return resto;
+    };
+    /** Um store de terceiros com a `ref` numa coluna de 36 caracteres, que recusa a maior. */
+    const comRefCurta = (s: TransmissaoStore): TransmissaoStore => ({
+      ...s,
+      async registrarRecusa(tipo, ref, recusa, janelaMs) {
+        if (ref.length > 36) throw new Error('value too long for type character varying(36)');
+        await s.registrarRecusa?.(tipo, ref, recusa, janelaMs);
+      },
+    });
+    const UUID = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    const configuracoes: readonly [string, (s: TransmissaoStore) => TransmissaoStore, Partial<EmissorNfeOpcoes>][] = [
+      ['store sem memória de recusas', semMemoria, {}],
+      ['recusaRepetida: false', (s) => s, { recusaRepetida: false }],
+      ['store com a ref em 36 caracteres', comRefCurta, {}],
+    ];
+    for (const [nome, adaptar, mais] of configuracoes) {
+      test(`o alerta comum já saiu na queda, ${nome}: avisa do número preso uma vez só`, async () => {
+        const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+        // Cada execução do job num objeto novo de store, como um processo novo, menos onde a marca é do processo.
+        const doProcesso = adaptar(c.store);
+        const store = (): TransmissaoStore => (adaptar === semMemoria ? doProcesso : adaptar({ ...c.store }));
+        const emissor = await c.novoEmissor({ store: doProcesso, ...mais });
+        const execucao = async (min: number): Promise<string | undefined> => {
+          c.clock.avancar(min * 60_000);
+          let motivo: string | undefined;
+          await retomarPendentes({
+            store: store(),
+            relogio: c.clock,
+            usarEmissor: (_r, fn) => fn(emissor),
+            aoAlertar: (_r, _u, _t, aviso) => {
+              motivo = aviso?.motivo;
+            },
+          });
+          return motivo;
+        };
+        c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+        await emissor.emitir(UUID, n(91));
+        expect([await execucao(10), await execucao(10), await execucao(10)]).toEqual([
+          undefined,
+          undefined,
+          'sem-desfecho',
+        ]);
+        c.sim.limparFalhas();
+        const motivos: (string | undefined)[] = [];
+        for (let i = 0; i < 5; i++) motivos.push(await execucao(61));
+        expect(motivos.filter((m) => m !== undefined)).toEqual(['999-repetido']);
+        expect(await c.store.ler('nfe', UUID)).toBeDefined();
+      });
+    }
+
     test('o 999 que vem pelo recibo também avisa que o número está preso', async () => {
       const c = await cenario(
         {},

@@ -24,7 +24,7 @@ import { rejeicaoComBytes } from './cstat.ts';
 import type { Desfecho, DesfechoDecidido, SituacaoPosterior, TipoDocumento } from './desfecho.ts';
 import { destinoDosBytes } from './desfecho.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
-import { JANELA_RECUSA_PENDENTE_MS, resumo } from './recusa-pendente.ts';
+import { herdarMarca, JANELA_RECUSA_PENDENTE_MS, resumo, sequenciaDeRecusas } from './recusa-pendente.ts';
 import type { EnvioOpcoes } from './sinal.ts';
 import { conferirSinal } from './sinal.ts';
 import type { RegistroTransmissao, TransmissaoStore, Trava } from './store.ts';
@@ -166,8 +166,9 @@ export interface EmissorOpcoes<P = unknown, B = unknown> extends GuardaOpcoes<P,
   readonly situacaoPosterior?: 'guardar' | 'divergente';
   /**
    * Barreira contra reenviar os mesmos bytes recusados (veja `RecusaRepetidaOpcoes`). Ligada por padrão quando o
-   * `store` implementa `registrarRecusa` e `recusaRecente`; `false` desliga. Sem esses métodos no store, não há
-   * barreira (o store em memória os tem; num store SQL, são opcionais).
+   * `store` implementa `registrarRecusa` e `recusaRecente`; `false` desliga a
+   * barreira, e a conta das rejeições que deixam os bytes gravados continua, para a retomada espaçar e avisar. Sem esses
+   * métodos no store, não há barreira (o store em memória os tem; num store SQL, são opcionais).
    */
   readonly recusaRepetida?: false | RecusaRepetidaOpcoes;
   /**
@@ -356,7 +357,8 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
   const { prazoMs, renovarACadaMs } = conferirOpcoes(opcoes as EmissorOpcoes<never, never>);
   const barreira = barreiraDaRecusa(opcoes as EmissorOpcoes<never, never>);
   const { store, ambiente } = opcoes;
-  const recusas = barreira === undefined ? undefined : (store as StoreComRecusas);
+  // Sem a barreira (`recusaRepetida: false`), a memória continua: a retomada espaça e avisa por ela.
+  const recusas = typeof store.registrarRecusa === 'function' ? (store as StoreComRecusas) : undefined;
   const clock = opcoes.relogio ?? relogioDoSistema;
   const logger = opcoes.logger ?? loggerSilencioso;
   const contingencia = criarContingencia<Entrada, ContextoEmissor>({
@@ -470,7 +472,13 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
           // Como acima, a falha do banco aqui não muda o desfecho.
           try {
             const r = { digest: await resumo(registro.xml), ...recusa };
-            await recusas.registrarRecusa(perfil.tipo, registro.ref, r, JANELA_RECUSA_PENDENTE_MS);
+            const anterior = await sequenciaDeRecusas(store, registro);
+            await recusas.registrarRecusa(
+              perfil.tipo,
+              registro.ref,
+              herdarMarca(anterior, r),
+              JANELA_RECUSA_PENDENTE_MS,
+            );
           } catch (e) {
             logger.warn('emissor: registrar a recusa falhou', { tipo: perfil.tipo, erro: String(e) });
           }
