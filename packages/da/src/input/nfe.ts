@@ -53,6 +53,10 @@ export interface ItemView {
   readonly vOutro: string;
   readonly vBC: string;
   readonly vICMS: string;
+  /** Imposto de Importação, que entra na base do IBS e da CBS. */
+  readonly vII: string;
+  /** FCP, partilha do ICMS com o destino e ISS, que podem ficar fora da base do IBS e da CBS, como o ICMS. */
+  readonly vForaDaBase: string;
   readonly pICMS: string;
   readonly vBCST: string;
   readonly vICMSST: string;
@@ -236,6 +240,13 @@ function item(d: TNFe_infNFe_det): ItemView {
     vOutro: str(p, 'vOutro') ?? '',
     vBC: str(icms, 'vBC') ?? '',
     vICMS: str(icms, 'vICMS') ?? '',
+    vII: str(imp.II as Rec | undefined, 'vII') ?? '',
+    vForaDaBase: soma2(
+      str(icms, 'vFCP'),
+      str(imp.ICMSUFDest as Rec | undefined, 'vICMSUFDest'),
+      str(imp.ICMSUFDest as Rec | undefined, 'vFCPUFDest'),
+      str(imp.ISSQN as Rec | undefined, 'vISSQN'),
+    ),
     pICMS: str(icms, 'pICMS') ?? '',
     vBCST: str(icms, 'vBCST') ?? '',
     vICMSST: str(icms, 'vICMSST') ?? '',

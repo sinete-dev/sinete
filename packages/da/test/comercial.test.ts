@@ -107,6 +107,122 @@ describe('valores comerciais', () => {
     expect(v.itens[0]).toMatchObject({ vProd: '101.50', vDesc: '99.99' });
   });
 
+  test('tributo sobre o valor cheio: o desconto não leva tributo, qualquer que seja o tamanho dele', () => {
+    // 100,00 tributados sem abater o desconto: 0,05 de IBS e 10,40 de CBS.
+    for (const [vDesc, vNF, vNFTot] of [
+      ['99.99', '0.01', '10.46'],
+      ['89.00', '11.00', '21.45'],
+      ['10.00', '90.00', '100.45'],
+    ] as const) {
+      const item = {
+        vUnCom: '100.00',
+        vProd: '100.00',
+        vBC: '100.00',
+        extras: `<vDesc>${vDesc}</vDesc>`,
+        vIBS: '0.05',
+        vCBS: '10.40',
+      };
+      const c = de(xmlDe([item], { vProd: '100.00', vDesc, vNF }, vNFTot));
+      expect(c.itens[0]).toMatchObject({ vUnCom: '110.45', vProd: '110.45', vDesc });
+    }
+  });
+
+  test('base sem o ICMS e com o II: o desconto abatido ou não se reconhece nos dois casos', () => {
+    // 100,00 com 10,00 de desconto e 18,00 de ICMS. Base 82,00: cheio menos o ICMS. Base 72,00: abateu também o desconto.
+    const icms = (xml: string) => xml.replace(/<vICMS>[^<]*/, '<vICMS>18.00');
+    const item = { vUnCom: '100.00', vProd: '100.00', extras: '<vDesc>10.00</vDesc>' };
+    const tot = { vProd: '100.00', vDesc: '10.00', vNF: '90.00' };
+    const cheio = de(icms(xmlDe([{ ...item, vBC: '82.00', vCBS: '8.53' }], tot, '98.53')));
+    expect(cheio.itens[0]).toMatchObject({ vProd: '108.53', vDesc: '10.00' });
+    const abatido = de(icms(xmlDe([{ ...item, vBC: '72.00', vCBS: '7.49' }], tot, '97.49')));
+    expect(abatido.itens[0]).toMatchObject({ vProd: '108.32', vDesc: '10.83' });
+    // Importação: 1.000,00 com 100,00 de desconto e 144,00 de II, base 1.044,00.
+    const imp = {
+      vUnCom: '1000.00',
+      vProd: '1000.00',
+      extras: '<vDesc>100.00</vDesc>',
+      vBC: '1044.00',
+      vCBS: '108.58',
+    };
+    const xml = xmlDe([imp], { vProd: '1000.00', vDesc: '100.00', vII: '144.00', vNF: '1044.00' }, '1152.58');
+    const ii = '<II><vBC>1000.00</vBC><vDespAdu>0.00</vDespAdu><vII>144.00</vII><vIOF>0.00</vIOF></II>';
+    const importado = de(xml.replace('</ICMS>', `</ICMS>${ii}`));
+    expect(importado.itens[0]).toMatchObject({ vProd: '1120.64', vDesc: '112.06' });
+  });
+
+  test('IS por unidade com o pIS zerado: a base dele não diz se o desconto foi abatido', () => {
+    const item = { vProd: '100.00', vBC: '81.50', extras: '<vDesc>20.00</vDesc>', vCBS: '8.52', vIS: '1.50' };
+    const xml = xmlDe([item], { vProd: '100.00', vDesc: '20.00', vNF: '80.00' }, '90.02').replace(
+      '<vBCIS>81.50</vBCIS><pIS>2.5000</pIS>',
+      '<vBCIS>100.00</vBCIS><pIS>0.0000</pIS>',
+    );
+    expect(de(xml).itens[0]).toMatchObject({ vProd: '112.15', vDesc: '22.13' });
+  });
+
+  test('alíquota alta sobre o próprio valor líquido continua proporcional', () => {
+    // IS de 150% sobre 110,00 de produto e frete, com 10,00 de desconto já abatidos.
+    const item = {
+      vUnCom: '110.00',
+      vProd: '110.00',
+      extras: '<vFrete>10.00</vFrete><vDesc>10.00</vDesc>',
+      vIS: '165.00',
+    };
+    const xml = xmlDe([item], { vProd: '110.00', vFrete: '10.00', vDesc: '10.00', vNF: '110.00' }, '275.00').replace(
+      /<vBCIS>[^<]*<\/vBCIS><pIS>2.5000<\/pIS><adRemIS>.*?<\/qTrib>/,
+      '<vBCIS>110.00</vBCIS><pIS>150.0000</pIS>',
+    );
+    expect(de(xml).itens[0]).toMatchObject({ vProd: '275.00', vFrete: '25.00', vDesc: '25.00' });
+  });
+
+  test('FCP, partilha do destino e ISS fora da base: o desconto não abatido se reconhece', () => {
+    // 100,00 com 10,00 de desconto, 18,00 de ICMS e 2,00 de FCP: base de 80,00 sobre o cheio, de 70,00 sobre o líquido.
+    const tot = { vProd: '100.00', vDesc: '10.00', vNF: '90.00' };
+    const item = { vUnCom: '100.00', vProd: '100.00', extras: '<vDesc>10.00</vDesc>' };
+    const casos = [
+      (x: string) => x.replace(/<vICMS>[^<]*<\/vICMS>/, '<vICMS>18.00</vICMS><pFCP>2.00</pFCP><vFCP>2.00</vFCP>'),
+      (x: string) =>
+        x
+          .replace(/<vICMS>[^<]*/, '<vICMS>12.00')
+          .replace(
+            '</ICMS>',
+            '</ICMS><ICMSUFDest><vFCPUFDest>2.00</vFCPUFDest><vICMSUFDest>6.00</vICMSUFDest></ICMSUFDest>',
+          ),
+      (x: string) => x.replace(/<ICMS>.*?<\/ICMS>/, '<ISSQN><vISSQN>20.00</vISSQN></ISSQN>'),
+    ];
+    for (const muda of casos) {
+      const cheio = de(muda(xmlDe([{ ...item, vBC: '80.00', vCBS: '8.32' }], tot, '98.32')));
+      expect(cheio.itens[0]).toMatchObject({ vProd: '108.32', vDesc: '10.00' });
+      const abatido = de(muda(xmlDe([{ ...item, vBC: '70.00', vCBS: '7.28' }], tot, '97.28')));
+      expect(abatido.itens[0]).toMatchObject({ vProd: '108.09', vDesc: '10.81' });
+    }
+  });
+
+  test('quantidade fracionada quase gratuita: o unitário sai do vUnCom', () => {
+    // 0,150 a 36,2064 (39,99 com os tributos), com quase tudo de desconto e a base no valor cheio.
+    const item = {
+      qCom: '0.1500',
+      vUnCom: '36.2064',
+      vProd: '5.43',
+      extras: '<vDesc>5.42</vDesc>',
+      vBC: '5.43',
+      vCBS: '0.57',
+    };
+    const xml = xmlDe([item], { vProd: '5.43', vDesc: '5.42', vNF: '0.01' }, '0.58')
+      .replace('<pIBSUF>0.05', '<pIBSUF>0.00')
+      .replace('<pIBSMun>0.05', '<pIBSMun>0.00')
+      .replace('<pCBS>10.40', '<pCBS>10.45');
+    expect(de(xml).itens[0]).toMatchObject({ vUnCom: '39.99', vProd: '6.00', vDesc: '5.42' });
+  });
+
+  test('base no valor cheio e quantidade fracionada: o centavo do tributo não infla o unitário', () => {
+    // 100,00 a unidade com 10,50% de tributos: 110,50. Cada parcela do IBS arredonda 0,0075 para 0,01.
+    const item = { qCom: '0.1500', vUnCom: '100.00', vProd: '15.00', extras: '<vDesc>9.00</vDesc>', vBC: '15.00' };
+    const xml = xmlDe([{ ...item, vIBS: '0.02', vCBS: '1.56' }], { vProd: '15.00', vDesc: '9.00', vNF: '6.00' }, '7.58')
+      .replace('<vIBSUF>0.02', '<vIBSUF>0.01')
+      .replace('<vIBSMun>0.00', '<vIBSMun>0.01');
+    expect(de(xml).itens[0]).toMatchObject({ vUnCom: '110.50', vProd: '16.58', vDesc: '9.00' });
+  });
+
   test('IS dentro da base da CBS: o desconto comum leva a parte dele', () => {
     // Líquido de 80,00, IS de 2,00 e CBS de 10,40% sobre 82,00.
     const xml = xmlDe(

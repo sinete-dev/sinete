@@ -163,10 +163,35 @@ const doItem = (it: ItemView): NotaComercial['itens'][number] => ({
 });
 
 /**
+ * O tributo foi calculado sem abater o desconto? O XML não diz. A base do IBS e da CBS soma o II e o IS e pode não ter o
+ * ICMS, o FCP, a partilha do destino e o ISS. Vale como sim a base igual a uma dessas contas pelo valor cheio e diferente
+ * de todas as que abatem o desconto, ou acima do dobro do valor líquido (fornecimento quase gratuito). Na dúvida é não: o
+ * desconto leva a parte dele do tributo.
+ */
+function tributadoPeloCheio(it: ItemView, bruto: bigint, desc: bigint): boolean {
+  if (desc === 0n) return false;
+  const icms = centavos(it.vICMS);
+  const deducoes = [0n, icms, icms + centavos(it.vForaDaBase)];
+  const cheia = (base: string | undefined, soma: bigint): boolean => {
+    const b = centavos(base);
+    const casa = (valor: bigint): boolean =>
+      deducoes.some((x) => b - (valor + soma - x) <= 2n && valor + soma - x - b <= 2n);
+    return (casa(bruto) && !casa(bruto - desc)) || b - soma > 2n * (bruto - desc);
+  };
+  const ii = centavos(it.vII);
+  const comIs = ii + centavos(it.is?.vIS);
+  return (
+    (Number(it.is?.pIS) > 0 && cheia(it.is?.vBCIS, ii)) ||
+    (it.ibscbs !== undefined && cheia(it.ibscbs.vBC, comIs)) ||
+    it.mono.some((m) => !m.adRem && cheia(m.base, comIs))
+  );
+}
+
+/**
  * Tributo do item nos valores dele. O percentual se reparte na proporção de cada um (produto, frete, seguro, outras
  * despesas e desconto), que é a composição da base do IBS e da CBS. O por unidade de medida vai todo no produto: não
- * depende do frete nem do desconto. O percentual calculado sobre mais que o dobro do valor líquido também. A sobra do
- * arredondamento fica no produto, para a soma dar o valor cobrado.
+ * depende do frete nem do desconto. Se o tributo foi calculado sem abater o desconto, o desconto fica como no XML e a
+ * proporção é sobre o valor cheio. A sobra do arredondamento fica no produto, para a soma dar o valor cobrado.
  */
 function repartir(it: ItemView, total: bigint): NotaComercial['itens'][number] {
   const [prod, frete, seg, outro, desc] = [it.vProd, it.vFrete, it.vSeg, it.vOutro, it.vDesc].map(centavos) as [
@@ -176,18 +201,15 @@ function repartir(it: ItemView, total: bigint): NotaComercial['itens'][number] {
     bigint,
     bigint,
   ];
-  const base = prod + frete + seg + outro - desc;
-  // Fornecimento quase gratuito tributado pelo valor cheio: na proporção do líquido, um desconto de 99,99 em 100,00
-  // sairia por milhares. O IS entra na base do IBS e da CBS, e outras diferenças pequenas são normais: só a base acima
-  // do dobro do líquido tira o tributo da proporção.
-  const vIS = centavos(it.is?.vIS ?? '');
-  const doIbsCbs = [it.ibscbs?.vBC ?? '', ...it.mono.filter((m) => !m.adRem).map((m) => m.base)];
-  const bases = [centavos(it.is?.vBCIS ?? ''), ...doIbsCbs.map((v) => centavos(v) - vIS)];
-  const porUnidade = bases.some((v) => v > 2n * base) ? total : centavos(it.vTribPorUnidade);
+  const porUnidade = centavos(it.vTribPorUnidade);
   const tributo = { percentual: total - porUnidade, porUnidade };
+  const bruto = prod + frete + seg + outro;
+  const liquido = bruto - desc;
+  const cheia = tributadoPeloCheio(it, bruto, desc);
+  const base = cheia ? bruto : liquido;
   const com = (v: bigint): bigint => (base > 0n ? v + dividir(v * tributo.percentual, base) : v);
-  const [f, s, o, d] = [com(frete), com(seg), com(outro), com(desc)];
-  const p = base + total - f - s - o + d;
+  const [f, s, o, d] = [com(frete), com(seg), com(outro), cheia ? desc : com(desc)];
+  const p = liquido + total - f - s - o + d;
   const valor = (v: bigint, xml: string): string => (xml ? decimal(v, 2) : '');
   return {
     vUnCom: unitario(p, it, Number(base) / 100, tributo),
