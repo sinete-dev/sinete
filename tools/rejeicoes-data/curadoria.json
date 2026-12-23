@@ -537,6 +537,20 @@
       "referencia": "NT 2025.002 v1.40, RV W35-10"
     }
   },
+  "camposDasRegras": {
+    "5AF17-10": {
+      "campo": "F15",
+      "motivo": "A regra acusa a IE do local de retirada não informada. O leiaute não tem F17."
+    },
+    "5AF17-20": { "campo": "F02", "motivo": "A regra confere o CNPJ do local de retirada. O leiaute não tem F17." },
+    "5BG17-10": {
+      "campo": "G15",
+      "motivo": "A regra acusa a IE do local de entrega não informada. O leiaute não tem G17."
+    },
+    "5BG17-20": { "campo": "G02", "motivo": "A regra confere o CNPJ do local de entrega. O leiaute não tem G17." },
+    "W04b-10": { "campo": "W04h", "motivo": "A regra cita W04b, mas o total do FCP (vFCP) é o W04h no leiaute." },
+    "B34-10": { "campo": null, "motivo": "Regra removida na v1.61 da NT 2025.002, e o campo não está mais no leiaute." }
+  },
   "codigoTrocado": {
     "1C03-10": {
       "de": "935",

@@ -375,7 +375,8 @@
       "regras": [
         {
           "documento": "nt2026007",
-          "id": "5AF17-10"
+          "id": "5AF17-10",
+          "campo": "F15"
         }
       ],
       "categoria": "regra-negocio"
@@ -389,7 +390,8 @@
       "regras": [
         {
           "documento": "nt2026007",
-          "id": "5AF17-20"
+          "id": "5AF17-20",
+          "campo": "F02"
         }
       ],
       "categoria": "regra-negocio"
@@ -462,7 +464,8 @@
       "regras": [
         {
           "documento": "nt2026007",
-          "id": "5BG17-10"
+          "id": "5BG17-10",
+          "campo": "G15"
         }
       ],
       "categoria": "regra-negocio"
@@ -476,7 +479,8 @@
       "regras": [
         {
           "documento": "nt2026007",
-          "id": "5BG17-20"
+          "id": "5BG17-20",
+          "campo": "G02"
         }
       ],
       "categoria": "regra-negocio"
@@ -8681,7 +8685,8 @@
       "regras": [
         {
           "documento": "moc70-anexo1",
-          "id": "W04b-10"
+          "id": "W04b-10",
+          "campo": "W04h"
         }
       ],
       "categoria": "regra-negocio"

@@ -56,6 +56,8 @@ No Anexo I, a regra 1C03-10 (razão social do emitente diferente do cadastro) tr
 
 O builder lê os ids de campo das tabelas de leiaute do Anexo I e das NT e grava em `regras[].campo` o campo que a regra confere. Só entra a regra com sufixo (`C17-20`) cujo id existe no leiaute, sem a ordem na frente (`1C17-10`, `5AF15-10`). As regras dos serviços não têm sufixo (`F03`, `B03`), e as de evento usam o grupo P, que na nota é o Imposto de Importação. As duas ficam sem `campo`.
 
+Algumas regras têm id que não é o do campo: a 5AF17-10 confere a IE do local de retirada (F15), e o leiaute não tem F17. Elas vão em `camposDasRegras` da curadoria, com o motivo. Regra com sufixo sem campo no leiaute nem na curadoria para o builder.
+
 ## Regras removidas (`revogadas`)
 
 Uma rejeição revogada continua no catálogo (ADR 0016, seção 3). A curadoria lista o código em `revogadas`, com a versão que removeu a regra e a data de publicação dela. O `pdftotext` não distingue texto riscado: o código riscado no PDF continua sendo lido e só ganha a marca. O que saiu do texto precisa também da `entrada` completa (mensagem, modelos, fonte e regras), copiada do catálogo anterior. Ao trocar a versão de uma NT, confira na lista de regras removidas do cronograma e no diff do JSON se algum código sumiu.

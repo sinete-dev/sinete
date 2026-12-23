@@ -99,6 +99,8 @@ const curadoria = (await Bun.file(path.join(here, 'curadoria.json')).json()) as 
     string,
     { message: string; doc: string; rule: string; modelos: string[]; effect: 'rejeicao' | 'denegacao' }
   >;
+  /** Campo da nota nas regras cujo id não é o do campo que elas conferem, ou `null` quando o campo não existe mais. */
+  camposDasRegras?: Record<string, { campo: string | null; motivo: string }>;
   /**
    * Regras do Anexo I com o código trocado no texto da regra: a tabela 4.4.2 dá a mensagem delas a outro código. A regra
    * passa para o código da tabela, depois de o builder conferir as duas pontas.
@@ -311,10 +313,19 @@ function campoDaRegra(documento: string, regra: string): string | undefined {
   const m = /^(\d*)([A-Z]{1,2}\d{2,3}[a-z]?(?:\.\d)?)-\d+$/.exec(regra);
   if (!m || DOCS_DE_EVENTO.has(documento)) return undefined;
   const [, ordem = '', id = ''] = m;
+  const curado = curadoria.camposDasRegras?.[regra];
+  if (curado) {
+    if (curado.campo !== null && !camposDoLeiaute.has(curado.campo))
+      throw new Error(`curadoria.camposDasRegras: ${regra} aponta ${curado.campo}, fora do leiaute`);
+    return curado.campo ?? undefined;
+  }
   if (camposDoLeiaute.has(id)) return id;
   // A ordem da NT 2026.007 tem letra: `5AF15-10` é a regra 5A do campo F15 (IE do local de retirada).
   const semLetra = id.slice(1);
-  return ordem && camposDoLeiaute.has(semLetra) ? semLetra : undefined;
+  if (ordem && camposDoLeiaute.has(semLetra)) return semLetra;
+  // O grupo P das NT é do evento.
+  if (id.startsWith('P')) return undefined;
+  throw new Error(`${documento}: o campo da regra ${regra} não está no leiaute; registre em curadoria.camposDasRegras`);
 }
 
 const anexo = lines('moc70-anexo1');

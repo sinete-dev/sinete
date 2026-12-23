@@ -94,6 +94,12 @@ describe('catálogo', () => {
     // P01 é o Imposto de Importação na nota, e o começo do evento na NT 2026.011.
     expect(campos('743')).toEqual(['P01']);
     expect(campos('1354')).toEqual([undefined]);
+    // Id de regra que não é o do campo: vem da curadoria.
+    expect(campos('168')).toEqual(['F15']);
+    expect(campos('169')).toEqual(['F02']);
+    expect(campos('176')).toEqual(['G15']);
+    expect(campos('177')).toEqual(['G02']);
+    expect(campos('861')).toEqual(['W04h']);
     // O texto da 1C03-10 traz 935, mas a mensagem dela é a do 936 na tabela 4.4.2.
     expect(campos('935')).toEqual(['W03']);
     expect(campos('936')).toEqual(['C03']);
@@ -102,10 +108,12 @@ describe('catálogo', () => {
       expect(rejeicaoPorCodigo(c)?.regras.length, c).toBeGreaterThan(0);
       for (const campo of campos(c)) expect(campo, c).toBeUndefined();
     }
-    // Todo `campo` é o id da própria regra, sem a ordem e o sufixo.
+    // Fora as da curadoria, todo `campo` é o id da própria regra, sem a ordem e o sufixo.
+    const curadas = ['5AF17-10', '5AF17-20', '5BG17-10', '5BG17-20', 'W04b-10'];
     for (const r of REJEICOES)
       for (const g of r.regras)
-        if (g.campo) expect(g.id, r.codigo).toMatch(new RegExp(`^(\\d+[AB]?)?${g.campo.replace('.', '\\.')}-\\d+$`));
+        if (g.campo && !curadas.includes(g.id))
+          expect(g.id, r.codigo).toMatch(new RegExp(`^(\\d+[AB]?)?${g.campo.replace('.', '\\.')}-\\d+$`));
   });
 
   test('114, da SVC, no catálogo; 997, sem fonte oficial, fora', () => {
