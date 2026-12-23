@@ -36,6 +36,11 @@ const MODAIS: readonly { modal: string; arquivo: string; xml: string }[] = [
     xml: '<aereo><dPrevAereo>2026-12-24</dPrevAereo><natCarga><xDime>0010X0010X0010</xDime></natCarga><tarifa><CL>M</CL><vTar>10.00</vTar></tarifa></aereo>',
   },
   {
+    modal: '03',
+    arquivo: 'cteModalAquaviario_v4.00.xsd',
+    xml: '<aquav><vPrest>100.00</vPrest><vAFRMM>8.00</vAFRMM><xNavio>NAVIO SINTETICO</xNavio><direc>S</direc><irin>PPAB</irin></aquav>',
+  },
+  {
     modal: '05',
     arquivo: 'cteModalDutoviario_v4.00.xsd',
     xml: '<duto><dIni>2026-12-01</dIni><dFim>2026-12-31</dFim></duto>',
@@ -117,7 +122,7 @@ describe('schemas do CT-e 4.00', () => {
 
   test('CT-e Simplificado: válido, volta byte a byte, e só aceita três modais', () => {
     const raiz = simplificado.CTeSimpElement;
-    for (const m of MODAIS.filter((x) => ['01', '02'].includes(x.modal))) {
+    for (const m of MODAIS.filter((x) => ['01', '02', '03'].includes(x.modal))) {
       const xml = cteSimpXml(m.xml, m.modal);
       expect(validarRaiz(raiz, xml)).toEqual([]);
       expect(serializarRaiz(raiz, decodificarXml(raiz, xml).valor)).toBe(xml);

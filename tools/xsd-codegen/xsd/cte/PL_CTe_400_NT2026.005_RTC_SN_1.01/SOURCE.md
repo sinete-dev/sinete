@@ -8,7 +8,7 @@ Pacote oficial, artefato público do governo, sem alterações. Os arquivos abai
 - Download: https://dfe-portal.svrs.rs.gov.br/CTE/DownloadArquivoEstatico/?sistema=CTE&tipoArquivo=2&nomeArquivo=PL_CTe_400_NT2026.005%20RTC%20SN_1.01.zip
 - Arquivo baixado: `PL_CTe_400_NT2026.005 RTC SN_1.01.zip` (sha256 `e2a29a7123e4eaf45b0409a1b6b6a74463579e646a78665eaccf0443dfd3a21e`)
 - Baixado em: 2026-12-23
-- Uso no sinete: CTe, cteProc e retCTe (modelo 57), com os modais ligados ao infModal, os eventos (eventoCTe, retEventoCTe, procEventoCTe) e as consultas (status e situação). CT-e OS, CT-e Simplificado e GTV-e vêm no mesmo pacote e ainda não são gerados (ADR 0017).
+- Uso no sinete: CTe, cteProc e retCTe (modelo 57), com os modais ligados ao infModal, o CT-e Simplificado (CTeSimp, cteSimpProc e retCTeSimp), os eventos (eventoCTe, retEventoCTe, procEventoCTe) e as consultas (status e situação). CT-e OS e GTV-e vêm no mesmo pacote e ainda não são gerados (ADR 0017).
 
 ## sha256 dos arquivos extraídos
 
