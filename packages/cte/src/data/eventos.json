@@ -1,7 +1,8 @@
 {
-  "descricao": "Eventos do CT-e que o cliente envia: elemento do detEvento, descrição, maior nSeqEvento e se a SVC aceita (a N09 só deixa o cancelamento).",
+  "descricao": "Eventos do CT-e que o cliente envia: elemento do detEvento, descrição, maior nSeqEvento, se a SVC aceita (a N09 só deixa o cancelamento) e o autor.",
   "fontes": [
-    "MOC CT-e 4.00 Visão Geral, item 5.1.5 (N09), itens 6.2 (cancelamento, O01 e O06) e 6.4 (carta de correção, O01)"
+    "MOC CT-e 4.00 Visão Geral, item 5.1.5 (N09, N17 e N19) e a regra O01 dos itens 6.2 (cancelamento), 6.4 (carta de correção), 6.5 e 6.6 (desacordo), 6.8 e 6.9 (comprovante de entrega)",
+    "NT 2023.002 v1.01, itens 2 e 3, regra O01 (insucesso na entrega)"
   ],
   "atualizadoEm": "2026-12-23",
   "eventos": {
@@ -9,13 +10,57 @@
       "elemento": "evCancCTe",
       "descEvento": "Cancelamento",
       "maxSeq": 1,
-      "svc": true
+      "svc": true,
+      "autor": "emitente"
     },
     "110110": {
       "elemento": "evCCeCTe",
       "descEvento": "Carta de Correcao",
       "maxSeq": 20,
-      "svc": false
+      "svc": false,
+      "autor": "emitente"
+    },
+    "110180": {
+      "elemento": "evCECTe",
+      "descEvento": "Comprovante de Entrega do CT-e",
+      "maxSeq": 999,
+      "svc": false,
+      "autor": "emitente"
+    },
+    "110181": {
+      "elemento": "evCancCECTe",
+      "descEvento": "Cancelamento do Comprovante de Entrega do CT-e",
+      "maxSeq": 999,
+      "svc": false,
+      "autor": "emitente"
+    },
+    "110190": {
+      "elemento": "evIECTe",
+      "descEvento": "Insucesso na Entrega do CT-e",
+      "maxSeq": 999,
+      "svc": false,
+      "autor": "emitente"
+    },
+    "110191": {
+      "elemento": "evCancIECTe",
+      "descEvento": "Cancelamento do Insucesso de Entrega do CT-e",
+      "maxSeq": 999,
+      "svc": false,
+      "autor": "emitente"
+    },
+    "610110": {
+      "elemento": "evPrestDesacordo",
+      "descEvento": "Prestacao do Servico em Desacordo",
+      "maxSeq": 20,
+      "svc": false,
+      "autor": "tomador"
+    },
+    "610111": {
+      "elemento": "evCancPrestDesacordo",
+      "descEvento": "Cancelamento Prestacao do Servico em Desacordo",
+      "maxSeq": 20,
+      "svc": false,
+      "autor": "tomador"
     }
   }
 }

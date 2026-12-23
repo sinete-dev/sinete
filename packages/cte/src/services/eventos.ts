@@ -47,6 +47,8 @@ export interface EventoPronto {
   readonly tpEvento: CteTipoDeEvento;
   readonly nSeqEvento: number;
   readonly detalhe: Readonly<Record<string, unknown>>;
+  /** Autor que não é o emitente da chave: o tomador. */
+  readonly autor?: { readonly CNPJ: string } | { readonly CPF: string };
 }
 
 // A literal sem acentos, uma das duas do schema: sobrevive a quem regrave o XML em outra codificação.
@@ -67,12 +69,13 @@ export function exigir(oQue: string, ocorrencias: readonly Ocorrencia[]): void {
   if (ocorrencias.length > 0) throw new ErroDeValidacao(`${oQue}: ${ocorrencias.length} ocorrência(s)`, ocorrencias);
 }
 
-function textos(issues: Issues, entrada: unknown, tipo: ComplexType, campos: readonly CampoDeTexto[]): void {
+/** Confere os campos de texto do pedido pelo tipo do elemento do evento no schema. */
+export function textos(issues: Issues, entrada: unknown, tipo: ComplexType, campos: readonly CampoDeTexto[]): void {
   for (const t of conferirTextos(entrada, tipo, campos)) issues.add(t.caminho, 'campo_invalido', t.mensagem);
 }
 
 /** O01 de cada evento: inteiro de 1 ao maior que o tipo aceita. */
-function sequencial(issues: Issues, tpEvento: CteTipoDeEvento, n: number): void {
+export function sequencial(issues: Issues, tpEvento: CteTipoDeEvento, n: number): void {
   const { maxSeq } = tabela.eventos[tpEvento];
   if (Number.isInteger(n) && n >= 1 && n <= maxSeq) return;
   issues.regra('nSeqEvento', 'campo_invalido', `deve ser um inteiro de 1 a ${maxSeq}`, ['O01', '636']);
@@ -103,7 +106,9 @@ export function prepararCartaCorrecao(p: CartaCorrecaoCte): EventoPronto {
   );
   for (const [i, c] of p.correcoes.entries()) {
     const n = c.nroItemAlterado;
-    if (campoVedadoNaCartaCorrecao(c.grupoAlterado, c.campoAlterado)) {
+    const ausentes = (['grupoAlterado', 'campoAlterado', 'valorAlterado'] as const).filter((k) => c[k] === undefined);
+    for (const k of ausentes) issues.add(`correcoes[${i}].${k}`, 'campo_obrigatorio', 'campo obrigatório');
+    if (ausentes.length === 0 && campoVedadoNaCartaCorrecao(c.grupoAlterado, c.campoAlterado)) {
       issues.regra(
         `correcoes[${i}].campoAlterado`,
         'campo_invalido',

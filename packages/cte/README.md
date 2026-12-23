@@ -103,7 +103,9 @@ O registro volta como `autorizado` (135, 136 ou 134), com o `procEventoCTe` pron
 
 - **Cancelamento.** Até 168 horas da autorização. A SEFAZ recusa o do CT-e que já tem carta de correção, comprovante de entrega, MDF-e ou CT-e complementar.
 - **Carta de correção.** Até 20 por CT-e. Os campos que ela não altera estão em `src/data/carta-correcao.json`, da NT 2024.001, e `campoVedadoNaCartaCorrecao` responde por um deles. A existência do grupo e do campo no leiaute não é conferida.
-- **CT-e autorizado na SVC.** O cancelamento vai à SVC, que não aceita outro evento (rejeição 530). A carta de correção vai ao autorizador da UF, onde o CT-e chega por compartilhamento. O MOC não diz em quanto tempo.
+- **Comprovante de entrega e insucesso na entrega.** Um em vigor por CT-e: para trocar, cancele o anterior com `cancelarComprovanteEntrega` ou `cancelarInsucessoEntrega`. As NF-e entregues são obrigatórias no serviço normal e vedadas nos outros. `hashDaEntrega` calcula o hash da imagem.
+- **Prestação em desacordo.** É do tomador, em até 45 dias da autorização, com o certificado e o assinador dele. `cancelarPrestacaoDesacordo` desfaz.
+- **CT-e autorizado na SVC.** O cancelamento vai à SVC, que não aceita outro evento (rejeição 530). Os outros eventos vão ao autorizador da UF, onde o CT-e chega por compartilhamento. O MOC não diz em quanto tempo.
 - **Evento sem resposta, ou 631.** `recuperarEventoRegistrado(cliente, chave, { tpEvento, nSeqEvento })` consulta quem recebe o evento e devolve o que foi registrado com aquele sequencial. Compare o conteúdo com o que você enviou antes de dar o evento por seu: outro processo pode ter usado o mesmo número.
 
 ## Simulador

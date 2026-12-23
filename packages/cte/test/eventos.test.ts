@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
-import { ErroDeTempoEsgotado, ErroDeValidacao, ErroRespostaInvalida } from '@sinete/core';
+import { ErroDeTempoEsgotado, ErroRespostaInvalida } from '@sinete/core';
 import { conferirAssinatura } from '@sinete/core/xml';
 import { validarRaiz } from '@sinete/schemas';
 import type { CertificadoSintetico } from '@sinete/sefaz-sim';
@@ -8,8 +8,7 @@ import type { CorrecaoCte } from '../src/index.ts';
 import { campoVedadoNaCartaCorrecao, recuperarEventoRegistrado } from '../src/index.ts';
 import { procEventoCTeElement } from '../src/schemas/eventos/4.00.ts';
 import { chaveDoc } from './helpers/cte.ts';
-import type { Cenario } from './helpers/sim.ts';
-import { assinar, cenario, certificado, comIde, montado } from './helpers/sim.ts';
+import { autorizado as autorizadoNo, cenario, certificado, codigo, ocorrencias } from './helpers/sim.ts';
 
 let c: CertificadoSintetico;
 beforeAll(async () => {
@@ -18,23 +17,9 @@ beforeAll(async () => {
 
 const JUST = 'Carga recusada antes da coleta';
 const OBS: CorrecaoCte = { grupoAlterado: 'compl', campoAlterado: 'xObs', valorAlterado: 'ENTREGAR NA DOCA 2' };
-const codigo = (r: { readonly tipo: string; readonly cStat: string }): string => `${r.tipo} ${r.cStat}`;
 
 /** Um CT-e autorizado no simulador, na UF ou na SVC. */
-async function autorizado(tpEmis: '1' | '7' = '1'): Promise<Cenario & { chave: string; nProt: string }> {
-  const cen = cenario(c);
-  cen.sim.definirSvc('MT', true);
-  const m = tpEmis === '1' ? await montado() : comIde(await montado(), { tpEmis });
-  const r = await cen.cliente.autorizar(await assinar(m, c));
-  if (r.tipo !== 'autorizado') throw new Error(JSON.stringify(r));
-  return { ...cen, chave: m.chave, nProt: r.valor.nProt ?? '' };
-}
-
-async function ocorrencias(p: Promise<unknown>): Promise<string[]> {
-  const e = await p.catch((x: unknown) => x);
-  if (!(e instanceof ErroDeValidacao)) throw new Error(`esperava ErroDeValidacao, veio ${String(e)}`);
-  return e.ocorrencias.map((o) => `${o.caminho} ${o.code} ${o.origem ?? ''}`.trim());
-}
+const autorizado = (tpEmis?: '7'): ReturnType<typeof autorizadoNo> => autorizadoNo(c, undefined, tpEmis);
 
 describe('cancelar', () => {
   test('registra, monta o procEventoCTe e a consulta passa a 101', async () => {
@@ -118,6 +103,8 @@ describe('cartaCorrecao', () => {
       'correcoes[1].valorAlterado campo_invalido entrada',
       'correcoes[1].nroItemAlterado campo_invalido entrada',
     ]);
+    const { grupoAlterado: _, ...semGrupo } = OBS;
+    expect(await com([semGrupo as never])).toEqual(['correcoes[0].grupoAlterado campo_obrigatorio entrada']);
     expect(await com([])).toEqual(['correcoes campo_obrigatorio entrada']);
     expect(Object.values(vedados.modelo57).flat()).toHaveLength(70);
     expect(campoVedadoNaCartaCorrecao('enderReme', 'UF')).toBe(true);

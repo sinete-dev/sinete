@@ -89,6 +89,16 @@ export type { CStatClasseCte } from './services/cstat.ts';
 export { cstatEm } from './services/cstat.ts';
 export type { CancelarCte, CartaCorrecaoCte, CorrecaoCte, CteTipoDeEvento } from './services/eventos.ts';
 export { campoVedadoNaCartaCorrecao } from './services/eventos.ts';
+export type {
+  AutorTomador,
+  CancelarComprovanteEntregaCte,
+  CancelarInsucessoEntregaCte,
+  CancelarPrestacaoDesacordoCte,
+  ComprovanteEntregaCte,
+  InsucessoEntregaCte,
+  PrestacaoDesacordoCte,
+} from './services/eventos-operacao.ts';
+export { hashDaEntrega } from './services/eventos-operacao.ts';
 export type { DocumentoAssinado } from './services/proc.ts';
 export { documentoAssinadoCte } from './services/proc.ts';
 export type { EventoProcuradoCte, RecuperacaoEventoCte } from './services/recuperar.ts';

@@ -17,6 +17,10 @@ export interface RegistroCte {
   readonly chave: string;
   readonly autorizador: AutorizadorCteSim;
   readonly emitente: Documento;
+  readonly tomador: Documento;
+  readonly tpServ: string;
+  /** O CT-e relaciona NF-e (`infNFe`). */
+  readonly relacionaNfe: boolean;
   readonly serie: string;
   readonly nCT: string;
   readonly cCT: string;
@@ -40,6 +44,8 @@ export interface RegistroEventoCte {
   readonly dhRegEvento: string;
   /** Quem registrou. */
   readonly autorizador: AutorizadorCteSim;
+  /** Protocolo do evento que este cancela. */
+  readonly cancela?: string;
   /** `procEventoCTe` como a consulta devolve. */
   readonly procEventoCTe: string;
 }
@@ -104,6 +110,19 @@ export function naoAtende(p: PedidoCteSim, cUF: string): StatusSim | undefined {
     return statusSim('513', { SVC: p.autorizador });
   }
   return uf !== undefined && cteAutorizadorDaUf(uf) === p.autorizador ? undefined : statusSim('410');
+}
+
+/** Eventos do tipo registrados para o CT-e e ainda não cancelados. */
+export function eventosEmVigor(estado: EstadoCteSim, chave: string, tpEvento: string): readonly RegistroEventoCte[] {
+  const daChave = estado.eventos.filter((e) => e.chave === chave);
+  const cancelados = new Set(daChave.map((e) => e.cancela));
+  return daChave.filter((e) => e.tpEvento === tpEvento && !cancelados.has(e.nProt));
+}
+
+/** CNPJ ou CPF do grupo. */
+export function documento(el: ElementoXml | undefined): Documento {
+  const cnpj = texto(el, 'CNPJ');
+  return cnpj === '' ? { CPF: texto(el, 'CPF') } : { CNPJ: cnpj };
 }
 
 /** Primeiro elemento no caminho de nomes locais (`ide/cUF`). */
