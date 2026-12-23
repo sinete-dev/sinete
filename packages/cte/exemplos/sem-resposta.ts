@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import type { ResultadoAutorizacao } from '@sinete/cte';
 import { assinarCte, montarCte, resolverEnvioSemResposta } from '@sinete/cte';
 import { semResposta } from '@sinete/emissor';
@@ -11,12 +12,20 @@ const duvida = (erro: unknown): undefined => {
   if (!semResposta(erro)) throw erro;
 };
 
+/** Guarda o `cteProc`, o documento fiscal. Sem ele, a autorização não prova o conteúdo, e a consulta decide. */
+async function guardar(r: ResultadoAutorizacao | undefined): Promise<string | undefined> {
+  if (r?.tipo !== 'autorizado' || r.valor.cteProc === undefined) return undefined;
+  await writeFile(`${r.valor.chCTe}-proc.xml`, r.valor.cteProc);
+  return `autorizado ${r.cStat}`;
+}
+
 /** Envia bytes que a SEFAZ não tem: nunca saíram, ou a consulta acabou de dizer que não constam. Só aí a recusa vale. */
 async function enviar(assinado: string, reenvios = 1): Promise<string> {
   const r = await cliente.autorizar(assinado).catch(duvida);
-  if (r?.tipo === 'autorizado') return `autorizado ${r.cStat}`;
+  const guardado = await guardar(r);
+  if (guardado !== undefined) return guardado;
   // 204, 539 e 570 falam de um CT-e que já existe: a consulta decide, como no envio sem resposta.
-  if (r !== undefined && !['204', '539', '570'].includes(r.cStat)) return `recusado ${r.cStat}`;
+  if (r?.tipo === 'recusado' && !['204', '539', '570'].includes(r.cStat)) return `recusado ${r.cStat}`;
   return retomar(assinado, r, reenvios);
 }
 
@@ -24,7 +33,7 @@ async function enviar(assinado: string, reenvios = 1): Promise<string> {
 async function retomar(assinado: string, anterior?: ResultadoAutorizacao, reenvios = 1): Promise<string> {
   const resolucao = await resolverEnvioSemResposta(cliente, assinado, anterior).catch(duvida);
   console.log('consulta:', resolucao?.acao ?? 'sem resposta');
-  if (resolucao?.acao === 'concluida') return `autorizado ${resolucao.resultado.cStat}`;
+  if (resolucao?.acao === 'concluida') return (await guardar(resolucao.resultado)) ?? 'sem-prova';
   if (resolucao?.acao === 'reenviar' && reenvios > 0) return enviar(resolucao.cteAssinado, reenvios - 1);
   if (resolucao === undefined || ['reenviar', 'indefinida'].includes(resolucao.acao)) return 'pendente'; // tente mais tarde
   return resolucao.acao; // divergente, recusada ou sem-prova: não se repete, veja a tabela

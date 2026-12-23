@@ -8,7 +8,7 @@ O modal vem do grupo que você informa. Troque `rodoviario` por um dos outros ci
 | `aereo` | 02 | a origem e o destino em `complemento.fluxo`, pela sigla do aeroporto |
 | `aquaviario` | 03 | os contêineres, só no redespacho intermediário e no serviço vinculado a multimodal |
 | `ferroviario` | 04 | `trafegoMutuo`, quando `tpTraf` é `1` |
-| `dutoviario` | 05 | `carga.vCarga` é opcional. O gasoduto (`classDuto: '1'`) exige `tpContratacao` |
+| `dutoviario` | 05 | `carga.vCarga` é opcional. O gasoduto (`classDuto: '1'`) exige `tpContratacao`: `0` ponto a ponto, com `codPontoEntrada` e `codPontoSaida`; `1` capacidade de entrada, com `codPontoEntrada`; `2` capacidade de saída, com `codPontoSaida` |
 | `multimodal` | 06 | o número do certificado do operador, em `COTM` |
 
 ## Exemplo: aéreo

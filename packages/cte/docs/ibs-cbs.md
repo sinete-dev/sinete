@@ -1,6 +1,6 @@
 # Como informar IBS e CBS no CT-e
 
-O Imposto sobre Bens e Serviços (IBS) e a Contribuição sobre Bens e Serviços (CBS) vão em `impostos.ibsCbs`. Você informa a classificação e a base. O sinete calcula as alíquotas e os valores, pela data e pelo município de fim da prestação. No [CT-e OS](cte-os.md) de pessoas e de excesso de bagagem, o município é o de início (LC 214/2025, art. 11, VI). O programa desta página é `ibs-cbs.ts`.
+O Imposto sobre Bens e Serviços (IBS) e a Contribuição sobre Bens e Serviços (CBS) vão em `impostos.ibsCbs`. Você informa a classificação e a base. O sinete calcula as alíquotas e os valores, pela data e pelo município de fim da prestação. No [CT-e OS](cte-os.md) de pessoas, o município é o de início (LC 214/2025, art. 11, VI). No excesso de bagagem, o sinete segue a mesma regra, mas as fontes não dizem qual vale: confirme com a contabilidade. O programa desta página é `ibs-cbs.ts`.
 
 Sem `ibsCbs`, o CT-e é montado do mesmo jeito. Em homologação, a SEFAZ recusa com o código 310 o CT-e do regime normal (`CRT` 3) que não traz o grupo. Em produção, essa exigência ainda não tem data (NT 2026.002).
 

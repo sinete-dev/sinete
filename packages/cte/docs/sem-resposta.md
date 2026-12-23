@@ -11,6 +11,7 @@ Há dois jeitos de fazer isso. O emissor resolve sozinho, com um banco por trás
 O programa é `sem-resposta.ts`.
 
 ```ts exemplos/sem-resposta.ts
+import { writeFile } from 'node:fs/promises';
 import type { ResultadoAutorizacao } from '@sinete/cte';
 import { assinarCte, montarCte, resolverEnvioSemResposta } from '@sinete/cte';
 import { semResposta } from '@sinete/emissor';
@@ -24,12 +25,20 @@ const duvida = (erro: unknown): undefined => {
   if (!semResposta(erro)) throw erro;
 };
 
+/** Guarda o `cteProc`, o documento fiscal. Sem ele, a autorização não prova o conteúdo, e a consulta decide. */
+async function guardar(r: ResultadoAutorizacao | undefined): Promise<string | undefined> {
+  if (r?.tipo !== 'autorizado' || r.valor.cteProc === undefined) return undefined;
+  await writeFile(`${r.valor.chCTe}-proc.xml`, r.valor.cteProc);
+  return `autorizado ${r.cStat}`;
+}
+
 /** Envia bytes que a SEFAZ não tem: nunca saíram, ou a consulta acabou de dizer que não constam. Só aí a recusa vale. */
 async function enviar(assinado: string, reenvios = 1): Promise<string> {
   const r = await cliente.autorizar(assinado).catch(duvida);
-  if (r?.tipo === 'autorizado') return `autorizado ${r.cStat}`;
+  const guardado = await guardar(r);
+  if (guardado !== undefined) return guardado;
   // 204, 539 e 570 falam de um CT-e que já existe: a consulta decide, como no envio sem resposta.
-  if (r !== undefined && !['204', '539', '570'].includes(r.cStat)) return `recusado ${r.cStat}`;
+  if (r?.tipo === 'recusado' && !['204', '539', '570'].includes(r.cStat)) return `recusado ${r.cStat}`;
   return retomar(assinado, r, reenvios);
 }
 
@@ -37,7 +46,7 @@ async function enviar(assinado: string, reenvios = 1): Promise<string> {
 async function retomar(assinado: string, anterior?: ResultadoAutorizacao, reenvios = 1): Promise<string> {
   const resolucao = await resolverEnvioSemResposta(cliente, assinado, anterior).catch(duvida);
   console.log('consulta:', resolucao?.acao ?? 'sem resposta');
-  if (resolucao?.acao === 'concluida') return `autorizado ${resolucao.resultado.cStat}`;
+  if (resolucao?.acao === 'concluida') return (await guardar(resolucao.resultado)) ?? 'sem-prova';
   if (resolucao?.acao === 'reenviar' && reenvios > 0) return enviar(resolucao.cteAssinado, reenvios - 1);
   if (resolucao === undefined || ['reenviar', 'indefinida'].includes(resolucao.acao)) return 'pendente'; // tente mais tarde
   return resolucao.acao; // divergente, recusada ou sem-prova: não se repete, veja a tabela
@@ -159,7 +168,7 @@ O primeiro desfecho é `pendente`: ninguém sabe ainda, e os bytes ficaram no st
 |---|---|
 | `autorizado` | nada: o `aoDecidir` já guardou. Se `situacaoAtual` vier `cancelado`, o CT-e foi autorizado e já está cancelado: o seu `aoDecidir` precisa guardá-lo assim |
 | `ja-guardado` | nada: a função `jaGuardado`, que você pode passar a `criarEmissorCte` ao lado do `aoDecidir`, respondeu que o CT-e já está no seu sistema |
-| `recusado` | mostrar o motivo, corrigir e emitir de novo com a mesma `ref`. Os bytes recusados saem do store |
+| `recusado` | mostrar o motivo, corrigir e emitir de novo com a mesma `ref`. Os bytes recusados saem do store, menos no 204 e no 539: ali eles ficam, e um novo `emitir` com a mesma `ref` os retransmite. Consulte a chave antes |
 | `pendente` | chamar `retomar` mais tarde, ou deixar para o job. Se a carga já saiu com outro CT-e, [não retome](contingencia.md#o-ct-e-que-ficou-para-trás) |
 | `divergente` | alguém precisa olhar. A SEFAZ tem outro CT-e no número ou, com `conteudo: 'sem-digval'`, a chave está autorizada, mas a resposta não prova que o conteúdo é o seu. Não emita outro antes de conferir |
 

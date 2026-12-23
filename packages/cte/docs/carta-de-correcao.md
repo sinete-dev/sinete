@@ -43,7 +43,8 @@ O campo vedado lança `ErroDeValidacao` antes de assinar. É um erro, e não um 
 
 O caminho depende do erro:
 
-- **Valor, imposto ou CFOP:** o CT-e [complementar ou o de substituição](complementar-e-substituir.md).
+- **Valor ou imposto a menos:** o CT-e [complementar](complementar-e-substituir.md).
+- **Valor ou imposto a mais, ou CFOP:** o de [substituição](complementar-e-substituir.md). O complementar não conserta o CFOP do original. Dentro de 168 horas, cancelar e emitir outro também resolve.
 - **Remetente, destinatário ou NF-e:** [cancele](cancelamento.md) em até 168 horas e emita outro CT-e, com outro número. A substituição exige que eles sejam os mesmos (recusas 511, 512 e 734).
 - **Tomador:** no modelo 57, a [substituição com `alteraTomador`](complementar-e-substituir.md), quando o tomador certo é outro participante do CT-e. Fora disso, e sempre no CT-e OS, cancele em até 168 horas e emita outro.
 
