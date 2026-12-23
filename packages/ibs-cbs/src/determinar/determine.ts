@@ -272,6 +272,8 @@ export interface EntradaDaOperacao {
   readonly modelo: number;
   readonly local: LocalDaOperacao;
   readonly compraGovernamental?: CompraGovernamental;
+  /** Tipo de nota de débito, o mesmo dos fatos: a perda em estoque (`07`) aceita o estorno de crédito com o 410029. */
+  readonly tpNFDebito?: string;
 }
 
 /** Monta a entrada do `@sinete/ibs-cbs/calcular`. Falha se algum item ficou sem decisão. */

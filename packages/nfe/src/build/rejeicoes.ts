@@ -7,8 +7,9 @@
  * dúvida, a nota vai e a SEFAZ decide, porque recusar localmente uma nota que a SEFAZ aceitaria é pior que a rejeição.
  */
 
-import type { Ocorrencia } from '@sinete/core';
+import type { Ambiente, Ocorrencia } from '@sinete/core';
 import { indicadoresCfop } from '@sinete/validators';
+import reforma from '../data/reforma.json' with { type: 'json' };
 import type { Issues } from '../issues.ts';
 import type { DadosNfe } from '../model.ts';
 import type { Instante } from '../time.ts';
@@ -321,4 +322,22 @@ export function cstComNaoContribuinte(
       `CST ${cst} não se usa com destinatário não contribuinte (indIEDest 9) (N12-70, rejeição 508)`,
     );
   });
+}
+
+/** Nota de débito de tipo bloqueado, rejeição 1289 (RV B25.1-30), pela data de emissão (`data/reforma.json`). */
+export function notaDeDebitoBloqueada(
+  input: DadosNfe,
+  finNFe: string,
+  contexto: { readonly ambiente: Ambiente; readonly emissao: string },
+  issues: Issues,
+): void {
+  const { tipos, producao, homologacao } = reforma.notaDeDebitoBloqueada;
+  const desde = contexto.ambiente === 'producao' ? producao : homologacao;
+  if (finNFe !== '6' || input.tpNFDebito === undefined || !tipos.includes(input.tpNFDebito)) return;
+  if (contexto.emissao < desde) return;
+  issues.add(
+    'tpNFDebito',
+    'ibscbs_regra_nt',
+    `a SEFAZ não aceita nota de débito ${input.tpNFDebito} desde ${desde} (B25.1-30, rejeição 1289)`,
+  );
 }

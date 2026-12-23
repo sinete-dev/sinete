@@ -241,6 +241,9 @@ describe('violações', () => {
     expect(run({ ...missing, itens: [...doc.itens, { nItem: 2, combustivelMonofasico: true }] })).toEqual([]);
     expect(run({ ...missing, finNFe: 4, emissaoReferenciada: '2026-12-01' })).toEqual([]);
     expect(run({ ...missing, finNFe: 4, emissaoReferenciada: '2027-01-01' })).toContain('UB12-10');
+    // O MEI não informa o grupo (NT 2026.005 v1.01, 2.3), nem adiantando o cronograma com ignorarAtivacao.
+    expect(run({ ...missing, crt: 4 })).not.toContain('UB12-10');
+    expect(run({ ...missing, crt: 1 })).toContain('UB12-10');
   });
 
   test('CST, cClassTrib e modelo', () => {
@@ -692,6 +695,27 @@ describe('NT 2025.002 v1.60 e v1.61', () => {
     } as const;
     expect(em(perda, '2026-12-13')).toContain('UB14-70');
     expect(em(perda, '2026-12-14')).not.toContain('UB14-70');
+    // UB116-20: "ou tpNFDebito=07-Perda em estoque", sem exceção por cClassTrib. O grupo é aceito, zerado inclusive.
+    expect(em(perda, '2026-12-14')).toContain('UB116-20');
+    const item = { n: 1, cst: '410', cClassTrib: '410029', base: '100.00' };
+    const estornoDeCredito = { vIBSEstCred: '0.00', vCBSEstCred: '0.00' };
+    const calculado = (tpNFDebito?: string, comEstorno = true) =>
+      calcularEm(
+        {
+          modelo: 55,
+          local: place,
+          ...(tpNFDebito ? { tpNFDebito } : {}),
+          itens: [{ ...item, ...(comEstorno ? { estornoDeCredito } : {}) }],
+        },
+        { dataset, aliquotas: rates, data: '2026-12-14' },
+      );
+    const roc = calculado('07');
+    expect(roc.itens[0]?.IBSCBS.gEstornoCred).toEqual(estornoDeCredito);
+    expect(em(documentoDoRoc(roc, { modelo: 55, crt: 3, finNFe: 6, tpNFDebito: '07' }), '2026-12-14')).toEqual([]);
+    expect(() => calculado('07', false)).toThrow('410029 exige o grupo gEstornoCred');
+    expect(calculado(undefined, false).itens[0]?.IBSCBS.gEstornoCred).toBeUndefined();
+    expect(() => calculado()).toThrow('410029 não permite o grupo gEstornoCred');
+    expect(() => calculado('06')).toThrow('410029 não permite o grupo gEstornoCred');
   });
 
   test('B25.1-30: tipos de nota de débito bloqueados', () => {

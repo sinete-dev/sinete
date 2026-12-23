@@ -76,7 +76,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `DeterminarEmOpcoes`: Membros: `regras`, `resolvedores`, `respostas`, `relogio`, `signal`.
 - `DeterminarOpcoes` (estende `RestringirOpcoes, Omit<DeterminarEmOpcoes, 'relogio'>`): Membros: `relogio`.
 - `DocumentoDasRegras`: Membros: `modelo`, `crt`, `finNFe`, `tpRegimeIBSCBS`, `ISUFEmit`, `tpNFDebito`, `tpNFCredito`, `emissaoReferenciada`, `munEmitente`, `munDestinatario`, `gCompraGov`, `itens`, `IBSCBSTot`.
-- `EntradaDaOperacao`: Membros: `modelo`, `local`, `compraGovernamental`.
+- `EntradaDaOperacao`: Membros: `modelo`, `local`, `compraGovernamental`, `tpNFDebito`.
 - `EntradaDoRastro`: Uma conta do cálculo, com as entradas em precisão interna (8 casas), para auditoria. Membros: `item`, `tributo`, `campo`, `formula`, `entradas`, `resultado`.
 - `Exclusao`: Membros: `cClassTrib`, `motivo`, `detalhe`, `fonte`.
 - `FatosDaOperacao`: Membros: `modelo`, `tipo`, `fornecedor`, `adquirente`, `tpNFDebito`, `tpNFCredito`, `itens`.
@@ -103,7 +103,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `LocalDaOperacao`: Local da operação (define as alíquotas próprias de UF e município, quando houver). Membros: `uf`, `cMun`.
 - `NaoImplementada`: Regra da NT que este pacote não confere, com o motivo. Membros: `id`, `motivo`.
 - `OpcaoDaPergunta`: Membros: `rotulo`, `cClassTrib`.
-- `OperacaoClassificada`: Membros: `modelo`, `local`, `compraGovernamental`, `itens`.
+- `OperacaoClassificada`: Membros: `modelo`, `local`, `compraGovernamental`, `tpNFDebito`, `itens`.
 - `PerfilDoItem`: Classificação já decidida e guardada no cadastro do item, reaproveitada pelo resolvedor `doPerfil`. Membros: `cClassTrib`, `decididoPor`.
 - `Pergunta`: Membros: `id`, `item`, `texto`, `opcoes`.
 - `Procedencia`: Membros: `por`, `nome`, `em`, `versaoDoConteudo`, `dataDeReferencia`, `fonte`, `confianca`, `evidencia`.
@@ -262,7 +262,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 - `IBSCBSTot`: Membros: `vBCIBSCBS`, `gIBS`, `gCBS`, `gEstornoCred`.
 - `ItemClassificado`: Item classificado: tudo o que o cálculo precisa, sem fato de negócio (CFOP, cliente, descrição). Membros: `n`, `cst`, `cClassTrib`, `base`, `quantidade`, `unidade`, `regular`, `aliquotasInformadas`, `diferimento`, `devolucaoDeTributo`, `transferenciaDeCredito`, `ajusteDeCompetencia`, `estornoDeCredito`, `creditoPresumido`, `creditoZfm`, `monofasia`, `impostoSeletivo`.
 - `LocalDaOperacao`: Local da operação (define as alíquotas próprias de UF e município, quando houver). Membros: `uf`, `cMun`.
-- `OperacaoClassificada`: Membros: `modelo`, `local`, `compraGovernamental`, `itens`.
+- `OperacaoClassificada`: Membros: `modelo`, `local`, `compraGovernamental`, `tpNFDebito`, `itens`.
 - `Roc`: Membros: `dataDeReferencia`, `oper`, `itens`, `total`, `simulado`, `versaoDoConteudo`, `idDasAliquotas`, `rastro`.
 - `RocItem`: Membros: `nItem`, `IBSCBS`, `aliquotas`, `simulado`.
 - `TributacaoRegular`: Grupo de tributação regular (`gTribRegular`), exigido pelos cClassTrib de suspensão e afins. Membros: `cst`, `cClassTrib`.
@@ -357,7 +357,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 - `DeterminacaoDoItem`: Membros: `n`, `candidatos`, `exclusoes`, `regras`, `decidido`, `pendente`.
 - `DeterminarEmOpcoes`: Membros: `regras`, `resolvedores`, `respostas`, `relogio`, `signal`.
 - `DeterminarOpcoes` (estende `RestringirOpcoes, Omit<DeterminarEmOpcoes, 'relogio'>`): Membros: `relogio`.
-- `EntradaDaOperacao`: Membros: `modelo`, `local`, `compraGovernamental`.
+- `EntradaDaOperacao`: Membros: `modelo`, `local`, `compraGovernamental`, `tpNFDebito`.
 - `Exclusao`: Membros: `cClassTrib`, `motivo`, `detalhe`, `fonte`.
 - `FatosDaOperacao`: Membros: `modelo`, `tipo`, `fornecedor`, `adquirente`, `tpNFDebito`, `tpNFCredito`, `itens`.
 - `FatosDaParte`: Membros: `atores`, `uf`, `cMun`.
