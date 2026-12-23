@@ -398,7 +398,7 @@ export interface PrevisaoEntregaPedido extends EventoRtcOpcoes {
    * reenvie com o mesmo número: 573 quer dizer que ele já está registrado.
    */
   readonly nSeqEvento?: number;
-  /** O emitente da nota. Padrão: `ClienteNfeOpcoes.autor`. */
+  /** Padrão: o CNPJ ou CPF do emitente na chave. */
   readonly autor?: AutorDocumento;
 }
 

@@ -182,7 +182,7 @@ O emitente muda a data de previsão de entrega (`dPrevEntrega`) de uma nota já 
 import { criarClienteNfe } from 'sinete/nfe';
 import type { ClienteNfeOpcoes } from 'sinete/nfe';
 
-declare const opcoes: ClienteNfeOpcoes; // com o `autor` da nota
+declare const opcoes: ClienteNfeOpcoes; // com o certificado de quem emitiu a nota
 declare const chave: string;
 
 const r = await criarClienteNfe(opcoes).atualizarPrevisaoEntrega({ chave, dPrevEntrega: '2027-05-20' });
