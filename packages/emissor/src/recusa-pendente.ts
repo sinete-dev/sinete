@@ -21,12 +21,15 @@ export async function resumo(xml: string): Promise<string> {
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Quantas vezes seguidas a última rejeição destes bytes se repetiu; 0 quando o store não lembra. */
-export async function vezesDaRecusa(store: TransmissaoStore, registro: RegistroTransmissao): Promise<number> {
+/** A sequência de rejeições do documento; `undefined` quando o store não lembra ou falhou. */
+export async function sequenciaDeRecusas(
+  store: TransmissaoStore,
+  registro: RegistroTransmissao,
+): Promise<RecusaRegistrada | undefined> {
   try {
-    return (await store.recusaRecente?.(registro.tipo, registro.ref, JANELA_RECUSA_PENDENTE_MS))?.vezes ?? 0;
+    return await store.recusaRecente?.(registro.tipo, registro.ref, JANELA_RECUSA_PENDENTE_MS);
   } catch {
-    return 0;
+    return undefined;
   }
 }
 
@@ -42,12 +45,7 @@ export async function esperaPelaRecusa(
   registro: RegistroTransmissao,
   relogio: Relogio,
 ): Promise<boolean> {
-  let r: RecusaRegistrada | undefined;
-  try {
-    r = await store.recusaRecente?.(registro.tipo, registro.ref, JANELA_RECUSA_PENDENTE_MS);
-  } catch {
-    return false;
-  }
+  const r = await sequenciaDeRecusas(store, registro);
   if (r === undefined) return false;
   const vezes = passaComOTempo(registro.tipo, r.cStat) ? r.vezes : Math.max(r.vezes, registro.tentativas);
   if (vezes < RECUSAS_ANTES_DE_ESPACAR) return false;

@@ -157,6 +157,25 @@ describe('NFC-e pelo criarEmissorNfe', () => {
     expect(await outra.emissor.pdf(d2.proc)).toEqual(pdf);
   });
 
+  test('cancelada por substituição: cancelar diz recusado, com ou sem nProt, e não fica pendente para sempre', async () => {
+    const c = await cenario();
+    const a = autorizado(await c.emissor.emitir('venda-1', nfce(1)));
+    const b = autorizado(await c.emissor.emitir('venda-2', nfce(2)));
+    const nProt = a.protocolo.nProt as string;
+    const s = await c.emissor.cliente.cancelarPorSubstituicao({
+      chave: a.id,
+      nProt,
+      xJust: 'Venda emitida em duplicidade no caixa',
+      chNFeRef: b.id,
+      cOrgaoAutor: '35',
+      verAplic: 'pdv-1',
+    });
+    expect(s.tipo).toBe('autorizado');
+    const pedido = { chave: a.id, xJust: 'Cancelamento pedido de novo pelo operador' };
+    expect(await c.emissor.cancelar(pedido)).toMatchObject({ tipo: 'recusado', cStat: '101' });
+    expect((await c.emissor.cancelar({ ...pedido, nProt })).tipo).toBe('recusado');
+  });
+
   test('QR Code versão 2 com CSC: o hash vai no QR Code, o CSC nunca vai no XML', async () => {
     const c = await cenario({ montagem: { qrCode: { versao: '2', idCSC: '1', CSC: CSC_DE_TESTE } } });
     const d = autorizado(await c.emissor.emitir('cupom-2', nfce(2)));

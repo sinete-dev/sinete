@@ -83,7 +83,7 @@ async function destino(tipo: Tipo, mod: string, tpEmis: string, fase: Fase, codi
     cliente as never,
     xml(tipo, mod, tpEmis),
     fase.startsWith('retomada') ? 'retomada' : 'primeiro',
-    fase === 'retomada recente' ? { recente: true } : undefined,
+    fase === 'retomada recente' ? { incerto: true } : undefined,
   )) as Desfecho;
   const bytes = destinoDosBytes(d, perfil.indefinido);
   // O número só é livre no `recusado`: ele nunca vem com os bytes guardados.

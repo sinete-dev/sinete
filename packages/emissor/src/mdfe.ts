@@ -284,7 +284,7 @@ export function perfilMdfe(
           return manterReenviado(
             'mdfe',
             await autorizar(cli, res.mdfeAssinado, false, env),
-            erroEnvio !== undefined || anterior !== undefined || env?.recente === true,
+            erroEnvio !== undefined || anterior !== undefined || env?.incerto === true,
           );
         if (anterior !== undefined) return recusado(id, anterior, anterior);
         if (erroEnvio !== undefined) {

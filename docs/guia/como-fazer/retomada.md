@@ -47,8 +47,10 @@ const pool = criarPoolDeEmissores({
 const resumo = await retomarPendentes({
   store,
   usarEmissor: async (registro, fn) => pool.usar(await certificadoDoEmitente(registro.meta), fn),
-  aoAlertar: (registro, ultimo, tentativas) =>
+  aoAlertar: (registro, ultimo, tentativas, aviso) =>
     filaDeAlertas.gravar({
+      motivo: aviso?.motivo,
+      mensagem: aviso?.mensagem,
       ref: registro.ref,
       id: registro.id,
       ultimo: 'erro' in ultimo && !ehErroSinete(ultimo.erro) ? { erro: String(ultimo.erro) } : ultimo,
@@ -61,8 +63,8 @@ console.log(resumo.candidatas, resumo.desfechos, resumo.alertas, resumo.adiadas)
 ```
 
 - `usarEmissor` recebe o registro gravado (com o `meta` que você passou em `emitir(ref, entrada, { meta })`) e disponibiliza o emissor do certificado certo durante a função recebida. O emissor precisa usar o mesmo `store`. Guarde no `meta` o que você precisa para achar o certificado (o id do emitente, não a senha).
-- O quarto argumento do `aoAlertar`, `aviso`, traz o `motivo` e uma `mensagem` que diz o que fazer. `999-repetido` é o que mais importa: a SEFAZ devolve sempre o 999 (erro não catalogado), a consulta não mostra o documento, e **o número fica preso até uma pessoa decidir**. Ele alerta na segunda vez, se o store guarda as recusas (`registrarRecusa` e `recusaRecente`), ou nas `alertarDepoisDe` tentativas, se não guarda. O que fazer está em [o pendente que espera uma ação](#o-pendente-que-espera-uma-ação).
-- `aoAlertar` é obrigatório e é chamado no máximo uma vez por gravação: depois de `alertarDepoisDe` tentativas sem desfecho (3 por padrão), ou já na primeira quando o desfecho é `divergente`, porque tentar de novo não resolve a divergência. `ultimo` é o desfecho da última tentativa ou `{ erro }`, quando ela lançou, inclusive de dentro do `usarEmissor`: o erro conta como tentativa sem desfecho e não para o job. O erro do sinete vai inteiro para o JSON, com `code` e detalhes. Um `Error` comum vira `{}`, por isso o exemplo grava o texto dele. O alerta é marcado no store antes da chamada. Para entregar o alerta com novas tentativas, grave-o numa fila do próprio banco dentro do `aoAlertar` e entregue de lá. Se o próprio `aoAlertar` lançar um erro, a execução é interrompida e a marcação não é desfeita; essa falha precisa ser acompanhada pela aplicação.
+- O quarto argumento do `aoAlertar`, `aviso`, traz o `motivo` e uma `mensagem` que diz o que fazer. `999-repetido` é o que mais importa: a SEFAZ devolve sempre o 999 (erro não catalogado), a consulta não mostra o documento, e **o número fica preso até uma pessoa decidir**. Ele alerta na segunda vez, mesmo que o alerta comum já tenha saído, se o store guarda as recusas (`registrarRecusa` e `recusaRecente`), ou nas `alertarDepoisDe` tentativas, se não guarda. O que fazer está em [o pendente que espera uma ação](#o-pendente-que-espera-uma-ação).
+- `aoAlertar` é obrigatório e é chamado uma vez por gravação, e mais uma se o 999 se repetir depois do primeiro alerta: depois de `alertarDepoisDe` tentativas sem desfecho (3 por padrão), ou já na primeira quando o desfecho é `divergente`, porque tentar de novo não resolve a divergência. `ultimo` é o desfecho da última tentativa ou `{ erro }`, quando ela lançou, inclusive de dentro do `usarEmissor`: o erro conta como tentativa sem desfecho e não para o job. O erro do sinete vai inteiro para o JSON, com `code` e detalhes. Um `Error` comum vira `{}`, por isso o exemplo grava o texto dele. O alerta é marcado no store antes da chamada. Para entregar o alerta com novas tentativas, grave-o numa fila do próprio banco dentro do `aoAlertar` e entregue de lá. Se o próprio `aoAlertar` lançar um erro, a execução é interrompida e a marcação não é desfeita; essa falha precisa ser acompanhada pela aplicação.
 - `aoDecidir` e `jaGuardado`, quando passados, substituem os do emissor em cada retomada. `jaGuardado` verifica se o documento já foi salvo no seu sistema. O emissor do pool pode não ter `aoDecidir` próprio, desde que a função seja passada à retomada (veja [vários emitentes](varios-emitentes.md)).
 - `deveRetomar` é o seu filtro (uma configuração por emitente, por exemplo). O que ele recusa não conta no lote.
 - Você pode retomar NF-e e NFC-e (`tipo: 'nfe'`), MDF-e, o Manifesto Eletrônico de Documentos Fiscais (`tipo: 'mdfe'`), e NFS-e Nacional (`tipo: 'nfse'`). O `tipo` do registro diz qual emissor disponibilizar.

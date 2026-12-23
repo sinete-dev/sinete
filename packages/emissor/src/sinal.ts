@@ -22,10 +22,11 @@ export interface EnvioOpcoes {
 /** O que o emissor passa ao perfil no envio. */
 export interface EnvioDoPerfil extends EnvioOpcoes {
   /**
-   * Só na retomada: os bytes foram gravados, ou tentados pelo `retomarPendentes`, há menos de uma hora. O envio anterior
-   * ainda pode ser autorizado, mesmo com a consulta dizendo que não consta.
+   * Só na retomada: um envio anterior ainda pode valer, mesmo com a consulta dizendo que não consta. Os bytes foram
+   * gravados, ou tentados pelo `retomarPendentes`, há menos de uma hora, ou a SEFAZ já respondeu a eles com o 999 ou
+   * com uma duplicidade. Sem a memória de recusas do store não dá para saber, e vale como incerto.
    */
-  readonly recente?: boolean;
+  readonly incerto?: boolean;
 }
 
 /** O erro do abort, como o transporte o lança: `ErroTransporte` com `code: 'cancelado'`. */

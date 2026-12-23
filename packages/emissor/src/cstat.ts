@@ -108,7 +108,7 @@ export const recusaDoRecibo: ReadonlySet<string> = new Set(tabela.nfe.recusaDoRe
 export function manterImpresso<P, B>(tipo: 'nfe' | 'mdfe', d: Desfecho<P, B>): Desfecho<P, B> {
   if (d.tipo !== 'recusado') return d;
   const { tpEmis, podePassar } = IMPRESSOS[tipo];
-  return tpEmis.has(d.id.charAt(34)) && podePassar.has(d.cStat) ? pendenteDaRecusa(d) : d;
+  return tpEmis.has(d.id.charAt(34)) && podePassar.has(d.cStat) ? pendenteDaRecusa(d, false) : d;
 }
 
 /**
@@ -126,18 +126,18 @@ export function consultaSemResposta(
  * O reenvio dos mesmos bytes voltou com uma recusa que não diz nada do envio anterior: quando este ficou sem resposta, a
  * SEFAZ ainda pode autorizar o documento, mesmo com a consulta entre os dois dizendo que não consta. Em qualquer
  * `tpEmis`, os bytes ficam, e a retomada consulta de novo (ADR 0010, ajuste 12). O 114 (SVC desativada) e a E0046 só
- * seguram enquanto o envio anterior é `recente`: o da mesma chamada, sem resposta ou com a SEFAZ dizendo já ter o
- * documento, ou uma gravação de menos de uma hora. Depois disso a consulta já o teria achado, e esperar por uma SVC
+ * seguram enquanto o envio anterior é `incerto`: o da mesma chamada, sem resposta ou com a SEFAZ dizendo já ter o
+ * documento, o que terminou em 999 ou em duplicidade, ou uma gravação de menos de uma hora. Depois disso a consulta já o teria achado, e esperar por uma SVC
  * desligada travaria o número. `codigos` são os da resposta: a Sefin manda uma lista.
  */
 export function manterReenviado<P, B>(
   tipo: TipoDocumento,
   d: Desfecho<P, B>,
-  recente: boolean,
+  incerto: boolean,
   codigos: readonly RecusaDaLista[] = [],
 ): Desfecho<P, B> {
   if (d.tipo !== 'recusado') return d;
-  const segura = (c: string): boolean => PODE_PASSAR[tipo].has(c) && (recente || !SO_LIBERA_DEPOIS[tipo].has(c));
+  const segura = (c: string): boolean => PODE_PASSAR[tipo].has(c) && (incerto || !SO_LIBERA_DEPOIS[tipo].has(c));
   if (segura(d.cStat)) return pendenteDaRecusa(d);
   const outro = codigos.find((c) => segura(c.codigo));
   return outro === undefined ? d : pendenteDaRecusa({ ...d, cStat: outro.codigo, xMotivo: outro.descricao });
@@ -163,14 +163,25 @@ const SEM_VEREDITO: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
   nfse: codigosDe('nfse').semVeredito,
 };
 
-/** Pendente pelo 999: a SEFAZ devolveu a exceção, e a consulta que respondeu não mostra o documento. */
-export function semVeredito(tipo: TipoDocumento, d: Desfecho): boolean {
-  return d.tipo === 'pendente' && d.cStat !== undefined && SEM_VEREDITO[tipo]?.has(d.cStat) === true;
+/** Pendente com a consulta dizendo que o documento não consta, numa sequência que começou com o 999. */
+export function presoPelo999(tipo: TipoDocumento, d: Desfecho, sequencia: string | undefined): boolean {
+  if (d.tipo !== 'pendente' || d.naoConsta !== true) return false;
+  const cStat = sequencia ?? d.cStat;
+  return cStat !== undefined && SEM_VEREDITO[tipo]?.has(cStat) === true;
 }
 
-function pendenteDaRecusa<P, B>(d: Extract<Desfecho<P, B>, { tipo: 'recusado' }>): Desfecho<P, B> {
+function pendenteDaRecusa<P, B>(d: Extract<Desfecho<P, B>, { tipo: 'recusado' }>, naoConsta = true): Desfecho<P, B> {
   const { documento, id, cStat, xMotivo, bruto } = d;
-  return { documento, tipo: 'pendente', id, motivo: 'consulta-indefinida', cStat, xMotivo, bruto };
+  return {
+    documento,
+    tipo: 'pendente',
+    id,
+    motivo: 'consulta-indefinida',
+    cStat,
+    xMotivo,
+    ...(naoConsta ? { naoConsta } : {}),
+    bruto,
+  };
 }
 
 /** Respostas que não são rejeição do documento: serviço paralisado e lote em processamento, em todo documento. */

@@ -241,7 +241,7 @@ export function perfilNfse(
         if (reenvia) {
           const d = await autorizar(cli, res.dpsAssinada, false, env);
           const lista = d.tipo === 'recusado' && 'erros' in d.bruto ? d.bruto.erros : [];
-          return manterReenviado('nfse', d, erroEnvio !== undefined || env?.recente === true, lista);
+          return manterReenviado('nfse', d, erroEnvio !== undefined || env?.incerto === true, lista);
         }
         if (anterior !== undefined) return recusado(id, anterior);
         if (erroEnvio !== undefined) {

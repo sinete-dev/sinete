@@ -133,7 +133,7 @@ const resumo = await retomarPendentes({
   store,
   usarEmissor: async (registro, fn) => pool.usar(await certificadoDe(registro), fn),
   aoDecidir: guardarDocumento, // opcional: senão, vale o do emissor; `registro.tipo` e `registro.ref` dizem qual
-  aoAlertar: (registro, ultimo, tentativas) => canalDeErros.enviar({ registro, ultimo, tentativas }),
+  aoAlertar: (registro, ultimo, tentativas, aviso) => canalDeErros.enviar({ registro, ultimo, tentativas, aviso }),
   deveRetomar: (registro) => flags.retomada(registro.meta.emitente),
 });
 ```

@@ -26,10 +26,10 @@
 
 import type { Relogio } from '@sinete/core';
 import { ErroDeConfiguracao, ehErroSinete, relogioDoSistema } from '@sinete/core';
-import { semVeredito } from './cstat.ts';
+import { presoPelo999 } from './cstat.ts';
 import type { Desfecho } from './desfecho.ts';
 import type { AoDecidir, JaGuardado, RetomarOpcoes } from './emissor.ts';
-import { esperaPelaRecusa, vezesDaRecusa } from './recusa-pendente.ts';
+import { esperaPelaRecusa, sequenciaDeRecusas } from './recusa-pendente.ts';
 import type { RegistroTransmissao, TransmissaoStore } from './store.ts';
 
 export interface PoliticaRetomada {
@@ -124,7 +124,7 @@ export interface RetomadaOpcoes {
    * Alerta único da gravação. `ultimo` é o desfecho da última tentativa, ou o erro que ela lançou. `tentativas`
    * conta esta. `aviso` diz por que alertou e o que fazer.
    *
-   * No máximo uma vez: o alerta é marcado no store (`registrarTentativa` com `alertar`) antes da chamada, para dois
+   * Uma vez, e mais uma se o 999 se repetir depois do primeiro alerta (`999-repetido`). O alerta é marcado no store (`registrarTentativa` com `alertar`) antes da chamada, para dois
    * jobs nunca avisarem a mesma gravação. Se a entrega pode falhar, grave o alerta numa fila do próprio banco aqui
    * dentro e entregue de lá; um erro lançado aqui interrompe a execução e não desmarca o alerta.
    */
@@ -266,14 +266,18 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
     if (agora === undefined || agora.gravacao !== r.gravacao) return 'resolvida';
     const tentativas = r.tentativas + 1;
     const divergente = 'tipo' in ultimo && ultimo.tipo === 'divergente';
-    const sem = 'tipo' in ultimo && semVeredito(r.tipo, ultimo);
-    const vezes = sem ? await vezesDaRecusa(store, r) : 0;
+    const sequencia = 'tipo' in ultimo ? await sequenciaDeRecusas(store, r) : undefined;
+    const preso = 'tipo' in ultimo && presoPelo999(r.tipo, ultimo, sequencia?.cStat);
+    const vezes = preso ? (sequencia?.vezes ?? 0) : 0;
     const t = await store.registrarTentativa(r, {
-      alertar: divergente || vezes > 1 || tentativas >= politica.alertarDepoisDe,
+      // O primeiro 999 espera o segundo, para o alerta sair com o motivo certo.
+      alertar: divergente || vezes > 1 || (vezes !== 1 && tentativas >= politica.alertarDepoisDe),
     });
-    if (t.alertou) {
+    // O alerta comum já saiu (uma queda antes do 999, por exemplo) e não dizia que o número está preso.
+    const aindaNaoDisse = t.registrada && vezes === 2;
+    if (t.alertou || aindaNaoDisse) {
       alertas++;
-      const motivo = divergente ? 'divergente' : sem && vezes !== 1 ? '999-repetido' : 'sem-desfecho';
+      const motivo = divergente ? 'divergente' : preso ? '999-repetido' : 'sem-desfecho';
       await opcoes.aoAlertar(r, ultimo, tentativas, { motivo, mensagem: MENSAGENS[motivo] });
     }
     return 'sem-desfecho';

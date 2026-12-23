@@ -146,6 +146,15 @@ function xCorrecaoDe(procEventoNFe: string): string | undefined {
   return undefined;
 }
 
+/**
+ * A NFC-e foi cancelada pelo evento de substituição (110112), que a consulta mostra: o cancelamento comum (110111) não
+ * existe nem vai existir, e esperar por ele deixaria o pedido pendente para sempre.
+ */
+const porSubstituicao = (c: ResultadoConsulta): boolean =>
+  c.tipo === 'autorizado' &&
+  c.valor.situacao === 'cancelada' &&
+  (c.valor.eventos ?? []).some((e) => /<tpEvento>110112<\/tpEvento>/.test(e));
+
 const chaveDe = (xml: string): string => documentoAssinado(xml, 'NFe', 'infNFe').id.slice(3);
 
 function autorDe(ctx: ContextoEmissor): AutorDocumento | undefined {
@@ -369,7 +378,7 @@ export function perfilNfe(
           return manterReenviado(
             'nfe',
             await autorizar(cli, res.nfeAssinada, false, env),
-            erroEnvio !== undefined || anterior !== undefined || env?.recente === true,
+            erroEnvio !== undefined || anterior !== undefined || env?.incerto === true,
           );
         if (anterior !== undefined) return recusado(id, anterior, anterior);
         if (erroEnvio !== undefined) {
@@ -661,7 +670,11 @@ export async function criarEmissorNfe(opcoes: EmissorNfeOpcoes): Promise<Emissor
     const c = rec.consulta;
     // Cancelada sem o evento legível, ou consulta recusada pelo serviço: não decidiu.
     const semEvento =
-      !rec.registrado && busca.situacao !== undefined && c.tipo === 'autorizado' && c.valor.situacao === busca.situacao;
+      !rec.registrado &&
+      busca.situacao !== undefined &&
+      c.tipo === 'autorizado' &&
+      c.valor.situacao === busca.situacao &&
+      !porSubstituicao(c);
     if (semEvento || consultaSemResposta('nfe', c))
       return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
     return eventoRecusado(falha, c);
@@ -690,7 +703,7 @@ export async function criarEmissorNfe(opcoes: EmissorNfeOpcoes): Promise<Emissor
       if (achado === undefined) {
         // Não consta, rejeitada ou denegada: não há o que cancelar. Cancelada sem o evento legível, autorizada sem
         // protocolo ou consulta recusada pelo serviço, ela não decidiu: um pedido anterior pode ter cancelado.
-        if ((c.tipo === 'recusado' && !consultaSemResposta('nfe', c)) || c.tipo === 'denegado')
+        if ((c.tipo === 'recusado' && !consultaSemResposta('nfe', c)) || c.tipo === 'denegado' || porSubstituicao(c))
           return eventoRecusado(c, c);
         return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
       }
