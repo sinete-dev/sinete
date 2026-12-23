@@ -366,4 +366,28 @@ describe('o que a montagem aceita não vira campo inválido', () => {
     const e = { ...original, rodoviario: undefined, aquaviario: semChave } as unknown as Entrada;
     expect((await montar(e, original)).map((o) => o.caminho)).toContain('aquaviario.conteineres[0].nfe[0].chave');
   });
+
+  /** O formulário deixa preenchido o campo da opção que não foi escolhida, e ele não chega ao XML. */
+  const SOBRAS: readonly (readonly [string, readonly string[], unknown])[] = [
+    ['sem hora', ['complemento', 'entrega', 'hora'], { tpHor: '0', hProg: '', hIni: 'x', hFim: '' }],
+    ['hora certa', ['complemento', 'entrega', 'hora'], { tpHor: '1', hProg: '08:00:00', hIni: '', hFim: 'x' }],
+    ['intervalo', ['complemento', 'entrega', 'hora'], { tpHor: '4', hIni: '08:00:00', hFim: '09:00:00', hProg: '' }],
+    ['CST 00', ['impostos', 'icms'], { CST: '00', vBC: '100.00', pICMS: '12', cBenef: '' }],
+    ['Simples Nacional', ['impostos', 'icms'], { CST: '90', indSN: true, cBenef: '' }],
+  ];
+  for (const [nome, caminho, valor] of SOBRAS) {
+    test(`campo da opção não escolhida: ${nome}`, async () => {
+      const original = ENTRADAS.rodoviario as Entrada;
+      const e = trocar(original, caminho, valor as string);
+      expect((await montado(e, original)).filter((x) => /hora\.|cBenef/.test(x))).toEqual([]);
+    });
+  }
+});
+
+test('indDoacao fora da lista é apontado na entrada', async () => {
+  const original = ENTRADAS['ibs, cbs e pagamento antecipado'] as Entrada;
+  const e = trocar(original, ['impostos', 'ibsCbs', 'indDoacao'], '0');
+  expect((await montar(e, original)).map((o) => `${o.caminho} ${o.code}`)).toEqual([
+    'impostos.ibsCbs.indDoacao campo_invalido',
+  ]);
 });

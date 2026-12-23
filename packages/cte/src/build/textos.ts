@@ -197,6 +197,18 @@ const COM_REGRA_PROPRIA: readonly string[] = [
   ...['hProg', 'hIni', 'hFim'].map((h) => `complemento.entrega.hora.${h}`),
 ];
 
+/** O campo da opção que não foi escolhida, que a montagem deixa de lado: a hora fora do `tpHor` e o `cBenef` do ICMS sem benefício. */
+function foraDaOpcao({ complemento, impostos }: DadosCte | DadosCteSimplificado | DadosCteOs): string[] {
+  const { hora } = (complemento as DadosCte['complemento'])?.entrega ?? {};
+  const usadas = hora === undefined || hora.tpHor === '0' ? [] : hora.tpHor === '4' ? ['hIni', 'hFim'] : ['hProg'];
+  const horas = ['hProg', 'hIni', 'hFim']
+    .filter((h) => !usadas.includes(h))
+    .map((h) => `complemento.entrega.hora.${h}`);
+  const icms: Partial<Record<'CST' | 'indSN' | 'vICMSPrevisto', unknown>> = impostos?.icms ?? {};
+  const semBeneficio = icms.CST === '00' || icms.indSN === true || icms.vICMSPrevisto !== undefined;
+  return semBeneficio ? [...horas, 'impostos.icms.cBenef'] : horas;
+}
+
 /**
  * Confere os textos da entrada. O campo que já tem ocorrência de outra conferência não ganha outra, e o que o montador
  * troca por um literal (`substituidos`, os nomes em homologação) não é conferido: o texto dele não chega ao XML.
@@ -208,7 +220,7 @@ export function conferirTextosDaEntrada(
   substituidos: readonly string[],
   campos: readonly CampoDeTexto[] = CAMPOS,
 ): void {
-  const pular = new Set([...issues.list.map((i) => i.caminho), ...substituidos]);
+  const pular = new Set([...issues.list.map((i) => i.caminho), ...substituidos, ...foraDaOpcao(entrada)]);
   const conferir = (raiz: ComplexType, tabela: readonly CampoDeTexto[]): void => {
     for (const t of conferirTextos(semPontuacao(entrada), raiz, tabela, pular)) {
       issues.add(t.caminho, 'campo_invalido', t.mensagem);
