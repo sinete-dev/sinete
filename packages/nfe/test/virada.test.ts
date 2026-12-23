@@ -261,6 +261,47 @@ describe('grupo pronto e Imposto Seletivo', () => {
     await expect(montar(ajuste, '2027-01-15T10:00:00', '2027')).rejects.toThrow(/ibscbs_regime_divergente/);
   });
 
+  test('na monofasia, a forma da CBS do grupo pronto ou da calculadora de fora tem de ser a do regime', async () => {
+    const ibs = {
+      gMonoPadrao: {
+        vBCMono: '6000.00',
+        pAliqMonoUF: '0.05',
+        vIBSMonoUF: '3.00',
+        pAliqMonoMun: '0.05',
+        vIBSMonoMun: '3.00',
+        vIBSMono: '6.00',
+      },
+    };
+    const adRem = { gMonoPadrao: { qBCMono: '1000.0000', adRemCBS: '0.6531', vCBSMono: '653.10' } };
+    const adValorem = { gMonoPadrao: { vBCMono: '6000.00', pAliqMonoCBS: '0.90', vCBSMono: '54.00' } };
+    const grupo = (cbs: object, vTotCBSMonoItem: string): never =>
+      ({
+        CST: '620',
+        cClassTrib: '620001',
+        gIBSCBSMono: { gIBSMonoAdValorem: ibs, ...cbs, vTotIBSMonoItem: '6.00', vTotCBSMonoItem },
+      }) as never;
+    const de2027 = grupo({ gCBSMonoAdRem: adRem }, '653.10');
+    const de2026 = grupo({ gCBSMonoAdValorem: adValorem }, '54.00');
+    const d = comIbsCbs('55');
+    const comGrupo = (g: never): DadosNfe => ({
+      ...d,
+      itens: d.itens.map((i) => ({ ...i, impostos: { ...i.impostos, ibsCbs: { grupo: g } } })),
+    });
+    const quando = '2027-01-15T10:00:00';
+    for (const regime of [undefined, '2026', 'misto'] as const) {
+      await expect(montar(comGrupo(de2027), quando, regime)).rejects.toThrow(
+        /ibscbs_regime_divergente.*grupo com gCBSMonoAdRem numa nota/,
+      );
+      expect((await montar(comGrupo(de2026), quando, regime)).infNFe.total.vNFTot).toBe('1000.00');
+    }
+    await expect(montar(comGrupo(de2026), quando, '2027')).rejects.toThrow(/grupo com gCBSMonoAdValorem numa nota/);
+    expect((await montar(comGrupo(de2027), quando, '2027')).infNFe.total.vNFTot).toBe('1659.10');
+    const deFora = { calcular: () => ({ itens: [{ nItem: 1, IBSCBS: de2027 }] }) } as never;
+    await expect(montar(d, quando, '2026', { ibsCbs: deFora })).rejects.toThrow(/itens\[0\]\.impostos\.ibsCbs".*AdRem/);
+    // Fora do período, o regime não conta.
+    expect((await montar(comGrupo(de2027), '2027-03-01T10:00:00', '2026')).infNFe.total.vNFTot).toBe('1659.10');
+  });
+
   test('na compra do estado com o regime de 2027, o IBS de 0,1% da UF é da redistribuição', async () => {
     const d = await pronta('55', '2027', {
       destinatario: DEST_CONTRIBUINTE,
