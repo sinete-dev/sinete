@@ -18,7 +18,7 @@ export interface RegistroCte {
   readonly autorizador: AutorizadorCteSim;
   readonly emitente: Documento;
   readonly tomador: Documento;
-  /** 0 normal; 1 complementar; 3 substituição. */
+  /** 0 normal; 1 complementar; 3 substituição; 5 Simplificado; 6 substituição do Simplificado. */
   readonly tpCTe: string;
   /** Chaves dos CT-e que este complementa ou substitui. */
   readonly relacionados: readonly string[];
@@ -126,10 +126,11 @@ export function eventosEmVigor(estado: EstadoCteSim, chave: string, tpEvento: st
   return daChave.filter((e) => e.tpEvento === tpEvento && !cancelados.has(e.nProt));
 }
 
-/** CT-e autorizados e não cancelados que complementam (`1`) ou substituem (`3`) o da chave. */
+/** CT-e autorizados e não cancelados que complementam (`1`) ou substituem (`3`, e `6` no Simplificado) o da chave. */
 export function associados(estado: EstadoCteSim, chave: string, tpCTe: '1' | '3'): readonly RegistroCte[] {
+  const tipos = tpCTe === '3' ? ['3', '6'] : [tpCTe];
   return [...estado.ctes.values()].filter(
-    (c) => c.tpCTe === tpCTe && c.situacao === 'autorizado' && c.relacionados.includes(chave),
+    (c) => tipos.includes(c.tpCTe) && c.situacao === 'autorizado' && c.relacionados.includes(chave),
   );
 }
 

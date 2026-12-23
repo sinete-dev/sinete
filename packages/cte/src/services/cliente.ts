@@ -71,8 +71,8 @@ import {
   prepararInsucesso,
   prepararRegistroMultimodal,
 } from './eventos-operacao.ts';
-import type { DocumentoAssinado } from './proc.ts';
-import { avulso, documentoAssinadoCte, embutido, envelope } from './proc.ts';
+import type { CteAssinado, DocumentoAssinado } from './proc.ts';
+import { avulso, embutido, envelope, lerCteAssinado } from './proc.ts';
 import type { CteServicoCliente, RespostaSoap } from './soap.ts';
 import { chamar } from './soap.ts';
 
@@ -149,7 +149,7 @@ export interface ProtocoloCte {
   readonly infFisco?: { readonly cMsg: string; readonly xMsg: string };
   /** `protCTe` como veio na resposta (fatia do texto). */
   readonly protCTe: string;
-  /** `cteProc` com o CT-e assinado byte a byte e o `protCTe`, quando o `digVal` confere com o CT-e enviado. */
+  /** `cteProc` (no Simplificado, `cteSimpProc`) com o CT-e assinado byte a byte e o `protCTe`, quando o `digVal` confere com o CT-e enviado. */
   readonly cteProc?: string;
 }
 
@@ -187,7 +187,7 @@ export interface ClienteCte {
   readonly opcoes: ClienteCteOpcoes;
   statusServico(opcoes?: StatusServicoOpcoes): Promise<ResultadoSefaz<StatusServico, never>>;
   /**
-   * Envia um CT-e assinado (a string do `assinarCte`, sem outra alteração). O `tpAmb` diferente do ambiente do cliente
+   * Envia um CT-e assinado, normal ou Simplificado (a string do `assinarCte`, sem outra alteração). O `tpAmb` diferente do ambiente do cliente
    * lança `ErroPolitica` antes do envio.
    */
   autorizar(cteAssinado: string, opcoes?: EnvioOpcoes): Promise<ResultadoAutorizacao>;
@@ -269,7 +269,7 @@ function lerProtocolo(doc: DocumentoXml, el: ElementoXml): ProtocoloLido {
 }
 
 /** `cteProc`: CT-e assinado + protocolo, só quando o `digVal` prova que o protocolo é deste conteúdo. */
-function comProc({ p, embutido: prot }: ProtocoloLido, a: DocumentoAssinado): ProtocoloCte {
+function comProc({ p, embutido: prot }: ProtocoloLido, a: CteAssinado): ProtocoloCte {
   if (`CTe${p.chCTe}` !== a.id) {
     throw new ErroRespostaInvalida('protocolo de outra chave de acesso', { detalhes: { chCTe: p.chCTe } });
   }
@@ -279,7 +279,7 @@ function comProc({ p, embutido: prot }: ProtocoloLido, a: DocumentoAssinado): Pr
       detalhes: { chCTe: p.chCTe, cStat: p.cStat },
     });
   }
-  return { ...p, cteProc: envelope('cteProc', [a.xml, prot]) };
+  return { ...p, cteProc: envelope(a.leiaute.proc, [a.xml, prot]) };
 }
 
 /**
@@ -464,10 +464,11 @@ export function criarClienteCte(opcoesDoCliente: ClienteCteOpcoes): ClienteCte {
     },
 
     async autorizar(cteAssinado: string, opcoes: EnvioOpcoes = {}): Promise<ResultadoAutorizacao> {
-      const a = documentoAssinadoCte(cteAssinado, 'CTe', 'infCte');
+      const a = lerCteAssinado(cteAssinado);
       conferirAmbiente(a, tpAmb);
       const c = lerChaveDeCte(a.id.slice(3), 'infCte.Id');
-      const r = await call(destinoDaChave('CTeRecepcaoSincV4', c), a.xml, 'retCTe', opcoes.signal);
+      const r = await call(destinoDaChave(a.leiaute.servico, c), a.xml, a.leiaute.retorno, opcoes.signal);
+      // O retCTeSimp tem os mesmos campos do retCTe (NT 2024.002, item 2.1.2).
       const v = decodificar(TRetCTe, r.ret, r.doc.texto).valor;
       logger.info('cte.autorizacao', { chCTe: c.chave, cStat: v.cStat });
       const el = primeiroFilho(r.ret, 'protCTe', CTE_NS);
@@ -480,7 +481,7 @@ export function criarClienteCte(opcoesDoCliente: ClienteCteOpcoes): ClienteCte {
 
     async consultar(chave: string, cteAssinado?: string, opcoes: ConsultaOpcoes = {}): Promise<ResultadoConsulta> {
       const c = lerChaveDeCte(chave, 'chCTe');
-      const a = cteAssinado === undefined ? undefined : documentoAssinadoCte(cteAssinado, 'CTe', 'infCte');
+      const a = cteAssinado === undefined ? undefined : lerCteAssinado(cteAssinado);
       if (a !== undefined && a.id !== `CTe${c.chave}`) {
         throw new ErroDeConfiguracao('o CT-e assinado não é o da chave consultada');
       }

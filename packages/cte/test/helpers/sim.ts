@@ -5,7 +5,14 @@ import type { CertificadoSintetico } from '@sinete/sefaz-sim';
 import { certificadoSintetico, transporteSim, URL_BASE_SIM } from '@sinete/sefaz-sim';
 import type { PedidoTransporte, Transporte } from '@sinete/transport';
 import { lerChaveAcesso, montarChaveAcesso } from '@sinete/validators';
-import type { ClienteCte, ClienteCteOpcoes, CteMontado, DadosCte, MontarCteOpcoes } from '../../src/index.ts';
+import type {
+  ClienteCte,
+  ClienteCteOpcoes,
+  CteMontado,
+  CteSimplificadoMontado,
+  DadosCte,
+  MontarCteOpcoes,
+} from '../../src/index.ts';
 import { assinarCte, criarClienteCte, montarCte } from '../../src/index.ts';
 import type { SefazSimCte } from '../../src/sefaz-sim/index.ts';
 import { criarSefazSimCte, redirecionarCteParaSim } from '../../src/sefaz-sim/index.ts';
@@ -57,7 +64,10 @@ export async function montado(e: DadosCte = cte(), o: Partial<MontarCteOpcoes> =
 }
 
 /** O CT-e com outros campos do `ide` e a chave refeita. */
-export function comIde(c: CteMontado, campos: Readonly<Record<string, string>>): CteMontado {
+export function comIde<T extends CteMontado | CteSimplificadoMontado>(
+  c: T,
+  campos: Readonly<Record<string, string>>,
+): T {
   const lida = lerChaveAcesso(c.chave);
   if (!lida.ok) throw new Error(lida.erro.mensagem);
   const v = lida.valor;
@@ -78,7 +88,8 @@ export function comIde(c: CteMontado, campos: Readonly<Record<string, string>>):
   return { ...c, chave, id: `CTe${chave}`, xml };
 }
 
-export const assinar = (c: CteMontado, cert: CertificadoSintetico): Promise<string> => assinarCte(c, cert.assinador);
+export const assinar = (c: CteMontado | CteSimplificadoMontado, cert: CertificadoSintetico): Promise<string> =>
+  assinarCte(c, cert.assinador);
 
 export const codigo = (r: { readonly tipo: string; readonly cStat: string }): string => `${r.tipo} ${r.cStat}`;
 

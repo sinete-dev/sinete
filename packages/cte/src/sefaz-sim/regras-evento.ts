@@ -146,7 +146,8 @@ export async function regrasDoTipo(
   if (idade > PRAZO_DE_CANCELAMENTO) return statusSim('220');
   if (texto(det, 'nProt') !== cte.nProt) return statusSim('222');
   if (cte.tpCTe === '3') return statusSim('574');
-  if (cte.tpCTe === '0' && associados(estado, cte.chave, '3').length > 0) return statusSim('576');
+  // O MOC escreve a regra para o tipo 0, e a NT 2024.002 não a estende. O substituído do Simplificado segue a mesma.
+  if (['0', '5', '6'].includes(cte.tpCTe) && associados(estado, cte.chave, '3').length > 0) return statusSim('576');
   if (cte.tpCTe === '0' && associados(estado, cte.chave, '1').length > 0) return statusSim('660');
   if (eventosEmVigor(estado, cte.chave, '110110').length > 0) return statusSim('523');
   return eventosEmVigor(estado, cte.chave, '110180').length > 0 ? statusSim('862') : undefined;

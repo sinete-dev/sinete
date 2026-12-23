@@ -5,6 +5,7 @@ import { ErroXml, elementosFilhos, lerXml } from '@sinete/core/xml';
 import { descomprimirGzipBase64 } from '@sinete/mdfe';
 import type { ElementoRaiz } from '@sinete/schemas';
 import { validarRaiz } from '@sinete/schemas';
+import servicos from '../data/servicos.json' with { type: 'json' };
 import type { PedidoCteSim, StatusSim } from './contexto.ts';
 import { statusSim } from './contexto.ts';
 
@@ -30,7 +31,7 @@ function comPrefixo(el: ElementoXml): boolean {
 export async function preludio(p: PedidoCteSim, raiz: ElementoRaiz<unknown>): Promise<PreludioCte> {
   if (p.transmissorRecusado !== undefined) return nao(p.transmissorRecusado);
   let dados = p.dados;
-  if (p.servico === 'CTeRecepcaoSincV4') {
+  if (servicos.servicos[p.servico].compactado) {
     try {
       dados = await descomprimirGzipBase64(dados);
     } catch {

@@ -15,7 +15,7 @@ import type { Recusado } from '@sinete/core';
 import { criarAutorizado } from '@sinete/core';
 import type { ClienteCte, ConsultaCte, EnvioOpcoes, ResultadoAutorizacao, ResultadoConsulta } from './cliente.ts';
 import { cstatEm } from './cstat.ts';
-import { documentoAssinadoCte } from './proc.ts';
+import { lerCteAssinado } from './proc.ts';
 
 type Situacao = ConsultaCte['situacao'];
 
@@ -72,7 +72,7 @@ export async function resolverEnvioSemResposta(
   anterior?: ResultadoAutorizacao,
   opcoes?: EnvioOpcoes,
 ): Promise<ResolucaoEnvio> {
-  const a = documentoAssinadoCte(cteAssinado, 'CTe', 'infCte');
+  const a = lerCteAssinado(cteAssinado);
   const chave = a.id.slice(3);
   if (anterior?.tipo === 'recusado' && cstatEm(anterior.cStat, 'duplicidadeChaveDiferente')) {
     return divergente(anterior);
