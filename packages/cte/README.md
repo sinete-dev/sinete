@@ -37,7 +37,7 @@ else for (const o of r.ocorrencias) console.log(o.caminho, o.mensagem);
 
 **Documentos transportados:** um tipo só por CT-e, em `documentos`: `nfe`, `dce` (Declaração de Conteúdo eletrônica), `nf` em papel ou `outros`. O Simplificado só leva NF-e e CT-e anteriores. Se a DC-e existe e não está cancelada (377 a 379), só algumas UF conferem, e a montagem não tem como saber.
 
-**Modal:** o grupo informado (`rodoviario`, `aereo`, `aquaviario`, `ferroviario`, `dutoviario` ou `multimodal`) define o `modal` do CT-e, e só um deles entra. O aéreo exige a origem e o destino em `complemento.fluxo`. Os contêineres do aquaviário só vão no redespacho intermediário e no serviço vinculado. O `tpServ` `'4'` exige `multimodais`, as chaves dos CT-e do operador, que tem de ser o tomador. As regras conferidas são G025 a G032, G055 a G058, G070 a G075 do Anexo I e, da NT 2025.001, 371 a 374 (dutoviário) e 759 (cabotagem).
+**Modal:** o grupo informado (`rodoviario`, `aereo`, `aquaviario`, `ferroviario`, `dutoviario` ou `multimodal`) define o `modal` do CT-e, e só um deles entra. O aéreo exige a origem e o destino em `complemento.fluxo`. Os contêineres do aquaviário só vão no redespacho intermediário e no serviço vinculado. O `tpServ` `'4'` exige `multimodais`, as chaves dos CT-e do operador, que tem de ser o tomador. As regras do grupo do modal conferidas são G027 a G032, G055 a G058, G070, G071 e G075 do Anexo I e, da NT 2025.001, 371 a 374 (dutoviário) e 759 (cabotagem). As G072 a G074, dos CT-e do multimodal, dependem da base da SEFAZ.
 
 **O que ainda não monta:** compra governamental e a vinculação do pagamento (`pgtoVinc`, NT 2026.001), que a NT chama de preparatória e só passa a valer com o split payment, previsto para 2027.
 
@@ -200,9 +200,18 @@ if (r.tipo === 'autorizado') await gravarProc(r.valor.cteProc);
 - **Autorizador.** Sai da UF da chave. A chave com `tpEmis` 7 ou 8 vai à SVC da UF, na autorização e na consulta. `cteEndpoint` resolve os sete serviços publicados, inclusive os que o cliente ainda não chama.
 - **Ambiente.** O CT-e vai compactado, onde a política de hosts do transporte não vê o `tpAmb`. O `autorizar` confere antes e lança `ErroPolitica` se o documento for de outro ambiente.
 - **Envio sem resposta, 204 ou 539, e 570 na substituição.** Chame `resolverEnvioSemResposta` com os mesmos bytes e siga a `acao`: `concluida`, `reenviar`, `recusada`, `divergente`, `sem-prova` ou `indefinida`. Nunca gere outro `cCT` para o mesmo número. O 570 também é a resposta ao reenvio de uma substituição já autorizada: se a chave não consta, a `acao` é `recusada`.
-- **Rejeição.** Volta como `recusado`, com `cStat` e `xMotivo`, ainda sem dica.
+- **Rejeição.** Volta como `recusado`, com `cStat`, `xMotivo` e, nos códigos mais comuns, a `dica` do [catálogo](#rejeições).
 
-**O que só a SEFAZ prova.** O namespace dos WSDL da versão 4.00 segue o exemplo do MOC (item 3.4.1), que traz o nome do serviço sem o `V4`, e os WSDL só abrem com certificado de cliente. O perfil TLS dos hosts do CT-e também não foi sondado.
+**O que só a SEFAZ prova.** Tudo aqui foi testado contra o simulador, que é nosso. Falta provar:
+
+- **A conexão.** O namespace dos WSDL da versão 4.00 segue o exemplo do MOC (item 3.4.1), que traz o nome do serviço sem o `V4`, e os WSDL só abrem com certificado de cliente. O perfil TLS dos hosts do CT-e não foi sondado.
+- **As datas de cada autorizador.** As das notas técnicas são as do texto nacional.
+- **IBS e CBS.** Nenhum grupo foi conferido pela SEFAZ. No CT-e OS de excesso de bagagem, o município da alíquota é escolha nossa.
+- **Multa e juros.** A NT 2026.004 não diz se a SEFAZ dispensa a idade das chaves (930), a data da viagem (838) e a CST da cabotagem (759). A montagem não barra nenhuma das três.
+- **Off-line em MG.** Pela NT vale como nas outras UF, mas nenhum foi autorizado lá.
+- **SVC.** O MOC não diz em que fuso vem a hora do 113, nem se a consulta atende com a SVC desligada.
+- **Simplificado.** O cancelamento do CT-e de substituição (`tpCTe` 6) e a carta de correção do que está em `det`, `toma` e `total`.
+- **Eventos.** A resposta da SVRS ao crédito presumido de outra UF, e o prazo para um CT-e da SVC chegar à UF.
 
 ## Eventos
 
