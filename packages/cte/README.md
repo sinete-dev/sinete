@@ -100,8 +100,8 @@ await montarCteSimplificado(
     tomador: { ...empresa, papel: 'destinatario', indIEToma: '1' },
     carga: { vCarga: '150000.00', proPred: 'SOJA EM GRAOS', quantidades: [{ cUnid: '01', tpMed: '03', qCarga: '30000' }] },
     prestacoes: [
-      { inicio: cuiaba, fim: saoPaulo, vPrest: '4000.00', nfe: [{ chave }] },
-      { inicio: cuiaba, fim: campinas, vPrest: '1050.50', nfe: [{ chave: outraChave }], ibsCbs },
+      { inicio: cuiaba, fim: saoPaulo, vPrest: '4000.00', nfe: [{ chave }], ibsCbs: ibsCbs1 },
+      { inicio: cuiaba, fim: campinas, vPrest: '1050.50', nfe: [{ chave: outraChave }], ibsCbs: ibsCbs2 },
     ],
     impostos: { icms: { CST: '00', vBC: '5050.50', pICMS: '12' } },
   },
