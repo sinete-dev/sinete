@@ -50,7 +50,10 @@
       "dependencies": {
         "@sinete/core": "workspace:^",
         "@sinete/ibs-cbs": "workspace:^",
+        "@sinete/mdfe": "workspace:^",
         "@sinete/schemas": "workspace:^",
+        "@sinete/sefaz-sim": "workspace:^",
+        "@sinete/transport": "workspace:^",
         "@sinete/validators": "workspace:^",
       },
     },

@@ -2,7 +2,7 @@
   "name": "@sinete/cte",
   "version": "0.0.0",
   "private": true,
-  "description": "CT-e 4.00, modelo 57: modelo de entrada tipado do CT-e normal rodoviário, montagem com as regras de validação antes de assinar, e os tipos e descritores do schema oficial",
+  "description": "CT-e 4.00, modelo 57: modelo de entrada tipado do CT-e normal rodoviário, montagem com as regras de validação antes de assinar, assinatura, transmissão e consulta, e os tipos e descritores do schema oficial",
   "keywords": [
     "cte",
     "dfe",
@@ -34,6 +34,10 @@
       "types": "./dist/schemas/servicos/4.00.d.ts",
       "default": "./dist/schemas/servicos/4.00.js"
     },
+    "./sefaz-sim": {
+      "types": "./dist/sefaz-sim/index.d.ts",
+      "default": "./dist/sefaz-sim/index.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -54,7 +58,10 @@
   "dependencies": {
     "@sinete/core": "workspace:^",
     "@sinete/ibs-cbs": "workspace:^",
+    "@sinete/mdfe": "workspace:^",
     "@sinete/schemas": "workspace:^",
+    "@sinete/sefaz-sim": "workspace:^",
+    "@sinete/transport": "workspace:^",
     "@sinete/validators": "workspace:^"
   }
 }
