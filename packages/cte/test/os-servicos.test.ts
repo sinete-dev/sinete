@@ -142,6 +142,7 @@ describe('eventos', () => {
   });
 
   test('a carta de correção tem lista própria de campos vedados', async () => {
+    expect(campoVedadoNaCartaCorrecao('ICMS20', 'vBC', '67')).toBe(true);
     expect([campoVedadoNaCartaCorrecao('toma', 'CNPJ', '67'), campoVedadoNaCartaCorrecao('toma', 'CNPJ')]).toEqual([
       true,
       false,
