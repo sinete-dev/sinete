@@ -1,0 +1,32 @@
+{
+  "fonte": "Manual de Contribuintes das APIs do ADN v1.1 (03/11/2026), tabela de mensagens de erro da distribuição. O E2215 é do Anexo IV do ADN v1.00 (16/12/2026), que o usa no lugar do E2220.",
+  "mensagens": {
+    "E2210": "Certificado de transmissão inválido.",
+    "E2211": "Certificado de transmissão revogado.",
+    "E2212": "Certificado de transmissão - erro na cadeia de certificação.",
+    "E2213": "Certificado de transmissão expirado.",
+    "E2214": "Certificado de transmissão - erro de acesso à LCR.",
+    "E2215": "Nenhum documento localizado - não existem documentos fiscais para o contribuinte a partir do NSU informado.",
+    "E2220": "Nenhum documento localizado - não existem documentos fiscais para o contribuinte a partir do NSU informado.",
+    "E2230": "Nenhum documento localizado - não existe documento fiscal para o contribuinte com o NSU informado.",
+    "E2240": "Nenhum documento localizado - não existem documentos fiscais para a chave de acesso informada.",
+    "E2241": "Chave de acesso da NFS-e não referencia o contribuinte solicitante e por isso não pode ser compartilhada.",
+    "E2243": "O CNPJ informado na consulta deve ter o mesmo CNPJ base do contribuinte solicitante.",
+    "E2244": "Somente um dos campos cnpjConsulta ou cpfConsulta deve ser preenchido.",
+    "E2245": "Não há procuração da inscrição {0} para a inscrição {1}.",
+    "E2246": "O CNPJ informado na consulta é inválido (dígito verificador).",
+    "E2247": "O CPF informado na consulta é inválido (dígito verificador).",
+    "E999": "Falha não tratada. Identificador para o suporte: 00000000-0000-0000-0000-000000000000."
+  },
+  "naoLocalizado": ["E2215", "E2220", "E2230", "E2240", "E2241"],
+  "tiposDeEvento": {
+    "fonte": "Enumeração TipoEvento do Swagger da API de contribuintes, lida em cópia de terceiro. O oficial exige certificado de cliente.",
+    "101101": "CANCELAMENTO",
+    "101103": "SOLICITACAO_CANCELAMENTO_ANALISE_FISCAL",
+    "105102": "CANCELAMENTO_POR_SUBSTITUICAO"
+  },
+  "tamanhoDoLote": {
+    "padrao": 50,
+    "nota": "O manual de contribuintes não define o tamanho do lote. 50 é o do Manual dos Municípios v2.1 (23/11/2026), que é de outra API."
+  }
+}

@@ -19,6 +19,7 @@ Esta pasta contém a documentação da versão instalada e acompanha os pacotes 
 - [Emitir a carta de correção](como-fazer/carta-de-correcao.md), para corrigir informações permitidas de uma NF-e autorizada
 - [Emitir e encerrar um MDF-e](como-fazer/mdfe.md)
 - [Emitir a NFS-e Nacional](como-fazer/nfse.md), com substituição de nota
+- [Baixar as NFS-e recebidas](como-fazer/nfse-recebidas.md) pela distribuição do Ambiente de Dados Nacional (ADN)
 - [Informar o IBS e a CBS](como-fazer/ibs-cbs.md)
 - [Usar no navegador com a transmissão no servidor](como-fazer/browser.md)
 - [Usar certificado A3 e chave fora do processo](como-fazer/certificado-a3.md): token pela interface PKCS#11, A3 em nuvem de um Prestador de Serviço de Confiança (PSC), OpenBao e `CryptoKey` não exportável, com o programa auxiliar `sinete-signer`
