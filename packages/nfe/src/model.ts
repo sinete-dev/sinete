@@ -839,6 +839,12 @@ export interface ClassificacaoIbsCbs {
    * arts. 406 e 407), já apurada. O `vBC` segue sendo a base cheia. Ao menos um dos dois valores.
    */
   readonly gRedBC?: { readonly vRedBCIBS?: DecimalInput; readonly vRedBCCBS?: DecimalInput };
+  /**
+   * Percentual de diferimento de cada tributo (`gDif`, UB21, UB40 e UB59), nas CST que têm o grupo (510 e 515). Os três
+   * são obrigatórios: zero no tributo sem diferimento. Sem o campo, vale o percentual da tabela do governo para o
+   * `cClassTrib`. O valor diferido sai do tributo do item, do `vItem` e do `vNFTot`.
+   */
+  readonly gDif?: { readonly pDifUF: DecimalInput; readonly pDifMun: DecimalInput; readonly pDifCBS: DecimalInput };
   /** Fornecimento ainda tributado pelo PIS e pela Cofins (UB56a, LC 214/2025, art. 408): a CBS do item sai zero. */
   readonly indTransicao408?: '1';
   /**

@@ -298,6 +298,15 @@ function calcularCom(
               ...(it.gRedBC.vRedBCCBS === undefined ? {} : { vRedBCCBS: it.gRedBC.vRedBCCBS.toFixed(2) }),
             },
           }),
+      ...(it.gDif === undefined
+        ? {}
+        : {
+            diferimento: {
+              IBSUF: it.gDif.pDifUF.toString(),
+              IBSMun: it.gDif.pDifMun.toString(),
+              CBS: it.gDif.pDifCBS.toString(),
+            },
+          }),
       ...(it.indTransicao408 === undefined ? {} : { transicaoArt408: true }),
       ...(it.gALCZFMCBS === undefined
         ? {}
