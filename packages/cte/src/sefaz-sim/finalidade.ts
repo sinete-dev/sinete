@@ -1,6 +1,6 @@
 /**
  * Regras do CT-e de substituição (G076 a G101) e do complementar (G160 a G177) que dependem do CT-e relacionado, no MOC
- * CT-e 4.00 Anexo I, na ordem dele, e do Simplificado de substituição (G048 a G067 da NT 2024.002). A diferença de chave (673 e 671) fica de fora: o simulador procura pela chave.
+ * CT-e 4.00 Anexo I, na ordem dele, e do Simplificado de substituição (G048 a G067 da NT 2024.002) e do CT-e OS (H039 a H043, H061 a H075 e H101 a H114). A diferença de chave (673 e 671) fica de fora: o simulador procura pela chave.
  */
 
 import type { ElementoXml } from '@sinete/core/xml';
@@ -84,10 +84,11 @@ function procurar(
   chCTe: string,
   invalida: string,
   inexistente: string,
+  mod: '57' | '67' = '57',
 ): { readonly cte: RegistroCte; readonly inf: ElementoXml } | StatusSim {
   const c = lerChaveAcesso(chCTe);
-  if (!c.ok || c.valor.mod !== '57') {
-    return statusSim(invalida, { chCTe, Motivo: c.ok ? 'Modelo diferente de 57' : c.erro.mensagem });
+  if (!c.ok || c.valor.mod !== mod) {
+    return statusSim(invalida, { chCTe, Motivo: c.ok ? `Modelo diferente de ${mod}` : c.erro.mensagem });
   }
   const cte = p.estado.ctes.get(chCTe);
   if (cte === undefined) return statusSim(inexistente);
@@ -159,14 +160,46 @@ export function conferirSubstituicaoDoSimplificado(p: PedidoCteSim, inf: Element
   return mesmoTomador && numero(inf, 'toma') === numero(r.inf, 'toma') ? statusSim('742') : undefined;
 }
 
+/** H039 a H043: o CT-e cancelado que este repõe. O emitente (H042) o `montarCteOs` já confere. */
+export function conferirCanceladoDoOs(p: PedidoCteSim, inf: ElementoXml): StatusSim | undefined {
+  const chCTe = texto(inf, 'infCTeNorm/refCTeCanc');
+  if (chCTe === '') return undefined;
+  const cte = p.estado.ctes.get(chCTe);
+  if (cte === undefined) return statusSim('824');
+  if (cte.situacao !== 'cancelado') return statusSim('826');
+  return cte.tpServ === texto(inf, 'ide/tpServ') ? undefined : statusSim('830');
+}
+
+/** H059 a H075. Diferente do G, exige o desacordo também do tomador do exterior. */
+export function conferirSubstituicaoDoOs(p: PedidoCteSim, inf: ElementoXml): StatusSim | undefined {
+  const { estado } = p;
+  if (texto(inf, 'ide/tpEmis') !== '1') return statusSim('503');
+  const [chCTe] = chavesRelacionadas(inf);
+  if (chCTe === undefined) return statusSim('505');
+  const r = procurar(p, chCTe, '858', '568', '67');
+  if ('cStat' in r) return r;
+  if (r.cte.situacao === 'cancelado') return statusSim('569');
+  if (associados(estado, chCTe, '3').length > 0) return statusSim('570');
+  if (associados(estado, chCTe, '1').length > 0) return statusSim('659');
+  if (eventosEmVigor(estado, chCTe, '610110').length === 0) return statusSim('739');
+  if (!['0', '3'].includes(r.cte.tpCTe)) return statusSim('571');
+  if (chCTe.slice(6, 20) !== emitenteDe(inf)) return statusSim('510');
+  const tomador = numero(inf, 'toma');
+  if (tomador !== '' && tomador !== numero(r.inf, 'toma')) return statusSim('552');
+  const diferente = difere(inf, r.inf, 1);
+  if (diferente !== undefined) return diferente;
+  return p.agora.getTime() - r.cte.dhRecbtoMs > PRAZO_DA_SUBSTITUICAO ? statusSim('563') : undefined;
+}
+
 function conferirComplementado(
   p: PedidoCteSim,
   inf: ElementoXml,
   emitente: string,
   chCTe: string,
 ): StatusSim | undefined {
+  const os = p.servico === 'CTeRecepcaoOSV4';
   if (chCTe.slice(6, 20) !== emitente) return statusSim('269');
-  const r = procurar(p, chCTe, '849', '267');
+  const r = os ? procurar(p, chCTe, '859', '267', '67') : procurar(p, chCTe, '849', '267');
   if ('cStat' in r) return r;
   if (!['0', '3'].includes(r.cte.tpCTe)) return statusSim('491');
   if (r.cte.situacao === 'cancelado') return statusSim('655');
@@ -174,8 +207,9 @@ function conferirComplementado(
   if (associados(p.estado, chCTe, '1').length >= MAXIMO_DE_COMPLEMENTARES) return statusSim('520');
   const diferente = difere(inf, r.inf, 2);
   if (diferente !== undefined) return diferente;
-  const tomador = numero(inf, 'ide/toma4');
-  return tomador !== '' && tomador !== numero(r.inf, 'ide/toma4') ? statusSim('804') : undefined;
+  const grupo = os ? 'toma' : 'ide/toma4';
+  const tomador = numero(inf, grupo);
+  return tomador !== '' && tomador !== numero(r.inf, grupo) ? statusSim('804') : undefined;
 }
 
 /** G160 a G177. */

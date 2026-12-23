@@ -13,6 +13,8 @@ import endpoints from '../data/endpoints.json' with { type: 'json' };
 import tabela from '../data/eventos.json' with { type: 'json' };
 import type { TRetEvento } from '../schemas/eventos/4.00.ts';
 import { eventoCTeElement, retEventoCTeElement } from '../schemas/eventos/4.00.ts';
+import type { CteTipoDeEvento } from '../services/eventos.ts';
+import { eventoAceitaModelo } from '../services/eventos.ts';
 import { embutido, envelope } from '../services/proc.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
 import type { PedidoCteSim, StatusSim } from './contexto.ts';
@@ -81,7 +83,9 @@ export async function evento(p: PedidoCteSim): Promise<string> {
   if (det?.local !== tipo.elemento) return rej('630');
   const c = lerChaveAcesso(chCTe);
   if (!c.ok) return rej('236', { Motivo: c.erro.mensagem });
-  if (c.valor.mod !== '57') return rej('732');
+  // N12 e N15: o evento só do modelo 57, e o que vale para o 57 e o 67.
+  if (!eventoAceitaModelo(tpEvento as CteTipoDeEvento, c.valor.mod))
+    return rej(tipo.modelos.length === 1 ? '732' : '595');
 
   // N16 a N22.
   const nSeqEvento = Number(nSeq);

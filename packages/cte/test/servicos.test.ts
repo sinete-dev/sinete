@@ -231,7 +231,7 @@ describe('simulador', () => {
   test('recusa o que não é do CT-e e o SOAP fora da forma', async () => {
     const { sim, cliente } = cenario(c);
     const { transporte } = cliente.opcoes;
-    const endpoint = cteEndpoint({ ambiente: 'homologacao', servico: 'CTeRecepcaoOSV4', uf: 'MT' });
+    const endpoint = cteEndpoint({ ambiente: 'homologacao', servico: 'CTeRecepcaoGTVeV4', uf: 'MT' });
     await expect(transporte.enviar({ url: endpoint.url, endpoint })).rejects.toBeInstanceOf(ErroDeConfiguracao);
     await expect(transporte.enviar({ url: endpoint.url })).rejects.toBeInstanceOf(ErroDeConfiguracao);
     const pedir = (corpo: string, tipo = 'application/soap+xml'): ReturnType<typeof sim.atender> =>

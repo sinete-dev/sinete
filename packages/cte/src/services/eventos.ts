@@ -8,6 +8,8 @@ import { ErroDeValidacao } from '@sinete/core';
 import type { CampoDeTexto, ComplexType } from '@sinete/schemas';
 import { conferirTextos } from '@sinete/schemas';
 import type { ChaveAcesso } from '@sinete/validators';
+import { lerChaveAcesso } from '@sinete/validators';
+import type { ModeloCte } from '../build/comum.ts';
 import vedados from '../data/carta-correcao.json' with { type: 'json' };
 import tabela from '../data/eventos.json' with { type: 'json' };
 import regras from '../data/regras.json' with { type: 'json' };
@@ -56,13 +58,16 @@ export interface EventoPronto {
 const CONDICAO_DE_USO: EvCCeCTe['xCondUso'] =
   'A Carta de Correcao e disciplinada pelo Art. 58-B do CONVENIO/SINIEF 06/89: Fica permitida a utilizacao de carta de correcao, para regularizacao de erro ocorrido na emissao de documentos fiscais relativos a prestacao de servico de transporte, desde que o erro nao esteja relacionado com: I - as variaveis que determinam o valor do imposto tais como: base de calculo, aliquota, diferenca de preco, quantidade, valor da prestacao;II - a correcao de dados cadastrais que implique mudanca do emitente, tomador, remetente ou do destinatario;III - a data de emissao ou de saida.';
 
-const VEDADOS: ReadonlySet<string> = new Set(
-  Object.entries(vedados.modelo57).flatMap(([g, campos]) => campos.map((c) => `${g}.${c}`.toLowerCase())),
-);
+const camposDe = (grupos: Readonly<Record<string, readonly string[]>>): ReadonlySet<string> =>
+  new Set(Object.entries(grupos).flatMap(([g, campos]) => campos.map((c) => `${g}.${c}`.toLowerCase())));
+const VEDADOS: Readonly<Record<ModeloCte, ReadonlySet<string>>> = {
+  '57': camposDe(vedados.modelo57),
+  '67': camposDe(vedados.modelo67),
+};
 
-/** O campo não pode ser corrigido por carta de correção (rejeição 681). */
-export function campoVedadoNaCartaCorrecao(grupo: string, campo: string): boolean {
-  return VEDADOS.has(`${grupo.trim()}.${campo.trim()}`.toLowerCase());
+/** O campo não pode ser corrigido por carta de correção (rejeição 681). O `modelo` 67 é o CT-e OS. */
+export function campoVedadoNaCartaCorrecao(grupo: string, campo: string, modelo: ModeloCte = '57'): boolean {
+  return VEDADOS[modelo].has(`${grupo.trim()}.${campo.trim()}`.toLowerCase());
 }
 
 /** Lança `ErroDeValidacao` com todas as ocorrências, se houver. */
@@ -95,6 +100,9 @@ export function prepararCancelamento(p: CancelarCte): EventoPronto {
 
 export function prepararCartaCorrecao(p: CartaCorrecaoCte): EventoPronto {
   const issues = new Issues();
+  // A chave é conferida no envio. Aqui só importa de qual lista de campos vedados ela é.
+  const modelo = lerChaveAcesso(p.chave);
+  const mod = modelo.ok && modelo.valor.mod === '67' ? '67' : '57';
   sequencial(issues, '110110', p.nSeqEvento);
   if (p.correcoes.length === 0) issues.add('correcoes', 'campo_obrigatorio', 'informe pelo menos uma correção');
   textos(
@@ -109,7 +117,7 @@ export function prepararCartaCorrecao(p: CartaCorrecaoCte): EventoPronto {
     const n = c.nroItemAlterado;
     const ausentes = (['grupoAlterado', 'campoAlterado', 'valorAlterado'] as const).filter((k) => c[k] === undefined);
     for (const k of ausentes) issues.add(`correcoes[${i}].${k}`, 'campo_obrigatorio', 'campo obrigatório');
-    if (ausentes.length === 0 && campoVedadoNaCartaCorrecao(c.grupoAlterado, c.campoAlterado)) {
+    if (ausentes.length === 0 && campoVedadoNaCartaCorrecao(c.grupoAlterado, c.campoAlterado, mod)) {
       issues.regra(
         `correcoes[${i}].campoAlterado`,
         'campo_invalido',
@@ -150,6 +158,11 @@ export function autorizadorDoEvento(tpEvento: CteTipoDeEvento): CteAutorizador |
 /** A SVC aceita o tipo de evento: só o cancelamento (N09, rejeição 530). */
 export function svcAceita(tpEvento: CteTipoDeEvento): boolean {
   return tabela.eventos[tpEvento].svc;
+}
+
+/** O tipo de evento vale para o modelo da chave: 57 ou 67. */
+export function eventoAceitaModelo(tpEvento: CteTipoDeEvento, mod: string): boolean {
+  return tabela.eventos[tpEvento].modelos.some((m) => String(m) === mod);
 }
 
 export function elementoDoEvento(tpEvento: CteTipoDeEvento): string {

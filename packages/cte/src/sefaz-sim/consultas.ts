@@ -67,7 +67,9 @@ export async function consulta(p: PedidoCteSim): Promise<string> {
   if (texto(pre.doc.raiz, 'tpAmb') !== p.estado.tpAmb) return ret(statusSim('252'));
   const c = lerChaveAcesso(chCTe);
   if (!c.ok) return ret(statusSim('236', { Motivo: c.erro.mensagem }));
-  if (c.valor.mod !== '57') return ret(statusSim('236', { Motivo: 'Modelo diferente de 57' }));
+  if (c.valor.mod !== '57' && c.valor.mod !== '67') {
+    return ret(statusSim('236', { Motivo: 'Modelo diferente de 57/67/64' }));
+  }
   const recusa = naoAtende(p, chCTe.slice(0, 2));
   if (recusa !== undefined) return ret(recusa);
   const hoje = formatarDh(p.agora, deslocamentoDaUf(c.valor.uf));

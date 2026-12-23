@@ -127,9 +127,10 @@ export async function regrasDoTipo(
     return existe ? undefined : statusSim('866');
   }
   if (tpEvento === '110110') {
+    const modelo = cte.chave.slice(20, 22) === '67' ? '67' : '57';
     const vedada = elementosFilhos(det)
       .filter((e) => e.local === 'infCorrecao')
-      .some((c) => campoVedadoNaCartaCorrecao(texto(c, 'grupoAlterado'), texto(c, 'campoAlterado')));
+      .some((c) => campoVedadoNaCartaCorrecao(texto(c, 'grupoAlterado'), texto(c, 'campoAlterado'), modelo));
     if (vedada) return statusSim('681');
   }
   if (tpEvento === '110160' && cte.modal !== '06') return statusSim('679');

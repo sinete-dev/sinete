@@ -10,10 +10,11 @@ import type { ContextoEmissor, ModoEnvio, PerfilDocumento } from '@sinete/emisso
 import { assinarCte } from '../assinar.ts';
 import type { MontarCteOpcoes } from '../build/build.ts';
 import { montarCte } from '../build/build.ts';
+import { montarCteOs } from '../build/os.ts';
 import { montarCteSimplificado } from '../build/simplificado.ts';
 import codigos from '../data/emissor.json' with { type: 'json' };
 import { TIPO_CTE } from '../documento.ts';
-import type { DadosCte, DadosCteSimplificado } from '../model.ts';
+import type { DadosCte, DadosCteOs, DadosCteSimplificado } from '../model.ts';
 import type {
   ClienteCte,
   ClienteCteOpcoes,
@@ -36,8 +37,18 @@ export type DesfechoCte = Desfecho<ProtocoloCte, BrutoCte>;
 /** Opções da montagem além do ambiente. */
 export type MontagemCte = Omit<Partial<MontarCteOpcoes>, 'ambiente'>;
 
-/** O CT-e a emitir: o normal ou, com `prestacoes`, o Simplificado. */
-type CteAEmitir = DadosCte | DadosCteSimplificado;
+/** O CT-e a emitir: o normal, o Simplificado, que tem `prestacoes`, ou o OS, com `tpServ` de 6 a 8. */
+type CteAEmitir = DadosCte | DadosCteSimplificado | DadosCteOs;
+
+const ehOs = (cte: DadosCte | DadosCteOs): cte is DadosCteOs => ['6', '7', '8'].includes(cte.tpServ ?? '');
+
+function montar(
+  cte: CteAEmitir,
+  opcoes: MontarCteOpcoes,
+): ReturnType<typeof montarCte | typeof montarCteSimplificado | typeof montarCteOs> {
+  if ('prestacoes' in cte) return montarCteSimplificado(cte, opcoes);
+  return ehOs(cte) ? montarCteOs(cte, opcoes) : montarCte(cte, opcoes);
+}
 
 /** A entrada do emissor: o CT-e, ou o CT-e com opções de montagem só dele, por cima das do emissor. */
 export type EntradaCte = CteAEmitir | { readonly cte: CteAEmitir; readonly montagem: MontagemCte };
@@ -221,7 +232,7 @@ export function perfilCte(opcoes: PerfilCteOpcoes): PerfilDocumento<EntradaCte, 
         ...soDele,
         ambiente: ctx.ambiente,
       };
-      const r = await ('prestacoes' in cte ? montarCteSimplificado(cte, montagem) : montarCte(cte, montagem));
+      const r = await montar(cte, montagem);
       if (!r.ok) throw new ErroDeValidacao('o CT-e não passou na validação', r.ocorrencias);
       return { id: r.valor.chave, xml: await assinarCte(r.valor, ctx.assinador) };
     },

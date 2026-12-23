@@ -9,11 +9,12 @@ import { certificadoSintetico, pfxSintetico, transporteSim, URL_BASE_SIM } from 
 import type { PedidoTransporte, PoliticaDeHosts } from '@sinete/transport';
 import type { DesfechoCte, EmissorCte, EmissorCteOpcoes } from '../src/emissor/index.ts';
 import { criarEmissorCte, ehTransitorioCte, perfilCte } from '../src/emissor/index.ts';
-import type { DadosCte, DadosCteSimplificado } from '../src/index.ts';
+import type { DadosCte, DadosCteOs, DadosCteSimplificado } from '../src/index.ts';
 import { cteHostsDoAmbiente } from '../src/index.ts';
 import type { SefazSimCte } from '../src/sefaz-sim/index.ts';
 import { criarSefazSimCte, redirecionarCteParaSim } from '../src/sefaz-sim/index.ts';
 import { CNPJ_EMIT, cte, EMISSAO, EXTERIOR } from './helpers/cte.ts';
+import { pessoas } from './helpers/os.ts';
 import { simplificado } from './helpers/simplificado.ts';
 
 const SENHA = 'senha-sintetica';
@@ -95,7 +96,7 @@ const resumo = (d: DesfechoCte | undefined): string =>
 
 async function autorizado(
   c: Cenario,
-  e: DadosCte | DadosCteSimplificado = cte(),
+  e: DadosCte | DadosCteSimplificado | DadosCteOs = cte(),
 ): Promise<Extract<DesfechoCte, { tipo: 'autorizado' }>> {
   const d = await c.emissor.emitir('cte-1', e);
   if (d.tipo !== 'autorizado') throw new Error(resumo(d));
@@ -137,6 +138,17 @@ describe('emitir e retomar', () => {
     await expect(invalido).rejects.toBeInstanceOf(ErroDeValidacao);
     const xJust = XJUST;
     expect((await c.emissor.cancelar({ chave: d.id, xJust })).tipo).toBe('registrado');
+  });
+
+  test('o CT-e OS segue o mesmo caminho, pelo serviço dele', async () => {
+    const c = await cenario();
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, { servico: 'CTeRecepcaoOSV4' });
+    const d = await autorizado(c, pessoas());
+    expect(c.servicos).toEqual(['CTeRecepcaoOSV4', 'CTeConsultaV4', 'CTeRecepcaoOSV4']);
+    expect(d.proc).toStartWith('<cteOSProc ');
+    const invalido = c.emissor.emitir('cte-2', pessoas({ tomador: undefined }));
+    await expect(invalido).rejects.toBeInstanceOf(ErroDeValidacao);
+    expect((await c.emissor.cancelar({ chave: d.id, xJust: XJUST })).tipo).toBe('registrado');
   });
 
   test('570 no reenvio de uma substituição: a consulta diz se é a dela', async () => {

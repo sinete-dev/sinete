@@ -1,9 +1,11 @@
 /**
- * CTeRecepcaoSincV4 e CTeRecepcaoSimpV4: recepção síncrona de um CT-e modelo 57, normal ou Simplificado. Regras do MOC CT-e 4.00 Anexo I, na ordem dele: ambiente e
+ * CTeRecepcaoSincV4, CTeRecepcaoSimpV4 e CTeRecepcaoOSV4: recepção síncrona de um CT-e normal, Simplificado ou OS. Regras do MOC CT-e 4.00 Anexo I, na ordem dele: ambiente e
  * literal de homologação (G001 a G007), SVC (C09, G011, G012), chave (G014, G015), datas (G102, G103), emitente (G104),
  * contingência (G008, G009), QR Code (G212 a G217), substituição, duplicidade
  * (G157 a G159) e complementar (`finalidade.ts`). As regras de preenchimento do `montarCte` não se repetem aqui, e o
- * cadastro e as bases da SEFAZ ficam fora. No Simplificado, a rejeição é a da NT 2024.002, grupo G.
+ * cadastro e as bases da SEFAZ ficam fora. No Simplificado, a rejeição é a da NT 2024.002, grupo G, e no OS,
+ * a do grupo H, com as regras na ordem do G. A GTV-e e o BP-e que o CT-e OS relaciona não existem aqui (H030 a H034 e H047 a
+ * H049).
  */
 
 import { relogioFixo, ufPorCUf } from '@sinete/core';
@@ -18,6 +20,7 @@ import dados from '../data/endpoints.json' with { type: 'json' };
 import { cteUrlQrCode } from '../endpoints.ts';
 import type { TProtCTe, TRetCTe } from '../schemas/4.00.ts';
 import { CTeElement, retCTeElement } from '../schemas/4.00.ts';
+import { CTeOSElement, retCTeOSElement } from '../schemas/os/4.00.ts';
 import { CTeSimpElement, retCTeSimpElement } from '../schemas/simplificado/4.00.ts';
 import { avulso } from '../services/proc.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
@@ -25,8 +28,10 @@ import type { PedidoCteSim, StatusSim } from './contexto.ts';
 import { documento, ehSvc, em, naoAtende, novoProtocolo, statusSim, texto } from './contexto.ts';
 import {
   chavesRelacionadas,
+  conferirCanceladoDoOs,
   conferirComplementar,
   conferirSubstituicao,
+  conferirSubstituicaoDoOs,
   conferirSubstituicaoDoSimplificado,
 } from './finalidade.ts';
 import { preludio } from './preludio.ts';
@@ -36,8 +41,9 @@ const PRAZO_DE_EMISSAO = 168 * 3_600_000;
 const TP_EMIS_OFFLINE = '2';
 export const VER_APLIC = 'SINETE_SIM_CTE';
 
-/** O que muda entre o CT-e normal e o Simplificado. */
+/** O que muda entre o CT-e normal, o Simplificado e o OS. */
 const NORMAL = {
+  mod: '57',
   raiz: CTeElement,
   retorno: retCTeElement,
   /** Participantes com o nome literal em homologação. */
@@ -52,6 +58,7 @@ const NORMAL = {
   substituicao: { tpCTe: '3', conferir: conferirSubstituicao },
 } as const;
 const SIMPLIFICADO = {
+  mod: '57',
   raiz: CTeSimpElement,
   retorno: retCTeSimpElement,
   participantes: [['toma', '938']],
@@ -59,6 +66,17 @@ const SIMPLIFICADO = {
   motivoNaNormal: '939',
   substituicao: { tpCTe: '6', conferir: conferirSubstituicaoDoSimplificado },
 } as const;
+
+const OS = {
+  mod: '67',
+  raiz: CTeOSElement,
+  retorno: retCTeOSElement,
+  participantes: [],
+  svc: { tpCTe: '0', recusa: '517' },
+  motivoNaNormal: '586',
+  substituicao: { tpCTe: '3', conferir: conferirSubstituicaoDoOs },
+} as const;
+const LEIAUTES = { CTeRecepcaoSincV4: NORMAL, CTeRecepcaoSimpV4: SIMPLIFICADO, CTeRecepcaoOSV4: OS } as const;
 
 /** RSA-SHA1 da chave com o certificado que assinou o CT-e. */
 async function signConfere(sign: string, chave: string, spki: Uint8Array): Promise<boolean> {
@@ -93,7 +111,7 @@ async function conferirQrCode(
   return (await signConfere(sign, chave, spki)) ? undefined : statusSim('855');
 }
 
-/** O tomador: um dos participantes (`toma3`), outro (`toma4`) ou, no Simplificado, o `toma`. */
+/** O tomador: um dos participantes (`toma3`), outro (`toma4`) ou, no Simplificado e no OS, o `toma`. */
 function tomador(inf: ElementoXml): Documento {
   const proprio = em(inf, 'toma');
   if (proprio !== undefined) return documento(proprio);
@@ -103,7 +121,7 @@ function tomador(inf: ElementoXml): Documento {
 
 export async function recepcao(p: PedidoCteSim): Promise<string> {
   const { estado } = p;
-  const leiaute = p.servico === 'CTeRecepcaoSimpV4' ? SIMPLIFICADO : NORMAL;
+  const leiaute = LEIAUTES[p.servico as keyof typeof LEIAUTES];
   let cUF = '';
   const ret = (s: StatusSim, protCTe?: TProtCTe): string =>
     serializarRaiz(leiaute.retorno, {
@@ -162,7 +180,7 @@ export async function recepcao(p: PedidoCteSim): Promise<string> {
   const nCT = texto(ide, 'nCT');
   const dhEmi = texto(ide, 'dhEmi');
   const doc14 = emitente.CNPJ ?? `000${emitente.CPF}`;
-  const base = `${cUF}${dhEmi.slice(2, 4)}${dhEmi.slice(5, 7)}${doc14}57${serie.padStart(3, '0')}${nCT.padStart(9, '0')}${tpEmis}${texto(ide, 'cCT')}`;
+  const base = `${cUF}${dhEmi.slice(2, 4)}${dhEmi.slice(5, 7)}${doc14}${leiaute.mod}${serie.padStart(3, '0')}${nCT.padStart(9, '0')}${tpEmis}${texto(ide, 'cCT')}`;
   if (`CTe${base}${texto(ide, 'cDV')}` !== id) return rej('227');
   if (calcularDvChaveAcesso(base) !== texto(ide, 'cDV')) return rej('253');
   const dhEmiMs = relogioFixo(dhEmi).agora().getTime();
@@ -176,6 +194,8 @@ export async function recepcao(p: PedidoCteSim): Promise<string> {
 
   // A substituição (G076 a G101) vem antes da duplicidade, e o complementar (G160 a G177), depois.
   const tpCTe = texto(ide, 'tpCTe');
+  const semCancelado = conferirCanceladoDoOs(p, inf);
+  if (semCancelado !== undefined) return ret(semCancelado);
   const naoSubstitui = tpCTe === leiaute.substituicao.tpCTe ? leiaute.substituicao.conferir(p, inf) : undefined;
   if (naoSubstitui !== undefined) return ret(naoSubstitui);
 
@@ -183,7 +203,7 @@ export async function recepcao(p: PedidoCteSim): Promise<string> {
     (c) =>
       c.autorizador === p.autorizador &&
       c.chave.slice(0, 2) === cUF &&
-      c.chave.slice(6, 20) === doc14 &&
+      c.chave.slice(6, 22) === `${doc14}${leiaute.mod}` &&
       c.serie === serie &&
       c.nCT === nCT,
   );

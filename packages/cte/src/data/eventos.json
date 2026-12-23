@@ -1,5 +1,5 @@
 {
-  "descricao": "Eventos do CT-e que o cliente envia: elemento do detEvento, descrição, maior nSeqEvento, se a SVC aceita (a N09 só deixa o cancelamento), o autor e, quando só um autorizador recebe o evento de qualquer UF, qual é.",
+  "descricao": "Eventos do CT-e que o cliente envia: elemento do detEvento, modelos de CT-e que o aceitam (MOC Visão Geral, item 3.7.1), descrição, maior nSeqEvento, se a SVC aceita (a N09 só deixa o cancelamento), o autor e, quando só um autorizador recebe o evento de qualquer UF, qual é.",
   "fontes": [
     "MOC CT-e 4.00 Visão Geral, item 5.1.5 (N09, N17 e N19) e a regra O01 dos itens 6.2 (cancelamento), 6.3 (registro multimodal), 6.4 (carta de correção), 6.5 e 6.6 (desacordo), 6.8 e 6.9 (comprovante de entrega)",
     "NT 2023.002 v1.01, itens 2 e 3, regra O01 (insucesso na entrega)",
@@ -9,6 +9,7 @@
   "eventos": {
     "110111": {
       "elemento": "evCancCTe",
+      "modelos": [57, 67],
       "descEvento": "Cancelamento",
       "maxSeq": 1,
       "svc": true,
@@ -16,6 +17,7 @@
     },
     "110110": {
       "elemento": "evCCeCTe",
+      "modelos": [57, 67],
       "descEvento": "Carta de Correcao",
       "maxSeq": 20,
       "svc": false,
@@ -23,6 +25,7 @@
     },
     "110160": {
       "elemento": "evRegMultimodal",
+      "modelos": [57],
       "descEvento": "Registro Multimodal",
       "maxSeq": 20,
       "svc": false,
@@ -30,6 +33,7 @@
     },
     "110180": {
       "elemento": "evCECTe",
+      "modelos": [57],
       "descEvento": "Comprovante de Entrega do CT-e",
       "maxSeq": 999,
       "svc": false,
@@ -37,6 +41,7 @@
     },
     "110181": {
       "elemento": "evCancCECTe",
+      "modelos": [57],
       "descEvento": "Cancelamento do Comprovante de Entrega do CT-e",
       "maxSeq": 999,
       "svc": false,
@@ -44,6 +49,7 @@
     },
     "110190": {
       "elemento": "evIECTe",
+      "modelos": [57],
       "descEvento": "Insucesso na Entrega do CT-e",
       "maxSeq": 999,
       "svc": false,
@@ -51,6 +57,7 @@
     },
     "110191": {
       "elemento": "evCancIECTe",
+      "modelos": [57],
       "descEvento": "Cancelamento do Insucesso de Entrega do CT-e",
       "maxSeq": 999,
       "svc": false,
@@ -58,6 +65,7 @@
     },
     "610110": {
       "elemento": "evPrestDesacordo",
+      "modelos": [57, 67],
       "descEvento": "Prestacao do Servico em Desacordo",
       "maxSeq": 20,
       "svc": false,
@@ -65,6 +73,7 @@
     },
     "610111": {
       "elemento": "evCancPrestDesacordo",
+      "modelos": [57, 67],
       "descEvento": "Cancelamento Prestacao do Servico em Desacordo",
       "maxSeq": 20,
       "svc": false,
@@ -72,6 +81,7 @@
     },
     "211110": {
       "elemento": "evApropriaCredPres",
+      "modelos": [57],
       "descEvento": "Apropriacao Credito Presumido",
       "maxSeq": 999,
       "svc": false,
@@ -80,6 +90,7 @@
     },
     "211111": {
       "elemento": "evEstornoApropCredPres",
+      "modelos": [57],
       "descEvento": "Estorno da Apropriacao do Credito Presumido",
       "maxSeq": 999,
       "svc": false,
