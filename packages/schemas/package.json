@@ -61,6 +61,10 @@
       "types": "./dist/nfe/evento-epec/PL_010d.d.ts",
       "default": "./dist/nfe/evento-epec/PL_010d.js"
     },
+    "./nfe/evento-credito-presumido/PL_010d": {
+      "types": "./dist/nfe/evento-credito-presumido/PL_010d.d.ts",
+      "default": "./dist/nfe/evento-credito-presumido/PL_010d.js"
+    },
     "./nfe/evento-confirmacao-operacao/PL_010d": {
       "types": "./dist/nfe/evento-confirmacao-operacao/PL_010d.d.ts",
       "default": "./dist/nfe/evento-confirmacao-operacao/PL_010d.js"

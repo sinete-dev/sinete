@@ -17,6 +17,7 @@ import type { ClienteNfe, ClienteNfeOpcoes, DadosNfe } from '../../src/index.ts'
 import {
   assinarEpec,
   assinarNfe,
+  carregarDatasetEmbarcado,
   criarClienteNfe,
   montarEpec,
   montarNfe,
@@ -545,5 +546,127 @@ describe('EPEC no Ambiente Nacional e a NF-e dele na UF (NT 2014.001)', () => {
     await expect(k.client.registrarEpec(n.epec.replaceAll('110140', '110111'))).rejects.toThrow('não é um EPEC');
     await expect(k.client.registrarEpec(n.epec.replace(/<Signature.*<\/Signature>/, ''))).rejects.toThrow('assinatura');
     expect(k.caminhos).toEqual([]);
+  });
+});
+
+describe('solicitação de crédito presumido (211110, NT 2026.011)', () => {
+  const ITEM = {
+    nItem: 1,
+    cCredPres: '01',
+    vBCCredPres: '1000',
+    gIBSCredPres: { pCredPres: '1.5' },
+    gCBSCredPres: { pCredPres: '2.25' },
+  };
+
+  test('destinatário da nota do fornecedor: valores calculados e registro na SVRS', async () => {
+    const s = await cenario();
+    const { chave, xml } = await s.emitir();
+    expect((await s.client.autorizar(xml)).tipo).toBe('autorizado');
+    const dest = s.cliente({ canal: c.destinatario, opcoes: { autor: { CNPJ: CNPJ_DEST } } });
+    s.caminhos.length = 0;
+    const r = await dest.solicitarCreditoPresumido({
+      chave,
+      tpAutor: '2',
+      itens: [ITEM, { nItem: 2, cCredPres: '8', vBCCredPres: '33.33', gIBSCredPres: { pCredPres: '10' } }],
+      dataset: await carregarDatasetEmbarcado(),
+    });
+    expect(r).toMatchObject({ tipo: 'autorizado', cStat: '135' });
+    if (r.tipo !== 'autorizado') throw new Error(r.xMotivo);
+    const proc = r.valor.procEventoNFe;
+    expect(proc).toContain(`<cOrgao>35</cOrgao><tpAmb>2</tpAmb><CNPJ>${CNPJ_DEST}</CNPJ>`);
+    expect(proc).toContain('<descEvento>Solicitação de Apropriação de crédito presumido</descEvento>');
+    expect(proc).toContain('<cOrgaoAutor>35</cOrgaoAutor><tpAutor>2</tpAutor>');
+    expect(proc).toContain(
+      '<gCredPresOper nItem="1"><vBCCredPres>1000.00</vBCCredPres><cCredPres>01</cCredPres>' +
+        '<gIBSCredPres><pCredPres>1.50</pCredPres><vCredPres>15.00</vCredPres></gIBSCredPres>' +
+        '<gCBSCredPres><pCredPres>2.25</pCredPres><vCredPres>22.50</vCredPres></gCBSCredPres></gCredPresOper>',
+    );
+    expect(proc).toContain(
+      '<cCredPres>08</cCredPres><gIBSCredPres><pCredPres>10.00</pCredPres><vCredPres>3.33</vCredPres>',
+    );
+    // Evento incremental: o mesmo número é duplicidade, e o seguinte é outra solicitação.
+    expect((await dest.solicitarCreditoPresumido({ chave, tpAutor: '2', itens: [ITEM] })).cStat).toBe('573');
+    expect((await dest.solicitarCreditoPresumido({ chave, tpAutor: '2', itens: [ITEM], nSeqEvento: 2 })).cStat).toBe(
+      '135',
+    );
+    // A consulta da chave não traz este tipo de evento.
+    expect((await recuperarEventoRegistrado(dest, chave, '211110', 2)).registrado).toBe(false);
+  });
+
+  test('vai ao endereço da SVRS, e a UF do autor pode ser informada', async () => {
+    const urls: string[] = [];
+    const s = await cenario();
+    const { chave, xml } = await s.emitir();
+    await s.client.autorizar(xml);
+    const real = s.cliente({ canal: c.destinatario }).opcoes.transporte;
+    const dest = criarClienteNfe({
+      ...s.cliente({ canal: c.destinatario }).opcoes,
+      transporte: { ...real, enviar: (r) => (urls.push(r.url), real.enviar(r)) },
+    });
+    const r = await dest.solicitarCreditoPresumido({
+      chave,
+      tpAutor: '2',
+      itens: [ITEM],
+      autor: { CNPJ: CNPJ_DEST },
+      ufAutor: 'MT',
+      cOrgao: '92',
+    });
+    expect(urls).toEqual(['https://nfe-homologacao.svrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx']);
+    if (r.tipo !== 'autorizado') throw new Error(r.xMotivo);
+    expect(r.valor.procEventoNFe).toContain('<cOrgao>92</cOrgao>');
+    expect(r.valor.procEventoNFe).toContain('<cOrgaoAutor>51</cOrgaoAutor>');
+    // Fuso de quem solicita: Mato Grosso.
+    expect(r.valor.procEventoNFe).toMatch(/<dhEvento>[^<]+-04:00<\/dhEvento>/);
+  });
+
+  test('autor trocado: 1347, 574 antes do envio e 575', async () => {
+    const s = await cenario();
+    const { chave, xml } = await s.emitir();
+    await s.client.autorizar(xml);
+    expect((await s.client.solicitarCreditoPresumido({ chave, tpAutor: '1', itens: [ITEM] })).cStat).toBe('1347');
+    const terceiro = s.cliente({ canal: c.terceiro, opcoes: { autor: { CNPJ: CNPJ_TERCEIRO } } });
+    expect((await terceiro.solicitarCreditoPresumido({ chave, tpAutor: '2', itens: [ITEM] })).cStat).toBe('575');
+    expect(
+      terceiro.solicitarCreditoPresumido({ chave, tpAutor: '1', itens: [ITEM], autor: { CNPJ: CNPJ_TERCEIRO } }),
+    ).rejects.toThrow('o autor do evento não é o emitente');
+  });
+
+  test('nota de entrada: quem solicita é o emitente', async () => {
+    const s = await cenario();
+    const { chave, xml } = await s.emitir({ tpNF: '0' });
+    expect((await s.client.autorizar(xml)).tipo).toBe('autorizado');
+    expect((await s.client.solicitarCreditoPresumido({ chave, tpAutor: '1', itens: [ITEM] })).cStat).toBe('135');
+  });
+
+  test('pedido inválido: junta as ocorrências e não envia', async () => {
+    const s = await cenario();
+    const { chave } = await s.emitir();
+    const dataset = await carregarDatasetEmbarcado();
+    const falhas = async (
+      itens: Parameters<ClienteNfe['solicitarCreditoPresumido']>[0]['itens'],
+      comTabela = true,
+    ): Promise<string[]> => {
+      try {
+        await s.client.solicitarCreditoPresumido({ chave, tpAutor: '2', itens, ...(comTabela ? { dataset } : {}) });
+      } catch (e) {
+        if (e instanceof ErroDeValidacao) return e.ocorrencias.map((o) => `${o.caminho} ${o.code}`);
+        throw e;
+      }
+      throw new Error('deveria recusar');
+    };
+    s.caminhos.length = 0;
+    expect(await falhas([])).toEqual(['itens itens_limite']);
+    expect(await falhas([{ nItem: 0, cCredPres: 'A', vBCCredPres: '1,5' }], false)).toEqual([
+      'itens[0].nItem campo_invalido',
+      'itens[0].cCredPres campo_invalido',
+      'itens[0].vBCCredPres decimal_invalido',
+      'itens[0] campo_obrigatorio',
+    ]);
+    expect(await falhas([ITEM, ITEM])).toEqual(['itens[1].nItem campo_invalido']);
+    expect(await falhas([{ ...ITEM, cCredPres: '99' }])).toEqual(['itens[0].cCredPres campo_invalido']);
+    // O 04 só vai na própria nota (tabela cCredPres).
+    expect(await falhas([{ ...ITEM, cCredPres: '04' }])).toEqual(['itens[0].cCredPres combinacao_invalida']);
+    expect(await falhas([{ ...ITEM, cCredPres: '08' }])).toEqual(['itens[0].gCBSCredPres grupo_vedado']);
+    expect(s.caminhos).toEqual([]);
   });
 });

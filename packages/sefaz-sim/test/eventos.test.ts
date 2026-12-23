@@ -4,6 +4,7 @@ import { validarRaiz } from '@sinete/schemas';
 import * as canc from '@sinete/schemas/nfe/evento-cancelamento/PL_010d';
 import type { Harness } from './helpers.ts';
 import {
+  certs,
   DESTINATARIO,
   det,
   EMITENTE,
@@ -335,5 +336,31 @@ describe('EPEC no AN (NT 2014.001 v1.41, item 3.9)', () => {
     const h = await harness();
     expect(tag(await h.send('NfeInutilizacao', await inutNFe({ ini: 7, fin: 7 })), 'cStat')).toBe('102');
     expect(await eventoStat(h, await epec({ nNF: 7 }), 'an')).toBe('662');
+  });
+});
+
+describe('solicitação de crédito presumido (211110)', () => {
+  const credito = (vIBS: string, vCBS: string, tpAutor = '2'): string =>
+    '<descEvento>Solicitação de Apropriação de crédito presumido</descEvento>' +
+    `<cOrgaoAutor>35</cOrgaoAutor><tpAutor>${tpAutor}</tpAutor><verAplic>teste</verAplic>` +
+    '<gCredPresOper nItem="1"><vBCCredPres>200.00</vBCCredPres><cCredPres>01</cCredPres>' +
+    `<gIBSCredPres><pCredPres>1.50</pCredPres><vCredPres>${vIBS}</vCredPres></gIBSCredPres>` +
+    `<gCBSCredPres><pCredPres>2.00</pCredPres><vCredPres>${vCBS}</vCredPres></gCBSCredPres></gCredPresOper>`;
+
+  test('valor calculado com tolerância de 0,01 (1358 e 1359), modelo 65 (491) e só no autorizador da UF (250)', async () => {
+    const h = await harness();
+    const signer = (await certs()).destinatario;
+    const { chave } = await autorizada(h);
+    const enviar = async (det: string, extra: Partial<Parameters<typeof evento>[0]> = {}, onde?: 'uf' | 'an') =>
+      eventoStat(h, await evento({ chave, tpEvento: '211110', autor: DESTINATARIO, signer, det, ...extra }), onde);
+    expect(await enviar(credito('3.02', '4.00'))).toBe('1358');
+    expect(await enviar(credito('3.00', '3.98'))).toBe('1359');
+    expect(await enviar(credito('3.00', '4.00'), {}, 'an')).toBe('250');
+    const nfce = (await nfe({ nNF: 9, mod: '65' })).chave;
+    expect(await enviar(credito('3.00', '4.00'), { chave: nfce })).toBe('491');
+    expect(await enviar(credito('3.00', '4.00', '1'))).toBe('574');
+    expect(await enviar(credito('3.01', '3.99'))).toBe('135');
+    // A NT não diz a quem o Ambiente Nacional entrega o evento: nada entra na distribuição.
+    expect(h.sim.inspecao.eventos(chave)).toHaveLength(1);
   });
 });

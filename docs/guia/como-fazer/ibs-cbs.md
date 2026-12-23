@@ -75,7 +75,7 @@ const classificacao: ClassificacaoIbsCbs = {
 
 ## Crédito presumido
 
-O grupo é do crédito que **quem emite a nota** aproveita. O de quem compra com nota de outra empresa se pede por evento. O sinete não diz quem tem direito nem qual percentual usar. Ele calcula os valores e confere o grupo com a tabela `cCredPres` do governo.
+O grupo é do crédito que **quem emite a nota** aproveita. O de quem compra com nota de outra empresa se pede por evento (veja [Crédito presumido por evento](#crédito-presumido-por-evento)). O sinete não diz quem tem direito nem qual percentual usar. Ele calcula os valores e confere o grupo com a tabela `cCredPres` do governo.
 
 ```ts
 import type { ClassificacaoIbsCbs } from 'sinete/nfe';
@@ -114,6 +114,39 @@ Os códigos que podem ir na nota, todos a partir de fatos geradores de 01/01/202
 - **Base do ICMS.** Com `ibsCbsNaBaseDoIcms: true`, entra na base o IBS já deduzido, com o aviso `icms_com_ibs_deduzido`. Se no seu estado o valor deduzido também entra, informe o `vBC` do ICMS.
 - **Compra governamental.** A dedução é sobre o IBS que fica no item. Quando o comprador é da União, a partir de 2027 não sobra IBS, e o crédito que deduz é recusado.
 - **Zona Franca, saldo devedor.** O crédito do art. 450 sobre o saldo devedor do IBS (`gCredPresIBSZFM`) é outro grupo e continua só no grupo pronto.
+
+## Crédito presumido por evento
+
+Quem compra com direito a crédito presumido dos códigos 01, 02, 03, 08, 09 e 12 o pede num evento sobre a nota de compra (211110, NT 2026.011). O certificado e o `autor` são os de quem compra.
+
+```ts
+import { carregarDatasetEmbarcado, criarClienteNfe } from 'sinete/nfe';
+import type { ClienteNfeOpcoes } from 'sinete/nfe';
+
+declare const opcoes: ClienteNfeOpcoes; // com `uf` e `autor` de quem compra
+declare const chave: string; // a da nota de compra autorizada
+
+const cliente = criarClienteNfe(opcoes);
+// Os percentuais são só um exemplo.
+const r = await cliente.solicitarCreditoPresumido({
+  chave,
+  tpAutor: '2',
+  itens: [
+    { nItem: 1, cCredPres: '01', vBCCredPres: '1000.00', gIBSCredPres: { pCredPres: '1.50' }, gCBSCredPres: { pCredPres: '2.25' } },
+  ],
+  dataset: await carregarDatasetEmbarcado(),
+});
+if (r.tipo === 'autorizado') console.log(r.valor.procEventoNFe); // guarde este texto
+else console.log(r.cStat, r.xMotivo);
+```
+
+- **Quem pede.** `tpAutor: '2'` é o destinatário, na nota de saída do fornecedor. `tpAutor: '1'` é o emitente, na nota de entrada que ele mesmo emitiu, como na compra de produtor rural. Trocado, a SEFAZ recusa com 1347.
+- **Não tem cancelamento.** O estorno é outro evento (211118), que entra em produção em 05/04/2027 e o sinete ainda não tem. Confira os valores antes de enviar.
+- **Mais de um pedido na mesma nota.** Cada um leva o `nSeqEvento` seguinte e soma aos anteriores. Numere num lugar só.
+- **Sem resposta.** Reenvie com o mesmo `nSeqEvento`. O 573 quer dizer que esse número já está registrado. Nunca passe ao número seguinte por causa de uma resposta perdida: o crédito sairia pedido duas vezes. `recuperarEventoRegistrado` não serve aqui, porque a consulta da chave só devolve cancelamento, carta de correção e EPEC, e a NT não diz se este evento aparece nela.
+- **`dataset`.** Com ele, o código é conferido com a tabela `cCredPres` antes de assinar. Sem ele, quem confere é a SEFAZ.
+- **Declaração de pagamento.** A NT traz o `xDecPag` também neste evento, para 05/04/2027, e a partir daí a SEFAZ recusa os códigos 01, 02 e 03 sem ela (1325). O XSD publicado ainda não tem o campo, e o sinete não o escreve.
+- **O que não foi conferido.** Nada foi enviado à SEFAZ. A NT não diz qual `cOrgao` usar neste evento. O padrão é a UF de quem pede, e `cOrgao` no pedido o troca, se a recusa for 250 ou 657.
 
 ## Monofasia de combustíveis
 
