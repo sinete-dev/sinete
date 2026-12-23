@@ -110,7 +110,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `PerfilDoItem`: Classificação já decidida e guardada no cadastro do item, reaproveitada pelo resolvedor `doPerfil`. Membros: `cClassTrib`, `decididoPor`.
 - `Pergunta`: Membros: `id`, `item`, `texto`, `opcoes`.
 - `Procedencia`: Membros: `por`, `nome`, `em`, `versaoDoConteudo`, `dataDeReferencia`, `fonte`, `confianca`, `evidencia`.
-- `ProvedorDeAliquotas`: Fonte de alíquotas por data. O `regimeDaVirada` é o de quem chama e decide as de 01/01 a 28/02/2027: um provedor próprio que o ignore responde pela data, e o cálculo deixa de seguir o regime escolhido. `nominal` é a alíquota "padrão" do cClassTrib; `referencia`, a nacional uniforme. Membros: `id`, `nominal()`, `referencia()`.
+- `ProvedorDeAliquotas`: Fonte de alíquotas por data. `nominal` é a alíquota "padrão" do cClassTrib; `referencia`, a nacional uniforme. O `regimeDaVirada` decide as de 01/01 a 28/02/2027. Um provedor próprio precisa respeitá-lo: o total da nota segue o regime, e não as alíquotas que o provedor devolver. Membros: `id`, `nominal()`, `referencia()`.
 - `ReducaoDaBase`: Redução da base na venda e na revenda de bens de capital usados (`gRedBC`, UB16a; LC 214/2025, arts. 406 e 407), já apurada. Ao menos um dos dois valores. Membros: `vRedBCIBS`, `vRedBCCBS`.
 - `RegistroAliquotaDeReferencia`: Membros: `tributo`, `vigencia`, `situacao`, `aliquota`, `legal`, `nota`, `fontes`.
 - `RegistroAliquotaPadrao`: Alíquota própria de um ente (lei estadual ou municipal, art. 14 da LC 214/2025). Membros: `tributo`, `ente`, `vigencia`, `aliquota`, `legal`, `fontes`.
@@ -194,7 +194,7 @@ Toda alíquota é `oficial` (com dispositivo legal e fonte), `informada` (pelo u
 - `AliquotasNominais`: As três alíquotas de uma operação. Membros: `CBS`, `IBSUF`, `IBSMun`.
 - `FonteDaAliquota`: Membros: `id`, `titulo`, `url`, `versao`, `data`, `sha256`.
 - `Local`: Local da operação para a alíquota por ente (a partir de 2029, cada UF e município fixa a sua). Membros: `uf`, `cMun`.
-- `ProvedorDeAliquotas`: Fonte de alíquotas por data. O `regimeDaVirada` é o de quem chama e decide as de 01/01 a 28/02/2027: um provedor próprio que o ignore responde pela data, e o cálculo deixa de seguir o regime escolhido. `nominal` é a alíquota "padrão" do cClassTrib; `referencia`, a nacional uniforme. Membros: `id`, `nominal()`, `referencia()`.
+- `ProvedorDeAliquotas`: Fonte de alíquotas por data. `nominal` é a alíquota "padrão" do cClassTrib; `referencia`, a nacional uniforme. O `regimeDaVirada` decide as de 01/01 a 28/02/2027. Um provedor próprio precisa respeitá-lo: o total da nota segue o regime, e não as alíquotas que o provedor devolver. Membros: `id`, `nominal()`, `referencia()`.
 - `RegistroAliquotaDeReferencia`: Membros: `tributo`, `vigencia`, `situacao`, `aliquota`, `legal`, `nota`, `fontes`.
 - `RegistroAliquotaPadrao`: Alíquota própria de um ente (lei estadual ou municipal, art. 14 da LC 214/2025). Membros: `tributo`, `ente`, `vigencia`, `aliquota`, `legal`, `fontes`.
 - `TabelaDeAliquotas`: Membros: `versaoDoFormato`, `versaoDosDados`, `conhecidoEm`, `fontes`, `referencia`, `padrao`.

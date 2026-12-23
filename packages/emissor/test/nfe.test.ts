@@ -308,6 +308,7 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
         chave: de2026.chave,
         regimeDaVirada: '2026',
         rejeicoes: ['1026 (UB18-10)', '1036 (UB37-10)', '1037 (UB56-20)'],
+        itensNaoConferidos: [],
       },
     ]);
     expect((await emitir('misto', 50)).campos).toMatchObject([{ rejeicoes: ['1037 (UB56-20)'] }]);
