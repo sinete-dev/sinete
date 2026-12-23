@@ -44,6 +44,23 @@ export function opcoes(extra: Partial<MontarCteOpcoes> = {}, em: string = EMISSA
   };
 }
 
+/** Chave sintética de DC-e: no lugar do código numérico, o tipo do emitente, o site do autorizador e 6 posições. */
+export function chaveDce(
+  n: number,
+  extra: { aamm?: string; emitente?: string; serie?: number; tpEmis?: string; tpEmit?: string } = {},
+): string {
+  return montarChaveAcesso({
+    cUF: '51',
+    aamm: extra.aamm ?? '2612',
+    emitente: extra.emitente ?? CNPJ_EMIT,
+    mod: '99',
+    serie: extra.serie ?? 1,
+    nNF: n,
+    tpEmis: extra.tpEmis ?? '1',
+    cNF: `${extra.tpEmit ?? '2'}0${100_000 + n}`,
+  });
+}
+
 /** Chave sintética emitida em MT pelo CNPJ de teste. */
 export function chaveDoc(
   n: number,

@@ -1,5 +1,6 @@
 /** Documentos transportados e de transporte anterior (`infDoc` e `docAnt`), com as regras do Anexo I. */
 
+import { falha, ok } from '@sinete/core';
 import { calcularDvChaveAcesso, lerChaveAcesso } from '@sinete/validators';
 import regras from '../data/regras.json' with { type: 'json' };
 import { D1203_OPC, D1302, D1302_OPC } from '../decimal.ts';
@@ -34,6 +35,14 @@ export const CTE_ANTERIOR: TipoDeChave = {
   repetida: ['G061', '543'],
 };
 
+/** DC-e: a NT 2025.001 (item 10) não limita a idade da chave. */
+const DCE: TipoDeChave = {
+  mod: '99',
+  nome: 'DC-e',
+  invalida: ['G045c', '376'],
+  repetida: ['G045b', '375'],
+};
+
 /** Mês (em meses corridos) da emissão, para a idade das chaves. */
 export interface Emissao {
   readonly interestadual: boolean;
@@ -46,18 +55,35 @@ export interface Emissao {
   readonly repeteOutro: boolean;
 }
 
+/** O que a chave da DC-e tem de próprio, em `data/regras.json`: o ano mínimo, a forma de emissão e o tipo do emitente. */
+function problemaDaDce(chave: string, ano: number): string | undefined {
+  const { anoMinimo, tpEmis, tpEmit } = regras.chaveDce;
+  if (ano < anoMinimo) return `ano anterior a ${anoMinimo}`;
+  if (!tpEmis.includes(chave.charAt(34))) return `forma de emissão ${chave.charAt(34)} inválida`;
+  return tpEmit.includes(chave.charAt(35)) ? undefined : `tipo do emitente ${chave.charAt(35)} inválido`;
+}
+
+/** Modelos que o `@sinete/validators` ainda não conhece, com o de mesma composição: a GTV-e e o CT-e OS, a DC-e e a NF-e. */
+const MESMA_COMPOSICAO: Readonly<Record<string, string>> = { '64': '67', '99': '55' };
+
 /**
- * Lê a chave. O `@sinete/validators` ainda não conhece o modelo 64 (GTV-e), que tem a composição do CT-e OS: depois do dígito
- * conferido na chave de verdade, os outros componentes são lidos como se fossem do modelo 67.
+ * Lê a chave. No modelo que o `@sinete/validators` não conhece, depois do dígito conferido na chave de verdade, os outros
+ * componentes são lidos como se fossem do modelo de mesma composição. As 8 posições do código numérico são, na DC-e, o
+ * tipo do emitente, o site do autorizador e as 6 do código dela.
  */
 function lerChave(valor: string, caminho: string): ReturnType<typeof lerChaveAcesso> {
   const r = lerChaveAcesso(valor, { caminho });
   if (r.ok || r.erro.code !== 'chave_modelo_invalido') return r;
   const chave = valor.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-  if (chave.slice(20, 22) !== '64') return r;
-  const base = `${chave.slice(0, 20)}67${chave.slice(22, 43)}`;
+  const mod = chave.slice(20, 22);
+  const parecido = MESMA_COMPOSICAO[mod];
+  if (parecido === undefined) return r;
+  const base = `${chave.slice(0, 20)}${parecido}${chave.slice(22, 43)}`;
   const lida = lerChaveAcesso(`${base}${calcularDvChaveAcesso(base)}`, { caminho });
-  return lida.ok ? { ok: true, valor: { ...lida.valor, chave, mod: '64' } } : lida;
+  if (!lida.ok) return lida;
+  const problema = mod === '99' ? problemaDaDce(chave, lida.valor.ano) : undefined;
+  if (problema !== undefined) return falha({ caminho, code: 'chave_invalida', mensagem: problema });
+  return ok({ ...lida.valor, chave, mod });
 }
 
 /** Confere uma chave relacionada e a devolve normalizada, com as 14 posições do emitente dela (`000` e o CPF, ou o CNPJ). */
@@ -138,7 +164,7 @@ function outro(ctx: Ctx, d: OutroDocumento, caminho: string, interestadual: bool
   });
 }
 
-const TIPOS = ['nfe', 'nf', 'outros'] as const;
+const TIPOS = ['nfe', 'nf', 'outros', 'dce'] as const;
 
 /** Redespacho intermediário e serviço vinculado a multimodal: sem remetente, destinatário nem documentos obrigatórios. */
 export const semDocumentos = (tpServ: string | undefined): boolean => tpServ === '3' || tpServ === '4';
@@ -197,6 +223,12 @@ export function montarDocumentos(ctx: Ctx, entrada: DadosCteNormal, emissao: Emi
     case 'outros':
       return {
         infOutros: (d.outros ?? []).map((x, n) => outro(ctx, x, `documentos.outros[${n}]`, emissao.interestadual)),
+      };
+    case 'dce':
+      return {
+        infDCe: (d.dce ?? []).map((x, n) => ({
+          chave: conferirChave(ctx, x.chave, `documentos.dce[${n}].chave`, DCE, vistas, emissao).chave,
+        })),
       };
   }
 }

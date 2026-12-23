@@ -42,6 +42,7 @@ export const LIDOS_NO_NORMAL: readonly string[] = [
   `${FERROVIA}.endereco.CEP`,
   'aquaviario.conteineres[].nfe[].chave',
   'documentos.nfe[].chave',
+  'documentos.dce[].chave',
 ];
 
 export const LIDOS_NO_SIMPLIFICADO: readonly string[] = [

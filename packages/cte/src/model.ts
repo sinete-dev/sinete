@@ -340,11 +340,18 @@ export type OutroDocumento = {
   readonly dPrev?: string;
 } & UnidadesDoDocumento;
 
-/** Documentos transportados (`infDoc`): um tipo só por CT-e. A DC-e ainda não faz parte do modelo. */
+/** DC-e transportada (Declaração de Conteúdo eletrônica, modelo 99). */
+export interface DceTransportada {
+  /** Chave de acesso, de 2025 em diante. */
+  readonly chave: string;
+}
+
+/** Documentos transportados (`infDoc`): um tipo só por CT-e. */
 export type Documentos =
-  | { readonly nfe: readonly NfeTransportada[]; readonly nf?: never; readonly outros?: never }
-  | { readonly nf: readonly NfEmPapel[]; readonly nfe?: never; readonly outros?: never }
-  | { readonly outros: readonly OutroDocumento[]; readonly nfe?: never; readonly nf?: never };
+  | { readonly nfe: readonly NfeTransportada[]; readonly nf?: never; readonly outros?: never; readonly dce?: never }
+  | { readonly nf: readonly NfEmPapel[]; readonly nfe?: never; readonly outros?: never; readonly dce?: never }
+  | { readonly outros: readonly OutroDocumento[]; readonly nfe?: never; readonly nf?: never; readonly dce?: never }
+  | { readonly dce: readonly DceTransportada[]; readonly nfe?: never; readonly nf?: never; readonly outros?: never };
 
 /** Documento de transporte anterior em papel. */
 export interface DocumentoAnteriorEmPapel {

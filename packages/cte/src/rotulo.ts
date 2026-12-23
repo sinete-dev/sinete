@@ -57,6 +57,7 @@ const GRUPOS: readonly GrupoDeCaminho[] = [
   comNumero(/^carga\.quantidades\[(\d+)\]/, 'Quantidade da carga'),
   fixo(/^carga\b/, 'Carga'),
   comNumero(/^documentos\.nfe\[(\d+)\]/, 'NF-e'),
+  comNumero(/^documentos\.dce\[(\d+)\]/, 'DC-e'),
   comNumero(/^documentos\.nf\[(\d+)\]/, 'Nota fiscal'),
   comNumero(/^documentos\.outros\[(\d+)\]/, 'Documento'),
   comNumero(/^documentos\[(\d+)\]/, 'Documento referenciado'),
