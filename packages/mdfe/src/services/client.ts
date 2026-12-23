@@ -208,6 +208,10 @@ export interface PagamentoOperacaoPedido {
    * conferência antes do envio só alcança o mês da chave, e o resto fica com a SEFAZ.
    */
   readonly dataEmissao?: string;
+  /**
+   * O leiaute do evento não tem o `indAltoDesemp`: informado aqui, ele não vai no XML, e o cliente registra o aviso
+   * `mdfe.campo_fora_do_evento` no logger.
+   */
   readonly pagamentos: readonly PagamentoFrete[];
 }
 
@@ -731,6 +735,15 @@ export function criarClienteMdfe(opcoesDoCliente: ClienteMdfeOpcoes): ClienteMdf
         'pagamentos',
       );
       if (issues.length > 0) throw new ErroDeValidacao('pagamento da operação inválido', issues);
+      p.pagamentos.forEach((pagamento, n) => {
+        // O campo saía calado do evento. Recusar quebraria quem já o envia, então só avisa.
+        if (pagamento.indAltoDesemp !== undefined)
+          logger.warn('mdfe.campo_fora_do_evento', {
+            chMDFe: c.chave,
+            tpEvento: '110116',
+            caminho: `pagamentos[${n}].indAltoDesemp`,
+          });
+      });
       return enviarEvento({
         c,
         tpEvento: '110116',
