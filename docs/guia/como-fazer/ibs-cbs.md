@@ -158,7 +158,7 @@ Três classificações não têm base nem alíquota. O item leva só o valor que
 | --- | --- | --- | --- |
 | `gTransfCred`, transferência de crédito | 800 | 800002 na de débito 01, 800001 na de débito 05 e na de crédito 05 | `vIBS` e `vCBS` |
 | `gAjusteCompet`, ajuste de competência | 811 | 811001 na de débito 02. As de débito 03 e 08, dos outros dois códigos, seguem bloqueadas pela NT (rejeição 1289) | `vIBS` e `vCBS` |
-| `gCredPresIBSZFM`, crédito sobre o saldo devedor do IBS na Zona Franca (LC 214/2025, art. 450) | 810 | 810001 na de crédito 02 | `tpCredPresIBSZFM` e `vCredPresIBSZFM` |
+| `gCredPresIBSZFM`, crédito sobre o saldo devedor do IBS na Zona Franca (LC 214/2025, art. 450) | 810 | 810001 na de crédito 02, que só existe a partir de 2029 (rejeição 1145) | `tpCredPresIBSZFM` e `vCredPresIBSZFM` |
 
 ```ts
 import type { ClassificacaoIbsCbs } from 'sinete/nfe';

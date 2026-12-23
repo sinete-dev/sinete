@@ -61,6 +61,7 @@ import { apuradosDoPedido } from './apurados.ts';
 import { avisosDoCredito, creditoDoPedido } from './credito.ts';
 import { conferirDestinatario } from './destinatario.ts';
 import { tipoDaNota } from './finalidade.ts';
+import { gruposDaFinalidade } from './grupos.ts';
 import {
   decimaisInvalidos,
   grupoInvalido,
@@ -1274,6 +1275,14 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     m.refazerIcms(doIcms, vIbsCbs ?? Decimal.ZERO);
     issues.addAll(doIcms.issues.list.filter((o) => vIbsCbs !== undefined || o.code !== 'valor_divergente'));
   });
+  // Tipo da nota e grupos do item contra a finalidade (ADR 0012): antes de parar nas ocorrências dos itens, porque a
+  // calculadora recusa o item pela mesma causa.
+  gruposDaFinalidade(
+    entrada,
+    { nfce, finNFe: finNFeIn, dias: [dhEmi.slice(0, 10), diaBrasilia(agora)], ambiente: opcoes.ambiente },
+    issues,
+  );
+  if (!nfce) tipoDaNota(entrada, finNFeIn, agora, issues);
   // Texto e tamanho dos campos de texto pelo tipo do PL, com o caminho da entrada (ADR 0011); o campo que outra
   // conferência já recusou fica só com a ocorrência dela.
   // Em homologação, o nome do destinatário e, na NFC-e e na Tipo 2, a descrição do primeiro item são as literais da E04-20
@@ -1717,7 +1726,6 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   // Regras da SEFAZ que só dependem do documento (ADR 0012).
   cstComIsento(entrada, idDest, issues);
   if (!nfce) {
-    tipoDaNota(entrada, finNFeIn, agora, issues);
     cfopDeDevolucao(entrada, issues);
     cstComNaoContribuinte(entrada, { idDest, uf: emitUf }, issues);
   }
