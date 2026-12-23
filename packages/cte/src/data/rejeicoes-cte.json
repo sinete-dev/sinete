@@ -439,7 +439,7 @@
       ],
       "categoria": "regra-negocio",
       "causaProvavel": "A data de emissão está mais de 5 minutos à frente do horário da SEFAZ: relógio do servidor adiantado ou fuso errado em dhEmi.",
-      "comoCorrigir": "Acerte o relógio (NTP) e o fuso da UF do emitente em dhEmi, monte o CT-e de novo e transmita.",
+      "comoCorrigir": "Acerte o relógio (NTP) e o fuso da UF do emitente em dhEmi, monte o CT-e de novo e transmita. No off-line (tpEmis 2), já impresso, não monte de novo: reenvie o mesmo XML quando a hora de emissão chegar.",
       "referencia": "MOC CT-e 4.00 Anexo I, regra G102"
     },
     {
