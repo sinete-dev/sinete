@@ -270,6 +270,30 @@ test('operação de fevereiro emitida em março: vale o regime, e a recusa da NT
   }
 });
 
+test('nota de fevereiro para operação de março: alíquotas de 2027 nos três regimes, sem recusa', async () => {
+  const tempo = contextoDeTempo({
+    emissao: relogioFixo('2027-02-26T10:00:00-03:00'),
+    fatoGerador: relogioFixo('2027-03-01T10:00:00-03:00'),
+  });
+  for (const regime of REGIMES) {
+    expect(resumo(await montar(comIbsCbs('55'), '2027-02-26T10:00:00', regime, { tempo }))).toEqual({
+      ...DE_2027,
+      recusas: [],
+    });
+  }
+});
+
+test('nota de janeiro para operação de dezembro: valem as alíquotas de 2026, e o regime de 2026 a monta', async () => {
+  const tempo = contextoDeTempo({
+    emissao: relogioFixo('2027-01-02T10:00:00-03:00'),
+    fatoGerador: relogioFixo('2026-12-31T10:00:00-03:00'),
+  });
+  expect(resumo(await montar(comIbsCbs('55'), '2027-01-02T10:00:00', '2026', { tempo }))).toEqual(NO_PERIODO['2026']);
+  // A NT confere pela emissão, e o cálculo segue o fato gerador: com o IBS ou a CBS de 2027 a conta não fecha.
+  for (const regime of ['2027', 'misto'] as const)
+    await expect(montar(comIbsCbs('55'), '2027-01-02T10:00:00', regime, { tempo })).rejects.toThrow(/UB18-10/);
+});
+
 test('nota sem IBS e CBS não ganha o campo virada, e regime inválido é erro de configuração', async () => {
   const r = await montar(nota(), '2027-01-15T10:00:00', '2026');
   expect(r.virada).toBeUndefined();

@@ -8,7 +8,7 @@
  * da NT (tipo de nota x cClassTrib, alíquotas por ano, áreas incentivadas) estão em `data/nt2025002.json`.
  */
 import type { RegimeDaVirada } from '@sinete/core';
-import { dataDoRegime, regimeNaData } from '@sinete/core';
+import { dataDoRegime, PERIODO_DA_VIRADA, regimeNaData } from '@sinete/core';
 import type { ConteudoTributario, RegistroClassTrib, RegistroCst, RegistroTratamento } from '@sinete/ibs-cbs-dados';
 import type { ProvedorDeAliquotas } from '../aliquotas/index.ts';
 import { REDISTRIBUICAO_NA_NOMINAL } from '../calcular/govpurchase.ts';
@@ -211,10 +211,12 @@ function enteDaNominal(ctx: ContextoDaRegra): ReturnType<typeof enteDe> | undefi
 /**
  * Data que decide a alíquota do tributo: a de emissão, no regime de 01/01 a 28/02/2027 escolhido. A operação do período
  * emitida a partir de 01/03 foi calculada pelo regime, e é por ele que se confere. A recusa da NT, que só olha a emissão,
- * sai em `recusasPelaNt`.
+ * sai em `recusasPelaNt`. A nota emitida no período para operação posterior a ele também foi calculada sem o regime, e fica
+ * com o ano da emissão. A data devolvida já traz o regime aplicado.
  */
 function dataDaAliquota(ctx: ContextoDaRegra, tributo: 'CBS' | 'IBS'): DataIso {
   const fato = ctx.dataDoFato;
+  if (fato !== undefined && fato > PERIODO_DA_VIRADA.fim && regimeNaData(ctx.emissao) !== undefined) return ctx.emissao;
   if (fato !== undefined && fato < ctx.emissao && regimeNaData(ctx.emissao) === undefined) {
     const doFato = dataDoRegime(fato, tributo, ctx.regimeDaVirada);
     if (doFato !== fato) return doFato;
@@ -714,7 +716,7 @@ export const REGRAS: readonly Regra[] = [
     (ctx, report) => {
       if (anoDoRegime(ctx, 'CBS') < 2027 || rateRuleExempt161(ctx) || !ctx.aliquotas) return;
       if (sublimiteSemRegimeRegular(ctx)) return;
-      const rate = ctx.aliquotas.referencia(dataDaAliquota(ctx, 'CBS'), ctx.regimeDaVirada).CBS;
+      const rate = ctx.aliquotas.referencia(dataDaAliquota(ctx, 'CBS'), '2027').CBS;
       if (rate.valor === null) return;
       // Exceção 6 (v1.61): na compra da União, a CBS leva também as alíquotas do IBS dos dois entes.
       const ano = enteDaNominal(ctx) === 'uniao' ? rateByYear(anoDoRegime(ctx, 'IBS')) : undefined;
