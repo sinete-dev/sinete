@@ -7,9 +7,9 @@
  */
 
 import type { Recusado } from '@sinete/core';
-import { ErroDeConfiguracao, tpAmbDoAmbiente } from '@sinete/core';
+import { tpAmbDoAmbiente } from '@sinete/core';
 import { elementosFilhos, lerXml, primeiroFilho, textoDe } from '@sinete/core/xml';
-import type { DesfechoEvento, Emissor, EmissorOpcoes, EnvioOpcoes } from '@sinete/emissor';
+import type { ContingenciaOpcoes, DesfechoEvento, Emissor, EmissorOpcoes, EnvioOpcoes } from '@sinete/emissor';
 import { criarEmissor } from '@sinete/emissor/perfil';
 import type { CriarTransporteOpcoes, Transporte } from '@sinete/transport';
 import { criarTransporte, politicaDeHostsPermitidos } from '@sinete/transport';
@@ -36,10 +36,14 @@ export { ehTransitorioCte, perfilCte } from './perfil.ts';
 /** Desfecho de um evento do CT-e: o registro, ou a consulta que o recuperou. */
 export type DesfechoEventoCte = DesfechoEvento<EventoRegistradoCte, ResultadoEventoCte | ResultadoConsulta>;
 
-/** A contingência automática ainda não existe no CT-e: informe `contingencia` na entrada. */
-export interface EmissorCteOpcoes
-  extends Omit<EmissorOpcoes<ProtocoloCte, BrutoCte>, 'contingencia' | 'aoMudarContingencia'>,
-    PerfilCteOpcoes {}
+export interface EmissorCteOpcoes extends Omit<EmissorOpcoes<ProtocoloCte, BrutoCte>, 'contingencia'>, PerfilCteOpcoes {
+  /**
+   * Contingência automática (ADR 0013), desligada por padrão: depois de `limiteFalhas` falhas da SEFAZ da UF na janela,
+   * e com a SVC da UF ligada, o CT-e novo sai pela SVC até a SEFAZ voltar ou a SVC ser desligada. Só o CT-e normal vai
+   * à SVC. O que já foi gravado nunca muda. A SVC não leva `xJust`.
+   */
+  readonly contingencia?: Omit<ContingenciaOpcoes, 'xJust'>;
+}
 
 /** Pedido de cancelamento do emissor. Sem `nProt`, o emissor o tira da consulta da chave. */
 export type CancelamentoCteEmissor = Omit<CancelarCte, 'nProt'> & { readonly nProt?: string };
@@ -130,9 +134,6 @@ function comHostsDoCte(opcoes: EmissorCteOpcoes): (padrao: CriarTransporteOpcoes
  * validade é recusado aqui (`ErroCertificado`).
  */
 export async function criarEmissorCte(opcoes: EmissorCteOpcoes): Promise<EmissorCte> {
-  if ('contingencia' in opcoes && opcoes.contingencia !== undefined) {
-    throw new ErroDeConfiguracao('o CT-e não tem contingência automática: informe `contingencia` na entrada');
-  }
   const base = await criarEmissor(perfilCte(opcoes), { ...opcoes, transporte: comHostsDoCte(opcoes) });
 
   /** Depois de um pedido sem resposta, ou recusado porque o evento já existe: a consulta decide. */

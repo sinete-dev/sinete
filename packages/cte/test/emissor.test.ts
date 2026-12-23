@@ -279,9 +279,106 @@ describe('transporte', () => {
     const deProducao = cteHostsDoAmbiente('producao').find((h) => !cteHostsDoAmbiente('homologacao').includes(h));
     for (const host of ['exemplo.com.br', deProducao as string]) await expect(conferir(host)).rejects.toThrow();
   });
+});
 
-  test('contingência automática é recusada', async () => {
-    await expect(cenario({ contingencia: { automatica: true } } as never)).rejects.toBeInstanceOf(ErroDeConfiguracao);
+describe('contingência automática', () => {
+  /** SEFAZ-MT fora do ar, com limite de duas falhas. `entrada`: o CT-e de cada emissão. */
+  async function foraDoAr(svc?: {
+    readonly ate?: string;
+  }): Promise<{ readonly c: Cenario; readonly avisos: string[] }> {
+    const avisos: string[] = [];
+    const c = await cenario({
+      contingencia: { automatica: true, limiteFalhas: 2, sondaMs: 60_000 },
+      aoMudarContingencia: (m) => {
+        avisos.push(`${m.tipo} ${m.escopo.modelo} ${m.escopo.uf}`);
+      },
+    });
+    c.sim.definirParalisacao('108', 'MT');
+    if (svc !== undefined) c.sim.definirSvc('MT', true, svc.ate);
+    return { c, avisos };
+  }
+  const emitir = async (c: Cenario, n: number, e: Partial<DadosCte> = {}): Promise<string> => {
+    const d = await c.emissor.emitir(`cte-${n}`, cte({ nCT: String(n), ...e } as never));
+    return `${resumo(d)} tpEmis ${d.id.slice(34, 35)}`;
+  };
+
+  test('no limite de falhas, com a SVC ligada, o CT-e novo sai por ela; com a SEFAZ de volta, sai normal', async () => {
+    const { c, avisos } = await foraDoAr({});
+    expect(await emitir(c, 1)).toBe('recusado 108 tpEmis 1');
+    expect(avisos).toEqual([]);
+    expect(await emitir(c, 2)).toBe('recusado 108 tpEmis 1');
+    expect(avisos).toEqual(['entrou 57 MT']);
+    expect(await emitir(c, 3)).toBe('autorizado 100 tpEmis 7');
+    const comMontagem = await c.emissor.emitir('cte-4', { cte: cte({ nCT: '4' }), montagem: {} });
+    expect(comMontagem.id.slice(34, 35)).toBe('7');
+    c.sim.definirParalisacao(undefined, 'MT');
+    expect(await emitir(c, 5)).toBe('autorizado 100 tpEmis 7');
+    c.relogio.avancar(60_000);
+    expect(await emitir(c, 6)).toBe('autorizado 100 tpEmis 1');
+    expect(avisos).toEqual(['entrou 57 MT', 'saiu 57 MT']);
+  });
+
+  test('o CT-e pendente em emissão normal é retomado com os mesmos bytes', async () => {
+    const { c } = await foraDoAr({});
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, { ...RECEPCAO, vezes: 1 });
+    expect(await emitir(c, 1)).toBe('pendente consulta-indefinida 108 tpEmis 1');
+    const antes = await c.store.ler('cte' as never, 'cte-1');
+    await emitir(c, 2);
+    expect(await emitir(c, 3)).toBe('autorizado 100 tpEmis 7');
+    c.sim.definirParalisacao(undefined, 'MT');
+    const d = await c.emissor.retomar('cte-1');
+    expect(resumo(d)).toBe('autorizado 100');
+    expect(c.sim.cte(d?.id as string)?.xml).toBe(antes?.xml as string);
+  });
+
+  test('sem a SVC ligada, ou nos últimos 15 minutos dela, não entra', async () => {
+    // EMISSAO é 11h00 em Brasília.
+    for (const svc of [undefined, { ate: '23/12/26, às 11:10 horas' }]) {
+      const { c, avisos } = await foraDoAr(svc);
+      for (const n of [1, 2, 3]) expect(await emitir(c, n)).toBe('recusado 108 tpEmis 1');
+      expect(avisos).toEqual(['svc-indisponivel 57 MT']);
+    }
+  });
+
+  test('o 113 com hora distante ou ilegível é a SVC em operação; na hora dela, o CT-e volta a sair normal', async () => {
+    for (const ate of ['23/12/26, às 13:00 horas', 'data a definir', '99/99/26, às 10:10 horas']) {
+      const { c } = await foraDoAr({ ate });
+      for (const n of [1, 2]) await emitir(c, n);
+      expect(await emitir(c, 3)).toBe('autorizado 100 tpEmis 7');
+    }
+    const { c, avisos } = await foraDoAr({ ate: '23/12/26, às 13:00 horas' });
+    for (const n of [1, 2]) await emitir(c, n);
+    c.relogio.avancar(110 * 60_000);
+    expect(await emitir(c, 3)).toBe('autorizado 100 tpEmis 7');
+    c.relogio.avancar(10 * 60_000);
+    expect(await emitir(c, 4)).toBe('recusado 108 tpEmis 1');
+    expect(avisos).toEqual(['entrou 57 MT', 'saiu 57 MT']);
+  });
+
+  test('o 114 na autorização encerra a contingência na hora', async () => {
+    const { c, avisos } = await foraDoAr({});
+    for (const n of [1, 2]) await emitir(c, n);
+    c.sim.definirSvc('MT', false);
+    expect(await emitir(c, 3)).toBe('recusado 114 tpEmis 7');
+    expect(await emitir(c, 4)).toBe('recusado 108 tpEmis 1');
+    expect(avisos).toEqual(['entrou 57 MT', 'saiu 57 MT']);
+  });
+
+  test('autorizador e SVC sem resposta: não entra', async () => {
+    const { c, avisos } = await foraDoAr({});
+    c.sim.definirParalisacao(undefined, 'MT');
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, { vezes: 100 } as never);
+    for (const n of [1, 2]) expect(await emitir(c, n)).toBe('pendente sem-resposta tpEmis 1');
+    expect(avisos).toEqual(['svc-indisponivel 57 MT']);
+  });
+
+  test('só o CT-e normal sem contingência própria tem escopo; o OS tem o dele', () => {
+    const { contingencia: p } = perfilCte({ uf: 'MT' });
+    const escopo = (e: unknown): string | undefined => p?.escopo(e as DadosCte)?.modelo;
+    expect([escopo(cte()), escopo(simplificado()), escopo(pessoas())]).toEqual(['57', '57', '67']);
+    expect(escopo(cte({ contingencia: { tpEmis: '7' } }))).toBeUndefined();
+    expect(escopo({ ...cte(), complementados: ['0'.repeat(44)] })).toBeUndefined();
+    expect(escopo({ ...cte(), substituicao: { chave: '0'.repeat(44) } })).toBeUndefined();
   });
 });
 
