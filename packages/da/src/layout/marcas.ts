@@ -12,7 +12,7 @@
  *   próprio protocolo (NF-e 101, 151 e 155; MDF-e 101), com o `nProt` no campo do protocolo de autorização.
  */
 
-import { CONTINGENCIA_OFFLINE, MARCAS, SITUACAO_MDFE, SITUACAO_NFE } from '../data/leiaute.ts';
+import { CONTINGENCIA_OFFLINE, MARCAS, SITUACAO_MDFE, SITUACAO_NFE, TEXTO_CONTINGENCIA } from '../data/leiaute.ts';
 import * as f from '../format.ts';
 import type { MdfeView } from '../input/mdfe.ts';
 import type { NotaView } from '../input/nfe.ts';
@@ -115,6 +115,19 @@ export function avisoSituacao(s: Situacao): string {
   if (s.tipo === 'sem-protocolo') return `${MARCAS.semProtocolo} - ${MARCAS.semValor}`;
   if (s.tipo === 'denegada') return `${MARCAS.denegada} - ${s.motivo.toUpperCase()}`;
   return '';
+}
+
+/**
+ * Textos obrigatórios da contingência em FS-IA, FS-DA e EPEC para o corpo do DANFE: a frase da forma de emissão,
+ * enquanto a autorização está por vir, e o motivo com a data e a hora do início, que ficam também depois dela.
+ */
+export function avisosContingencia(nota: NotaView, s: Situacao): readonly string[] {
+  const frase = s.tipo === 'contingencia' ? TEXTO_CONTINGENCIA.frase[nota.tpEmis] : undefined;
+  const motivo =
+    nota.dhCont && TEXTO_CONTINGENCIA.comMotivo.includes(nota.tpEmis)
+      ? `Entrada em contingência em ${f.dataHora(nota.dhCont)}. Motivo: ${nota.xJust}`
+      : undefined;
+  return [frase, motivo].filter((t) => t !== undefined);
 }
 
 export function marcas(

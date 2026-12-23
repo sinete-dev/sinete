@@ -32,6 +32,7 @@ import * as protocolo from '@sinete/schemas/nfe/consulta-protocolo/PL_010d';
 import * as dist from '@sinete/schemas/nfe/dist-dfe/PL_NFeDistDFe_104';
 import * as canc from '@sinete/schemas/nfe/evento-cancelamento/PL_010d';
 import * as cancSubst from '@sinete/schemas/nfe/evento-cancelamento-substituicao/PL_010d';
+import * as epec from '@sinete/schemas/nfe/evento-epec/PL_010d';
 import * as cce from '@sinete/schemas/nfe/evento-cce/PL_010d';
 import * as ciencia from '@sinete/schemas/nfe/evento-ciencia-operacao/PL_010d';
 import * as confirmacao from '@sinete/schemas/nfe/evento-confirmacao-operacao/PL_010d';
@@ -63,6 +64,7 @@ export function runChecks() {
     'nfe/evento-cancelamento/PL_010d': [canc, ['envEventoElement', 'retEnvEventoElement', 'procEventoNFeElement']],
     'nfe/evento-cce/PL_010d': [cce, ['envEventoElement', 'procEventoNFeElement']],
     'nfe/evento-cancelamento-substituicao/PL_010d': [cancSubst, ['envEventoElement', 'procEventoNFeElement']],
+    'nfe/evento-epec/PL_010d': [epec, ['envEventoElement', 'procEventoNFeElement']],
     'nfe/evento-confirmacao-operacao/PL_010d': [confirmacao, ['envEventoElement']],
     'nfe/evento-ciencia-operacao/PL_010d': [ciencia, ['envEventoElement']],
     'nfe/evento-desconhecimento-operacao/PL_010d': [desconhecimento, ['envEventoElement']],
@@ -124,7 +126,7 @@ export function runChecks() {
   expect('ErroSerializacao', serr instanceof ErroSerializacao && serr.caminho === '/infNFe/ide/cUF');
 
   expect('selecionarPl', selecionarPl('nfe', 'producao', relogioFixo('2026-09-25T12:00:00-03:00')).modulo === 'nfe/PL_010e');
-  expect('VIGENCIAS', Object.keys(VIGENCIAS).length === 18 && VIGENCIAS.nfse?.length === 2 && /^\d{4}-/.test(VIGENCIAS_ATUALIZADAS_EM));
+  expect('VIGENCIAS', Object.keys(VIGENCIAS).length === 19 && VIGENCIAS.nfse?.length === 2 && /^\d{4}-/.test(VIGENCIAS_ATUALIZADAS_EM));
   let vErr;
   try {
     selecionarPl('nfe', 'producao', relogioFixo('2020-01-01T00:00:00Z'));

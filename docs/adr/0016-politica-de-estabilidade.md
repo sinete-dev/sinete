@@ -3,7 +3,7 @@
 - Status: aceito
 - Data: 01/out/2026
 - Emenda: 01/out/2026, a pendência da faixa do `@sinete/ibs-cbs-dados` foi resolvida (seção 6, "Faixa aberta").
-- Emenda: 23/dez/2026, a base de cálculo deixa de ser a pendência do `@sinete/ibs-cbs`: a NT 2026.008 removeu a UB16-10 (seções 5 e 9).
+- Emenda: 23/dez/2026, a base de cálculo deixa de ser a pendência do `@sinete/ibs-cbs`: a NT 2026.008 removeu a UB16-10 (seções 5 e 9). No mesmo dia, a seção 9 passou a separar o que falta do que só espera norma.
 - Complementa o [ADR 0001](0001-tooling-monorepo.md) (versões independentes por pacote, changesets), o [ADR 0008](0008-divisao-de-pacotes.md) (pacotes e subpaths), o [ADR 0010](0010-fronteira-emissor.md) (desfecho do emissor), o [ADR 0011](0011-origem-e-rotulo-das-ocorrencias.md) (`origem` e caminho das ocorrências) e o [ADR 0015](0015-nomes-em-portugues.md) (nomes da API pública).
 
 ## Contexto
@@ -14,7 +14,7 @@ Sem essa regra escrita, três situações viram debate a cada vez:
 
 - **Caso novo numa união.** `ja-guardado` e `contingencia` entraram no desfecho do emissor em 0.x sem discussão. Depois da 1.0, um caso novo quebra o `switch` exaustivo de quem compila com `never` no fim, e não há regra dizendo se isso é minor ou major.
 - **Dado que muda por norma.** Rejeições, endpoints, tabela de vigências, cadeia ICP-Brasil, dados do IBS/CBS mudam quando o órgão publica, não quando o sinete quer. O integrador compara `code` e `caminho` de ocorrência como chave de tabela; um PL novo muda o que a montagem produz a partir de uma data.
-- **Parte que ainda não assentou.** O cliente do `sinete-signer` espera o ADR 0014, o motor do IBS/CBS espera a norma da base de cálculo, e o perfil de documento do emissor ganha gancho a cada ADR. Congelar o pacote inteiro por causa de um subpath atrasa a 1.0 de tudo o mais; congelar o subpath junto obriga a major a cada mudança dele.
+- **Parte que ainda não assentou.** O cliente do `sinete-signer` espera o ADR 0014, o motor do IBS/CBS esperava a norma da base de cálculo (pendência que caiu em dezembro, ver a tabela da seção 9), e o perfil de documento do emissor ganha gancho a cada ADR. Congelar o pacote inteiro por causa de um subpath atrasa a 1.0 de tudo o mais; congelar o subpath junto obriga a major a cada mudança dele.
 
 O `@sinete/ibs-cbs-dados` tem um problema próprio: é versionado pelo mês dos dados (`2026.9.2`), e um `1.0.0` seria menor que qualquer versão já publicada.
 
@@ -130,7 +130,7 @@ Estado na data deste ADR, para depois do 0.3.0:
 | `@sinete/cert` | pode sair 1.0 | nada além da seção 7, que fixa o padrão do `completarCadeia` |
 | `@sinete/schemas` | pode sair 1.0 | nada além da seção 4; o motor de regex mais estrito que a spec, se vier de homologação, é mudança de validação com changeset |
 | `@sinete/transport` | raiz pode sair 1.0 com `./signer` experimental | o ADR 0014 para o `./signer` |
-| `@sinete/ibs-cbs` | espera | as regras da NT 2025.002 ainda fora do motor (`NAO_IMPLEMENTADAS`) |
+| `@sinete/ibs-cbs` | espera | nada da base de cálculo. As regras em `NAO_IMPLEMENTADAS` entram depois sem quebra. Elas esperam regra futura da NT, tabela por publicar ou dado fora do documento validado. Os totais do Imposto Seletivo ficam fora do escopo. Faltam a condição 3 para os grupos da v1.61 e da monofasia (não há registro de resposta de SEFAZ para eles), e a definição do regime de janeiro e fevereiro de 2027 |
 | `@sinete/nfe` | pode sair 1.0 com `./ibs-cbs` experimental | depois do 0.3.0 (caminho e `origem` das ocorrências da entrada) |
 | `@sinete/ibs-cbs-dados` | sem 1.0 | segue a seção 6 |
 | `@sinete/mdfe` | espera | resposta do WSDL confirmada na SEFAZ real; o modal além do rodoviário é aditivo |

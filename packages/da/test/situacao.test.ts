@@ -118,6 +118,41 @@ describe('contingência com protocolo por vir (MOC 7.0, Anexo II, 3 e 3.9.2 a 3.
     expect(marca(sem)[0]).toContain(MARCAS.semValor);
     expect(texts(sem)).toContain('SEM PROTOCOLO DE AUTORIZAÇÃO DE USO - SEM VALOR FISCAL');
   });
+  test('frase obrigatória, motivo e início da contingência (Ajuste SINIEF 07/05, cláusula 11ª, §§ 3º, 5º, 11 e 13)', () => {
+    const junto = (d: Documento): string => texts(d).replace(/\s+/g, ' ');
+    const motivo = 'Entrada em contingência em 01/09/2026 09:58:07. Motivo: SEFAZ da UF sem resposta desde as 09h50';
+    const fs = 'DANFE em Contingência - impresso em decorrência de problemas técnicos';
+    const epec =
+      'DANFE impresso em contingência - EPEC regularmente recebido pela Secretaria da Receita Federal do Brasil';
+    for (const formato of ['retrato', 'paisagem', 'simplificado', 'etiqueta', 'simplificado-tipo2'] as const) {
+      for (const tpEmis of ['2', '5']) {
+        const t = junto(render({ tpEmis, semProt: true }, formato));
+        expect(t).toContain(fs);
+        expect(t).toContain(motivo);
+        expect(t.includes('DANFE Simplificado em Contingência')).toBe(formato === 'simplificado');
+      }
+      const registrado = junto(render({ tpEmis: '4', semProt: true }, formato, { epec: EPEC }));
+      expect(registrado).toContain(epec);
+      expect(registrado).toContain(motivo);
+      // Sem o registro do EPEC, a frase diria que ele foi recebido. Autorizada, ficam o motivo e o início.
+      for (const t of [
+        junto(render({ tpEmis: '4', semProt: true }, formato)),
+        junto(render({ tpEmis: '5' }, formato)),
+      ]) {
+        expect(t).not.toMatch(/regularmente recebido|problemas técnicos|DANFE Simplificado em Contingência/);
+        expect(t).toContain(motivo);
+      }
+      expect(junto(render({ semProt: true }, formato))).not.toContain('Entrada em contingência');
+    }
+  });
+  test('off-line (tpEmis 9) e NFC-e não levam os textos do FS-DA e do EPEC', () => {
+    expect(texts(render({ tpEmis: '9', semProt: true }, 'simplificado-tipo2'))).not.toContain(
+      'Entrada em contingência',
+    );
+    expect(texts(render({ tpEmis: '4', semProt: true }, 'nfce', { epec: EPEC }))).not.toContain(
+      'Entrada em contingência',
+    );
+  });
   test('off-line (tpEmis 9) na NFC-e e no Tipo 2: aviso no corpo, sem marca d\'água nem "SEM VALOR FISCAL"', () => {
     for (const formato of ['nfce', 'simplificado-tipo2'] as const) {
       const doc = render({ tpEmis: '9', semProt: true }, formato);
