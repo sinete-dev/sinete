@@ -61,7 +61,7 @@ export interface EnderecoParticipante {
 /** Transportador que emite (`emit`). Pessoa física com inscrição estadual usa as séries 920 a 969. */
 export type Emitente = DocumentoPessoa & {
   readonly IE: string;
-  /** IE do substituto tributário na UF do tomador. */
+  /** IE do substituto tributário. O MOC não diz de que UF ela é, e por isso o dígito não é conferido. */
   readonly IEST?: string;
   readonly xNome: string;
   readonly xFant?: string;
@@ -90,7 +90,7 @@ export type Participante = DocumentoParticipante & {
 export type Remetente = Participante & { readonly xFant?: string };
 
 export type Destinatario = Participante & {
-  /** Inscrição na Suframa. */
+  /** Inscrição na Suframa. O dígito verificador não é conferido. */
   readonly ISUF?: string;
 };
 
