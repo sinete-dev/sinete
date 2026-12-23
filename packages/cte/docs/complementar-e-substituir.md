@@ -49,6 +49,8 @@ cancelar o complementar: 135
 cancelar o original: 135
 ```
 
+O `autorizar` do simulador lança um erro se a resposta não for uma autorização. Chegar ao `tpCTe` já prova o 100.
+
 ## Substituição
 
 O programa é `substituicao.ts`.

@@ -127,17 +127,17 @@ autorizado mesma chave: true
 registrados na SEFAZ: 1
 ```
 
-O primeiro desfecho é `pendente`: ninguém sabe ainda, e os bytes ficaram no store. `retomar` consulta a chave com eles e conclui. Uma segunda chamada a `emitir('viagem-42', ...)` faria o mesmo, ignorando a entrada nova.
+O primeiro desfecho é `pendente`: ninguém sabe ainda, e os bytes ficaram no store. Quem os lista é o `store.listarPendentes`, com o XML assinado no campo `xml` de cada registro. `retomar` consulta a chave com eles e conclui. Uma segunda chamada a `emitir('viagem-42', ...)` faria o mesmo, ignorando a entrada nova.
 
 | `tipo` do desfecho | O que fazer |
 |---|---|
 | `autorizado` | nada: o `aoDecidir` já guardou |
-| `ja-guardado` | nada: a sua função `jaGuardado` disse que o CT-e já está no seu sistema |
+| `ja-guardado` | nada: a função `jaGuardado`, que você pode passar a `criarEmissorCte` ao lado do `aoDecidir`, respondeu que o CT-e já está no seu sistema |
 | `recusado` | mostrar o motivo, corrigir e emitir de novo com a mesma `ref` |
 | `pendente` | chamar `retomar` mais tarde, ou deixar para o job |
 | `divergente` | alguém precisa olhar: a SEFAZ tem outro CT-e no número |
 
-Para retomar tudo o que ficou parado, agende o `retomarPendentes` do `@sinete/emissor`, como em [retomar documentos pendentes](../../../docs/guia/como-fazer/retomada.md).
+Para retomar tudo o que ficou parado, agende o `retomarPendentes` do `@sinete/emissor`, como em [retomar documentos pendentes](../../../docs/guia/como-fazer/retomada.md). Os registros do CT-e têm o `tipo` `cte`, que as páginas gerais ainda não listam e o tipo TypeScript `TipoDocumento` ainda não inclui.
 
 A entrada que não passa na montagem lança `ErroDeValidacao`, com as [mesmas ocorrências](recusas.md) em `erro.ocorrencias`, antes de gravar qualquer coisa.
 

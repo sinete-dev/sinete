@@ -66,7 +66,7 @@ O simulador não tem MDF-e, então não prova a 528.
 
 ## Sem resposta
 
-O pedido de cancelamento também pode ficar sem resposta. `emissor.cancelar({ chave, xJust })`, do [emissor](sem-resposta.md), confirma pela consulta e devolve o evento registrado, com `recuperado: true`. Com o cliente, chame `recuperarEventoRegistrado(cliente, chave, { tpEvento: '110111', nSeqEvento: 1 })`.
+O pedido de cancelamento também pode ficar sem resposta. `emissor.cancelar({ chave, xJust })`, do [emissor](sem-resposta.md), confirma pela consulta e devolve o evento registrado, com `recuperado: true`. Com o cliente, chame `recuperarEventoRegistrado(cliente, chave, { tpEvento: '110111', nSeqEvento: 1 })`, de `@sinete/cte`.
 
 ## Veja também
 

@@ -60,7 +60,14 @@ modal: 02
 
 ## Os outros grupos
 
-Os campos de cada grupo estão nos tipos `Aquaviario`, `Ferroviario`, `Dutoviario` e `Multimodal`, exportados por `@sinete/cte`, com a explicação de cada código. O editor os mostra ao preencher.
+Estes são os campos obrigatórios. Os opcionais e a explicação de cada código estão nos tipos `Aquaviario`, `Ferroviario`, `Dutoviario` e `Multimodal`, exportados por `@sinete/cte`, e o editor os mostra ao preencher.
+
+| Grupo | Campos obrigatórios |
+|---|---|
+| `aquaviario` | `vPrest` (base do adicional de frete da Marinha Mercante, AFRMM), `vAFRMM`, `xNavio`, `direc` (`N`, `L`, `S` ou `O`) e `irin` |
+| `ferroviario` | `tpTraf` (`0` próprio, `1` mútuo, `2` rodoferroviário, `3` rodoviário) e `fluxo`, o número do contrato com o cliente |
+| `dutoviario` | `dIni` e `dFim`, as datas da prestação |
+| `multimodal` | `COTM` e `indNegociavel` (`0` não negociável, `1` negociável) |
 
 O serviço de um trecho dentro de um transporte multimodal usa `tpServ: '4'` e as chaves dos CT-e do operador em `multimodais`. O tomador dele é o operador.
 

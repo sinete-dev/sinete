@@ -46,6 +46,8 @@ const entrada: DadosCteOs = {
 
 No transporte de pessoas, `servico.qCarga` é o número de passageiros. `TAF` é o termo de autorização de fretamento da ANTT, para a viagem entre UFs. Dentro da UF, use `NroRegEstadual`, o registro na agência estadual. O fretamento é contínuo (`tpFretamento: '2'`) ou eventual (`'1'`, com a data da viagem em `dhViagem`). Com tomador pessoa jurídica, `federais.vINSS` é obrigatório, e pode ser zero.
 
+Cada item de `gtve` tem a `chave` e os `componentes`, com `tpComp` (por exemplo, `1` custódia ou `2` embarque) e `vComp`. Cada item de `documentos` é a `chave` de um bilhete eletrônico (BP-e) do mesmo emitente, ou um documento em papel, com `nDoc` e `dEmi`.
+
 ## 2. Autorize e imprima
 
 ```ts exemplos/cte-os.ts

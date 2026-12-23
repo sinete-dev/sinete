@@ -18,9 +18,12 @@ O que falta provar contra a SEFAZ, em que ordem, e o que cada resposta indica. *
 4. **Dados.** Emitente, inscrição e RNTRC verdadeiros. CNPJ de exemplo não passa do cadastro.
 5. **Onde guardar.** Um diretório fora do repositório para o XML enviado, a resposta e a hora. São dados da empresa.
 
-O programa é o mesmo das outras páginas, com três trocas: o certificado de verdade no lugar do sintético, o transporte de verdade no lugar do simulador e o relógio do sistema no lugar do manual. O emissor faz as três quando você não passa `relogio` nem `transporte`. Salve como `homologacao.ts`:
+O programa muda em três pontos: o certificado de verdade no lugar do sintético, o transporte de verdade no lugar do simulador e o relógio do sistema no lugar do manual. Você passa o certificado, e o emissor usa os outros dois quando não recebe `relogio` nem `transporte`. Os dados também mudam: são os da empresa e, no regime normal, todo CT-e do roteiro leva o [IBS e a CBS](ibs-cbs.md). Salve como `homologacao.ts`:
 
 ```ts exemplos/homologacao.ts
+import { writeFile } from 'node:fs/promises';
+import type { DadosCte } from '@sinete/cte';
+import { resolverEnvioSemResposta } from '@sinete/cte';
 import type { EmissorCte, EmissorCteOpcoes } from '@sinete/cte/emissor';
 import { criarEmissorCte } from '@sinete/cte/emissor';
 
@@ -29,9 +32,33 @@ type Empresa = Pick<EmissorCteOpcoes, 'pfx' | 'senha' | 'uf' | 'store' | 'aoDeci
 /** O emissor contra a SEFAZ de homologação: sem `relogio` nem `transporte`, valem o do sistema e o mTLS com o PFX. */
 export const abrirEmissor = (empresa: Empresa): Promise<EmissorCte> =>
   criarEmissorCte({ ...empresa, ambiente: 'homologacao' });
+
+/** As etapas 1 a 5 do roteiro, com um pedido por etapa. Para na primeira que não der o esperado. */
+export async function primeirasEtapas({ assinar, cliente }: EmissorCte, entrada: DadosCte): Promise<void> {
+  const conferir = (etapa: number, r: { cStat: string; xMotivo: string }, esperado: string) => {
+    console.log(etapa, r.cStat, r.xMotivo);
+    if (r.cStat !== esperado) throw new Error(`etapa ${etapa}: esperado ${esperado}, veio ${r.cStat}`);
+  };
+  conferir(1, await cliente.statusServico(), '107');
+
+  const { id: chave, xml } = await assinar(entrada); // monta e assina, sem rede
+  await writeFile(`homologacao-${chave}.xml`, xml);
+  conferir(2, await cliente.consultar(chave), '217');
+
+  conferir(3, await cliente.autorizar(xml), '100');
+
+  const consulta = await cliente.consultar(chave, xml);
+  conferir(4, consulta, '100');
+  console.log('digValConfere:', consulta.tipo === 'autorizado' && consulta.valor.digValConfere);
+
+  conferir(5, await cliente.autorizar(xml), '204');
+  console.log('resolução:', (await resolverEnvioSemResposta(cliente, xml)).acao);
+}
 ```
 
-Passe o conteúdo do arquivo PFX em `pfx`, a senha, a `uf` do emitente, o seu `store` e o `aoDecidir`. Leia a senha de um cofre ou do ambiente, nunca do código. Os serviços avulsos estão em `emissor.cliente`: `emissor.cliente.statusServico()`, por exemplo.
+Passe o conteúdo do arquivo PFX em `pfx`, a senha, a `uf` do emitente, o seu `store` e o `aoDecidir`. Leia a senha de um cofre ou do ambiente, nunca do código.
+
+`primeirasEtapas(emissor, entrada)` faz as etapas 1 a 5 da tabela abaixo e serve de modelo para as outras. `emissor.assinar` monta e assina sem rede, e `emissor.cliente` tem os mesmos serviços das outras páginas. Os dois aceitam também o [Simplificado](simplificado.md) e o [CT-e OS](cte-os.md), e a off-line vai na entrada, em `contingencia`.
 
 Dois controles já vêm ligados: o transporte só fala com os endereços de homologação do CT-e, e o documento de produção é recusado antes de sair da máquina (`ErroPolitica`).
 
@@ -44,7 +71,7 @@ Só avance quando a etapa der o esperado. Uma falha cedo explica as seguintes.
 | 1 | `statusServico()` | TLS, certificado, endereço e envelope SOAP | 107 |
 | 2 | `consultar` a chave de um CT-e montado e não enviado | leitura da chave e o serviço de consulta | 217 |
 | 3 | CT-e normal rodoviário, com `ibsCbs` | compactação, schema, assinatura, QR Code e cadastro | 100 |
-| 4 | `consultar` esse CT-e, com o XML | o protocolo e o resumo do conteúdo | 100 e `digValConfere: true` |
+| 4 | `consultar(chave, xml)` desse CT-e | o protocolo e o resumo do conteúdo | 100 e `digValConfere: true` |
 | 5 | Os mesmos bytes outra vez | que o reenvio é seguro | 204, e `resolverEnvioSemResposta` devolve `concluida` |
 | 6 | Ler o QR Code do DACTE com o celular | o endereço do QR Code da UF | a página da SEFAZ com o CT-e |
 | 7 | Carta de correção em `compl`, `xObs` | envelope e assinatura de evento | 135 |
@@ -104,7 +131,7 @@ Depois de cada etapa, guarde o `cStat`, o `xMotivo`, o XML enviado e a resposta.
 | 310 | falta o grupo do IBS e da CBS | [informe `ibsCbs`](ibs-cbs.md). Em homologação ele é exigido do regime normal (`CRT` 3) |
 | 204 | este mesmo CT-e já foi autorizado | consulte com o XML e guarde o `cteProc` |
 | 539 | o número já foi autorizado com outra chave | não reenvie. A chave autorizada vem no `xMotivo`: recupere aquele CT-e. Para outra prestação, use outro número |
-| 212, 228 | a data de emissão está no futuro, ou tem mais de 168 horas | confira o relógio da máquina e monte de novo |
+| 212, 228 | a data de emissão está no futuro, ou tem mais de 168 horas | confira o relógio da máquina e monte de novo. A 228 não se aplica ao CT-e off-line, que não se monta outra vez |
 | 678 | consumo indevido: a mesma requisição se repetiu demais | pare tudo e espere uma hora. Corrija a rejeição que se repetia antes de voltar. A reincidência pode virar bloqueio permanente |
 | 108, 109 | serviço parado, por pouco tempo ou sem previsão | espere. Se durar, veja a [contingência](contingencia.md) |
 

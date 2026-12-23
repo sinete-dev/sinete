@@ -22,6 +22,32 @@ echo '{ "type": "module" }' > package.json
 
 O nome de cada pasta de `packages` é o nome do pacote, então `@sinete/cte`, `@sinete/core` e os outros passam a resolver. Se você atualizar o monorepo, rode o build de novo.
 
+O Bun roda TypeScript sem conferir os tipos. Para o editor conferi-los e mostrar os campos, ligue também os tipos do Bun:
+
+```sh
+ln -s /caminho/do/sinete/node_modules/@types node_modules/@types
+```
+
+E crie um `tsconfig.json`:
+
+```json
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2023", "dom"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "types": ["bun"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true
+  }
+}
+```
+
+Algumas páginas apontam para o guia geral do sinete, que importa de `sinete/...`. Aqui, troque por `@sinete/...`: `sinete/emissor` vira `@sinete/emissor`.
+
 ## 2. Os dados de exemplo
 
 Crie `dados.ts`. É a prestação que as páginas usam: uma transportadora do regime normal leva soja de Cuiabá a São Paulo, e o destinatário paga o frete.
@@ -109,6 +135,8 @@ export const dados: Prestacao = {
 
 Os nomes dos campos são os do leiaute oficial (`xNome`, `CFOP`, `vCarga`). Os grupos que o leiaute chama por sigla têm nome em português (`remetente`, `prestacao`, `carga`). Valores e quantidades vão como texto, com ponto decimal. Os CNPJ, o CPF e as inscrições são de teste, com dígito verificador válido.
 
+Os dados não trazem o grupo do IBS e da CBS, e por isso servem ao simulador, mas não à SEFAZ de homologação: lá, o regime normal precisa [informá-lo](ibs-cbs.md).
+
 `tomador` é quem paga o serviço. Aqui é o destinatário, e `indIEToma: '1'` diz que ele é contribuinte do ICMS. `2` é o contribuinte isento de inscrição e `9`, o não contribuinte.
 
 ## 3. O simulador
@@ -190,7 +218,7 @@ export async function prepararSimulador(): Promise<Simulador> {
 
 A interface `Simulador` explica cada parte. As que aparecem em quase toda página são `opcoes`, `assinador` e `cliente`. O `autorizar` do simulador resume a [primeira emissão](emitir.md) numa chamada, e não se confunde com `cliente.autorizar`, que envia um CT-e já assinado.
 
-Os dados valem só enquanto o programa roda. Cada `prepararSimulador()` cria uma SEFAZ vazia.
+O que a SEFAZ simulada registra vale só enquanto o programa roda. Cada `prepararSimulador()` cria uma vazia. Os XML e PDF que os programas gravam ficam na pasta, com nome fixo, e a execução seguinte os sobrescreve.
 
 ## 4. Rode
 

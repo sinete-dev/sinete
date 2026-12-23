@@ -7,11 +7,13 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { relogioDoSistema } from '@sinete/core';
+import { criarEmissorCte } from '@sinete/cte/emissor';
 import { gerarHtml } from '@sinete/da';
 import { criarMemoriaStore } from '@sinete/emissor/memoria';
 import { certificadoSintetico, pfxSintetico } from '@sinete/sefaz-sim';
 import { chaveDaNfe, dados } from '../exemplos/dados.ts';
-import { abrirEmissor } from '../exemplos/homologacao.ts';
+import { abrirEmissor, primeirasEtapas } from '../exemplos/homologacao.ts';
+import { prepararSimulador } from '../exemplos/simulador.ts';
 import { dacte } from '../src/da/index.ts';
 import { CNPJ_EMIT, chaveDoc, cte } from './helpers/cte.ts';
 
@@ -119,6 +121,30 @@ describe('exemplos', () => {
       aoDecidir: () => undefined,
     });
     expect(emissor.titular.cnpj).toBe(CNPJ_EMIT);
+    await emissor.fechar();
+  }, 60_000);
+
+  test('as primeiras etapas da homologação dão o esperado, e param quando não dão', async () => {
+    const { gerarPfx, relogio, sim } = await prepararSimulador();
+    const emissor = await criarEmissorCte({
+      ...(await gerarPfx()),
+      relogio,
+      uf: 'MT',
+      ambiente: 'homologacao',
+      store: criarMemoriaStore({ relogio }),
+    });
+    const linhas = (await rodar(() => primeirasEtapas(emissor, dados))).split('\n');
+    expect(linhas.map((l) => l.split(' ').slice(0, 2).join(' '))).toEqual([
+      '1 107',
+      '2 217',
+      '3 100',
+      '4 100',
+      'digValConfere: true',
+      '5 204',
+      'resolução: concluida',
+    ]);
+    sim.definirParalisacao('108', 'MT');
+    await expect(rodar(() => primeirasEtapas(emissor, dados))).rejects.toThrow('etapa 1: esperado 107, veio 108');
     await emissor.fechar();
   }, 60_000);
 });

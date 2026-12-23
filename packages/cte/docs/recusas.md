@@ -26,7 +26,7 @@ Todas as ocorrências vêm de uma vez. Cada uma tem:
 - **`code`**: um código estável, para o seu programa decidir. Não decida pelo texto da mensagem;
 - **`origem`**: `entrada` quando quem preenche corrige, e outro valor quando o problema não está no que a pessoa digitou.
 
-`rotuloDoCaminho` dá o nome do campo em português, para mostrar a quem preenche.
+`rotuloDoCaminho` dá o nome em português, para mostrar a quem preenche. Num grupo, como `carga.quantidades`, ele dá o nome da seção (`Carga`), e a mensagem diz o que falta nela.
 
 ## 2. Trate a recusa
 
@@ -54,7 +54,10 @@ console.log('com o certificado certo:', denovo.tipo, denovo.cStat);
 
 O CT-e recusado não existe na SEFAZ, e o número dele continua livre. Aqui bastou assinar de novo, porque o erro era do certificado. Quando o erro está num campo, corrija a entrada, monte e assine outra vez, com o mesmo `nCT`.
 
-A exceção são três códigos que falam de um CT-e que já existe: 204, 539 e 570. Nesses, [consulte antes de qualquer coisa](sem-resposta.md).
+Há duas exceções:
+
+- **204, 539 e 570** falam de um CT-e que já existe. [Consulte antes de qualquer coisa](sem-resposta.md).
+- **108 e 109** dizem que o serviço está parado. A nova emissão pode sair pela contingência, que não reaproveita o número de um CT-e já enviado como normal. Por isso, [use outro `nCT`](contingencia.md).
 
 ## O que o programa escreve
 

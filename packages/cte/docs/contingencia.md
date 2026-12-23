@@ -42,7 +42,7 @@ async function emitirOffline(nCT: number): Promise<string> {
 }
 ```
 
-`dhCont` é a hora em que a contingência começou e `xJust`, o motivo, com pelo menos 15 caracteres. A chave leva o `2` na posição 35. O DACTE feito do CT-e assinado, ainda sem protocolo, sai com o texto "EMITIDO EM CONTINGÊNCIA OFF-LINE", e é ele que acompanha a carga.
+`dhCont` é a hora em que a contingência começou e `xJust`, o motivo, com pelo menos 15 caracteres. A chave leva o `2` na posição 35. O DACTE feito do CT-e assinado, ainda sem protocolo, sai com o texto "EMITIDO EM CONTINGÊNCIA OFF-LINE" nas observações gerais, e é ele que acompanha a carga. Em homologação, o que aparece em destaque é a marca de sem valor fiscal.
 
 Quando o acesso voltar, transmita os bytes gravados:
 
@@ -63,7 +63,9 @@ dentro das 168 horas: 100
 depois das 168 horas: 150
 ```
 
-O 100 e o 150 são autorizações, e os dois voltam como `autorizado`. O 150 diz que a transmissão passou de 168 horas da emissão (NT 2026.004). Não conte com ele: transmita assim que puder. As regras de MG são próprias, e a NT não diz se a UF aceita a off-line. Confirme com a SEFAZ-MG.
+O 100 e o 150 são autorizações, e os dois voltam como `autorizado`. O 150 diz que a transmissão passou de 168 horas da emissão (NT 2026.004). A recusa 228, de emissão com mais de 168 horas, não vale para a off-line: não monte outro CT-e. Ainda assim, transmita assim que puder. As regras de MG são próprias, e a NT não diz se a UF aceita a off-line. Confirme com a SEFAZ-MG.
+
+Com o [emissor](sem-resposta.md), passe a mesma `contingencia` na entrada de `emitir`. Sem rede, o desfecho é `pendente`, os bytes ficam no store para o DACTE, e `retomar` os transmite depois.
 
 ## SVC
 
@@ -165,7 +167,7 @@ guardar viagem-2 autorizado
 viagem-2 autorizado 100 tpEmis 1
 ```
 
-O emissor muda o `tpEmis`, mas **não troca o número**. A cada nova emissão depois de um 108 ou 109, passe outro `nCT`, como o exemplo faz. A off-line nunca entra sozinha.
+O emissor muda o `tpEmis`, mas **não troca o número**. A cada nova emissão depois de um 108 ou 109, passe outro `nCT`, como o exemplo faz: ela pode sair pela SVC, que não reaproveita o número de um CT-e já enviado como normal. A off-line nunca entra sozinha.
 
 ## Armadilhas
 

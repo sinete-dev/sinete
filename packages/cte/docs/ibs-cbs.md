@@ -80,7 +80,7 @@ O que cada emitente informa depende do `CRT` e do `tpRegimeIBSCBS`, em `emitente
 | Regime normal, pendente com o regime regular | `3` | `4` | sim | não |
 | MEI | `4` | não informe | não | não |
 
-O MEI não informa `ibsCbs`. O `vBC` vale para a classificação que tem tributação: numa imune ou isenta, informe só `CST` e `cClassTrib`. A combinação errada volta como ocorrência na montagem, com o código da SEFAZ.
+O MEI não informa `ibsCbs`, e o ICMS dele é o mesmo do Simples, `{ CST: '90', indSN: true }`. O `vBC` vale para a classificação que tem tributação: numa imune ou isenta, informe só `CST` e `cClassTrib`. A combinação errada volta como ocorrência na montagem, com o código da SEFAZ.
 
 ## Armadilhas
 

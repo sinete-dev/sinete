@@ -39,7 +39,7 @@ try {
 }
 ```
 
-O campo vedado lança `ErroDeValidacao` antes de assinar. É um erro, e não um `recusado`, porque nada foi enviado. A lista inclui o valor da prestação, a base e a alíquota do ICMS, o CNPJ e a inscrição dos participantes, o CFOP, o município de início e as NF-e (NT 2024.001). `campoVedadoNaCartaCorrecao('vPrest', 'vTPrest')` responde por um campo, para a sua tela não oferecê-lo.
+O campo vedado lança `ErroDeValidacao` antes de assinar. É um erro, e não um `recusado`, porque nada foi enviado. A lista inclui o valor da prestação, a base e a alíquota do ICMS, o CNPJ e a inscrição dos participantes, o CFOP, o município de início e as NF-e (NT 2024.001). `campoVedadoNaCartaCorrecao('vPrest', 'vTPrest')` de `@sinete/cte`, responde por um campo, para a sua tela não oferecê-lo.
 
 Para esses, use o CT-e [complementar ou o de substituição](complementar-e-substituir.md).
 

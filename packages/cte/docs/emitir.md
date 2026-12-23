@@ -78,7 +78,7 @@ DACTE: %PDF
 ## Armadilhas
 
 - **Número repetido.** O sinete não controla a numeração. Reserve o `nCT` na mesma transação que grava os bytes assinados.
-- **Nome dos participantes em homologação.** A SEFAZ exige um texto fixo no lugar da razão social, e o montador faz a troca sozinho. Por isso o DACTE de teste não mostra o nome que você informou.
+- **Nome dos participantes em homologação.** A SEFAZ exige um texto fixo no lugar da razão social do remetente, do destinatário, do expedidor e do recebedor, e o montador faz a troca sozinho. Por isso o DACTE de teste não mostra os nomes que você informou. No CT-e OS não há essa exigência, e o nome do tomador fica.
 - **Transportador autônomo.** O emitente pode ser pessoa física, com `CPF` no lugar do `CNPJ` e série de 920 a 969.
 - **Subcontratação e redespacho.** Informe `tpServ` (`1` subcontratação, `2` redespacho) e os CT-e de quem contratou em `transportesAnteriores`.
 
