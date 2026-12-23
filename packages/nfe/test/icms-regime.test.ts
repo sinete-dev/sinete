@@ -50,4 +50,6 @@ test('o fato gerador decide: fevereiro emitido em março fica fora, março entra
   const opcao = { ibsCbsNaBaseDoIcms: true };
   expect((await montar(opcao, MARCO, FEVEREIRO)).infNFe.total.ICMSTot.vBC).toBe('100.00');
   expect((await montar(opcao, MARCO)).infNFe.total.ICMSTot.vBC).toBe('110.50');
+  // Emitida em fevereiro para a operação de março.
+  expect((await montar(opcao, FEVEREIRO, MARCO)).infNFe.total.ICMSTot.vBC).toBe('110.50');
 });
