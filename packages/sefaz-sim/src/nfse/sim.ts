@@ -7,7 +7,8 @@
  * - Sefin: `POST /sefin/nfse`, `GET /sefin/nfse/{chave}`, `GET /sefin/dps/{id}`, `POST /sefin/nfse/{chave}/eventos`,
  *   `GET /sefin/nfse/{chave}/eventos/{tipo}/{seq}` (405 sem o tipo e 404 sem a sequência, como a Sefin real);
  * - ADN: `GET /parametrizacao/{cMun}/convenio` e as consultas de alíquota, histórico, regimes especiais, retenções e
- *   benefício. O DANFSe não é simulado: a API de geração do ADN foi suspensa em 03/08/2026 (NT SE/CGNFS-e 008/2026).
+ *   benefício; `GET /adn/contribuintes/DFe/{NSU}` e `GET /adn/contribuintes/NFSe/{chave}/Eventos`, a distribuição, em
+ *   que cada nota e cada evento entra na fila do prestador, do tomador e do intermediário. O DANFSe não é simulado: a API de geração do ADN foi suspensa em 03/08/2026 (NT SE/CGNFS-e 008/2026).
  *
  * Mensagens no formato observado na produção restrita (ADR 0004): sucesso em JSON com o documento em gzip e base64,
  * rejeição em HTTP 400 com `{"erros":[{"Codigo","Descricao","Complemento"}]}`.
@@ -22,6 +23,14 @@ import type { AlvoDaFalha, FalhaSim, PedidoSim, RespostaSim } from '../sim.ts';
 import { formatInstant, parseDateTime } from '../time.ts';
 import type { NfseSimOpcoes } from './dados.ts';
 import { aliquotaEm, codigoServico, convenioDe, resolverConfig, servicoDo } from './dados.ts';
+import type {
+  CodigoAdnSim,
+  DistribuicaoNfseSimOpcoes,
+  DocumentoNaFilaSim,
+  DocumentoParaDistribuir,
+  InscricaoSim,
+} from './distribuicao.ts';
+import { criarFilaAdn, tipoEventoAdn } from './distribuicao.ts';
 import { gerarEvento, gerarNfse, gunzipB64, gzipB64, montarChave, semDeclaracao, tribMunDe } from './documentos.ts';
 import { leiauteNfseEm, versaoDoDocumento } from './leiaute.ts';
 import type { DpsFatos, EventoNfseFatos, EventoNfseRegistro, NfseRegistro, NfseSimRegras } from './regras.ts';
@@ -37,7 +46,15 @@ export const NFSE_SIM_PREFIXOS: Readonly<Record<NfseApi, string>> = {
 };
 
 /** Rota do simulador, para mirar falhas. */
-export type NfseRota = 'emitir' | 'consultarNfse' | 'consultarDps' | 'evento' | 'consultarEventos' | 'parametrizacao';
+export type NfseRota =
+  | 'emitir'
+  | 'consultarNfse'
+  | 'consultarDps'
+  | 'evento'
+  | 'consultarEventos'
+  | 'parametrizacao'
+  | 'distribuicaoDFe'
+  | 'distribuicaoEventos';
 
 export interface AlvoDaFalhaNfseSim {
   readonly rota?: NfseRota;
@@ -48,11 +65,15 @@ export interface InspecaoNfseSim {
   nfse(chave: string): NfseRegistro | undefined;
   nfses(): readonly NfseRegistro[];
   eventos(chave?: string): readonly EventoNfseRegistro[];
+  /** A fila da distribuição de uma inscrição, na ordem do NSU. */
+  distribuicao(interessado: InscricaoSim): readonly DocumentoNaFilaSim[];
 }
 
 export interface NfseSimOpcoesCompletas extends NfseSimOpcoes {
   /** Regras de negócio. Padrão: `NFSE_REGRAS_PADRAO`. */
   readonly regras?: NfseSimRegras;
+  /** Distribuição do ADN: tamanho do lote, procurações e o código do fim da fila. */
+  readonly distribuicao?: DistribuicaoNfseSimOpcoes;
 }
 
 export interface NfseSim {
@@ -60,6 +81,10 @@ export interface NfseSim {
   /** Agenda uma falha de rede para os próximos pedidos da rota (todas, sem `rota`). */
   injetarFalha(falha: FalhaSim, alvo?: AlvoDaFalhaNfseSim): void;
   limparFalhas(): void;
+  /** Põe um documento na fila de uma inscrição, como o de uma nota recebida de fora, e devolve o NSU. */
+  distribuir(documento: DocumentoParaDistribuir): number;
+  /** As próximas `vezes` consultas da distribuição (padrão 1) voltam com o código, como E2211, E2243 ou E999. */
+  recusarDistribuicao(codigo: CodigoAdnSim, vezes?: number): void;
   readonly inspecao: InspecaoNfseSim;
 }
 
@@ -93,6 +118,9 @@ function texto(status: number, corpo: string, ct = 'text/plain; charset=utf-8'):
 
 const filho = (el: ElementoXml | undefined, nome: string): ElementoXml | undefined =>
   el === undefined ? undefined : elementosFilhos(el).find((c) => c.local === nome);
+
+/** O mesmo, na distribuição do ADN. */
+const CERT_ADN: Readonly<Record<string, CodigoAdnSim>> = { '280': 'E2210', '281': 'E2213', '282': 'E2210' };
 
 /** Mapeia os códigos das regras de certificado do simulador da NF-e para os da NFS-e. */
 const CERT_TRANSMISSOR: Readonly<Record<string, string>> = { '280': 'E1200', '281': 'E1203', '282': 'E1209' };
@@ -153,6 +181,16 @@ function codigoAssinatura(cStat: string, a: Assinaturas): string {
   }
 }
 
+/** Prestador, tomador e intermediário da DPS com CNPJ ou CPF, sem repetição: as filas em que a nota entra. */
+function partesDa(inf: DpsFatos['inf']): InscricaoSim[] {
+  const out = new Map<string, InscricaoSim>();
+  for (const p of [inf.prest, inf.toma, inf.interm] as readonly (Doc | undefined)[]) {
+    if (p?.CNPJ !== undefined) out.set(p.CNPJ, { CNPJ: p.CNPJ });
+    else if (p?.CPF !== undefined) out.set(p.CPF, { CPF: p.CPF });
+  }
+  return [...out.values()];
+}
+
 /** Cria a NFS-e simulada. Cada instância tem estado próprio. */
 export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
   const config = resolverConfig(opcoes);
@@ -162,6 +200,12 @@ export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
   const eventos: EventoNfseRegistro[] = [];
   const numeros = new Map<string, number>();
   let nDFSe = 0;
+  const adn = criarFilaAdn({
+    opcoes: opcoes.distribuicao ?? {},
+    relogio: config.clock,
+    producao: config.ambiente === 'producao',
+  });
+  const partes = new Map<string, readonly InscricaoSim[]>();
   const faults: { fault: FalhaSim; target: AlvoDaFalhaNfseSim; remaining: number }[] = [];
   let fila: Promise<unknown> = Promise.resolve();
   function exclusivo<T>(fn: () => Promise<T>): Promise<T> {
@@ -364,6 +408,9 @@ export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
       situacao: 'normal',
     };
     nfses.set(chave, registro);
+    partes.set(chave, partesDa(inf));
+    for (const interessado of partes.get(chave) ?? [])
+      adn.distribuir({ interessado, chaveAcesso: chave, tipoDocumento: 'NFSE', xml: nfseXml });
     porDps.set(inf.Id, chave);
     if (fatos.substituida !== undefined) {
       fatos.substituida.situacao = 'substituida';
@@ -435,6 +482,15 @@ export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
     });
     const ev: EventoNfseRegistro = { chave: nfse.chave, tpEvento, nSeqEvento: seq, id, xml, recebidoEm: now };
     eventos.push(ev);
+    for (const interessado of partes.get(nfse.chave) ?? []) {
+      adn.distribuir({
+        interessado,
+        chaveAcesso: nfse.chave,
+        tipoDocumento: 'EVENTO',
+        tipoEvento: tipoEventoAdn(tpEvento),
+        xml,
+      });
+    }
     return ev;
   }
 
@@ -640,6 +696,23 @@ export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
       rota = 'parametrizacao';
       run = exigirCert(async () => parametrizacao(resto));
     }
+    if (api === 'adn' && resto[0] === 'contribuintes' && method === 'GET') {
+      const [, a, id, b, extra] = resto;
+      const noAdn = async (fn: (titular: Doc | undefined) => Promise<RespostaSim>): Promise<RespostaSim> => {
+        if (request.certificadoDoCliente === undefined)
+          return config.exigirCertificado ? texto(403, 'certificado de cliente obrigatório') : fn(undefined);
+        const c = conferirTransmissor(request.certificadoDoCliente, agora());
+        return c.ok ? fn(c.identidade) : adn.erro(CERT_ADN[c.cStat] ?? 'E2210');
+      };
+      if (a === 'DFe' && id !== undefined && /^\d+$/.test(id) && b === undefined) {
+        const query = new URLSearchParams(request.caminho.split('?')[1] ?? '');
+        rota = 'distribuicaoDFe';
+        run = (): Promise<RespostaSim> => noAdn((titular) => adn.consultar(id, query, titular));
+      } else if (a === 'NFSe' && id !== undefined && b === 'Eventos' && extra === undefined) {
+        rota = 'distribuicaoEventos';
+        run = (): Promise<RespostaSim> => noAdn((titular) => adn.eventos(id, titular));
+      }
+    }
     if (rota === undefined || run === undefined) return texto(404, 'rota não encontrada');
     const fault = falhas(rota);
     if (fault?.tipo === 'http') return texto(fault.status, `HTTP ${fault.status}`);
@@ -659,11 +732,14 @@ export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
     limparFalhas(): void {
       faults.length = 0;
     },
+    distribuir: (documento: DocumentoParaDistribuir): number => adn.distribuir(documento),
+    recusarDistribuicao: (codigo: CodigoAdnSim, vezes: number = 1): void => adn.recusar(codigo, vezes),
     inspecao: {
       nfse: (chave: string): NfseRegistro | undefined => nfses.get(chave),
       nfses: (): readonly NfseRegistro[] => [...nfses.values()],
       eventos: (chave?: string): readonly EventoNfseRegistro[] =>
         chave === undefined ? [...eventos] : eventos.filter((e) => e.chave === chave),
+      distribuicao: (interessado: InscricaoSim): readonly DocumentoNaFilaSim[] => adn.fila(interessado),
     },
   };
 }
