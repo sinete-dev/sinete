@@ -778,7 +778,7 @@ export type PisCofinsSt = {
 /**
  * Monofasia de combustíveis (`gIBSCBSMono`, CST 620; NT 2025.002, UB84): o que quem emite informa, com os nomes do
  * leiaute. A calculadora devolve os valores e os totais. A NT ainda não publicou a tabela de alíquotas por produto: elas
- * vêm daqui. Cada tributo vai em uma forma só, pelo ano da emissão: em 2026 os dois são ad valorem, em 2027 e 2028 a CBS
+ * vêm daqui, e o redutor da compra governamental não é aplicado a elas. Cada tributo vai em uma forma só, pelo ano da emissão: em 2026 os dois são ad valorem, em 2027 e 2028 a CBS
  * passa a ad rem, e de 2029 em diante os dois.
  */
 export interface MonofasiaIbsCbs<N = DecimalInput> {

@@ -67,7 +67,7 @@ const classificacao: ClassificacaoIbsCbs = {
 ```
 
 - **As alíquotas são suas.** O sinete não traz a tabela por produto, e um engano na alíquota não é acusado. Confira-a com a contabilidade. A nota montada lista cada uma em `aliquotasInformadas`, e o emissor registra um aviso no log.
-- **Percentual ou valor por unidade.** Depende do ano da emissão. A devolução e o complemento seguem o ano da nota de origem.
+- **Percentual ou valor por unidade.** Depende do ano da emissão. Na CBS há uma exceção: a devolução, o retorno e o complemento de nota emitida antes de 2027 podem repetir o percentual dela. A NT não prevê o mesmo para o IBS na passagem para 2029.
 
 | Emissão | IBS | CBS |
 | --- | --- | --- |
@@ -77,6 +77,7 @@ const classificacao: ClassificacaoIbsCbs = {
 
 - **Mistura de biocombustível (620004 e 620005).** Informe `mistura` com o percentual do produto (`pBio`) e o obrigatório (`pBioObrig`). O sinete calcula a quantidade da diferença a partir do `qTrib`.
 - **`cClassTrib` sem grupo monofásico (620007).** Mande `gIBSCBSMono: {}`.
+- **Compra governamental.** O redutor não é aplicado às alíquotas da monofasia. Informe-as já reduzidas, se for o caso.
 - **Diferimento (620003).** O leiaute não tem grupo para ele, e o sinete recusa com [`ibscbs_regime_nao_suportado`](../erros/ibscbs_regime_nao_suportado.md).
 - **Total da nota.** O imposto devido e o retido somam no `vNFTot` quando IBS e CBS são cobrados. O retido em etapa anterior e a diferença de mistura não somam.
 

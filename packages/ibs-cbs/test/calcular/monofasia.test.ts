@@ -220,6 +220,13 @@ describe('regras da NT', () => {
     expect(regras(fora as DocumentoDasRegras)).toContain('UB13-39');
   });
 
+  test('totais: só a partir do leiaute da v1.50, porque no anterior os valores do item ficavam em outro lugar', () => {
+    const r = doc(calcular('620001', PADRAO));
+    const antigo = comMono(r, { gMonoPadrao: { vIBSMono: '6.00' } } as unknown as GIBSCBSMono);
+    expect(regras(antigo, '2026-10-20').filter((id) => id.startsWith('W'))).toEqual([]);
+    expect(regras(antigo, '2026-11-20')).toEqual(expect.arrayContaining(['W58-10', 'W59-10']));
+  });
+
   test('valor fora da conta por mais de um centavo e total diferente da soma', () => {
     const r = doc(calcular('620001', PADRAO));
     const g = mono(calcular('620001', PADRAO)) as GIBSCBSMono;

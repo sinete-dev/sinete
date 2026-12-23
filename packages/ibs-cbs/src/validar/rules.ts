@@ -52,6 +52,8 @@ const V130: Ativacao = { homologacao: '2025-10-29', producao: '2025-11-10' };
 const V130B: Ativacao = { homologacao: '2025-11-24', producao: '2026-02-02' };
 const V140: Ativacao = { homologacao: '2026-07-01', producao: '2026-08-03' };
 /** Leiaute reformulado da tributação monofásica. */
+/** Grupos e totais da monofasia no leiaute da v1.50. No anterior, os valores ficavam em outro lugar do item. */
+const LEIAUTE_MONOFASICO = /^(UB(8[5-9]|9\d|10[0-4])|W5(8|9[a-d]?)-)/;
 const V150: Ativacao = { homologacao: '2026-09-01', producao: '2026-11-03' };
 const V151: Ativacao = { homologacao: '2026-09-01', producao: '2026-10-05' };
 const V160: Ativacao = { homologacao: '2026-12-07', producao: '2026-12-14' };
@@ -128,7 +130,7 @@ const UB12_ACTIVATION: readonly Ativacao[] = [
 
 function activationOf(id: string): readonly Ativacao[] {
   if (id === 'UB12-10') return UB12_ACTIVATION;
-  return [ACTIVATION[id] ?? (/^UB(8[5-9]|9\d|10[0-4])/.test(id) ? V150 : V130)];
+  return [ACTIVATION[id] ?? (LEIAUTE_MONOFASICO.test(id) ? V150 : V130)];
 }
 
 const ZERO: Decimal = Decimal.ZERO;
