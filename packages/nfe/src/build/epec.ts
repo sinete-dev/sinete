@@ -232,8 +232,8 @@ export function montarEpec(nfeAssinada: string, opcoes: MontarEpecOpcoes): Resul
 
 /**
  * Até quando a NF-e do EPEC precisa estar autorizada, a partir do registro do evento (`dhRegEvento`): 168 horas. Depois
- * disso, o Ambiente Nacional bloqueia novos EPEC do emitente (NT 2014.001 v1.41, item 4). A legislação da UF pode dar
- * prazo menor.
+ * disso, o Ambiente Nacional bloqueia novos EPEC do emitente (NT 2014.001 v1.41, item 4). O prazo legal da nota conta da
+ * emissão e vence antes: `prazoContingencia`.
  */
 export function prazoConciliacaoEpec(registradoEm: Instante): Instante {
   return relogioFixo(registradoEm.getTime() + regras.prazoConciliacao.horas * 3_600_000).agora();

@@ -7,6 +7,7 @@
 
 import { code128Chave, modules, QUIET_MODULES } from '../barcode/code128.ts';
 import { valoresComerciais } from '../comercial.ts';
+import { TEXTO_CONTINGENCIA } from '../data/leiaute.ts';
 import * as f from '../format.ts';
 import type { NotaView } from '../input/nfe.ts';
 import type { Documento } from '../model.ts';
@@ -14,7 +15,7 @@ import { Canvas } from '../render/canvas.ts';
 import type { DaOpcoes } from './common.ts';
 import { barcode, barcodeVertical, DocBuilder, drawLogo, moduloMinimo } from './common.ts';
 import type { Cancelamento, Situacao } from './marcas.ts';
-import { avisoSituacao, marcas, protocoloDeUso } from './marcas.ts';
+import { avisoSituacao, avisosContingencia, marcas, protocoloDeUso } from './marcas.ts';
 
 export interface SimplificadoOpcoes extends DaOpcoes {
   /** Largura do papel em mm (mínimo 55; padrão 80, e 100 na etiqueta). */
@@ -124,6 +125,11 @@ export function simplificado(
   text(`VALOR TOTAL DA NF-e: R$ ${f.num(comercial.total)}`, { bold: true, size: 9, align: 'r' });
   const aviso = avisoSituacao(situacao);
   if (aviso) text(aviso, { bold: true, align: 'c' });
+  const contingencia = avisosContingencia(nota, situacao);
+  // Venda fora do estabelecimento nas UFs do § 13 do Ajuste SINIEF 07/05: frase própria do Simplificado.
+  if (!etiqueta && situacao.tipo === 'contingencia' && contingencia.length > 0 && nota.tpEmis !== '4')
+    text(TEXTO_CONTINGENCIA.simplificado, { bold: true, align: 'c' });
+  for (const t of contingencia) text(t, { align: 'c' });
   if (nota.tpAmb === '2') text('EMITIDA EM AMBIENTE DE HOMOLOGAÇÃO - SEM VALOR FISCAL', { bold: true, align: 'c' });
   const H = Math.max(y, barEnd) + M;
   const bg = new Canvas('Times-Roman', 'Times-Bold');

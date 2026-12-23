@@ -21,6 +21,7 @@ import {
   montarEpec,
   montarNfe,
   prazoConciliacaoEpec,
+  prazoContingencia,
   recuperarEventoRegistrado,
   resolverEnvioSemResposta,
 } from '../../src/index.ts';
@@ -423,6 +424,20 @@ describe('NF-e contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(r213.dica?.comoCorrigir).toContain('e-CNPJ');
     }
   });
+});
+
+test('FS-DA (tpEmis 5): impressa com a UF parada, a mesma nota é autorizada depois, dentro do prazo', async () => {
+  const k = await cenario();
+  k.sim.definirParalisacao('108');
+  const emissao = k.clock.agora();
+  const n = await k.emitir({ contingencia: { tpEmis: '5', dhCont: emissao, xJust: 'SEFAZ da UF sem resposta' } });
+  expect((await k.client.autorizar(n.xml)).cStat).toBe('108');
+  k.sim.definirParalisacao(undefined);
+  k.clock.avancar(prazoContingencia(emissao).getTime() - emissao.getTime());
+  expect(prazoContingencia(emissao).getTime() - emissao.getTime()).toBe(168 * 3_600_000);
+  const r = await k.client.autorizar(n.xml);
+  expect(r.cStat).toBe('100');
+  expect(r.tipo === 'autorizado' && r.valor.nfeProc?.includes(n.xml)).toBe(true);
 });
 
 describe('EPEC no Ambiente Nacional e a NF-e dele na UF (NT 2014.001)', () => {

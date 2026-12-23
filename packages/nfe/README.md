@@ -144,6 +144,10 @@ O subpath `@sinete/nfe/ibs-cbs` reexporta o `@sinete/ibs-cbs` inteiro, cuja calc
 - O emitente bloqueado por EPEC sem nota recebe 142, com as chaves em `pendentes`.
 - 467, 468, 691 e 692 na autorização da nota vêm com a dica do que corrigir.
 
+### Formulário de segurança (FS-DA)
+
+A NF-e com `contingencia.tpEmis` `'5'` é montada, assinada e impressa no formulário antes da autorização, sem evento nem consulta. Quando a SEFAZ voltar, transmita os mesmos bytes com `autorizar`, até `prazoContingencia(dhEmi)`: 168 horas da emissão, também para a nota com EPEC. O DANFE dela é o do `@sinete/da`.
+
 ### Envio sem resposta
 
 Grave a NF-e assinada antes de enviar e nunca a remonte depois de um envio: outro cNF ou outro dhEmi cria uma segunda nota para o mesmo número. Sem resposta (timeout, conexão caída), ou com 204 ou 539, chame `resolverEnvioSemResposta(client, assinada, desfecho?, { signal }?)`: `concluida` traz o protocolo e o `nfeProc` (na denegação, que é da chave, conclui também sem `digVal` ou com outro, e `conteudo` diz qual; o `nfeProc` só vem com `confere`), `reenviar` (217) pede para reenviar os mesmos bytes, `divergente` diz que existe outra nota para o número (539 com a chave extraída do xMotivo, ou digVal diferente), `sem-prova` diz que a chave está autorizada e o protocolo não traz o `digVal` para provar que é esta nota (não reenvie, não descarte, não guarde sem conferir) e `indefinida` pede nova tentativa mais tarde.
@@ -155,7 +159,7 @@ Quem guardou só o `nfeProc` tira dele a NF-e assinada com `nfeAssinadaDoProc(xm
 ## Lacunas conhecidas
 
 - Exigência de infRespTec e CSRT por UF só tem PR com fonte; as demais UFs estão no padrão opcional (`opcoes.exigencias` sobrepõe).
-- FS-DA fica para outra versão, e o modelo já tem os campos.
+- O emissor não usa o EPEC nem o formulário de segurança sozinho: quem emite escolhe a forma e guarda os documentos.
 - NFC-e: as listas de CFOP e CST aceitas (I08-150, N12-30, N12-40) têm exceções por UF que mudam a cada versão da NT 2023.003 e ficam com a SEFAZ; também ficam com ela as regras opcionais por UF (limite de valor da W16-30, endereço na W16-60, bandeira do cartão da YA06-10, tabelas de NCM e unidade). O QR Code versão 100 não é montado.
 
 ## Ponta a ponta contra a SEFAZ simulada
