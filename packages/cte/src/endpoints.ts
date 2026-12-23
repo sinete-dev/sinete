@@ -33,6 +33,8 @@ export interface BuscaEndpointCte {
   readonly uf: Uf;
   /** `svc`: a contingência da UF (SVC-RS ou SVC-SP). */
   readonly contingencia?: 'svc';
+  /** Autorizador que atende qualquer UF no serviço, em vez do dela (os eventos de crédito presumido, na SVRS). */
+  readonly autorizador?: CteAutorizador;
 }
 
 interface DadosDaSvc {
@@ -95,8 +97,8 @@ function resolver(ambiente: Ambiente, autorizador: string, de: string, servico: 
 
 /** Resolve o endpoint de um serviço do CT-e 4.00. */
 export function cteEndpoint(busca: BuscaEndpointCte): EndpointResolvido {
-  if (busca.contingencia !== 'svc') {
-    const autorizador = cteAutorizadorDaUf(busca.uf);
+  if (busca.autorizador !== undefined || busca.contingencia !== 'svc') {
+    const autorizador = busca.autorizador ?? cteAutorizadorDaUf(busca.uf);
     return resolver(busca.ambiente, autorizador, autorizador, busca.servico);
   }
   const svc = cteContingenciaDaUf(busca.uf);

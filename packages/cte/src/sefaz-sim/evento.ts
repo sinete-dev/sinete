@@ -50,7 +50,11 @@ export async function evento(p: PedidoCteSim): Promise<string> {
   if (!pre.ok) return ret(pre.status);
   const rej = (cStat: string, valores?: Readonly<Record<string, string>>): string => ret(statusSim(cStat, valores));
   const infEl = inf as ElementoXml;
-  const recusa = naoAtende(p, chCTe.slice(0, 2));
+  // O evento exclusivo de um autorizador chega a ele de qualquer UF. A NT 2026.004 não diz o que os outros respondem.
+  const tipo = Object.hasOwn(TIPOS, tpEvento) ? TIPOS[tpEvento] : undefined;
+  const unico = tipo !== undefined && 'autorizador' in tipo ? tipo.autorizador : undefined;
+  if (unico !== undefined && unico !== p.autorizador) return rej('629');
+  const recusa = unico === undefined ? naoAtende(p, chCTe.slice(0, 2)) : undefined;
   if (recusa !== undefined) return ret(recusa);
   const autor = documento(infEl);
   const id = atributoDe(infEl, 'Id') ?? '';
@@ -68,7 +72,6 @@ export async function evento(p: PedidoCteSim): Promise<string> {
   if (texto(infEl, 'cOrgao') !== chCTe.slice(0, 2)) return rej('677');
   if (autor.CNPJ !== undefined && !cnpjValido(autor.CNPJ)) return rej('627');
   if (id !== `ID${tpEvento}${chCTe}${nSeq.padStart(3, '0')}`) return rej('628');
-  const tipo = Object.hasOwn(TIPOS, tpEvento) ? TIPOS[tpEvento] : undefined;
   if (tipo === undefined) return rej('629');
   if (ehSvc(p.autorizador)) {
     if (chCTe[34] !== endpoints.contingencia[p.autorizador].tpEmis) return rej('516', { SVC: p.autorizador });
@@ -97,7 +100,7 @@ export async function evento(p: PedidoCteSim): Promise<string> {
   if (dhEvento < cte.dhRecbtoMs - CINCO_MINUTOS) return rej('637');
   if (dhEvento > p.agora.getTime() + CINCO_MINUTOS) return rej('635');
   if (nSeqEvento < 1 || nSeqEvento > tipo.maxSeq) return rej('636');
-  const regra = regrasDoTipo(p, tpEvento, det, cte);
+  const regra = await regrasDoTipo(p, tpEvento, det, cte);
   if (regra !== undefined) return ret(regra);
 
   const dhRegEvento = formatarDh(p.agora, deslocamentoDaUf(c.valor.uf));

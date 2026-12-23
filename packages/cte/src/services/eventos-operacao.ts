@@ -21,7 +21,7 @@ import {
 import type { CteTipoDeEvento, EventoPronto } from './eventos.ts';
 import { exigir, sequencial, textos } from './eventos.ts';
 
-interface EventoDaChave {
+export interface EventoDaChave {
   readonly chave: string;
   /** Sequencial do evento para o CT-e, a partir de 1. */
   readonly nSeqEvento: number;
@@ -118,7 +118,7 @@ function hash(issues: Issues, caminho: string, valor: string | undefined): void 
   issues.add(caminho, 'campo_invalido', 'deve ser um SHA-1 em Base64, com 28 caracteres (veja hashDaEntrega)');
 }
 
-function preparar<T extends EventoDaChave>(
+export function preparar<T extends EventoDaChave>(
   tpEvento: CteTipoDeEvento,
   p: T,
   tipo: ComplexType,
@@ -163,7 +163,7 @@ function comNfe(e: EventoPronto, chaves: readonly string[] | undefined): EventoP
 }
 
 /** O CNPJ ou CPF do tomador como vai no evento. O documento inválido volta como ocorrência (N04 e N05). */
-function autor(issues: Issues, t: AutorTomador): NonNullable<EventoPronto['autor']> {
+export function autor(issues: Issues, t: AutorTomador): NonNullable<EventoPronto['autor']> {
   if (t.CPF !== undefined) {
     const r = lerCpf(t.CPF, { caminho: 'tomador.CPF' });
     if (r.ok) return { CPF: r.valor };
