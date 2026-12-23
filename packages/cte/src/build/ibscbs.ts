@@ -151,17 +151,13 @@ function conferirDoacao({ ctx, ib, caminho: doGrupo, documentos }: ItemDoPedido,
 const areaDe = (municipios: readonly string[]): readonly string[] | undefined =>
   tabela.areasIncentivadas.areas.find((area) => municipios.every((m) => area.includes(m)));
 
-/** CBS zero na ZFM ou numa ALC: a inscrição do emitente na Suframa, e todos na mesma área (NT 2026.002, item 6). */
+/** CBS zero na ZFM ou numa ALC: todos na mesma área (NT 2026.002, item 6). */
 function conferirAreaIncentivada(p: ItemDoPedido, regime: Regime): void {
   if (p.ib.areaIncentivada !== true) return;
   const { ctx, emitente, documentos } = p;
   const caminho = `${p.caminho}.areaIncentivada`;
   if (!regime.gIBSCBS || regime.cbsZerada) {
     ctx.issues.add(caminho, 'combinacao_invalida', 'o regime do emitente já não leva a CBS da área incentivada');
-  }
-  if (emitente.ISUFEmit === undefined) {
-    const mensagem = 'a CBS zero em área incentivada exige a inscrição do emitente na Suframa';
-    ctx.issues.regra('emitente.ISUFEmit', 'campo_obrigatorio', mensagem, ['NT 2026.002', '1021']);
   }
   const tomador = documentos.tomador !== undefined && 'CNPJ' in documentos.tomador ? [p.municipioDoTomador] : [];
   // No CT-e OS, a NT só olha o emitente e o tomador.
@@ -173,9 +169,16 @@ function conferirAreaIncentivada(p: ItemDoPedido, regime: Regime): void {
   }
 }
 
-/** O emitente que informa a inscrição na Suframa é de um município da ZFM ou de uma ALC. */
-function conferirInscricaoNaSuframa(ctx: Ctx, e: Emitente): void {
-  if (e.ISUFEmit === undefined || areaDe([e.endereco.cMun]) !== undefined) return;
+/** A inscrição do emitente na Suframa: a CBS zero a exige, e só a tem quem é de município da ZFM ou de uma ALC. */
+function conferirInscricaoNaSuframa(ctx: Ctx, e: Emitente, itens: readonly ItemIbsCbs[]): void {
+  if (e.ISUFEmit === undefined) {
+    if (itens.some((i) => i.ib?.areaIncentivada === true)) {
+      const mensagem = 'a CBS zero em área incentivada exige a inscrição do emitente na Suframa';
+      ctx.issues.regra('emitente.ISUFEmit', 'campo_obrigatorio', mensagem, ['NT 2026.002', '1021']);
+    }
+    return;
+  }
+  if (areaDe([e.endereco.cMun]) !== undefined) return;
   const mensagem = 'o município do emitente não é de área incentivada';
   ctx.issues.regra('emitente.ISUFEmit', 'combinacao_invalida', mensagem, ['NT 2026.002', '1015']);
 }
@@ -306,7 +309,7 @@ export interface TributosDoCte {
 export async function montarIbsCbs(p: PedidoIbsCbs, opcoes: IbsCbsOpcoes): Promise<TributosDoCte> {
   const { itens, ...contexto } = p;
   const antes = p.ctx.issues.list.length;
-  conferirInscricaoNaSuframa(p.ctx, p.emitente);
+  conferirInscricaoNaSuframa(p.ctx, p.emitente, itens);
   const regime = regimeDoEmitente(p.ctx, p.emitente);
   const montados: (IbsCbsMontado | undefined)[] = [];
   for (const { ib, ...item } of itens) {

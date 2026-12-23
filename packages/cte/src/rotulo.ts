@@ -103,6 +103,7 @@ const GRUPOS: readonly GrupoDeCaminho[] = [
   fixo(/^autXML\b/, 'Autorizados a baixar o XML'),
   fixo(/^respTec\b/, 'Responsável técnico'),
   fixo(/^contingencia\b/, 'Contingência'),
+  comNumero(/^pagamentoAntecipado\.chaves\[(\d+)\]/, 'Chave do pagamento antecipado'),
   fixo(/^pagamentoAntecipado\b/, 'Pagamento antecipado'),
   fixo(/^multaJuros\b/, 'Multa e juros'),
   // Documento montado (infCte)

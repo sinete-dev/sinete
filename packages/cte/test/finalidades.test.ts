@@ -67,9 +67,9 @@ describe('montagem', () => {
     expect(validarRaiz(CTeElement, await assinar(m, emitente))).toEqual([]);
   });
 
-  test('complementar aceita valor acima do limite da prestação normal (G046)', async () => {
+  test('o teto do valor da prestação (G046) é da SEFAZ, que pode aumentá-lo', async () => {
     expect(await erros(complementar([ALVO], { prestacao: { vTPrest: '10000000.00' } }))).toEqual([]);
-    expect(await erros(cte({ prestacao: { vTPrest: '10000000.00' } }))).toContain('prestacao.vTPrest 650');
+    expect(await erros(cte({ prestacao: { vTPrest: '10000000.00' }, impostos: { icms: { CST: '41' } } }))).toEqual([]);
   });
 
   test('substituição: tpCTe 3, com o indicador só quando o tomador muda', async () => {

@@ -238,10 +238,6 @@ function montarValores(
   });
   const [vTPrest, vTotDFe] = [somar(completos, (i) => i.valores.vPrest), somar(completos, (i) => i.vTot)];
   const vTRec = somar(completos, (i) => i.vRec);
-  if (vTPrest.cmp(Decimal.parse(regras.limites.vTPrest)) > 0) {
-    const mensagem = `soma das prestações acima de ${regras.limites.vTPrest}`;
-    ctx.issues.regra('prestacoes', 'campo_invalido', mensagem, ['G046', '650']);
-  }
   if (totalConhecido && vTRec.cmp(vTotDFe) > 0) {
     const mensagem = 'a soma dos valores a receber passa do total do documento';
     ctx.issues.regra('prestacoes', 'valor_divergente', mensagem, [`${NT}G043`, '531']);
