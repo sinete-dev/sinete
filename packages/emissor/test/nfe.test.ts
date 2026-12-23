@@ -84,11 +84,11 @@ const DEST: NonNullable<DadosNfe['destinatario']> = {
   endereco: { xLgr: 'AVENIDA FICTICIA', nro: '1', xBairro: 'BAIRRO', cMun: '3550308', xMun: 'SAO PAULO', UF: 'SP' },
 };
 
-const regrasQueRecusam = (cStat: string): typeof REGRAS_PADRAO => {
+const regrasQueRecusam = (cStat: string, vale: () => boolean = () => true): typeof REGRAS_PADRAO => {
   const recusar: RegraSim<ContextoAutorizacao> = {
     id: 'TESTE',
     fonte: 'recusa forçada pelo teste',
-    conferir: () => ({ cStat }),
+    conferir: () => (vale() ? { cStat } : undefined),
   };
   return { ...REGRAS_PADRAO, autorizacao: [recusar, ...REGRAS_PADRAO.autorizacao] };
 };
@@ -483,6 +483,28 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(d).toMatchObject({ tipo: 'pendente', cStat: '999' });
       expect(autorizado(await c.emissor.retomar('nota-999')).id).toBe(d.id);
       expect(noSim(c, 83).map((x) => x.chave)).toEqual([d.id]);
+      expect(await c.store.ler('nfe', 'nota-999')).toBeUndefined();
+    });
+
+    test('a nota não entrou: a retomada consulta, reenvia o mesmo XML, e ele é autorizado', async () => {
+      let excecao = true;
+      const c = await cenario(
+        {},
+        {
+          sim: {
+            regras: regrasQueRecusam('999', () => excecao),
+          },
+        },
+      );
+      const d = await c.emissor.emitir('nota-999', n(84));
+      expect(d).toMatchObject({ tipo: 'pendente', cStat: '999' });
+      const xml = (await c.store.ler('nfe', 'nota-999'))?.xml as string;
+      excecao = false;
+      c.caminhos.length = 0;
+      const r = autorizado(await c.emissor.retomar('nota-999'));
+      expect(c.caminhos).toEqual(['/uf/ws/NFeConsultaProtocolo4', '/uf/ws/NFeAutorizacao4']);
+      expect(r.id).toBe(d.id);
+      expect(r.proc).toContain(xml.slice(xml.indexOf('<NFe')));
       expect(await c.store.ler('nfe', 'nota-999')).toBeUndefined();
     });
 
