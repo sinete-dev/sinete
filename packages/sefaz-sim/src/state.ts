@@ -166,6 +166,8 @@ export interface RegistroMdfe {
   readonly tpProp: string | undefined;
   /** CNPJ ou CPF do proprietário do veículo de tração, quando informado (encerramento por terceiro, J09 e K11). */
   readonly proprietario: Documento | undefined;
+  /** CNPJ ou CPF dos contratantes do modal rodoviário (evento 110117, K05). */
+  readonly contratantes: readonly Documento[];
   readonly carregaPosterior: boolean;
   /** Municípios de carregamento do MDF-e (evento 110111, K08). */
   readonly cMunCarrega: readonly string[];
