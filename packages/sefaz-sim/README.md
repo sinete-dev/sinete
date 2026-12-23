@@ -76,7 +76,7 @@ const nfe = await criarEmissorNfe({
 | `NFeAutorizacao` | NFeAutorizacao4 (`indSinc` 0 e 1) | `uf`, `svc` | `/uf/ws/NFeAutorizacao4` |
 | `NFeRetAutorizacao` | NFeRetAutorizacao4 | `uf`, `svc` | `/uf/ws/NFeRetAutorizacao4` |
 | `NfeConsultaProtocolo` | NFeConsultaProtocolo4 | `uf`, `svc` | `/uf/ws/NFeConsultaProtocolo4` |
-| `RecepcaoEvento` | NFeRecepcaoEvento4 (110110, 110111, 110112; 2102xx no AN com `cOrgao` 91) | `uf`, `svc`, `an` | `/an/ws/NFeRecepcaoEvento4` |
+| `RecepcaoEvento` | NFeRecepcaoEvento4 (110110, 110111, 110112; 110140 e 2102xx no AN com `cOrgao` 91) | `uf`, `svc`, `an` | `/an/ws/NFeRecepcaoEvento4` |
 | `NfeInutilizacao` | NFeInutilizacao4 | `uf` | `/uf/ws/NFeInutilizacao4` |
 | `NfeConsultaCadastro` | CadConsultaCadastro4 | `uf` | `/uf/ws/CadConsultaCadastro4` |
 | `NFeDistribuicaoDFe` | NFeDistribuicaoDFe (`distNSU`, `consNSU`, `consChNFe`, `docZip` gzip em base64) | `an` | `/an/ws/NFeDistribuicaoDFe` |
@@ -95,6 +95,7 @@ Os três autorizadores dividem o mesmo estado. A SVC responde conforme a ativaç
    - CFOP e CST (modelo 55, com a Tabela CFOP do `@sinete/validators`): I08-144 (328, CFOP de devolução fora da devolução, menos a nota de crédito 03, 04 e 06) e N12-70 (508, CST com destinatário não contribuinte, com as exceções da NT 2023.001 e da NT 2023.003).
    - NFC-e (modelo 65): B11-10 (706), B11a-10 (707), B21-10 (709, e 710 para NF-e com `tpImp` 4 ou 5), B22-10 (711, off-line na NF-e sem `tpImp` 6), B25-20 (715, 716, 717); B11-10, B11a-10 e B25-20 também na NF-e com `tpImp` 6 (NT 2026.002 v1.11), ZX02-10 (394, também na NF-e com `tpImp` 6, NT 2026.002 v1.11, que tirou a ZX01-10 e o 393), ZX02-220 (672, QR Code da NF-e fora da versão 3) e ZX02-222 da NT 2025.001 v1.03 (396 a 398, 444, 445, 474 e 583, com a assinatura da versão 3 off-line conferida contra o certificado que assinou a nota). Lote com mais de uma NFC-e é rejeitado com 126. O hash da versão 2 e o endereço do QR Code por UF não são conferidos.
    - Evento: P07 a P21, 2P12, H01 a H06, 2P13, 2P23, 4P15 e 5P31, com 572, 250, 252, 489/490, chave (236 e afins), 574, 578, 573, 594, 455/466, 784, 595, 494, 575, 501, 580, 650/651, 655, 577/579, 222, 221 e 910 a 913.
+   - EPEC (NT 2014.001 v1.41): no evento, 495, 266, 484, 212, 228, 577, 659, 229, 209, 720, 721, 792, 210, 628, 417, 418, 142 (com `chNFePend`), 485, 661 e 662; na NF-e do número, 2AB08 (692, 691, 467 e 468). O registro volta com 136, a consulta da chave sem NF-e com 124, e a inutilização do número com 241. Ficam de fora a vedação de PR e PB (121), as consultas ao cadastro do destinatário e a demora do compartilhamento entre o AN e a UF.
    - Inutilização: I01 a I08 com 252, 250, 266 (I02a da NT 2018.001: série 910 a 969 é de emitente CPF, que não inutiliza), 453/454, 224/201, 502, 203/240, 563 (com o `nProt` anterior), 256 e 241.
 
 Os lotes do `indSinc=0` ficam pendentes até o relógio passar de `atrasoProcessamentoMs` (105 enquanto isso); `processarLotes()` processa os vencidos sem esperar um pedido (todo pedido também os processa antes de ser atendido).
@@ -162,7 +163,7 @@ O alvo (`{ servico, autorizador, vezes }`) restringe a falha; `vezes: Infinity` 
 - Cadeia, LCR e raiz ICP-Brasil do certificado (A03 a A06 e E04 a E07): o simulador confia em qualquer AC, então os certificados sintéticos servem.
 - Na NFS-e: eventos de manifestação, bloqueio e ofício, a distribuição do ADN e as regras de conteúdo da DPS além das listadas acima.
 - Prazo da manifestação (596) e prazo de download da distribuição (632).
-- EPEC, pedido de prorrogação, eventos de interesse do fisco e os grupos de regras de conteúdo da NF-e (cálculos e totais): o simulador cuida do ciclo de vida, não do mérito fiscal.
+- Pedido de prorrogação, eventos de interesse do fisco e os grupos de regras de conteúdo da NF-e (cálculos e totais): o simulador cuida do ciclo de vida, não do mérito fiscal.
 
 ## NFS-e Nacional (`criarNfseSim`)
 

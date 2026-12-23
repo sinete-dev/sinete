@@ -1,7 +1,7 @@
 /**
  * NFeRecepcaoEvento4 (MOC 7.0 Visão Geral, itens 5.8 a 5.11): cancelamento (110111), cancelamento por substituição
  * (110112), carta de correção (110110) na UF, e manifestação do destinatário (210200, 210210, 210220, 210240) no
- * Ambiente Nacional, com `cOrgao` 91.
+ * Ambiente Nacional, com `cOrgao` 91. O EPEC (110140, NT 2014.001) também é do Ambiente Nacional e não tem NF-e.
  *
  * O lote é validado pelo schema genérico do envelope; cada evento, pelo schema do seu tipo (regras D04 a D06), todos
  * gerados dos XSD oficiais (o 110112 pelo e110112_v1.00.xsd do Evento_CancSubst_v1.01).
@@ -11,13 +11,14 @@ import type { DocumentoXml, ElementoXml } from '@sinete/core/xml';
 import { atributoDe, elementosFilhos, textoDe } from '@sinete/core/xml';
 import type { ElementoRaiz } from '@sinete/schemas';
 import { serializarRaiz, validarRaiz } from '@sinete/schemas';
-import type { TRetEnvEvento, TRetEvento } from '@sinete/schemas/nfe/evento-cancelamento/PL_010d';
 import * as canc from '@sinete/schemas/nfe/evento-cancelamento/PL_010d';
 import * as cancSubst from '@sinete/schemas/nfe/evento-cancelamento-substituicao/PL_010d';
 import * as cce from '@sinete/schemas/nfe/evento-cce/PL_010d';
 import * as ciencia from '@sinete/schemas/nfe/evento-ciencia-operacao/PL_010d';
 import * as confirmacao from '@sinete/schemas/nfe/evento-confirmacao-operacao/PL_010d';
 import * as desconhecimento from '@sinete/schemas/nfe/evento-desconhecimento-operacao/PL_010d';
+import type { TRetEnvEvento, TRetEvento } from '@sinete/schemas/nfe/evento-epec/PL_010d';
+import * as epec from '@sinete/schemas/nfe/evento-epec/PL_010d';
 import * as naoRealizada from '@sinete/schemas/nfe/evento-operacao-nao-realizada/PL_010d';
 import { conferirAssinaturaDoDocumento } from '../certs.ts';
 import type { ContextoDoPedido, Status } from '../context.ts';
@@ -25,7 +26,7 @@ import { dh, prelude, status, tipoAutorizador, verAplic } from '../context.ts';
 import { retEventoXml, standalone } from '../docs.ts';
 import { motivo } from '../messages.ts';
 import type { FatosEvento } from '../rules.ts';
-import { primeiraRejeicao } from '../rules.ts';
+import { pendente, primeiraRejeicao } from '../rules.ts';
 import { NFE_NS } from '../services.ts';
 import type { RegistroEvento } from '../state.ts';
 import { yearOf } from '../time.ts';
@@ -38,6 +39,7 @@ const X_EVENTO: Readonly<Record<string, string>> = {
   '110110': 'Carta de Correção registrada',
   '110111': 'Cancelamento homologado',
   '110112': 'Cancelamento homologado',
+  '110140': 'EPEC autorizado',
   '210200': 'Confirmacao de Operacao registrada',
   '210210': 'Ciencia da Operacao registrada',
   '210220': 'Desconhecimento da Operacao registrada',
@@ -48,6 +50,7 @@ const SCHEMAS: Readonly<Record<string, ElementoRaiz<unknown>>> = {
   '110110': cce.envEventoElement,
   '110111': canc.envEventoElement,
   '110112': cancSubst.envEventoElement,
+  '110140': epec.envEventoElement,
   '210200': confirmacao.envEventoElement,
   '210210': ciencia.envEventoElement,
   '210220': desconhecimento.envEventoElement,
@@ -65,7 +68,10 @@ function envelopeOk(doc: DocumentoXml): boolean {
 function factsOf(evento: ElementoXml): FatosEvento {
   const inf = at(evento, 'infEvento') as ElementoXml;
   const det: Record<string, string> = {};
-  for (const c of elementosFilhos(at(inf, 'detEvento') as ElementoXml)) det[c.local] = textoDe(c);
+  for (const c of elementosFilhos(at(inf, 'detEvento') as ElementoXml)) {
+    det[c.local] = textoDe(c);
+    if (c.local === 'dest') for (const d of elementosFilhos(c)) det[`dest/${d.local}`] = textoDe(d);
+  }
   return {
     id: atributoDe(inf, 'Id') ?? '',
     cOrgao: req(inf, 'cOrgao'),
@@ -98,7 +104,8 @@ export async function recepcaoEvento(ctx: ContextoDoPedido): Promise<string> {
       xMotivo: s.xMotivo,
       ...(retEvento === undefined ? {} : { retEvento }),
     };
-    return serializarRaiz(canc.retEnvEventoElement, value);
+    // O retorno do EPEC é o genérico mais o chNFePend, então serve para todos os tipos.
+    return serializarRaiz(epec.retEnvEventoElement, value);
   };
   if (pre.ok) return ret(status('128'), await processarLote(ctx, pre.doc, cOrgao));
   // Falha só no detEvento: o lote passa e cada evento responde pelo próprio schema (D06).
@@ -161,16 +168,27 @@ async function processarEvento(
     visao: view,
     agora: ctx.agora,
   });
+  if (r?.cStat === '142') {
+    // Nota *4 do item 3.9 da NT 2014.001: a recusa lista até 50 EPEC sem a NF-e.
+    const chNFePend = view
+      .epecs(e.chNFe.slice(6, 20))
+      .filter((x) => pendente(x, view))
+      .map((x) => x.chave)
+      .slice(0, 50);
+    const ret = rejeitado(r.cStat);
+    return { ...ret, infEvento: { ...ret.infEvento, chNFePend } };
+  }
   if (r !== undefined) return rejeitado(r.cStat, r.parametros);
   const nfe = view.nfe(e.chNFe);
-  if (nfe === undefined) return rejeitado('494', { chNFe: e.chNFe });
+  const ehEpec = e.tpEvento === '110140';
+  if (nfe === undefined && !ehEpec) return rejeitado('494', { chNFe: e.chNFe });
   const nProt = ctx.rt.estado.nextProtocolo(
     tipoAutorizador(ctx),
     cOrgao,
     yearOf(ctx.agora, ctx.rt.configuracao.deslocamentoMin),
   );
   const xEvento = X_EVENTO[e.tpEvento] as string;
-  const destino = e.tpEvento === '110111' ? nfe.destinatario : undefined;
+  const destino = e.tpEvento === '110111' ? nfe?.destinatario : undefined;
   const destFields =
     destino?.CNPJ !== undefined
       ? { CNPJDest: destino.CNPJ }
@@ -182,13 +200,15 @@ async function processarEvento(
     infEvento: {
       Id: `ID${nProt}`,
       ...base,
-      cStat: '135',
-      xMotivo: motivo('135'),
+      cStat: ehEpec ? '136' : '135',
+      xMotivo: motivo(ehEpec ? '136' : '135'),
       chNFe: e.chNFe,
       tpEvento: e.tpEvento,
       xEvento,
       nSeqEvento: e.nSeqEvento,
-      ...(e.tpEvento === '110112' ? { cOrgaoAutor: e.det.cOrgaoAutor as TRetEvento['infEvento']['cOrgao'] } : {}),
+      ...(e.tpEvento === '110112' || ehEpec
+        ? { cOrgaoAutor: e.det.cOrgaoAutor as TRetEvento['infEvento']['cOrgao'] }
+        : {}),
       ...destFields,
       dhRegEvento: fields.dhRegEvento,
       nProt,
@@ -204,10 +224,13 @@ async function processarEvento(
     dhRegEvento: fields.dhRegEvento,
     nProt,
     xEvento,
+    det: e.det,
     xml: eventoXml,
     retEvento: retEventoXml(retEvento, NFE_NS),
   };
   ctx.rt.estado.eventos.push(record);
+  // O EPEC não tem NF-e: o Ambiente Nacional o compartilha com as UFs, e a fila do destinatário não muda.
+  if (nfe === undefined) return retEvento;
   if (e.tpEvento === '110111' || e.tpEvento === '110112') nfe.situacao = 'cancelada';
   distribuirEvento(ctx.rt.estado, record, nfe);
   return retEvento;

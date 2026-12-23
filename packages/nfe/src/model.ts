@@ -1078,8 +1078,9 @@ export type FinNFe = '1' | '2' | '3' | '4' | '5' | '6';
 
 /**
  * Forma de emissão (B22) fora do normal. A contingência SVC usa o autorizador SVC-AN ou SVC-RS da UF (dado do
- * `@sinete/transport`); FS-DA e EPEC (4 e 5) ficam para outra versão, mas o modelo já os comporta. A NFC-e não tem SVC:
- * a contingência dela é a off-line (9), emitida sem a SEFAZ e transmitida depois.
+ * `@sinete/transport`); no EPEC (4), veja `montarEpec` e `registrarEpec`. No formulário de segurança (5, e 2 para o
+ * estoque antigo de FS-IA), a nota é impressa no formulário e transmitida depois, até `prazoContingencia`. A
+ * NFC-e não tem SVC: a contingência dela é a off-line (9), emitida sem a SEFAZ e transmitida depois.
  */
 export interface Contingencia {
   /**

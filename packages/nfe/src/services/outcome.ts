@@ -28,6 +28,7 @@ export type CStatClasse =
   | 'duplicidade'
   | 'duplicidadeChaveDiferente'
   | 'naoConsta'
+  | 'soEpec'
   | 'outraNfeNoNumero'
   | 'consumoIndevido';
 

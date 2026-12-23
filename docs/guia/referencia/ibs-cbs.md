@@ -34,6 +34,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `exigirAliquota`: Valor da alíquota, ou `ErroAliquotaDesconhecida` quando ela ainda não existe. `exigirAliquota(aliquota: Aliquota, data: DataIso): string`
 - `formasDaMonofasia`: Forma de cada tributo monofásico numa nota emitida no dia (NT 2025.002, UB85a-10): em 2026 os dois são ad valorem; em 2027 e 2028 a CBS é ad rem; de 2029 em diante, os dois. De 01/01 a 28/02/2027 vale o `regimeDaVirada` (padrão `'2026'`): com a CBS de 2026, ela segue ad valorem. `formasDaMonofasia(emissao: DataIso, regimeDaVirada?: RegimeDaVirada): FormasDaMonofasia`
 - `idDaPergunta`: Id estável da pergunta de classificação de um item. `idDaPergunta(n: number): string`
+- `misturaObrigatoria`: Percentual obrigatório de etanol anidro do produto no dia, pela tabela da IT 2025.004 (`pBioObrig`). `undefined` para o produto que não está na tabela, que só tem gasolinas, e para dia anterior a ela. `misturaObrigatoria(cProdANP: string, dia: DataIso): string | undefined`
 - `paraClassificado`: Monta a entrada do `@sinete/ibs-cbs/calcular`. Falha se algum item ficou sem decisão. `paraClassificado(det: Determinacao, op: EntradaDaOperacao, item: (n: number, candidato: Candidato) => EntradaDoItem): OperacaoClassificada`
 - `paraPercentual`: Fração (`0.009`) para percentual (`0.9`), sem arredondar (`movePointRight(2)`). `paraPercentual(fracao: Decimal): Decimal`
 - `percentual`: Percentual com 4 casas HALF_EVEN, sem zeros à direita e com no mínimo 2 casas (`'0.90'`, `'0.1234'`, `'60.00'`). `percentual(valor: Decimal): string`
@@ -105,7 +106,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `IBSCBS`: Grupo `IBSCBS` do item. Os grupos de escolha exclusiva (UB14k) seguem os indicadores da CST. Membros: `CST`, `cClassTrib`, `gIBSCBS`, `gIBSCBSMono`, `gTransfCred`, `gAjusteCompet`, `gEstornoCred`, `gCredPresOper`, `gCredPresIBSZFM`.
 - `IBSCBSTot`: Membros: `vBCIBSCBS`, `gIBS`, `gCBS`, `gMono`, `gEstornoCred`.
 - `ItemClassificado`: Item classificado: tudo o que o cálculo precisa, sem fato de negócio (CFOP, cliente, descrição). Membros: `n`, `cst`, `cClassTrib`, `base`, `quantidade`, `unidade`, `regular`, `aliquotasInformadas`, `diferimento`, `reducaoDaBase`, `areaIncentivada`, `transicaoArt408`, `devolucaoDeTributo`, `transferenciaDeCredito`, `ajusteDeCompetencia`, `estornoDeCredito`, `creditoPresumido`, `creditoZfm`, `monofasia`, `impostoSeletivo`.
-- `ItemDasRegras`: Membros: `nItem`, `IBSCBS`, `ncm`, `vProd`, `combustivelMonofasico`, `bemMovelUsado`, `bemDeCapital`.
+- `ItemDasRegras`: Membros: `nItem`, `IBSCBS`, `ncm`, `vProd`, `combustivelMonofasico`, `qTrib`, `combustivel`, `bemMovelUsado`, `bemDeCapital`.
 - `Local`: Local da operação para a alíquota por ente (a partir de 2029, cada UF e município fixa a sua). Membros: `uf`, `cMun`.
 - `LocalDaOperacao`: Local da operação (define as alíquotas próprias de UF e município, quando houver). Membros: `uf`, `cMun`.
 - `Monofasia`: O que o item monofásico informa, com os nomes do leiaute (NT 2025.002, UB84). Membros: `gIBSMonoAdRem`, `gIBSMonoAdValorem`, `gCBSMonoAdRem`, `gCBSMonoAdValorem`, `mistura`.
@@ -317,6 +318,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 
 - `ativa`: A regra está implantada para o documento na data de emissão e no ambiente, e a NT ainda não a removeu. `ativa(regra: DescricaoDaRegra, documento: DocumentoDasRegras, ambiente: Ambiente, emissao: string): boolean`
 - `documentoDoRoc`: Documento para `validar` a partir do `Roc` do motor, com os campos de identificação que o `Roc` não tem. `documentoDoRoc(roc: Roc, identificacao: Omit<DocumentoDasRegras, 'itens' | 'IBSCBSTot' | 'gCompraGov'> & { readonly itens?: readonly Omit<DocumentoDasRegras['itens'][number], 'IBSCBS'>[]; }): DocumentoDasRegras`
+- `misturaObrigatoria`: Percentual obrigatório de etanol anidro do produto no dia, pela tabela da IT 2025.004 (`pBioObrig`). `undefined` para o produto que não está na tabela, que só tem gasolinas, e para dia anterior a ela. `misturaObrigatoria(cProdANP: string, dia: DataIso): string | undefined`
 - `validar`: `validar(documento: DocumentoDasRegras, opcoes: ValidarOpcoes): RelatorioDeValidacao`
 
 ### Interfaces
@@ -325,7 +327,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 - `ContextoDaRegra`: Contexto de uma validação. Membros: `documento`, `conteudo`, `emissao`, `ambiente`, `ignorarAtivacao`, `aliquotas`, `regimeDaVirada`, `dataDoFato`.
 - `DescricaoDaRegra`: Membros: `id`, `cStat`, `titulo`, `modelos`, `ativacao`, `fonte`, `nota`.
 - `DocumentoDasRegras`: Membros: `modelo`, `crt`, `finNFe`, `tpRegimeIBSCBS`, `ISUFEmit`, `tpNFDebito`, `tpNFCredito`, `emissaoReferenciada`, `munEmitente`, `munDestinatario`, `gCompraGov`, `itens`, `IBSCBSTot`.
-- `ItemDasRegras`: Membros: `nItem`, `IBSCBS`, `ncm`, `vProd`, `combustivelMonofasico`, `bemMovelUsado`, `bemDeCapital`.
+- `ItemDasRegras`: Membros: `nItem`, `IBSCBS`, `ncm`, `vProd`, `combustivelMonofasico`, `qTrib`, `combustivel`, `bemMovelUsado`, `bemDeCapital`.
 - `NaoImplementada`: Regra da NT que este pacote não confere, com o motivo. Membros: `id`, `motivo`.
 - `Regra` (estende `DescricaoDaRegra`): Membros: `conferir()`.
 - `RelatorioDeValidacao`: Membros: `violacoes`, `recusasPelaNt`, `avaliadas`, `inativas`, `dataDaEmissao`, `dataDoFato`.

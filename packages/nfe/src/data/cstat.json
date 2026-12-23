@@ -1,6 +1,6 @@
 {
   "descricao": "Códigos de status de sucesso e de processamento (MOC 7.0 Anexo I, tabela 4.4.1) e os códigos que o @sinete/nfe trata de forma própria. Rejeições e denegações com mensagem oficial estão no @sinete/rejeicoes; aqui fica só o desfecho de cada código por serviço.",
-  "fonte": "MOC 7.0 Anexo I, tabela 4.4.1 (códigos de sucesso) e 4.4.2 (denegação 301, 302, 303); NT 2014.002 (Distribuição DF-e, 137 e 138); NT 2011.004 (lote em processamento, 105); MOC 7.0 Anexo I, consulta protocolo J03 a J06 (561, 562 e 613: a numeração da chave consultada tem outra NF-e); MOC 7.0 Visão Geral, tabela 5-12, regra I07 (563: a mesma faixa já inutilizada, com o nProt anterior)",
+  "fonte": "MOC 7.0 Anexo I, tabela 4.4.1 (códigos de sucesso) e 4.4.2 (denegação 301, 302, 303); NT 2014.002 (Distribuição DF-e, 137 e 138); NT 2011.004 (lote em processamento, 105); MOC 7.0 Anexo I, consulta protocolo J03 a J06 (561, 562 e 613: a numeração da chave consultada tem outra NF-e); MOC 7.0 Visão Geral, tabela 5-12, regra I07 (563: a mesma faixa já inutilizada, com o nProt anterior); NT 2014.001 v1.41, item 5.6 (124: a chave só tem o EPEC)",
   "atualizadoEm": "2026-09-26",
   "autorizada": ["100", "150"],
   "denegada": ["110", "301", "302", "303"],
@@ -20,9 +20,40 @@
   "duplicidade": ["204"],
   "duplicidadeChaveDiferente": ["539"],
   "naoConsta": ["217"],
+  "soEpec": ["124"],
   "outraNfeNoNumero": ["561", "562", "613"],
   "consumoIndevido": ["656"],
   "dicas": {
+    "124": {
+      "causaProvavel": "A chave tem só o EPEC registrado: a NF-e correspondente ainda não foi autorizada.",
+      "comoCorrigir": "Transmitir a NF-e do EPEC, com os mesmos bytes assinados, dentro de 168 horas do registro.",
+      "fonte": "NT 2014.001 v1.41, itens 4 e 5.6"
+    },
+    "142": {
+      "causaProvavel": "O emitente tem EPEC sem a NF-e correspondente há mais de 168 horas, e o Ambiente Nacional bloqueou novos EPEC.",
+      "comoCorrigir": "Transmitir as NF-e das chaves pendentes, que o retorno lista em chNFePend, e aguardar a liberação. A SEFAZ da UF pode dispensar um EPEC que não tenha como ser conciliado.",
+      "fonte": "NT 2014.001 v1.41, RV 2P10-10 e item 4"
+    },
+    "467": {
+      "causaProvavel": "A NF-e transmitida não é a que gerou o EPEC: mudou a IE do emitente, a data de emissão, o tipo da nota, o destinatário ou o valor total, do ICMS ou da ST.",
+      "comoCorrigir": "Transmitir a NF-e assinada que deu origem ao EPEC, sem montar outra.",
+      "fonte": "NT 2014.001 v1.41, RV 2AB08-30"
+    },
+    "468": {
+      "causaProvavel": "A NF-e tem tpEmis 4 e a SEFAZ não encontrou o EPEC dela: o evento não foi registrado, ou o Ambiente Nacional ainda não o compartilhou com a UF.",
+      "comoCorrigir": "Conferir se o EPEC foi registrado (136). Se foi, esperar alguns minutos e reenviar a mesma NF-e.",
+      "fonte": "NT 2014.001 v1.41, RV 2AB08-40 e item 6"
+    },
+    "691": {
+      "causaProvavel": "O número tem um EPEC com outra chave de acesso: a NF-e foi montada de novo, com outro cNF ou outra data.",
+      "comoCorrigir": "Transmitir a NF-e assinada que deu origem ao EPEC, com a chave que a mensagem informa.",
+      "fonte": "NT 2014.001 v1.41, RV 2AB08-20"
+    },
+    "692": {
+      "causaProvavel": "O número tem um EPEC registrado, e a NF-e enviada foi assinada com outro tpEmis.",
+      "comoCorrigir": "Transmitir a NF-e com tpEmis 4 que deu origem ao EPEC. Para desistir da operação, autorize essa NF-e e cancele-a.",
+      "fonte": "NT 2014.001 v1.41, RV 2AB08-10 e item 5.2"
+    },
     "656": {
       "causaProvavel": "Consumo indevido: consultas repetidas à Distribuição DF-e sem documento novo (ultNSU igual a maxNSU) ou acima do limite de requisições por hora.",
       "comoCorrigir": "Aguardar uma hora antes de consultar de novo e só repetir a consulta quando ultNSU for menor que maxNSU; guardar o ultNSU devolvido e continuar dele.",

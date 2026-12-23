@@ -121,6 +121,33 @@ describe('monofasia na classificação', () => {
     );
   });
 
+  test('mistura de etanol: o pBio do item contra a tabela oficial, pelo dia do fato gerador', async () => {
+    const mistura = (cClassTrib: string, pBio: string, pBioObrig: string, comb: object = { pBio }): DadosNfe => {
+      const d = nota(cClassTrib, {
+        gIBSMonoAdValorem: {
+          gMonoRet: { vIBSMonoRet: '6' },
+          gpBioDiferenca: { vRefBioComb: '3.5', pAliqIBSBioComb: '0.1' },
+        },
+        gCBSMonoAdRem: { gMonoRet: { vCBSMonoRet: '700' }, gpBioDiferenca: { adRemCBSBioComb: '0.2418' } },
+        mistura: { pBio, pBioObrig },
+      });
+      const especifico = { comb: { cProdANP: '320102001', descANP: 'GASOLINA C COMUM', UFCons: 'SP', ...comb } };
+      const itens = d.itens.map((i) => ({ ...i, produto: { ...i.produto, especifico } as Item['produto'] }));
+      return { ...d, itens };
+    };
+    const ids = async (n: DadosNfe, em: string): Promise<string[]> => (await recusas(n, em)).map((r) => r[1]);
+    const marco = '2027-03-22T12:00:00-03:00';
+    expect(await ids(mistura('620004', '34', '32'), marco)).toEqual([]);
+    expect(await ids(mistura('620005', '30', '32'), marco)).toEqual([]);
+    // Obrigatório de antes de 01/08/2026: a mistura não passa da obrigatória de hoje, e a quantidade também difere.
+    const velha = mistura('620004', '32', '30');
+    expect(await ids(velha, marco)).toEqual(['UB14-30', 'UB94a-10', 'UB99a-10']);
+    // As regras da quantidade só valem em produção em 22/03/2027.
+    expect(await ids(velha, '2027-03-21T12:00:00-03:00')).toEqual(['UB14-30']);
+    // Sem o pBio no item, não há o que conferir.
+    expect(await ids(mistura('620004', '32', '30', {}), marco)).toEqual([]);
+  });
+
   test('devolução: a CBS por percentual só vale para nota de origem anterior a 2027, no cabeçalho ou no item', async () => {
     const chave = (aamm: string): string =>
       montarChaveAcesso({

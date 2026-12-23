@@ -1,0 +1,9 @@
+{
+  "descricao": "Prazo legal para transmitir a NF-e emitida em contingência com a autorização por vir, contado da emissão, por forma de emissão (tpEmis).",
+  "atualizadoEm": "2026-12-23",
+  "prazoTransmissao": {
+    "horas": 168,
+    "tpEmis": ["2", "4", "5"],
+    "fonte": "Ajuste SINIEF 07/05, cláusula décima primeira, § 7º (incisos II, EPEC, e III, FS-DA)"
+  }
+}

@@ -85,6 +85,8 @@ import * as m_u_schemas_nfe_dist_dfe_PL_NFeDistDFe_104 from 'sinete/schemas/nfe/
 import * as m_p_schemas_nfe_dist_dfe_PL_NFeDistDFe_104 from '@sinete/schemas/nfe/dist-dfe/PL_NFeDistDFe_104';
 import * as m_u_schemas_nfe_evento_cancelamento_substituicao_PL_010d from 'sinete/schemas/nfe/evento-cancelamento-substituicao/PL_010d';
 import * as m_p_schemas_nfe_evento_cancelamento_substituicao_PL_010d from '@sinete/schemas/nfe/evento-cancelamento-substituicao/PL_010d';
+import * as m_u_schemas_nfe_evento_epec_PL_010d from 'sinete/schemas/nfe/evento-epec/PL_010d';
+import * as m_p_schemas_nfe_evento_epec_PL_010d from '@sinete/schemas/nfe/evento-epec/PL_010d';
 import * as m_u_schemas_nfe_evento_cancelamento_PL_010d from 'sinete/schemas/nfe/evento-cancelamento/PL_010d';
 import * as m_p_schemas_nfe_evento_cancelamento_PL_010d from '@sinete/schemas/nfe/evento-cancelamento/PL_010d';
 import * as m_u_schemas_nfe_evento_cce_PL_010d from 'sinete/schemas/nfe/evento-cce/PL_010d';
@@ -157,6 +159,7 @@ const PARES = [
   ['schemas/nfe/consulta-protocolo/PL_010d', m_u_schemas_nfe_consulta_protocolo_PL_010d, m_p_schemas_nfe_consulta_protocolo_PL_010d],
   ['schemas/nfe/dist-dfe/PL_NFeDistDFe_104', m_u_schemas_nfe_dist_dfe_PL_NFeDistDFe_104, m_p_schemas_nfe_dist_dfe_PL_NFeDistDFe_104],
   ['schemas/nfe/evento-cancelamento-substituicao/PL_010d', m_u_schemas_nfe_evento_cancelamento_substituicao_PL_010d, m_p_schemas_nfe_evento_cancelamento_substituicao_PL_010d],
+  ['schemas/nfe/evento-epec/PL_010d', m_u_schemas_nfe_evento_epec_PL_010d, m_p_schemas_nfe_evento_epec_PL_010d],
   ['schemas/nfe/evento-cancelamento/PL_010d', m_u_schemas_nfe_evento_cancelamento_PL_010d, m_p_schemas_nfe_evento_cancelamento_PL_010d],
   ['schemas/nfe/evento-cce/PL_010d', m_u_schemas_nfe_evento_cce_PL_010d, m_p_schemas_nfe_evento_cce_PL_010d],
   ['schemas/nfe/evento-ciencia-operacao/PL_010d', m_u_schemas_nfe_evento_ciencia_operacao_PL_010d, m_p_schemas_nfe_evento_ciencia_operacao_PL_010d],
