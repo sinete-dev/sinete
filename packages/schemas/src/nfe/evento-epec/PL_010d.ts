@@ -3,7 +3,7 @@
 /**
  * GERADO por tools/xsd-codegen a partir de PL_010d_v1.03. Não edite: rode `bun run --cwd tools/xsd-codegen gen`.
  *
- * Evento Prévio de Emissão em Contingência, EPEC (tpEvento 110140, NT 2014.001). Envelope genérico do evento do PL_010d_v1.03 (CNPJ alfanumérico) com o detEvento ligado ao e110140_v1.00.xsd, como a SEFAZ valida: primeiro o envelope, depois o detEvento pelo schema do tipo de evento. Tipos básicos repetidos entre os dois pacotes vêm do PL_010d (o mais novo).
+ * Evento Prévio de Emissão em Contingência, EPEC (tpEvento 110140, NT 2014.001). Envelope genérico do evento do PL_010d_v1.03 (CNPJ alfanumérico) com o detEvento ligado ao e110140_v1.00.xsd, como a SEFAZ valida: primeiro o envelope, depois o detEvento pelo schema do tipo de evento. Tipos básicos repetidos entre os dois pacotes vêm do PL_010d (o mais novo). O retorno acrescenta o chNFePend do leiauteEPEC_v1.00.xsd.
  *
  * Fontes (conteúdo oficial, sha256 em tools/xsd-codegen/xsd/<pacote>/SOURCE.md):
  * - nfe/PL_010d_v1.03 (PL_010d_v1.03.zip)
@@ -414,6 +414,12 @@ export type TRetEvento_infEvento = {
    * xsd:TProt, pattern `[0-9]{15}|[0-9]{17}`
    */
   nProt?: string;
+  /**
+   * Relação de Chaves de Acesso de EPEC não conciliados (pendentes de conciliação) existentes no AN.
+   * xsd:TChNFe, pattern `[0-9]{6}[0-9A-Z]{12}[0-9]{26}`
+   * ocorre 0..50
+   */
+  chNFePend?: string[];
 } & (
   ({
   /**
@@ -556,7 +562,7 @@ export const KeyInfoType: ComplexType<KeyInfoType> = { id: "KeyInfoType", ns: "h
 export const SignatureType: ComplexType<SignatureType> = { id: "SignatureType", ns: "http://www.w3.org/2000/09/xmldsig#", a: [{ a: "Id", t: st$12 }], c: { g: "s", i: [{ e: "SignedInfo", t: SignedInfoType }, { e: "SignatureValue", t: SignatureValueType }, { e: "KeyInfo", t: KeyInfoType }] } };
 export const TEvento: ComplexType<TEvento> = { id: "TEvento", ns: "http://www.portalfiscal.inf.br/nfe", a: [{ a: "versao", t: st_TVerEvento, r: 1 }], c: { g: "s", i: [{ e: "infEvento", t: TEvento_infEvento }, { e: "Signature", t: SignatureType, ns: "http://www.w3.org/2000/09/xmldsig#" }] } };
 export const TEnvEvento: ComplexType<TEnvEvento> = { id: "TEnvEvento", ns: "http://www.portalfiscal.inf.br/nfe", a: [{ a: "versao", t: st_TVerEnvEvento, r: 1 }], c: { g: "s", i: [{ e: "idLote", t: st$0 }, { e: "evento", t: TEvento, x: 20 }] } };
-export const TRetEvento_infEvento: ComplexType<TRetEvento_infEvento> = { id: "TRetEvento.infEvento", ns: "http://www.portalfiscal.inf.br/nfe", a: [{ a: "Id", t: st$15 }], c: { g: "s", i: [{ e: "tpAmb", t: st_TAmb }, { e: "verAplic", t: st_TVerAplic }, { e: "cOrgao", t: st_TCOrgaoIBGE }, { e: "cStat", t: st_TStat }, { e: "xMotivo", t: st_TMotivo }, { e: "chNFe", t: st_TChNFe, n: 0 }, { e: "tpEvento", t: st$2, n: 0 }, { e: "xEvento", t: st$16, n: 0 }, { e: "nSeqEvento", t: st$3, n: 0 }, { e: "cOrgaoAutor", t: st_TCOrgaoIBGE, n: 0 }, { g: "c", i: [{ e: "CNPJDest", t: st_TCnpjOpc }, { e: "CPFDest", t: st_TCpf }], n: 0 }, { e: "emailDest", t: st$17, n: 0 }, { e: "dhRegEvento", t: st$18 }, { e: "nProt", t: st_TProt, n: 0 }] } };
+export const TRetEvento_infEvento: ComplexType<TRetEvento_infEvento> = { id: "TRetEvento.infEvento", ns: "http://www.portalfiscal.inf.br/nfe", a: [{ a: "Id", t: st$15 }], c: { g: "s", i: [{ e: "tpAmb", t: st_TAmb }, { e: "verAplic", t: st_TVerAplic }, { e: "cOrgao", t: st_TCOrgaoIBGE }, { e: "cStat", t: st_TStat }, { e: "xMotivo", t: st_TMotivo }, { e: "chNFe", t: st_TChNFe, n: 0 }, { e: "tpEvento", t: st$2, n: 0 }, { e: "xEvento", t: st$16, n: 0 }, { e: "nSeqEvento", t: st$3, n: 0 }, { e: "cOrgaoAutor", t: st_TCOrgaoIBGE, n: 0 }, { g: "c", i: [{ e: "CNPJDest", t: st_TCnpjOpc }, { e: "CPFDest", t: st_TCpf }], n: 0 }, { e: "emailDest", t: st$17, n: 0 }, { e: "dhRegEvento", t: st$18 }, { e: "nProt", t: st_TProt, n: 0 }, { e: "chNFePend", t: st_TChNFe, n: 0, x: 50 }] } };
 export const TRetEvento: ComplexType<TRetEvento> = { id: "TRetEvento", ns: "http://www.portalfiscal.inf.br/nfe", a: [{ a: "versao", t: st_TVerEvento, r: 1 }], c: { g: "s", i: [{ e: "infEvento", t: TRetEvento_infEvento }, { e: "Signature", t: SignatureType, n: 0, ns: "http://www.w3.org/2000/09/xmldsig#" }] } };
 export const TRetEnvEvento: ComplexType<TRetEnvEvento> = { id: "TRetEnvEvento", ns: "http://www.portalfiscal.inf.br/nfe", a: [{ a: "versao", t: st_TVerEnvEvento, r: 1 }], c: { g: "s", i: [{ e: "idLote", t: st$0 }, { e: "tpAmb", t: st_TAmb }, { e: "verAplic", t: st_TVerAplic }, { e: "cOrgao", t: st_TCOrgaoIBGE }, { e: "cStat", t: st_TStat }, { e: "xMotivo", t: st_TMotivo }, { e: "retEvento", t: TRetEvento, n: 0, x: 20 }] } };
 export const TProcEvento: ComplexType<TProcEvento> = { id: "TProcEvento", ns: "http://www.portalfiscal.inf.br/nfe", a: [{ a: "versao", t: st_TVerEvento, r: 1 }], c: { g: "s", i: [{ e: "evento", t: TEvento }, { e: "retEvento", t: TRetEvento }] } };

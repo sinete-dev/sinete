@@ -46,6 +46,8 @@ export interface VisaoSim {
   inutilizacaoCom(CNPJ: string, ano: string, mod: string, serie: number, nNF: number): RegistroInutilizacao | undefined;
   inutilizacoes(): readonly RegistroInutilizacao[];
   eventos(chave: string): readonly RegistroEvento[];
+  /** EPEC registrados do emitente (posições 7 a 20 da chave). */
+  epecs(emitente: string): readonly RegistroEvento[];
   contribuinte(uf: string, ie: string): Contribuinte | undefined;
 }
 
@@ -73,6 +75,8 @@ export interface FatosNfe {
     readonly tpNFCredito?: string;
   };
   readonly vNF?: string;
+  /** Campos que a NF-e repete do EPEC, pelos nomes do `detEvento` (2AB08-30); ausentes em fatos montados à mão. */
+  readonly resumo?: Readonly<Record<string, string>>;
   readonly destinatario?: Documento & { readonly idEstrangeiro?: string; readonly indIEDest?: string };
   /** Itens: o que as regras do grupo I e do ICMS (N12) conferem; ausentes em fatos montados à mão. */
   readonly itens?: readonly {
@@ -108,7 +112,7 @@ export interface FatosEvento {
   readonly tpEvento: string;
   readonly nSeqEvento: string;
   readonly verEvento: string;
-  /** Campos do `detEvento`, pelo nome local (`nProt`, `xJust`, `chNFeRef`, `cOrgaoAutor`, `tpAutor`). */
+  /** Campos do `detEvento`, pelo nome local (`nProt`, `xJust`, `cOrgaoAutor`...); no EPEC, também `dest/UF`, `dest/vNF`... */
   readonly det: Readonly<Record<string, string>>;
 }
 
@@ -192,6 +196,12 @@ const ANP_NAO_PETROLEO = new Set([
 ]);
 
 const EMITENTE_EVENTOS = new Set(['110110', '110111', '110112']);
+const EPEC = '110140';
+const NT_EPEC = 'NT 2014.001 v1.41';
+/** Prazo da NF-e do EPEC, em milissegundos (NT 2014.001 v1.41, item 4). */
+const PRAZO_EPEC_MS = 168 * 3_600_000;
+/** Limite de valor do EPEC (nota *3 do item 3.9), "definido inicialmente" em 500 milhões. */
+const LIMITE_EPEC = 500_000_000;
 const CANCELAMENTOS = new Set(['110111', '110112']);
 const MANIFESTACOES = new Set(['210200', '210210', '210220', '210240']);
 /** Manifestações conclusivas (MOC 7.0 Visão Geral, 5.11.3, H06). */
@@ -209,9 +219,29 @@ function cadastroDoEmitente(nfe: FatosNfe, view: VisaoSim): Contribuinte | undef
   return view.contribuinte(nfe.emitente.UF, ie);
 }
 
+/** EPEC sem a NF-e de mesma chave autorizada ou denegada (NT 2014.001 v1.41, item 5.1). */
+export function pendente(epec: RegistroEvento, view: Pick<VisaoSim, 'nfe'>): boolean {
+  return view.nfe(epec.chave) === undefined;
+}
+
 function aamm(dhEmi: string): string {
   return `${dhEmi.slice(2, 4)}${dhEmi.slice(5, 7)}`;
 }
+
+/** Campos que a NF-e tem de repetir do EPEC (nota *1 do item 5.1 da NT 2014.001). */
+const CAMPOS_DO_EPEC = [
+  'IE',
+  'dhEmi',
+  'tpNF',
+  'dest/UF',
+  'dest/CNPJ',
+  'dest/CPF',
+  'dest/idEstrangeiro',
+  'dest/IE',
+  'dest/vNF',
+  'dest/vICMS',
+  'dest/vST',
+] as const;
 
 /** NFC-e, ou NF-e com DANFE Simplificado Tipo 2 (tpImp 6), que a NT 2026.002 v1.11 põe sob as regras B11 e B25. */
 function simplificada(nfe: FatosNfe): boolean {
@@ -458,6 +488,20 @@ const autorizacao: RegraSim<ContextoAutorizacao>[] = [
     },
   },
   {
+    id: '2AB08',
+    fonte: `${NT_EPEC}, item 5.1 (2AB08-10 a 2AB08-40)`,
+    conferir({ nfe, chave, visao: view }: ContextoAutorizacao): RejeicaoSim | undefined {
+      if (nfe.mod !== '55') return undefined;
+      const epec = view.epecs(chave.slice(6, 20)).find((x) => x.chave.slice(20, 34) === chave.slice(20, 34));
+      if (epec === undefined) return nfe.tpEmis === '4' ? reject('468') : undefined;
+      if (nfe.tpEmis !== '4') return reject('692', { 'Chave EPEC': epec.chave });
+      if (epec.chave !== chave) return reject('691', { 'Chave EPEC': epec.chave });
+      const [a, b] = [nfe.resumo ?? {}, epec.det ?? {}];
+      const tag = CAMPOS_DO_EPEC.find((k) => a[k] !== b[k]);
+      return tag === undefined ? undefined : reject('467', { tag: tag.replace('dest/', '') });
+    },
+  },
+  {
     id: '3B08-100',
     fonte: `${ANEXO_I}, item 4.2.1 (3. Banco de Dados: Inutilização; o ano da inutilização contra o AA da chave)`,
     conferir({ nfe, chave, visao: view }: ContextoAutorizacao): RejeicaoSim | undefined {
@@ -523,7 +567,8 @@ const evento: RegraSim<ContextoEvento>[] = [
     fonte: `${VISAO_GERAL}, tabela 5-35`,
     conferir({ evento: e, autorizador, visao: view }: ContextoEvento): RejeicaoSim | undefined {
       const orgao = autorizador === 'an' ? '91' : e.chNFe.slice(0, 2);
-      const doOrgao = autorizador === 'an' ? MANIFESTACOES.has(e.tpEvento) : EMITENTE_EVENTOS.has(e.tpEvento);
+      const doOrgao =
+        autorizador === 'an' ? MANIFESTACOES.has(e.tpEvento) || e.tpEvento === EPEC : EMITENTE_EVENTOS.has(e.tpEvento);
       // A SVRS também recebe os eventos da NF-e sem IE de outra UF que ela autorizou (NT 2026.007 v1.10, C17-11).
       const atende =
         autorizador === 'an' ||
@@ -556,7 +601,7 @@ const evento: RegraSim<ContextoEvento>[] = [
     id: 'P12-44',
     fonte: `${VISAO_GERAL}, tabela 5-38 (autor do evento do emitente)`,
     conferir({ evento: e }: ContextoEvento): RejeicaoSim | undefined {
-      if (!EMITENTE_EVENTOS.has(e.tpEvento)) return undefined;
+      if (!EMITENTE_EVENTOS.has(e.tpEvento) && e.tpEvento !== EPEC) return undefined;
       const emit = e.chNFe.slice(6, 20);
       const autor = e.autor.CNPJ ?? `000${e.autor.CPF ?? ''}`;
       return autor === emit ? undefined : reject('574');
@@ -591,9 +636,60 @@ const evento: RegraSim<ContextoEvento>[] = [
     id: 'P20-10',
     fonte: `${VISAO_GERAL}, tabela 5-38 (cancelamento por substituição: P20-10 e P21-10)`,
     conferir({ evento: e }: ContextoEvento): RejeicaoSim | undefined {
-      if (e.tpEvento !== '110112') return undefined;
+      if (e.tpEvento !== '110112' && e.tpEvento !== EPEC) return undefined;
       if (e.det.cOrgaoAutor !== e.chNFe.slice(0, 2)) return reject('455');
       return e.det.tpAutor === '1' ? undefined : reject('466');
+    },
+  },
+  {
+    id: 'P12-EPEC',
+    fonte: `${NT_EPEC}, item 3.9 (P11-21, P12-32, P12-50 e P23 a P34)`,
+    conferir({ evento: e, agora: now }: ContextoEvento): RejeicaoSim | undefined {
+      if (e.tpEvento !== EPEC) return undefined;
+      const serie = Number(e.chNFe.slice(22, 25));
+      const daFaixaCpf = serie >= 920 && serie <= 969;
+      if (e.autor.CPF !== undefined && !daFaixaCpf) return reject('495');
+      if (serie > 889 && !daFaixaCpf) return reject('266');
+      if (e.chNFe[34] !== '4') return reject('484');
+      const emissao = parseDateTime(e.det.dhEmi ?? '') ?? 0;
+      if (emissao > now + TOLERANCIA_MS) return reject('212');
+      if (now - emissao > 86_400_000) return reject('228');
+      if (emissao > (parseDateTime(e.dhEvento) ?? 0)) return reject('577');
+      if (aamm(e.det.dhEmi ?? '') !== e.chNFe.slice(2, 6)) return reject('659');
+      const uf = ufPorCUf(e.chNFe.slice(0, 2))?.sigla ?? '';
+      const ie = e.det.IE ?? '';
+      if (/^0*$/.test(ie)) return reject('229');
+      if (!ehUf(uf) || !lerIe(ie, uf).ok) return reject('209');
+      const destUf = e.det['dest/UF'] ?? '';
+      const estrangeiro = e.det['dest/idEstrangeiro'] !== undefined;
+      if (destUf === 'EX' && !estrangeiro) return reject('720');
+      if (estrangeiro && destUf !== 'EX' && destUf !== uf) return reject('721');
+      const ieDest = e.det['dest/IE'];
+      if (ieDest !== undefined && destUf === 'EX') return reject('792');
+      if (ieDest !== undefined && (!ehUf(destUf) || !lerIe(ieDest, destUf).ok)) return reject('210');
+      const acima = (campo: string): boolean => Number(e.det[campo]) > LIMITE_EPEC;
+      if (acima('dest/vNF')) return reject('628');
+      if (acima('dest/vICMS')) return reject('417');
+      return acima('dest/vST') ? reject('418') : undefined;
+    },
+  },
+  {
+    id: '2P10-EPEC',
+    fonte: `${NT_EPEC}, item 3.9 (2P10-10, 3P12-10, 4P12-10 e 5P12-10) e item 4 (bloqueio depois de 168 horas)`,
+    conferir({ evento: e, visao: view, agora: now }: ContextoEvento): RejeicaoSim | undefined {
+      if (e.tpEvento !== EPEC) return undefined;
+      const emit = e.chNFe.slice(6, 20);
+      const epecs = view.epecs(emit);
+      if (epecs.some((x) => pendente(x, view) && now - (parseDateTime(x.dhRegEvento) ?? now) > PRAZO_EPEC_MS))
+        return reject('142');
+      // Modelo, série e número: posições 21 a 34 da chave.
+      const numero = e.chNFe.slice(20, 34);
+      if (epecs.some((x) => x.chave.slice(20, 34) === numero)) return reject('485');
+      const [mod, serie, nNF] = [e.chNFe.slice(20, 22), e.chNFe.slice(22, 25), e.chNFe.slice(25, 34)];
+      if (view.nfePorNumero(e.autor.CNPJ ?? e.autor.CPF ?? '', mod, serie, nNF) !== undefined) return reject('661');
+      return view.inutilizacaoCom(emit, e.chNFe.slice(2, 4), mod, Number(serie), Number(nNF)) === undefined
+        ? undefined
+        : reject('662');
     },
   },
   {
@@ -613,7 +709,7 @@ const evento: RegraSim<ContextoEvento>[] = [
     id: '2P12-10',
     fonte: `${VISAO_GERAL}, tabela 5-38`,
     conferir: (ctx: ContextoEvento): RejeicaoSim | undefined =>
-      nfeDo(ctx) === undefined ? reject('494', { chNFe: ctx.evento.chNFe }) : undefined,
+      ctx.evento.tpEvento !== EPEC && nfeDo(ctx) === undefined ? reject('494', { chNFe: ctx.evento.chNFe }) : undefined,
   },
   {
     id: 'P21',
@@ -794,13 +890,18 @@ const inutilizacao: RegraSim<ContextoInutilizacao>[] = [
   },
   {
     id: 'I08',
-    fonte: `${VISAO_GERAL}, tabela 5-12 (NF-e do mesmo ano, pelo AA da chave)`,
+    fonte: `${VISAO_GERAL}, tabela 5-12 (NF-e do mesmo ano, pelo AA da chave); ${NT_EPEC}, item 5.5 (EPEC registrado para o número)`,
     conferir({ inut, visao: view }: ContextoInutilizacao): RejeicaoSim | undefined {
       for (let n = Number(inut.nNFIni); n <= Number(inut.nNFFin); n++) {
         const usada = view.nfePorNumero(inut.CNPJ, inut.mod, inut.serie, String(n));
         if (usada !== undefined && usada.chave.slice(2, 4) === inut.ano) return reject('241');
       }
-      return undefined;
+      const comEpec = view.epecs(inut.CNPJ).some(({ chave: c }) => {
+        const n = Number(c.slice(25, 34));
+        const mesmaSerie = c.slice(20, 22) === inut.mod && Number(c.slice(22, 25)) === Number(inut.serie);
+        return mesmaSerie && c.slice(2, 4) === inut.ano && n >= Number(inut.nNFIni) && n <= Number(inut.nNFFin);
+      });
+      return comEpec ? reject('241') : undefined;
     },
   },
 ];

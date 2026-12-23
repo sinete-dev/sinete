@@ -3,7 +3,7 @@
  * `tpEmis` 4. Os dados do evento saem do XML da nota, e não da entrada: a SEFAZ recusa a nota que divergir do EPEC dela
  * (2AB08-30, rejeição 467), e a chave dos dois é a mesma.
  *
- * Só monta, valida e assina. Quem registra é o Ambiente Nacional.
+ * Aqui só se monta, valida e assina. Quem envia é o `registrarEpec` do cliente, e quem registra é o Ambiente Nacional.
  */
 
 import type { Assinador, Ocorrencia, Relogio } from '@sinete/core';
@@ -100,16 +100,16 @@ export function montarEpec(nfeAssinada: string, opcoes: MontarEpecOpcoes): Resul
   const recusa = (): ResultadoMontagemEpec => ({ ok: false, ocorrencias: issues.classificadas });
   const lida = lerChaveAcesso(a.id.slice(3), { caminho: 'infNFe.Id' });
   if (!lida.ok) {
-    issues.add('infNFe.Id', 'chave_invalida', lida.erro.mensagem);
+    issues.montagem('infNFe.Id', 'chave_invalida', lida.erro.mensagem);
     return recusa();
   }
   const c = lida.valor;
   if (c.mod !== '55') {
-    issues.add('infNFe.ide.mod', 'modelo_nao_suportado', 'o EPEC do Ambiente Nacional é só da NF-e, modelo 55');
+    issues.montagem('infNFe.ide.mod', 'modelo_nao_suportado', 'o EPEC do Ambiente Nacional é só da NF-e, modelo 55');
     return recusa();
   }
   if (c.tpEmis !== '4')
-    issues.add(
+    issues.montagem(
       'infNFe.ide.tpEmis',
       'contingencia_invalida',
       `a nota do EPEC é montada com contingencia.tpEmis 4, e esta tem ${c.tpEmis} (P12-50, rejeição 484)`,
@@ -121,7 +121,7 @@ export function montarEpec(nfeAssinada: string, opcoes: MontarEpecOpcoes): Resul
   };
   const exigido = (caminho: string, motivo = 'o EPEC exige este campo'): string => {
     const v = texto(caminho);
-    if (v === undefined) issues.add(`infNFe.${caminho.replaceAll('/', '.')}`, 'campo_obrigatorio', motivo);
+    if (v === undefined) issues.montagem(`infNFe.${caminho.replaceAll('/', '.')}`, 'campo_obrigatorio', motivo);
     return v ?? '';
   };
 
@@ -130,7 +130,7 @@ export function montarEpec(nfeAssinada: string, opcoes: MontarEpecOpcoes): Resul
   const semEpec = (regras.ufsSemEpec as Readonly<Record<string, { homologacao: string; producao: string }>>)[c.uf];
   const hoje = formatarDh(agora, BRASILIA).slice(0, 10);
   if (semEpec !== undefined && hoje >= (producao ? semEpec.producao : semEpec.homologacao))
-    issues.add(
+    issues.montagem(
       'infNFe.ide.cUF',
       'contingencia_invalida',
       `a SEFAZ de ${c.uf} não permite EPEC para os contribuintes dela (2P10-20, rejeição 121); use a SVC`,
@@ -138,25 +138,33 @@ export function montarEpec(nfeAssinada: string, opcoes: MontarEpecOpcoes): Resul
   const serie = Number(c.serie);
   // CPF fora das séries 920 a 969 (P11-21, rejeição 495) já caiu na leitura da chave.
   if (!regras.series.aceitas.some((f) => naFaixa(serie, f)))
-    issues.add('infNFe.ide.serie', 'serie_invalida', 'EPEC só nas séries 0 a 889 e 920 a 969 (P12-32, rejeição 266)');
+    issues.montagem(
+      'infNFe.ide.serie',
+      'serie_invalida',
+      'EPEC só nas séries 0 a 889 e 920 a 969 (P12-32, rejeição 266)',
+    );
 
   const dhEmi = exigido('ide/dhEmi');
   const emissao = instanteDe(dhEmi);
   if (emissao === undefined) {
-    if (dhEmi !== '') issues.add('infNFe.ide.dhEmi', 'campo_invalido', 'data de emissão ilegível');
+    if (dhEmi !== '') issues.montagem('infNFe.ide.dhEmi', 'campo_invalido', 'data de emissão ilegível');
   } else if (emissao.getTime() > agora.getTime()) {
-    issues.add('infNFe.ide.dhEmi', 'campo_invalido', 'emissão posterior ao evento (P23-30, rejeição 577)');
+    issues.montagem('infNFe.ide.dhEmi', 'campo_invalido', 'emissão posterior ao evento (P23-30, rejeição 577)');
   } else if (diaCorrido(agora) - diaCorrido(emissao) > 1) {
     // "Há mais de 1 dia" pode ser contado em horas ou em datas: só recusa o que passa das duas contas.
-    issues.add('infNFe.ide.dhEmi', 'campo_invalido', 'emissão há mais de um dia (P23-20, rejeição 228)');
+    issues.montagem('infNFe.ide.dhEmi', 'campo_invalido', 'emissão há mais de um dia (P23-20, rejeição 228)');
   }
 
   const ie = exigido('emit/IE', 'o EPEC exige a inscrição estadual do emitente (P25)');
   if (ie !== '' && !/^\d+$/.test(ie))
-    issues.add('infNFe.emit.IE', 'ie_invalida', 'o EPEC exige a inscrição estadual do emitente em algarismos (P25)');
+    issues.montagem(
+      'infNFe.emit.IE',
+      'ie_invalida',
+      'o EPEC exige a inscrição estadual do emitente em algarismos (P25)',
+    );
   let identificacao: Record<string, string> = {};
   if (noCaminho(inf, 'dest') === undefined)
-    issues.add('infNFe.dest', 'campo_obrigatorio', 'o EPEC exige o destinatário (P26)');
+    issues.montagem('infNFe.dest', 'campo_obrigatorio', 'o EPEC exige o destinatário (P26)');
   else {
     const uf = exigido('dest/enderDest/UF', 'o EPEC exige a UF do destinatário (P27)');
     for (const campo of ['CNPJ', 'CPF', 'idEstrangeiro']) {
@@ -164,7 +172,7 @@ export function montarEpec(nfeAssinada: string, opcoes: MontarEpecOpcoes): Resul
       if (v !== undefined) identificacao = { [campo]: v };
     }
     if ('idEstrangeiro' in identificacao && uf !== '' && uf !== 'EX' && uf !== c.uf)
-      issues.add(
+      issues.montagem(
         'infNFe.dest.idEstrangeiro',
         'combinacao_invalida',
         'na operação interestadual o EPEC identifica o destinatário por CNPJ ou CPF (P30-20, rejeição 721)',
@@ -220,6 +228,15 @@ export function montarEpec(nfeAssinada: string, opcoes: MontarEpecOpcoes): Resul
   for (const o of validar(TEvento_infEvento, el)) issues.montagem(o.caminho, 'schema', `${o.code}: ${o.mensagem}`);
   if (!issues.empty) return recusa();
   return { ok: true, valor: { chave: c.chave, id, tpAmb, dhEvento, detEvento, xml } };
+}
+
+/**
+ * Até quando a NF-e do EPEC precisa estar autorizada, a partir do registro do evento (`dhRegEvento`): 168 horas. Depois
+ * disso, o Ambiente Nacional bloqueia novos EPEC do emitente (NT 2014.001 v1.41, item 4). A legislação da UF pode dar
+ * prazo menor.
+ */
+export function prazoConciliacaoEpec(registradoEm: Instante): Instante {
+  return relogioFixo(registradoEm.getTime() + regras.prazoConciliacao.horas * 3_600_000).agora();
 }
 
 /**

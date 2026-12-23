@@ -135,6 +135,15 @@ O subpath `@sinete/nfe/ibs-cbs` reexporta o `@sinete/ibs-cbs` inteiro, cuja calc
 - Cancelamento: todo método que vai à rede aceita `signal` (`EnvioOpcoes`) no último parâmetro de opções. Em `statusServico`, `autorizar`, `consultarRecibo`, `aguardarRecibo` e `distribuicaoDFe`, ele fica no mesmo objeto das outras opções; nos demais, é um `opcoes?: EnvioOpcoes` a mais no fim. Abortar rejeita com `ErroTransporte` de `code: 'cancelado'` (com o transporte do `@sinete/transport`), e um pedido que já saiu pode ter sido processado: confirme por consulta antes de repetir.
 - `nfeProc`, `procEventoNFe` e `procInutNFe` são montados por splice: o documento assinado entra byte a byte, nunca reserializado. O `nfeProc` só é montado quando chave e `digVal` do protocolo conferem com a NF-e assinada.
 
+### EPEC
+
+`montarEpec(nfeAssinada, { relogio })` monta o evento 110140 (NT 2014.001 v1.41) com os dados da NF-e já assinada com `tpEmis` 4, `assinarEpec` o assina e `registrarEpec(epecAssinado)` envia esses bytes ao Ambiente Nacional. O registro volta com 136 e o `procEventoNFe`. A nota continua sem autorização: quando a SEFAZ voltar, transmita os mesmos bytes dela com `autorizar`, até `prazoConciliacaoEpec(dhRegEvento)` (168 horas).
+
+- Enquanto só o EPEC existe, `consultar` devolve `recusado` com 124 e o evento em `eventos`. `recuperarEventoRegistrado` o lê de lá, e `resolverEnvioSemResposta` responde `reenviar`.
+- Sem resposta do Ambiente Nacional, reenvie o mesmo EPEC. O 573 diz que a chave já tem um EPEC registrado, sem o protocolo, que só vem da consulta à UF.
+- O emitente bloqueado por EPEC sem nota recebe 142, com as chaves em `pendentes`.
+- 467, 468, 691 e 692 na autorização da nota vêm com a dica do que corrigir.
+
 ### Envio sem resposta
 
 Grave a NF-e assinada antes de enviar e nunca a remonte depois de um envio: outro cNF ou outro dhEmi cria uma segunda nota para o mesmo número. Sem resposta (timeout, conexão caída), ou com 204 ou 539, chame `resolverEnvioSemResposta(client, assinada, desfecho?, { signal }?)`: `concluida` traz o protocolo e o `nfeProc` (na denegação, que é da chave, conclui também sem `digVal` ou com outro, e `conteudo` diz qual; o `nfeProc` só vem com `confere`), `reenviar` (217) pede para reenviar os mesmos bytes, `divergente` diz que existe outra nota para o número (539 com a chave extraída do xMotivo, ou digVal diferente), `sem-prova` diz que a chave está autorizada e o protocolo não traz o `digVal` para provar que é esta nota (não reenvie, não descarte, não guarde sem conferir) e `indefinida` pede nova tentativa mais tarde.
@@ -146,7 +155,7 @@ Quem guardou só o `nfeProc` tira dele a NF-e assinada com `nfeAssinadaDoProc(xm
 ## Lacunas conhecidas
 
 - Exigência de infRespTec e CSRT por UF só tem PR com fonte; as demais UFs estão no padrão opcional (`opcoes.exigencias` sobrepõe).
-- EPEC: `montarEpec` e `assinarEpec` produzem o evento a partir da NF-e assinada com `tpEmis` 4. O envio ao Ambiente Nacional e a conciliação com a nota ainda não estão no pacote. FS-DA fica para outra versão, e o modelo já tem os campos.
+- FS-DA fica para outra versão, e o modelo já tem os campos.
 - NFC-e: as listas de CFOP e CST aceitas (I08-150, N12-30, N12-40) têm exceções por UF que mudam a cada versão da NT 2023.003 e ficam com a SEFAZ; também ficam com ela as regras opcionais por UF (limite de valor da W16-30, endereço na W16-60, bandeira do cartão da YA06-10, tabelas de NCM e unidade). O QR Code versão 100 não é montado.
 
 ## Ponta a ponta contra a SEFAZ simulada

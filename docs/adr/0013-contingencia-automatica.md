@@ -41,7 +41,7 @@ O que a legislação e o MOC dizem, e que o emissor precisa respeitar:
 - Quem implementa os métodos no próprio banco roda a suíte de contrato: um `entrarEmContingencia` que não é condicional chama o alerta em todos os processos, e um `reservarSonda` que não é condicional faz todos consultarem o status ao mesmo tempo.
 - (Reduzido pela Revisão, R3.) A nota assinada para a SVC que não chegou a ela antes de a SVC ser desligada fica pendente com esses bytes, e a retomada continua procurando-a no autorizador da chave (a SVC). O emissor não a remonta para a UF (seria outro documento com o mesmo número); a retomada automática alerta depois das tentativas da política, e a decisão sobre o número é do emitente. A sonda imediata depois da falha na SVC limita isso à nota em curso.
 - A nota que falhou e completou o limite continua pendente em emissão normal. Se a UF a autorizou, a retomada a guarda; se não consta, a retomada reenvia os mesmos bytes à UF quando ela voltar. Ela nunca vai à SVC.
-- Fica de fora: EPEC (`tpEmis` 4), de que o `@sinete/nfe` só monta e assina o evento (23/12/2026), e formulário de segurança (2, 5), que o sinete não emite; a contingência do MDF-e (off-line, já escolhida pela montagem, ADR 0010); a lista de UFs que não aceitam a NFC-e off-line (B22-20, facultativa, sem tabela oficial).
+- Fica de fora: EPEC (`tpEmis` 4), que o `@sinete/nfe` monta e registra a pedido (23/12/2026) e o emissor não usa sozinho, e formulário de segurança (2, 5), que o sinete não emite; a contingência do MDF-e (off-line, já escolhida pela montagem, ADR 0010); a lista de UFs que não aceitam a NFC-e off-line (B22-20, facultativa, sem tabela oficial).
 
 ## Revisão (28/09)
 
