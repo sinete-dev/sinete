@@ -28,6 +28,7 @@ const PROGRAMAS: Readonly<Record<string, () => Promise<unknown>>> = {
   cancelamento: () => import('../exemplos/cancelamento.ts'),
   'carta-de-correcao': () => import('../exemplos/carta-de-correcao.ts'),
   complementar: () => import('../exemplos/complementar.ts'),
+  'comprovante-entrega': () => import('../exemplos/comprovante-entrega.ts'),
   'contingencia-automatica': () => import('../exemplos/contingencia-automatica.ts'),
   'contingencia-offline-emissor': () => import('../exemplos/contingencia-offline-emissor.ts'),
   'contingencia-offline': () => import('../exemplos/contingencia-offline.ts'),
@@ -36,6 +37,8 @@ const PROGRAMAS: Readonly<Record<string, () => Promise<unknown>>> = {
   emissor: () => import('../exemplos/emissor.ts'),
   emitir: () => import('../exemplos/emitir.ts'),
   migracao: () => import('../exemplos/migracao.ts'),
+  icms: () => import('../exemplos/icms.ts'),
+  'insucesso-entrega': () => import('../exemplos/insucesso-entrega.ts'),
   'ibs-cbs': () => import('../exemplos/ibs-cbs.ts'),
   recusas: () => import('../exemplos/recusas.ts'),
   'sem-resposta': () => import('../exemplos/sem-resposta.ts'),
@@ -111,25 +114,31 @@ describe('exemplos', () => {
     expect(chaveDaNfe(3)).toBe(chaveDoc(3));
   });
 
-  test('o CT-e off-line refeito mantém a data, a série e o número, montado à mão ou pelo emissor', async () => {
+  test('o CT-e off-line refeito mantém a data e a chave inteira, montado à mão ou pelo emissor', async () => {
     const { gerarPfx, opcoes, relogio } = await prepararSimulador();
     const store = criarMemoriaStore({ relogio });
     const emissor = await criarEmissorCte({ ...(await gerarPfx()), relogio, uf: 'MT', ambiente: 'homologacao', store });
-    const dhEmi = relogio.agora();
-    const contingencia = { tpEmis: '2', dhCont: dhEmi, xJust: 'Sem acesso a internet na filial' } as const;
+    relogio.avancar(500); // o XML não guarda os milissegundos
+    const contingencia = { tpEmis: '2', dhCont: relogio.agora(), xJust: 'Sem acesso a internet na filial' } as const;
     const original = await emissor.assinar({ ...dados, contingencia });
     const data = /<dhEmi>[^<]+/.exec(original.xml)?.[0] as string;
     relogio.avancar(3 * 3_600_000);
-    const tempo = contextoDeTempo({ emissao: relogioFixo(dhEmi) });
-    const refeito = await montarCte({ ...dados, contingencia }, { ...opcoes, tempo });
+    const doXml = (campo: string) => new Date(new RegExp(`<${campo}>([^<]+)`).exec(original.xml)?.[1] as string);
+    const tempo = contextoDeTempo({ emissao: relogioFixo(doXml('dhEmi')) });
+    const corrigido = {
+      ...dados,
+      cCT: original.id.slice(35, 43),
+      contingencia: { ...contingencia, dhCont: doXml('dhCont') },
+    };
+    const refeito = await montarCte(corrigido, { ...opcoes, tempo });
     if (!refeito.ok) throw new Error(JSON.stringify(refeito.ocorrencias));
-    const peloEmissor = await emissor.assinar({ cte: { ...dados, contingencia }, montagem: { tempo } });
+    const peloEmissor = await emissor.assinar({ cte: corrigido, montagem: { tempo } });
     for (const [chave, xml] of [
       [refeito.valor.chave, refeito.valor.xml],
       [peloEmissor.id, peloEmissor.xml],
     ] as const) {
       expect(xml).toContain(data);
-      expect(chave.slice(0, 35)).toBe(original.id.slice(0, 35));
+      expect(chave).toBe(original.id);
     }
     await emissor.fechar();
   }, 60_000);
