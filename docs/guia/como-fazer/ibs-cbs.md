@@ -124,7 +124,7 @@ const nfe = await criarEmissorNfe({
 
 | `ibsCbsNaBaseDoIcms` | Base do ICMS que o sinete calcula | Aviso |
 | --- | --- | --- |
-| `true` | valor da operação mais o IBS e a CBS do item | não |
+| `true` | valor da operação mais o IBS e a CBS do item | só com substituição tributária, veja abaixo |
 | `false` | valor da operação | não |
 | não informada | valor da operação | `icms_sem_ibs_cbs` |
 
@@ -133,7 +133,7 @@ O valor da operação é `vProd` mais frete, seguro e outras despesas, menos o d
 - **Quando vale.** Só na nota em que IBS e CBS somam no `vItem` e no `vNFTot`: a partir de 01/03/2027, ou de 01/01/2027 no regime `'2027'`. Antes disso, a opção não muda nada e não há aviso.
 - **O aviso não recusa a nota.** Ele vem em `avisos` na nota montada, com os números dos itens, e o emissor o registra no log. Não aparece no item sem ICMS próprio, nem no item com `vBC` informado, em que a base já é escolha sua.
 - **O preço não muda.** O sinete não altera o `vProd`. Como o ICMS faz parte do preço, quem inclui IBS e CBS na base e quer manter o que recebe precisa recalcular o `vProd`. A conta que o Paraná publica: soma-se IBS e CBS ao preço sem tributos, e divide-se o resultado por 1 menos a alíquota do ICMS. O que se obtém é a base do ICMS, e o `vProd` é ela menos IBS e CBS.
-- **Base do IBS e da CBS.** Ela não inclui o ICMS. Se você usa a função `base` da calculadora, o sinete repete o cálculo até os dois valores fecharem entre si, e a função roda mais de uma vez. Se você informa o `vBC` da classificação, desconte dele o ICMS já com a nova base.
+- **Base do IBS e da CBS.** Ela não inclui o ICMS. Se você usa a função `base` da calculadora, o sinete repete o cálculo até os dois valores fecharem entre si, e a função roda mais de uma vez. O arredondamento pode deixar um centavo de diferença. Se você informa o `vBC` da classificação, desconte dele o ICMS já com a nova base.
 - **Vários emitentes.** Informe a opção na `montagem` de cada emissor ou na de cada nota (`{ nfe, montagem }`).
 
 O que a opção alcança, e o que fica fora:
@@ -144,7 +144,7 @@ O que a opção alcança, e o que fica fora:
 | Diferimento (CST 51 e 90) | `vICMSOp` e `vICMSDif` partem da nova base |
 | FCP da operação própria | usa a mesma base do ICMS |
 | `vBC` informado | fica como veio, e precisa chegar já reduzido |
-| Substituição tributária | fora. A base da ST por MVA continua sem IBS e CBS, e o `vICMSST` diminui, porque o ICMS próprio abatido é maior. Se eles entram na ST no seu estado, informe o `vBCST` |
+| Substituição tributária | fora. A base da ST por MVA continua sem IBS e CBS, e o `vICMSST` diminui, porque o ICMS próprio abatido é maior. Quando é o sinete que calcula a retenção, a nota traz o aviso `icms_st_menor_com_ibs_cbs`. Confira a regra do seu estado. Se IBS e CBS entram na base da ST, informe o `vBCST`. Se a dedução deve ser a de antes, informe o `vICMSDeducaoST`. No FCP da ST, que não tem campo de dedução, informe o `vBCFCPST`. Se o valor calculado está certo, repita-o em `vICMSST` e em `vFCPST`, e o aviso não vem |
 | DIFAL e FCP da UF de destino (`icmsUfDest`) | fora. Todos os valores do grupo são informados por você |
 | Imposto Seletivo | fora. A Lei Kandir o inclui na base do ICMS desde 01/01/2027 (art. 13, § 1º, III, acrescentado pela LC 227/2026), e o sinete ainda não o soma. No item com IS, informe o `vBC` |
 | Simples Nacional (CSOSN), partilha (`ICMSPart`) e ICMS monofásico | fora |
