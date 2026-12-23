@@ -55,8 +55,8 @@ export interface ItemView {
   readonly vICMS: string;
   /** Imposto de Importação, que entra na base do IBS e da CBS. */
   readonly vII: string;
-  /** FCP, partilha do ICMS com o destino e ISS, que podem ficar fora da base do IBS e da CBS, como o ICMS. */
-  readonly vForaDaBase: string;
+  /** ICMS, FCP, partilha com o destino e ISS, que podem ficar fora da base do IBS e da CBS. */
+  readonly foraDaBase: readonly string[];
   readonly pICMS: string;
   readonly vBCST: string;
   readonly vICMSST: string;
@@ -94,6 +94,8 @@ export interface ItemView {
 export interface ParcelaMonoView {
   readonly rotulo: string;
   readonly adRem: boolean;
+  /** Retenção, agora ou em etapa anterior: a base é só da parte retida. */
+  readonly retido: boolean;
   readonly base: string;
   readonly aliquota: string;
   readonly valor: string;
@@ -241,12 +243,14 @@ function item(d: TNFe_infNFe_det): ItemView {
     vBC: str(icms, 'vBC') ?? '',
     vICMS: str(icms, 'vICMS') ?? '',
     vII: str(imp.II as Rec | undefined, 'vII') ?? '',
-    vForaDaBase: soma2(
+    foraDaBase: [
+      str(icms, 'vICMS'),
+      str(icms, 'vICMSMono'),
       str(icms, 'vFCP'),
       str(imp.ICMSUFDest as Rec | undefined, 'vICMSUFDest'),
       str(imp.ICMSUFDest as Rec | undefined, 'vFCPUFDest'),
       str(imp.ISSQN as Rec | undefined, 'vISSQN'),
-    ),
+    ].map((v) => v ?? ''),
     pICMS: str(icms, 'pICMS') ?? '',
     vBCST: str(icms, 'vBCST') ?? '',
     vICMSST: str(icms, 'vICMSST') ?? '',
@@ -275,11 +279,13 @@ function monofasia(m: Rec | undefined): ParcelaMonoView[] {
     aliq: string,
     valor: string,
     adRem: boolean,
+    retido = false,
   ): void => {
     if (g)
       out.push({
         rotulo,
         adRem,
+        retido,
         base: str(g, base) ?? '',
         aliquota: str(g, aliq) ?? '',
         valor: str(g, valor) ?? '',
@@ -304,8 +310,9 @@ function monofasia(m: Rec | undefined): ParcelaMonoView[] {
         adRem ? `adRem${t}Reten` : 'pAliqMonoReten',
         `v${t}MonoReten`,
         adRem,
+        true,
       );
-      parcela(grupo?.gMonoRet as Rec | undefined, `${t} MONO RETIDO ANTES`, '', '', `v${t}MonoRet`, adRem);
+      parcela(grupo?.gMonoRet as Rec | undefined, `${t} MONO RETIDO ANTES`, '', '', `v${t}MonoRet`, adRem, true);
       // Mistura de EAC fora do percentual obrigatório: a base é quantidade também no ad valorem (UB94a, UB104a).
       const bio = grupo?.gpBioDiferenca as Rec | undefined;
       parcela(bio, `${t} MONO DIF. EAC`, 'qBCBioComb', '', `v${t}Diferenca`, true);

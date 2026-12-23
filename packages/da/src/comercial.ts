@@ -162,41 +162,45 @@ const doItem = (it: ItemView): NotaComercial['itens'][number] => ({
   vDesc: it.vDesc,
 });
 
+/** Toda soma possível com parte das parcelas, inclusive nenhuma. */
+function somasDe(parcelas: readonly bigint[]): bigint[] {
+  const somas = [0n];
+  for (const p of parcelas) if (p > 0n) somas.push(...somas.map((s) => s + p));
+  return somas;
+}
+
 /**
- * O tributo foi calculado sem abater o desconto? O XML não diz. A base do IBS e da CBS soma o II e o IS e pode não ter o
- * ICMS, o FCP, a partilha do destino e o ISS. Vale como sim a base igual a uma dessas contas pelo valor cheio e diferente
- * de todas as que abatem o desconto, ou acima do dobro do valor líquido (fornecimento quase gratuito). Na dúvida é não: o
- * desconto leva a parte dele do tributo.
+ * Sobre que valor o tributo percentual do item foi calculado. O XML não diz, então vale a base de cada tributo cobrado. A do
+ * IBS e da CBS soma o II e o IS e pode não ter o ICMS, o FCP, a partilha do destino e o ISS.
+ * - `cheio`: todas são iguais a uma dessas contas sem abater o desconto e diferentes das que abatem.
+ * - `outro`: alguma passa do dobro do valor líquido (fornecimento quase gratuito) sem que todas sejam `cheio`.
+ * - `liquido`: o resto, inclusive na dúvida.
  */
-function tributadoPeloCheio(it: ItemView, bruto: bigint, desc: bigint): boolean {
-  if (desc === 0n) return false;
-  const icms = centavos(it.vICMS);
-  const deducoes = [0n, icms, icms + centavos(it.vForaDaBase)];
-  const cheia = (base: string | undefined, soma: bigint): boolean => {
-    const b = centavos(base);
-    const casa = (valor: bigint): boolean =>
-      deducoes.some((x) => b - (valor + soma - x) <= 2n && valor + soma - x - b <= 2n);
-    return (casa(bruto) && !casa(bruto - desc)) || b - soma > 2n * (bruto - desc);
-  };
+function baseDoTributo(it: ItemView, bruto: bigint, desc: bigint): 'cheio' | 'liquido' | 'outro' {
+  const liquido = bruto - desc;
   const ii = centavos(it.vII);
   const comIs = ii + centavos(it.is?.vIS);
-  // Cada tributo cobrado no item tem de dizer o mesmo: com um deles sobre o líquido, há dúvida.
-  const respostas = [
-    ...(Number(it.is?.pIS) > 0 && centavos(it.is?.vIS) > 0n ? [cheia(it.is?.vBCIS, ii)] : []),
-    ...(it.ibscbs !== undefined &&
-    centavos(it.ibscbs.vIBSUF) + centavos(it.ibscbs.vIBSMun) + centavos(it.ibscbs.vCBS) > 0n
-      ? [cheia(it.ibscbs.vBC, comIs)]
+  const pago = (...v: (string | undefined)[]): boolean => v.some((x) => centavos(x) > 0n);
+  /** Cada base, sem o que se soma ao valor do item. A do retido na monofasia é só da parte retida e não diz nada. */
+  const bases = [
+    ...(Number(it.is?.pIS) > 0 && pago(it.is?.vIS) ? [centavos(it.is?.vBCIS) - ii] : []),
+    ...(it.ibscbs && pago(it.ibscbs.vIBSUF, it.ibscbs.vIBSMun, it.ibscbs.vCBS)
+      ? [centavos(it.ibscbs.vBC) - comIs]
       : []),
-    ...it.mono.filter((m) => !m.adRem && centavos(m.valor) > 0n).map((m) => cheia(m.base, comIs)),
+    ...it.mono.filter((m) => !m.adRem && !m.retido && pago(m.valor)).map((m) => centavos(m.base) - comIs),
   ];
-  return respostas.length > 0 && respostas.every(Boolean);
+  const deducoes = somasDe(it.foraDaBase.map(centavos));
+  const casa = (b: bigint, valor: bigint): boolean =>
+    deducoes.some((x) => b - (valor - x) <= 2n && valor - x - b <= 2n);
+  if (desc > 0n && bases.length > 0 && bases.every((b) => casa(b, bruto) && !casa(b, liquido))) return 'cheio';
+  return bases.some((b) => b > 2n * liquido) ? 'outro' : 'liquido';
 }
 
 /**
  * Tributo do item nos valores dele. O percentual se reparte na proporção de cada um (produto, frete, seguro, outras
  * despesas e desconto), que é a composição da base do IBS e da CBS. O por unidade de medida vai todo no produto: não
  * depende do frete nem do desconto. Se o tributo foi calculado sem abater o desconto, o desconto fica como no XML e a
- * proporção é sobre o valor cheio. A sobra do arredondamento fica no produto, para a soma dar o valor cobrado.
+ * proporção é sobre o valor cheio. Se a base não tem relação com o valor do item, vai todo no produto. A sobra do arredondamento fica no produto, para a soma dar o valor cobrado.
  */
 function repartir(it: ItemView, total: bigint): NotaComercial['itens'][number] {
   const [prod, frete, seg, outro, desc] = [it.vProd, it.vFrete, it.vSeg, it.vOutro, it.vDesc].map(centavos) as [
@@ -206,11 +210,12 @@ function repartir(it: ItemView, total: bigint): NotaComercial['itens'][number] {
     bigint,
     bigint,
   ];
-  const porUnidade = centavos(it.vTribPorUnidade);
-  const tributo = { percentual: total - porUnidade, porUnidade };
   const bruto = prod + frete + seg + outro;
   const liquido = bruto - desc;
-  const cheia = tributadoPeloCheio(it, bruto, desc);
+  const sobre = baseDoTributo(it, bruto, desc);
+  const cheia = sobre === 'cheio';
+  const porUnidade = sobre === 'outro' ? total : centavos(it.vTribPorUnidade);
+  const tributo = { percentual: total - porUnidade, porUnidade };
   const base = cheia ? bruto : liquido;
   const com = (v: bigint): bigint => (base > 0n ? v + dividir(v * tributo.percentual, base) : v);
   const [f, s, o, d] = [com(frete), com(seg), com(outro), cheia ? desc : com(desc)];
