@@ -1551,5 +1551,13 @@ export const NAO_IMPLEMENTADAS: readonly NaoImplementada[] = [
   },
   { id: 'UB105a-10, UB105b-10', motivo: 'Totais do item monofásico: implementação futura na NT.' },
   { id: 'W31-10, W31-20, W33-10', motivo: 'Totais do Imposto Seletivo, fora do escopo.' },
-  { id: 'VB01-05, VB01-10, VB01-20, W60-05, W60-10', motivo: 'vItem e vNFTot: implementação futura na NT.' },
+  {
+    id: 'VB01-05, W60-05, W60-10',
+    motivo:
+      'vItem e vNFTot ficam fora do documento validado. Na NT, valem em homologação em 29/03/2027 e em produção em 26/04/2027.',
+  },
+  {
+    id: 'VB01-10, VB01-20',
+    motivo: 'Composição do vItem: implementação futura na NT, e o vItem fica fora do documento.',
+  },
 ];
