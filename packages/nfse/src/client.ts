@@ -180,6 +180,10 @@ export interface ClienteNfse {
    * Documentos do ADN em que o interessado é emitente, tomador ou intermediário (`GET /contribuintes/DFe/{NSU}`): NFS-e
    * e eventos, a partir de um NSU. Fim da fila é `autorizado` com `documentos` vazio. Para percorrer a fila inteira, use
    * `sincronizarDistribuicao`. O que o manual não define está em `DistribuicaoNfse`.
+   *
+   * **Não conferido no ambiente real.** Os nomes dos campos da resposta vêm de uma cópia do Swagger publicada por
+   * terceiro, porque a oficial exige certificado, e nada foi enviado ao ADN. Se o serviço responder com outros nomes, a
+   * leitura pode falhar com `ErroRespostaInvalida` ou devolver o documento como `outro`.
    */
   distribuicaoDFe(
     consulta: DistribuicaoNfseConsulta,
@@ -189,6 +193,10 @@ export interface ClienteNfse {
    * Todos os eventos de uma NFS-e no ADN (`GET /contribuintes/NFSe/{chave}/Eventos`), sem precisar do tipo e da
    * sequência que `consultarEventos` exige. Sem evento, `documentos` vem vazio. Chave que não referencia o titular do
    * certificado é `recusado` com E2241.
+   *
+   * **Não conferido no ambiente real**, pelo mesmo motivo de `distribuicaoDFe`: os nomes dos campos da resposta vêm de
+   * uma cópia do Swagger publicada por terceiro, a oficial exige certificado, e nada foi enviado ao ADN. Se o serviço
+   * responder com outros nomes, a leitura pode falhar com `ErroRespostaInvalida` ou devolver o evento como `outro`.
    */
   distribuicaoEventos(chave: string, opcoes?: EnvioOpcoes): Promise<ResultadoNfse<EventosDistribuidosNfse>>;
   readonly parametros: ParametrosMunicipais;

@@ -75,7 +75,11 @@ export type DocumentoDistribuidoNfse = DocumentoBase &
       }
   );
 
-/** Eventos de uma NFS-e no ADN. */
+/**
+ * Eventos de uma NFS-e no ADN. Não conferido no ambiente real: os nomes dos campos da resposta vêm de uma cópia do
+ * Swagger publicada por terceiro, porque a oficial exige certificado, nada foi enviado ao ADN, e a leitura pode falhar se
+ * o serviço responder diferente.
+ */
 export interface EventosDistribuidosNfse {
   readonly documentos: readonly DocumentoDistribuidoNfse[];
   readonly alertas: readonly MensagemNfse[];
@@ -84,8 +88,12 @@ export interface EventosDistribuidosNfse {
 }
 
 /**
- * Lote da distribuição. A resposta do ADN não traz o maior NSU disponível, então o único sinal de fim da fila é o lote
- * vazio. O tamanho do lote não é definido: não conclua que acabou porque vieram poucos.
+ * Lote da distribuição. Não conferido no ambiente real: os nomes dos campos da resposta vêm de uma cópia do Swagger
+ * publicada por terceiro, porque a oficial exige certificado, nada foi enviado ao ADN, e a leitura pode falhar se o
+ * serviço responder diferente.
+ *
+ * A resposta do ADN não traz o maior NSU disponível, então o único sinal de fim da fila é o lote vazio. O tamanho do
+ * lote não é definido: não conclua que acabou porque vieram poucos.
  */
 export interface DistribuicaoNfse extends EventosDistribuidosNfse {
   /** Maior NSU do lote, ou o da consulta quando não veio nenhum. É o próximo `ultNSU`. */
@@ -304,9 +312,13 @@ export type SincronizacaoNfse =
   | { readonly motivo: 'recusado'; readonly ultNSU: string; readonly lotes: number; readonly recusa: RejeicaoNfse };
 
 /**
- * Percorre a distribuição do ADN a partir do cursor de quem integra até o fim da fila. O sinete não guarda nada: o cursor
- * é o `ultNSU` que `aoReceber` grava. Erro de transporte ou resposta fora do contrato (inclusive um HTTP 429 sem corpo
- * conhecido) é exceção, e o que já foi gravado continua valendo.
+ * Percorre a distribuição do ADN do cursor até o fim da fila. Não conferido no ambiente real: os nomes dos campos da
+ * resposta vêm de uma cópia do Swagger publicada por terceiro, a oficial exige certificado, nada foi enviado ao ADN, e a
+ * leitura pode falhar se o serviço responder diferente.
+ *
+ * O sinete não guarda nada: o cursor é o `ultNSU` que `aoReceber` grava. Confira o primeiro lote antes de confiar nele.
+ * Erro de transporte ou resposta fora do contrato (inclusive um HTTP 429 sem corpo conhecido) é exceção, e o que já foi
+ * gravado continua valendo.
  *
  * Quanto esperar para chamar de novo depois de `fim` não está no manual de contribuintes. O dos municípios, que é de
  * outra API, pede no mínimo uma hora.
