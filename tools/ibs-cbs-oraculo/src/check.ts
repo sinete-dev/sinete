@@ -41,7 +41,9 @@ export function datasetDaCalculadora(): DatasetIbsCbs {
 
 export function runEngine(c: OracleCase, dataset: DatasetIbsCbs, rates: ProvedorDeAliquotas): Side<Roc> {
   try {
-    return { ok: true, value: calcularEm(c.op, { dataset, aliquotas: rates, data: c.date }) };
+    // A Calculadora é anterior à decisão do STF: janeiro e fevereiro de 2027 se comparam no regime da lei.
+    const opcoes = { dataset, aliquotas: rates, data: c.date, regimeDaVirada: '2027' } as const;
+    return { ok: true, value: calcularEm(c.op, opcoes) };
   } catch (e) {
     const err = e as { code?: string; motivo?: string; regime?: string; message?: string };
     const detail = [err.code, err.motivo ?? err.regime].filter(Boolean).join(':');

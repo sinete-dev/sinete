@@ -32,6 +32,7 @@ const nfe = await criarEmissorNfe({ pfx, senha, ambiente: 'homologacao', store, 
 ```
 
 - **Datas.** A data do fato gerador determina os dados e as alíquotas; a data de emissão determina quais regras da NT já estão implantadas no ambiente. Os dois relógios vêm do `ContextoDeTempo`; sem fato gerador explícito, vale a data da emissão.
+- **Janeiro e fevereiro de 2027.** As alíquotas dependem do regime escolhido em `regimeDaVirada`, explicado na [seção própria](#janeiro-e-fevereiro-de-2027).
 - **Local da operação.** O sinete usa `cMunFGIBS`, o código do município do fato gerador informado na nota (campo B12a), quando consegue identificar sua unidade federativa (UF). Caso contrário, usa o destino da mercadoria: primeiro o endereço de entrega, depois o endereço do destinatário, conforme o critério de local da entrega da LC 214/2025, art. 11. Sem destino ou com destino no exterior, usa o município e a UF do emitente.
 - **Alíquota não publicada.** Uma alíquota necessária ao cálculo que não está disponível no provedor nunca vira zero: a calculadora retorna a ocorrência `ibscbs_aliquota_desconhecida`, e a nota não é montada. Para simular, ou para emitir com uma alíquota já publicada que o pacote ainda não traz, informe as alíquotas (`calculadoraIbsCbs({ aliquotas })`, com `comAliquotasInformadas` do `sinete/nfe/ibs-cbs`). A montagem não recusa por isso; a nota montada traz em `aliquotasInformadas` cada alíquota que veio de fora da tabela oficial (item, tributo, valor e motivo), e o `@sinete/emissor` registra um aviso no log. No resultado do motor de cálculo avulso, `simulado` indica o uso de alíquotas informadas.
 - **Grupo pronto.** Se outro sistema já calcula, mande o grupo do leiaute em `ibsCbs.grupo` no lugar da classificação; a calculadora não roda para esse item.
@@ -42,6 +43,39 @@ const nfe = await criarEmissorNfe({ pfx, senha, ambiente: 'homologacao', store, 
 - **Crédito presumido, diferimento e devolução de tributos.** Para informar esses valores, use o grupo pronto. A classificação aceita `cCredPres`, mas a calculadora padrão retorna `ibscbs_nao_suportado` quando ele é informado, pois precisa dos percentuais de crédito por tributo. A classificação não tem campos para informar percentuais de diferimento nem de devolução de tributos.
 
 As ocorrências do IBS/CBS voltam como as outras da montagem: `ErroDeValidacao` no emissor e `ocorrencias` no `montarNfe`. As ocorrências de um item apontam para `itens[n].impostos.ibsCbs` ou seus campos, com índice iniciado em zero. Alíquota desconhecida sai uma vez só, no primeiro item que precisa dela. Há também ocorrências em outros caminhos: violações das regras de totalização apontam para `total.IBSCBSTot`. A propriedade `origem` vale `entrada` quando a ocorrência aponta um valor informado na nota e `montagem` quando decorre do cálculo ou dos dados usados pelo sinete. As violações das regras da NT usam o código `ibscbs_regra_nt`, com a identificação da regra, o código de rejeição e a fonte na mensagem. Veja [como tratar as ocorrências de validação](ocorrencias-de-validacao.md).
+
+## Janeiro e fevereiro de 2027
+
+A LC 214/2025 cobra a CBS e muda o IBS em 01/01/2027. Na ADI 8.053 (decisão de 21/12/2026, sujeita ao referendo do Plenário), o Supremo Tribunal Federal (STF) manteve o regime de 31/12/2026 até 28/02/2027, com a cobrança a partir de 01/03/2027. A NT 2025.002 v1.61 é anterior à decisão e ainda pede as alíquotas de 2027 em janeiro. Enquanto a NT não muda, quem emite escolhe o regime, num valor só:
+
+| `regimeDaVirada` | CBS | IBS da UF e do Município | Somam no `vNFTot` | O que o texto da NT v1.61 recusa na nota comum |
+| --- | --- | --- | --- | --- |
+| `'2026'` (padrão) | 0,9% | 0,1% e 0% | não | 1026 (UB18-10), 1036 (UB37-10) e 1037 (UB56-20) |
+| `'2027'` | 10,4% | 0,05% e 0,05% | sim | nada |
+| `'misto'` | 0,9% | 0,05% e 0,05% | não | 1037 (UB56-20) |
+
+O padrão segue a decisão do STF. Situação conferida em 23/12/2026.
+
+```ts
+import { criarEmissorNfe } from 'sinete/emissor/nfe';
+
+const nfe = await criarEmissorNfe({
+  pfx,
+  senha,
+  ambiente: 'producao',
+  store,
+  aoDecidir,
+  montagem: { regimeDaVirada: 'misto' },
+});
+```
+
+- **O valor vale para a nota inteira.** Cálculo, `vItem`, `vNFTot`, pagamento, troco, compra governamental, crédito presumido e regras da NT usam o mesmo regime. Fora de 01/01 a 28/02/2027, ele não muda nada.
+- **O `'misto'` existe por causa do texto das regras.** A UB18-10 e a UB37-10 trazem escrito o percentual do IBS de 2027. A UB56-20 só pede a alíquota "vigente" da CBS, e a vigente até 28/02/2027 é a de 0,9%, pela decisão. Se a SEFAZ atualizar só a tabela da CBS, essa é a combinação que passa.
+- **O `'misto'` não soma os tributos no total.** É interpretação do sinete: a CBS ainda não é cobrada, e nenhuma regra da NT confere a soma nesse período.
+- **A montagem não recusa pelo regime.** O resultado traz `virada`, com o regime usado e, em `recusasPelaNt`, as rejeições que o texto da NT prevê. O emissor avisa no log. Sem `recusasPelaNt`, a nota ainda pode ser recusada por outro motivo.
+- **Pagamento.** No regime `'2027'`, o total da NFC-e inclui IBS e CBS desde 01/01, e o caixa precisa cobrar esse valor.
+- **Uso avulso.** `calcular`, `validar`, `dataset.em` e os provedores de alíquota recebem o regime à parte. Passe o mesmo valor em todos.
+- **Prévia.** `montarNfe` fora do emissor não conhece as opções dele. Repita `regimeDaVirada`, ou a prévia sai diferente da nota.
 
 ## Chegar ao CST e ao `cClassTrib`
 

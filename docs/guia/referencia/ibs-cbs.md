@@ -12,11 +12,11 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 
 ### Funções
 
-- `aliquotasOficiais`: Provedor da tabela oficial (a embarcada, por padrão). `aliquotasOficiais(t?: TabelaDeAliquotas): ProvedorDeAliquotas`
+- `aliquotasOficiais`: Provedor da tabela oficial (a embarcada, por padrão). A tabela traz as datas da lei. De 01/01 a 28/02/2027, as alíquotas são as do `regimeDaVirada`. `aliquotasOficiais(t?: TabelaDeAliquotas): ProvedorDeAliquotas`
 - `ativa`: A regra está implantada para o documento na data de emissão e no ambiente, e a NT ainda não a removeu. `ativa(regra: DescricaoDaRegra, documento: DocumentoDasRegras, ambiente: Ambiente, emissao: string): boolean`
 - `avaliar`: `avaliar(expressao: string, variaveis: Variaveis): Decimal`
 - `calcular`: Calcula IBS e CBS da operação. Lança `ErroClassificacao`, `ErroRegimeNaoSuportado` ou `ErroAliquotaDesconhecida`. `calcular(op: OperacaoClassificada, opcoes: CalcularOpcoes): Roc`
-- `calcularEm`: Variante com a data civil do fato gerador já resolvida (`AAAA-MM-DD`): para reprocessamento e para o oráculo, que trabalham com a data que a Calculadora recebe. `calcularEm(op: OperacaoClassificada, opcoes: { readonly dataset: DatasetIbsCbs; readonly aliquotas: ProvedorDeAliquotas; readonly data: DataIso; }): Roc`
+- `calcularEm`: Variante com a data civil do fato gerador já resolvida (`AAAA-MM-DD`): para reprocessamento e para o oráculo, que trabalham com a data que a Calculadora recebe. `calcularEm(op: OperacaoClassificada, opcoes: { readonly dataset: DatasetIbsCbs; readonly aliquotas: ProvedorDeAliquotas; readonly data: DataIso; readonly regimeDaVirada?: RegimeDaVirada; }): Roc`
 - `candidatoDe`: `candidatoDe(conteudo: ConteudoTributario, ct: RegistroClassTrib): Candidato`
 - `candidatoUnico`: Decide quando só sobrou um candidato. `candidatoUnico(): Resolvedor`
 - `comAliquotasInformadas`: Sobrepõe alíquotas informadas pelo usuário. A primeira sobreposição que casar (tributo, vigência, local, tipo) vence; as demais alíquotas continuam vindo de `base`. O resultado sai `informada`, com o motivo. `comAliquotasInformadas(base: ProvedorDeAliquotas, informadas: readonly AliquotaInformada[]): ProvedorDeAliquotas`
@@ -62,10 +62,10 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `AliquotasNominais`: As três alíquotas de uma operação. Membros: `CBS`, `IBSUF`, `IBSMun`.
 - `AreaIncentivada`: CBS zero na ZFM e nas ALC (`gALCZFMCBS`, UB66a; LC 214/2025, arts. 451 e 466). Membros: `tpALCZFMCBS`, `nProcSuframa`.
 - `Ativacao`: Quando a regra vale, por ambiente, pela data de emissão. Membros: `homologacao`, `producao`, `fim`, `crt`.
-- `CalcularOpcoes`: Membros: `dataset`, `aliquotas`, `tempo`, `deslocamentoMin`.
+- `CalcularOpcoes`: Membros: `dataset`, `aliquotas`, `tempo`, `deslocamentoMin`, `regimeDaVirada`.
 - `Candidato`: Um cClassTrib possível para o item, com o que o usuário precisa para escolher. Membros: `cst`, `cClassTrib`, `nome`, `descricao`, `lc214`, `url`, `exigeRegular`.
 - `CompraGovernamental`: Membros: `tpEnteGov`, `tpOperGov`.
-- `ContextoDaRegra`: Contexto de uma validação. Membros: `documento`, `conteudo`, `emissao`, `ambiente`, `ignorarAtivacao`, `aliquotas`.
+- `ContextoDaRegra`: Contexto de uma validação. Membros: `documento`, `conteudo`, `emissao`, `ambiente`, `ignorarAtivacao`, `aliquotas`, `regimeDaVirada`.
 - `ContextoDoResolvedor`: Membros: `fatos`, `item`, `candidatos`, `conteudo`, `respostas`.
 - `ContextoRegraLegal`: Membros: `fatos`, `item`, `conteudo`.
 - `CreditoPresumido`: Crédito presumido da operação (`gCredPresOper`). Membros: `cCredPres`, `vBCCredPres`, `ibs`, `cbs`, `bemMovelUsado`, `emitenteNaSuframa`, `declaracaoDePagamento`.
@@ -110,14 +110,14 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `PerfilDoItem`: Classificação já decidida e guardada no cadastro do item, reaproveitada pelo resolvedor `doPerfil`. Membros: `cClassTrib`, `decididoPor`.
 - `Pergunta`: Membros: `id`, `item`, `texto`, `opcoes`.
 - `Procedencia`: Membros: `por`, `nome`, `em`, `versaoDoConteudo`, `dataDeReferencia`, `fonte`, `confianca`, `evidencia`.
-- `ProvedorDeAliquotas`: Fonte de alíquotas por data. `nominal` é a alíquota "padrão" do cClassTrib; `referencia`, a nacional uniforme. Membros: `id`, `nominal()`, `referencia()`.
+- `ProvedorDeAliquotas`: Fonte de alíquotas por data. O `regimeDaVirada` é o de quem chama e decide as de 01/01 a 28/02/2027: um provedor próprio que o ignore responde pela data, e o cálculo deixa de seguir o regime escolhido. `nominal` é a alíquota "padrão" do cClassTrib; `referencia`, a nacional uniforme. Membros: `id`, `nominal()`, `referencia()`.
 - `ReducaoDaBase`: Redução da base na venda e na revenda de bens de capital usados (`gRedBC`, UB16a; LC 214/2025, arts. 406 e 407), já apurada. Ao menos um dos dois valores. Membros: `vRedBCIBS`, `vRedBCCBS`.
 - `RegistroAliquotaDeReferencia`: Membros: `tributo`, `vigencia`, `situacao`, `aliquota`, `legal`, `nota`, `fontes`.
 - `RegistroAliquotaPadrao`: Alíquota própria de um ente (lei estadual ou municipal, art. 14 da LC 214/2025). Membros: `tributo`, `ente`, `vigencia`, `aliquota`, `legal`, `fontes`.
 - `Regra` (estende `DescricaoDaRegra`): Membros: `conferir()`.
 - `RegraAplicada`: Restrição aplicada por uma regra legal, registrada no item. Membros: `regra`, `fonte`, `codigos`, `conflito`.
 - `RegraLegal`: Regra fechada, derivada da lei, pura e com fonte: restringe os candidatos a uma lista de códigos. Membros: `id`, `titulo`, `fonte`, `vigencia`, `nota`, `aplicar()`.
-- `RelatorioDeValidacao`: Membros: `violacoes`, `avaliadas`, `inativas`, `dataDaEmissao`, `dataDoFato`.
+- `RelatorioDeValidacao`: Membros: `violacoes`, `recusasPelaNt`, `avaliadas`, `inativas`, `dataDaEmissao`, `dataDoFato`.
 - `Resolvedor`: Resolvedor plugável: histórico do contribuinte, cadastro, IA, fila de revisão. Só escolhe dentro de `candidatos`; um código de fora é erro (`ErroDeterminacao` com `motivo` `resolvedor_fora_dos_candidatos`). Membros: `nome`, `resolver()`.
 - `RestricoesDoItem`: Candidatos e exclusões de um item, só pelas restrições oficiais. Membros: `n`, `candidatos`, `exclusoes`.
 - `RestringirOpcoes`: Membros: `dataset`, `tempo`, `deslocamentoMin`.
@@ -126,14 +126,14 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `TabelaDeAliquotas`: Membros: `versaoDoFormato`, `versaoDosDados`, `conhecidoEm`, `fontes`, `referencia`, `padrao`.
 - `TabelasNt`: Tabelas próprias da NT 2025.002 embarcadas no pacote (`TABELAS_NT`). Membros: `fonte`, `tpNFDebito`, `tpNFCredito`, `classTribPorTipoDeNota`, `aliquotasPorAnoDeEmissao`, `areasIncentivadas`, `ncmExcluidosDaCbsZero`.
 - `TributacaoRegular`: Grupo de tributação regular (`gTribRegular`), exigido pelos cClassTrib de suspensão e afins. Membros: `cst`, `cClassTrib`.
-- `ValidarOpcoes`: Membros: `dataset`, `tempo`, `ambiente`, `deslocamentoMin`, `aliquotas`, `ignorarAtivacao`, `regras`.
+- `ValidarOpcoes`: Membros: `dataset`, `tempo`, `ambiente`, `deslocamentoMin`, `aliquotas`, `ignorarAtivacao`, `regras`, `regimeDaVirada`.
 - `Vigencia`: Membros: `inicio`, `fim`.
 - `Violacao`: Membros: `regra`, `cStat`, `item`, `message`, `fonte`.
 
 ### Tipos
 
 - `Ambiente`: `type Ambiente = 'producao' | 'homologacao'`
-- `DataIso`: Tipos do `@sinete/ibs-cbs/aliquotas`. Datas são civis (`AAAA-MM-DD`) no tempo do fato gerador; decimais vêm como texto. `type DataIso = string`
+- `DataIso`: `type DataIso = string`
 - `Dec`: `type Dec = string`
 - `EntradaDoItem`: Dados do item para o cálculo que a determinação não produz (base, tributação regular, diferimento...). `type EntradaDoItem = Omit<ItemClassificado, 'n' | 'cst' | 'cClassTrib'>`
 - `Modelo`: `type Modelo = 55 | 65`
@@ -177,7 +177,7 @@ Toda alíquota é `oficial` (com dispositivo legal e fonte), `informada` (pelo u
 
 ### Funções
 
-- `aliquotasOficiais`: Provedor da tabela oficial (a embarcada, por padrão). `aliquotasOficiais(t?: TabelaDeAliquotas): ProvedorDeAliquotas`
+- `aliquotasOficiais`: Provedor da tabela oficial (a embarcada, por padrão). A tabela traz as datas da lei. De 01/01 a 28/02/2027, as alíquotas são as do `regimeDaVirada`. `aliquotasOficiais(t?: TabelaDeAliquotas): ProvedorDeAliquotas`
 - `comAliquotasInformadas`: Sobrepõe alíquotas informadas pelo usuário. A primeira sobreposição que casar (tributo, vigência, local, tipo) vence; as demais alíquotas continuam vindo de `base`. O resultado sai `informada`, com o motivo. `comAliquotasInformadas(base: ProvedorDeAliquotas, informadas: readonly AliquotaInformada[]): ProvedorDeAliquotas`
 - `ehSimulada`: Alguma das alíquotas não é oficial: o cálculo feito com elas é simulação. `ehSimulada(aliquotas: AliquotasNominais): boolean`
 - `exigirAliquota`: Valor da alíquota, ou `ErroAliquotaDesconhecida` quando ela ainda não existe. `exigirAliquota(aliquota: Aliquota, data: DataIso): string`
@@ -194,7 +194,7 @@ Toda alíquota é `oficial` (com dispositivo legal e fonte), `informada` (pelo u
 - `AliquotasNominais`: As três alíquotas de uma operação. Membros: `CBS`, `IBSUF`, `IBSMun`.
 - `FonteDaAliquota`: Membros: `id`, `titulo`, `url`, `versao`, `data`, `sha256`.
 - `Local`: Local da operação para a alíquota por ente (a partir de 2029, cada UF e município fixa a sua). Membros: `uf`, `cMun`.
-- `ProvedorDeAliquotas`: Fonte de alíquotas por data. `nominal` é a alíquota "padrão" do cClassTrib; `referencia`, a nacional uniforme. Membros: `id`, `nominal()`, `referencia()`.
+- `ProvedorDeAliquotas`: Fonte de alíquotas por data. O `regimeDaVirada` é o de quem chama e decide as de 01/01 a 28/02/2027: um provedor próprio que o ignore responde pela data, e o cálculo deixa de seguir o regime escolhido. `nominal` é a alíquota "padrão" do cClassTrib; `referencia`, a nacional uniforme. Membros: `id`, `nominal()`, `referencia()`.
 - `RegistroAliquotaDeReferencia`: Membros: `tributo`, `vigencia`, `situacao`, `aliquota`, `legal`, `nota`, `fontes`.
 - `RegistroAliquotaPadrao`: Alíquota própria de um ente (lei estadual ou municipal, art. 14 da LC 214/2025). Membros: `tributo`, `ente`, `vigencia`, `aliquota`, `legal`, `fontes`.
 - `TabelaDeAliquotas`: Membros: `versaoDoFormato`, `versaoDosDados`, `conhecidoEm`, `fontes`, `referencia`, `padrao`.
@@ -202,7 +202,7 @@ Toda alíquota é `oficial` (com dispositivo legal e fonte), `informada` (pelo u
 
 ### Tipos
 
-- `DataIso`: Tipos do `@sinete/ibs-cbs/aliquotas`. Datas são civis (`AAAA-MM-DD`) no tempo do fato gerador; decimais vêm como texto. `type DataIso = string`
+- `DataIso`: `type DataIso = string`
 - `Dec`: `type Dec = string`
 - `SituacaoDaAliquota`: Estado de uma alíquota: - `oficial`: publicada em ato oficial (lei, resolução, tabela oficial), com a fonte citada; - `informada`: informada pelo usuário (ex.: simulação de 2027 antes da resolução do Senado), com o motivo; - `desconhecida`: ainda não publicada. `type SituacaoDaAliquota = 'oficial' | 'informada' | 'desconhecida'`
 - `TributoDaAliquota`: Tributo com alíquota nominal por ente. `type TributoDaAliquota = 'CBS' | 'IBSUF' | 'IBSMun'`
@@ -223,7 +223,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 
 - `avaliar`: `avaliar(expressao: string, variaveis: Variaveis): Decimal`
 - `calcular`: Calcula IBS e CBS da operação. Lança `ErroClassificacao`, `ErroRegimeNaoSuportado` ou `ErroAliquotaDesconhecida`. `calcular(op: OperacaoClassificada, opcoes: CalcularOpcoes): Roc`
-- `calcularEm`: Variante com a data civil do fato gerador já resolvida (`AAAA-MM-DD`): para reprocessamento e para o oráculo, que trabalham com a data que a Calculadora recebe. `calcularEm(op: OperacaoClassificada, opcoes: { readonly dataset: DatasetIbsCbs; readonly aliquotas: ProvedorDeAliquotas; readonly data: DataIso; }): Roc`
+- `calcularEm`: Variante com a data civil do fato gerador já resolvida (`AAAA-MM-DD`): para reprocessamento e para o oráculo, que trabalham com a data que a Calculadora recebe. `calcularEm(op: OperacaoClassificada, opcoes: { readonly dataset: DatasetIbsCbs; readonly aliquotas: ProvedorDeAliquotas; readonly data: DataIso; readonly regimeDaVirada?: RegimeDaVirada; }): Roc`
 - `conferirExpressao`: Confere que a expressão só usa a gramática e as variáveis conhecidas; devolve as variáveis citadas. `conferirExpressao(expressao: string): readonly string[]`
 - `dec`: Atalho para `Decimal.parse`. `dec(texto: string): Decimal`
 - `dePercentual`: Percentual (`'0.9'`) para fração com 8 casas HALF_EVEN, como o `dividirPorCem` da Calculadora. `dePercentual(valor: Decimal): Decimal`
@@ -246,7 +246,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 - `AliquotaAplicada`: Membros: `tributo`, `valor`, `situacao`, `origem`, `legal`, `motivo`.
 - `AliquotasInformadas`: Alíquotas nominais informadas pelo usuário para o item, em percentual, com motivo obrigatório. Membros: `CBS`, `IBSUF`, `IBSMun`, `motivo`.
 - `AreaIncentivada`: CBS zero na ZFM e nas ALC (`gALCZFMCBS`, UB66a; LC 214/2025, arts. 451 e 466). Membros: `tpALCZFMCBS`, `nProcSuframa`.
-- `CalcularOpcoes`: Membros: `dataset`, `aliquotas`, `tempo`, `deslocamentoMin`.
+- `CalcularOpcoes`: Membros: `dataset`, `aliquotas`, `tempo`, `deslocamentoMin`, `regimeDaVirada`.
 - `CompraGovernamental`: Membros: `tpEnteGov`, `tpOperGov`.
 - `CreditoPresumido`: Crédito presumido da operação (`gCredPresOper`). Membros: `cCredPres`, `vBCCredPres`, `ibs`, `cbs`, `bemMovelUsado`, `emitenteNaSuframa`, `declaracaoDePagamento`.
 - `CreditoPresumidoTributo`: Membros: `pCredPres`, `condicional`.
@@ -310,15 +310,15 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 ### Interfaces
 
 - `Ativacao`: Quando a regra vale, por ambiente, pela data de emissão. Membros: `homologacao`, `producao`, `fim`, `crt`.
-- `ContextoDaRegra`: Contexto de uma validação. Membros: `documento`, `conteudo`, `emissao`, `ambiente`, `ignorarAtivacao`, `aliquotas`.
+- `ContextoDaRegra`: Contexto de uma validação. Membros: `documento`, `conteudo`, `emissao`, `ambiente`, `ignorarAtivacao`, `aliquotas`, `regimeDaVirada`.
 - `DescricaoDaRegra`: Membros: `id`, `cStat`, `titulo`, `modelos`, `ativacao`, `fonte`, `nota`.
 - `DocumentoDasRegras`: Membros: `modelo`, `crt`, `finNFe`, `tpRegimeIBSCBS`, `ISUFEmit`, `tpNFDebito`, `tpNFCredito`, `emissaoReferenciada`, `munEmitente`, `munDestinatario`, `gCompraGov`, `itens`, `IBSCBSTot`.
 - `ItemDasRegras`: Membros: `nItem`, `IBSCBS`, `ncm`, `vProd`, `combustivelMonofasico`, `bemMovelUsado`, `bemDeCapital`.
 - `NaoImplementada`: Regra da NT que este pacote não confere, com o motivo. Membros: `id`, `motivo`.
 - `Regra` (estende `DescricaoDaRegra`): Membros: `conferir()`.
-- `RelatorioDeValidacao`: Membros: `violacoes`, `avaliadas`, `inativas`, `dataDaEmissao`, `dataDoFato`.
+- `RelatorioDeValidacao`: Membros: `violacoes`, `recusasPelaNt`, `avaliadas`, `inativas`, `dataDaEmissao`, `dataDoFato`.
 - `TabelasNt`: Tabelas próprias da NT 2025.002 embarcadas no pacote (`TABELAS_NT`). Membros: `fonte`, `tpNFDebito`, `tpNFCredito`, `classTribPorTipoDeNota`, `aliquotasPorAnoDeEmissao`, `areasIncentivadas`, `ncmExcluidosDaCbsZero`.
-- `ValidarOpcoes`: Membros: `dataset`, `tempo`, `ambiente`, `deslocamentoMin`, `aliquotas`, `ignorarAtivacao`, `regras`.
+- `ValidarOpcoes`: Membros: `dataset`, `tempo`, `ambiente`, `deslocamentoMin`, `aliquotas`, `ignorarAtivacao`, `regras`, `regimeDaVirada`.
 - `Violacao`: Membros: `regra`, `cStat`, `item`, `message`, `fonte`.
 
 ### Tipos
