@@ -19,31 +19,67 @@ import { assinar, certificado } from './helpers/sim.ts';
 
 /** O que o Anexo II (itens 3 e 4) não põe no DACTE, pelo fim do caminho. */
 const NAO_SAI: readonly string[] = [
-  // Códigos que saem pelo nome.
-  ...['cMun', 'cMunEnv', 'cMunIni', 'cMunFim', 'cPais', 'ide/modal', 'tpDoc'],
+  // Códigos de município, de país e de documento, que o DACTE troca pelo nome da entrada.
+  ...['cMun', 'cMunEnv', 'cMunIni', 'cMunFim', 'cPais', 'tpDoc'],
+  // A rota de entrega, o valor líquido e a troca do tomador na substituição.
+  ...['xRota', 'vTPrestLiq', 'vPrestLiq', 'indAlteraToma'],
+  // Partes da chave de acesso, que sai inteira, e os códigos que só escolhem o que imprimir.
+  ...['ide/cUF', 'cCT', 'cDV', 'tpImp', 'toma4/toma', 'indSN', 'infGTVe/Comp/tpComp'],
+  // Indicadores do emitente, do tomador e do pagamento antecipado.
+  ...['CRT', 'indIEToma', 'procEmi', 'IEST', 'tpPagAnt', 'infRespTec/CNPJ', 'infRespTec/fone', 'dhCont', 'UFEnv'],
   // De quem emite e do envio.
   ...['verProc', 'xMunEnv', 'xEmi', 'email', 'xFant', 'autXML/CPF', 'xContato', 'ide/xJust'],
   // Só o modal aéreo tem campo para a retirada e a característica do serviço.
-  ...['xDetRetira', 'xCaracSer', 'xCaracAd'],
+  ...['ide/retira', 'xDetRetira', 'xCaracSer', 'xCaracAd'],
   // Previsão de entrega e cálculo do frete.
-  ...['dProg', 'hProg', 'hIni', 'hFim', 'noPeriodo/dIni', 'noPeriodo/dFim', 'dPrev', 'origCalc', 'destCalc'],
+  ...[
+    'tpPer',
+    'tpHor',
+    'dProg',
+    'hProg',
+    'hIni',
+    'hFim',
+    'noPeriodo/dIni',
+    'noPeriodo/dFim',
+    'dPrev',
+    'origCalc',
+    'destCalc',
+  ],
   // Do imposto e da carga, o que o quadro do modelo não tem.
   ...['cBenef', 'vICMSDeson', 'vCred', 'vTotTrib', 'vCargaAverb'],
   // O modelo não tem quadro para o IBS e a CBS: nas observações vão a base e os totais, sem as alíquotas nem as partes.
-  ...['pIBSUF', 'pIBSMun', 'pIBS', 'pCBS', 'pIBSSN', 'pCBSSN', 'vIBSUF', 'vIBSMun'],
+  ...['pIBSUF', 'pIBSMun', 'pCBS', 'pIBSSN', 'pCBSSN', 'vIBSUF', 'vIBSMun', 'vDif', 'vDevTrib', 'indDoacao'],
+  // Na tabela de prestações do Simplificado saem os valores de cada uma, sem a classificação nem a base.
+  ...['det/IBSCBS/CST', 'det/IBSCBS/cClassTrib', 'det/IBSCBS/gIBSCBS/vBC'],
+  // Volumes e cubagem têm campo próprio, só com o número. O tipo da medida sai nas outras quantidades.
+  'infQ/tpMed',
   // Dos documentos, a tabela tem o tipo, o emitente, a série e o número.
   ...['dEmi', 'nCFOP', 'nPed', 'nRoma', 'vBC', 'vICMS', 'vBCST', 'vST', 'vProd', 'vNF', 'nPeso'].map(
     (n) => `infNF/${n}`,
   ),
-  ...['infOutros/dEmi', 'infOutros/vDocFisc', 'idDocAntPap/dEmi', 'emiDocAnt/xNome'],
-  // Dos modais: ordem de coleta, endereço da ferrovia e nome do dono do veículo.
-  ...['occ/dEmi', 'emiOcc/cInt', 'prop/xNome'],
-  ...['xLgr', 'nro', 'xBairro', 'xMun', 'CEP'].map((n) => `enderFerro/${n}`),
+  ...['PIN', 'infOutros/dEmi', 'infOutros/vDocFisc', 'idDocAntPap/dEmi'],
+  ...['xNome', 'IE', 'UF'].map((n) => `emiDocAnt/${n}`),
+  // Dos modais: o endereço da ferrovia e, do dono do veículo, tudo menos o documento e o registro.
+  ...['prop/xNome', 'prop/IE', 'prop/UF', 'prop/tpProp'],
+  ...['xLgr', 'nro', 'xBairro', 'xMun', 'CEP', 'UF'].map((n) => `enderFerro/${n}`),
 ];
-/** Grupos inteiros sem quadro: fatura, partilha do ICMS com a UF de fim e as unidades de cada documento. */
-const GRUPOS_QUE_NAO_SAEM: readonly string[] = ['cobr', 'ICMSUFFim', 'infUnidTransp', 'infUnidCarga'];
-const naoSai = (caminho: string): boolean =>
-  GRUPOS_QUE_NAO_SAEM.some((g) => caminho.includes(`/${g}/`)) || NAO_SAI.some((fim) => caminho.endsWith(`/${fim}`));
+/** Grupos inteiros sem quadro: fatura, partilha do ICMS com a UF de fim, ordens de coleta e as unidades de cada documento. */
+const GRUPOS_QUE_NAO_SAEM: readonly string[] = [
+  'cobr',
+  'ICMSUFFim',
+  'occ',
+  'gRed',
+  'gEstornoCred',
+  'infUnidTransp',
+  'infUnidCarga',
+];
+/** Sai pelo nome, e não pelo código. */
+const PELO_NOME: readonly string[] = ['/ide/modal', '/infQ/cUnid'];
+const declarado = (caminho: string): string | undefined =>
+  GRUPOS_QUE_NAO_SAEM.find((g) => caminho.includes(`/${g}/`)) ?? NAO_SAI.find((fim) => caminho.endsWith(`/${fim}`));
+const naoSai = (caminho: string): boolean => declarado(caminho) !== undefined;
+/** O que foi declarado e nenhuma entrada mostrou que não sai. */
+const sobram: Set<string> = new Set([...NAO_SAI, ...GRUPOS_QUE_NAO_SAEM]);
 
 const elementos = (
   p: Particle | undefined,
@@ -117,8 +153,11 @@ const repetido = (xml: string): string =>
     .filter((g) => g !== 'seg' || xml.includes('<CTeOS'))
     .reduce((x, g) => x.replace(new RegExp(`<${g}>.*?</${g}>`, 's'), (bloco) => bloco.repeat(VEZES)), xml);
 
+const raizDe = (xml: string): ComplexType =>
+  xml.includes('<CTeOS') ? TCTeOS_infCte : xml.includes('<CTeSimp') ? TCTeSimp_infCte : TCTe_infCte;
+
 const noMaximo = (xml: string): string => {
-  const raiz = xml.includes('<CTeOS') ? TCTeOS_infCte : xml.includes('<CTeSimp') ? TCTeSimp_infCte : TCTe_infCte;
+  const raiz = raizDe(xml);
   let n = 0;
   return percorrer(xml, (caminho, valor) => {
     const tipo = tipoSimples(raiz, caminho.split('/').slice(2));
@@ -143,10 +182,56 @@ function perdidos(xml: string): string[] {
       marca === undefined
         ? formas.some((f) => impresso.includes(limpo(f)))
         : vezes(impresso, marca) >= vezes(valor, marca);
-    if (!saiu && !naoSai(caminho)) falta.push(`${caminho}: ${valor.slice(0, 40)}`);
+    if (!saiu && !naoSai(caminho) && !PELO_NOME.some((fim) => caminho.endsWith(fim)))
+      falta.push(`${caminho}: ${valor.slice(0, 40)}`);
     return valor;
   });
   return falta;
+}
+
+/** Outros valores para o campo: os da lista do leiaute, ou o mesmo com as letras e os algarismos trocados. */
+function outros(tipo: SimpleType | undefined, valor: string): readonly string[] {
+  const daLista = tipo?.e?.filter((v) => v !== valor) ?? [];
+  if (daLista.length > 0) return daLista;
+  const girar = (v: string): string =>
+    v.replace(/\d/g, (d) => String((Number(d) + 1) % 10)).replace(/[A-Z]/gi, (l) => (/z/i.test(l) ? 'a' : 'Z'));
+  // Na data e na hora, só o último algarismo do dia e do minuto, para o valor seguir existindo.
+  const data = /^(\d{4}-\d\d-[01])\d(.*)$|^(\d{4}-\d\d-2)\d(.*)$/.exec(valor);
+  if (data !== null) return [`${data[1] ?? data[3]}${valor[9] === '4' ? '5' : '4'}${data[2] ?? data[4]}`];
+  return [girar(valor)];
+}
+
+/** Os campos que se pode trocar no XML sem mudar nada no DACTE: o que o desenho não lê, sem depender de coincidência. */
+function semEfeito(xml: string): string[] {
+  const impresso = (x: string): string => {
+    try {
+      return textosDe(dacte(x)).join('|');
+    } catch (e) {
+      return String(e);
+    }
+  };
+  const original = impresso(xml);
+  const raiz = raizDe(xml);
+  const caminhos: string[] = [];
+  percorrer(xml, (caminho, valor) => {
+    caminhos.push(caminho);
+    return valor;
+  });
+  return caminhos.filter((alvo, i) => {
+    const tipo = tipoSimples(raiz, alvo.split('/').slice(2));
+    const trocar = (escolha: (valor: string) => string): string => {
+      let n = -1;
+      return percorrer(xml, (_, valor) => (++n === i ? escolha(valor) : valor));
+    };
+    let quantos = 0;
+    trocar((v) => {
+      quantos = outros(tipo, v).length;
+      return v;
+    });
+    return Array.from({ length: quantos }, (_, k) => trocar((v) => outros(tipo, v)[k] ?? v)).every(
+      (x) => impresso(x) === original,
+    );
+  });
 }
 
 async function xmlDe(e: Entrada): Promise<string> {
@@ -169,4 +254,16 @@ describe('todo campo do CT-e sai no DACTE', () => {
       expect(perdidos(noMaximo(repetido(xml)))).toEqual([]);
     }, 30000);
   }
+
+  for (const [nome, entrada] of Object.entries(ENTRADAS)) {
+    test(`trocar o valor muda o DACTE: ${nome}`, async () => {
+      const parados = semEfeito(await xmlDe(entrada));
+      for (const c of parados) sobram.delete(declarado(c) ?? '');
+      expect(parados.filter((c) => !naoSai(c))).toEqual([]);
+    }, 60000);
+  }
+
+  test('a lista do que não sai não tem sobra', () => {
+    expect([...sobram]).toEqual([]);
+  });
 });
