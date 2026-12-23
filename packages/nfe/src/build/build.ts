@@ -65,12 +65,14 @@ import { calculadoraIbsCbs } from '../rtc.ts';
 import type { Instante } from '../time.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
 import { VERSAO_PACOTE } from '../versao-gerada.ts';
+import { avisosDoCredito, creditoDoPedido } from './credito.ts';
 import { conferirDestinatario } from './destinatario.ts';
 import {
   aliquotasDeOutroRegime,
   decimaisInvalidos,
   grupoInvalido,
   ibsCbsNoTotal,
+  temCreditoDeduzido,
   temDiferimento,
   totalIbsCbs,
 } from './ibscbs.ts';
@@ -241,6 +243,12 @@ export interface AvisoNfe {
    * sinete calculou levou só o que o comprador paga na nota, já sem o valor diferido. Não há fonte que diga se o diferido
    * também entra. Para mudar, informe o `vBC` do ICMS.
    *
+   * `icms_com_ibs_deduzido`: o mesmo, no item em que o crédito presumido foi deduzido do IBS (UB54a-10).
+   *
+   * `credito_presumido_a_conferir`: a nota leva crédito presumido (`gCredPresOper`) num caso que nenhuma regra publicada
+   * resolve. Um é a devolução. O outro é a compra de bem móvel usado (código 04) com o crédito fora da condição
+   * suspensiva. A mensagem diz qual.
+   *
    * `cobranca_difere_do_total`: IBS, CBS ou IS somam no `vNFTot`, e o valor da `cobranca` é outro. Pode estar certo
    * (entrada, cobrança parcial, retenção): nenhuma regra da SEFAZ liga os dois. Confira se a cobrança deixou os tributos
    * de fora.
@@ -254,6 +262,8 @@ export interface AvisoNfe {
     | 'icms_sem_ibs_cbs'
     | 'icms_st_menor_com_ibs_cbs'
     | 'icms_com_ibs_cbs_diferido'
+    | 'icms_com_ibs_deduzido'
+    | 'credito_presumido_a_conferir'
     | 'cobranca_difere_do_total'
     | 'devolucao_sem_origem';
   readonly mensagem: string;
@@ -1128,6 +1138,9 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
           cClassTrib: c.cClassTrib,
           ...(c.indDoacao ? { indDoacao: c.indDoacao } : {}),
           ...(c.cCredPres ? { cCredPres: c.cCredPres } : {}),
+          ...(c.gCredPresOper
+            ? { gCredPresOper: creditoDoPedido(ctx, { ...c, gCredPresOper: c.gCredPresOper }, pc, entrada.tpNF) }
+            : {}),
           ...(c.gTribRegular ? { gTribRegular: c.gTribRegular } : {}),
           ...(c.gRedBC ? { gRedBC: { ...(vRedBCIBS ? { vRedBCIBS } : {}), ...(vRedBCCBS ? { vRedBCCBS } : {}) } } : {}),
           ...(c.gDif ? { gDif: { pDifUF: pDif('pDifUF'), pDifMun: pDif('pDifMun'), pDifCBS: pDif('pDifCBS') } } : {}),
@@ -1346,6 +1359,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   // Itens com IBS e CBS em que o sinete calculou a base do ICMS próprio: só neles a opção tem efeito.
   const comBaseCalculada: ItemMontado[] = [];
   const comDiferido: ItemMontado[] = [];
+  const comDeduzido: ItemMontado[] = [];
   // vItem e vNFTot existem quando a nota tem tributo da reforma: IBS/CBS ou IS (NT 2025.002, VB01 e W60).
   const temReforma = gruposIbsCbs.length > 0 || itens.some((m) => (m.det.imposto as { IS?: unknown }).IS !== undefined);
   if (temReforma) {
@@ -1363,6 +1377,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
         if (m.baseIcmsCalculada && !vIbsCbs.isZero()) comBaseCalculada.push(m);
         // Com diferimento integral nada soma na base, e a dúvida é a mesma.
         if (m.baseIcmsCalculada && ibsCbsNoIcms && temDiferimento(g)) comDiferido.push(m);
+        if (m.baseIcmsCalculada && ibsCbsNoIcms && temCreditoDeduzido(g)) comDeduzido.push(m);
       }
       (m.det as Record<string, unknown>).vItem = ctx.s(vItem, D1302);
       vNFTot = vNFTot.plus(vItem);
@@ -1400,6 +1415,20 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
         'a base do ICMS foi calculada com IBS e CBS já sem o valor diferido; confira a regra do seu estado e, se o diferido também entra, informe o vBC do ICMS',
       itens: comDiferido.map(nItemDe),
     });
+  if (comDeduzido.length > 0)
+    avisos.push({
+      code: 'icms_com_ibs_deduzido',
+      mensagem:
+        'a base do ICMS foi calculada com o IBS já sem o crédito presumido deduzido; confira a regra do seu estado e, se o valor deduzido também entra, informe o vBC do ICMS',
+      itens: comDeduzido.map(nItemDe),
+    });
+  avisos.push(
+    ...avisosDoCredito(
+      itens.map((m) => ({ nItem: nItemDe(m), IBSCBS: (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS })),
+      entrada.tpNF,
+      finNFeIn,
+    ),
+  );
   const stMenor = comBaseCalculada
     .filter(
       ({ stSemIbsCbs: sem, icms }) =>
