@@ -407,7 +407,7 @@ try {
     );
     record(
       'bundle de @sinete/da/nfse sem o layout nem o schema da NF-e',
-      nfse.includes('DANFSe v2.0') && vazouNfse.length === 0 && !nfse.includes('CONTROLE DO FISCO'),
+      nfse.includes('DANFSe v2.1') && vazouNfse.length === 0 && !nfse.includes('CONTROLE DO FISCO'),
       `nfse ${tamanho['so-nfse']} bytes (minificado); vazou [${vazouNfse.join(', ')}]`,
     );
   }

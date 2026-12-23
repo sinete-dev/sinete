@@ -2,13 +2,13 @@
  * DANFSe v2 em A4 retrato numa página só (NT SE/CGNFS-e 008/2026 v1.03.01): o modelo do Anexo I com as posições e os
  * tamanhos do 2.4.5 (`data/leiaute-danfse.ts`). Blocos, na ordem do anexo: cabeçalho (2.4.3), identificação da
  * NFS-e com o QR Code (2.1.1 e 2.1.2), prestador (2.1.3), tomador (2.1.4), destinatário (2.1.5), intermediário
- * (2.1.6), serviço (2.1.7), tributação municipal (2.1.8), federal (2.1.9) e IBS/CBS (2.1.10), valor total (2.1.11),
- * informações complementares (2.1.13) e canhoto opcional (2.1.13).
+ * (2.1.6), serviço (2.1.7), tributação municipal (2.1.8), federal (2.1.9) e IBS/CBS (2.1.10), Simples Nacional
+ * (2.1.11), valor total (2.1.12), informações complementares (2.1.13) e canhoto opcional (2.1.14).
  *
  * A página é uma só (2.2), então a altura que sobra dos blocos fixos vai para a descrição do serviço e para as
  * informações complementares, os dois quadros que a NT deixa crescer (2.3.1 a 2.3.3), e o que não cabe termina em
  * reticências (2.1). A linha dos tributos aproximados é fixa e nunca é cortada (2.4.5, informações complementares).
- * Conteúdo nunca abaixo de 7 pt (2.4.3 e 2.4.4); campo sem dado no XML sai com traço (nota 12).
+ * Conteúdo nunca abaixo de 7 pt (2.4.3 e 2.4.4); campo sem dado no XML sai com traço (nota 14).
  */
 
 import { ufPorCUf } from '@sinete/core';
@@ -41,7 +41,7 @@ export interface DanfseOpcoes {
    * `true`.
    */
   readonly substituicao?: string | true;
-  /** Canhoto (2.1.13 e 2.3.3: opcional). Padrão: com canhoto, como no Anexo I. */
+  /** Canhoto (2.1.14 e 2.3.3: opcional). Padrão: com canhoto, como no Anexo I. */
   readonly canhoto?: boolean;
   /**
    * Nome do município pelo código IBGE, para os endereços (2.4.5: "Utilizar a descrição destes códigos"). O XML só
