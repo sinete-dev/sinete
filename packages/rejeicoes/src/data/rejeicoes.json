@@ -150,19 +150,28 @@
       "codigo": "114",
       "efeito": "rejeicao",
       "mensagem": "SVC não ativada para a SEFAZ do Emitente",
+      "mensagens": ["SVC não ativada para a SEFAZ do Emitente", "SVC-[XX] desabilitada pela SEFAZ de Origem"],
       "modelos": ["55"],
       "fonte": "NT 2013.007 v1.03, regra C03.2",
       "regras": [
         {
           "documento": "nt2013007",
           "id": "C03.2"
+        },
+        {
+          "documento": "nt2013007",
+          "id": "GB02.2"
+        },
+        {
+          "documento": "nt2013007",
+          "id": "K05.1"
         }
       ],
       "categoria": "regra-negocio",
-      "causaProvavel": "A nota foi enviada à SEFAZ Virtual de Contingência (SVC), mas a SEFAZ de origem não ativou a SVC para a UF ou já a desativou. A nota não foi analisada.",
-      "comoCorrigir": "Consulte o status do serviço na SEFAZ da UF e na SVC. Com a SEFAZ da UF no ar, emita de novo em emissão normal. A SVC só recebe enquanto a consulta de status dela devolve 107.",
+      "causaProvavel": "A SEFAZ de origem não ativou a SEFAZ Virtual de Contingência (SVC) para a UF, ou já a desativou. Enquanto isso, a SVC não recebe nota da UF. O código vem tanto na consulta de status quanto na autorização, e nenhuma das duas analisa a nota.",
+      "comoCorrigir": "Consulte o status do serviço na SEFAZ da UF. Se ela estiver no ar, emita em emissão normal. Se estiver parada, espere e consulte de novo: a SVC só recebe enquanto a consulta de status dela devolve 107.",
       "referencia": "NT 2013.007 v1.03, regras C03.2, GB02.2 e K05.1",
-      "orientacao": "A contingência da SEFAZ não está ativa para o seu estado, e a nota não foi analisada. Transmita novamente em emissão normal, pois não é erro no preenchimento."
+      "orientacao": "A contingência da SEFAZ não está ativa para o seu estado. Quando a SEFAZ do seu estado estiver no ar, transmita em emissão normal, pois não é erro no preenchimento."
     },
     {
       "codigo": "126",
@@ -226,7 +235,7 @@
         {
           "documento": "nt2026007",
           "id": "C17-43",
-          "campo": "C17"
+          "campo": "C02"
         }
       ],
       "categoria": "regra-negocio"
@@ -1258,7 +1267,7 @@
         {
           "documento": "moc70-anexo1",
           "id": "1C17-60",
-          "campo": "C17"
+          "campo": "C02"
         }
       ],
       "categoria": "cadastro",
@@ -6036,7 +6045,7 @@
         {
           "documento": "moc70-anexo1",
           "id": "1C17-70",
-          "campo": "C17"
+          "campo": "C02a"
         }
       ],
       "categoria": "cadastro"
@@ -6066,7 +6075,7 @@
         {
           "documento": "moc70-anexo1",
           "id": "5E17-80",
-          "campo": "E17"
+          "campo": "E03"
         }
       ],
       "categoria": "cadastro"
@@ -6100,7 +6109,7 @@
         {
           "documento": "moc70-anexo1",
           "id": "N28-10",
-          "campo": "N28"
+          "campo": "E18"
         }
       ],
       "categoria": "regra-negocio"
@@ -12887,7 +12896,7 @@
         {
           "documento": "nt2025002",
           "id": "UB66a-10",
-          "campo": "UB66a"
+          "campo": "C22"
         }
       ],
       "categoria": "reforma"
@@ -15170,7 +15179,7 @@
         {
           "documento": "nt2025002",
           "id": "5E17-90",
-          "campo": "E17"
+          "campo": "C26"
         }
       ],
       "categoria": "reforma"
@@ -15185,7 +15194,7 @@
         {
           "documento": "nt2025002",
           "id": "5E17-100",
-          "campo": "E17"
+          "campo": "C26"
         }
       ],
       "categoria": "reforma"

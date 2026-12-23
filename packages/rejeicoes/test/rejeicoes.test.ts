@@ -100,6 +100,12 @@ describe('catálogo', () => {
     expect(campos('176')).toEqual(['G15']);
     expect(campos('177')).toEqual(['G02']);
     expect(campos('861')).toEqual(['W04h']);
+    // CNPJ, CPF e SUFRAMA que a fonte põe no grupo da IE ou do imposto.
+    expect(campos('245')).toEqual(['C02']);
+    expect(campos('621')).toEqual(['C02a']);
+    expect(campos('623')).toEqual(['E03']);
+    expect(campos('625')).toEqual(['E18']);
+    expect(campos('1190')).toEqual(['C22']);
     // O texto da 1C03-10 traz 935, mas a mensagem dela é a do 936 na tabela 4.4.2.
     expect(campos('935')).toEqual(['W03']);
     expect(campos('936')).toEqual(['C03']);
@@ -109,7 +115,9 @@ describe('catálogo', () => {
       for (const campo of campos(c)) expect(campo, c).toBeUndefined();
     }
     // Fora as da curadoria, todo `campo` é o id da própria regra, sem a ordem e o sufixo.
-    const curadas = ['5AF17-10', '5AF17-20', '5BG17-10', '5BG17-20', 'W04b-10'];
+    const curadas = (
+      '5AF17-10 5AF17-20 5BG17-10 5BG17-20 W04b-10 ' + '1C17-60 1C17-70 5E17-80 C17-43 5E17-90 5E17-100 N28-10 UB66a-10'
+    ).split(' ');
     for (const r of REJEICOES)
       for (const g of r.regras)
         if (g.campo && !curadas.includes(g.id))
@@ -120,8 +128,10 @@ describe('catálogo', () => {
     expect(rejeicaoPorCodigo('114')).toMatchObject({
       mensagem: 'SVC não ativada para a SEFAZ do Emitente',
       modelos: ['55'],
+      mensagens: ['SVC não ativada para a SEFAZ do Emitente', 'SVC-[XX] desabilitada pela SEFAZ de Origem'],
       fonte: 'NT 2013.007 v1.03, regra C03.2',
     });
+    expect(rejeicaoPorCodigo('114')?.regras.map((r) => r.id)).toEqual(['C03.2', 'GB02.2', 'K05.1']);
     expect(dicaRejeicao('114')?.orientacao).toBeDefined();
     expect(rejeicaoPorCodigo('997')).toBeUndefined();
   });

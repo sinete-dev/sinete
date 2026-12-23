@@ -97,7 +97,15 @@ const curadoria = (await Bun.file(path.join(here, 'curadoria.json')).json()) as 
    */
   adicionais?: Record<
     string,
-    { message: string; doc: string; rule: string; modelos: string[]; effect: 'rejeicao' | 'denegacao' }
+    {
+      message: string;
+      doc: string;
+      rule: string;
+      modelos: string[];
+      effect: 'rejeicao' | 'denegacao';
+      /** Outras regras do mesmo documento com o código, e a mensagem delas quando é outra. */
+      outras?: { rule: string; message?: string }[];
+    }
   >;
   /** Campo da nota nas regras cujo id não é o do campo que elas conferem, ou `null` quando o campo não existe mais. */
   camposDasRegras?: Record<string, { campo: string | null; motivo: string }>;
@@ -417,18 +425,23 @@ for (const [doc, rows] of [
 for (const [code, a] of Object.entries(curadoria.adicionais ?? {})) {
   const doc = docById.get(a.doc);
   if (!doc) throw new Error(`curadoria.adicionais: ${code} cita o documento ${a.doc}, fora de sources.json`);
-  const linha = new RegExp(`^\\s*${a.rule.replace(/[-.]/g, '\\$&')}\\s.*\\s${code}\\s`);
-  if (!lines(a.doc).some((l) => linha.test(l))) {
-    throw new Error(`curadoria.adicionais: regra ${a.rule} com o código ${code} não encontrada em ${doc.citation}`);
+  const outras = a.outras ?? [];
+  const regras = [a.rule, ...outras.map((o) => o.rule)];
+  for (const regra of regras) {
+    const linha = new RegExp(`^\\s*${regra.replace(/[-.]/g, '\\$&')}\\s.*\\s${code}\\s`);
+    if (!lines(a.doc).some((l) => linha.test(l)))
+      throw new Error(`curadoria.adicionais: regra ${regra} com o código ${code} não encontrada em ${doc.citation}`);
   }
+  const mensagens = [...new Set([a.message, ...outras.map((o) => o.message ?? a.message)])];
   if (entries.has(code)) throw new Error(`curadoria.adicionais: ${code} já está no catálogo; tire de adicionais`);
   entries.set(code, {
     code,
     effect: a.effect,
     message: a.message,
+    ...(mensagens.length > 1 ? { messages: mensagens } : {}),
     modelos: [...a.modelos],
     source: `${doc.citation}, regra ${a.rule}`,
-    rules: [{ doc: a.doc, id: a.rule }],
+    rules: regras.map((id) => ({ doc: a.doc, id })),
     category: 'regra-negocio',
   });
 }

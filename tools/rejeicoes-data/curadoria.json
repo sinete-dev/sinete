@@ -15,10 +15,10 @@
       "orientacao": "A SEFAZ do seu estado está temporariamente indisponível e ainda não analisou sua nota. Aguarde alguns minutos e transmita novamente, pois não é erro no preenchimento."
     },
     "114": {
-      "causaProvavel": "A nota foi enviada à SEFAZ Virtual de Contingência (SVC), mas a SEFAZ de origem não ativou a SVC para a UF ou já a desativou. A nota não foi analisada.",
-      "comoCorrigir": "Consulte o status do serviço na SEFAZ da UF e na SVC. Com a SEFAZ da UF no ar, emita de novo em emissão normal. A SVC só recebe enquanto a consulta de status dela devolve 107.",
+      "causaProvavel": "A SEFAZ de origem não ativou a SEFAZ Virtual de Contingência (SVC) para a UF, ou já a desativou. Enquanto isso, a SVC não recebe nota da UF. O código vem tanto na consulta de status quanto na autorização, e nenhuma das duas analisa a nota.",
+      "comoCorrigir": "Consulte o status do serviço na SEFAZ da UF. Se ela estiver no ar, emita em emissão normal. Se estiver parada, espere e consulte de novo: a SVC só recebe enquanto a consulta de status dela devolve 107.",
       "referencia": "NT 2013.007 v1.03, regras C03.2, GB02.2 e K05.1",
-      "orientacao": "A contingência da SEFAZ não está ativa para o seu estado, e a nota não foi analisada. Transmita novamente em emissão normal, pois não é erro no preenchimento."
+      "orientacao": "A contingência da SEFAZ não está ativa para o seu estado. Quando a SEFAZ do seu estado estiver no ar, transmita em emissão normal, pois não é erro no preenchimento."
     },
     "203": {
       "causaProvavel": "O emitente não está habilitado a emitir NF-e no cadastro da SEFAZ da UF (credenciamento ausente, suspenso ou ainda não processado).",
@@ -538,6 +538,14 @@
     }
   },
   "camposDasRegras": {
+    "1C17-60": { "campo": "C02", "motivo": "O CNPJ do emitente é que não está no cadastro, e não a IE." },
+    "1C17-70": { "campo": "C02a", "motivo": "O CPF do emitente é que não está no cadastro, e não a IE." },
+    "5E17-80": { "campo": "E03", "motivo": "O CPF do destinatário é que não está no cadastro, e não a IE." },
+    "C17-43": { "campo": "C02", "motivo": "A regra exige o CNPJ do emitente." },
+    "5E17-90": { "campo": "C26", "motivo": "A regra exige o grupo de contranota de produtor rural." },
+    "5E17-100": { "campo": "C26", "motivo": "A regra recusa o grupo de contranota de produtor rural." },
+    "N28-10": { "campo": "E18", "motivo": "A regra exige a inscrição SUFRAMA do destinatário." },
+    "UB66a-10": { "campo": "C22", "motivo": "A regra exige a inscrição SUFRAMA do emitente." },
     "5AF17-10": {
       "campo": "F15",
       "motivo": "A regra acusa a IE do local de retirada não informada. O leiaute não tem F17."
@@ -565,7 +573,8 @@
       "doc": "nt2013007",
       "rule": "C03.2",
       "modelos": ["55"],
-      "effect": "rejeicao"
+      "effect": "rejeicao",
+      "outras": [{ "rule": "GB02.2" }, { "rule": "K05.1", "message": "SVC-[XX] desabilitada pela SEFAZ de Origem" }]
     },
     "672": {
       "message": "NF-e com DANFE Simplificado Tipo 2 com versão de qrCode não permitida",
