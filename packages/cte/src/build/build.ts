@@ -18,6 +18,7 @@ import { cteContingenciaDaUf, cteTpEmisDaSvc } from '../endpoints.ts';
 import type { Complemento, Contingencia, DadosCte, ResponsavelTecnico, Rodoviario } from '../model.ts';
 import type { TCTe_infCte } from '../schemas/4.00.ts';
 import { TCTe_infCte as InfCte, schema } from '../schemas/4.00.ts';
+import type { Instante } from '../time.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
 import { VERSAO_PACOTE } from '../versao-gerada.ts';
 import type { Obj } from './contexto.ts';
@@ -196,20 +197,27 @@ function lerValores(ctx: Ctx, entrada: DadosCte): Valores {
 type ContingenciaOffline = Extract<Contingencia, { readonly tpEmis: '2' }>;
 
 /** Devolve a contingência off-line, a única que leva `dhCont` e `xJust`. */
-function conferirContingencia({ issues }: Ctx, c: Contingencia | undefined, uf: Uf): ContingenciaOffline | undefined {
+function conferirContingencia(
+  { issues }: Ctx,
+  c: Contingencia | undefined,
+  uf: Uf,
+  emissao: Instante,
+): ContingenciaOffline | undefined {
   if (c === undefined) return undefined;
   const add = (campo: string, mensagem: string): void =>
     issues.add(`contingencia.${campo}`, 'contingencia_invalida', mensagem);
   if (c.tpEmis === '2') {
     if (c.dhCont === undefined) {
       issues.regra('contingencia.dhCont', 'campo_obrigatorio', 'informe a entrada em contingência', ['G009', '587']);
+    } else if (Number.isNaN(c.dhCont.getTime())) {
+      add('dhCont', 'data inválida');
+    } else if (c.dhCont.getTime() > emissao.getTime()) {
+      add('dhCont', 'entrada em contingência posterior à emissão');
     }
     if (c.xJust === undefined) {
       issues.regra('contingencia.xJust', 'campo_obrigatorio', 'informe o motivo da contingência', ['G009', '587']);
-    } else if (c.xJust.length < 15 || c.xJust.length > 256) {
-      add('xJust', 'justificativa de 15 a 256 caracteres');
     }
-    return c.dhCont === undefined ? undefined : c;
+    return c;
   }
   if (c.tpEmis !== '7' && c.tpEmis !== '8') {
     add('tpEmis', 'contingência de tpEmis 2 (off-line), 7 (SVC-RS) ou 8 (SVC-SP)');
@@ -398,7 +406,7 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
   if (!/^\d{8}$/.test(cCT)) issues.add('cCT', 'campo_invalido', 'cCT tem 8 algarismos');
 
   const tpEmis = entrada.contingencia?.tpEmis ?? '1';
-  const offline = conferirContingencia(ctx, entrada.contingencia, uf);
+  const offline = conferirContingencia(ctx, entrada.contingencia, uf, opcoes.tempo.emissao.agora());
 
   const participantes = montarParticipantes(ctx, entrada, homologacao);
   const emissao: Emissao = {

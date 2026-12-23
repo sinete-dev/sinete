@@ -17,6 +17,9 @@ const OFFLINE: Contingencia = {
   dhCont: relogioFixo(EMISSAO).agora(),
   xJust: 'Sem acesso à internet na filial',
 };
+const AMANHA = relogioFixo(Date.parse(EMISSAO) + 86_400_000).agora();
+const INVALIDA = relogioFixo(EMISSAO).agora();
+INVALIDA.setTime(Number.NaN);
 const com = (contingencia: unknown): DadosCte => cte({ contingencia: contingencia as Contingencia });
 
 async function achados(e: DadosCte): Promise<string[]> {
@@ -40,7 +43,10 @@ describe('montagem', () => {
   test('o que está errado sai por campo', async () => {
     const casos: [unknown, string[]][] = [
       [{ tpEmis: '2' }, ['contingencia.dhCont 587', 'contingencia.xJust 587']],
-      [{ ...OFFLINE, xJust: 'curta' }, ['contingencia.xJust contingencia_invalida']],
+      [{ ...OFFLINE, xJust: 'curta' }, ['contingencia.xJust campo_invalido']],
+      [{ ...OFFLINE, xJust: ' Sem acesso à internet' }, ['contingencia.xJust campo_invalido']],
+      [{ ...OFFLINE, dhCont: AMANHA }, ['contingencia.dhCont contingencia_invalida']],
+      [{ ...OFFLINE, dhCont: INVALIDA }, ['contingencia.dhCont contingencia_invalida']],
       [{ tpEmis: '8' }, ['contingencia.tpEmis contingencia_invalida']],
       [{ tpEmis: '5' }, ['contingencia.tpEmis contingencia_invalida']],
       [{ ...OFFLINE, tpEmis: '7' }, ['contingencia.dhCont 586', 'contingencia.xJust 586']],
