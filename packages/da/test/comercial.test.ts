@@ -155,6 +155,38 @@ describe('valores comerciais', () => {
     }
   });
 
+  test('base sem o ICMS e com o II: o desconto abatido ou não se reconhece nos dois casos', () => {
+    // 100,00 com 10,00 de desconto e 18,00 de ICMS. Base 82,00: cheio menos o ICMS. Base 72,00: abateu também o desconto.
+    const icms = (xml: string) => xml.replace(/<vICMS>[^<]*/, '<vICMS>18.00');
+    const item = { vUnCom: '100.00', vProd: '100.00', extras: '<vDesc>10.00</vDesc>' };
+    const tot = { vProd: '100.00', vDesc: '10.00', vNF: '90.00' };
+    const cheio = de(icms(xmlDe([{ ...item, vBC: '82.00', vCBS: '8.53' }], tot, '98.53')));
+    expect(cheio.itens[0]).toMatchObject({ vProd: '108.53', vDesc: '10.00' });
+    const abatido = de(icms(xmlDe([{ ...item, vBC: '72.00', vCBS: '7.49' }], tot, '97.49')));
+    expect(abatido.itens[0]).toMatchObject({ vProd: '108.32', vDesc: '10.83' });
+    // Importação: 1.000,00 com 100,00 de desconto e 144,00 de II, base 1.044,00.
+    const imp = {
+      vUnCom: '1000.00',
+      vProd: '1000.00',
+      extras: '<vDesc>100.00</vDesc>',
+      vBC: '1044.00',
+      vCBS: '108.58',
+    };
+    const xml = xmlDe([imp], { vProd: '1000.00', vDesc: '100.00', vII: '144.00', vNF: '1044.00' }, '1152.58');
+    const ii = '<II><vBC>1000.00</vBC><vDespAdu>0.00</vDespAdu><vII>144.00</vII><vIOF>0.00</vIOF></II>';
+    const importado = de(xml.replace('</ICMS>', `</ICMS>${ii}`));
+    expect(importado.itens[0]).toMatchObject({ vProd: '1120.64', vDesc: '112.06' });
+  });
+
+  test('IS por unidade com o pIS zerado: a base dele não diz se o desconto foi abatido', () => {
+    const item = { vProd: '100.00', vBC: '81.50', extras: '<vDesc>20.00</vDesc>', vCBS: '8.52', vIS: '1.50' };
+    const xml = xmlDe([item], { vProd: '100.00', vDesc: '20.00', vNF: '80.00' }, '90.02').replace(
+      '<vBCIS>81.50</vBCIS><pIS>2.5000</pIS>',
+      '<vBCIS>100.00</vBCIS><pIS>0.0000</pIS>',
+    );
+    expect(de(xml).itens[0]).toMatchObject({ vProd: '112.15', vDesc: '22.13' });
+  });
+
   test('alíquota alta sobre o próprio valor líquido continua proporcional', () => {
     // IS de 150% sobre 110,00 de produto e frete, com 10,00 de desconto já abatidos.
     const item = {

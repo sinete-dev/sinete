@@ -161,16 +161,26 @@ const doItem = (it: ItemView): NotaComercial['itens'][number] => ({
 });
 
 /**
- * O tributo foi calculado sem abater o desconto? Diz a base dele no XML: maior que o valor líquido do item, fora o IS, que
- * entra na base do IBS e da CBS. Nesse caso o desconto não leva tributo, e a proporção é sobre o valor cheio.
+ * O tributo foi calculado sem abater o desconto? O XML não diz, e a base dele também muda com o ICMS, que sai, e com o II e
+ * o IS, que entram. Vale como sim a base maior que a maior possível com o desconto abatido, ou igual ao valor cheio menos o
+ * ICMS sem ser igual a nenhuma das que abatem. Na dúvida é não: o desconto leva a parte dele do tributo.
  */
-function tributadoPeloCheio(it: ItemView, liquido: bigint): boolean {
-  if (centavos(it.vDesc) === 0n) return false;
-  const comIs = liquido + centavos(it.is?.vIS);
+function tributadoPeloCheio(it: ItemView, bruto: bigint, desc: bigint): boolean {
+  if (desc === 0n) return false;
+  const icms = centavos(it.vICMS);
+  const igual = (a: bigint, b: bigint): boolean => a - b <= 2n && b - a <= 2n;
+  const cheia = (base: string | undefined, soma: bigint): boolean => {
+    const b = centavos(base);
+    const com = bruto + soma;
+    if (b > com - desc + 2n) return true;
+    return igual(b, com - icms) && !igual(b, com - desc) && !igual(b, com - desc - icms);
+  };
+  const ii = centavos(it.vII);
+  const comIs = ii + centavos(it.is?.vIS);
   return (
-    centavos(it.is?.vBCIS) > liquido ||
-    centavos(it.ibscbs?.vBC) > comIs ||
-    it.mono.some((m) => !m.adRem && centavos(m.base) > comIs)
+    (Number(it.is?.pIS) > 0 && cheia(it.is?.vBCIS, ii)) ||
+    (it.ibscbs !== undefined && cheia(it.ibscbs.vBC, comIs)) ||
+    it.mono.some((m) => !m.adRem && cheia(m.base, comIs))
   );
 }
 
@@ -191,7 +201,7 @@ function repartir(it: ItemView, total: bigint): NotaComercial['itens'][number] {
   const tributo = { percentual: total - porUnidade, porUnidade };
   const bruto = prod + frete + seg + outro;
   const liquido = bruto - desc;
-  const cheia = tributadoPeloCheio(it, liquido);
+  const cheia = tributadoPeloCheio(it, bruto, desc);
   const base = cheia ? bruto : liquido;
   const com = (v: bigint): bigint => (base > 0n ? v + dividir(v * tributo.percentual, base) : v);
   const [f, s, o, d] = [com(frete), com(seg), com(outro), cheia ? desc : com(desc)];
