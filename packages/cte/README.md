@@ -37,7 +37,7 @@ else for (const o of r.ocorrencias) console.log(o.caminho, o.mensagem);
 
 **Modal:** o grupo informado (`rodoviario`, `aereo`, `aquaviario`, `ferroviario`, `dutoviario` ou `multimodal`) define o `modal` do CT-e, e só um deles entra. O aéreo exige a origem e o destino em `complemento.fluxo`. Os contêineres do aquaviário só vão no redespacho intermediário e no serviço vinculado. O `tpServ` `'4'` exige `multimodais`, as chaves dos CT-e do operador, que tem de ser o tomador. As regras conferidas são G025 a G032, G055 a G058, G070 a G075 do Anexo I e, da NT 2025.001, 371 a 374 (dutoviário) e 759 (cabotagem).
 
-**O que ainda não monta:** compra governamental e DC-e nos documentos transportados.
+**O que ainda não monta:** compra governamental, DC-e nos documentos transportados e a vinculação do pagamento (`pgtoVinc`, NT 2026.001), que a NT chama de preparatória e só passa a valer com o split payment, previsto para 2027.
 
 **CT-e globalizado:** não monta nem vai montar. A NT 2026.004 (item 9) o veda, e a SEFAZ o recusa (rejeição 1085, em produção desde 14/12/2026).
 
@@ -216,7 +216,7 @@ await cliente.cartaCorrecao({
 O registro volta como `autorizado` (135, 136 ou 134), com o `procEventoCTe` pronto para guardar. O pedido com campo errado lança `ErroDeValidacao` com todas as ocorrências, antes de assinar.
 
 - **Cancelamento.** Até 168 horas da autorização. A SEFAZ recusa o do CT-e que já tem carta de correção, comprovante de entrega, MDF-e ou CT-e complementar.
-- **Carta de correção.** Até 20 por CT-e. Os campos que ela não altera estão em `src/data/carta-correcao.json`, da NT 2024.001, e `campoVedadoNaCartaCorrecao` responde por um deles. A existência do grupo e do campo no leiaute não é conferida.
+- **Carta de correção.** Até 20 por CT-e. Os campos que ela não altera estão em `src/data/carta-correcao.json`, da NT 2024.001, e `campoVedadoNaCartaCorrecao` responde por um deles. A existência do grupo e do campo no leiaute não é conferida: a regra é facultativa, e cada UF decide se recusa (rejeição 525).
 - **Comprovante de entrega e insucesso na entrega.** Um em vigor por CT-e: para trocar, cancele o anterior com `cancelarComprovanteEntrega` ou `cancelarInsucessoEntrega`. As NF-e entregues são obrigatórias no serviço normal e vedadas nos outros. `hashDaEntrega` calcula o hash da imagem.
 - **Registro do multimodal.** `registroMultimodal` acrescenta ao CT-e do modal multimodal, do operador, o serviço que não aponta para ele em `multimodais`. Até 20 por CT-e.
 - **Prestação em desacordo.** É do tomador, em até 45 dias da autorização, com o certificado e o assinador dele. `cancelarPrestacaoDesacordo` desfaz.
