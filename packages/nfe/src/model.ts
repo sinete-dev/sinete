@@ -1050,7 +1050,7 @@ export interface Contingencia {
 }
 
 /**
- * Nota que originou a devolução, o retorno, o complemento ou o ajuste, no que ela decide do IBS e da CBS. A devolução usa
+ * Nota que originou a devolução, o retorno ou o complemento, no que ela decide do IBS e da CBS. A devolução usa
  * as alíquotas da operação original (LC 214/2025, art. 17). De 01/01 a 28/02/2027 a data não basta, porque o mesmo dia
  * admite três regimes.
  */
@@ -1079,7 +1079,7 @@ export interface DadosNfe {
   readonly tpNFDebito?: '01' | '02' | '03' | '04' | '05' | '06' | '07' | '08' | '09';
   readonly tpNFCredito?: '01' | '02' | '03' | '04' | '05' | '06';
   /**
-   * Devolução, retorno, complemento e ajuste: data e regime da nota de origem. Decide as alíquotas de IBS e CBS e se eles
+   * Devolução, retorno, complemento, multa e juros e redução de valores: data e regime da nota de origem. Decide as alíquotas de IBS e CBS e se eles
    * somam no total, no lugar do relógio de fato gerador e de `MontarNfeOpcoes.regimeDaVirada`. Vale para a nota inteira:
    * itens de notas de regimes diferentes vão em devoluções separadas.
    */

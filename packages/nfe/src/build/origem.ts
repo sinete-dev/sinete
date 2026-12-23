@@ -19,6 +19,11 @@ export function devolveOperacao(e: DadosNfe): boolean {
   return pertence(e, reforma.origem.devolucao);
 }
 
+/** Nota que a NT deixa repetir as alíquotas da operação de origem: a única que aceita `origemIbsCbs`. */
+export function podeSeguirOrigem(e: DadosNfe): boolean {
+  return pertence(e, reforma.origem.podeSeguir);
+}
+
 function meioDia(dia: string): Instante | undefined {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return undefined;
   try {
@@ -37,7 +42,7 @@ export function conferirOrigemIbsCbs(
 ): { readonly fatoGerador: Instante; readonly regime: RegimeDaVirada | undefined } | undefined {
   const o = entrada.origemIbsCbs;
   if (o === undefined) return undefined;
-  if (!pertence(entrada, reforma.origem.podeSeguir)) {
+  if (!podeSeguirOrigem(entrada)) {
     issues.add(
       'origemIbsCbs',
       'combinacao_invalida',

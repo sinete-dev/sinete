@@ -231,6 +231,31 @@ describe('grupo pronto e Imposto Seletivo', () => {
     } as Partial<DadosNfe>);
     const itens = devolucao.itens.map((i) => ({ ...i, produto: { ...i.produto, CFOP: '5202' } }));
     expect(resumo(await montar({ ...devolucao, itens }, '2027-01-15T10:00:00', '2027')).p).toEqual(DE_2026.p);
+
+    // Sem a origem, o total soma tributos que a compra não cobrou: a nota avisa. Com ela, repete o total da compra.
+    for (const [quando, regime] of [
+      ['2027-01-15T10:00:00', '2027'],
+      ['2027-03-15T10:00:00', undefined],
+    ] as const)
+      for (const finNFe of ['4', '2'] as const) {
+        const d = { ...devolucao, finNFe, itens };
+        const sem = await montar(d, quando, regime, { ibsCbsNaBaseDoIcms: false });
+        expect(sem.infNFe.total.vNFTot).toBe('1010.00');
+        expect(sem.avisos?.map((a) => [a.code, a.itens])).toEqual([['devolucao_sem_origem', [1]]]);
+        const origemIbsCbs = { fatoGerador: '2027-01-10', regime: '2026' } as const;
+        const com = await montar({ ...d, origemIbsCbs }, quando, regime);
+        expect(com.infNFe.total.vNFTot).toBe('1000.00');
+        expect(com.avisos).toBeUndefined();
+      }
+  });
+
+  test('a recusa do grupo de outro regime só manda informar a origem na nota que a aceita', async () => {
+    const recusa = async (extra: Partial<DadosNfe>, erro: RegExp): Promise<void> => {
+      const d = await pronta('55', '2027', { destinatario: DEST_CONTRIBUINTE, ...extra });
+      await expect(montar(d, '2027-01-15T10:00:00', '2026')).rejects.toThrow(erro);
+    };
+    await recusa({ finNFe: '2', referenciadas: [{ refNFe: CHAVE_REF }] }, /ibscbs_regime_divergente.*origemIbsCbs/);
+    await recusa({ finNFe: '3' }, /ibscbs_regime_divergente.*escolha em regimeDaVirada/);
   });
 
   test('na compra do estado com o regime de 2027, o IBS de 0,1% da UF é da redistribuição', async () => {
@@ -388,7 +413,7 @@ describe('devolução e retorno seguem a nota de origem (origemIbsCbs)', () => {
     }
   });
 
-  test('sem a origem, a devolução calculada avisa; com ela, com grupo pronto, em venda ou antes de 2027, não', async () => {
+  test('sem a origem, a devolução calculada avisa; com ela, em venda ou antes de 2027, não', async () => {
     const codigos = async (d: DadosNfe, quando: string): Promise<unknown> =>
       (await montar(d, quando, '2026', { ibsCbsNaBaseDoIcms: false })).avisos?.map((a) => [a.code, a.itens]);
     const avisa = [['devolucao_sem_origem', [1]]];
