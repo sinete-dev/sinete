@@ -24,8 +24,13 @@ export {
   REDISTRIBUICAO_A_PARTIR_DE,
   redistribuir,
 } from './govpurchase.ts';
-export type { FormaDaMonofasia, FormasDaMonofasia } from './monofasia.ts';
-export { formasDaMonofasia } from './monofasia.ts';
+export type {
+  AliquotaDaCbsMonofasica,
+  CombustivelMonofasico,
+  FormaDaMonofasia,
+  FormasDaMonofasia,
+} from './monofasia.ts';
+export { aliquotaDaCbsMonofasica, formasDaMonofasia } from './monofasia.ts';
 export type {
   AliquotaAplicada,
   AliquotasInformadas,

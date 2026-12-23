@@ -40,9 +40,11 @@ export {
 } from './aliquotas/index.ts';
 export type {
   AliquotaAplicada,
+  AliquotaDaCbsMonofasica,
   AliquotasInformadas,
   AreaIncentivada,
   CalcularOpcoes,
+  CombustivelMonofasico,
   CompraGovernamental,
   CreditoPresumido,
   CreditoPresumidoTributo,
@@ -85,6 +87,7 @@ export type {
   Variaveis,
 } from './calcular/index.ts';
 export {
+  aliquotaDaCbsMonofasica,
   avaliar,
   calcular,
   calcularEm,
