@@ -97,13 +97,24 @@ export interface CancelarPrestacaoDesacordoCte extends EventoDaChave {
  * confere o valor: ele serve de índice para quem guarda a imagem.
  */
 export async function hashDaEntrega(chave: string, imagem: Uint8Array): Promise<string> {
-  const texto = new TextEncoder().encode(chave + codificarBase64(imagem));
+  const c = lerChaveAcesso(chave, { caminho: 'chave' });
+  if (!c.ok) throw c.erro;
+  const texto = new TextEncoder().encode(c.valor.chave + codificarBase64(imagem));
   return codificarBase64(new Uint8Array(await crypto.subtle.digest('SHA-1', texto)));
 }
 
 /** Os campos presentes do pedido, na ordem do leiaute. */
 function presentes<T extends object>(p: T, campos: readonly (keyof T & string)[]): Record<string, unknown> {
   return Object.fromEntries(campos.filter((c) => p[c] !== undefined).map((c) => [c, p[c]]));
+}
+
+/** Campos com conferência própria, porque a mensagem do schema não serve para eles. */
+const PROPRIOS: ReadonlySet<string> = new Set(['hashEntrega', 'hashTentativaEntrega', 'nTentativa']);
+
+/** SHA-1 em Base64: 20 octetos, 28 caracteres. */
+function hash(issues: Issues, caminho: string, valor: string | undefined): void {
+  if (valor === undefined || /^[A-Za-z0-9+/]{27}=$/.test(valor)) return;
+  issues.add(caminho, 'campo_invalido', 'deve ser um SHA-1 em Base64, com 28 caracteres (veja hashDaEntrega)');
 }
 
 function preparar<T extends EventoDaChave>(
@@ -120,7 +131,7 @@ function preparar<T extends EventoDaChave>(
     issues,
     p,
     tipo,
-    campos.map((c) => [c, c] as const),
+    campos.filter((c) => !PROPRIOS.has(c)).map((c) => [c, c] as const),
   );
   conferir(issues);
   exigir(descEvento, issues.list);
@@ -142,7 +153,12 @@ function chavesDeNfe(issues: Issues, chaves: readonly string[] | undefined, cSta
 
 function comNfe(e: EventoPronto, chaves: readonly string[] | undefined): EventoPronto {
   if (chaves === undefined || chaves.length === 0) return e;
-  return { ...e, detalhe: { ...e.detalhe, infEntrega: chaves.map((chNFe) => ({ chNFe })) } };
+  // A mesma leitura que conferiu a chave tira a pontuação dela.
+  const infEntrega = chaves.map((c) => {
+    const lida = lerChaveAcesso(c);
+    return { chNFe: lida.ok ? lida.valor.chave : c };
+  });
+  return { ...e, detalhe: { ...e.detalhe, infEntrega } };
 }
 
 /** O CNPJ ou CPF do tomador como vai no evento. O documento inválido volta como ocorrência (N04 e N05). */
@@ -165,7 +181,10 @@ export function prepararComprovante(p: ComprovanteEntregaCte): EventoPronto {
     p,
     evCECTe,
     ['nProt', 'dhEntrega', 'nDoc', 'xNome', 'latitude', 'longitude', 'hashEntrega', 'dhHashEntrega'],
-    (issues) => chavesDeNfe(issues, p.chNFe, '860'),
+    (issues) => {
+      hash(issues, 'hashEntrega', p.hashEntrega);
+      chavesDeNfe(issues, p.chNFe, '860');
+    },
   );
   return comNfe(e, p.chNFe);
 }
@@ -192,6 +211,10 @@ export function prepararInsucesso(p: InsucessoEntregaCte): EventoPronto {
       'dhHashTentativaEntrega',
     ],
     (issues) => {
+      if (n !== undefined && !(Number.isInteger(n) && n >= 1 && n <= 999)) {
+        issues.add('nTentativa', 'campo_invalido', 'deve ser um inteiro de 1 a 999');
+      }
+      hash(issues, 'hashTentativaEntrega', p.hashTentativaEntrega);
       if (p.tpMotivo === '4' && p.xJustMotivo === undefined) {
         issues.regra('xJustMotivo', 'campo_obrigatorio', 'informe a justificativa do motivo 4', ['Q18', '926']);
       }

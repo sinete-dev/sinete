@@ -22,6 +22,7 @@ export const CODIGOS_OCORRENCIA_CTE = [
   'valor_divergente',
   'ibscbs_invalido',
   'aliquota_desconhecida',
+  'contingencia_invalida',
   'schema',
 ] as const;
 

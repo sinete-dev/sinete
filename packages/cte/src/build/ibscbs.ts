@@ -7,7 +7,7 @@
 import type { ContextoDeTempo } from '@sinete/core';
 import type { ProvedorDeAliquotas } from '@sinete/ibs-cbs/aliquotas';
 import { aliquotasOficiais, ErroAliquotaDesconhecida } from '@sinete/ibs-cbs/aliquotas';
-import type { LocalDaOperacao, MotivoErroClassificacao, Roc } from '@sinete/ibs-cbs/calcular';
+import type { AliquotasInformadas, LocalDaOperacao, MotivoErroClassificacao, Roc } from '@sinete/ibs-cbs/calcular';
 import { calcular, ErroClassificacao, ErroRegimeNaoSuportado } from '@sinete/ibs-cbs/calcular';
 import type { DatasetIbsCbs } from '@sinete/ibs-cbs-dados';
 import tabela from '../data/ibs-cbs.json' with { type: 'json' };
@@ -151,6 +151,15 @@ function conferirDoacao(
   }
 }
 
+/** O que o regime não leva sai zerado, sem depender de alíquota que o documento não informa. */
+function semAliquotaOficial(regime: Regime): { readonly aliquotasInformadas?: AliquotasInformadas } {
+  if (!regime.gIBSCBS) {
+    return { aliquotasInformadas: { CBS: '0', IBSUF: '0', IBSMun: '0', motivo: 'CT-e sem gIBSCBS (NT 2026.005)' } };
+  }
+  if (!regime.cbsZerada) return {};
+  return { aliquotasInformadas: { CBS: '0', motivo: 'CRT 2 sem regime regular (NT 2026.005, item 2.2)' } };
+}
+
 /** Roda o motor, com a tributação do CT-e como item único. O que ele recusa vira ocorrência. */
 function calcularIbsCbs(p: PedidoIbsCbs, regime: Regime, fontes: Required<IbsCbsOpcoes>): Roc | undefined {
   const { ctx, entrada, ib } = p;
@@ -175,9 +184,7 @@ function calcularIbsCbs(p: PedidoIbsCbs, regime: Regime, fontes: Required<IbsCbs
                     vCBSEstCred: ctx.reqTexto(estorno.vCBSEstCred, `${CAMINHO}.gEstornoCred.vCBSEstCred`, D1302),
                   },
                 }),
-            ...(regime.cbsZerada
-              ? { aliquotasInformadas: { CBS: '0', motivo: 'CRT 2 sem regime regular (NT 2026.005, item 2.2)' } }
-              : {}),
+            ...semAliquotaOficial(regime),
           },
         ],
       },

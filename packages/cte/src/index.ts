@@ -9,7 +9,7 @@
  * - `rotuloDoCaminho`: o nome em português do campo de cada ocorrência.
  */
 
-export { assinarCte, comQrCode, qrCodeCte } from './assinar.ts';
+export { assinarCte, assinaturaQrCodeCte, comQrCode, qrCodeCte } from './assinar.ts';
 export type { CteMontado, MontarCteOpcoes, ResultadoMontagemCte } from './build/build.ts';
 export { CTE_NS, montarCte } from './build/build.ts';
 export type { IbsCbsOpcoes } from './build/ibscbs.ts';
@@ -22,6 +22,7 @@ export {
   cteContingenciaDaUf,
   cteEndpoint,
   cteHostsDoAmbiente,
+  cteTpEmisDaSvc,
   cteUrlQrCode,
   emitidoNaSvc,
 } from './endpoints.ts';
@@ -33,6 +34,7 @@ export type {
   Carga,
   Cobranca,
   Complemento,
+  Contingencia,
   DadosCte,
   DataDeEntrega,
   Destinatario,

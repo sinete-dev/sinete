@@ -55,6 +55,7 @@ const GRUPOS: readonly GrupoDeCaminho[] = [
   fixo(/^cobranca\b/, 'Cobrança'),
   fixo(/^autXML\b/, 'Autorizados a baixar o XML'),
   fixo(/^respTec\b/, 'Responsável técnico'),
+  fixo(/^contingencia\b/, 'Contingência'),
   // Documento montado (infCte)
   fixo(/^infCte\.ide\.toma[34]\b/, 'Tomador do serviço'),
   fixo(/^infCte\.ide\b/, 'Identificação do CT-e'),
@@ -78,6 +79,9 @@ const GRUPOS: readonly GrupoDeCaminho[] = [
 
 /** Campos pelo nome do leiaute (os mesmos na entrada e no XML, quando existem nos dois). */
 const CAMPOS: Readonly<Record<string, string>> = {
+  tpEmis: 'Tipo de emissão',
+  dhCont: 'Entrada em contingência',
+  xJust: 'Justificativa',
   IE: 'Inscrição estadual',
   IEST: 'Inscrição estadual do substituto tributário',
   CNPJ: 'CNPJ',

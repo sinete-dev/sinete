@@ -66,6 +66,14 @@ describe('regime normal', () => {
     const vRec = (v: string): DadosCte => ({ ...e, prestacao: { vTPrest: '4250.50', vRec: v } });
     expect((await montado(vRec('4336.50'), o)).infCte.vPrest.vRec).toBe('4336.50');
     expect(await achados(vRec('4336.51'), opcoes(o))).toEqual(['prestacao.vRec 531']);
+    // Com o IBS e a CBS errados o total é desconhecido, e o valor a receber não é acusado.
+    for (const [troca, esperado] of [
+      [{ ...INTEGRAL, cClassTrib: '999999' }, 'impostos.ibsCbs 312'],
+      [{ CST: '000', cClassTrib: '000001' }, 'impostos.ibsCbs.vBC 315'],
+    ] as const) {
+      const errado = { ...vRec('4336.50'), impostos: { ...e.impostos, ibsCbs: troca } };
+      expect(await achados(errado, opcoes(o))).toEqual([esperado]);
+    }
   });
 
   test('redução, sem alíquota, estorno e doação', async () => {
@@ -108,6 +116,11 @@ describe('regime normal', () => {
     if (r.ok) throw new Error('montou sem alíquota');
     const o = r.ocorrencias.find((i) => i.caminho === 'impostos.ibsCbs');
     expect(o).toMatchObject({ code: 'aliquota_desconhecida', origem: 'montagem' });
+    // O optante do Simples sem regime regular não leva alíquota oficial nenhuma.
+    const gTribSN = { gIBSSN: { pIBSSN: '1.5' }, gCBSSN: { pCBSSN: '0.123' } };
+    const documentos = { outros: [{ tpDoc: '00', nDoc: '1' }] } as const;
+    const simples = com({ CST: '000', cClassTrib: '000001', gTribSN }, { CRT: '1' }, { documentos });
+    expect((await montado(simples, { tempo })).infCte.imp.vTotDFe).toBe('4250.50');
   });
 
   test('o local da operação é o fim da prestação; no exterior, o início', async () => {

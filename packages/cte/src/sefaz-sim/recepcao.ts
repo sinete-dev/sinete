@@ -1,13 +1,13 @@
 /**
  * CTeRecepcaoSincV4: recepção síncrona de um CT-e modelo 57. Regras do MOC CT-e 4.00 Anexo I, na ordem dele: ambiente e
  * literal de homologação (G001 a G007), SVC (C09, G011, G012), chave (G014, G015), datas (G102, G103), emitente (G104),
- * QR Code (G212 a G216) e duplicidade (G157 a G159). As regras de preenchimento do `montarCte` não se repetem aqui, e o
+ * contingência (G008, G009), QR Code (G212 a G217) e duplicidade (G157 a G159). As regras de preenchimento do `montarCte` não se repetem aqui, e o
  * cadastro e as bases da SEFAZ ficam fora.
  */
 
 import { relogioFixo, ufPorCUf } from '@sinete/core';
 import type { ElementoXml } from '@sinete/core/xml';
-import { atributoDe, lerXml } from '@sinete/core/xml';
+import { atributoDe, decodificarBase64, lerXml } from '@sinete/core/xml';
 import { serializarRaiz } from '@sinete/schemas';
 import type { Documento } from '@sinete/sefaz-sim';
 import { conferirAssinaturaDoDocumento } from '@sinete/sefaz-sim';
@@ -25,6 +25,7 @@ import { preludio } from './preludio.ts';
 
 const CINCO_MINUTOS = 5 * 60_000;
 const PRAZO_DE_EMISSAO = 168 * 3_600_000;
+const TP_EMIS_OFFLINE = '2';
 export const VER_APLIC = 'SINETE_SIM_CTE';
 
 const PARTICIPANTES = [
@@ -34,7 +35,25 @@ const PARTICIPANTES = [
   ['dest', '649'],
 ] as const;
 
-function conferirQrCode(p: PedidoCteSim, raiz: ElementoXml, chave: string, cUF: string): StatusSim | undefined {
+/** RSA-SHA1 da chave com o certificado que assinou o CT-e. */
+async function signConfere(sign: string, chave: string, spki: Uint8Array): Promise<boolean> {
+  const { subtle } = globalThis.crypto;
+  const rsa = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-1' };
+  try {
+    const publica = await subtle.importKey('spki', new Uint8Array(spki), rsa, false, ['verify']);
+    return await subtle.verify(rsa.name, publica, decodificarBase64(sign), new TextEncoder().encode(chave));
+  } catch {
+    return false;
+  }
+}
+
+async function conferirQrCode(
+  p: PedidoCteSim,
+  raiz: ElementoXml,
+  chave: string,
+  cUF: string,
+  spki: Uint8Array,
+): Promise<StatusSim | undefined> {
   const qr = texto(raiz, 'infCTeSupl/qrCodCTe');
   if (qr === '') return statusSim('850');
   const [url = '', query = ''] = qr.split('?', 2);
@@ -43,7 +62,10 @@ function conferirQrCode(p: PedidoCteSim, raiz: ElementoXml, chave: string, cUF: 
   const prevista = uf && cteUrlQrCode(uf, p.estado.tpAmb === '1' ? 'producao' : 'homologacao');
   if (url.toLowerCase() !== prevista?.toLowerCase()) return statusSim('851');
   if (parametros.get('chCTe') !== chave) return statusSim('852');
-  return parametros.has('sign') ? statusSim('854') : undefined;
+  const sign = parametros.get('sign');
+  if (texto(raiz, 'infCte/ide/tpEmis') !== TP_EMIS_OFFLINE) return sign === undefined ? undefined : statusSim('854');
+  if (sign === undefined) return statusSim('853');
+  return (await signConfere(sign, chave, spki)) ? undefined : statusSim('855');
 }
 
 /** O tomador: um dos participantes (`toma3`) ou outro (`toma4`). */
@@ -104,6 +126,10 @@ export async function recepcao(p: PedidoCteSim): Promise<string> {
     if (tpEmis !== dados.contingencia[p.autorizador].tpEmis) return rej('516', { SVC: p.autorizador });
     if (texto(ide, 'tpCTe') !== '0') return rej('517');
   }
+  const offline = tpEmis === TP_EMIS_OFFLINE;
+  const [dhCont, xJust] = [texto(ide, 'dhCont'), texto(ide, 'xJust')];
+  if (!offline && (dhCont !== '' || xJust !== '')) return rej('586');
+  if (offline && (dhCont === '' || xJust === '')) return rej('587');
   const serie = texto(ide, 'serie');
   const nCT = texto(ide, 'nCT');
   const dhEmi = texto(ide, 'dhEmi');
@@ -114,9 +140,10 @@ export async function recepcao(p: PedidoCteSim): Promise<string> {
   const dhEmiMs = relogioFixo(dhEmi).agora().getTime();
   const atraso = p.agora.getTime() - dhEmiMs;
   if (atraso < -CINCO_MINUTOS) return rej('212');
-  if (atraso > PRAZO_DE_EMISSAO) return rej('228');
+  const foraDoPrazo = atraso > PRAZO_DE_EMISSAO;
+  if (foraDoPrazo && !offline) return rej('228');
   if (emitente.CNPJ !== undefined && !cnpjValido(emitente.CNPJ)) return rej('207');
-  const qr = conferirQrCode(p, raiz, chave, cUF);
+  const qr = await conferirQrCode(p, raiz, chave, cUF, assinatura.identidade.certificado.spki);
   if (qr !== undefined) return ret(qr);
 
   const existente = [...estado.ctes.values()].find(
@@ -135,7 +162,7 @@ export async function recepcao(p: PedidoCteSim): Promise<string> {
   const uf = ufPorCUf(cUF)?.sigla ?? 'RS';
   const dhRecbto = formatarDh(p.agora, deslocamentoDaUf(uf));
   const nProt = novoProtocolo(p, cUF, dhRecbto);
-  const autorizado = statusSim('100');
+  const autorizado = statusSim(foraDoPrazo ? '150' : '100');
   const xml = ret(autorizado, {
     versao: '4.00',
     infProt: {

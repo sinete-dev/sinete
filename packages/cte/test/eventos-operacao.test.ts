@@ -77,7 +77,15 @@ describe('comprovante de entrega', () => {
     const normal = await autorizado(c);
     const semNfe = { chNFe: [] };
     const { chave, nProt } = normal;
+    const emGrupos = {
+      chNFe: [
+        chaveDoc(1)
+          .replace(/(\d{4})/g, '$1 ')
+          .trim(),
+      ],
+    };
     expect(codigo(await normal.cliente.comprovanteEntrega(comprovante(chave, nProt, semNfe)))).toBe('recusado 865');
+    protocolo(await normal.cliente.comprovanteEntrega(comprovante(chave, nProt, emGrupos)));
     const sub = await autorizado(terceiro, subcontratacao());
     const pedido = comprovante(sub.chave, sub.nProt);
     expect(codigo(await sub.cliente.comprovanteEntrega(pedido))).toBe('recusado 871');
@@ -115,6 +123,9 @@ describe('comprovante de entrega', () => {
     const chave = chaveDoc(1, '57');
     const esperado = new Bun.CryptoHasher('sha1').update(`${chave}AQID`).digest('base64');
     expect(await hashDaEntrega(chave, new Uint8Array([1, 2, 3]))).toBe(esperado);
+    const emGrupos = chave.replace(/(\d{4})/g, '$1 ').trim();
+    expect(await hashDaEntrega(emGrupos, new Uint8Array([1, 2, 3]))).toBe(esperado);
+    await expect(hashDaEntrega('123', new Uint8Array())).rejects.toThrow();
   });
 });
 
@@ -148,6 +159,8 @@ describe('insucesso na entrega', () => {
   test('o motivo 4 exige a justificativa', async () => {
     const { cliente } = cenario(c);
     const pedido = insucesso(chaveDoc(1, '57'), '1'.repeat(15), { tpMotivo: '4' });
+    const zero = { ...pedido, xJustMotivo: 'Portaria fechada no feriado', nTentativa: 0 };
+    expect(await ocorrencias(cliente.insucessoEntrega(zero))).toEqual(['nTentativa campo_invalido entrada']);
     expect(await ocorrencias(cliente.insucessoEntrega(pedido))).toEqual(['xJustMotivo campo_obrigatorio entrada']);
   });
 });

@@ -31,9 +31,9 @@ if (r.ok) console.log(r.valor.chave);
 else for (const o of r.ocorrencias) console.log(o.caminho, o.mensagem);
 ```
 
-**O que monta hoje:** CT-e modelo 57 normal, modal rodoviário, emissão normal, nos serviços normal, subcontratação, redespacho e redespacho intermediário.
+**O que monta hoje:** CT-e modelo 57 normal, modal rodoviário, em emissão normal ou em contingência, nos serviços normal, subcontratação, redespacho e redespacho intermediário.
 
-**O que ainda não monta:** compra governamental, CBS zero em área incentivada (ZFM e ALC), pagamento antecipado, multa e juros, contingência, outros modais, serviço vinculado a multimodal, DC-e nos documentos transportados, CT-e globalizado, complementar, de substituição, Simplificado e OS.
+**O que ainda não monta:** compra governamental, CBS zero em área incentivada (ZFM e ALC), pagamento antecipado, multa e juros, outros modais, serviço vinculado a multimodal, DC-e nos documentos transportados, CT-e globalizado, complementar, de substituição, Simplificado e OS.
 
 As regras conferidas são as obrigatórias do MOC CT-e 4.00, Anexo I, com as mudanças das notas técnicas até a 2026.005, menos as que dependem do cadastro ou da base da SEFAZ. A existência do município na tabela do IBGE não é conferida, só se o código é da UF informada. O teto do valor da prestação (G046) é conferido, embora a SEFAZ possa aumentá-lo para um contribuinte.
 
@@ -53,6 +53,20 @@ As alíquotas e os valores saem do `@sinete/ibs-cbs`, pelo município de fim da 
 - **Simples Nacional.** O `CRT` e o `tpRegimeIBSCBS` do emitente decidem quais grupos vão no CT-e (NT 2026.005). O `gTribSN` leva a alíquota efetiva da apuração de quem emite. O MEI não informa IBS nem CBS.
 
 Nenhum desses grupos foi conferido pela SEFAZ.
+
+### Contingência
+
+`contingencia` na entrada emite o CT-e em contingência, sempre com **número novo**. O número de um CT-e que já saiu como normal não se reaproveita: consulte a chave dele antes de emitir outro, porque ele pode ter sido autorizado.
+
+```ts sem-checagem
+contingencia: { tpEmis: '2', dhCont: inicioDaParada, xJust: 'Sem acesso à internet na filial' }
+contingencia: { tpEmis: cteTpEmisDaSvc('MT') }
+```
+
+- **Off-line (`tpEmis` 2).** Assine, imprima e transmita depois ao autorizador da UF, com o mesmo XML. O `assinarCte` põe o `sign` no QR Code. Depois de 168 horas da emissão a SEFAZ autoriza com o `cStat` 150, que também volta como `autorizado`.
+- **SVC (`tpEmis` 7 na SVC-RS, 8 na SVC-SP).** Só autoriza enquanto a SEFAZ de origem a mantém ativa. O cliente escolhe o destino pela chave.
+
+O EPEC e o FS-DA não são montados (NT 2026.004). A NT mantém regras próprias para MG e não diz se a UF aceita a off-line: confirme com a SEFAZ-MG antes de usar lá.
 
 ## Assinatura e transmissão
 

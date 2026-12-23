@@ -13,6 +13,7 @@
 import type { Uf } from '@sinete/core';
 import type { DecimalInput } from './decimal.ts';
 import type { TUnidadeTransp, TUnidCarga } from './schemas/4.00.ts';
+import type { Instante } from './time.ts';
 
 /** UF do leiaute: as 27 e `EX` para o exterior. */
 export type UfCte = Uf | 'EX';
@@ -397,6 +398,15 @@ export interface ResponsavelTecnico {
 export type TipoDeServico = '0' | '1' | '2' | '3';
 
 /** CT-e modelo 57 normal, rodoviário. */
+/**
+ * Emissão em contingência, sempre com número novo: o CT-e que já saiu como normal não vira contingência (MOC Visão Geral,
+ * item 11.3). A off-line (`tpEmis` 2) leva a entrada em contingência e o motivo. A SVC (`tpEmis` 7 na SVC-RS, 8 na SVC-SP)
+ * é a da UF do emitente (`cteTpEmisDaSvc`) e só autoriza enquanto a SEFAZ de origem a mantém ativa.
+ */
+export type Contingencia =
+  | { readonly tpEmis: '2'; readonly dhCont: Instante; readonly xJust: string }
+  | { readonly tpEmis: '7' | '8' };
+
 export interface DadosCte {
   readonly serie: number | string;
   readonly nCT: number | string;
@@ -433,4 +443,5 @@ export interface DadosCte {
   /** Quem pode baixar o XML, até 10, fora os participantes. */
   readonly autXML?: readonly DocumentoPessoa[];
   readonly respTec?: ResponsavelTecnico;
+  readonly contingencia?: Contingencia;
 }
