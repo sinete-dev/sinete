@@ -132,6 +132,7 @@ export type {
   AutorizarOpcoes,
   Cadastro,
   CadastroPedido,
+  CancelamentoDeEventoPedido,
   CancelamentoPedido,
   CancelamentoSubstituicaoPedido,
   CartaCorrecaoPedido,
@@ -147,6 +148,8 @@ export type {
   EnvioOpcoes,
   Espera,
   EventoRegistrado,
+  EventoRtcOpcoes,
+  ImobilizacaoPedido,
   Inutilizacao,
   InutilizacaoAnterior,
   InutilizacaoPedido,
@@ -167,6 +170,7 @@ export type {
 } from './services/client.ts';
 export { autorizadorContingencia, criarClienteNfe } from './services/client.ts';
 export type { ItemDoCreditoPresumido, PercentualDoCreditoSolicitado } from './services/credito-presumido.ts';
+export type { EventoCancelavel, ItemImobilizado } from './services/eventos-rtc.ts';
 export { descomprimirGzipBase64 } from './services/gzip.ts';
 export type { DocumentoAssinado } from './services/proc.ts';
 export { documentoAssinado, nfeAssinadaDoProc, recortarElemento } from './services/proc.ts';

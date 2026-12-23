@@ -108,6 +108,14 @@ function conferirTabela(
     );
     return;
   }
+  if (!linha.ibs && !linha.cbs) {
+    issues.add(
+      `${p}.cCredPres`,
+      'combinacao_invalida',
+      `o cCredPres ${i.cCredPres} não estava em vigor no mês de emissão da nota, nem para o IBS nem para a CBS`,
+    );
+    return;
+  }
   for (const [k, vigente, vedado, falta] of [
     ['gIBSCredPres', linha.ibs, 'P26-10, rejeição 1053', 'P26-20, rejeição 1054'],
     ['gCBSCredPres', linha.cbs, 'P30-10, rejeição 1050', 'P30-20, rejeição 1058'],
