@@ -14,8 +14,17 @@ import { contentTypeSoap12, envelopeSoap12, lerMotivoDaSefaz, lerSoapFault } fro
 import { CTE_NS } from '../build/build.ts';
 import servicos from '../data/servicos.json' with { type: 'json' };
 
-/** Serviços que o cliente do CT-e chama. */
-export type CteServicoCliente = keyof typeof servicos.servicos;
+/**
+ * Serviços que o cliente do CT-e chama, os mesmos de `data/servicos.json`. Escritos um a um: tirados do JSON, o `.d.ts` do
+ * build perderia a lista e aceitaria qualquer texto.
+ */
+export type CteServicoCliente =
+  | 'CTeRecepcaoSincV4'
+  | 'CTeRecepcaoSimpV4'
+  | 'CTeRecepcaoOSV4'
+  | 'CTeConsultaV4'
+  | 'CTeStatusServicoV4'
+  | 'CTeRecepcaoEventoV4';
 
 export interface RespostaSoap {
   readonly doc: DocumentoXml;
