@@ -44,6 +44,13 @@
       "name": "@sinete/core",
       "version": "0.3.0",
     },
+    "packages/cte": {
+      "name": "@sinete/cte",
+      "version": "0.0.0",
+      "dependencies": {
+        "@sinete/schemas": "workspace:^",
+      },
+    },
     "packages/da": {
       "name": "@sinete/da",
       "version": "0.4.0",
@@ -651,6 +658,8 @@
     "@sinete/cli": ["@sinete/cli@workspace:packages/cli"],
 
     "@sinete/core": ["@sinete/core@workspace:packages/core"],
+
+    "@sinete/cte": ["@sinete/cte@workspace:packages/cte"],
 
     "@sinete/da": ["@sinete/da@workspace:packages/da"],
 

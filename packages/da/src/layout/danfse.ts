@@ -9,6 +9,11 @@
  * informações complementares, os dois quadros que a NT deixa crescer (2.3.1 a 2.3.3), e o que não cabe termina em
  * reticências (2.1). A linha dos tributos aproximados é fixa e nunca é cortada (2.4.5, informações complementares).
  * Conteúdo nunca abaixo de 7 pt (2.4.3 e 2.4.4); campo sem dado no XML sai com traço (nota 14).
+ *
+ * As operações do item 99 da lista nacional saem no DANFSe Especial v1.0 (seção 3 e Anexo II), com a mesma grade: ver
+ * `ESPECIAL_DANFSE`. Os blocos próprios dele só saem com dado no XML (nota 7). Quando as listas não cabem na página,
+ * saem primeiro as linhas de endereço e e-mail, que a nota 1 deixa suprimir, e depois os últimos registros das listas,
+ * com a indicação "(...)".
  */
 
 import { dataDoRegime, ufPorCUf } from '@sinete/core';
@@ -16,6 +21,7 @@ import { decodificarBase64 } from '@sinete/core/xml';
 import { matrizQr } from '../barcode/qr.ts';
 import {
   CABECALHO_DANFSE,
+  ESPECIAL_DANFSE,
   GRADE_DANFSE,
   OPCOES_DANFSE,
   QR_DANFSE,
@@ -98,6 +104,13 @@ function nbs(v: string): string {
   return /^\d{9}$/.test(v) ? `${v.slice(0, 1)}.${v.slice(1, 5)}.${v.slice(5, 7)}.${v.slice(7)}` : v;
 }
 
+function ncm(v: string): string {
+  return /^\d{8}$/.test(v) ? `${v.slice(0, 4)}.${v.slice(4, 6)}.${v.slice(6)}` : v;
+}
+
+/** Coluna de uma lista do DANFSe Especial, com um registro por linha. */
+type Coluna = readonly [rotulo: string, x: number, w: number, valores: readonly string[]];
+
 function docPessoa(p: PessoaNfseView | undefined): string {
   if (!p) return '';
   return p.CNPJ ? f.cnpjCpf(p.CNPJ) : p.CPF ? f.cnpjCpf(p.CPF) : p.NIF;
@@ -132,6 +145,7 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
   const c = new Canvas('Helvetica', 'Helvetica-Bold');
   const d = n.dps;
   const ibs = n.ibscbs;
+  const especial = d.serv.cTribNac.startsWith(ESPECIAL_DANFSE.itemNacional);
 
   // Nomes de município que o próprio XML traz; os demais vêm do chamador ou ficam com o código.
   const nomes = new Map<string, string>();
@@ -213,14 +227,16 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
     });
   };
 
+  let semEndereco = false;
   // Bloco de pessoa: prestador, tomador, destinatário e intermediário (2.1.3 a 2.1.6), três linhas de campos.
+  // No Especial, sem o indicador municipal (3.1), e sem a linha do endereço quando falta espaço (3.4.1, nota 1).
   const pessoa = (titulo: string, p: PessoaNfseView, im: boolean, y: number): number => {
     divisoria(y);
     tituloBloco(titulo, y, G.linha);
     linha(
       [
         ['CNPJ / CPF / NIF', docPessoa(p), C2, CW],
-        ...(im ? ([['Indicador Municipal (Inscrição)', p.IM, C3, CW]] as const) : []),
+        ...(im && !especial ? ([['Indicador Municipal (Inscrição)', p.IM, C3, CW]] as const) : []),
         ['Telefone', f.fone(p.fone), C4, CW],
       ],
       y,
@@ -233,6 +249,7 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
       ],
       y + G.linha,
     );
+    if (semEndereco) return 2 * G.linha;
     linha(
       [
         ['Endereço', endereco(p.end), C1, C3 - C1],
@@ -283,22 +300,20 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
     alturaPessoa(d.interm) +
     G.linha +
     G.descricaoTributacao +
-    (semIssqn ? G.blocoSuprimido : issqnLinhas * G.linha) +
+    (especial ? 0 : semIssqn ? G.blocoSuprimido : issqnLinhas * G.linha) +
     (linhaPisCofins ? 2 : 1) * G.linha +
     4 * G.linha +
     (optanteSn ? G.linha : 0) +
     2 * G.linhaTotal +
     G.tituloInformacoes;
-  const livre = fim - fixo;
+  let livre = fim - fixo;
 
   // Informações complementares (2.1.13 e 2.4.5): a ordem da tabela, separadas por barra vertical, e a linha dos
   // tributos aproximados por último, fixa.
   const I = TEXTOS_DANFSE.informacoes;
   const obra = d.serv.obra;
   const imovel = d.ibscbs?.imovel;
-  const partes: [string, string][] = [
-    [I.subst, d.chSubstda],
-    [I.docRef, d.serv.docRef],
+  const doLocal: [string, string][] = [
     [I.obra.cObra, obra.cObra],
     [I.obra.cCIB, obra.cCIB],
     [I.obra.CEP, cep(obra.CEP)],
@@ -308,10 +323,16 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
     [I.imovel.cEndPost, imovel?.cEndPost ?? ''],
     [I.inscImob, [...new Set([obra.inscImobFisc, imovel?.inscImobFisc ?? ''].filter(Boolean))].join(', ')],
     [I.evento, d.serv.idAtvEvt],
+  ];
+  const partes: [string, string][] = [
+    [I.subst, d.chSubstda],
+    [I.docRef, d.serv.docRef],
+    // No Especial, obra, imóvel, evento e município não entram na lista da NT (3.4.1): o imóvel tem bloco próprio.
+    ...(especial ? [] : doLocal),
     [I.docTec, d.serv.idDocTec],
     [I.pedido, d.serv.xPed],
     [I.itemPedido, d.serv.xItemPed.join(', ')],
-    [I.municipio, n.xOutInf],
+    ...(especial ? [] : ([[I.municipio, n.xOutInf]] as [string, string][])),
   ];
   const juntar = (infCont: string): string =>
     [[I.infCont, infCont] as const, ...partes]
@@ -341,6 +362,62 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
   const rotuloDescricao = 0.6 + ascentMm(c.bold, T.rotuloCampo) + 0.8;
   const precisaDesc = Math.max(G.linha, rotuloDescricao + topoTexto + (linhasDe(d.serv.xDescServ) - 1) * LH + 1.2);
   const precisaInfo = 0.4 + totaisH + (corpo ? linhasDe(corpo) * LH : 0) + 0.4;
+
+  // Blocos próprios do Especial (3.1.2 a 3.1.4): cada um devolve a altura e desenha quando recebe a posição.
+  const L0 = { ...ESPECIAL_DANFSE.limites, descontos: ESPECIAL_DANFSE.limites.condominios };
+  const limites: { -readonly [K in keyof typeof L0]: number } = { ...L0 };
+  const imoveis = especial ? d.ibscbs?.imoveis : undefined;
+  const bens = especial ? (d.ibscbs?.bensMoveis ?? []) : [];
+  const cond = especial ? d.ibscbs?.condominios : undefined;
+  const linhasDaLista = (n: number, limite: number): number => (n > limite ? limite + 1 : n);
+  const alturaLista = (n: number, limite: number): number => (n ? G.linha + (linhasDaLista(n, limite) - 1) * LH : 0);
+  const comLocacao = imoveis
+    ? [
+        imoveis.locacao.pCopropriedade,
+        imoveis.locacao.vTotOper,
+        imoveis.locacao.vDescIncondTot,
+        imoveis.locacao.vDescCondTot,
+      ].some(Boolean)
+    : false;
+  const alturaImoveis = (): number =>
+    imoveis ? (comLocacao ? 2 : 1) * G.linha + alturaLista(imoveis.unidades.length, limites.imoveis) : 0;
+  const alturaBens = (): number => (bens.length ? G.linha + alturaLista(bens.length, limites.bensMoveis) : 0);
+  const alturaCond = (): number =>
+    cond
+      ? G.linha +
+        alturaLista(cond.cobrancas.length, limites.condominios) +
+        alturaLista(cond.descontos.length, limites.descontos)
+      : 0;
+  const base = livre;
+  const destProprio = d.ibscbs?.dest && !destTomador;
+  const pessoas = 1 + (d.toma ? 1 : 0) + (destProprio ? 1 : 0) + (d.interm ? 1 : 0);
+  const sobra = (): number =>
+    base - alturaImoveis() - alturaBens() - alturaCond() + (semEndereco ? pessoas * G.linha : 0);
+  // O mínimo do que divide a sobra: uma linha de descrição e as informações complementares sem o `xInfComp`.
+  const minimo = G.linha + 0.8 + totaisH + linhasDe(juntar(infCont ? RETICENCIAS : '')) * LH;
+  if (especial) {
+    if (sobra() < minimo) semEndereco = true;
+    const tamanhos = (): [keyof typeof limites, number][] => [
+      ['imoveis', Math.min(imoveis?.unidades.length ?? 0, limites.imoveis)],
+      ['bensMoveis', Math.min(bens.length, limites.bensMoveis)],
+      ['condominios', Math.min(cond?.cobrancas.length ?? 0, limites.condominios)],
+      ['descontos', Math.min(cond?.descontos.length ?? 0, limites.descontos)],
+    ];
+    while (sobra() < minimo) {
+      const maior = tamanhos().reduce((a, b) => (b[1] > a[1] ? b : a));
+      if (maior[1] <= 1) break;
+      limites[maior[0]] = maior[1] - 1;
+    }
+    // Com um registro só de fora, o "(...)" ocupa a linha dele: o registro volta.
+    const totais: Record<keyof typeof limites, number> = {
+      imoveis: imoveis?.unidades.length ?? 0,
+      bensMoveis: bens.length,
+      condominios: cond?.cobrancas.length ?? 0,
+      descontos: cond?.descontos.length ?? 0,
+    };
+    for (const [k] of tamanhos()) if (totais[k] === limites[k] + 1 && totais[k] <= L0[k]) limites[k] = totais[k];
+    livre = sobra();
+  }
   // Só o `xInfComp` pode ser abreviado (2.1.13): os outros campos têm a altura garantida, até onde a descrição do serviço
   // fica com uma linha.
   const minInfo = Math.min(0.8 + totaisH + linhasDe(juntar(infCont ? RETICENCIAS : '')) * LH, livre - G.linha);
@@ -371,7 +448,7 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
   const D = CABECALHO_DANFSE.descricao;
   const lt = lineHeight(T.titulo, 1.2);
   let ty = y + 0.8 + ascentMm(c.bold, T.titulo);
-  for (const s of CABECALHO_DANFSE.titulo) {
+  for (const s of especial ? ESPECIAL_DANFSE.titulo : CABECALHO_DANFSE.titulo) {
     c.text(s, D.x, ty, D.w, { font: c.bold, size: T.titulo, min: T.titulo, align: 'c', fixo: true });
     ty += lt;
   }
@@ -381,8 +458,14 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
     c.rawRgb(s, D.x + (D.w - tw) / 2, ty, c.bold, T.titulo, CABECALHO_DANFSE.vermelho);
   }
   const M = CABECALHO_DANFSE.municipio;
-  // Município do emitente com a UF, fora quando o item do código de tributação nacional é 99 (2.4.5).
-  if (d.serv.cTribNac.slice(0, 2) !== '99' && n.xLocEmi) {
+  if (especial) {
+    // 3.4: no lugar do município e do ambiente gerador, a operação não sujeita ao ISSQN.
+    c.text(ESPECIAL_DANFSE.operacao, M.x + PAD, y + 1.4 + ascentMm(c.regular, T.municipio), M.w - 2 * PAD, {
+      size: T.municipio,
+      min: T.municipio,
+    });
+  } else if (n.xLocEmi) {
+    // Município do emitente com a UF (2.4.5).
     c.block(
       `Município: ${[n.xLocEmi, n.emit.UF].filter(Boolean).join(' / ')}`,
       M.x + PAD,
@@ -395,16 +478,18 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
       },
     );
   }
-  c.text(
-    `Ambiente Gerador: ${dash(opcao('ambGer', n.ambGer))}`,
-    M.x + PAD,
-    9.7 + ascentMm(c.regular, T.ambiente),
-    M.w - 2 * PAD,
-    {
-      size: T.ambiente,
-      min: T.ambiente,
-    },
-  );
+  if (!especial) {
+    c.text(
+      `Ambiente Gerador: ${dash(opcao('ambGer', n.ambGer))}`,
+      M.x + PAD,
+      9.7 + ascentMm(c.regular, T.ambiente),
+      M.w - 2 * PAD,
+      {
+        size: T.ambiente,
+        min: T.ambiente,
+      },
+    );
+  }
   c.text(
     `Tipo de Ambiente: ${dash(opcao('tpAmb', d.tpAmb))}`,
     M.x + PAD,
@@ -447,7 +532,7 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
   c.block(QR_DANFSE.texto, Q.x, Q.y, G.x + G.w - Q.x - 0.2, Q.h, { size: 6, min: 6, fixo: true });
 
   // Prestador (2.1.3), com a situação no Simples Nacional e o regime de apuração.
-  y += pessoa('PRESTADOR / FORNECEDOR', prest, true, y);
+  y += pessoa(especial ? 'FORNECEDOR' : 'PRESTADOR / FORNECEDOR', prest, true, y);
   linha(
     [
       ['Simples Nacional na Data de Competência', opcao('opSimpNac', d.prest.opSimpNac), C1, CW],
@@ -459,7 +544,7 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
   y += G.linha;
 
   // Tomador, destinatário e intermediário: sem dados, só a frase numa faixa (2.3.1, 2.3.2 e notas 2 e 3).
-  if (d.toma) y += pessoa('TOMADOR / ADQUIRENTE', d.toma, true, y);
+  if (d.toma) y += pessoa(especial ? 'ADQUIRENTE' : 'TOMADOR / ADQUIRENTE', d.toma, true, y);
   else {
     faixa(TEXTOS_DANFSE.tomadorAusente, y);
     y += G.blocoSuprimido;
@@ -478,7 +563,7 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
   // Serviço prestado (2.1.7): a descrição do código de tributação é a municipal quando existe, senão a nacional, sem
   // rótulo; a descrição do serviço ocupa a altura que sobrou.
   divisoria(y);
-  tituloBloco('SERVIÇO PRESTADO', y, G.linha);
+  tituloBloco(especial ? 'OPERAÇÃO / FORNECIMENTO' : 'SERVIÇO PRESTADO', y, G.linha);
   const s = d.serv;
   const local = s.cLocPrestacao
     ? [
@@ -491,32 +576,146 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
     : [n.xLocPrestacao, s.cPaisPrestacao].filter(Boolean).join(' / ');
   linha(
     [
-      ['Código de Tributação Nacional / Municipal', cTrib(s.cTribNac, s.cTribMun), C2, CW],
+      especial
+        ? ['Código de Tributação Nacional', cTrib(s.cTribNac, ''), C2, CW]
+        : ['Código de Tributação Nacional / Municipal', cTrib(s.cTribNac, s.cTribMun), C2, CW],
       ['Código da NBS', nbs(s.cNBS), C3, CW],
-      ['Local da Prestação / Sigla UF / País', local, C4, CW],
+      [especial ? 'Local da Operação / Sigla UF / País' : 'Local da Prestação / Sigla UF / País', local, C4, CW],
     ],
     y,
   );
   y += G.linha;
-  c.text(dash(n.xTribMun.trim() ? n.xTribMun : n.xTribNac), G.x + PAD, y + 0.3 + topoTexto, larguraTexto, {
-    size: T.conteudo,
-    min: T.conteudo,
-  });
+  // No Especial, as descrições do código nacional e da NBS, lado a lado e sem rótulo (3.4.1).
+  const descricoes: [string, number, number][] = especial
+    ? [
+        [n.xTribNac, C1, C3 - C1],
+        [n.xNBS, C3, G.x + G.w - C3],
+      ]
+    : [[n.xTribMun.trim() ? n.xTribMun : n.xTribNac, G.x, G.w]];
+  for (const [desc, x, w] of descricoes) {
+    c.text(dash(desc), x + PAD, y + 0.3 + topoTexto, w - 2 * PAD, { size: T.conteudo, min: T.conteudo });
+  }
   y += G.descricaoTributacao;
-  c.text('Descrição do Serviço', G.x + PAD, y + 0.6 + ascentMm(c.bold, T.rotuloCampo), larguraTexto, {
-    font: c.bold,
-    size: T.rotuloCampo,
-    min: T.rotuloCampo,
-    fixo: true,
-  });
+  c.text(
+    especial ? 'Descrição da Operação' : 'Descrição do Serviço',
+    G.x + PAD,
+    y + 0.6 + ascentMm(c.bold, T.rotuloCampo),
+    larguraTexto,
+    {
+      font: c.bold,
+      size: T.rotuloCampo,
+      min: T.rotuloCampo,
+      fixo: true,
+    },
+  );
   c.block(dash(s.xDescServ), G.x + PAD, y + rotuloDescricao, larguraTexto, descH - rotuloDescricao - 0.4, {
     size: T.conteudo,
     min: T.conteudo,
   });
   y += descH;
 
-  // Tributação municipal (2.1.8), ou só a frase quando a operação não é sujeita ao ISSQN (nota 4).
-  if (semIssqn) {
+  // Listas do Especial: um registro por linha, traço no campo vazio e "(...)" depois do último impresso (notas 5 e 6).
+  const lista = (colunas: readonly Coluna[], limite: number): void => {
+    const total = colunas[0]?.[3].length ?? 0;
+    if (!total) return;
+    for (const [rotulo, x, w, valores] of colunas) {
+      campo(rotulo, null, x, y, w);
+      const visiveis = valores.slice(0, limite).map(dash);
+      if (total > limite) visiveis.push(ESPECIAL_DANFSE.mais);
+      visiveis.forEach((valor, i) => {
+        c.text(valor, x + PAD, y + rotuloDescricao + topoTexto + i * LH, w - 2 * PAD, {
+          size: T.conteudo,
+          min: T.conteudo,
+        });
+      });
+    }
+    y += alturaLista(total, limite);
+  };
+  const larga = C4 - C2;
+  if (imoveis) {
+    const loc = imoveis.locacao;
+    divisoria(y);
+    tituloBloco('IMÓVEIS OBJETO DA OPERAÇÃO', y, G.linha);
+    linha(
+      [
+        [
+          'Código IBGE / Município / Sigla UF',
+          imoveis.cMun
+            ? [imoveis.cMun, municipio(imoveis.cMun).replace(new RegExp(`^${imoveis.cMun} / `), '')].join(' / ')
+            : '',
+          C2,
+          larga,
+        ],
+        ['Data de Vencimento Original', loc.dVencOrig ? f.data(loc.dVencOrig) : '', C4, CW],
+      ],
+      y,
+    );
+    y += G.linha;
+    if (comLocacao) {
+      linha(
+        [
+          ['Percentual de Copropriedade', pct(loc.pCopropriedade), C1, CW],
+          ['Valor Total da Operação com Bem Imóvel', reais(loc.vTotOper), C2, CW],
+          ['Valor Total do Desconto Incondicionado', reais(loc.vDescIncondTot), C3, CW],
+          ['Valor Total do Desconto Condicionado', reais(loc.vDescCondTot), C4, CW],
+        ],
+        y,
+      );
+      y += G.linha;
+    }
+    const lugar = (e: EnderecoNfseView | undefined): string =>
+      e
+        ? [endereco(e), e.CEP ? `CEP ${cep(e.CEP)}` : e.cEndPost, e.xCidade, e.xEstProvReg].filter(Boolean).join(', ')
+        : '';
+    lista(
+      [
+        ['CIB(s) / Endereço(s)', C1, C4 - C1, imoveis.unidades.map((u) => u.cCIB || lugar(u.end))],
+        ['Inscrição(ões) Imobiliária(s)', C4, CW, imoveis.unidades.map((u) => u.inscImobFisc)],
+      ],
+      limites.imoveis,
+    );
+  }
+  if (bens.length) {
+    divisoria(y);
+    tituloBloco('BENS MÓVEIS OBJETO DA OPERAÇÃO', y, G.linha);
+    y += G.linha;
+    lista(
+      [
+        ['Código NCM do(s) Bem(ns) Móvel(is)', C1, CW, bens.map((x) => ncm(x.cNCMBemMovel))],
+        ['Descrição do(s) Bem(ns) Móvel(is)', C2, larga, bens.map((x) => x.xNCMBemMovel)],
+        ['Quantidade do(s) Bem(ns) Móvel(is)', C4, CW, bens.map((x) => x.qtdNCMBemMovel)],
+      ],
+      limites.bensMoveis,
+    );
+  }
+  if (cond) {
+    divisoria(y);
+    tituloBloco('OPERAÇÕES DE CONDOMÍNIOS', y, G.linha);
+    linha([['Data de Vencimento Original', cond.dVencOrig ? f.data(cond.dVencOrig) : '', C4, CW]], y);
+    y += G.linha;
+    lista(
+      [
+        ['Tipo(s) de Cobrança', C1, CW, cond.cobrancas.map((x) => opcao('tpCobranca', x.tipo))],
+        ['Descrição do(s) Tipo(s) de Cobrança', C2, larga, cond.cobrancas.map((x) => x.descricao)],
+        ['Valor da(s) Cobrança(s)', C4, CW, cond.cobrancas.map((x) => reais(x.valor))],
+      ],
+      limites.condominios,
+    );
+    lista(
+      [
+        ['Tipo(s) de Desconto', C1, CW, cond.descontos.map((x) => opcao('tpDesconto', x.tipo))],
+        ['Descrição do(s) Tipo(s) de Desconto', C2, larga, cond.descontos.map((x) => x.descricao)],
+        ['Valor do(s) Desconto(s)', C4, CW, cond.descontos.map((x) => reais(x.valor))],
+      ],
+      limites.descontos,
+    );
+  }
+
+  // Tributação municipal (2.1.8), ou só a frase quando a operação não é sujeita ao ISSQN (nota 4). O Especial não tem o
+  // bloco nem a frase: o cabeçalho já diz (3.1).
+  if (especial) {
+    // Nada a imprimir.
+  } else if (semIssqn) {
     faixa(TEXTOS_DANFSE.issqnAusente, y);
     y += G.blocoSuprimido;
   } else {
@@ -684,12 +883,25 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
   // principais com rótulo de 7 pt em caixa alta, como no Anexo I.
   divisoria(y);
   tituloBloco('VALOR TOTAL DA NFS-E', y, G.linhaTotal);
-  campo('VALOR DA OPERAÇÃO / SERVIÇO', reais(v.vServ), C2, y, CW, T.rotuloIdentificacao);
+  campo(
+    especial ? 'VALOR DA OPER. / FORNECIMENTO' : 'VALOR DA OPERAÇÃO / SERVIÇO',
+    reais(v.vServ),
+    C2,
+    y,
+    CW,
+    T.rotuloIdentificacao,
+  );
   campo('Desconto Incondicionado', reais(v.vDescIncond), C3, y, CW);
   campo('Desconto Condicionado', reais(v.vDescCond), C4, y, CW);
   y += G.linhaTotal;
   c.fillRect(C4, y, CW, G.linhaTotal, G.sombra);
-  campo('Total das Retenções (ISSQN / Federais)', reais(n.valores.vTotalRet), C1, y, CW);
+  campo(
+    especial ? 'Total das Retenções Federais' : 'Total das Retenções (ISSQN / Federais)',
+    reais(n.valores.vTotalRet),
+    C1,
+    y,
+    CW,
+  );
   campo('VALOR LÍQUIDO DA NFS-e', reais(n.valores.vLiq), C2, y, CW, T.rotuloIdentificacao);
   campo('Total do IBS/CBS', it ? reais(f.soma2(it.vIBSTot, it.vCBS)) : '', C3, y, CW);
   campo(

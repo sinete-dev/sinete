@@ -76,7 +76,7 @@ Uma conexão nova que pede o certificado do cliente custa uma assinatura por han
 
 O helper mantém um cache de sessões TLS e permite retomá-las quando o servidor oferece esse recurso. Nos servidores da SEFAZ medidos, que não emitem tickets de sessão, não há essa economia; manter a conexão viva permite evitar novas assinaturas. `DescricaoTls.assinaturas` informa quantas assinaturas TLS foram atribuídas à requisição, e `signer.estatisticas()` informa o total por identidade, incluindo handshakes e assinaturas de documentos por `dfe.sign`. Esses dados permitem contabilizar o uso da cota de um PSC.
 
-Feche o transporte e o signer com `close()` ao encerrar. Fechar o signer iniciado por `iniciarSigner` encerra o processo do helper e as sessões do token.
+Feche o transporte e o signer com `fechar()` ao encerrar. Fechar o signer iniciado por `iniciarSigner` encerra o processo do helper e as sessões do token.
 
 ## Erros
 

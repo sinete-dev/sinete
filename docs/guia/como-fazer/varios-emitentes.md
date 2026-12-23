@@ -71,6 +71,7 @@ No exemplo, `pedido`, `db`, `certificadoDoEmitente` e `notaDe` pertencem à apli
 `retomarPendentes` aceita `aoDecidir` e `jaGuardado` e os passa a cada `retomar`. Assim, a tarefa agendada usa o mesmo pool e guarda os documentos da mesma forma que a emissão iniciada pelo usuário:
 
 ```ts
+import { ehErroSinete } from 'sinete/core';
 import { retomarPendentes } from 'sinete/emissor';
 
 await retomarPendentes({
@@ -78,7 +79,11 @@ await retomarPendentes({
   usarEmissor: async (registro, fn) => pool.usar(await certificadoDoEmitente(registro.meta.emitenteId), fn),
   aoDecidir: (registro, d) => db.notas.guardar(registro.ref, d),
   jaGuardado: async (registro) => (await db.notas.chave(registro.ref)) === registro.id,
-  aoAlertar: (registro, ultimo) => filaDeAlertas.gravar({ ref: registro.ref, ultimo }),
+  aoAlertar: (registro, ultimo) =>
+    filaDeAlertas.gravar({
+      ref: registro.ref,
+      ultimo: 'erro' in ultimo && !ehErroSinete(ultimo.erro) ? { erro: String(ultimo.erro) } : ultimo,
+    }),
 });
 ```
 

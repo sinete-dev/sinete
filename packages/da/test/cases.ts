@@ -6,7 +6,15 @@ import type { Documento } from '../src/model.ts';
 import { danfe } from '../src/nfe.ts';
 import { danfse } from '../src/nfse.ts';
 import { chaveDe, eventoMdfeXml, eventoXml, MDFE_FIXTURES, mdfeXml, NFE_FIXTURES, nfeXml } from './fixtures.ts';
-import { chaveNfse, eventoNfseXml, NFSE_FIXTURES, nfseXml, PREST_CNPJ } from './fixtures-nfse.ts';
+import {
+  chaveNfse,
+  eventoNfseXml,
+  NFSE_ESPECIAIS,
+  NFSE_FIXTURES,
+  nfseEspecialXml,
+  nfseXml,
+  PREST_CNPJ,
+} from './fixtures-nfse.ts';
 import { encodePng } from './helpers/png.ts';
 
 /** Logotipo sintético: degradê com transparência. */
@@ -90,6 +98,8 @@ export const CASES: readonly Case[] = [
   },
   // DANFSe v2 (NT 008/2026): os dois pacotes de esquemas, as marcas d'água e o quadro das informações sem canhoto.
   ...NFSE_FIXTURES.map((fx) => ({ name: fx.name, doc: (): Documento => danfse(nfseXml(fx)) })),
+  // DANFSe Especial (NT 008/2026, 3): imóvel, bens móveis, condomínio e todas as listas acima do limite.
+  ...NFSE_ESPECIAIS.map((fx) => ({ name: fx.name, doc: (): Documento => danfse(nfseEspecialXml(fx)) })),
   {
     name: 'danfse-cancelada',
     doc: (): Documento =>

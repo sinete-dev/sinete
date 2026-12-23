@@ -99,6 +99,132 @@ export function nfseXml(fx: NfseFx): string {
   return `<?xml version="1.0" encoding="UTF-8"?><NFSe versao="1.01" xmlns="http://www.sped.fazenda.gov.br/nfse"><infNFSe Id="NFS${chave}"><xLocEmi>São Paulo</xLocEmi><xLocPrestacao>São Paulo</xLocPrestacao><nNFSe>1234</nNFSe><cLocIncid>3550308</cLocIncid><xLocIncid>São Paulo</xLocIncid><xTribNac>Análise e desenvolvimento de sistemas.</xTribNac><xTribMun>Desenvolvimento de programas de computador sob encomenda (descrição municipal fictícia).</xTribMun><xNBS>Serviços de projeto e desenvolvimento de software.</xNBS><verAplic>SefinNacional_1.6.0</verAplic><ambGer>2</ambGer><tpEmis>1</tpEmis><procEmi>1</procEmi><cStat>100</cStat><dhProc>${dh.replace('10:20:30', '10:20:45')}</dhProc><nDFSe>987654</nDFSe><emit><CNPJ>${cnpj}</CNPJ><IM>1234567</IM><xNome>EMPRESA FICTICIA DE SERVICOS DO SINETE LTDA</xNome><enderNac><xLgr>AVENIDA DAS FIXTURES</xLgr><nro>1000</nro><xBairro>CENTRO</xBairro><cMun>3550308</cMun><UF>SP</UF><CEP>01001000</CEP></enderNac><fone>1133334444</fone><email>contato@example.com</email></emit><valores><vCalcDR>50.00</vCalcDR>${fx.regimeEspecial ? '<tpBM>3</tpBM><vCalcBM>100.00</vCalcBM>' : ''}${vISSQN}<vTotalRet>${tribISSQN === '4' ? '34.50' : '77.00'}</vTotalRet><vLiq>${tribISSQN === '4' ? '855.50' : '813.00'}</vLiq></valores>${outInf}${nfseIbs}<DPS versao="1.01" xmlns="http://www.sped.fazenda.gov.br/nfse">${infDps}</DPS></infNFSe></NFSe>`;
 }
 
+export interface EspecialFx {
+  readonly name: string;
+  readonly cTribNac: string;
+  readonly xTribNac: string;
+  readonly cNBS: string;
+  readonly xNBS: string;
+  readonly tpAmb?: '1' | '2';
+  readonly toma?: NfseFx['toma'];
+  readonly interm?: boolean;
+  readonly dest?: boolean;
+  /** Unidades imobiliárias: com o CIB nas ímpares e o endereço nas pares. */
+  readonly unidades?: number;
+  readonly locacao?: boolean;
+  readonly bensMoveis?: number;
+  readonly cobrancas?: number;
+  readonly descontos?: number;
+  readonly descLen?: number;
+  readonly infLen?: number;
+}
+
+const vezes = (n: number | undefined, f: (i: number) => string): string =>
+  Array.from({ length: n ?? 0 }, (_, i) => f(i + 1)).join('');
+
+/** NFS-e 1.02 de operação do item 99 (DANFSe Especial): a mesma base das outras, com os grupos próprios do 1.02. */
+export function nfseEspecialXml(fx: EspecialFx): string {
+  const { name, tpAmb, toma, interm, descLen, infLen } = fx;
+  const base = nfseXml({
+    name,
+    leiaute: '20260727',
+    cnpj: PREST_CNPJ,
+    tribISSQN: '4',
+    ibscbs: fx.dest ? 'outro' : 'proprio',
+    ...(tpAmb ? { tpAmb } : {}),
+    ...(toma ? { toma } : {}),
+    ...(interm ? { interm } : {}),
+    ...(descLen ? { descLen } : {}),
+    ...(infLen ? { infLen } : {}),
+  });
+  const imovel = fx.unidades
+    ? `<imovel><cMun>3550308</cMun>${fx.locacao ? '<gLocacao><pCopropriedade>50.00</pCopropriedade><vTotOper>2000.00</vTotOper><vDescIncondTot>200.00</vDescIncondTot><vDescCondTot>20.00</vDescCondTot><dVencOrig>2026-12-20</dVencOrig></gLocacao>' : ''}${vezes(
+        fx.unidades,
+        (i) =>
+          `<gUnidImob>${i % 3 === 0 ? '' : `<inscImobFisc>000.111.${String(i).padStart(3, '0')}-3</inscImobFisc>`}${i % 2 ? `<cCIB>1234567${i % 10}</cCIB>` : `<end><CEP>01001000</CEP><xLgr>RUA DO IMOVEL FICTICIO</xLgr><nro>${i}00</nro><xCpl>UNIDADE ${i}</xCpl><xBairro>CENTRO</xBairro></end>`}</gUnidImob>`,
+      )}</imovel>`
+    : '';
+  const bens = vezes(
+    fx.bensMoveis,
+    (i) =>
+      `<bensMoveis><cNCMBemMovel>8429${String(i).padStart(4, '0')}</cNCMBemMovel><xNCMBemMovel>MAQUINA FICTICIA DE TESTE NUMERO ${i}</xNCMBemMovel><qtdNCMBemMovel>${((i - 1) % 999) + 1}</qtdNCMBemMovel></bensMoveis>`,
+  );
+  const condominio = fx.cobrancas
+    ? `<condominios><dVencOrig>2026-12-10</dVencOrig>${vezes(fx.cobrancas, (i) => `<gCobranca><tpCobranca>0${((i - 1) % 5) + 1}</tpCobranca><xTpCobranca>COBRANCA FICTICIA ${i}</xTpCobranca><vCobranca>${i}00.00</vCobranca></gCobranca>`)}${vezes(fx.descontos, (i) => `<gDesconto><tpDesconto>${((i - 1) % 2) + 1}</tpDesconto><xTpDesconto>DESCONTO FICTICIO ${i}</xTpDesconto><vDesconto>${i}0.00</vDesconto></gDesconto>`)}</condominios>`
+    : '';
+  const dest = /<dest>.*?<\/dest>/.exec(base)?.[0] ?? '';
+  return base
+    .replaceAll('versao="1.01"', 'versao="1.02"')
+    .replaceAll('2026-09-15', '2026-12-15')
+    .replace(
+      /<IBSCBS><finNFSe>.*?<\/IBSCBS>(?=<\/infDPS>)/,
+      `<IBSCBS><indFinal>0</indFinal><cIndOp>030101</cIndOp>${imovel}${bens}${condominio}<valores><trib><CST>000</CST><cClassTrib>000001</cClassTrib></trib></valores></IBSCBS>`,
+    )
+    .replace('</tpEmit>', '</tpEmit><finNFSe>0</finNFSe>')
+    .replace(/(<interm>|<serv>)/, `<indDest>${fx.dest ? '1' : '0'}</indDest>${dest}$1`)
+    .replace(/<obra>.*?<\/obra>/, '')
+    .replace('<cTribNac>010101</cTribNac><cTribMun>001</cTribMun>', `<cTribNac>${fx.cTribNac}</cTribNac>`)
+    .replace('<cNBS>115021000</cNBS>', `<cNBS>${fx.cNBS}</cNBS>`)
+    .replace(/<vDedRed>.*?<\/vDedRed>/, '')
+    .replace(/<vCalcDR>.*?<\/vCalcDR>/, '')
+    .replace(/<xTribNac>.*?<\/xTribNac>/, `<xTribNac>${fx.xTribNac}</xTribNac>`)
+    .replace(/<xTribMun>.*?<\/xTribMun>/, '')
+    .replace(/<xNBS>.*?<\/xNBS>/, `<xNBS>${fx.xNBS}</xNBS>`);
+}
+
+/** DANFSe Especial (NT 008/2026, 3): locação de imóvel, locação de bens móveis, condomínio e o pior caso das listas. */
+export const NFSE_ESPECIAIS: readonly EspecialFx[] = [
+  {
+    name: 'danfse-especial-locacao',
+    cTribNac: '990301',
+    xTribNac: 'Locação de bens imóveis (descrição fictícia).',
+    cNBS: '110021000',
+    xNBS: 'Serviços de locação de imóveis (descrição fictícia).',
+    toma: 'cpf',
+    unidades: 2,
+    locacao: true,
+  },
+  {
+    name: 'danfse-especial-bens-moveis',
+    cTribNac: '990401',
+    xTribNac: 'Locação de bens móveis (descrição fictícia).',
+    cNBS: '111011000',
+    xNBS: 'Locação de máquinas (descrição fictícia).',
+    tpAmb: '2',
+    toma: 'cnpj',
+    dest: true,
+    bensMoveis: 12,
+  },
+  {
+    name: 'danfse-especial-condominio',
+    cTribNac: '990501',
+    xTribNac: 'Operações de condomínio (descrição fictícia).',
+    cNBS: '110022000',
+    xNBS: 'Administração de condomínio (descrição fictícia).',
+    toma: 'cpf',
+    unidades: 1,
+    cobrancas: 3,
+    descontos: 2,
+  },
+  {
+    name: 'danfse-especial-listas-no-limite',
+    cTribNac: '990501',
+    xTribNac: 'Operações de condomínio (descrição fictícia).',
+    cNBS: '110022000',
+    xNBS: 'Administração de condomínio (descrição fictícia).',
+    toma: 'cnpj',
+    interm: true,
+    dest: true,
+    unidades: 99,
+    locacao: true,
+    bensMoveis: 1000,
+    cobrancas: 20,
+    descontos: 10,
+    descLen: 2000,
+    infLen: 2000,
+  },
+];
+
 /** `evento` registrado pela Sefin de um tipo (`e101101`, `e105102`...) para a chave. */
 export function eventoNfseXml(tipo: string, chave: string, registrado = true): string {
   const det =

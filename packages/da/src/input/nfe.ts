@@ -53,6 +53,10 @@ export interface ItemView {
   readonly vOutro: string;
   readonly vBC: string;
   readonly vICMS: string;
+  /** Imposto de Importação, que entra na base do IBS e da CBS. */
+  readonly vII: string;
+  /** ICMS, FCP, partilha com o destino e ISS, que podem ficar fora da base do IBS e da CBS. */
+  readonly foraDaBase: readonly string[];
   readonly pICMS: string;
   readonly vBCST: string;
   readonly vICMSST: string;
@@ -92,6 +96,8 @@ export interface ItemView {
 export interface ParcelaMonoView {
   readonly rotulo: string;
   readonly adRem: boolean;
+  /** Retenção, agora ou em etapa anterior: a base é só da parte retida. */
+  readonly retido: boolean;
   readonly base: string;
   readonly aliquota: string;
   readonly valor: string;
@@ -238,6 +244,15 @@ function item(d: TNFe_infNFe_det): ItemView {
     vOutro: str(p, 'vOutro') ?? '',
     vBC: str(icms, 'vBC') ?? '',
     vICMS: str(icms, 'vICMS') ?? '',
+    vII: str(imp.II as Rec | undefined, 'vII') ?? '',
+    foraDaBase: [
+      str(icms, 'vICMS'),
+      str(icms, 'vICMSMono'),
+      str(icms, 'vFCP'),
+      str(imp.ICMSUFDest as Rec | undefined, 'vICMSUFDest'),
+      str(imp.ICMSUFDest as Rec | undefined, 'vFCPUFDest'),
+      str(imp.ISSQN as Rec | undefined, 'vISSQN'),
+    ].map((v) => v ?? ''),
     pICMS: str(icms, 'pICMS') ?? '',
     vBCST: str(icms, 'vBCST') ?? '',
     vICMSST: str(icms, 'vICMSST') ?? '',
@@ -266,11 +281,13 @@ function monofasia(m: Rec | undefined): ParcelaMonoView[] {
     aliq: string,
     valor: string,
     adRem: boolean,
+    retido = false,
   ): void => {
     if (g)
       out.push({
         rotulo,
         adRem,
+        retido,
         base: str(g, base) ?? '',
         aliquota: str(g, aliq) ?? '',
         valor: str(g, valor) ?? '',
@@ -295,8 +312,9 @@ function monofasia(m: Rec | undefined): ParcelaMonoView[] {
         adRem ? `adRem${t}Reten` : 'pAliqMonoReten',
         `v${t}MonoReten`,
         adRem,
+        true,
       );
-      parcela(grupo?.gMonoRet as Rec | undefined, `${t} MONO RETIDO ANTES`, '', '', `v${t}MonoRet`, adRem);
+      parcela(grupo?.gMonoRet as Rec | undefined, `${t} MONO RETIDO ANTES`, '', '', `v${t}MonoRet`, adRem, true);
       // Mistura de EAC fora do percentual obrigatório: a base é quantidade também no ad valorem (UB94a, UB104a).
       const bio = grupo?.gpBioDiferenca as Rec | undefined;
       parcela(bio, `${t} MONO DIF. EAC`, 'qBCBioComb', '', `v${t}Diferenca`, true);
@@ -305,13 +323,25 @@ function monofasia(m: Rec | undefined): ParcelaMonoView[] {
   return out;
 }
 
+const positivo = (s: string | undefined): boolean => Number(s) > 0;
+
+/**
+ * Alíquotas do IS que valem no item. O leiaute obriga `vBCIS` e `pIS`, então o IS só por unidade de medida chega com `pIS`
+ * zero: a base e a alíquota zeradas não são um critério, nem a por unidade zerada ao lado de um percentual.
+ */
+function criteriosDoIS(is: Rec): { percentual: boolean; porUnidade: boolean } {
+  const [p, u] = [positivo(str(is, 'pIS')), positivo(str(is, 'adRemIS'))];
+  return { percentual: p || !u, porUnidade: u };
+}
+
 /** Parte ad rem do que o item soma no total: a do IS e a de cada tributo monofásico. */
 function tributoPorUnidade(is: Rec | undefined, m: Rec | undefined): string {
   const partes: string[] = [];
-  if (is?.adRemIS !== undefined) {
+  const criterios = is && criteriosDoIS(is);
+  if (is && criterios?.porUnidade) {
     const vIS = Number(str(is, 'vIS') ?? 0);
     const adRem = Number(str(is, 'adRemIS')) * Number(str(is, 'qTrib') ?? 0);
-    partes.push((is.pIS === undefined ? vIS : Math.min(vIS, adRem)).toFixed(2));
+    partes.push((criterios.percentual ? Math.min(vIS, adRem) : vIS).toFixed(2));
   }
   for (const t of ['IBS', 'CBS'] as const) {
     const g = m?.[`g${t}MonoAdRem`] as Rec | undefined;
@@ -334,6 +364,7 @@ function ibsCbsDoItem(
   const mun = g?.gIBSMun as Rec | undefined;
   const cbs = g?.gCBS as Rec | undefined;
   const m = ib?.gIBSCBSMono as Rec | undefined;
+  const criterios = is && criteriosDoIS(is);
   return {
     mono: monofasia(m),
     vTribPorUnidade: tributoPorUnidade(is, m),
@@ -362,9 +393,9 @@ function ibsCbsDoItem(
     ...(is
       ? {
           is: {
-            vBCIS: str(is, 'vBCIS') ?? '',
-            pIS: str(is, 'pIS') ?? '',
-            adRemIS: str(is, 'adRemIS') ?? '',
+            vBCIS: (criterios?.percentual && str(is, 'vBCIS')) || '',
+            pIS: (criterios?.percentual && str(is, 'pIS')) || '',
+            adRemIS: (criterios?.porUnidade && str(is, 'adRemIS')) || '',
             uTrib: str(is, 'uTrib') ?? '',
             qTrib: str(is, 'qTrib') ?? '',
             vIS: str(is, 'vIS') ?? '',

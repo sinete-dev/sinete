@@ -963,6 +963,17 @@ describe('perda no transporte (112130 e 211124) e sucessão (212110 e 212120), N
       expect(r.valor.procEventoNFe).toContain(`Crédito de ${tributo} em Operações de Sucessão</descEvento>`);
       expect(r.valor.procEventoNFe).toContain(`<indAceitacao>${aceita ? 1 : 0}</indAceitacao>`);
     }
+    // A numeração é da nota: outra sucessora com o mesmo número leva 573, e com o seguinte entra.
+    const outra = s.cliente({ canal: c.terceiro, opcoes: { autor: { CNPJ: CNPJ_TERCEIRO } } });
+    const repetido = await outra.responderTransferenciaSucessao({ chave, tributo: 'IBS', aceita: false });
+    expect(repetido).toMatchObject({ tipo: 'recusado', cStat: '573' });
+    const seguinte = await outra.responderTransferenciaSucessao({
+      chave,
+      tributo: 'IBS',
+      aceita: false,
+      nSeqEvento: 2,
+    });
+    expect(seguinte.tipo).toBe('autorizado');
     for (const p of [{ tributo: 'IS', aceita: true }, { tributo: 'IBS' }])
       await expect(dest.responderTransferenciaSucessao({ chave, ...p } as never)).rejects.toBeInstanceOf(
         ErroDeValidacao,

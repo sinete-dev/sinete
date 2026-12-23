@@ -517,7 +517,11 @@ export interface RespostaSucessaoPedido extends EventoRtcOpcoes {
   readonly aceita: boolean;
   /** UF de quem responde (`cOrgaoAutor`). Padrão: `ClienteNfeOpcoes.uf`. */
   readonly ufAutor?: Uf;
-  /** 1 a 99, padrão 1. Uma resposta nova substitui a anterior e leva o número seguinte. */
+  /**
+   * 1 a 99, padrão 1. A numeração é da nota e do tributo, comum a todas as sucessoras, porque o autor não entra no `Id`
+   * do evento. Havendo mais de uma a responder, combinem os números. Um 573 pode ser a resposta de outra sucessora, com
+   * o valor contrário: confira de quem é antes de dar a sua por registrada. Uma resposta nova leva o número seguinte.
+   */
   readonly nSeqEvento?: number;
   /** A sucessora que responde. Padrão: `ClienteNfeOpcoes.autor`. */
   readonly autor?: AutorDocumento;
@@ -886,7 +890,9 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
   /** UF dos serviços sem documento; sem `opcoesDoCliente.uf`, `ErroDeConfiguracao` nomeando o serviço. */
   const ufPadrao = (servico: string): { readonly uf: Uf; readonly cUF: CUf } => {
     if (opcoesDoCliente.uf === undefined || ufInfo === undefined) {
-      throw new ErroDeConfiguracao(`${servico} precisa da UF: informe ClienteNfeOpcoes.uf`);
+      throw new ErroDeConfiguracao(
+        `${servico} precisa da UF: informe uf nas opções do emissor ou do cliente (ClienteNfeOpcoes.uf)`,
+      );
     }
     return { uf: opcoesDoCliente.uf, cUF: ufInfo.cUF };
   };

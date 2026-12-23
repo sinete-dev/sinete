@@ -14,7 +14,7 @@ Gerador de código dos XSD oficiais (XSD, IR JSON, módulo TS) que alimenta o `@
 ## Uso
 
 ```sh
-bun run --cwd tools/xsd-codegen gen      # regenera ir/, packages/schemas/src/{nfe,mdfe,nfse} e packages/schemas/package.json#exports
+bun run --cwd tools/xsd-codegen gen      # regenera ir/, packages/schemas/src/{nfe,mdfe,nfse}, packages/cte/src/schemas e packages/schemas/package.json#exports
 bun run --cwd tools/xsd-codegen check    # só confere (é o que o teste do @sinete/schemas roda no CI)
 bun tools/xsd-codegen/src/diff.ts nfe/PL_010e nfe/PL_010f   # diff semântico entre duas IRs
 ```
