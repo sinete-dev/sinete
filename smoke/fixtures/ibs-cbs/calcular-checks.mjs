@@ -28,10 +28,12 @@ export async function runChecks() {
     expect('classificação', e instanceof ErroClassificacao && e.motivo === 'cclasstrib_inexistente');
   }
   try {
-    calcular(op({ cst: '000', cClassTrib: '000001', base: '1', monofasia: {} }), options);
-    failures.push('monofasia calculada');
+    const mono = calcular(op({ cst: '620', cClassTrib: '620007', base: '0', monofasia: {} }), options);
+    expect('monofasia', mono.itens[0].IBSCBS.gIBSCBSMono?.vTotCBSMonoItem === '0.00');
+    calcular(op({ cst: '620', cClassTrib: '620003', base: '0', monofasia: {} }), options);
+    failures.push('diferimento da monofasia calculado');
   } catch (e) {
-    expect('monofasia', e instanceof ErroRegimeNaoSuportado && e.regime === 'monofasia');
+    expect('diferimento da monofasia', e instanceof ErroRegimeNaoSuportado && e.regime === 'monofasia');
   }
   return failures;
 }

@@ -628,8 +628,7 @@ describe('recusas tipadas', () => {
       }
       throw new Error('não lançou');
     };
-    expect(unsupported({ cst: '620', cClassTrib: '620001' }).regime).toBe('monofasia');
-    expect(unsupported({ monofasia: {} }).regime).toBe('monofasia');
+    expect(unsupported({ cst: '620', cClassTrib: '620003', monofasia: {} }).regime).toBe('monofasia');
     expect(unsupported({ impostoSeletivo: {} }).regime).toBe('imposto-seletivo');
     const e = unsupported({ cst: '830', cClassTrib: '830001' });
     expect(e.regime).toBe('ajuste');

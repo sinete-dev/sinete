@@ -9,7 +9,7 @@
  * mesmos; a `Vigencia` dos dados, com os campos do dataset, fica acessível pelos tipos que a usam).
  *
  * Experimental (ADR 0016, seção 5) até o `@sinete/ibs-cbs` sair 1.0: a calculadora ainda não cobre a NT 2025.002
- * inteira (a monofasia é recusada), e este subpath pode mudar em minor, sempre com changeset.
+ * inteira (o Imposto Seletivo não é calculado), e este subpath pode mudar em minor, sempre com changeset.
  *
  * @experimental
  */

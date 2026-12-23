@@ -12,8 +12,9 @@ import { dataDoRegime, PERIODO_DA_VIRADA, regimeNaData } from '@sinete/core';
 import type { ConteudoTributario, RegistroClassTrib, RegistroCst, RegistroTratamento } from '@sinete/ibs-cbs-dados';
 import type { ProvedorDeAliquotas } from '../aliquotas/index.ts';
 import { REDISTRIBUICAO_NA_NOMINAL } from '../calcular/govpurchase.ts';
-import type { DataIso, GCBS, GIBSMun, GIBSUF, GRed, IBSCBS } from '../calcular/index.ts';
+import type { DataIso, GCBS, GIBSCBSMono, GIBSMun, GIBSUF, GRed, IBSCBS } from '../calcular/index.ts';
 import { DECLARACAO_DE_PAGAMENTO, Decimal, enteDe } from '../calcular/index.ts';
+import { formaNoDia, valorMonofasico } from '../calcular/monofasia.ts';
 import ntData from './data/nt2025002.json' with { type: 'json' };
 import type {
   Ambiente,
@@ -56,6 +57,10 @@ const SRC = 'NT 2025.002 v1.61';
 const V130: Ativacao = { homologacao: '2025-10-29', producao: '2025-11-10' };
 const V130B: Ativacao = { homologacao: '2025-11-24', producao: '2026-02-02' };
 const V140: Ativacao = { homologacao: '2026-07-01', producao: '2026-08-03' };
+/** Grupos e totais da monofasia no leiaute da v1.50. No anterior, os valores ficavam em outro lugar do item. */
+const LEIAUTE_MONOFASICO = /^(UB(8[5-9]|9\d|10[0-4])|W5(8|9[a-d]?)-)/;
+/** v1.50: leiaute reformulado da tributação monofásica. */
+const V150: Ativacao = { homologacao: '2026-09-01', producao: '2026-11-03' };
 const V151: Ativacao = { homologacao: '2026-09-01', producao: '2026-10-05' };
 const V160: Ativacao = { homologacao: '2026-12-07', producao: '2026-12-14' };
 const V160_LOTE2: Ativacao = { homologacao: '2027-02-22', producao: '2027-03-22' };
@@ -100,11 +105,13 @@ const ACTIVATION: Readonly<Record<string, Ativacao>> = {
       .concat(['UB116-10', 'UB131-20'])
       .map((id) => [id, V151]),
   ),
-  ...Object.fromEntries(['B25.1-30', 'UB16a-10', 'UB66e-10', 'UB122a-05'].map((id) => [id, V160])),
+  ...Object.fromEntries(
+    ['B25.1-30', 'UB16a-10', 'UB66e-10', 'UB95a-20', 'UB100-10', 'UB122a-05'].map((id) => [id, V160]),
+  ),
   'UB122-12': V161,
   ...Object.fromEntries(
     ['UB16a-20', 'UB16a-30', 'UB16b-10', 'UB16c-10', 'UB56a-10', 'UB56a-20', 'UB118a-20', 'UB118a-30', 'UB118a-40']
-      .concat(['UB122a-10'])
+      .concat(['UB91c-10', 'UB91e-10', 'UB92c-10', 'UB101c-10', 'UB102c-10', 'UB122a-10'])
       .map((id) => [id, V160_LOTE2]),
   ),
   ...Object.fromEntries(
@@ -129,7 +136,7 @@ const UB12_ACTIVATION: readonly Ativacao[] = [
 
 function activationOf(id: string): readonly Ativacao[] {
   if (id === 'UB12-10') return UB12_ACTIVATION;
-  return [ACTIVATION[id] ?? V130];
+  return [ACTIVATION[id] ?? (LEIAUTE_MONOFASICO.test(id) ? V150 : V130)];
 }
 
 const ZERO: Decimal = Decimal.ZERO;
@@ -553,6 +560,185 @@ function semGrupoPrincipal(ctx: ContextoDaRegra): boolean {
   );
 }
 
+// ---------- monofasia (UB84) ----------
+
+type GrupoMono = 'gMonoPadrao' | 'gMonoReten' | 'gMonoRet' | 'gpBioDiferenca';
+type FormaMono = 'gIBSMonoAdRem' | 'gIBSMonoAdValorem' | 'gCBSMonoAdRem' | 'gCBSMonoAdValorem';
+type CamposMono = Readonly<Record<string, string | undefined>>;
+
+interface FormaMonoSpec {
+  readonly forma: FormaMono;
+  /** Falta e excesso de cada grupo: prefixo da regra (`-10` falta, `-20` excesso) e os dois cStat. */
+  readonly grupos: readonly (readonly [GrupoMono, string, string, string])[];
+  /** Contas: regra, cStat, grupo, campo do valor e os fatores. O percentual divide por 100. */
+  readonly contas: readonly (readonly [string, string, GrupoMono, string, string, string])[];
+}
+
+const MONOFASIA: readonly FormaMonoSpec[] = [
+  {
+    forma: 'gIBSMonoAdRem',
+    grupos: [
+      ['gMonoPadrao', 'UB86', '1125', '1126'],
+      ['gMonoReten', 'UB87', '1127', '1128'],
+      ['gMonoRet', 'UB88', '1108', '1109'],
+      ['gpBioDiferenca', 'UB89', '1224', '1225'],
+    ],
+    contas: [
+      ['UB86c-10', '1221', 'gMonoPadrao', 'vIBSMono', 'qBCMono', 'adRemIBS'],
+      ['UB87c-10', '1222', 'gMonoReten', 'vIBSMonoReten', 'qBCMonoReten', 'adRemIBSReten'],
+    ],
+  },
+  {
+    forma: 'gIBSMonoAdValorem',
+    grupos: [
+      ['gMonoPadrao', 'UB91', '1230', '1231'],
+      ['gMonoReten', 'UB92', '1235', '1236'],
+      ['gMonoRet', 'UB93', '1238', '1239'],
+      ['gpBioDiferenca', 'UB94', '1241', '1242'],
+    ],
+    contas: [
+      ['UB91c-10', '1232', 'gMonoPadrao', 'vIBSMonoUF', 'vBCMono', 'pAliqMonoUF'],
+      ['UB91e-10', '1233', 'gMonoPadrao', 'vIBSMonoMun', 'vBCMono', 'pAliqMonoMun'],
+      ['UB92c-10', '1237', 'gMonoReten', 'vIBSMonoReten', 'vBCMonoReten', 'pAliqMonoReten'],
+    ],
+  },
+  {
+    forma: 'gCBSMonoAdRem',
+    grupos: [
+      ['gMonoPadrao', 'UB96', '1247', '1248'],
+      ['gMonoReten', 'UB97', '1250', '1251'],
+      ['gMonoRet', 'UB98', '1253', '1254'],
+      ['gpBioDiferenca', 'UB99', '1148', '1149'],
+    ],
+    contas: [
+      ['UB96c-10', '1249', 'gMonoPadrao', 'vCBSMono', 'qBCMono', 'adRemCBS'],
+      ['UB97c-10', '1252', 'gMonoReten', 'vCBSMonoReten', 'qBCMonoReten', 'adRemCBSReten'],
+    ],
+  },
+  {
+    forma: 'gCBSMonoAdValorem',
+    grupos: [
+      ['gMonoPadrao', 'UB101', '1260', '1261'],
+      ['gMonoReten', 'UB102', '1263', '1264'],
+      ['gMonoRet', 'UB103', '1266', '1267'],
+      ['gpBioDiferenca', 'UB104', '1269', '1270'],
+    ],
+    contas: [
+      ['UB101c-10', '1262', 'gMonoPadrao', 'vCBSMono', 'vBCMono', 'pAliqMonoCBS'],
+      ['UB102c-10', '1265', 'gMonoReten', 'vCBSMonoReten', 'vBCMonoReten', 'pAliqMonoReten'],
+    ],
+  },
+];
+
+function comMonofasia(ctx: ContextoDaRegra, fn: (it: ItemDasRegras, mono: GIBSCBSMono, r: Refs) => void): void {
+  withIbscbs(ctx, (it, ib, r) => {
+    if (ib.gIBSCBSMono) fn(it, ib.gIBSCBSMono, r);
+  });
+}
+
+/** O cClassTrib pede ao menos um grupo monofásico (UB85a-20, UB90-20, UB95a-20 e UB100-20). */
+function pedeGrupoMono({ ct }: Refs): boolean {
+  const g = ct?.grupos;
+  return [g?.gMonoPadrao, g?.gMonoReten, g?.gMonoRet, g?.gpBioDiferenca].includes('obrigatorio');
+}
+
+/**
+ * Exceções da UB95a-20 e da UB100-10: a nota que devolve, retorna ou complementa uma de antes de 2027 repete a forma dela.
+ * Sem a data da referenciada no documento, a regra não acusa.
+ */
+function repeteFormaDe2026({ documento: d }: ContextoDaRegra): boolean {
+  const segue = d.finNFe === 2 || d.finNFe === 4 || ['03', '06'].includes(d.tpNFCredito ?? '') || d.tpNFDebito === '09';
+  return segue && (d.emissaoReferenciada === undefined || d.emissaoReferenciada < '2027-01-01');
+}
+
+function regrasDaMonofasia(): Regra[] {
+  const forma = (
+    id: string,
+    cStat: string,
+    grupo: FormaMono,
+    quando: 'vedado' | 'obrigatorio',
+    fora?: (ctx: ContextoDaRegra, mono: GIBSCBSMono) => boolean,
+  ): Regra => {
+    const tributo = grupo.startsWith('gIBS') ? 'IBS' : 'CBS';
+    const valor = grupo.endsWith('AdRem') ? 'ad_rem' : 'ad_valorem';
+    const titulo =
+      quando === 'vedado'
+        ? `${grupo} fora dos anos em que o ${tributo} monofásico tem essa forma`
+        : `${grupo} no ano em que o ${tributo} monofásico tem essa forma`;
+    return rule(id, cStat, titulo, BOTH, (ctx, report) =>
+      comMonofasia(ctx, (it, mono, r) => {
+        if (fora?.(ctx, mono)) return;
+        // Pelo regime de 01/01 a 28/02/2027, como a alíquota: a leitura da NT, que só olha a emissão, sai em `recusasPelaNt`.
+        const doAno = formaNoDia(dataDaAliquota(ctx, tributo), tributo) === valor;
+        const ano = anoDoRegime(ctx, tributo);
+        if (quando === 'vedado' && !doAno && mono[grupo]) report(it.nItem, `${grupo} com ${tributo} de ${ano}`);
+        if (quando === 'obrigatorio' && doAno && pedeGrupoMono(r) && !mono[grupo])
+          report(it.nItem, `${grupo} não informado com ${tributo} de ${ano}`);
+      }),
+    );
+  };
+  const homologacao = (ctx: ContextoDaRegra): boolean => ctx.ambiente === 'homologacao';
+  return [
+    forma('UB85a-10', '1219', 'gIBSMonoAdRem', 'vedado'),
+    forma('UB85a-20', '1220', 'gIBSMonoAdRem', 'obrigatorio'),
+    forma('UB90-10', '1228', 'gIBSMonoAdValorem', 'vedado'),
+    forma('UB90-20', '1229', 'gIBSMonoAdValorem', 'obrigatorio'),
+    forma('UB95a-10', '1245', 'gCBSMonoAdRem', 'vedado', homologacao),
+    forma('UB95a-20', '1246', 'gCBSMonoAdRem', 'obrigatorio', repeteFormaDe2026),
+    forma('UB100-10', '1258', 'gCBSMonoAdValorem', 'vedado', repeteFormaDe2026),
+    forma(
+      'UB100-20',
+      '1259',
+      'gCBSMonoAdValorem',
+      'obrigatorio',
+      (ctx, mono) => homologacao(ctx) && mono.gCBSMonoAdRem !== undefined,
+    ),
+    ...MONOFASIA.flatMap(({ forma: f, grupos, contas }) => [
+      ...grupos.flatMap(([g, id, falta, excesso]) =>
+        (['obrigatorio', 'vedado'] as const).map((quando) =>
+          rule(
+            `${id}-${quando === 'obrigatorio' ? '10' : '20'}`,
+            quando === 'obrigatorio' ? falta : excesso,
+            `grupo ${f}/${g} ${quando === 'obrigatorio' ? 'exigido' : 'vedado'} pelo cClassTrib`,
+            BOTH,
+            (ctx, report) =>
+              comMonofasia(ctx, (it, mono, { ct }) => {
+                const forma = mono[f];
+                if (forma === undefined || ct?.grupos[g] !== quando) return;
+                if ((forma[g] === undefined) === (quando === 'obrigatorio'))
+                  report(
+                    it.nItem,
+                    `${f}/${g} ${quando === 'obrigatorio' ? 'não informado' : 'informado indevidamente'}`,
+                  );
+              }),
+          ),
+        ),
+      ),
+      ...contas.map(([id, cStat, g, campo, q, a]) =>
+        rule(id, cStat, `${campo} = ${q} x ${a}`, BOTH, (ctx, report) =>
+          comMonofasia(ctx, (it, mono) => {
+            const x = mono[f]?.[g] as CamposMono | undefined;
+            if (x === undefined) return;
+            const produto = dec(x[q]).mul(dec(x[a]));
+            const esperado = a.startsWith('p') ? produto.div(HUNDRED) : produto;
+            if (!near(dec(x[campo]), esperado, '0.01'))
+              report(it.nItem, `${campo} ${x[campo]}, calculado ${esperado.toFixed(2)}`);
+          }),
+        ),
+      ),
+    ]),
+    rule('UB91f-10', '1234', 'vIBSMono = vIBSMonoUF + vIBSMonoMun', BOTH, (ctx, report) =>
+      comMonofasia(ctx, (it, mono) => {
+        const x = mono.gIBSMonoAdValorem?.gMonoPadrao;
+        if (x === undefined) return;
+        const esperado = dec(x.vIBSMonoUF).add(dec(x.vIBSMonoMun));
+        if (!near(dec(x.vIBSMono), esperado, '0.01'))
+          report(it.nItem, `vIBSMono ${x.vIBSMono}, soma de UF e município ${esperado.toFixed(2)}`);
+      }),
+    ),
+  ];
+}
+
 export const REGRAS: readonly Regra[] = [
   rule('B25.1-30', '1289', 'tipo de nota de débito bloqueado', NFE, (ctx, report) => {
     const { finNFe, tpNFDebito } = ctx.documento;
@@ -602,6 +788,15 @@ export const REGRAS: readonly Regra[] = [
     (ib) => !!ib.gIBSCBS,
     'obrigatorio',
     semGrupoPrincipal,
+  ),
+  groupPresence(
+    'UB13-39',
+    '1151',
+    'grupo gIBSCBSMono',
+    BOTH,
+    (r) => r.cst?.grupos.gIBSCBSMono,
+    (ib) => !!ib.gIBSCBSMono,
+    'vedado',
   ),
   groupPresence(
     'UB13-44',
@@ -1181,6 +1376,7 @@ export const REGRAS: readonly Regra[] = [
       seen.add(t);
     });
   }),
+  ...regrasDaMonofasia(),
   // ---------- totais ----------
   rule('W34-10', '1118', 'IBSCBSTot só com itens com IBSCBS', BOTH, (ctx, report) => {
     if (ctx.documento.IBSCBSTot && !ctx.documento.itens.some((i) => i.IBSCBS))
@@ -1196,6 +1392,10 @@ export const REGRAS: readonly Regra[] = [
 type Tot = NonNullable<DocumentoDasRegras['IBSCBSTot']>;
 type Sel = (ib: IBSCBS) => string | undefined;
 
+function monofasico(campo: string): Sel {
+  return (ib: IBSCBS): string | undefined => ib.gIBSCBSMono && valorMonofasico(ib.gIBSCBSMono, campo).toFixed(2);
+}
+
 function totalRules(): Regra[] {
   const specs: readonly [string, string, string, (t: Tot) => string | undefined, Sel][] = [
     [
@@ -1209,85 +1409,115 @@ function totalRules(): Regra[] {
       'W38-10',
       '1077',
       'vDif do IBS da UF',
-      (t: Tot): string | undefined => t.gIBS.gIBSUF.vDif,
+      (t: Tot): string | undefined => t.gIBS?.gIBSUF.vDif,
       (ib: IBSCBS): string | undefined => ib.gIBSCBS?.gIBSUF.gDif?.vDif,
     ],
     [
       'W39-10',
       '1078',
       'vDevTrib do IBS da UF',
-      (t: Tot): string | undefined => t.gIBS.gIBSUF.vDevTrib,
+      (t: Tot): string | undefined => t.gIBS?.gIBSUF.vDevTrib,
       (): undefined => undefined,
     ],
     [
       'W41-10',
       '1080',
       'vIBSUF',
-      (t: Tot): string | undefined => t.gIBS.gIBSUF.vIBSUF,
+      (t: Tot): string | undefined => t.gIBS?.gIBSUF.vIBSUF,
       (ib: IBSCBS): string | undefined => ib.gIBSCBS?.gIBSUF.vIBSUF,
     ],
     [
       'W43-10',
       '1081',
       'vDif do IBS do Município',
-      (t: Tot): string | undefined => t.gIBS.gIBSMun.vDif,
+      (t: Tot): string | undefined => t.gIBS?.gIBSMun.vDif,
       (ib: IBSCBS): string | undefined => ib.gIBSCBS?.gIBSMun.gDif?.vDif,
     ],
     [
       'W44-10',
       '1082',
       'vDevTrib do IBS do Município',
-      (t: Tot): string | undefined => t.gIBS.gIBSMun.vDevTrib,
+      (t: Tot): string | undefined => t.gIBS?.gIBSMun.vDevTrib,
       (): undefined => undefined,
     ],
     [
       'W46-10',
       '1084',
       'vIBSMun',
-      (t: Tot): string | undefined => t.gIBS.gIBSMun.vIBSMun,
+      (t: Tot): string | undefined => t.gIBS?.gIBSMun.vIBSMun,
       (ib: IBSCBS): string | undefined => ib.gIBSCBS?.gIBSMun.vIBSMun,
     ],
     [
       'W47-10',
       '1085',
       'vIBS',
-      (t: Tot): string | undefined => t.gIBS.vIBS,
+      (t: Tot): string | undefined => t.gIBS?.vIBS,
       (ib: IBSCBS): string | undefined => ib.gIBSCBS?.vIBS,
     ],
     [
       'W48-10',
       '1086',
       'vCredPres do IBS',
-      (t: Tot): string | undefined => t.gIBS.vCredPres,
+      (t: Tot): string | undefined => t.gIBS?.vCredPres,
       (ib: IBSCBS): string | undefined => ib.gCredPresOper?.gIBSCredPres?.vCredPres,
     ],
     [
       'W53-10',
       '1088',
       'vDif da CBS',
-      (t: Tot): string | undefined => t.gCBS.vDif,
+      (t: Tot): string | undefined => t.gCBS?.vDif,
       (ib: IBSCBS): string | undefined => ib.gIBSCBS?.gCBS.gDif?.vDif,
     ],
     [
       'W54-10',
       '1089',
       'vDevTrib da CBS',
-      (t: Tot): string | undefined => t.gCBS.vDevTrib,
+      (t: Tot): string | undefined => t.gCBS?.vDevTrib,
       (ib: IBSCBS): string | undefined => ib.gIBSCBS?.gCBS.gDevTrib?.vDevTrib,
     ],
     [
       'W56-10',
       '1091',
       'vCBS',
-      (t: Tot): string | undefined => t.gCBS.vCBS,
+      (t: Tot): string | undefined => t.gCBS?.vCBS,
       (ib: IBSCBS): string | undefined => ib.gIBSCBS?.gCBS.vCBS,
     ],
     [
       'W56a-10',
       '1087',
       'vCredPres da CBS',
-      (t: Tot): string | undefined => t.gCBS.vCredPres,
+      (t: Tot): string | undefined => t.gCBS?.vCredPres,
       (ib: IBSCBS): string | undefined => ib.gCredPresOper?.gCBSCredPres?.vCredPres,
+    ],
+    ['W58-10', '1092', 'IBS monofásico', (t: Tot): string | undefined => t.gMono?.vIBSMono, monofasico('vIBSMono')],
+    ['W59-10', '1093', 'CBS monofásica', (t: Tot): string | undefined => t.gMono?.vCBSMono, monofasico('vCBSMono')],
+    [
+      'W59a-10',
+      '1120',
+      'IBS monofásico sujeito a retenção',
+      (t: Tot): string | undefined => t.gMono?.vIBSMonoReten,
+      monofasico('vIBSMonoReten'),
+    ],
+    [
+      'W59b-10',
+      '1121',
+      'CBS monofásica sujeita a retenção',
+      (t: Tot): string | undefined => t.gMono?.vCBSMonoReten,
+      monofasico('vCBSMonoReten'),
+    ],
+    [
+      'W59c-10',
+      '1122',
+      'IBS monofásico retido anteriormente',
+      (t: Tot): string | undefined => t.gMono?.vIBSMonoRet,
+      monofasico('vIBSMonoRet'),
+    ],
+    [
+      'W59d-10',
+      '1123',
+      'CBS monofásica retida anteriormente',
+      (t: Tot): string | undefined => t.gMono?.vCBSMonoRet,
+      monofasico('vCBSMonoRet'),
     ],
     [
       'W59f-10',
@@ -1322,8 +1552,7 @@ export const NAO_IMPLEMENTADAS: readonly NaoImplementada[] = [
   { id: 'UB11-10', motivo: 'Imposto Seletivo: implementação futura na NT e fora do @sinete/ibs-cbs/calcular.' },
   { id: 'UB12-05', motivo: 'Grupo IBSCBS em nota de ajuste: implementação futura em produção na NT.' },
   { id: 'UB116-40', motivo: 'Depende do grupo ICMS do item, fora do documento validado.' },
-  { id: 'UB13-39', motivo: 'Tributação monofásica ainda não suportada no @sinete/ibs-cbs.' },
-  { id: 'UB13-40', motivo: 'Tributação monofásica (implementação futura na NT).' },
+  { id: 'UB13-40', motivo: 'Falta do gIBSCBSMono: implementação futura na NT. O motor já exige o grupo.' },
   {
     id: 'UB14-30',
     motivo: 'Depende da tabela de índice de mistura do biocombustível por código ANP, fora do dataset.',
@@ -1332,8 +1561,19 @@ export const NAO_IMPLEMENTADAS: readonly NaoImplementada[] = [
     id: 'UB14-50',
     motivo: 'Depende da tabela de índice de mistura do biocombustível por código ANP, fora do dataset.',
   },
-  { id: 'UB85a-10 a UB104', motivo: 'Grupos de tributação monofásica ainda não suportados.' },
+  {
+    id: 'UB88a-10, UB93a-10, UB98a-10, UB103a-10',
+    motivo: 'Valor retido anteriormente: implementação futura na NT, com tabela de alíquotas por publicar.',
+  },
+  {
+    id: 'UB89a-10, UB94a-10, UB99a-10, UB104a-10',
+    motivo: 'Dependem da tabela de índice de mistura do biocombustível por código ANP, fora do dataset.',
+  },
+  {
+    id: 'UB89b-10, UB94b-10, UB99b-10, UB104b-10',
+    motivo: 'Valor da diferença de mistura: implementação futura na NT, com tabela de alíquotas por publicar.',
+  },
+  { id: 'UB105a-10, UB105b-10', motivo: 'Totais do item monofásico: implementação futura na NT.' },
   { id: 'W31-10, W31-20, W33-10', motivo: 'Totais do Imposto Seletivo, fora do escopo.' },
-  { id: 'W58-10 a W59d-10', motivo: 'Totais da monofasia, ainda não suportada.' },
   { id: 'VB01-05, VB01-10, VB01-20, W60-05, W60-10', motivo: 'vItem e vNFTot: implementação futura na NT.' },
 ];
