@@ -37,7 +37,7 @@ else for (const o of r.ocorrencias) console.log(o.caminho, o.mensagem);
 
 **Modal:** o grupo informado (`rodoviario`, `aereo`, `aquaviario`, `ferroviario`, `dutoviario` ou `multimodal`) define o `modal` do CT-e, e só um deles entra. O aéreo exige a origem e o destino em `complemento.fluxo`. Os contêineres do aquaviário só vão no redespacho intermediário e no serviço vinculado. O `tpServ` `'4'` exige `multimodais`, as chaves dos CT-e do operador, que tem de ser o tomador. As regras conferidas são G025 a G032, G055 a G058, G070 a G075 do Anexo I e, da NT 2025.001, 371 a 374 (dutoviário) e 759 (cabotagem). O DACTE ainda é só do rodoviário.
 
-**O que ainda não monta:** compra governamental, CBS zero em área incentivada (ZFM e ALC), pagamento antecipado, multa e juros, DC-e nos documentos transportados, CT-e globalizado, Simplificado e OS.
+**O que ainda não monta:** compra governamental, CBS zero em área incentivada (ZFM e ALC), pagamento antecipado, multa e juros, DC-e nos documentos transportados, CT-e globalizado e CT-e OS.
 
 As regras conferidas são as obrigatórias do MOC CT-e 4.00, Anexo I, com as mudanças das notas técnicas até a 2026.005, menos as que dependem do cadastro ou da base da SEFAZ. A existência do município na tabela do IBGE não é conferida, só se o código é da UF informada. O teto do valor da prestação (G046) é conferido, embora a SEFAZ possa aumentá-lo para um contribuinte.
 
@@ -58,6 +58,34 @@ await montarCte({ ...dados, substituicao: { chave, alteraTomador: true } }, opco
 - **Contingência.** A SVC só autoriza o CT-e normal. A substituição também não sai na off-line.
 
 O que depende do CT-e relacionado (participantes, UFs, tipo de serviço, NF-e, tomador e prazo) só a SEFAZ confere. O simulador confere também.
+
+### CT-e Simplificado
+
+Várias prestações para um tomador só, com uma UF de início e uma de fim (NT 2024.002). `montarCteSimplificado` devolve o `<CTeSimp>`, com `tpCTe` 5 ou, com `substituicao`, 6.
+
+```ts sem-checagem
+await montarCteSimplificado(
+  {
+    ...comuns, // serie, nCT, CFOP, natOp, emitente e rodoviario, aereo ou aquaviario
+    ufInicio: 'MT',
+    ufFim: 'SP',
+    tomador: { ...empresa, papel: 'destinatario', indIEToma: '1' },
+    carga: { vCarga: '150000.00', proPred: 'SOJA EM GRAOS', quantidades: [{ cUnid: '01', tpMed: '03', qCarga: '30000' }] },
+    prestacoes: [
+      { inicio: cuiaba, fim: saoPaulo, vPrest: '4000.00', nfe: [{ chave }] },
+      { inicio: cuiaba, fim: campinas, vPrest: '1050.50', nfe: [{ chave: outraChave }], ibsCbs },
+    ],
+    impostos: { icms: { CST: '00', vBC: '5050.50', pICMS: '12' } },
+  },
+  opcoes,
+);
+```
+
+- **Documentos.** O serviço normal relaciona as NF-e de cada prestação. A subcontratação e o redespacho relacionam os CT-e anteriores (`cteAnteriores`), emitidos pelo tomador. Com `nfeParciais`, a prestação do CT-e anterior é parcial.
+- **Totais.** Saem da soma das prestações, inclusive o do IBS e da CBS. O ICMS é um só, do CT-e inteiro. O IBS e a CBS vão em cada prestação, pelo município de fim dela, e as prestações podem terminar em municípios diferentes (NT 2026.004, item 8).
+- **Regras.** A ocorrência cita a regra e o `cStat` da NT 2024.002, que não têm a mesma numeração do Anexo I do MOC.
+
+A assinatura, a transmissão e o DACTE do Simplificado ainda não existem.
 
 ### IBS e CBS
 

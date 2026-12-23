@@ -18,14 +18,14 @@ export interface TipoDeChave {
   readonly repetida: RegraMoc;
 }
 
-const NFE: TipoDeChave = {
+export const NFE: TipoDeChave = {
   mod: '55',
   nome: 'NF-e',
   invalida: ['G040', '843'],
   antiga: { regra: ['G040a', '930'], meses: regras.chaveAntiga.meses },
   repetida: ['G039', '527'],
 };
-const CTE: TipoDeChave = {
+export const CTE_ANTERIOR: TipoDeChave = {
   mod: '57',
   nome: 'CT-e anterior',
   invalida: ['G065', '844'],
@@ -66,7 +66,7 @@ export function conferirChave(
   return { chave: c.chave, emitente: c.emitente };
 }
 
-function unidades(ctx: Ctx, d: UnidadesDoDocumento, caminho: string): Obj {
+export function unidades(ctx: Ctx, d: UnidadesDoDocumento, caminho: string): Obj {
   const carga = lista(d.infUnidCarga);
   const transporte = lista(d.infUnidTransp);
   if (carga !== undefined && transporte !== undefined) {
@@ -229,7 +229,7 @@ export function montarTransportesAnteriores(
       }
       const chaves = cte.map((c, k) => {
         const onde = `${caminho}.cte[${k}]`;
-        const lida = conferirChave(ctx, c, onde, CTE, vistas, emissao);
+        const lida = conferirChave(ctx, c, onde, CTE_ANTERIOR, vistas, emissao);
         if (lida.emitente !== undefined && doc !== undefined && lida.emitente !== numero?.padStart(14, '0')) {
           ctx.issues.regra(onde, 'chave_invalida', 'o emitente do CT-e anterior não é o informado', ['G062', '733']);
         }

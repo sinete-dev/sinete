@@ -6,7 +6,7 @@
 import type { CampoDeTexto, ComplexType } from '@sinete/schemas';
 import { conferirTextos } from '@sinete/schemas';
 import type { Issues } from '../issues.ts';
-import type { DadosCte } from '../model.ts';
+import type { DadosCte, DadosCteSimplificado } from '../model.ts';
 
 const norm = 'infCTeNorm';
 
@@ -94,16 +94,35 @@ export const CAMPOS: readonly CampoDeTexto[] = [
   ['contingencia.xJust', 'ide.xJust'],
 ];
 
+/** Grupos do CT-e Simplificado de mesmo nome na entrada e no lugar do normal: só muda onde ficam no `infCte`. */
+const IGUAIS_NO_SIMPLIFICADO =
+  /^(natOp|xDetRetira|envio|complemento\.(xCarac|fluxo|xObs|obs)|emitente|impostos|carga|rodoviario|aereo|aquaviario|cobranca|respTec|contingencia)/;
+
+export const CAMPOS_DO_SIMPLIFICADO: readonly CampoDeTexto[] = [
+  ...CAMPOS.filter(([entrada]) => IGUAIS_NO_SIMPLIFICADO.test(entrada) && entrada !== 'carga.quantidades[].tpMed').map(
+    ([entrada, xml]) => [entrada, xml.replace(`${norm}.`, '')] as const,
+  ),
+  ...campos('tomador', 'toma', ['xNome', 'ISUF', 'email']),
+  ...campos('tomador.endereco', 'toma.enderToma', [...ENDERECO, 'cPais', 'xPais']),
+  ['prestacoes[].inicio.xMun', 'det.xMunIni'],
+  ['prestacoes[].fim.xMun', 'det.xMunFim'],
+  ['prestacoes[].componentes[].xNome', 'det.Comp.xNome'],
+  ['prestacoes[].nfe[].PIN', 'det.infNFe.PIN'],
+  ['prestacoes[].nfe[].infUnidTransp[]', 'det.infNFe.infUnidTransp'],
+  ['prestacoes[].nfe[].infUnidCarga[]', 'det.infNFe.infUnidCarga'],
+];
+
 /**
  * Confere os textos da entrada. O campo que já tem ocorrência de outra conferência não ganha outra, e o que o montador
  * troca por um literal (`substituidos`, os nomes em homologação) não é conferido: o texto dele não chega ao XML.
  */
 export function conferirTextosDaEntrada(
-  entrada: DadosCte,
+  entrada: DadosCte | DadosCteSimplificado,
   infCte: ComplexType,
   issues: Issues,
   substituidos: readonly string[],
+  campos: readonly CampoDeTexto[] = CAMPOS,
 ): void {
   const pular = new Set([...issues.list.map((i) => i.caminho), ...substituidos]);
-  for (const t of conferirTextos(entrada, infCte, CAMPOS, pular)) issues.add(t.caminho, 'campo_invalido', t.mensagem);
+  for (const t of conferirTextos(entrada, infCte, campos, pular)) issues.add(t.caminho, 'campo_invalido', t.mensagem);
 }

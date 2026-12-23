@@ -4,7 +4,7 @@ import { ehUf, ufPorSigla } from '@sinete/core';
 import { lerCnpj, lerCpf, lerIe } from '@sinete/validators';
 import type { DecimalInput, FormatoDecimal } from '../decimal.ts';
 import { Decimal, formatarDecimal, lerDecimal, problemaDeFormato } from '../decimal.ts';
-import type { RegraMoc } from '../issues.ts';
+import type { RegraMoc, TrocaDeRegras } from '../issues.ts';
 import { Issues } from '../issues.ts';
 import type { DocumentoParticipante, Municipio } from '../model.ts';
 
@@ -36,7 +36,11 @@ export const baseDoDocumento = (d: Doc | undefined): string | undefined =>
   d === undefined ? undefined : 'CNPJ' in d ? d.CNPJ.slice(0, 8) : d.CPF;
 
 export class Ctx {
-  readonly issues: Issues = new Issues();
+  readonly issues: Issues;
+
+  constructor(troca?: TrocaDeRegras) {
+    this.issues = new Issues(troca);
+  }
 
   /** Número conferido contra o formato do campo. */
   num(valor: DecimalInput | undefined, caminho: string, formato: FormatoDecimal): Decimal | undefined {
@@ -104,12 +108,16 @@ export class Ctx {
     return valor;
   }
 
+  /** UF do CT-e, que pode ser o exterior. Devolve se ela é válida. */
+  uf(uf: string, caminho: string): boolean {
+    if (uf === 'EX' || ehUf(uf)) return true;
+    this.issues.add(caminho, 'campo_invalido', 'UF inválida');
+    return false;
+  }
+
   /** O código do município tem de ser da UF informada; no exterior, `9999999`. */
   municipio(m: Pick<Municipio, 'cMun' | 'UF'>, caminho: string, regra?: RegraMoc): void {
-    if (m.UF !== 'EX' && !ehUf(m.UF)) {
-      this.issues.add(`${caminho}.UF`, 'campo_invalido', 'UF inválida');
-      return;
-    }
+    if (!this.uf(m.UF, `${caminho}.UF`)) return;
     if (!/^\d{7}$/.test(m.cMun)) {
       this.issues.add(`${caminho}.cMun`, 'campo_invalido', 'código IBGE do município tem 7 algarismos');
       return;

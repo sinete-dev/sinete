@@ -1,6 +1,6 @@
 /**
- * IBS e CBS do CT-e (`imp/IBSCBS`): a cola entre a entrada e o motor do `@sinete/ibs-cbs`. O CT-e tem uma tributação só,
- * que o motor recebe como um item. As regras são as das NT 2025.001, 2026.004 e 2026.005, com o regime do emitente em
+ * IBS e CBS do CT-e: a cola entre a entrada e o motor do `@sinete/ibs-cbs`. O CT-e tem uma tributação só (`imp/IBSCBS`), e o
+ * Simplificado, uma por prestação (`det/IBSCBS`), cada uma com o seu local. O motor recebe uma de cada vez. As regras são as das NT 2025.001, 2026.004 e 2026.005, com o regime do emitente em
  * `data/ibs-cbs.json`.
  */
 
@@ -14,7 +14,7 @@ import tabela from '../data/ibs-cbs.json' with { type: 'json' };
 import type { DecimalInput, FormatoDecimal } from '../decimal.ts';
 import { D1302, Decimal, formatarDecimal } from '../decimal.ts';
 import type { RegraMoc } from '../issues.ts';
-import type { DadosCte, Emitente, IbsCbs, TributacaoDoSimples } from '../model.ts';
+import type { Emitente, IbsCbs, Municipio, TributacaoDoSimples } from '../model.ts';
 import type { Ctx, Doc, Obj } from './contexto.ts';
 import { baseDoDocumento, clean } from './contexto.ts';
 
@@ -35,7 +35,6 @@ interface Regime {
 /** Percentual do leiaute (`TDec_0302_04RTC`): três dígitos inteiros e até quatro casas. */
 const D0304: FormatoDecimal = { nome: 'TDec_0302_04RTC', digitosInteiros: 3, casas: 4 };
 const CENTESIMO: Decimal = Decimal.parse('0.01');
-const CAMINHO = 'impostos.ibsCbs';
 
 /** De duas a quatro casas, só as necessárias. */
 function percentualDoLeiaute(p: Decimal): string {
@@ -68,8 +67,7 @@ function regimeDoEmitente(ctx: Ctx, e: Emitente): Regime | undefined {
 }
 
 /** Local da operação do transporte de carga: o término da prestação (NT 2026.004, item 8). No exterior, o início. */
-function localDaPrestacao(entrada: DadosCte): LocalDaOperacao {
-  const { fim, inicio, emitente } = entrada;
+function localDaPrestacao({ fim, inicio, emitente }: ItemDoPedido): LocalDaOperacao {
   const m = [fim, inicio].find((x) => x.UF !== 'EX') ?? emitente.endereco;
   return { uf: m.UF, cMun: m.cMun };
 }
@@ -86,15 +84,11 @@ function regraDoIbsSobrando(regime: Regime): RegraMoc {
   return regime.cbsZerada ? ['SN 08', '1104'] : ['SN 10', '1106'];
 }
 
-function montarSimples(
-  ctx: Ctx,
-  g: TributacaoDoSimples | undefined,
-  regime: Regime,
-  vTPrest: Decimal,
-): Obj | undefined {
+function montarSimples({ ctx, ib, caminho: doGrupo, vPrest }: ItemDoPedido, regime: Regime): Obj | undefined {
+  const g: TributacaoDoSimples | undefined = ib.gTribSN;
   /** O subgrupo é exigido e veio, ou `false` depois de apontar a falta ou a sobra. */
   const confere = (nome: 'gIBSSN' | 'gCBSSN', sobra: RegraMoc): boolean => {
-    const caminho = `${CAMINHO}.gTribSN.${nome}`;
+    const caminho = `${doGrupo}.gTribSN.${nome}`;
     const [exige, veio] = [regime.gTribSN.includes(nome), g?.[nome] !== undefined];
     if (exige && !veio) {
       ctx.issues.regra(caminho, 'campo_obrigatorio', `o regime do emitente exige ${nome}`, regraDaFalta(regime));
@@ -105,9 +99,9 @@ function montarSimples(
     return exige && veio;
   };
   const parcela = (p: DecimalInput, v: DecimalInput | undefined, tributo: 'IBSSN' | 'CBSSN'): Obj => {
-    const caminho = `${CAMINHO}.gTribSN.g${tributo}`;
+    const caminho = `${doGrupo}.gTribSN.g${tributo}`;
     const aliquota = ctx.req(p, `${caminho}.p${tributo}`, D0304);
-    const calculado = vTPrest.mul(aliquota).mul(CENTESIMO).setScale(2, 'HALF_UP');
+    const calculado = vPrest.mul(aliquota).mul(CENTESIMO).setScale(2, 'HALF_UP');
     const valor = ctx.num(v, `${caminho}.v${tributo}`, D1302) ?? calculado;
     return { [`p${tributo}`]: percentualDoLeiaute(aliquota), [`v${tributo}`]: formatarDecimal(valor, D1302) };
   };
@@ -122,13 +116,8 @@ function montarSimples(
 }
 
 /** `tpDoacao` do cClassTrib: 0 veda a indicação, 1 exige, 2 aceita. */
-function conferirDoacao(
-  ctx: Ctx,
-  ib: IbsCbs,
-  tpDoacao: number | undefined,
-  { emitente, tomador }: Pick<PedidoIbsCbs, 'emitente' | 'tomador'>,
-): void {
-  const caminho = `${CAMINHO}.indDoacao`;
+function conferirDoacao({ ctx, ib, caminho: doGrupo, documentos }: ItemDoPedido, tpDoacao: number | undefined): void {
+  const caminho = `${doGrupo}.indDoacao`;
   const doacao = ib.indDoacao === '1';
   if (doacao && tpDoacao === 0) {
     ctx.issues.regra(caminho, 'combinacao_invalida', `o cClassTrib ${ib.cClassTrib} não aceita a indicação de doação`, [
@@ -142,7 +131,7 @@ function conferirDoacao(
       '1057',
     ]);
   }
-  const [doEmitente, doTomador] = [baseDoDocumento(emitente), baseDoDocumento(tomador)];
+  const [doEmitente, doTomador] = [baseDoDocumento(documentos.emitente), baseDoDocumento(documentos.tomador)];
   if (doacao && doEmitente !== undefined && doEmitente === doTomador) {
     ctx.issues.regra(caminho, 'combinacao_invalida', 'na doação, o tomador não pode ser o próprio emitente', [
       'NT 2026.004',
@@ -161,15 +150,15 @@ function semAliquotaOficial(regime: Regime): { readonly aliquotasInformadas?: Al
 }
 
 /** Roda o motor, com a tributação do CT-e como item único. O que ele recusa vira ocorrência. */
-function calcularIbsCbs(p: PedidoIbsCbs, regime: Regime, fontes: Required<IbsCbsOpcoes>): Roc | undefined {
-  const { ctx, entrada, ib } = p;
-  const vBC = ctx.num(ib.vBC, `${CAMINHO}.vBC`, D1302) ?? Decimal.ZERO;
+function calcularIbsCbs(p: ItemDoPedido, regime: Regime, fontes: Required<IbsCbsOpcoes>): Roc | undefined {
+  const { ctx, ib, caminho } = p;
+  const vBC = ctx.num(ib.vBC, `${caminho}.vBC`, D1302) ?? Decimal.ZERO;
   const estorno = ib.gEstornoCred;
   try {
     return calcular(
       {
         modelo: 57,
-        local: localDaPrestacao(entrada),
+        local: localDaPrestacao(p),
         itens: [
           {
             n: 1,
@@ -180,8 +169,8 @@ function calcularIbsCbs(p: PedidoIbsCbs, regime: Regime, fontes: Required<IbsCbs
               ? {}
               : {
                   estornoDeCredito: {
-                    vIBSEstCred: ctx.reqTexto(estorno.vIBSEstCred, `${CAMINHO}.gEstornoCred.vIBSEstCred`, D1302),
-                    vCBSEstCred: ctx.reqTexto(estorno.vCBSEstCred, `${CAMINHO}.gEstornoCred.vCBSEstCred`, D1302),
+                    vIBSEstCred: ctx.reqTexto(estorno.vIBSEstCred, `${caminho}.gEstornoCred.vIBSEstCred`, D1302),
+                    vCBSEstCred: ctx.reqTexto(estorno.vCBSEstCred, `${caminho}.gEstornoCred.vCBSEstCred`, D1302),
                   },
                 }),
             ...semAliquotaOficial(regime),
@@ -193,17 +182,17 @@ function calcularIbsCbs(p: PedidoIbsCbs, regime: Regime, fontes: Required<IbsCbs
   } catch (e) {
     if (e instanceof ErroClassificacao) {
       const regra = REGRA_DO_MOTIVO[e.motivo];
-      if (regra === undefined) ctx.issues.add(CAMINHO, 'ibscbs_invalido', e.message);
-      else ctx.issues.regra(CAMINHO, 'ibscbs_invalido', e.message, regra);
+      if (regra === undefined) ctx.issues.add(caminho, 'ibscbs_invalido', e.message);
+      else ctx.issues.regra(caminho, 'ibscbs_invalido', e.message, regra);
       return undefined;
     }
     if (e instanceof ErroRegimeNaoSuportado) {
-      ctx.issues.add(CAMINHO, 'ibscbs_invalido', e.message);
+      ctx.issues.add(caminho, 'ibscbs_invalido', e.message);
       return undefined;
     }
     // Falta de dado do pacote, não da entrada.
     if (e instanceof ErroAliquotaDesconhecida) {
-      ctx.issues.add(CAMINHO, 'aliquota_desconhecida', e.message, 'montagem');
+      ctx.issues.add(caminho, 'aliquota_desconhecida', e.message, 'montagem');
       return undefined;
     }
     throw e;
@@ -224,16 +213,29 @@ export function carregarDataset(): Promise<DatasetIbsCbs> {
   return embarcado;
 }
 
-export interface PedidoIbsCbs {
+/** Uma prestação: a do CT-e inteiro, ou cada item do CT-e Simplificado. */
+export interface ItemIbsCbs {
+  readonly ib: IbsCbs | undefined;
+  /** Caminho do grupo na entrada. */
+  readonly caminho: string;
+  readonly vPrest: Decimal;
+  readonly inicio: Pick<Municipio, 'cMun' | 'UF'>;
+  readonly fim: Pick<Municipio, 'cMun' | 'UF'>;
+}
+
+interface Contexto {
   readonly ctx: Ctx;
-  readonly entrada: DadosCte;
-  readonly ib: IbsCbs;
-  readonly vTPrest: Decimal;
-  readonly emitente: Doc | undefined;
-  readonly tomador: Doc | undefined;
+  readonly emitente: Emitente;
+  readonly documentos: { readonly emitente: Doc | undefined; readonly tomador: Doc | undefined };
   readonly tempo: ContextoDeTempo;
   readonly deslocamentoMin: number;
 }
+
+export interface PedidoIbsCbs extends Contexto {
+  readonly itens: readonly ItemIbsCbs[];
+}
+
+type ItemDoPedido = Contexto & Omit<ItemIbsCbs, 'ib'> & { readonly ib: IbsCbs };
 
 export interface IbsCbsMontado {
   readonly grupo: Obj;
@@ -241,27 +243,38 @@ export interface IbsCbsMontado {
   readonly tributos: Decimal;
 }
 
-/** Confere o regime do emitente, mesmo sem IBS e CBS no CT-e, e monta o grupo quando ele veio. */
+/** Confere o regime do emitente, mesmo sem IBS e CBS no CT-e, e monta o grupo de cada item que o trouxe, na ordem deles. */
 export async function montarIbsCbs(
-  p: Omit<PedidoIbsCbs, 'ib'>,
+  p: PedidoIbsCbs,
+  opcoes: IbsCbsOpcoes,
+): Promise<readonly (IbsCbsMontado | undefined)[]> {
+  const { itens, ...contexto } = p;
+  const regime = regimeDoEmitente(p.ctx, p.emitente);
+  const montados: (IbsCbsMontado | undefined)[] = [];
+  for (const { ib, ...item } of itens) {
+    montados.push(ib === undefined ? undefined : await montarItem({ ...contexto, ...item, ib }, regime, opcoes));
+  }
+  return montados;
+}
+
+async function montarItem(
+  p: ItemDoPedido,
+  regime: Regime | undefined,
   opcoes: IbsCbsOpcoes,
 ): Promise<IbsCbsMontado | undefined> {
-  const { ctx, entrada } = p;
-  const ib = entrada.impostos.ibsCbs;
-  const regime = regimeDoEmitente(ctx, entrada.emitente);
-  if (ib === undefined) return undefined;
-  if (entrada.emitente.CRT === '4') {
-    ctx.issues.regra(CAMINHO, 'combinacao_invalida', 'o MEI não informa IBS e CBS', ['SN 11', '1107']);
+  const { ctx, ib, caminho } = p;
+  if (p.emitente.CRT === '4') {
+    ctx.issues.regra(caminho, 'combinacao_invalida', 'o MEI não informa IBS e CBS', ['SN 11', '1107']);
   }
   if (regime === undefined) return undefined;
   const dataset = opcoes.dataset ?? (await carregarDataset());
-  const roc = calcularIbsCbs({ ...p, ib }, regime, { dataset, aliquotas: opcoes.aliquotas ?? aliquotasOficiais() });
-  const gTribSN = montarSimples(ctx, ib.gTribSN, regime, p.vTPrest);
+  const roc = calcularIbsCbs(p, regime, { dataset, aliquotas: opcoes.aliquotas ?? aliquotasOficiais() });
+  const gTribSN = montarSimples(p, regime);
   const calculado = roc?.itens[0]?.IBSCBS;
   if (roc === undefined || calculado === undefined) return undefined;
-  conferirDoacao(ctx, ib, dataset.em(roc.dataDeReferencia).classTrib(ib.cClassTrib)?.tpDoacao, p);
+  conferirDoacao(p, dataset.em(roc.dataDeReferencia).classTrib(ib.cClassTrib)?.tpDoacao);
 
-  const vBC = `${CAMINHO}.vBC`;
+  const vBC = `${caminho}.vBC`;
   const { gIBSCBS, gEstornoCred, CST, cClassTrib } = calculado;
   if (gIBSCBS === undefined && ib.vBC !== undefined) {
     ctx.issues.regra(vBC, 'combinacao_invalida', `a CST ${CST} não tem base de cálculo`, ['005', '314']);

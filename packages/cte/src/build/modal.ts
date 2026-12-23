@@ -6,11 +6,14 @@ import { D0302_0303, D0906_OPC, D1104, D1302 } from '../decimal.ts';
 import type {
   Aereo,
   Aquaviario,
+  DadosComunsCte,
   DadosCte,
   DadosCteNormal,
   Dutoviario,
   Ferroviario,
+  Impostos,
   Modal,
+  ModalCte,
   Multimodal,
   Rodoviario,
 } from '../model.ts';
@@ -54,6 +57,12 @@ const MULTIMODAL: TipoDeChave = {
   repetida: ['G070', '714'],
 };
 
+/** O que a montagem do modal lê do resto da entrada, no CT-e e no Simplificado. */
+export type EntradaDoModal = ModalCte &
+  Pick<DadosComunsCte, 'CFOP' | 'tpServ' | 'complemento'> & { readonly impostos: Pick<Impostos, 'icms'> };
+
+type ParticipantesDoModal = Pick<Participantes, 'atores' | 'tomador'>;
+
 /** O modal da entrada: o grupo informado ou, no complementar, o campo `modal`. */
 export function modalDaEntrada(ctx: Ctx, entrada: DadosCte): Modal | undefined {
   if (entrada.complementados !== undefined) {
@@ -62,9 +71,22 @@ export function modalDaEntrada(ctx: Ctx, entrada: DadosCte): Modal | undefined {
     ctx.issues.add('modal', 'campo_invalido', `um de: ${Object.keys(MODAIS).join(', ')}`);
     return undefined;
   }
+  return modalDoGrupo(ctx, entrada);
+}
+
+/** O único grupo de modal informado, entre os que o CT-e aceita. */
+export function modalDoGrupo(
+  ctx: Ctx,
+  entrada: Readonly<Partial<Record<Modal, unknown>>>,
+  aceitos: readonly Modal[] = Object.keys(MODAIS) as Modal[],
+): Modal | undefined {
   const [modal, outro] = (Object.keys(MODAIS) as Modal[]).filter((m) => entrada[m] !== undefined);
   if (modal === undefined) {
-    ctx.issues.add('rodoviario', 'campo_obrigatorio', `informe o modal: ${Object.keys(MODAIS).join(', ')}`);
+    ctx.issues.add('rodoviario', 'campo_obrigatorio', `informe o modal: ${aceitos.join(', ')}`);
+    return undefined;
+  }
+  if (!aceitos.includes(modal)) {
+    ctx.issues.add(modal, 'campo_invalido', `modal não aceito; um de: ${aceitos.join(', ')}`);
     return undefined;
   }
   if (outro !== undefined) {
@@ -97,7 +119,7 @@ function montarRodo(ctx: Ctx, r: Rodoviario): Obj {
   });
 }
 
-function montarAereo(ctx: Ctx, a: Aereo, entrada: DadosCteNormal): Obj {
+function montarAereo(ctx: Ctx, a: Aereo, entrada: EntradaDoModal): Obj {
   const { fluxo, entrega } = entrada.complemento ?? {};
   for (const campo of ['xOrig', 'xDest'] as const) {
     if (fluxo?.[campo] === undefined) {
@@ -127,7 +149,7 @@ function montarAereo(ctx: Ctx, a: Aereo, entrada: DadosCteNormal): Obj {
   });
 }
 
-function montarConteineres(ctx: Ctx, a: Aquaviario, entrada: DadosCteNormal, emissao: Emissao): Obj[] | undefined {
+function montarConteineres(ctx: Ctx, a: Aquaviario, entrada: EntradaDoModal, emissao: Emissao): Obj[] | undefined {
   const conteineres = lista(a.conteineres);
   const exige = semDocumentos(entrada.tpServ);
   if (exige && conteineres === undefined) {
@@ -173,8 +195,8 @@ function montarConteineres(ctx: Ctx, a: Aquaviario, entrada: DadosCteNormal, emi
 function montarAquaviario(
   ctx: Ctx,
   a: Aquaviario,
-  entrada: DadosCteNormal,
-  { atores, tomador }: Participantes,
+  entrada: EntradaDoModal,
+  { atores, tomador }: ParticipantesDoModal,
   emitente: string | undefined,
   emissao: Emissao,
 ): Obj {
@@ -307,8 +329,8 @@ function montarMultimodal(ctx: Ctx, m: Multimodal): Obj {
 export function montarModal(
   ctx: Ctx,
   modal: Modal,
-  entrada: DadosCteNormal,
-  participantes: Participantes,
+  entrada: EntradaDoModal,
+  participantes: ParticipantesDoModal,
   emitente: string | undefined,
   emissao: Emissao,
 ): Obj {

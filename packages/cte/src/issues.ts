@@ -31,11 +31,15 @@ export type CodigoOcorrenciaCte = (typeof CODIGOS_OCORRENCIA_CTE)[number];
 /** Regra do MOC e o cStat que ela devolve (`['G049', '676']`). */
 export type RegraMoc = readonly [regra: string, cStat: string];
 
-export class Issues {
-  readonly list: Ocorrencia[];
+/** Troca a regra do Anexo I pela que outro documento do modelo 57 usa no lugar, pelo `cStat` dela. */
+export type TrocaDeRegras = (regra: RegraMoc) => RegraMoc;
 
-  constructor() {
-    this.list = [];
+export class Issues {
+  readonly list: Ocorrencia[] = [];
+  readonly #troca: TrocaDeRegras;
+
+  constructor(troca: TrocaDeRegras = (regra: RegraMoc): RegraMoc => regra) {
+    this.#troca = troca;
   }
 
   /** Ocorrência sobre a entrada, a não ser que `origem` diga outra coisa (ADR 0011). */
@@ -45,12 +49,14 @@ export class Issues {
 
   /** Ocorrência de uma regra do MOC: a mensagem termina com a regra e o `cStat` (`(G049, rejeição 676)`). */
   regra(caminho: string, code: CodigoOcorrenciaCte, mensagem: string, regra: RegraMoc): void {
-    this.add(caminho, code, `${mensagem} (${regra[0]}, rejeição ${regra[1]})`);
+    const [nome, cStat] = this.#troca(regra);
+    this.add(caminho, code, `${mensagem} (${nome}, rejeição ${cStat})`);
   }
 
   /** Ocorrência de um validador (CNPJ, CPF, IE), com a regra e o `cStat` acrescentados à mensagem. */
   validador(ocorrencia: Ocorrencia, regra?: RegraMoc): void {
-    const sufixo = regra === undefined ? '' : ` (${regra[0]}, rejeição ${regra[1]})`;
+    const [nome, cStat] = regra === undefined ? [] : this.#troca(regra);
+    const sufixo = nome === undefined ? '' : ` (${nome}, rejeição ${cStat})`;
     this.list.push({ ...ocorrencia, mensagem: `${ocorrencia.mensagem}${sufixo}`, origem: 'entrada' });
   }
 }

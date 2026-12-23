@@ -3,6 +3,7 @@
  *
  * - `montarCte`: a entrada do domínio (`DadosCte`, normal, complementar ou de substituição, dos seis modais) vira o `<CTe>` canônico validado
  *   contra o schema, com a chave de acesso e as regras do MOC conferidas antes de serializar.
+ * - `montarCteSimplificado`: o mesmo para o CT-e Simplificado (`DadosCteSimplificado`), várias prestações de um tomador só.
  * - `assinarCte`: QR Code e assinatura, por splice.
  * - `criarClienteCte`: autorização síncrona, consulta, status e eventos sobre o `@sinete/transport`, com `resolverEnvioSemResposta`
  *   para o envio sem resposta e a duplicidade.
@@ -14,6 +15,8 @@ export type { CteMontado, MontarCteOpcoes, ResultadoMontagemCte } from './build/
 export { CTE_NS, montarCte } from './build/build.ts';
 export type { IbsCbsOpcoes } from './build/ibscbs.ts';
 export { XNOME_HOMOLOGACAO } from './build/participantes.ts';
+export type { CteSimplificadoMontado, ResultadoMontagemCteSimplificado } from './build/simplificado.ts';
+export { montarCteSimplificado } from './build/simplificado.ts';
 export type { DecimalInput } from './decimal.ts';
 export { Decimal } from './decimal.ts';
 export type { BuscaEndpointCte, CteAutorizador, CteServico, CteSvc } from './endpoints.ts';
@@ -38,10 +41,12 @@ export type {
   Complemento,
   Conteiner,
   Contingencia,
+  CteAnterior,
   DadosComunsCte,
   DadosCte,
   DadosCteComplementar,
   DadosCteNormal,
+  DadosCteSimplificado,
   DadosDaPrestacaoCte,
   DataDeEntrega,
   Destinatario,
@@ -49,6 +54,7 @@ export type {
   DocumentoParticipante,
   DocumentoPessoa,
   Documentos,
+  DocumentosDaPrestacao,
   Dutoviario,
   Emitente,
   EnderecoEmitente,
@@ -72,13 +78,16 @@ export type {
   OutroDocumento,
   Participante,
   Prestacao,
+  PrestacaoDoSimplificado,
   QuantidadeDeCarga,
   Remetente,
   ResponsavelTecnico,
   Rodoviario,
   Substituicao,
+  TipoDeMedida,
   TipoDeServico,
   Tomador,
+  TomadorDoSimplificado,
   TransporteAnterior,
   TributacaoDoSimples,
   UfCte,
