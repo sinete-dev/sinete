@@ -10,6 +10,8 @@ export interface CodigosDoDocumento {
   readonly indefinido: ReadonlySet<string>;
   /** Resposta a um pedido de evento que pode já estar registrado: a consulta confirma. */
   readonly eventoJaRegistrado: ReadonlySet<string>;
+  /** Exceção no processamento (999): o documento pode ter sido autorizado, e a consulta decide antes do descarte. */
+  readonly semVeredito: ReadonlySet<string>;
   /** Recusa do serviço, não da nota (paralisado, erro não catalogado): não barra o reenvio dos mesmos bytes. */
   readonly transitorio: ReadonlySet<string>;
   /**
@@ -45,6 +47,7 @@ export function codigosDe(tipo: TipoDocumento): CodigosDoDocumento {
     duplicidade: new Set(t.duplicidade),
     indefinido: new Set([...t.duplicidade, ...t.loteEmProcessamento]),
     eventoJaRegistrado: new Set(t.eventoJaRegistrado),
+    semVeredito: new Set(t.semVeredito),
     transitorio: new Set(t.transitorio),
     campoVolatil: new Set(t.campoVolatil),
     paralisado: new Set(t.paralisado),

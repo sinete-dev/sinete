@@ -227,6 +227,8 @@ export function perfilNfe(
           bruto: r,
         };
       case 'recusado':
+        // 999: a exceção pode ter vindo depois da autorização. Se a chave não consta, a recusa vale, sem reenvio.
+        if (CODIGOS.semVeredito.has(r.cStat)) return resolver(cli, xml, r, undefined, false, env);
         return CODIGOS.duplicidade.has(r.cStat) ? resolver(cli, xml, r, undefined, reenvia, env) : recusado(id, r, r);
       case 'denegado':
         // Resposta ao envio destes bytes: o cliente já recusou um digVal diferente, então só falta ou confere.

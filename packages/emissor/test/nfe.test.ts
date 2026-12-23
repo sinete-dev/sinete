@@ -40,7 +40,7 @@ import {
   REGRAS_PADRAO,
   redirecionarParaSim,
 } from '@sinete/sefaz-sim';
-import type { CriarTransporteOpcoes } from '@sinete/transport';
+import type { CriarTransporteOpcoes, RespostaTransporte } from '@sinete/transport';
 import { criarTransporte, ErroPolitica, ErroTransporte } from '@sinete/transport';
 import { conteudoNfe } from '../src/conteudo.ts';
 import type { Desfecho, RegistroTransmissao, TransmissaoStore } from '../src/index.ts';
@@ -55,6 +55,7 @@ import { criarBancoMemoria, criarMemoriaStore } from '../src/memoria.ts';
 import type { DesfechoNfe, EmissorNfe, EmissorNfeOpcoes } from '../src/nfe.ts';
 import { criarEmissorNfe, perfilNfe } from '../src/nfe.ts';
 import { CNPJ_DEST, CNPJ_EMIT, EMISSAO, IE_SP, nota } from './helpers/nota.ts';
+import { trocarPorRecusa } from './helpers/resposta.ts';
 
 const SENHA = 'senha-sintetica';
 
@@ -83,6 +84,14 @@ const DEST: NonNullable<DadosNfe['destinatario']> = {
   endereco: { xLgr: 'AVENIDA FICTICIA', nro: '1', xBairro: 'BAIRRO', cMun: '3550308', xMun: 'SAO PAULO', UF: 'SP' },
 };
 
+const regrasQueRecusam = (cStat: string): typeof REGRAS_PADRAO => {
+  const recusar: RegraSim<ContextoAutorizacao> = {
+    id: 'TESTE',
+    fonte: 'recusa forçada pelo teste',
+    conferir: () => ({ cStat }),
+  };
+  return { ...REGRAS_PADRAO, autorizacao: [recusar, ...REGRAS_PADRAO.autorizacao] };
+};
 const n = (nNF: number, extra: Partial<DadosNfe> = {}): DadosNfe => nota({ nNF, destinatario: DEST, ...extra });
 
 interface Cenario {
@@ -107,6 +116,8 @@ interface OpcoesCenario {
   readonly depois?: (caminho: string) => void;
   /** Roda antes de cada pedido e devolve o corpo a enviar. */
   readonly antes?: (caminho: string, corpo: string) => string;
+  /** Troca a resposta depois de a SEFAZ processar o pedido. */
+  readonly responder?: (caminho: string, resposta: RespostaTransporte) => RespostaTransporte;
   readonly sim?: Pick<SefazSimOpcoes, 'respostaSincrona' | 'atrasoProcessamentoMs' | 'cadastro' | 'regras'>;
   /** A espera do recibo avança o relógio injetado em vez de dormir. */
   readonly esperaAvancaRelogio?: boolean;
@@ -173,7 +184,7 @@ async function cenario(extra: Partial<EmissorNfeOpcoes> = {}, opcoes: OpcoesCena
               const corpo = typeof r.corpo === 'string' ? opcoes.antes?.(caminho, r.corpo) : undefined;
               const resposta = await real.enviar(corpo === undefined ? r : { ...r, corpo });
               opcoes.depois?.(caminho);
-              return resposta;
+              return opcoes.responder?.(caminho, resposta) ?? resposta;
             },
             fechar: () => real.fechar(),
           },
@@ -431,6 +442,53 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(autorizacoes(c)).toBe(1);
     });
   }
+
+  describe('999 (erro não catalogado) na resposta do envio, em emissão normal', () => {
+    const responder = (caminho: string, r: RespostaTransporte): RespostaTransporte =>
+      caminho.endsWith('/NFeAutorizacao4') ? trocarPorRecusa(r, '999', 'protNFe') : r;
+
+    test('a SEFAZ autorizou antes da exceção: a consulta acha a nota, e ela é guardada', async () => {
+      const c = await cenario({}, { responder });
+      const d = autorizado(await c.emissor.emitir('nota-999', n(80)));
+      expect(noSim(c, 80).map((x) => x.chave)).toEqual([d.id]);
+      expect(c.caminhos).toEqual(['/uf/ws/NFeAutorizacao4', '/uf/ws/NFeConsultaProtocolo4']);
+      expect(await c.store.ler('nfe', 'nota-999')).toBeUndefined();
+    });
+
+    test('a nota não consta: recusado, e os bytes saem', async () => {
+      // O pedido cai antes de processar, e a resposta é a da exceção.
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+      expect(await c.emissor.emitir('nota-999', n(81))).toMatchObject({ tipo: 'recusado', cStat: '999' });
+      expect(c.caminhos).toEqual(['/uf/ws/NFeAutorizacao4', '/uf/ws/NFeConsultaProtocolo4']);
+      expect(await c.store.ler('nfe', 'nota-999')).toBeUndefined();
+    });
+
+    test('a consulta também não decide: pendente, com o 999 em anterior, e a retomada guarda', async () => {
+      let sim: SefazSim | undefined;
+      const c = await cenario(
+        {},
+        {
+          responder: (caminho, r) => {
+            if (caminho.endsWith('/NFeAutorizacao4')) sim?.definirParalisacao('108');
+            return responder(caminho, r);
+          },
+        },
+      );
+      sim = c.sim;
+      const d = await c.emissor.emitir('nota-999', n(82));
+      expect(d).toMatchObject({ tipo: 'pendente', cStat: '108', anterior: { cStat: '999' } });
+      sim.definirParalisacao(undefined);
+      expect(autorizado(await c.emissor.retomar('nota-999')).id).toBe(d.id);
+    });
+
+    test('656 e 108 saem antes do processamento: recusado, sem consulta a mais', async () => {
+      for (const cStat of ['656', '108']) {
+        const c = await cenario({}, { sim: { regras: regrasQueRecusam(cStat) } });
+        expect(await c.emissor.emitir('nota-656', n(83))).toMatchObject({ tipo: 'recusado', cStat });
+        expect(c.caminhos).toEqual(['/uf/ws/NFeAutorizacao4']);
+      }
+    });
+  });
 
   test('não chegou e o reenvio cai em lote: o reenvio também espera o recibo', async () => {
     const c = await cenario({}, { sim: { respostaSincrona: 'assincrona' }, esperaAvancaRelogio: true });
