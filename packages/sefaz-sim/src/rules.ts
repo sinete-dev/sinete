@@ -114,6 +114,8 @@ export interface FatosEvento {
   readonly verEvento: string;
   /** Campos do `detEvento`, pelo nome local (`nProt`, `xJust`, `cOrgaoAutor`...); no EPEC, também `dest/UF`, `dest/vNF`... */
   readonly det: Readonly<Record<string, string>>;
+  /** Itens do pedido de crédito de combustível (211140). */
+  readonly consumo?: readonly { readonly nItem: string; readonly vIBS: string }[];
   /** Itens da solicitação de crédito presumido (211110). */
   readonly creditos?: readonly CreditoDoEvento[];
 }
@@ -212,6 +214,8 @@ const CREDITO_PRESUMIDO = '211110';
 const PREVISAO_ENTREGA = '112150';
 const ACEITE_NOTA_CREDITO = '211128';
 const IMOBILIZACAO = '211130';
+const CREDITO_COMBUSTIVEL = '211140';
+const CREDITO_ATIVIDADE = '211150';
 const CANCELAMENTO_DE_EVENTO = '110001';
 /** Eventos da reforma tributária que o simulador registra, todos da SVRS. */
 export const EVENTOS_RTC: ReadonlySet<string> = new Set([
@@ -220,6 +224,25 @@ export const EVENTOS_RTC: ReadonlySet<string> = new Set([
   ACEITE_NOTA_CREDITO,
   IMOBILIZACAO,
   CANCELAMENTO_DE_EVENTO,
+  '112120',
+  '112140',
+  CREDITO_COMBUSTIVEL,
+  CREDITO_ATIVIDADE,
+  '112130',
+  '211124',
+  // Sucessão: a NT não confere quem é a sucessora.
+  '212110',
+  '212120',
+]);
+/** Eventos por item de quem emitiu a nota (2P21-05). */
+const DO_EMITENTE: ReadonlySet<string> = new Set(['112120', '112130', '112140']);
+/** Eventos por item cujo autor é o destinatário da nota (2P21-10). */
+const DO_DESTINATARIO: ReadonlySet<string> = new Set([
+  ACEITE_NOTA_CREDITO,
+  IMOBILIZACAO,
+  CREDITO_COMBUSTIVEL,
+  CREDITO_ATIVIDADE,
+  '211124',
 ]);
 const NT_EVENTOS_RTC = 'NT 2026.011 v1.00';
 const NT_EPEC = 'NT 2014.001 v1.41';
@@ -754,10 +777,15 @@ const evento: RegraSim<ContextoEvento>[] = [
   {
     // As regras da tabela cCredPres (P25a-10, P26-10, P26-20, P30-10 e P30-20) ficam de fora: o simulador não a tem.
     id: 'P12-RTC',
-    fonte: `${NT_EVENTOS_RTC}, 2.10.3 (P12-10, P29-10 e P32-10) e 2.16.3 (P12-10)`,
+    fonte: `${NT_EVENTOS_RTC}, 2.10.3 (P12-10, P29-10 e P32-10), 2.16.3 (P12-10) e 2.18.3 (P25-10)`,
     conferir({ evento: e }: ContextoEvento): RejeicaoSim | undefined {
       if (!EVENTOS_RTC.has(e.tpEvento)) return undefined;
-      if (e.chNFe.slice(20, 22) !== '55') return reject('491');
+      // O 211150 vale também para a NFC-e.
+      if (e.tpEvento !== CREDITO_ATIVIDADE && e.chNFe.slice(20, 22) !== '55') return reject('491');
+      if (Number(e.dhEvento.slice(0, 4)) < 2029) {
+        const comIbs = e.consumo?.find((i) => Number(i.vIBS) > 0);
+        if (comIbs !== undefined) return reject('1357', { nItem: comIbs.nItem });
+      }
       for (const c of e.creditos ?? []) {
         for (const [t, cStat] of [
           [c.ibs, '1358'],
@@ -803,7 +831,7 @@ const evento: RegraSim<ContextoEvento>[] = [
   },
   {
     id: '2P21-RTC',
-    fonte: `${NT_EVENTOS_RTC}, 2.8.3 (2P21-05, 2P23-10 e 2P23-20), 2.15.3 (2P12-10 e 2P21-10) e 2.16.3 (2P21-10)`,
+    fonte: `${NT_EVENTOS_RTC}, 2.8.3 (2P21-05, 2P23-10 e 2P23-20), 2.15.3 (2P12-10 e 2P21-10) e, por item, 2.4.3, 2.6.3, 2.7.3, 2.14.3, 2.16.3, 2.18.3 e 2.20.3`,
     conferir(ctx: ContextoEvento): RejeicaoSim | undefined {
       const { evento: e } = ctx;
       const nfe = nfeDo(ctx);
@@ -818,7 +846,8 @@ const evento: RegraSim<ContextoEvento>[] = [
       }
       if (e.tpEvento === ACEITE_NOTA_CREDITO && !/<tpNFCredito>0[14]<\/tpNFCredito>/.test(nfe.xml))
         return reject('1353');
-      if (e.tpEvento !== IMOBILIZACAO && e.tpEvento !== ACEITE_NOTA_CREDITO) return undefined;
+      if (DO_EMITENTE.has(e.tpEvento)) return mesmo(nfe.emitente) ? undefined : reject('574');
+      if (!DO_DESTINATARIO.has(e.tpEvento)) return undefined;
       return mesmo(nfe.destinatario) ? undefined : reject('575');
     },
   },

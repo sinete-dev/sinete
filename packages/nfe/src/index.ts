@@ -145,6 +145,8 @@ export type {
   ClienteNfeOpcoes,
   ConsultaNfe,
   ConsultaReciboOpcoes,
+  CreditoAtividadePedido,
+  CreditoCombustivelPedido,
   CreditoPresumidoPedido,
   Distribuicao,
   DistribuicaoConsulta,
@@ -152,20 +154,27 @@ export type {
   DocumentoDistribuido,
   EnvioOpcoes,
   Espera,
+  EventoDoDestinatarioPorItem,
+  EventoDoEmitentePorItem,
   EventoRegistrado,
   EventoRtcOpcoes,
+  FornecimentoNaoRealizadoPedido,
   ImobilizacaoPedido,
+  ImportacaoNaoIsentaPedido,
   Inutilizacao,
   InutilizacaoAnterior,
   InutilizacaoPedido,
   ManifestacaoPedido,
   ManifestacaoTipo,
+  PerdaDoAdquirentePedido,
+  PerdaDoFornecedorPedido,
   PoliticaRecibo,
   PrevisaoEntregaPedido,
   ProtocoloNfe,
   RecusadoConsulta,
   RecusadoEpec,
   RecusadoInutilizacao,
+  RespostaSucessaoPedido,
   ResultadoAutorizacao,
   ResultadoConsulta,
   ResultadoEpec,
@@ -176,7 +185,16 @@ export type {
 } from './services/client.ts';
 export { autorizadorContingencia, criarClienteNfe } from './services/client.ts';
 export type { ItemDoCreditoPresumido, PercentualDoCreditoSolicitado } from './services/credito-presumido.ts';
-export type { EventoCancelavel, ItemImobilizado } from './services/eventos-rtc.ts';
+export type {
+  EventoCancelavel,
+  ItemDeCombustivelConsumido,
+  ItemDoCreditoDaAtividade,
+  ItemImobilizado,
+  ItemNaoFornecido,
+  ItemNaoIsento,
+  ItemPerdido,
+  ItemPerdidoPeloFornecedor,
+} from './services/eventos-rtc.ts';
 export { descomprimirGzipBase64 } from './services/gzip.ts';
 export type { DocumentoAssinado } from './services/proc.ts';
 export { documentoAssinado, nfeAssinadaDoProc, recortarElemento } from './services/proc.ts';
