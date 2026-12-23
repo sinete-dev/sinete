@@ -127,11 +127,15 @@ export function criarFilaAdn(o: {
     };
   }
 
-  function erro(codigo: CodigoAdnSim, troca: readonly string[] = [], comTipo: boolean = true): RespostaSim {
+  function erro(
+    codigo: CodigoAdnSim,
+    troca: readonly string[] = [],
+    tipo: string | null = 'InscricaoCertificado',
+  ): RespostaSim {
     const vazio = dados.naoLocalizado.includes(codigo);
     const Descricao = troca.reduce((m: string, v, i) => m.replace(`{${i}}`, v), MENSAGENS[codigo]);
     return corpo(vazio ? 404 : 400, vazio ? 'NENHUM_DOCUMENTO_LOCALIZADO' : 'REJEICAO', {
-      ...(comTipo ? { TipoConsulta: 'InscricaoCertificado' } : {}),
+      ...(tipo === null ? {} : { TipoConsulta: tipo }),
       Erros: [{ Codigo: codigo, Descricao }],
     });
   }
@@ -156,7 +160,7 @@ export function criarFilaAdn(o: {
     if (r === undefined) return undefined;
     r.restantes -= 1;
     if (r.restantes <= 0) recusas.shift();
-    return erro(r.codigo, [de, para], comTipo);
+    return erro(r.codigo, [de, para], comTipo ? undefined : null);
   }
 
   /** De quem é a fila consultada e como o acesso foi autorizado, ou a recusa. */
@@ -210,7 +214,7 @@ export function criarFilaAdn(o: {
       const fila = filaDe(acesso.chave);
       const unico = query.get('lote')?.toLowerCase() === 'false';
       const itens = unico ? fila.filter((d) => d.NSU === n) : fila.filter((d) => d.NSU > n).slice(0, tamanho);
-      if (itens.length === 0) return erro(unico ? 'E2230' : (o.opcoes.fimDaFila ?? 'E2220'));
+      if (itens.length === 0) return erro(unico ? 'E2230' : (o.opcoes.fimDaFila ?? 'E2220'), [], acesso.tipo);
       return lote(itens, { TipoConsulta: acesso.tipo });
     },
     async eventos(chave: string, titular: Titular | undefined): Promise<RespostaSim> {
@@ -219,16 +223,16 @@ export function criarFilaAdn(o: {
       if (forcada !== undefined) return forcada;
       const comChave = [...filas].map(([dono, f]) => ({ dono, itens: f.filter((d) => d.chaveAcesso === chave) }));
       const conhecida = comChave.filter((f) => f.itens.length > 0);
-      if (conhecida.length === 0) return erro('E2240', [], false);
+      if (conhecida.length === 0) return erro('E2240', [], null);
       // O NSU é de cada inscrição: a fila do próprio titular vem antes da de outro CNPJ da mesma raiz.
       const doTitular =
         titular === undefined
           ? conhecida[0]
           : (conhecida.find((f) => f.dono === consultante) ??
             conhecida.find((f) => f.dono.length === 14 && titular.CNPJ?.slice(0, 8) === f.dono.slice(0, 8)));
-      if (doTitular === undefined) return erro('E2241', [], false);
+      if (doTitular === undefined) return erro('E2241', [], null);
       const itens = doTitular.itens.filter((d) => d.tipoDocumento === 'EVENTO');
-      return itens.length === 0 ? erro('E2240', [], false) : lote(itens, {});
+      return itens.length === 0 ? erro('E2240', [], null) : lote(itens, {});
     },
   };
 }

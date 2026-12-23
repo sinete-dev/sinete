@@ -78,7 +78,8 @@ await retomarPendentes({
   usarEmissor: async (registro, fn) => pool.usar(await certificadoDoEmitente(registro.meta.emitenteId), fn),
   aoDecidir: (registro, d) => db.notas.guardar(registro.ref, d),
   jaGuardado: async (registro) => (await db.notas.chave(registro.ref)) === registro.id,
-  aoAlertar: (registro, ultimo) => filaDeAlertas.gravar({ ref: registro.ref, ultimo }),
+  aoAlertar: (registro, ultimo) =>
+    filaDeAlertas.gravar({ ref: registro.ref, ultimo: 'erro' in ultimo ? { erro: String(ultimo.erro) } : ultimo }),
 });
 ```
 

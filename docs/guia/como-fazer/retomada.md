@@ -46,7 +46,13 @@ const pool = criarPoolDeEmissores({
 const resumo = await retomarPendentes({
   store,
   usarEmissor: async (registro, fn) => pool.usar(await certificadoDoEmitente(registro.meta), fn),
-  aoAlertar: (registro, ultimo, tentativas) => filaDeAlertas.gravar({ ref: registro.ref, id: registro.id, ultimo, tentativas }),
+  aoAlertar: (registro, ultimo, tentativas) =>
+    filaDeAlertas.gravar({
+      ref: registro.ref,
+      id: registro.id,
+      ultimo: 'erro' in ultimo ? { erro: String(ultimo.erro) } : ultimo,
+      tentativas,
+    }),
   deveRetomar: (registro) => registro.tipo === 'nfe',
   // aoDecidir e jaGuardado: opcionais, passados a cada retomar (senão, valem os do emissor)
 });
@@ -54,7 +60,7 @@ console.log(resumo.candidatas, resumo.desfechos, resumo.alertas, resumo.adiadas)
 ```
 
 - `usarEmissor` recebe o registro gravado (com o `meta` que você passou em `emitir(ref, entrada, { meta })`) e disponibiliza o emissor do certificado certo durante a função recebida. O emissor precisa usar o mesmo `store`. Guarde no `meta` o que você precisa para achar o certificado (o id do emitente, não a senha).
-- `aoAlertar` é obrigatório e é chamado no máximo uma vez por gravação: depois de `alertarDepoisDe` tentativas sem desfecho (3 por padrão), ou já na primeira quando o desfecho é `divergente`, porque tentar de novo não resolve a divergência. O alerta é marcado no store antes da chamada. Para entregar o alerta com novas tentativas, grave-o numa fila do próprio banco dentro do `aoAlertar` e entregue de lá. Se o próprio `aoAlertar` lançar um erro, a execução é interrompida e a marcação não é desfeita; essa falha precisa ser acompanhada pela aplicação.
+- `aoAlertar` é obrigatório e é chamado no máximo uma vez por gravação: depois de `alertarDepoisDe` tentativas sem desfecho (3 por padrão), ou já na primeira quando o desfecho é `divergente`, porque tentar de novo não resolve a divergência. `ultimo` é o desfecho da última tentativa ou `{ erro }`, quando ela lançou, inclusive de dentro do `usarEmissor`: o erro conta como tentativa sem desfecho e não para o job. Um `Error` vira `{}` em JSON, por isso o exemplo grava o texto. O alerta é marcado no store antes da chamada. Para entregar o alerta com novas tentativas, grave-o numa fila do próprio banco dentro do `aoAlertar` e entregue de lá. Se o próprio `aoAlertar` lançar um erro, a execução é interrompida e a marcação não é desfeita; essa falha precisa ser acompanhada pela aplicação.
 - `aoDecidir` e `jaGuardado`, quando passados, substituem os do emissor em cada retomada. `jaGuardado` verifica se o documento já foi salvo no seu sistema. O emissor do pool pode não ter `aoDecidir` próprio, desde que a função seja passada à retomada (veja [vários emitentes](varios-emitentes.md)).
 - `deveRetomar` é o seu filtro (uma configuração por emitente, por exemplo). O que ele recusa não conta no lote.
 - Você pode retomar NF-e e NFC-e (`tipo: 'nfe'`), MDF-e, o Manifesto Eletrônico de Documentos Fiscais (`tipo: 'mdfe'`), e NFS-e Nacional (`tipo: 'nfse'`). O `tipo` do registro diz qual emissor disponibilizar.

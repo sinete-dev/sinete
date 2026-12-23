@@ -890,7 +890,9 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
   /** UF dos serviços sem documento; sem `opcoesDoCliente.uf`, `ErroDeConfiguracao` nomeando o serviço. */
   const ufPadrao = (servico: string): { readonly uf: Uf; readonly cUF: CUf } => {
     if (opcoesDoCliente.uf === undefined || ufInfo === undefined) {
-      throw new ErroDeConfiguracao(`${servico} precisa da UF: informe ClienteNfeOpcoes.uf`);
+      throw new ErroDeConfiguracao(
+        `${servico} precisa da UF: informe uf nas opções do emissor ou do cliente (ClienteNfeOpcoes.uf)`,
+      );
     }
     return { uf: opcoesDoCliente.uf, cUF: ufInfo.cUF };
   };

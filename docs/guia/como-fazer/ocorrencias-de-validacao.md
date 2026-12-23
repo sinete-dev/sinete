@@ -1,13 +1,13 @@
 # Como tratar as ocorrências de validação
 
-Antes de assinar, o sinete confere a entrada e o documento montado e reúne os problemas encontrados numa lista de ocorrências (`Ocorrencia`). Pelo emissor, a lista vem num `ErroDeValidacao` (`code: 'validacao_falhou'`), lançado antes de gravar o XML da transmissão. Pela montagem direta (`montarNfe`, `montarMdfe`, `montarDps`), vem como valor, em `{ ok: false, issues }`. Esta página mostra como separar o que a pessoa corrige do que precisa de investigação na integração, e como mostrar o campo em português.
+Antes de assinar, o sinete confere a entrada e o documento montado e reúne os problemas encontrados numa lista de ocorrências (`Ocorrencia`). Pelo emissor, a lista vem num `ErroDeValidacao` (`code: 'validacao_falhou'`), lançado antes de gravar o XML da transmissão. Pela montagem direta (`montarNfe`, `montarMdfe`, `montarDps`), vem como valor, em `{ ok: false, ocorrencias }`. Esta página mostra como separar o que a pessoa corrige do que precisa de investigação na integração, e como mostrar o campo em português.
 
 ## A ocorrência
 
 | Campo | O que é |
 |---|---|
 | `caminho` | caminho do campo: da entrada (`itens[0].produto.xProd`, índice a partir de zero), das conferências do documento montado (`infNFe.det[0].prod.xProd`) ou do validador de XSD (`/infNFe/det[2]/prod/xProd`, índice a partir de um, só no elemento que se repete). O caminho é contrato: a mesma regra sobre a mesma entrada sai sempre no mesmo caminho |
-| `code` | código estável da ocorrência (`valor_divergente`, `campo_invalido`, `schema`, `ibscbs_base_ausente`...); consulte `CODIGOS_OCORRENCIA_NFE` para NF-e, `CODIGOS_OCORRENCIA_MDFE` para MDF-e e `CODIGOS_OCORRENCIA`, de `@sinete/validators`, para os validadores avulsos |
+| `code` | código estável da ocorrência (`valor_divergente`, `campo_invalido`, `schema`, `ibscbs_base_ausente`...); consulte `CODIGOS_OCORRENCIA_NFE` para NF-e, `CODIGOS_OCORRENCIA_MDFE` para MDF-e e `CODIGOS_OCORRENCIA`, de `@sinete/validators`, para CNPJ, CPF, IE e os outros campos que têm validador próprio (`ie_dv_invalido`, `cpf_tamanho_invalido`), que a montagem também devolve |
 | `mensagem` | texto para a pessoa, com a regra do Manual de Orientação do Contribuinte (MOC) e a rejeição quando aplicável, por exemplo `(F90, rejeição 663)`; pode mudar a cada versão |
 | `origem` | `entrada` ou `montagem` (abaixo); quando ausente, a ocorrência não foi classificada, como nos validadores avulsos, que não sabem em que fase estão |
 
@@ -18,7 +18,7 @@ Antes de assinar, o sinete confere a entrada e o documento montado e reúne os p
 
 Na NF-e, no MDF-e e na DPS, os textos da entrada são conferidos antes de montar: um caractere que o XML não representa e, nos campos de texto copiados como vieram (nomes, endereços, descrição e unidades do produto, informações adicionais, transportador, volumes e afins), o tipo do leiaute do Pacote de Liberação (PL) vigente, com o tamanho mínimo e máximo, sem espaço nas pontas e só com os caracteres que ele aceita. Essas ocorrências saem como `campo_invalido`, com `origem: 'entrada'`, o caminho da entrada (`itens[0].produto.xProd`) e uma mensagem para quem preenche o campo, por exemplo `no máximo 120 caracteres (tem 130)`, `sem espaço no começo nem no fim` ou `caractere não aceito: “€”`; o campo com mais de um problema tem uma ocorrência para cada. Na DPS, a conferência vale também dentro dos grupos que seguem o leiaute (prestador, tomador, intermediário e os grupos do serviço), com o tipo do leiaute da NFS-e: a descrição do serviço, por exemplo, aceita espaço nas pontas. O texto que vem das opções do montador (o responsável técnico das opções do MDF-e, a versão do aplicativo) continua conferido na montagem, com o caminho do XML.
 
-A classificação é pela fase, não pelo código: o mesmo `schema` é `entrada` num grupo pronto que veio na entrada e `montagem` no grupo que a calculadora produziu. Para selecionar o que a pessoa pode corrigir, filtre por `entrada` e exclua os campos que o seu próprio sistema preenche, como a numeração e o responsável técnico. Essa exclusão depende da sua integração:
+A classificação é pela fase, não pelo código: o mesmo `schema` é `entrada` num grupo pronto que veio na entrada e `montagem` no grupo que a calculadora produziu. As regras do IBS e da CBS (`ibscbs_regra_nt`) saem sempre como `montagem`, mesmo quando a causa é a classificação informada: inclua esse código se quiser mostrá-las. Para selecionar o que a pessoa pode corrigir, filtre por `entrada` e exclua os campos que o seu próprio sistema preenche, como a numeração e o responsável técnico. Essa exclusão depende da sua integração:
 
 ```ts
 import { ehErroSinete, ErroDeValidacao } from 'sinete/core';
