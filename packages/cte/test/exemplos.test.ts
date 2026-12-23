@@ -143,6 +143,11 @@ describe('exemplos', () => {
       '5 204',
       'resolução: concluida',
     ]);
+    const etapas = (cliente: Partial<typeof emissor.cliente>): Promise<string> =>
+      rodar(() => primeirasEtapas({ ...emissor, cliente: { ...emissor.cliente, ...cliente } }, { ...dados, nCT: 11 }));
+    const { consultar } = emissor.cliente;
+    // A SEFAZ que não devolve o resumo do conteúdo: a etapa 4 não passa só pelo 100.
+    await expect(etapas({ consultar: (chave) => consultar(chave) })).rejects.toThrow('etapa 4');
     sim.definirParalisacao('108', 'MT');
     await expect(rodar(() => primeirasEtapas(emissor, dados))).rejects.toThrow('etapa 1: esperado 107, veio 108');
     await emissor.fechar();

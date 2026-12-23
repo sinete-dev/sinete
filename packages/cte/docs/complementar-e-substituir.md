@@ -79,7 +79,7 @@ const assinado = await assinarCte(montagem.valor, assinador);
 console.log('sem o desacordo:', (await cliente.autorizar(assinado)).cStat);
 ```
 
-`substituicao.chave` é a do CT-e que sai. O resto é a prestação inteira, e não a diferença. Se o tomador também muda, informe `alteraTomador: true`: o CNPJ-base do novo tem de ser de um dos participantes do substituído, e a UF, a do tomador anterior (recusas 740 e 741).
+`substituicao.chave` é a do CT-e que sai. O resto é a prestação inteira, e não a diferença. O remetente, o destinatário, a inscrição do emitente e as NF-e têm de ser os mesmos do original. Se o tomador também muda, informe `alteraTomador: true`: o CNPJ-base do novo tem de ser de um dos participantes do substituído, e a UF, a do tomador anterior (recusas 740 e 741).
 
 A SEFAZ recusa com 739 porque falta a manifestação do tomador. **Quem a registra é ele**, com o certificado dele, em até 45 dias da autorização. O tomador do exterior é dispensado.
 
@@ -112,7 +112,7 @@ com o desacordo: 100
 cancelar o substituído: 576
 ```
 
-O CT-e novo sai em até 60 dias da autorização do original. O substituído não aceita mais cancelamento, carta de correção nem complementar, e o de substituição não se cancela (recusa 574).
+O CT-e novo sai em até 60 dias da autorização do original. O CT-e que já tem complementar em vigor não pode ser substituído (recusa 659): cancele o complementar antes. O substituído não aceita mais cancelamento, carta de correção nem complementar, e o de substituição não se cancela (recusa 574).
 
 ## Armadilhas
 

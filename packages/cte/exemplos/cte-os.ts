@@ -33,6 +33,7 @@ if (!montagem.ok) throw new Error(JSON.stringify(montagem.ocorrencias));
 const r = await cliente.autorizar(await assinarCte(montagem.valor, assinador));
 if (r.tipo !== 'autorizado') throw new Error(`${r.cStat} ${r.xMotivo}`);
 
-const { chCTe, cteProc = '' } = r.valor;
+const { chCTe, cteProc } = r.valor;
+if (cteProc === undefined) throw new Error('protocolo sem o resumo do conteúdo: consulte a chave com o XML');
 console.log(r.cStat, /^<\w+/.exec(cteProc)?.[0], '| modelo', chCTe.slice(20, 22));
 await writeFile('dacte-os.pdf', gerarPdf(dacte(cteProc)));

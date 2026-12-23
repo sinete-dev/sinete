@@ -1,6 +1,6 @@
 # Como informar IBS e CBS no CT-e
 
-O Imposto sobre Bens e Serviços (IBS) e a Contribuição sobre Bens e Serviços (CBS) vão em `impostos.ibsCbs`. Você informa a classificação e a base. O sinete calcula as alíquotas e os valores, pela data e pelo município de fim da prestação. O programa desta página é `ibs-cbs.ts`.
+O Imposto sobre Bens e Serviços (IBS) e a Contribuição sobre Bens e Serviços (CBS) vão em `impostos.ibsCbs`. Você informa a classificação e a base. O sinete calcula as alíquotas e os valores, pela data e pelo município de fim da prestação. No [CT-e OS](cte-os.md) de pessoas e de excesso de bagagem, o município é o de início (LC 214/2025, art. 11, VI). O programa desta página é `ibs-cbs.ts`.
 
 Sem `ibsCbs`, o CT-e é montado do mesmo jeito. Em homologação, a SEFAZ recusa com o código 310 o CT-e do regime normal (`CRT` 3) que não traz o grupo. Em produção, essa exigência ainda não tem data (NT 2026.002).
 
@@ -80,7 +80,7 @@ O que cada emitente informa depende do `CRT` e do `tpRegimeIBSCBS`, em `emitente
 | Regime normal, pendente com o regime regular | `3` | `4` | sim | não |
 | MEI | `4` | não informe | não | não |
 
-O MEI não informa `ibsCbs`, e o ICMS dele é o mesmo do Simples, `{ CST: '90', indSN: true }`. O `vBC` vale para a classificação que tem tributação: numa imune ou isenta, informe só `CST` e `cClassTrib`. A combinação errada volta como ocorrência na montagem, com o código da SEFAZ.
+O MEI não informa `ibsCbs`, e o ICMS dele é o mesmo do Simples, `{ CST: '90', indSN: true }`. O `vBC` vale para a classificação que tem tributação: numa imune ou isenta, ele sai, e o `gTribSN` da tabela continua obrigatório. A combinação errada volta como ocorrência na montagem, com o código da SEFAZ.
 
 ## Armadilhas
 

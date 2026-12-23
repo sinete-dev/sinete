@@ -41,7 +41,11 @@ try {
 
 O campo vedado lança `ErroDeValidacao` antes de assinar. É um erro, e não um `recusado`, porque nada foi enviado. A lista inclui o valor da prestação, a base e a alíquota do ICMS, o CNPJ e a inscrição dos participantes, o CFOP, o município de início e as NF-e (NT 2024.001). `campoVedadoNaCartaCorrecao('vPrest', 'vTPrest')` de `@sinete/cte`, responde por um campo, para a sua tela não oferecê-lo.
 
-Para esses, use o CT-e [complementar ou o de substituição](complementar-e-substituir.md).
+O caminho depende do erro:
+
+- **Valor, imposto ou CFOP:** o CT-e [complementar ou o de substituição](complementar-e-substituir.md).
+- **Remetente, destinatário ou NF-e:** [cancele](cancelamento.md) em até 168 horas e emita outro CT-e, com outro número. A substituição exige que eles sejam os mesmos (recusas 511, 512 e 734).
+- **Tomador:** a substituição com `alteraTomador`.
 
 ## 3. Depois da carta, não se cancela
 

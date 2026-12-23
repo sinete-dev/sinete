@@ -16,7 +16,8 @@ await writeFile('cte-10.xml', assinado);
 
 const r = await cliente.autorizar(assinado);
 if (r.tipo !== 'autorizado') throw new Error(`${r.cStat} ${r.xMotivo}`);
-const { nProt, cteProc = '' } = r.valor;
+const { nProt, cteProc } = r.valor;
+if (cteProc === undefined) throw new Error('protocolo sem o resumo do conteúdo: consulte a chave com o XML');
 console.log(r.tipo, r.cStat, nProt);
 console.log('o cteProc tem os bytes assinados:', cteProc.includes(assinado));
 await writeFile('cte-10-proc.xml', cteProc);

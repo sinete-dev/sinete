@@ -26,8 +26,12 @@ export async function primeirasEtapas({ assinar, cliente }: EmissorCte, entrada:
 
   const consulta = await cliente.consultar(chave, xml);
   conferir(4, consulta, '100');
-  console.log('digValConfere:', consulta.tipo === 'autorizado' && consulta.valor.digValConfere);
+  const digValConfere = consulta.tipo === 'autorizado' && consulta.valor.digValConfere === true;
+  console.log('digValConfere:', digValConfere);
+  if (!digValConfere) throw new Error('etapa 4: o protocolo não prova o conteúdo enviado');
 
   conferir(5, await cliente.autorizar(xml), '204');
-  console.log('resolução:', (await resolverEnvioSemResposta(cliente, xml)).acao);
+  const { acao } = await resolverEnvioSemResposta(cliente, xml);
+  console.log('resolução:', acao);
+  if (acao !== 'concluida') throw new Error(`etapa 5: esperado concluida, veio ${acao}`);
 }

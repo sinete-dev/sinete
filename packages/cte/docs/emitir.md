@@ -39,7 +39,8 @@ Grave esses bytes antes de enviar, no banco da sua aplicação. Se a resposta se
 ```ts exemplos/emitir.ts
 const r = await cliente.autorizar(assinado);
 if (r.tipo !== 'autorizado') throw new Error(`${r.cStat} ${r.xMotivo}`);
-const { nProt, cteProc = '' } = r.valor;
+const { nProt, cteProc } = r.valor;
+if (cteProc === undefined) throw new Error('protocolo sem o resumo do conteúdo: consulte a chave com o XML');
 console.log(r.tipo, r.cStat, nProt);
 console.log('o cteProc tem os bytes assinados:', cteProc.includes(assinado));
 await writeFile('cte-10-proc.xml', cteProc);
@@ -53,6 +54,8 @@ A autorização é síncrona: um CT-e por chamada, com a resposta na mesma conex
 | `recusado` | a SEFAZ recusou, com `cStat` e `xMotivo` | [corrija e emita de novo](recusas.md) |
 
 O envio que fica sem resposta lança um erro, em vez de devolver um `tipo`. [Ele pode ter chegado](sem-resposta.md).
+
+O `cteProc` só falta quando o protocolo da SEFAZ não traz o resumo do conteúdo (`digVal`). Aí, use [`resolverEnvioSemResposta`](sem-resposta.md) com os bytes gravados, e não monte outro CT-e.
 
 O `cteProc` é o documento fiscal: o CT-e assinado, byte a byte, com o protocolo de autorização. É ele que você guarda, entrega ao tomador e usa para o DACTE.
 
@@ -80,7 +83,7 @@ DACTE: %PDF
 - **Número repetido.** O sinete não controla a numeração. Reserve o `nCT` na mesma transação que grava os bytes assinados.
 - **Nome dos participantes em homologação.** A SEFAZ exige um texto fixo no lugar da razão social do remetente, do destinatário, do expedidor e do recebedor, e o montador faz a troca sozinho. Por isso o DACTE de teste não mostra os nomes que você informou. No CT-e OS não há essa exigência, e o nome do tomador fica.
 - **Transportador autônomo.** O emitente pode ser pessoa física, com `CPF` no lugar do `CNPJ` e série de 920 a 969.
-- **Subcontratação e redespacho.** Informe `tpServ` (`1` subcontratação, `2` redespacho) e os CT-e de quem contratou em `transportesAnteriores`.
+- **Subcontratação e redespacho.** Informe `tpServ` (`1` subcontratação, `2` redespacho) e os CT-e de quem contratou em `transportesAnteriores`. O tomador tem de ser esse transportador, com o mesmo CNPJ-base (recusa 745).
 
 ## Veja também
 

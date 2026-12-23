@@ -201,7 +201,8 @@ export async function prepararSimulador(): Promise<Simulador> {
     if (!montagem.ok) throw new Error(JSON.stringify(montagem.ocorrencias));
     const r = await cliente.autorizar(await assinarCte(montagem.valor, assinador));
     if (r.tipo !== 'autorizado') throw new Error(`${r.cStat} ${r.xMotivo}`);
-    const { chCTe: chave, nProt = '', cteProc = '' } = r.valor;
+    const { chCTe: chave, nProt, cteProc } = r.valor;
+    if (nProt === undefined || cteProc === undefined) throw new Error(`autorização incompleta: ${chave}`);
     return { chave, nProt, cteProc };
   }
 

@@ -49,10 +49,14 @@ export async function primeirasEtapas({ assinar, cliente }: EmissorCte, entrada:
 
   const consulta = await cliente.consultar(chave, xml);
   conferir(4, consulta, '100');
-  console.log('digValConfere:', consulta.tipo === 'autorizado' && consulta.valor.digValConfere);
+  const digValConfere = consulta.tipo === 'autorizado' && consulta.valor.digValConfere === true;
+  console.log('digValConfere:', digValConfere);
+  if (!digValConfere) throw new Error('etapa 4: o protocolo não prova o conteúdo enviado');
 
   conferir(5, await cliente.autorizar(xml), '204');
-  console.log('resolução:', (await resolverEnvioSemResposta(cliente, xml)).acao);
+  const { acao } = await resolverEnvioSemResposta(cliente, xml);
+  console.log('resolução:', acao);
+  if (acao !== 'concluida') throw new Error(`etapa 5: esperado concluida, veio ${acao}`);
 }
 ```
 
@@ -79,7 +83,7 @@ Só avance quando a etapa der o esperado. Uma falha cedo explica as seguintes.
 | 9 | CT-e com cada tributação que a empresa usa | ICMS, IBS e CBS do caso real | 100 |
 | 10 | Complementar do CT-e da etapa 3 | a relação entre CT-e | 100 |
 | 11 | Off-line, transmitido em seguida | a assinatura no QR Code | 100 |
-| 12 | Substituição | o desacordo, com o certificado do tomador | 100 |
+| 12 | Substituição de um CT-e sem complementar (com ele, a recusa é a 659) | o desacordo, com o certificado do tomador | 100 |
 | 13 | Os outros modais, o Simplificado e o CT-e OS, se a empresa usa | os serviços próprios e as regras deles | 100 |
 | 14 | `statusServico({ contingencia: 'svc' })` | o endereço da SVC | 107 ou 113 com a SVC ligada, 114 desligada |
 

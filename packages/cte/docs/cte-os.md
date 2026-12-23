@@ -42,7 +42,7 @@ const entrada: DadosCteOs = {
 |---|---|---|
 | `6` | pessoas | `tomador`, `inicio`, `fim`, `percurso` entre UFs que não fazem divisa, e `rodoviario` com o `fretamento` |
 | `7` | valores | `tomador`, `fim` e as GTV-e (Guias de Transporte de Valores Eletrônicas) em `gtve`, cuja soma é o valor da prestação. Não leva `rodoviario` |
-| `8` | excesso de bagagem | os `documentos` referenciados. O `tomador` é opcional |
+| `8` | excesso de bagagem | os `documentos` referenciados e `rodoviario`, com `TAF` ou `NroRegEstadual`. Com `ibsCbs`, também `inicio`. O `tomador` é opcional |
 
 No transporte de pessoas, `servico.qCarga` é o número de passageiros. `TAF` é o termo de autorização de fretamento da ANTT, para a viagem entre UFs. Dentro da UF, use `NroRegEstadual`, o registro na agência estadual. O fretamento é contínuo (`tpFretamento: '2'`) ou eventual (`'1'`, com a data da viagem em `dhViagem`). Com tomador pessoa jurídica, `federais.vINSS` é obrigatório, e pode ser zero.
 
@@ -56,7 +56,8 @@ if (!montagem.ok) throw new Error(JSON.stringify(montagem.ocorrencias));
 const r = await cliente.autorizar(await assinarCte(montagem.valor, assinador));
 if (r.tipo !== 'autorizado') throw new Error(`${r.cStat} ${r.xMotivo}`);
 
-const { chCTe, cteProc = '' } = r.valor;
+const { chCTe, cteProc } = r.valor;
+if (cteProc === undefined) throw new Error('protocolo sem o resumo do conteúdo: consulte a chave com o XML');
 console.log(r.cStat, /^<\w+/.exec(cteProc)?.[0], '| modelo', chCTe.slice(20, 22));
 await writeFile('dacte-os.pdf', gerarPdf(dacte(cteProc)));
 ```

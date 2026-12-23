@@ -69,7 +69,7 @@ Estes são os campos obrigatórios. Os opcionais e a explicação de cada códig
 | `dutoviario` | `dIni` e `dFim`, as datas da prestação |
 | `multimodal` | `COTM` e `indNegociavel` (`0` não negociável, `1` negociável) |
 
-O serviço de um trecho dentro de um transporte multimodal usa `tpServ: '4'` e as chaves dos CT-e do operador em `multimodais`. O tomador dele é o operador.
+O serviço de um trecho dentro de um transporte multimodal usa `tpServ: '4'` e as chaves dos CT-e do operador em `multimodais`. O tomador dele é o operador, `expedidor` e `recebedor` são obrigatórios, e o CT-e não leva `documentos`.
 
 ## Veja também
 
