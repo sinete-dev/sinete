@@ -457,6 +457,7 @@ export async function montarCteOs(entrada: DadosCteOs, opcoes: MontarCteOpcoes):
       modelo: 67,
       emitente: entrada.emitente,
       documentos: { emitente: emitente.doc, tomador: docDoTomador },
+      municipioDoTomador: tomador?.cMun,
       tempo: opcoes.tempo,
       deslocamentoMin: abertura.deslocamentoMin,
       itens: [
@@ -494,7 +495,7 @@ export async function montarCteOs(entrada: DadosCteOs, opcoes: MontarCteOpcoes):
   const { icmsUfFim } = impostos;
   const grupos = {
     compl: entrada.complemento === undefined ? undefined : montarComplemento(ctx, entrada.complemento),
-    emit: clean({ ...emitente.grupo, ISUFEmit: entrada.emitente.ISUFEmit }),
+    emit: emitente.grupo,
     toma: tomador?.grupo,
     vPrest: montarPrestacao(ctx, entrada, valores, vTotDFe, !somaTributos || tributos.conhecidos),
     imp: clean({

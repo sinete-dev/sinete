@@ -19,8 +19,11 @@ import type { EntradaCte } from './perfil.ts';
 type DoPerfil = NonNullable<PerfilDocumento<EntradaCte, never, never, never>['contingencia']>;
 type Escopo = NonNullable<ReturnType<DoPerfil['escopo']>>;
 
-/** Últimos minutos da SVC, em que a UF já voltou a atender: nesse prazo não se entra mais nela. */
-const DESATIVANDO_MS = 15 * 60_000;
+/**
+ * Últimos minutos da SVC, em que a UF já voltou a atender: nesse prazo não se entra mais nela. A sonda não pode ser mais
+ * espaçada, porque só dentro dele a hora do fim fica gravada.
+ */
+export const DESATIVANDO_MS: number = 15 * 60_000;
 
 /**
  * A hora em que a SVC deixa de atender a UF, do `xMotivo` do 113: "Desativação prevista para a UF em dd/mm/aa, às hh:mm

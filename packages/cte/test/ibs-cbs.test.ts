@@ -3,11 +3,13 @@ import { contextoDeTempo, relogioFixo } from '@sinete/core';
 import { aliquotasOficiais, comAliquotasInformadas } from '@sinete/ibs-cbs/aliquotas';
 import { calcularEm } from '@sinete/ibs-cbs/calcular';
 import { datasetEmbarcado } from '@sinete/ibs-cbs-dados/embarcado';
+import { completarIe } from '@sinete/validators';
 import tabela from '../src/data/ibs-cbs.json' with { type: 'json' };
 import type { DadosCte, Emitente, IbsCbs, MontarCteOpcoes } from '../src/index.ts';
 import { montarCte, rotuloDoCaminho } from '../src/index.ts';
 import type { ExtraCte } from './helpers/cte.ts';
-import { CNPJ_EMIT, cte, destinatario, EXTERIOR, opcoes } from './helpers/cte.ts';
+import { CNPJ_EMIT, CPF_2, cte, destinatario, EXTERIOR, opcoes } from './helpers/cte.ts';
+import { osMontado, pessoas } from './helpers/os.ts';
 import { montado } from './helpers/sim.ts';
 
 const INTEGRAL: IbsCbs = { CST: '000', cClassTrib: '000001', vBC: '1000.00' };
@@ -140,6 +142,76 @@ describe('regime normal', () => {
     const paraFora = com(INTEGRAL, { CRT: '3' }, { fim, CFOP: '7358', destinatario: dest });
     await montarCte(paraFora, opcoes({ ibsCbs: { aliquotas } }));
     expect([...new Set(vistos)]).toEqual(['SP 3550308', 'MT 5103403']);
+  });
+});
+
+describe('CBS zero em área incentivada (NT 2026.002)', () => {
+  const lugar = (UF: 'AM' | 'RR' | 'AC', cMun: string, xMun: string) => ({ UF, cMun, xMun });
+  const MANAUS = lugar('AM', '1302603', 'MANAUS');
+  const ITACOATIARA = lugar('AM', '1301902', 'ITACOATIARA');
+  const TABATINGA = lugar('AM', '1304062', 'TABATINGA');
+  const AREA: IbsCbs = { ...INTEGRAL, areaIncentivada: true };
+  type Lugar = ReturnType<typeof lugar>;
+  /** Prestação entre `inicio` e `fim`, com o emitente e o tomador, o destinatário, onde se disser. */
+  function naArea(inicio: Lugar, fim: Lugar, emit: Lugar = inicio, toma: Lugar = fim, extra: ExtraCte = {}): DadosCte {
+    const { emitente } = cte();
+    const IE = completarIe('049999990', emit.UF);
+    const d = destinatario();
+    return com(AREA, { CRT: '3' }, {
+      CFOP: inicio.UF === fim.UF ? '5352' : '6352',
+      inicio,
+      fim,
+      emitente: { ...emitente, CRT: '3', IE, ISUFEmit: '12345678', endereco: { ...emitente.endereco, ...emit } },
+      destinatario: { ...d, IE: completarIe('048888880', toma.UF), endereco: { ...d.endereco, ...toma } },
+      ...extra,
+    } as ExtraCte);
+  }
+
+  test('zera a CBS e informa a que valeria fora da área', async () => {
+    const m = await montado(naArea(MANAUS, ITACOATIARA));
+    expect(m.infCte.emit.ISUFEmit).toBe('12345678');
+    expect(m.infCte.imp.IBSCBS?.gIBSCBS?.gCBS).toEqual({
+      pCBS: '0.00',
+      gALCZFMCBS: { pAliqEfetRegCBS: '0.90', vTribRegCBS: '9.00' },
+      vCBS: '0.00',
+    });
+  });
+
+  test('todos na mesma área, com a inscrição do emitente', async () => {
+    const area = 'impostos.ibsCbs.areaIncentivada 1022';
+    expect(await achados(naArea(MANAUS, TABATINGA))).toEqual([area]);
+    expect(await achados(naArea(MANAUS, MANAUS, TABATINGA))).toEqual([area]);
+    expect(await achados(naArea(MANAUS, MANAUS, MANAUS, TABATINGA))).toEqual([area]);
+    const { emitente } = naArea(MANAUS, MANAUS);
+    const semInscricao = { ...emitente, ISUFEmit: undefined } as unknown as Emitente;
+    expect(await achados(naArea(MANAUS, MANAUS, MANAUS, MANAUS, { emitente: semInscricao }))).toEqual([
+      'emitente.ISUFEmit 1021',
+    ]);
+  });
+
+  test('o tomador pessoa física pode ser de fora', async () => {
+    const { CNPJ: _, IE: __, ...pessoa } = destinatario() as unknown as Record<string, unknown>;
+    const extra = { destinatario: { ...pessoa, CPF: CPF_2 }, tomador: { papel: 'destinatario', indIEToma: '9' } };
+    expect(await achados(naArea(MANAUS, MANAUS, MANAUS, MANAUS, extra as never))).toEqual([]);
+  });
+
+  test('a inscrição de emitente de fora da área e o regime sem CBS', async () => {
+    const { emitente } = cte();
+    const fora = { ...emitente, ISUFEmit: '12345678' } as Emitente;
+    expect(await achados(cte({ emitente: fora }))).toEqual(['emitente.ISUFEmit 1015']);
+    const simples = { ...naArea(MANAUS, MANAUS).emitente, CRT: '1' } as Emitente;
+    const e = naArea(MANAUS, MANAUS, MANAUS, MANAUS, { emitente: simples });
+    const ibsCbs = { CST: '000', cClassTrib: '000001', areaIncentivada: true, gTribSN: { gIBSSN: IBS, gCBSSN: CBS } };
+    expect(await achados({ ...e, impostos: { ...e.impostos, ibsCbs } } as DadosCte)).toEqual([
+      'impostos.ibsCbs.areaIncentivada combinacao_invalida',
+    ]);
+  });
+
+  test('no CT-e OS só o emitente e o tomador contam', async () => {
+    const { emitente, destinatario: d } = naArea(MANAUS, MANAUS, MANAUS, ITACOATIARA);
+    const impostos = { icms: { CST: '41' }, federais: { vINSS: '0' }, ibsCbs: AREA };
+    const m = await osMontado(pessoas({ emitente, impostos, tomador: { ...d, indIEToma: '1' } }));
+    expect(m.xml).toContain('<vTribRegCBS>9.00</vTribRegCBS>');
   });
 });
 
