@@ -68,7 +68,7 @@ Regras do Anexo I conferidas no builder: F08, F10, F11, F13 a F24, F26 a F30, F3
 - Sem tabela de municípios do IBGE: nome e código do município não são cruzados (rejeições 405, 406 e 408), nem a base da ANTT (RNTRC, CIOT) ou do DENATRAN.
 - A assinatura do parâmetro `sign` do QR Code não é conferida pelo simulador (F119).
 - O nome do elemento de resposta do WSDL não foi confirmado contra a SEFAZ real: o cliente procura o `ret*` pelo nome em qualquer lugar do `Body`.
-- NFF (tpEmis 3) e o evento de alteração de pagamento não são emitidos.
+- NFF (tpEmis 3) e os eventos de confirmação do serviço de transporte (110117) e de alteração de pagamento (110118) não são emitidos.
 
 ## Ponta a ponta contra a SEFAZ simulada
 
