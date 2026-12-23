@@ -203,9 +203,10 @@ describe('queda entre os passos', () => {
 
   test('em cada passo do store, antes e depois dele, a retomada não perde o CT-e nem autoriza dois', async () => {
     const defeitos: string[] = [];
+    const cairam = new Set<string>();
     for (const passo of passos) {
       for (const quando of ['antes', 'depois'] as const) {
-        for (const primeira of ['responde', 'perde-volta', '108'] as const) {
+        for (const primeira of ['responde', 'perde-volta', '108', '676'] as const) {
           let cair = true;
           const c = await cenario((s) => ({
             ...s,
@@ -221,7 +222,8 @@ describe('queda entre os passos', () => {
           try {
             await c.emissor.emitir(REF, OFFLINE);
           } catch (e) {
-            if (e !== QUEDA) defeitos.push(`${nome}: ${String(e)}`);
+            if (e === QUEDA) cairam.add(`${passo} ${quando}`);
+            else defeitos.push(`${nome}: ${String(e)}`);
           }
           cair = false;
           c.roteiro = [];
@@ -229,7 +231,7 @@ describe('queda entre os passos', () => {
           if (gravado !== undefined) {
             const r = await c.emissor.retomar(REF);
             if (r?.tipo !== 'autorizado' || r.id !== gravado.id) defeitos.push(`${nome}: retomada ${resumo(r)}`);
-          } else if (c.guardados.length === 0 && c.chamadas > 0) {
+          } else if (c.guardados.length === 0 && c.chamadas > 0 && primeira !== '676') {
             defeitos.push(`${nome}: enviado, e nada ficou`);
           }
           if (new Set(c.guardados).size > 1) defeitos.push(`${nome}: dois documentos`);
@@ -237,6 +239,7 @@ describe('queda entre os passos', () => {
       }
     }
     expect(defeitos).toEqual([]);
+    expect(cairam.size).toBe(passos.length * 2);
   }, 60_000);
 
   test('o integrador falha ao guardar: os bytes ficam, e a retomada entrega o mesmo documento', async () => {
