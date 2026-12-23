@@ -24,6 +24,7 @@ export {
   XNOME_HOMOLOGACAO,
   XPROD_HOMOLOGACAO_NFCE,
 } from './build/build.ts';
+export { prazoContingencia } from './build/contingencia.ts';
 export type { EpecMontado, MontarEpecOpcoes, ResultadoMontagemEpec } from './build/epec.ts';
 export { assinarEpec, montarEpec, prazoConciliacaoEpec } from './build/epec.ts';
 export type { NfceSupl, QrCodeNfceOpcoes } from './build/nfce.ts';
@@ -150,9 +151,12 @@ export type {
   ManifestacaoTipo,
   PoliticaRecibo,
   ProtocoloNfe,
+  RecusadoConsulta,
+  RecusadoEpec,
   RecusadoInutilizacao,
   ResultadoAutorizacao,
   ResultadoConsulta,
+  ResultadoEpec,
   ResultadoEvento,
   ResultadoInutilizacao,
   StatusServico,
