@@ -87,6 +87,7 @@ A API de geração do DANFSe (Documento Auxiliar da NFS-e) do ADN (Ambiente de D
 ## Veja também
 
 - [NFS-e recebidas](nfse-recebidas.md), pela distribuição do ADN.
+- [Confirmar ou rejeitar uma NFS-e recebida](nfse-manifestacao.md).
 - [Cancelamento](cancelamento.md).
 - [Retomada](retomada.md).
 - Referência: [`@sinete/nfse`](../referencia/nfse.md) e [`@sinete/emissor`](../referencia/emissor.md).
