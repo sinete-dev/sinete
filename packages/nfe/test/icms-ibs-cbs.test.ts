@@ -138,6 +138,17 @@ describe('na data em que IBS e CBS somam no total', () => {
     expect(await codigos(com({ vICMSST: '5.31' }))).toBeUndefined();
     expect(await codigos(com({ vICMSDeducaoST: '18.00' }))).toBeUndefined();
     expect(await codigos(com({}, { vBC: '100.00' }))).toBeUndefined();
+    // Item que a opção não alcança: a base da ST informada abaixo da calculada não é efeito dela.
+    expect(await codigos(com({ vBCST: '130.00' }, { vBC: '100.00' }))).toBeUndefined();
+    const cst30 = dados({ CST: '30', orig: '0', st: { ...st, vBCST: '130.00' } } as unknown as Icms);
+    expect(await codigos(cst30)).toBeUndefined();
+    // O ICMS da ST subiu e o FCP da ST caiu: um não esconde o outro.
+    const fcp = com({ vBCST: '154.70', pFCPST: '2', vBCFCPST: '140.00' }, { pFCP: '2' });
+    expect(await codigos(fcp)).toEqual(avisa);
+    // Na pauta, o vBCST ajustado precisa do vICMSST para encerrar o aviso.
+    const pauta = { modBCST: '5', pMVAST: undefined, vBCST: '154.70' };
+    expect(await codigos(com(pauta))).toEqual(avisa);
+    expect(await codigos(com({ ...pauta, vICMSST: '7.96' }))).toBeUndefined();
     // A retenção que já era zero não diminui, e a do valor próprio informado na nota complementar também não.
     expect(await codigos(com({ modBCST: '5', pMVAST: undefined, vBCST: '90.00' }))).toBeUndefined();
     const complementar = {

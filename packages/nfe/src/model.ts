@@ -916,7 +916,10 @@ export interface Transporte {
   readonly volumes?: readonly Volume[];
 }
 
-/** Cobrança (grupo Y). `fat.vLiq` padrão `vOrig - vDesc`. */
+/**
+ * Cobrança (grupo Y). `fat.vLiq` padrão `vOrig - vDesc`. Os valores são os informados: quando IBS, CBS e IS somam no total,
+ * o que o cliente paga é o `vNFTot`, e a nota avisa se a cobrança for outra (`cobranca_difere_do_total`).
+ */
 export interface Cobranca {
   readonly fatura?: {
     readonly nFat?: string;
