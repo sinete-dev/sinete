@@ -13,3 +13,5 @@ Mais quatro eventos da NT 2026.011 v1.00 no `ClienteNfe`, com valores por item:
 - `solicitarCreditoAtividade` (211150), crédito que depende da atividade de quem compra.
 
 O `@sinete/schemas` ganha os quatro schemas oficiais, e o simulador registra os eventos e aplica 491, 574, 575 e 1357.
+
+Quem implementa a interface `ClienteNfe` à mão, em teste por exemplo, precisa acrescentar os métodos novos desta versão: estes quatro e `registrarEpec`, `solicitarCreditoPresumido`, `informarImobilizacao`, `atualizarPrevisaoEntrega`, `responderNotaCredito`, `informarPerdaDoFornecedor`, `informarPerdaDoAdquirente`, `responderTransferenciaSucessao` e `cancelarEvento`.
