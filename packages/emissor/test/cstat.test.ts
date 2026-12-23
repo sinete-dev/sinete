@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { manterImpresso } from '../src/cstat.ts';
+import { ehRecusaPendente, manterImpresso } from '../src/cstat.ts';
 import tabela from '../src/data/cstat.json' with { type: 'json' };
 import type { Desfecho, TipoDocumento } from '../src/index.ts';
 import { ehTransitorio } from '../src/index.ts';
@@ -90,4 +90,22 @@ describe('manterImpresso', () => {
       bruto: 'b',
     });
   });
+});
+
+test('ehRecusaPendente: conta a rejeição que manteve os bytes, não o serviço parado nem o lote em processamento', () => {
+  const conta = (motivo: 'consulta-indefinida' | 'lote-em-processamento' | 'sem-resposta', cStat?: string): boolean =>
+    ehRecusaPendente('nfe', {
+      documento: 'nfe',
+      tipo: 'pendente',
+      id: 'x',
+      motivo,
+      ...(cStat === undefined ? {} : { cStat }),
+    });
+  expect(['781', '656', '999', '108', '109'].filter((x) => conta('consulta-indefinida', x))).toEqual([
+    '781',
+    '656',
+    '999',
+  ]);
+  expect(['103', '105', '106', '108', '999'].filter((x) => conta('lote-em-processamento', x))).toEqual(['106', '999']);
+  expect(conta('sem-resposta')).toBe(false);
 });

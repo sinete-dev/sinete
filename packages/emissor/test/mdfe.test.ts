@@ -254,6 +254,36 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     expect(autorizado(await c.emissor.retomar('mdfe-9')).id).toBe(d.id);
   });
 
+  test('off-line com a mesma rejeição por dias: a retomada automática fica abaixo das 30 que bloqueiam o emitente', async () => {
+    const c = await cenario();
+    await c.emissor.emitir('mdfe-10', cargaPropria({ nMDF: 10 }));
+    const emissor: EmissorRetomavel = c.emissor;
+    const politica = { idadeMaximaMs: 7 * 24 * 60 * 60_000 };
+    const recusas: string[] = [];
+    const conta = <D extends { tipo: string; cStat?: string } | undefined>(d: D): D => {
+      if (d?.tipo === 'pendente' && d.cStat !== undefined) recusas.push(d.cStat);
+      return d;
+    };
+    const offline = { mdfe: cargaPropria({ nMDF: 11 }), montagem: { tpEmis: '2' as const } };
+    conta(await c.emissor.emitir('mdfe-11', offline));
+    const noDia: number[] = [];
+    // O job de um integrador, a cada 10 minutos, pelas 168 horas do prazo.
+    for (let i = 1; i <= 7 * 24 * 6; i++) {
+      c.clock.avancar(10 * 60_000);
+      await retomarPendentes({
+        store: c.store,
+        relogio: c.clock,
+        politica,
+        usarEmissor: (_r, fn) => fn({ retomar: async (ref, o) => conta(await emissor.retomar(ref, o)) }),
+        aoAlertar: () => {},
+      });
+      if (i % (24 * 6) === 0) noDia.push(recusas.length);
+    }
+    expect(new Set(recusas)).toEqual(new Set(['611']));
+    expect(noDia[2]).toBeGreaterThan(15);
+    expect(recusas.length).toBeLessThanOrEqual(30);
+  });
+
   test('emissão normal com o serviço paralisado: recusado, e os bytes saem', async () => {
     const c = await cenario();
     c.sim.definirParalisacaoMdfe('108');

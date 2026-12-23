@@ -92,3 +92,21 @@ export function manterImpresso<P, B>(tipo: 'nfe' | 'mdfe', d: Desfecho<P, B>): D
   const { documento, id, cStat, xMotivo, bruto } = d;
   return { documento, tipo: 'pendente', id, motivo: 'consulta-indefinida', cStat, xMotivo, bruto };
 }
+
+const PARALISADOS: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
+  nfe: codigosDe('nfe').paralisado,
+  mdfe: codigosDe('mdfe').paralisado,
+  nfse: codigosDe('nfse').paralisado,
+};
+
+/**
+ * A SEFAZ recusou e os bytes ficaram: a rejeição repetida conta para o consumo indevido. O serviço paralisado (108 e
+ * 109) não conta, para a retomada voltar logo que ele voltar, nem o lote em processamento, que não é recusa.
+ */
+export function ehRecusaPendente<P, B>(
+  tipo: TipoDocumento,
+  d: Desfecho<P, B>,
+): d is Extract<Desfecho<P, B>, { tipo: 'pendente' }> & { readonly cStat: string } {
+  if (d.tipo !== 'pendente' || d.cStat === undefined || PARALISADOS[tipo].has(d.cStat)) return false;
+  return d.motivo === 'consulta-indefinida' || (d.motivo === 'lote-em-processamento' && recusaDoRecibo.has(d.cStat));
+}
