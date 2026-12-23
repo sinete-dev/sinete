@@ -72,7 +72,7 @@ export type Emitente = DocumentoPessoa & {
    * com a opção pelo Simples pendente (2 como CRT 1, 3 como CRT 2, 4 com o regime regular). Nos outros casos, não informe.
    */
   readonly tpRegimeIBSCBS?: '1' | '2' | '3' | '4';
-  /** Inscrição na Suframa, exigida na CBS zero em área incentivada. O dígito verificador não é conferido. */
+  /** Inscrição na Suframa, exigida na CBS zero em área incentivada. */
   readonly ISUFEmit?: string;
   readonly endereco: EnderecoEmitente;
 };
@@ -90,7 +90,7 @@ export type Participante = DocumentoParticipante & {
 export type Remetente = Participante & { readonly xFant?: string };
 
 export type Destinatario = Participante & {
-  /** Inscrição na Suframa. O dígito verificador não é conferido. */
+  /** Inscrição na Suframa. */
   readonly ISUF?: string;
 };
 

@@ -17,7 +17,7 @@ import { D1302, Decimal, formatarDecimal } from '../decimal.ts';
 import type { RegraMoc } from '../issues.ts';
 import type { Emitente, IbsCbs, Municipio, TributacaoDoSimples } from '../model.ts';
 import type { Ctx, Doc, Obj } from './contexto.ts';
-import { baseDoDocumento, clean } from './contexto.ts';
+import { baseDoDocumento, clean, digitoSuframaErrado } from './contexto.ts';
 
 /** Fontes do cálculo, para quem usa outro dataset ou alíquotas próprias. */
 export interface IbsCbsOpcoes {
@@ -188,6 +188,10 @@ function conferirInscricaoNaSuframa(ctx: Ctx, e: Emitente, itens: readonly ItemI
     }
     return;
   }
+  if (digitoSuframaErrado(e.ISUFEmit)) {
+    const mensagem = 'o dígito verificador da inscrição na Suframa não confere';
+    ctx.issues.regra('emitente.ISUFEmit', 'campo_invalido', mensagem, ['NT 2026.002', '1016']);
+  }
   if (areaDe([e.endereco.cMun]) !== undefined) return;
   const mensagem = 'o município do emitente não é de área incentivada';
   ctx.issues.regra('emitente.ISUFEmit', 'combinacao_invalida', mensagem, ['NT 2026.002', '1015']);
@@ -318,8 +322,9 @@ export interface TributosDoCte {
 /** Confere o regime do emitente, mesmo sem IBS e CBS no CT-e, e monta o grupo de cada item que o trouxe. */
 export async function montarIbsCbs(p: PedidoIbsCbs, opcoes: IbsCbsOpcoes): Promise<TributosDoCte> {
   const { itens, ...contexto } = p;
-  const antes = p.ctx.issues.list.length;
+  // Antes da contagem: a inscrição não muda valor nenhum.
   conferirInscricaoNaSuframa(p.ctx, p.emitente, itens);
+  const antes = p.ctx.issues.list.length;
   const regime = regimeDoEmitente(p.ctx, p.emitente);
   const montados: (IbsCbsMontado | undefined)[] = [];
   for (const { ib, ...item } of itens) {

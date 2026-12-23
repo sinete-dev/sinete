@@ -41,7 +41,7 @@ else for (const o of r.ocorrencias) console.log(o.caminho, o.mensagem);
 
 **CT-e globalizado:** não monta nem vai montar. A NT 2026.004 (item 9) o veda, e a SEFAZ o recusa (rejeição 1085, em produção desde 14/12/2026).
 
-As regras conferidas são as obrigatórias do MOC CT-e 4.00, Anexo I, com as mudanças das notas técnicas até a 2026.005, menos as que dependem do cadastro ou da base da SEFAZ. A existência do município na tabela do IBGE não é conferida, só se o código é da UF informada. Também não é conferido o dígito de duas inscrições: a da Suframa, do emitente, do destinatário ou do tomador (rejeições 235 e 1016), porque o MOC e as notas técnicas não trazem o cálculo, e a do substituto tributário em `emitente.IEST` (614), porque a regra não diz de que UF ela é. O teto do valor da prestação (G046, rejeição 650) também fica com ela, que pode aumentá-lo para um contribuinte.
+As regras conferidas são as obrigatórias do MOC CT-e 4.00, Anexo I, com as mudanças das notas técnicas até a 2026.005, menos as que dependem do cadastro ou da base da SEFAZ. A existência do município na tabela do IBGE não é conferida, só se o código é da UF informada. Também não é conferido o dígito da inscrição do substituto tributário em `emitente.IEST` (614), porque a regra não diz de que UF ela é. O da Suframa (235 e 1016) é, pelo cálculo do MOC da NF-e (8.4.3), porque o do CT-e manda conferir sem dizer como. O teto do valor da prestação (G046, rejeição 650) fica com a SEFAZ, que pode aumentá-lo para um contribuinte.
 
 ### Complementar e substituição
 
@@ -134,7 +134,7 @@ impostos: {
 
 As alíquotas e os valores saem do `@sinete/ibs-cbs`, pelo município de fim da prestação. A base é de quem emite: o sinete não presume uma. `opcoes.ibsCbs` troca o dataset ou as alíquotas.
 
-- **Área incentivada.** `areaIncentivada: true` zera a CBS na ZFM ou numa ALC e informa a que valeria fora dela (NT 2026.002). Exige `emitente.ISUFEmit`, sem conferir o dígito dele, e a prestação, o emitente e o tomador pessoa jurídica na mesma área. No CT-e OS, só os dois últimos.
+- **Área incentivada.** `areaIncentivada: true` zera a CBS na ZFM ou numa ALC e informa a que valeria fora dela (NT 2026.002). Exige `emitente.ISUFEmit`, e a prestação, o emitente e o tomador pessoa jurídica na mesma área. No CT-e OS, só os dois últimos.
 - **Sem `ibsCbs`** o CT-e é montado do mesmo jeito. A SEFAZ recusa em homologação o de quem está obrigado (rejeição 310). Em produção essa exigência ainda não tem data. No Simplificado de emitente do regime normal, informe em todas as prestações ou em nenhuma: o montador recusa o parcial, que sairia com o total de só uma parte.
 - **Total do documento (`vTotDFe`).** Em 2026 é o valor da prestação. A partir de 2027 soma o IBS e a CBS, e o valor a receber, quando não informado, também.
 - **Simples Nacional.** O `CRT` e o `tpRegimeIBSCBS` do emitente decidem quais grupos vão no CT-e (NT 2026.005). O `gTribSN` leva a alíquota efetiva da apuração de quem emite. O MEI não informa IBS nem CBS.

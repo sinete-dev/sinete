@@ -24,6 +24,18 @@ export function clean<T extends object>(o: T): T {
 
 export const digits = (s: string): string => s.replace(/\D/g, '');
 
+/**
+ * Dígito errado na inscrição na Suframa: módulo 11 com pesos de 2 a 9, da direita para a esquerda (fonte em
+ * `data/regras.json`). Com 8 posições falta o zero à esquerda do setor, que não muda a soma. O tamanho é do schema.
+ */
+export function digitoSuframaErrado(inscricao: string): boolean {
+  if (inscricao.length < 8 || inscricao.length > 9) return false;
+  if (!/^\d+$/.test(inscricao)) return true;
+  const soma = [...inscricao.slice(0, -1)].reduceRight((total, n, i) => total + Number(n) * (inscricao.length - i), 0);
+  const resto = soma % 11;
+  return Number(inscricao.at(-1)) !== (resto < 2 ? 0 : 11 - resto);
+}
+
 /** A lista, ou `undefined` quando vazia: grupo repetido do leiaute não sai vazio. */
 export const lista = <T>(l: readonly T[] | undefined): readonly T[] | undefined =>
   l === undefined || l.length === 0 ? undefined : l;
