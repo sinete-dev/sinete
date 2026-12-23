@@ -109,6 +109,7 @@ interface CalculadoraIbsCbs {
 - **Datas.** O fato gerador escolhe dados e alíquotas; a emissão escolhe as regras da NT implantadas no ambiente (`PedidoIbsCbsNota.emissao`).
 - **Erros como ocorrências.** `ErroClassificacao`, `ErroRegimeNaoSuportado` e `ErroAliquotaDesconhecida` viram `Ocorrencia` no caminho do item (`itens[n].impostos.ibsCbs`), e cada violação das regras do `@sinete/ibs-cbs/validar`, `ibscbs_regra_nt` com a regra, a rejeição e a fonte. O `montarNfe` devolve `{ ok: false, ocorrencias }`. Outros erros propagam.
 - **Crédito presumido.** `gCredPresOper` leva o código (`cCredPres`), a base e o percentual de cada tributo. O motor calcula os valores e confere quais grupos o código exige, e a UB122-12 recusa o código que só se apropria por evento. Nos códigos que a tabela manda deduzir (04, 07 e 11), o `vCredPres` do IBS sai do `vIBS` do item, e só dele. A CBS não tem dedução na regra dela. O `cCredPres` sozinho continua recusado com `ibscbs_nao_suportado`.
+- **Crédito presumido por evento.** O crédito de quem compra com nota de outra empresa se pede com `solicitarCreditoPresumido` do `ClienteNfe` (evento 211110, NT 2026.011), que calcula os valores e envia à SVRS. Com `dataset`, confere o código com a tabela `cCredPres` antes de assinar. A declaração de pagamento (`xDecPag`) e o estorno (211118) ainda não têm XSD publicado.
 - **Devolução de tributos (`gDevTrib`).** Não tem campo na classificação: a NT 2025.002 v1.61 a veda nos três tributos da NF-e e da NFC-e (UB24-10, UB43-10 e UB62-10).
 
 | Opção do `calculadoraIbsCbs` | Padrão | |

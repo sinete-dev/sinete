@@ -6,7 +6,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 
 `@sinete/mdfe`: MDF-e modelo 58, leiaute 3.00b, nos modais rodoviário, aéreo, aquaviário e ferroviário.
 
-- `montarMdfe`: entrada do domínio (`DadosMdfe`) para o `<MDFe>` canônico validado contra o schema vigente, com a chave de acesso, os derivados em decimal exato e as regras do MOC conferidas antes de serializar. - `assinarMdfe`: QR Code (com `sign` em contingência off-line) e assinatura por splice; a string devolvida é a final. - `criarClienteMdfe`: status, autorização síncrona, consulta, não encerrados e eventos (cancelamento, encerramento, inclusão de condutor e de DF-e, pagamento da operação), com os desfechos como `ResultadoSefaz` do core. - O emissor (bytes gravados antes do envio, trava, retomada, cancelamento com recuperação) está em `@sinete/emissor/mdfe` (ADR 0010). - Percurso por divisas (`conferirPercurso`, `sugerirPercurso`) e o resolvedor de envio sem resposta.
+- `montarMdfe`: entrada do domínio (`DadosMdfe`) para o `<MDFe>` canônico validado contra o schema vigente, com a chave de acesso, os derivados em decimal exato e as regras do MOC conferidas antes de serializar. - `assinarMdfe`: QR Code (com `sign` em contingência off-line) e assinatura por splice; a string devolvida é a final. - `criarClienteMdfe`: status, autorização síncrona, consulta, não encerrados e eventos (cancelamento, encerramento, inclusão de condutor e de DF-e, pagamento da operação, confirmação do serviço e alteração do pagamento), com os desfechos como `ResultadoSefaz` do core. - O emissor (bytes gravados antes do envio, trava, retomada, cancelamento com recuperação) está em `@sinete/emissor/mdfe` (ADR 0010). - Percurso por divisas (`conferirPercurso`, `sugerirPercurso`) e o resolvedor de envio sem resposta.
 
 ### Funções
 
@@ -42,10 +42,11 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 ### Interfaces
 
 - `Aereo`: Grupo do modal aéreo (`aereo`, MOC 3.00b Anexo I, 3.2). Membros: `nac`, `matr`, `nVoo`, `cAerEmb`, `cAerDes`, `dVoo`.
+- `AlteracaoPagamentoPedido`: Alteração do pagamento do serviço de transporte (110118; MOC MDF-e 3.00b, Visão Geral, item 6.7). Membros: `chave`, `nProt`, `nSeqEvento`, `dataEmissao`, `pagamento`.
 - `Aquaviario`: Grupo do modal aquaviário (`aquav`, MOC 3.00b Anexo I, 3.4, com o MMSI da NT 2025.001). Membros: `irin`, `tpEmb`, `cEmbar`, `xEmbar`, `nViag`, `cPrtEmb`, `cPrtDest`, `prtTrans`, `tpNav`, `terminaisCarregamento`, `terminaisDescarregamento`, `comboio`, `unidadesCargaVazias`, `unidadesTransporteVazias`, `MMSI`.
 - `CamposMdfe` (estende `Descarregamento = Descarregamento>`): Campos do MDF-e comuns a todos os modais. `D` é o descarregamento do modal: só o aquaviário leva MDF-e transportado. Membros: `tpEmit`, `tpTransp`, `serie`, `nMDF`, `cMDF`, `emitente`, `ufIni`, `ufFim`, `carregamento`, `percurso`, `dhIniViagem`, `indCanalVerde`, `indCarregaPosterior`, `descarregamentos`, `seguros`, `produtoPredominante`, `totais`, `lacres`, `autXML`, `informacoesAdicionais`, `respTec`.
 - `CancelamentoPedido`: Membros: `chave`, `nProt`, `xJust`.
-- `ClienteMdfe`: Membros: `opcoes`, `statusServico()`, `autorizar()`, `consultar()`, `consultarNaoEncerrados()`, `cancelar()`, `encerrar()`, `incluirCondutor()`, `incluirDFe()`, `pagamentoOperacao()`, `confirmarServicoTransporte()`.
+- `ClienteMdfe`: Membros: `opcoes`, `statusServico()`, `autorizar()`, `consultar()`, `consultarNaoEncerrados()`, `cancelar()`, `encerrar()`, `incluirCondutor()`, `incluirDFe()`, `pagamentoOperacao()`, `confirmarServicoTransporte()`, `alterarPagamentoServico()`.
 - `ClienteMdfeOpcoes`: Membros: `transporte`, `assinador`, `ambiente`, `relogio`, `logger`, `timeoutMs`, `deslocamentoMin`, `autor`, `endpoint`.
 - `ComponentePagamento`: Componente do pagamento: 01 vale-pedágio; 02 impostos; 03 despesas; 04 frete; 99 outros. Membros: `tpComp`, `vComp`, `xComp`.
 - `Condutor`: Membros: `xNome`, `CPF`.
@@ -74,7 +75,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `MdfeTransportado`: MDF-e transportado (`infMDFeTransp`): outro manifesto levado pela embarcação, só no modal aquaviário e só com carregamento ou descarregamento em AM ou AP (F43, 647; F44, 648). A chave é de MDF-e (modelo 58, F45, 649). Membros: `chave`, `indReentrega`, `unidadesTransporte`, `perigosos`.
 - `MontarMdfeOpcoes`: Membros: `ambiente`, `tempo`, `deslocamentoMin`, `verProc`, `tpEmis`, `respTec`, `aleatorio`.
 - `MunicipioCarregamento`: Membros: `cMun`, `xMun`.
-- `PagamentoOperacaoPedido`: Membros: `chave`, `nProt`, `nSeqEvento`, `qtdViagens`, `nroViagem`, `pagamentos`.
+- `PagamentoOperacaoPedido`: Membros: `chave`, `nProt`, `nSeqEvento`, `qtdViagens`, `nroViagem`, `dataEmissao`, `pagamentos`.
 - `ParcelaPagamento`: Membros: `dVenc`, `vParcela`.
 - `ProdutoPerigoso`: Produto perigoso transportado (`peri`). Membros: `nONU`, `xNomeAE`, `xClaRisco`, `grEmb`, `qTotProd`, `qVolTipo`.
 - `ProdutoPredominante`: Produto predominante (`prodPred`): o de maior valor. Na carga lotação (um único DF-e), `lotacao` leva os locais de carregamento e descarregamento (grupo `infLotacao`, dentro de `prodPred`). Membros: `tpCarga`, `xProd`, `cEAN`, `NCM`, `lotacao`.

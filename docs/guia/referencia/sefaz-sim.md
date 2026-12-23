@@ -54,6 +54,7 @@ A NFS-e Nacional tem simulador próprio (`criarNfseSim`): Sefin Nacional (emiss�
 - `ContextoInutilizacao`: Membros: `inut`, `visao`, `agora`.
 - `Contribuinte` (estende `Documento`): Situação cadastral de um contribuinte no cadastro simulado da UF. Membros: `UF`, `IE`, `xNome`, `situacao`.
 - `ContribuinteNfseSim`: Contribuinte do cadastro nacional, para o grupo `emit` da NFS-e. Membros: `CNPJ`, `CPF`, `xNome`, `endereco`.
+- `CreditoDoEvento`: `gCredPresOper` de um item no evento 211110. Membros: `nItem`, `vBCCredPres`, `ibs`, `cbs`.
 - `DefinicaoDeServico`: Membros: `servico`, `wsdl`, `operacao`, `estilo`, `autorizadores`, `namespace`, `compactado`, `operacaoEm`.
 - `DistribuicaoNfseSimOpcoes`: Membros: `tamanhoDoLote`, `procuracoes`, `fimDaFila`, `exigirInteressado`.
 - `Documento`: Emitente, destinatário ou autor: CNPJ (numérico ou alfanumérico) ou CPF, sem máscara. Membros: `CNPJ`, `CPF`.
@@ -65,7 +66,7 @@ A NFS-e Nacional tem simulador próprio (`criarNfseSim`): Sefin Nacional (emiss�
 - `EstadoDeExecucao`: Estado mutável de execução, compartilhado pelos três autorizadores. Membros: `configuracao`, `estado`, `contingencia`, `svcPadrao`, `ativacaoSvc`, `paralisacao`, `paralisacaoMdfe`, `semDigVal`.
 - `EventoNfseFatos`: Membros: `configuracao`, `pedido`, `tpEvento`, `agora`, `nfse`, `eventos`, `municipioEmissor`.
 - `EventoNfseRegistro`: Um evento registrado. Membros: `chave`, `tpEvento`, `nSeqEvento`, `id`, `xml`, `recebidoEm`.
-- `FatosEvento`: Membros: `id`, `cOrgao`, `tpAmb`, `autor`, `chNFe`, `dhEvento`, `tpEvento`, `nSeqEvento`, `verEvento`, `det`.
+- `FatosEvento`: Membros: `id`, `cOrgao`, `tpAmb`, `autor`, `chNFe`, `dhEvento`, `tpEvento`, `nSeqEvento`, `verEvento`, `det`, `creditos`.
 - `FatosInutilizacao`: Membros: `id`, `tpAmb`, `cUF`, `ano`, `CNPJ`, `mod`, `serie`, `nNFIni`, `nNFFin`.
 - `FatosNfe`: Campos da NF-e usados pelas regras de autorização. Membros: `id`, `cUF`, `cNF`, `mod`, `serie`, `nNF`, `dhEmi`, `tpEmis`, `cDV`, `tpAmb`, `emitente`, `ide`, `vNF`, `resumo`, `destinatario`, `itens`, `supl`.
 - `IdentidadeDoCertificado` (estende `Documento`): Identidade lida de um certificado: CNPJ ou CPF do `otherName` ICP-Brasil, quando houver. Membros: `certificado`.
