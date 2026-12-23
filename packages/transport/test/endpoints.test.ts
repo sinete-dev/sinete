@@ -5,6 +5,7 @@ import {
   CAPACIDADES_DENO,
   DADOS_DE_ENDPOINTS,
   hostsDoAmbiente,
+  inutilizacaoEncerrada,
   mdfeEndpoint,
   motivosNaoSuportado,
   nfceAutorizadorDaUf,
@@ -86,6 +87,18 @@ describe('resolução de NF-e', () => {
   test('consulta cadastro de toda UF da SVRS vai para a SVRS, listada ou não na linha de consulta cadastro', () => {
     for (const uf of ['SC', 'DF', 'CE'] as const) {
       expect(nfeEndpoint({ ambiente: 'producao', uf, servico: 'NfeConsultaCadastro' }).host).toBe('cad.svrs.rs.gov.br');
+    }
+  });
+
+  test('AC, BA e SP desligaram a inutilização em 11/11/2026 (NT 2023.002 v1.02); as outras UFs seguem', () => {
+    for (const ambiente of ['producao', 'homologacao'] as const) {
+      for (const uf of ['AC', 'BA', 'SP'] as const) {
+        expect(inutilizacaoEncerrada(uf, ambiente)).toEqual({
+          desde: '2026-11-11',
+          fonte: endpointsData.nfe.inutilizacaoEncerrada.fonte,
+        });
+      }
+      for (const uf of ['MT', 'RS', 'MA', 'RN'] as const) expect(inutilizacaoEncerrada(uf, ambiente)).toBeUndefined();
     }
   });
 

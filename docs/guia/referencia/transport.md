@@ -22,6 +22,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `erroHttp403`: HTTP 403 do IIS da SEFAZ: certificado ausente ou recusado (o subcódigo 403.7/403.16 só às vezes vem no corpo). `erroHttp403(host: string): ErroTransporte`
 - `hostsDoAmbiente`: Hosts distintos de um ambiente (base para a allowlist de homologação, por exemplo). `hostsDoAmbiente(ambiente: Ambiente): string[]`
 - `identidadePem`: Identidade `pem` a partir de um A1 aberto pelo `@sinete/cert`. Por padrão manda o titular e as intermediárias que vieram no PFX; passe `cadeia` (o resultado de `montarCadeia`) para mandar a cadeia completada. `identidadePem(certificado: CertificadoA1, opcoes?: { readonly cadeia?: readonly CertificadoX509[]; }): Extract<IdentidadeTls, { tipo: 'pem'; }>`
+- `inutilizacaoEncerrada`: Fim do serviço de inutilização da UF, da NF-e e da NFC-e (NT 2023.002 v1.02: AC, BA e SP), ou `undefined` na UF que ainda o oferece. `inutilizacaoEncerrada(uf: Uf, ambiente: Ambiente): InutilizacaoEncerrada | undefined`
 - `lerBodySoap`: Conteúdo do `Body` da resposta, como fatia da string recebida (sem parse nem reserialização). Lança `ErroRespostaInvalida` se não houver `Body`. `lerBodySoap(envelope: string): string`
 - `lerMotivoDaSefaz`: O primeiro `cStat` de uma resposta que não veio no formato esperado (outro elemento de retorno, fora do namespace, sem o grupo do `cStat`), com o `xMotivo` do mesmo grupo: só o que vem logo depois dele, como no leiaute, para nunca juntar o status de um grupo com o motivo de outro. `lerMotivoDaSefaz(corpo: string): MotivoDaSefaz | undefined`
 - `lerSoapFault`: Fault SOAP 1.2 (ou 1.1) da resposta, se houver. `lerSoapFault(envelope: string): SoapFault | undefined`
@@ -61,6 +62,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `EndpointResolvido`: Endpoint resolvido: para onde vai, de onde veio o dado e o perfil TLS do host. Membros: `documento`, `ambiente`, `autorizador`, `servico`, `versao`, `url`, `host`, `fonte`, `tls`.
 - `EventoDeAuditoria`: Um uso do certificado, para auditoria (o app grava onde quiser). Sem segredo e sem corpo. Membros: `runtime`, `host`, `caminho`, `metodo`, `status`, `codigoDoErro`, `duracaoMs`.
 - `HelperTlsExterno`: Conexão com o helper nativo `sinete-signer` (ADR 0005), que termina o mTLS com uma chave que não está no processo. O cliente do protocolo v1 é o `@sinete/transport/signer` (`iniciarSigner`, `conectarSigner`); o `Transporte` aplica a política e delega a requisição. Membros: `versaoDoProtocolo`, `enviar()`, `fechar()`.
+- `InutilizacaoEncerrada`: Fim da inutilização numa UF: a data (AAAA-MM-DD, no horário da UF) e a nota técnica que a fixou. Membros: `desde`, `fonte`.
 - `MotivoDaSefaz`: `cStat` e `xMotivo` que a SEFAZ mandou, em qualquer elemento e namespace. Membros: `cStat`, `xMotivo`.
 - `PedidoHttpDoHelper`: Requisição HTTP entregue ao helper, já aprovada pela política. Membros: `url`, `metodo`, `cabecalhos`, `corpo`, `timeoutMs`.
 - `PedidoParaPolitica`: Pedido que a política examina antes de qualquer socket. Membros: `url`, `metodo`, `corpo`, `endpoint`.

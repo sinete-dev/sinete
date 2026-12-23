@@ -243,6 +243,22 @@ export function nfeEndpoint(busca: BuscaEndpointNfe): EndpointResolvido {
   return ref('nfe', ambiente, autorizador, servico, entry, env.fonte);
 }
 
+/** Fim da inutilização numa UF: a data (AAAA-MM-DD, no horário da UF) e a nota técnica que a fixou. */
+export interface InutilizacaoEncerrada {
+  readonly desde: string;
+  readonly fonte: string;
+}
+
+/**
+ * Fim do serviço de inutilização da UF, da NF-e e da NFC-e (NT 2023.002 v1.02: AC, BA e SP), ou `undefined` na UF que
+ * ainda o oferece. A partir de `desde`, a SEFAZ responde 998 (serviço desativado) ou HTTP 404. O endpoint segue na
+ * tabela, porque o portal ainda o lista: quem tem o relógio compara a data.
+ */
+export function inutilizacaoEncerrada(uf: Uf, ambiente: Ambiente): InutilizacaoEncerrada | undefined {
+  const { ufs, desde, fonte } = endpointsData.nfe.inutilizacaoEncerrada;
+  return (ufs as readonly string[]).includes(uf) ? { desde: desde[ambiente], fonte } : undefined;
+}
+
 /**
  * Autorizador de NFC-e da UF no ambiente. As tabelas oficiais listam os autorizadores com ambiente próprio da NFC-e
  * (relação da SVRS e página da SEF/MG); a UF que não tem um autoriza na SVRS (`nfce.regraDoMapaDeUfs` nos dados).

@@ -8,6 +8,11 @@
       "servicos": ["NfeInutilizacao"],
       "fonte": "NT 2013.007 v1.03 (SVC), item 04.5: \"O Serviço de Inutilização (Web Service: NFeInutilizacao) não será oferecido pela SVC\""
     },
+    "inutilizacaoEncerrada": {
+      "ufs": ["AC", "BA", "SP"],
+      "desde": { "producao": "2026-11-11", "homologacao": "2026-11-11" },
+      "fonte": "NT 2023.002 v1.02, itens 2.5 e 5.1 (regra I01a) e Histórico de Alterações / Cronograma"
+    },
     "producao": {
       "fonte": "https://www.nfe.fazenda.gov.br/portal/webServices.aspx?tipoConteudo=OUC/YVNWZfo=",
       "coletadoEm": "2026-09-25",
