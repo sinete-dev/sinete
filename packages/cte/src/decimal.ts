@@ -35,6 +35,9 @@ export const D0302_OPC: FormatoDecimal = { nome: 'TDec_0302Opc', digitosInteiros
 export const D1104: FormatoDecimal = { nome: 'TDec_1104', digitosInteiros: 11, casas: 4 };
 export const D1203_OPC: FormatoDecimal = { nome: 'TDec_1203Opc', digitosInteiros: 12, casas: 3, naoNulo: true };
 
+export const D0302_0303: FormatoDecimal = { nome: 'TDec_0302_0303', digitosInteiros: 3, casas: 3 };
+export const D0906_OPC: FormatoDecimal = { nome: 'TDec_0906Opc', digitosInteiros: 9, casas: 6, naoNulo: true };
+
 /** Por que o valor não cabe no formato, ou `undefined` se cabe sem perder dígitos. */
 export function problemaDeFormato(valor: Decimal, formato: FormatoDecimal): string | undefined {
   if (valor.isNegative()) return 'valor negativo';

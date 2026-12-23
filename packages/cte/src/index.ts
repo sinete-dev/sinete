@@ -1,7 +1,7 @@
 /**
  * `@sinete/cte`: CT-e modelo 57, leiaute 4.00. Pacote privado, em construção (ADR 0017).
  *
- * - `montarCte`: a entrada do domínio (`DadosCte`, normal, complementar ou de substituição, modal rodoviário) vira o `<CTe>` canônico validado
+ * - `montarCte`: a entrada do domínio (`DadosCte`, normal, complementar ou de substituição, dos seis modais) vira o `<CTe>` canônico validado
  *   contra o schema, com a chave de acesso e as regras do MOC conferidas antes de serializar.
  * - `assinarCte`: QR Code e assinatura, por splice.
  * - `criarClienteCte`: autorização síncrona, consulta, status e eventos sobre o `@sinete/transport`, com `resolverEnvioSemResposta`
@@ -29,31 +29,42 @@ export {
 export type { CodigoOcorrenciaCte } from './issues.ts';
 export { CODIGOS_OCORRENCIA_CTE } from './issues.ts';
 export type {
+  Aereo,
+  Aquaviario,
   BeneficioFiscal,
   CampoDeObservacao,
   Carga,
   Cobranca,
   Complemento,
+  Conteiner,
   Contingencia,
   DadosComunsCte,
   DadosCte,
   DadosCteComplementar,
   DadosCteNormal,
+  DadosDaPrestacaoCte,
   DataDeEntrega,
   Destinatario,
   DocumentoAnteriorEmPapel,
   DocumentoParticipante,
   DocumentoPessoa,
   Documentos,
+  Dutoviario,
   Emitente,
   EnderecoEmitente,
   EnderecoParticipante,
+  Ferrovia,
+  Ferroviario,
+  GruposDeModal,
   HoraDeEntrega,
   IbsCbs,
   Icms,
   IcmsUfFim,
   Impostos,
   IndicadorIeTomador,
+  Modal,
+  ModalCte,
+  Multimodal,
   Municipio,
   NfEmPapel,
   NfeTransportada,

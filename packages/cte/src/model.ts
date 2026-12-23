@@ -1,5 +1,5 @@
 /**
- * Modelo de entrada do CT-e modelo 57, tipo normal, modal rodoviário: o que quem emite descreve. O `montarCte` deriva o
+ * Modelo de entrada do CT-e modelo 57: o que quem emite descreve. O `montarCte` deriva o
  * que o leiaute permite derivar (chave, município de envio, valor a receber, valor do imposto) e confere as regras do
  * MOC antes de serializar.
  *
@@ -270,7 +270,8 @@ export interface QuantidadeDeCarga {
 
 /** Carga (`infCarga`). */
 export interface Carga {
-  readonly vCarga: DecimalInput;
+  /** Valor total da carga, obrigatório fora do modal dutoviário. */
+  readonly vCarga?: DecimalInput;
   readonly proPred: string;
   readonly xOutCat?: string;
   readonly quantidades: readonly QuantidadeDeCarga[];
@@ -365,6 +366,145 @@ export interface Rodoviario {
   readonly ordensDeColeta?: readonly OrdemDeColeta[];
 }
 
+/** Modal aéreo (`aereo`). Exige também a origem e o destino em `complemento.fluxo`, pela sigla IATA ou OACI. */
+export interface Aereo {
+  /** Número da minuta, 9 dígitos. */
+  readonly nMinu?: string;
+  /** Número operacional do conhecimento aéreo, 11 dígitos. */
+  readonly nOCA?: string;
+  /** Data prevista da entrega. */
+  readonly dPrevAereo: string;
+  /** Dimensões em cm (`1234X1234X1234`). Sem elas, informe a cubagem em `carga.quantidades`. */
+  readonly xDime?: string;
+  /** Informações de manuseio, pela tabela do leiaute (`01` a `15`, `99`). */
+  readonly cInfManu?: readonly string[];
+  readonly tarifa: {
+    /** M mínima; G geral; E específica. */
+    readonly CL: 'M' | 'G' | 'E';
+    readonly cTar?: string;
+    readonly vTar: DecimalInput;
+  };
+  /** Artigos perigosos (`peri`). */
+  readonly perigosos?: readonly {
+    /** Número ONU, 4 dígitos, ou `ND`. */
+    readonly nONU: string;
+    /** Quantidade de volumes. */
+    readonly qTotEmb: string;
+    readonly qTotProd: DecimalInput;
+    /** 1 kg; 2 kg bruto; 3 litros; 4 índice de transporte; 5 unidades. */
+    readonly uniAP: '1' | '2' | '3' | '4' | '5';
+  }[];
+}
+
+/** Contêiner do modal aquaviário (`detCont`), com um tipo só de documento. */
+export interface Conteiner {
+  readonly nCont: string;
+  /** Até 3. */
+  readonly lacres?: readonly string[];
+  readonly nfe?: readonly { readonly chave: string; readonly unidRat?: DecimalInput }[];
+  readonly nf?: readonly { readonly serie: string; readonly nDoc: string; readonly unidRat?: DecimalInput }[];
+}
+
+/** Modal aquaviário (`aquav`). */
+export interface Aquaviario {
+  /** Valor da prestação que é base do AFRMM. */
+  readonly vPrest: DecimalInput;
+  /** Adicional de Frete para Renovação da Marinha Mercante. */
+  readonly vAFRMM: DecimalInput;
+  readonly xNavio: string;
+  /** Até 3. */
+  readonly balsas?: readonly string[];
+  readonly nViag?: string;
+  /** Norte, leste, sul ou oeste. */
+  readonly direc: 'N' | 'L' | 'S' | 'O';
+  readonly irin: string;
+  /** Só no redespacho intermediário e no serviço vinculado a multimodal, que os exigem. */
+  readonly conteineres?: readonly Conteiner[];
+  /** 0 interior; 1 cabotagem. */
+  readonly tpNav?: '0' | '1';
+}
+
+/** Ferrovia envolvida no tráfego mútuo (`ferroEnv`). */
+export interface Ferrovia {
+  /** Zeros quando a ferrovia não tem CNPJ. */
+  readonly CNPJ: string;
+  readonly cInt?: string;
+  readonly IE?: string;
+  readonly xNome: string;
+  readonly endereco: Omit<EnderecoParticipante, 'nro' | 'xBairro' | 'cPais' | 'xPais'> & {
+    readonly nro?: string;
+    readonly xBairro?: string;
+    readonly CEP: string;
+  };
+}
+
+/** Modal ferroviário (`ferrov`). */
+export interface Ferroviario {
+  /** 0 próprio; 1 mútuo (exige `trafegoMutuo`); 2 rodoferroviário; 3 rodoviário. */
+  readonly tpTraf: '0' | '1' | '2' | '3';
+  readonly trafegoMutuo?: {
+    /** Quem fatura: 1 ferrovia de origem; 2 ferrovia de destino. */
+    readonly respFat: '1' | '2';
+    /** Quem emite este CT-e: 1 ferrovia de origem; 2 ferrovia de destino. */
+    readonly ferrEmi: '1' | '2';
+    readonly vFrete: DecimalInput;
+    /** CT-e da ferrovia de origem, obrigatório quando a de destino fatura. */
+    readonly chCTeFerroOrigem?: string;
+    readonly ferrovias?: readonly Ferrovia[];
+  };
+  /** Número do contrato com o cliente. */
+  readonly fluxo: string;
+}
+
+/** Modal dutoviário (`duto`). */
+export interface Dutoviario {
+  readonly vTar?: DecimalInput;
+  readonly dIni: string;
+  readonly dFim: string;
+  /** Data de referência do pagamento. */
+  readonly dRefPgto?: string;
+  /** 1 gasoduto (exige `tpContratacao`); 2 mineroduto; 3 oleoduto. */
+  readonly classDuto?: '1' | '2' | '3';
+  /** 0 ponto a ponto; 1 capacidade de entrada; 2 capacidade de saída. */
+  readonly tpContratacao?: '0' | '1' | '2';
+  readonly codPontoEntrada?: string;
+  readonly codPontoSaida?: string;
+  /** Número do contrato de capacidade. */
+  readonly nContrato?: string;
+}
+
+/** Transporte multimodal (`multimodal`), do Operador de Transporte Multimodal. */
+export interface Multimodal {
+  /** Número do certificado do operador. */
+  readonly COTM: string;
+  /** 0 não negociável; 1 negociável. */
+  readonly indNegociavel: '0' | '1';
+  readonly seguro?: {
+    readonly xSeg: string;
+    readonly CNPJ?: string;
+    readonly nApol: string;
+    readonly nAver: string;
+  };
+}
+
+/** O grupo de cada modal na entrada. */
+export interface GruposDeModal {
+  readonly rodoviario: Rodoviario;
+  readonly aereo: Aereo;
+  readonly aquaviario: Aquaviario;
+  readonly ferroviario: Ferroviario;
+  readonly dutoviario: Dutoviario;
+  readonly multimodal: Multimodal;
+}
+
+/** O nome do modal: a chave do grupo dele na entrada. */
+export type Modal = keyof GruposDeModal;
+
+/** Um modal só: o grupo dele define o `modal` do CT-e. */
+export type ModalCte = {
+  readonly [M in Modal]: Readonly<Pick<GruposDeModal, M>> & { readonly [O in Exclude<Modal, M>]?: never };
+}[Modal];
+
 /** Veículo novo transportado (`veicNovos`). */
 export interface VeiculoNovo {
   readonly chassi: string;
@@ -394,8 +534,11 @@ export interface ResponsavelTecnico {
   readonly fone: string;
 }
 
-/** Tipo do serviço: 0 normal; 1 subcontratação; 2 redespacho; 3 redespacho intermediário. */
-export type TipoDeServico = '0' | '1' | '2' | '3';
+/**
+ * Tipo do serviço: 0 normal; 1 subcontratação; 2 redespacho; 3 redespacho intermediário; 4 vinculado a multimodal (exige
+ * `multimodais`).
+ */
+export type TipoDeServico = '0' | '1' | '2' | '3' | '4';
 
 /**
  * Emissão em contingência, sempre com número novo: o CT-e que já saiu como normal não vira contingência (MOC Visão Geral,
@@ -406,7 +549,7 @@ export type Contingencia =
   | { readonly tpEmis: '2'; readonly dhCont: Instante; readonly xJust: string }
   | { readonly tpEmis: '7' | '8' };
 
-/** O que todo CT-e modelo 57 rodoviário leva, qualquer que seja a finalidade. */
+/** O que todo CT-e modelo 57 leva, qualquer que seja a finalidade. */
 export interface DadosComunsCte {
   readonly serie: number | string;
   readonly nCT: number | string;
@@ -448,33 +591,42 @@ export interface Substituicao {
   readonly alteraTomador?: boolean;
 }
 
-/** CT-e normal ou, com `substituicao`, de substituição. */
-export interface DadosCteNormal extends DadosComunsCte {
+/** O CT-e normal, menos o grupo do modal. */
+export interface DadosDaPrestacaoCte extends DadosComunsCte {
   readonly carga: Carga;
   readonly documentos?: Documentos;
   readonly transportesAnteriores?: readonly TransporteAnterior[];
-  readonly rodoviario: Rodoviario;
+  /** Chaves dos CT-e do operador multimodal a que o serviço se vincula (`tpServ` 4). */
+  readonly multimodais?: readonly string[];
   readonly veiculosNovos?: readonly VeiculoNovo[];
   readonly cobranca?: Cobranca;
   readonly substituicao?: Substituicao;
   readonly complementados?: never;
+  readonly modal?: never;
 }
+
+/** CT-e normal ou, com `substituicao`, de substituição, de um dos seis modais. */
+export type DadosCteNormal = DadosDaPrestacaoCte & ModalCte;
+
+type SemModal = { readonly [M in Modal]?: never };
 
 /**
  * CT-e complementar, que só acrescenta valor ou imposto a CT-e já autorizados. Participantes, tipo de serviço e UFs de
  * início e fim são os dos complementados. A carga, os documentos e o modal ficam neles.
  */
-export interface DadosCteComplementar extends DadosComunsCte {
+export interface DadosCteComplementar extends DadosComunsCte, SemModal {
+  /** O modal dos complementados. Padrão `rodoviario`. */
+  readonly modal?: Modal;
   /** Chaves dos CT-e complementados, de 1 a 10, do mesmo emitente. */
   readonly complementados: readonly string[];
   readonly carga?: never;
   readonly documentos?: never;
   readonly transportesAnteriores?: never;
-  readonly rodoviario?: never;
+  readonly multimodais?: never;
   readonly veiculosNovos?: never;
   readonly cobranca?: never;
   readonly substituicao?: never;
 }
 
-/** CT-e modelo 57 rodoviário. A finalidade (`tpCTe`) vem de `complementados` e de `substituicao`. */
+/** CT-e modelo 57. A finalidade (`tpCTe`) vem de `complementados` e de `substituicao`. */
 export type DadosCte = DadosCteNormal | DadosCteComplementar;

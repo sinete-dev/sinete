@@ -9,8 +9,10 @@ import { prestador } from '../../../mdfe/test/helpers/mdfe.ts';
 import type {
   DadosCte,
   DadosCteNormal,
+  DadosDaPrestacaoCte,
   Destinatario,
   EnderecoParticipante,
+  GruposDeModal,
   MontarCteOpcoes,
   Participante,
   Remetente,
@@ -85,8 +87,13 @@ export const destinatario = (extra: Partial<Destinatario> = {}): Destinatario =>
 export const outraPessoa = (extra: Partial<Participante> = {}): Participante =>
   ({ CPF: CPF_2, xNome: 'PESSOA SINTETICA', endereco: CUIABA, ...extra }) as Participante;
 
+/** O que muda no CT-e de teste. O grupo de outro modal toma o lugar do rodoviário. */
+export type ExtraCte = Partial<DadosDaPrestacaoCte & GruposDeModal>;
+const MODAIS = ['rodoviario', 'aereo', 'aquaviario', 'ferroviario', 'dutoviario', 'multimodal'] as const;
+
 /** Transportador do regime normal levando soja de Cuiabá a São Paulo, com o destinatário como tomador. */
-export function cte(extra: Partial<DadosCteNormal> = {}): DadosCteNormal {
+export function cte(extra: ExtraCte = {}): DadosCteNormal {
+  const outroModal = MODAIS.some((m) => extra[m] !== undefined);
   return {
     serie: 1,
     nCT: 10,
@@ -117,13 +124,13 @@ export function cte(extra: Partial<DadosCteNormal> = {}): DadosCteNormal {
       quantidades: [{ cUnid: '01', tpMed: 'PESO BRUTO', qCarga: '30000' }],
     },
     documentos: { nfe: [{ chave: chaveDoc(1) }, { chave: chaveDoc(2) }] },
-    rodoviario: { RNTRC: '12345678' },
+    ...(outroModal ? {} : { rodoviario: { RNTRC: '12345678' } }),
     ...extra,
-  };
+  } as DadosCteNormal;
 }
 
 /** Subcontratação: o tomador é a transportadora que contratou, com o CT-e dela. */
-export function subcontratacao(extra: Partial<DadosCteNormal> = {}): DadosCteNormal {
+export function subcontratacao(extra: ExtraCte = {}): DadosCteNormal {
   return cte({
     tpServ: '1',
     emitente: { ...cte().emitente, CNPJ: CNPJ_TERCEIRO } as DadosCte['emitente'],

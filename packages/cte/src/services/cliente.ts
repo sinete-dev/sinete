@@ -116,7 +116,7 @@ export interface ConsultaOpcoes extends EnvioOpcoes {
    * Pergunta à SEFAZ da UF, mesmo que o CT-e seja da SVC. É ela que registra os eventos que a SVC não aceita. Sem a
    * opção, a consulta vai a quem autorizou o CT-e.
    */
-  readonly autorizador?: 'uf';
+  readonly autorizador?: 'uf' | CteAutorizador;
 }
 
 export interface StatusServicoOpcoes extends EnvioOpcoes {
@@ -475,7 +475,13 @@ export function criarClienteCte(opcoesDoCliente: ClienteCteOpcoes): ClienteCte {
       }
       const msg = serializarRaiz(consSitCTeElement, { versao: '4.00', tpAmb, xServ: 'CONSULTAR', chCTe: c.chave });
       const destino: DestinoCte =
-        opcoes.autorizador === 'uf' ? { servico: 'CTeConsultaV4', uf: c.uf } : destinoDaChave('CTeConsultaV4', c);
+        opcoes.autorizador === undefined
+          ? destinoDaChave('CTeConsultaV4', c)
+          : {
+              servico: 'CTeConsultaV4',
+              uf: c.uf,
+              ...(opcoes.autorizador === 'uf' ? {} : { autorizador: opcoes.autorizador }),
+            };
       const r = await call(destino, msg, 'retConsSitCTe', opcoes.signal);
       const texto = (local: string): string => {
         const el = primeiroFilho(r.ret, local, CTE_NS);

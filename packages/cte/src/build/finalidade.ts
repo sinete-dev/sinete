@@ -1,7 +1,7 @@
 /** Finalidade do CT-e (`tpCTe`): os grupos do complementar e da substituição, com as regras que só dependem do documento. */
 
 import regras from '../data/regras.json' with { type: 'json' };
-import type { DadosCte, DadosCteComplementar, Emitente } from '../model.ts';
+import type { DadosCte, DadosCteComplementar, Emitente, Modal } from '../model.ts';
 import type { Ctx, Obj } from './contexto.ts';
 import { lista } from './contexto.ts';
 import type { Emissao, TipoDeChave } from './documentos.ts';
@@ -14,7 +14,6 @@ const COMPLEMENTADO: TipoDeChave = {
   mod: '57',
   nome: 'CT-e complementado',
   invalida: ['G161', '849'],
-  antiga: { regra: ['G161a', '933'], meses: regras.complementados.meses },
   repetida: ['G177', '907'],
 };
 const SUBSTITUIDO: TipoDeChave = {
@@ -31,6 +30,12 @@ const SO_DO_NORMAL = [
   'documentos',
   'transportesAnteriores',
   'rodoviario',
+  'aereo',
+  'aquaviario',
+  'ferroviario',
+  'dutoviario',
+  'multimodal',
+  'multimodais',
   'veiculosNovos',
   'cobranca',
   'substituicao',
@@ -59,9 +64,13 @@ function mesmoEmitente(lido: string | undefined, emitente: string | undefined): 
 export function montarComplementados(
   ctx: Ctx,
   entrada: DadosCteComplementar,
+  modal: Modal,
   emitente: string | undefined,
   emissao: Emissao,
 ): Obj[] {
+  const { meses: padrao, mesesPorModal } = regras.complementados;
+  const porModal: Readonly<Partial<Record<Modal, number>>> = mesesPorModal;
+  const antiga = { regra: ['G161a', '933'], meses: porModal[modal] ?? padrao } as const;
   for (const campo of SO_DO_NORMAL) {
     if ((entrada[campo] as unknown) !== undefined) {
       ctx.issues.add(campo, 'combinacao_invalida', 'o CT-e complementar não leva este grupo');
@@ -77,7 +86,7 @@ export function montarComplementados(
   const vistas = new Map<string, string>();
   const lidas = chaves.map((c, n) => {
     const caminho = `complementados[${n}]`;
-    const lida = conferirChave(ctx, c, caminho, COMPLEMENTADO, vistas, emissao);
+    const lida = conferirChave(ctx, c, caminho, { ...COMPLEMENTADO, antiga }, vistas, emissao);
     if (!mesmoEmitente(lida.emitente, emitente)) {
       ctx.issues.regra(caminho, 'chave_invalida', 'o CT-e complementado é de outro emitente', ['G160', '269']);
     }

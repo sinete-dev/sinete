@@ -13,6 +13,7 @@ import type {
 } from '../src/index.ts';
 import { criarClienteCte, montarCte, rotuloDoCaminho } from '../src/index.ts';
 import { CTeElement } from '../src/schemas/4.00.ts';
+import type { ExtraCte } from './helpers/cte.ts';
 import {
   CNPJ_TERCEIRO,
   CPF_2,
@@ -47,9 +48,9 @@ function complementar(complementados: readonly string[], extra: Partial<DadosCom
     impostos,
     ...extra,
     complementados,
-  } as DadosCteComplementar;
+  } as unknown as DadosCteComplementar;
 }
-const substituto = (chave: string, extra: Partial<DadosCteNormal> = {}): DadosCteNormal =>
+const substituto = (chave: string, extra: ExtraCte = {}): DadosCteNormal =>
   cte({ nCT: 60, substituicao: { chave }, ...extra });
 
 async function erros(e: DadosCte): Promise<string[]> {
@@ -248,7 +249,7 @@ describe('substituição no simulador', () => {
   test('o que tem de ser igual ao substituído, e o prazo de 60 dias', async () => {
     const b = await base();
     await desacordo(b);
-    const casos: readonly (readonly [Partial<DadosCteNormal>, string])[] = [
+    const casos: readonly (readonly [ExtraCte, string])[] = [
       [{ expedidor: outraPessoa() }, '550'],
       [{ documentos: { nfe: [{ chave: chaveDoc(9) }] } }, '734'],
       [{ tomador: { papel: 'remetente', indIEToma: '1' } }, '738'],

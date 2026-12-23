@@ -119,16 +119,19 @@ function outro(ctx: Ctx, d: OutroDocumento, caminho: string, interestadual: bool
 
 const TIPOS = ['nfe', 'nf', 'outros'] as const;
 
-/** `infDoc`: obrigatório fora do redespacho intermediário, vedado nele, com um tipo de documento só. */
+/** Redespacho intermediário e serviço vinculado a multimodal: sem remetente, destinatário nem documentos obrigatórios. */
+export const semDocumentos = (tpServ: string | undefined): boolean => tpServ === '3' || tpServ === '4';
+
+/** `infDoc`: obrigatório, vedado no redespacho intermediário e no serviço vinculado a multimodal, com um tipo de documento só. */
 export function montarDocumentos(ctx: Ctx, entrada: DadosCteNormal, emissao: Emissao): Obj | undefined {
   const d: Documentos | undefined = entrada.documentos;
   const informados = d === undefined ? [] : TIPOS.filter((t) => (d[t]?.length ?? 0) > 0);
-  if (entrada.tpServ === '3') {
+  if (semDocumentos(entrada.tpServ)) {
     if (informados.length > 0) {
       ctx.issues.regra(
         'documentos',
         'combinacao_invalida',
-        'o redespacho intermediário não relaciona os documentos transportados',
+        'o redespacho intermediário e o serviço vinculado a multimodal não relacionam os documentos transportados',
         ['G037', '694'],
       );
     }
@@ -177,7 +180,7 @@ export function montarDocumentos(ctx: Ctx, entrada: DadosCteNormal, emissao: Emi
   }
 }
 
-/** `docAnt`: obrigatório na subcontratação e no redespacho, vedado no serviço normal. */
+/** `docAnt`: obrigatório na subcontratação e no redespacho, vedado no serviço normal, opcional no vinculado. */
 export function montarTransportesAnteriores(
   ctx: Ctx,
   entrada: DadosCteNormal,
@@ -186,8 +189,9 @@ export function montarTransportesAnteriores(
 ): Obj | undefined {
   const anteriores = entrada.transportesAnteriores ?? [];
   const normal = (entrada.tpServ ?? '0') === '0';
+  const exige = ['1', '2', '3'].includes(entrada.tpServ ?? '0');
   if (anteriores.length === 0) {
-    if (!normal) {
+    if (exige) {
       ctx.issues.regra(
         'transportesAnteriores',
         'campo_obrigatorio',
