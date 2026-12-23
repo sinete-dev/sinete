@@ -70,6 +70,7 @@ export type {
   ClienteCte,
   ClienteCteOpcoes,
   ConsultaCte,
+  ConsultaOpcoes,
   DestinoCte,
   EnvioOpcoes,
   EventoRegistradoCte,
@@ -87,7 +88,7 @@ export type { CancelarCte, CartaCorrecaoCte, CorrecaoCte, CteTipoDeEvento } from
 export { campoVedadoNaCartaCorrecao } from './services/eventos.ts';
 export type { DocumentoAssinado } from './services/proc.ts';
 export { documentoAssinadoCte } from './services/proc.ts';
-export type { RecuperacaoEventoCte, RecuperarEventoCteOpcoes } from './services/recuperar.ts';
+export type { EventoProcuradoCte, RecuperacaoEventoCte } from './services/recuperar.ts';
 export { recuperarEventoRegistrado } from './services/recuperar.ts';
 export type { ResolucaoEnvio } from './services/resolver.ts';
 export { chaveDaDuplicidade, resolverEnvioSemResposta } from './services/resolver.ts';

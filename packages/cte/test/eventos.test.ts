@@ -93,11 +93,16 @@ describe('cartaCorrecao', () => {
     expect(sim.eventos(chave).map((e) => e.nSeqEvento)).toEqual([1, 2]);
     const repetida = await cliente.cartaCorrecao({ chave, correcoes: [OBS], nSeqEvento: 2 });
     expect(codigo(repetida)).toBe('recusado 631');
-    const rec = await recuperarEventoRegistrado(cliente, chave, '110110');
+    const rec = await recuperarEventoRegistrado(cliente, chave, { tpEvento: '110110', nSeqEvento: 2 });
     expect(rec.registrado && rec.evento.nSeqEvento).toBe('2');
-    const primeira = await recuperarEventoRegistrado(cliente, chave, '110110', { nSeqEvento: 1 });
+    const primeira = await recuperarEventoRegistrado(cliente, chave, { tpEvento: '110110', nSeqEvento: 1 });
+    // A carta 3 não chegou: as anteriores não valem por ela.
+    const terceira = await recuperarEventoRegistrado(cliente, chave, { tpEvento: '110110', nSeqEvento: 3 });
+    expect(terceira.registrado).toBe(false);
     expect(primeira.registrado && primeira.evento.nSeqEvento).toBe('1');
-    expect((await recuperarEventoRegistrado(cliente, chave, '110111')).registrado).toBe(false);
+    expect((await recuperarEventoRegistrado(cliente, chave, { tpEvento: '110111', nSeqEvento: 1 })).registrado).toBe(
+      false,
+    );
   });
 
   test('campos vedados, item e sequencial fora do permitido', async () => {
@@ -135,12 +140,31 @@ describe('CT-e autorizado na SVC', () => {
 });
 
 describe('evento sem resposta', () => {
+  test('no CT-e da SVC, a pergunta vai a quem recebe cada evento', async () => {
+    for (const tpEvento of ['110110', '110111'] as const) {
+      const { cliente, sim, pedidos, chave, nProt } = await autorizado('7');
+      sim.injetarFalha({ tipo: 'travar', fase: 'depois' }, { servico: 'CTeRecepcaoEventoV4' });
+      const envio =
+        tpEvento === '110110'
+          ? cliente.cartaCorrecao({ chave, correcoes: [OBS], nSeqEvento: 1 })
+          : cliente.cancelar({ chave, nProt, xJust: JUST });
+      expect(await envio.catch((e: unknown) => e)).toBeInstanceOf(ErroDeTempoEsgotado);
+      const r = await recuperarEventoRegistrado(cliente, chave, { tpEvento, nSeqEvento: 1 });
+      expect(r.registrado).toBe(true);
+      expect(pedidos.at(-1)?.endpoint?.autorizador).toBe(tpEvento === '110110' ? 'MT' : 'SVC-RS');
+      // A SVC não conhece a carta de correção que a UF registrou.
+      const q = await cliente.consultar(chave);
+      if (q.tipo !== 'autorizado') throw new Error(JSON.stringify(q));
+      expect(q.valor.eventos).toHaveLength(tpEvento === '110110' ? 0 : 1);
+    }
+  });
+
   test('a consulta prova o registro e devolve o procEventoCTe', async () => {
     const { cliente, sim, chave, nProt } = await autorizado();
     sim.injetarFalha({ tipo: 'travar', fase: 'depois' }, { servico: 'CTeRecepcaoEventoV4' });
     const erro = await cliente.cancelar({ chave, nProt, xJust: JUST }).catch((e: unknown) => e);
     expect(erro).toBeInstanceOf(ErroDeTempoEsgotado);
-    const r = await recuperarEventoRegistrado(cliente, chave, '110111');
+    const r = await recuperarEventoRegistrado(cliente, chave, { tpEvento: '110111', nSeqEvento: 1 });
     if (!r.registrado) throw new Error(JSON.stringify(r));
     expect(r.evento).toMatchObject({ chCTe: chave, tpEvento: '110111', nSeqEvento: '1' });
     expect(validarRaiz(procEventoCTeElement, r.evento.procEventoCTe)).toEqual([]);

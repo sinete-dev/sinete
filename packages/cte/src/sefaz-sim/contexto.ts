@@ -38,6 +38,8 @@ export interface RegistroEventoCte {
   readonly nSeqEvento: number;
   readonly nProt: string;
   readonly dhRegEvento: string;
+  /** Quem registrou. */
+  readonly autorizador: AutorizadorCteSim;
   /** `procEventoCTe` como a consulta devolve. */
   readonly procEventoCTe: string;
 }

@@ -70,6 +70,7 @@
     "677": "Rejeição: Órgão de recepção do evento inválido",
     "681": "Rejeição: Informação não pode ser alterada por carta de correção",
     "731": "Rejeição: Consulta a uma Chave de Acesso muito antiga",
+    "732": "Rejeição: Chave de acesso inválida (modelo diferente de 57)",
     "850": "Rejeição: O QR Code do CTe deve ser informado",
     "851": "Rejeição: Endereço do site da UF da Consulta via QR Code diverge do previsto",
     "852": "Rejeição: Parâmetro chave de acesso do QR Code divergente do CTe",

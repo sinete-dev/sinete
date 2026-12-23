@@ -85,6 +85,14 @@ export interface EnvioOpcoes {
   readonly signal?: AbortSignal;
 }
 
+export interface ConsultaOpcoes extends EnvioOpcoes {
+  /**
+   * Pergunta à SEFAZ da UF, mesmo que o CT-e seja da SVC. É ela que registra os eventos que a SVC não aceita. Sem a
+   * opção, a consulta vai a quem autorizou o CT-e.
+   */
+  readonly autorizador?: 'uf';
+}
+
 export interface StatusServicoOpcoes extends EnvioOpcoes {
   /** Pergunta à SVC da UF, e não à SEFAZ dela. */
   readonly contingencia?: 'svc';
@@ -156,14 +164,14 @@ export interface ClienteCte {
    */
   autorizar(cteAssinado: string, opcoes?: EnvioOpcoes): Promise<ResultadoAutorizacao>;
   /** Situação do CT-e; com o CT-e assinado, confere o `digVal` e monta o `cteProc`. */
-  consultar(chave: string, cteAssinado?: string, opcoes?: EnvioOpcoes): Promise<ResultadoConsulta>;
+  consultar(chave: string, cteAssinado?: string, opcoes?: ConsultaOpcoes): Promise<ResultadoConsulta>;
   /**
    * Cancela o CT-e (110111), em até 168 horas da autorização. O CT-e com carta de correção, comprovante de entrega,
    * MDF-e ou CT-e complementar associado não é cancelável. O autorizado na SVC é cancelado nela.
    */
   cancelar(pedido: CancelarCte, opcoes?: EnvioOpcoes): Promise<ResultadoEventoCte>;
   /**
-   * Carta de correção (110110). Sem resposta, ou com a rejeição 631, use `recuperarEventoRegistrado` antes de mandar
+   * Carta de correção (110110). Sem resposta, ou com a rejeição 631, use `recuperarEventoRegistrado` com o sequencial enviado antes de mandar
    * outra com o sequencial seguinte.
    */
   cartaCorrecao(pedido: CartaCorrecaoCte, opcoes?: EnvioOpcoes): Promise<ResultadoEventoCte>;
@@ -355,14 +363,16 @@ export function criarClienteCte(opcoesDoCliente: ClienteCteOpcoes): ClienteCte {
       return criarAutorizado(status, comProc(lido, a));
     },
 
-    async consultar(chave: string, cteAssinado?: string, opcoes: EnvioOpcoes = {}): Promise<ResultadoConsulta> {
+    async consultar(chave: string, cteAssinado?: string, opcoes: ConsultaOpcoes = {}): Promise<ResultadoConsulta> {
       const c = lerChaveDeCte(chave, 'chCTe');
       const a = cteAssinado === undefined ? undefined : documentoAssinadoCte(cteAssinado, 'CTe', 'infCte');
       if (a !== undefined && a.id !== `CTe${c.chave}`) {
         throw new ErroDeConfiguracao('o CT-e assinado não é o da chave consultada');
       }
       const msg = serializarRaiz(consSitCTeElement, { versao: '4.00', tpAmb, xServ: 'CONSULTAR', chCTe: c.chave });
-      const r = await call(destinoDaChave('CTeConsultaV4', c), msg, 'retConsSitCTe', opcoes.signal);
+      const destino: DestinoCte =
+        opcoes.autorizador === 'uf' ? { servico: 'CTeConsultaV4', uf: c.uf } : destinoDaChave('CTeConsultaV4', c);
+      const r = await call(destino, msg, 'retConsSitCTe', opcoes.signal);
       const texto = (local: string): string => {
         const el = primeiroFilho(r.ret, local, CTE_NS);
         return el === undefined ? '' : textoDe(el).trim();

@@ -75,7 +75,10 @@ export async function consulta(p: PedidoCteSim): Promise<string> {
   if (meses(hoje.slice(2, 4), hoje.slice(5, 7)) - meses(chCTe.slice(2, 4), chCTe.slice(4, 6)) > MESES_DA_CONSULTA) {
     return ret(statusSim('731'));
   }
-  const doAutorizador = [...p.estado.ctes.values()].filter((r) => r.autorizador === p.autorizador);
+  // A SVC só conhece o que passou por ela. A SEFAZ da UF recebe por compartilhamento o que a SVC autorizou e registrou.
+  const conhece = (r: { readonly autorizador: string }): boolean =>
+    !ehSvc(p.autorizador) || r.autorizador === p.autorizador;
+  const doAutorizador = [...p.estado.ctes.values()].filter(conhece);
   const achado = doAutorizador.find((r) => r.chave === chCTe);
   if (achado === undefined) {
     // L05 e L06: a mesma numeração do emitente com outra chave. A numeração vai da UF ao número, sem o ano e o mês.
@@ -86,7 +89,7 @@ export async function consulta(p: PedidoCteSim): Promise<string> {
   }
   // O retConsSitCTe envolve o documento num elemento de mesmo nome com `versao` e um `xs:any`.
   const eventos = p.estado.eventos
-    .filter((e) => e.chave === chCTe)
+    .filter((e) => e.chave === chCTe && conhece(e))
     .map((e) => `<procEventoCTe versao="4.00">${e.procEventoCTe}</procEventoCTe>`);
   return ret(
     statusSim(achado.situacao === 'cancelado' ? '101' : '100'),

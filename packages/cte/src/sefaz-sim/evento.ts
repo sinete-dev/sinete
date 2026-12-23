@@ -131,6 +131,7 @@ export async function evento(p: PedidoCteSim): Promise<string> {
     nSeqEvento,
     nProt,
     dhRegEvento,
+    autorizador: p.autorizador,
     procEventoCTe: envelope('procEventoCTe', [embutido(pre.doc, pre.doc.raiz), embutido(resposta, resposta.raiz)]),
   });
   if (tpEvento === '110111') cte.situacao = 'cancelado';
