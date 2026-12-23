@@ -7,7 +7,8 @@
 
 import type { Relogio } from '@sinete/core';
 import { passaComOTempo } from './cstat.ts';
-import type { RecusaRegistrada, RegistroTransmissao, TransmissaoStore } from './store.ts';
+import type { Desfecho } from './desfecho.ts';
+import type { Instante, RecusaRegistrada, RegistroTransmissao, TransmissaoStore } from './store.ts';
 
 /** O MOC não dá janela para as 30 rejeições. Um mês cobre qualquer prazo de transmissão em contingência. */
 export const JANELA_RECUSA_PENDENTE_MS: number = 30 * 24 * 60 * 60 * 1000;
@@ -30,6 +31,65 @@ export async function sequenciaDeRecusas(
     return await store.recusaRecente?.(registro.tipo, registro.ref, JANELA_RECUSA_PENDENTE_MS);
   } catch {
     return undefined;
+  }
+}
+
+/** Quantas vezes seguidas a SEFAZ deu a estes bytes a última recusa lembrada; 0 sem memória, ou se ela é de outro XML. */
+export async function vezesDestesBytes(
+  r: RecusaRegistrada | undefined,
+  registro: RegistroTransmissao,
+): Promise<number> {
+  return r !== undefined && r.digest === (await resumo(registro.xml)) ? r.vezes : 0;
+}
+
+/**
+ * A marca de que o aviso do número preso já saiu mora na memória de recusas, com esta chave no lugar da `ref`: vale nos
+ * stores que já existem, sem coluna nem método novo. O resumo é o dos bytes, então outra gravação avisa de novo.
+ */
+const refDoAviso = (ref: string): string => `${ref}:numero-preso`;
+
+const refDaTentativa = (ref: string): string => `${ref}:ultima-tentativa`;
+
+/**
+ * Lembra a hora de um envio que não decidiu, pelo relógio do banco. O store só conta as tentativas da retomada em lote, e
+ * o `descartar` precisa saber também das feitas à mão: logo depois de um envio, a consulta ainda pode não mostrar a nota.
+ */
+export async function marcarTentativa(store: TransmissaoStore, registro: RegistroTransmissao): Promise<void> {
+  const marca = { digest: await resumo(registro.xml), cStat: '0', xMotivo: 'envio sem decisão' };
+  await store.registrarRecusa?.(registro.tipo, refDaTentativa(registro.ref), marca, JANELA_RECUSA_PENDENTE_MS);
+}
+
+/** A hora do último envio sem decisão; `undefined` se não houve, ou se o store não lembra. */
+export async function ultimaTentativa(
+  store: TransmissaoStore,
+  registro: RegistroTransmissao,
+): Promise<Instante | undefined> {
+  const m = await store.recusaRecente?.(registro.tipo, refDaTentativa(registro.ref), JANELA_RECUSA_PENDENTE_MS);
+  return m?.recusadaEm;
+}
+
+/** O aviso do número preso já saiu para estes bytes? Se o banco falhar, não: repetir é melhor do que calar. */
+export async function jaAvisouPreso(store: TransmissaoStore, registro: RegistroTransmissao): Promise<boolean> {
+  try {
+    const m = await store.recusaRecente?.(registro.tipo, refDoAviso(registro.ref), JANELA_RECUSA_PENDENTE_MS);
+    return m !== undefined && m.digest === (await resumo(registro.xml));
+  } catch {
+    return false;
+  }
+}
+
+/** Marca que o aviso saiu. A falha do banco não o segura. */
+export async function marcarAvisoPreso(
+  store: TransmissaoStore,
+  registro: RegistroTransmissao,
+  d: Desfecho,
+): Promise<void> {
+  try {
+    const cStat = 'cStat' in d && d.cStat !== undefined ? d.cStat : '999';
+    const recusa = { digest: await resumo(registro.xml), cStat, xMotivo: 'aviso de número preso enviado' };
+    await store.registrarRecusa?.(registro.tipo, refDoAviso(registro.ref), recusa, JANELA_RECUSA_PENDENTE_MS);
+  } catch {
+    // Sem a marca, a próxima retomada avisa outra vez.
   }
 }
 

@@ -50,6 +50,12 @@ const REGRA_DO_MOTIVO: Readonly<Partial<Record<MotivoErroClassificacao, RegraMoc
   nao_habilitado_no_dfe: ['004a', '388'],
 };
 
+/** O motor usa os mesmos motivos para qualquer grupo: o do estorno se reconhece pelo nome na mensagem. */
+const REGRA_DO_ESTORNO: Readonly<Partial<Record<MotivoErroClassificacao, RegraMoc>>> = {
+  grupo_vedado: ['052', '303'],
+  grupo_obrigatorio: ['053', '304'],
+};
+
 /** O regime do emitente, ou `undefined` depois de apontar a combinação que a SEFAZ recusa. */
 function regimeDoEmitente(ctx: Ctx, e: Emitente): Regime | undefined {
   const { CRT, tpRegimeIBSCBS: tp } = e;
@@ -228,7 +234,7 @@ function calcularIbsCbs(p: ItemDoPedido, regime: Regime, fontes: Required<IbsCbs
     );
   } catch (e) {
     if (e instanceof ErroClassificacao) {
-      const regra = REGRA_DO_MOTIVO[e.motivo];
+      const regra = e.message.includes('gEstornoCred') ? REGRA_DO_ESTORNO[e.motivo] : REGRA_DO_MOTIVO[e.motivo];
       if (regra === undefined) ctx.issues.add(caminho, 'ibscbs_invalido', e.message);
       else ctx.issues.regra(caminho, 'ibscbs_invalido', e.message, regra);
       return undefined;

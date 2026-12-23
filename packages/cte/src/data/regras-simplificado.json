@@ -1,5 +1,5 @@
 {
-  "descricao": "Regras do CT-e Simplificado que correspondem às do CT-e normal: do cStat que a regra do Anexo I do MOC devolve para a regra e o cStat da NT 2024.002. Os números G das duas não coincidem. O que não está aqui vale igual nos dois (IBS, CBS, contingência off-line e as regras de NT posterior).",
+  "descricao": "Regras do CT-e Simplificado que correspondem às do CT-e normal: do cStat que a regra do Anexo I do MOC devolve para a regra e o cStat da NT 2024.002. Os números G das duas não coincidem. O que não está aqui vale igual nos dois (IBS, CBS e as regras de NT posterior).",
   "fonte": "CT-e NT 2024.002 v1.05, grupo G",
   "regras": {
     "207": ["G070", "207"],
@@ -23,6 +23,7 @@
     "527": ["G019", "527"],
     "543": ["G025", "543"],
     "586": ["G005", "939"],
+    "588": ["G006", "588"],
     "617": ["G014", "617"],
     "670": ["G003", "670"],
     "675": ["G042", "675"],
@@ -32,6 +33,7 @@
     "712": ["G081", "712"],
     "715": ["G113", "715"],
     "828": ["G114", "828"],
+    "836": ["G116", "836"],
     "843": ["G020", "843"],
     "844": ["G027", "844"],
     "847": ["G050", "847"],

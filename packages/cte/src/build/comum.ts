@@ -171,7 +171,8 @@ function conferirContingencia(
     } else if (Number.isNaN(c.dhCont.getTime())) {
       add('dhCont', 'data inválida');
     } else if (c.dhCont.getTime() > emissao.getTime()) {
-      add('dhCont', 'entrada em contingência posterior à emissão');
+      const mensagem = 'entrada em contingência posterior à emissão';
+      issues.regra('contingencia.dhCont', 'contingencia_invalida', mensagem, ['G010', '588']);
     }
     if (c.xJust === undefined) {
       issues.regra('contingencia.xJust', 'campo_obrigatorio', 'informe o motivo da contingência', ['G009', '587']);
@@ -220,7 +221,7 @@ export function montarAutorizados(
 
 export function montarRespTec(ctx: Ctx, r: ResponsavelTecnico): Obj {
   const cnpj = lerCnpj(r.CNPJ, { caminho: 'respTec.CNPJ' });
-  if (!cnpj.ok) ctx.issues.validador(cnpj.erro);
+  if (!cnpj.ok) ctx.issues.validador(cnpj.erro, ['G210', '836']);
   return { CNPJ: cnpj.ok ? cnpj.valor : r.CNPJ, xContato: r.xContato, email: r.email, fone: digits(r.fone) };
 }
 

@@ -229,7 +229,7 @@ Quando a contagem chega ao limite, 3 por padrão, dentro da janela de 1 hora des
 
 Abaixo do limite da barreira, a mesma nota pode ser enviada novamente, pois a causa pode ter sido resolvida fora dela. A opção `recusaRepetida` permite configurar `limite` e `janelaMs`, ou desligar a barreira com `false`. Sem os dois métodos, o emissor não mantém essa barreira local; com apenas um deles, `criarEmissor` lança `ErroDeConfiguracao`.
 
-A contagem fica numa tabela à parte: `soltar` apaga a linha de `transmissao` quando não há bytes, e a recusa precisa sobreviver a isso e ser visível para outro processo. Basta uma linha por documento, com a sequência atual, o instante da primeira recusa e quantas vezes ela se repetiu. A janela é comparada com o relógio do banco:
+A contagem fica numa tabela à parte: `soltar` apaga a linha de `transmissao` quando não há bytes, e a recusa precisa sobreviver a isso e ser visível para outro processo. Basta uma linha por documento, com a sequência atual, o instante da primeira recusa e quantas vezes ela se repetiu. A retomada usa uma segunda linha para lembrar que já avisou do número preso, com a `ref` seguida de `:numero-preso`, e o emissor, uma terceira com a hora do último envio sem decisão, com `:ultima-tentativa`. Por isso a coluna `ref` é texto, com folga para esses sufixos e sem chave estrangeira para o documento. A janela é comparada com o relógio do banco:
 
 ```sql
 CREATE TABLE transmissao_recusa (

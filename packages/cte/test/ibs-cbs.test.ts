@@ -103,7 +103,7 @@ describe('regime normal', () => {
       [{ ...INTEGRAL, vBC: '1.234' }, ['impostos.ibsCbs.vBC decimal_invalido']],
       [{ CST: '410', cClassTrib: '410004', indDoacao: '1' }, ['impostos.ibsCbs.indDoacao 1056']],
       [{ CST: '410', cClassTrib: '410003' }, ['impostos.ibsCbs.indDoacao 1057']],
-      [{ CST: '410', cClassTrib: '410026', indDoacao: '1' }, ['impostos.ibsCbs ibscbs_invalido']],
+      [{ CST: '410', cClassTrib: '410026', indDoacao: '1' }, ['impostos.ibsCbs 304']],
       [{ ...INTEGRAL, gTribSN: { gCBSSN: CBS } }, ['impostos.ibsCbs.gTribSN.gCBSSN 1102']],
     ];
     for (const [ib, esperado] of casos) expect(await achados(com(ib))).toEqual(esperado);
@@ -268,6 +268,11 @@ describe('Simples Nacional (NT 2026.005)', () => {
     ];
     for (const [regime, ib, esperado] of casos) expect(await achados(com(ib, regime))).toEqual(esperado);
   });
+});
+
+test('estorno de crédito que a classificação veda, com a rejeição', async () => {
+  const gEstornoCred = { vIBSEstCred: '1', vCBSEstCred: '2.5' };
+  expect(await achados(com({ ...INTEGRAL, gEstornoCred }))).toEqual(['impostos.ibsCbs 303']);
 });
 
 test('todo cClassTrib que o dataset libera para o modelo 57 é calculado', () => {

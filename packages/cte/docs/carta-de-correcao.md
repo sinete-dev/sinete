@@ -20,9 +20,9 @@ const carta = await cliente.cartaCorrecao({
 console.log('carta 1:', carta.cStat);
 ```
 
-Cada correção diz o grupo e o campo pelo nome do leiaute oficial, e o valor novo inteiro. `compl` é o grupo dos dados complementares e `xObs`, a observação. Se o campo está numa lista, informe a posição em `nroItemAlterado`, a partir de 1.
+Cada correção diz o grupo e o campo pelo nome do leiaute oficial, e o valor novo inteiro. `compl` é o grupo dos dados complementares e `xObs`, a observação. Se o campo está numa lista, informe a posição em `nroItemAlterado`, a partir de 1. Para achar os nomes, abra o `cteProc`: `campoAlterado` é o elemento com o dado errado, e `grupoAlterado`, o elemento que o contém. O leiaute completo está no Anexo I do Manual de Orientação do Contribuinte (MOC). A placa do veículo não tem campo próprio no CT-e rodoviário 4.00: ela vai no MDF-e e no CT-e OS.
 
-`nSeqEvento` numera as cartas do CT-e, de 1 a 20. O registro volta como `autorizado` com o `cStat` 135, e o `procEventoCTe` é o documento a guardar.
+`nSeqEvento` numera as cartas do CT-e, de 1 a 20. A última é a que vale, e precisa repetir em `correcoes` tudo o que as anteriores corrigiram (Ajuste SINIEF 09/07, cláusula décima sexta, § 4º). O sinete não confere isso: guarde as correções já registradas e mande todas de novo, com a nova. O registro volta como `autorizado` com o `cStat` 135, e o `procEventoCTe` é o documento a guardar.
 
 ## 2. O que a carta não corrige
 

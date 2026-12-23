@@ -57,7 +57,7 @@ import type {
 } from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
 import { eventoRecusado, eventoRegistrado } from './evento.ts';
-import type { EnvioDoPerfil, EnvioOpcoes } from './sinal.ts';
+import type { EnvioOpcoes } from './sinal.ts';
 import { abortado, causaDaPendencia, conferirSinal, falhaSemResposta } from './sinal.ts';
 
 /** De onde sai o desfecho da NFS-e: a emissão ou a NFS-e da consulta da DPS. */
@@ -168,12 +168,7 @@ export function perfilNfse(
   });
 
   /** Envia; sem resposta ou E0014, resolve pela consulta da DPS. `reenvia` limita o reenvio a um. */
-  async function autorizar(
-    cli: ClienteNfse,
-    xml: string,
-    reenvia: boolean,
-    env?: EnvioDoPerfil,
-  ): Promise<DesfechoNfse> {
+  async function autorizar(cli: ClienteNfse, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoNfse> {
     let r: ResultadoNfse<NfseGerada>;
     try {
       r = await cli.autorizar(xml, env);
@@ -193,7 +188,7 @@ export function perfilNfse(
     anterior: RejeicaoNfse | undefined,
     erroEnvio: unknown,
     reenvia: boolean,
-    env?: EnvioDoPerfil,
+    env?: EnvioOpcoes,
   ): Promise<DesfechoNfse> {
     const id = idDe(xml);
     // A recusa que levou à consulta (E0014) vai junto da pendência.
@@ -249,7 +244,7 @@ export function perfilNfse(
         if (reenvia) {
           const d = await autorizar(cli, res.dpsAssinada, false, env);
           const lista = d.tipo === 'recusado' && 'erros' in d.bruto ? d.bruto.erros : [];
-          return manterReenviado('nfse', d, erroEnvio !== undefined || env?.incerto === true, lista);
+          return manterReenviado('nfse', d, lista);
         }
         if (anterior !== undefined) return recusado(id, anterior);
         if (erroEnvio !== undefined) {
@@ -299,12 +294,7 @@ export function perfilNfse(
       if (r.acao === 'reenviar') return { situacao: 'nao-consta' };
       return { situacao: r.acao === 'indefinida' && r.chaveAcesso === undefined ? 'indefinida' : 'consta' };
     },
-    enviar: (
-      cli: ClienteNfse,
-      xml: string,
-      modo: 'primeiro' | 'retomada',
-      env?: EnvioDoPerfil,
-    ): Promise<DesfechoNfse> =>
+    enviar: (cli: ClienteNfse, xml: string, modo: 'primeiro' | 'retomada', env?: EnvioOpcoes): Promise<DesfechoNfse> =>
       modo === 'primeiro' ? autorizar(cli, xml, true, env) : resolver(cli, xml, undefined, undefined, true, env),
   };
 }

@@ -36,7 +36,7 @@
     },
     "212": {
       "causaProvavel": "A data de emissão está mais de 5 minutos à frente do horário da SEFAZ: relógio do servidor adiantado ou fuso errado em dhEmi.",
-      "comoCorrigir": "Acerte o relógio (NTP) e o fuso da UF do emitente em dhEmi, monte o CT-e de novo e transmita.",
+      "comoCorrigir": "Acerte o relógio (NTP) e o fuso da UF do emitente em dhEmi, monte o CT-e de novo e transmita. No off-line (tpEmis 2), já impresso, não monte de novo: reenvie o mesmo XML quando a hora de emissão chegar.",
       "referencia": "MOC CT-e 4.00 Anexo I, regra G102"
     },
     "213": {
@@ -252,6 +252,18 @@
     "902": {
       "mensagem": "Grupo de informações do pedido de emissão da NFF deve ser preenchido apenas para forma de emissão NFF",
       "motivo": "Na NT 2024.002 um número solto ('527') sai colado no fim da mensagem."
+    },
+    "893": {
+      "mensagem": "BP-e referenciado com diferença de Chave de Acesso [chBPe: 99999999999999999999999999999999999999999999][nProt:999999999999999][dhAut: AAAA-MM-DDTHH:MM:SS TZD]",
+      "motivo": "O PDF põe o começo da mensagem na linha de cima e o fim na linha do código (MOC CT-e 4.00 Anexo I, regra H031)."
+    },
+    "894": {
+      "mensagem": "O BP-e referenciado não pode estar cancelado / substituído",
+      "motivo": "O PDF põe o começo da mensagem na linha de cima e o fim na linha do código (MOC CT-e 4.00 Anexo I, regra H032)."
+    },
+    "895": {
+      "mensagem": "O BP-e referenciado não pode possuir evento de não embarque",
+      "motivo": "O PDF põe o começo da mensagem na linha de cima e o fim na linha do código (MOC CT-e 4.00 Anexo I, regra H033)."
     }
   }
 }

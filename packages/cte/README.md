@@ -245,6 +245,7 @@ if (d.tipo === 'pendente') await agendarRetomada('viagem-42'); // emissor.retoma
 
 - **`cancelar` e `cartaCorrecao`** confirmam pela consulta o pedido que ficou sem resposta e devolvem o evento com `recuperado: true`. O `cancelar` sem `nProt` o tira da consulta. Os outros eventos estão em `emissor.cliente`.
 - **Hosts.** O emissor troca a política de hosts do transporte pela do CT-e. A função `transporte` recebe a política já trocada.
+- **Reenvio recusado.** Depois de um envio sem resposta, o emissor consulta a chave e reenvia os mesmos bytes. Se o reenvio volta com uma recusa que o mesmo XML pode vencer depois (108, 661, 999), o desfecho é `pendente`, com o `cStat` e os bytes guardados, porque o primeiro envio ainda pode ser autorizado. Quando o erro é do CT-e, como uma inscrição errada (230), ele fica pendente até você confirmar pela consulta que a chave não consta e descartar a gravação no store. As outras recusas do reenvio passam por uma consulta antes de liberar o número.
 - **Contingência.** Vai na entrada (`contingencia`), ou liga sozinha com `contingencia: { automatica: true }` nas opções do emissor. Depois de 3 falhas da SEFAZ da UF em 5 minutos, ele pergunta à SVC da UF, e o CT-e novo sai por ela se estiver ligada. Volta quando a SEFAZ da UF responde 107 ou a SVC é desligada. `aoMudarContingencia` avisa cada mudança. O CT-e pendente fica com os mesmos bytes, e o recusado com 108 ou 109 volta a ser emitido com **outro `nCT`**: o emissor não troca o número sozinho, e o que já saiu como normal não se reaproveita na SVC. `sondaMs` vai até 15 minutos. O complementar e o de substituição não vão à SVC, e a off-line nunca entra sozinha.
 - **Tipos.** O `documento` do desfecho e o `tipo` do registro valem `'cte'` em runtime, mas o tipo público ainda não tem esse caso (ADR 0017). O `ehTransitorio` do `@sinete/emissor` não atende o CT-e: use `ehTransitorioCte`.
 
@@ -271,6 +272,8 @@ A assinatura do XML não é conferida: o DACTE mostra o que está nele.
 ## Rejeições
 
 `@sinete/cte/rejeicoes` é o catálogo de rejeições do CT-e, gerado das regras de validação do MOC 4.00 e das NT posteriores (`tools/rejeicoes-data/cte.ts`), com a fonte de cada código. Os mais comuns têm causa provável, correção e, quando a solução está na mão de quem emite, uma orientação sem termo técnico. O cliente e o emissor já devolvem essa `dica` no desfecho `recusado`.
+
+O `src/data/matriz-regras.json` diz, para cada regra do catálogo, quem a confere: o montador, o simulador ou ninguém, com o motivo.
 
 ```ts sem-checagem
 import { rejeicaoCtePorCodigo } from '@sinete/cte/rejeicoes';

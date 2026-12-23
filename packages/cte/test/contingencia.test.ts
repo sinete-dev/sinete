@@ -45,7 +45,7 @@ describe('montagem', () => {
       [{ tpEmis: '2' }, ['contingencia.dhCont 587', 'contingencia.xJust 587']],
       [{ ...OFFLINE, xJust: 'curta' }, ['contingencia.xJust campo_invalido']],
       [{ ...OFFLINE, xJust: ' Sem acesso à internet' }, ['contingencia.xJust campo_invalido']],
-      [{ ...OFFLINE, dhCont: AMANHA }, ['contingencia.dhCont contingencia_invalida']],
+      [{ ...OFFLINE, dhCont: AMANHA }, ['contingencia.dhCont 588']],
       [{ ...OFFLINE, dhCont: INVALIDA }, ['contingencia.dhCont contingencia_invalida']],
       [{ tpEmis: '8' }, ['contingencia.tpEmis contingencia_invalida']],
       [{ tpEmis: '5' }, ['contingencia.tpEmis contingencia_invalida']],

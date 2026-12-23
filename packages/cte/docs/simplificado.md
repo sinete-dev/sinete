@@ -57,7 +57,7 @@ O que muda em relação ao [CT-e normal](emitir.md):
 - **Cada entrega é um item de `prestacoes`**, com os municípios, o valor (`vPrest` ou os `componentes`) e as NF-e dela.
 - **O total sai da soma.** O ICMS é um só, sobre o total.
 - **`tpMed` é um código** do leiaute, e não texto livre. `03` é o peso bruto aferido.
-- **IBS e CBS vão em cada prestação**, em `ibsCbs`, e não em `impostos`.
+- **IBS e CBS vão em cada prestação**, em `ibsCbs`, e não em `impostos`. Informe em todas as prestações ou em nenhuma. Do emitente do regime normal (`CRT` 3), a montagem recusa o preenchimento parcial. Dos outros regimes ela aceita, e o total fica só com as prestações preenchidas.
 
 ## 2. Autorize e imprima
 
