@@ -16,5 +16,14 @@
     "codigos": ["E0014"],
     "fonte": "Anexo I do leiaute da NFS-e Nacional v1.01, E0014: série, número, município emissor e CNPJ/CPF da DPS já existem numa NFS-e gerada a partir de uma DPS enviada antes.",
     "nota": "O emissor (@sinete/emissor/nfse) trata esta rejeição como possível reenvio de uma DPS que já gerou NFS-e e confere pela consulta da DPS."
+  },
+  "distribuicao": {
+    "cStat": "100",
+    "xMotivo": "Documentos localizados",
+    "nota": "A resposta com documentos do ADN traz StatusProcessamento DOCUMENTOS_LOCALIZADOS, sem código de situação. O desfecho `autorizado` do core exige um cStat; o sinete usa 100 e este texto, que não vêm do ADN.",
+    "fimDaFila": ["E2215", "E2220", "E2230"],
+    "semEventos": ["E2240"],
+    "versoesLidas": ["1.00", "1.01", "1.02"],
+    "fonte": "Manual de Contribuintes das APIs do ADN v1.1 (03/11/2026): E2220 (nenhum documento a partir do NSU), E2230 (nenhum documento com o NSU) e E2240 (nenhum para a chave), em HTTP 404. Anexo IV do ADN v1.00 (16/12/2026): E2215 no lugar do E2220."
   }
 }

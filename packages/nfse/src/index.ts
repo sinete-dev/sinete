@@ -35,6 +35,16 @@ export {
   TIPOS_EVENTO,
 } from './codigos.ts';
 export type {
+  DistribuicaoNfse,
+  DistribuicaoNfseConsulta,
+  DistribuicaoNfseOpcoes,
+  DocumentoDistribuidoNfse,
+  EventosDistribuidosNfse,
+  SincronizacaoNfse,
+  SincronizacaoNfseOpcoes,
+} from './distribuicao.ts';
+export { sincronizarDistribuicao } from './distribuicao.ts';
+export type {
   AnaliseFiscalPedido,
   CancelamentoPedido,
   PedidoEventoMontado,

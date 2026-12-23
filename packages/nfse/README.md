@@ -58,6 +58,8 @@ REST com JSON sobre qualquer `Transporte` do `@sinete/transport`; as bases (Sefi
 | `cancelar`, `registrarEvento` | `POST {sefin}/nfse/{chave}/eventos` | observado na Sefin real em 28/09/2026 (e101101 registrado) |
 | `solicitarAnaliseFiscal` | `POST {sefin}/nfse/{chave}/eventos` | Swagger da Sefin (mesmo caminho do `cancelar`) |
 | `consultarEventos` | `GET {sefin}/nfse/{chave}/eventos/{tipo}/{seq}` | observado na Sefin real em 28/09/2026: 405 sem o tipo, 404 sem a sequência |
+| `distribuicaoDFe` | `GET {adnContribuintes}/DFe/{NSU}` | Manual de Contribuintes das APIs do ADN v1.1 e cópia do Swagger; não conferido no ambiente real |
+| `distribuicaoEventos` | `GET {adnContribuintes}/NFSe/{chave}/Eventos` | as mesmas fontes; não conferido no ambiente real |
 | `parametros.convenio` | `GET {parametrizacao}/{cMun}/convenio` | observado no spike |
 | `parametros.aliquota`, `historicoAliquotas` | `.../{cMun}/{codigo}/{AAAA-MM-DD}/aliquota`, `.../{cMun}/{codigo}/historicoaliquotas` | observado no spike |
 | `parametros.regimesEspeciais`, `retencoes`, `beneficio` | `.../regimes_especiais`, `.../retencoes`, `.../beneficio` | Swagger do ADN, formato da resposta não observado (devolve o JSON cru) |
@@ -71,6 +73,16 @@ REST com JSON sobre qualquer `Transporte` do `@sinete/transport`; as bases (Sefi
 - **Eventos.** `cancelar` (e101101) e `solicitarAnaliseFiscal` (e101103) montam o pedido (`PRE` + chave + tipo), assinam com `opcoes.assinador` e registram. `registrarEvento` aceita um pedido já assinado. Situações de sucesso (`src/data/situacoes.json`): a NFS-e usa o cStat do documento (100 gerada, 102 de decisão judicial, 103 avulsa, 107 MEI); o evento registrado não tem cStat no leiaute, e o sinete usa 100 "Evento registrado" por convenção.
 - **Parâmetros municipais com cache.** `client.parametros` (ou `criarParametrosMunicipais`) guarda cada resposta pela URL por 6 horas (`validadeParametrosMs`), um 404 por 30 minutos, e junta consultas simultâneas numa só. O cache em memória (`cacheEmMemoria`, 500 entradas) é trocável por qualquer `CacheParametros` assíncrono (Redis, KV); `cacheParametros: false` desliga. A resposta do convênio é normalizada (inclusive o campo `permiteAproveitametoDeCreditos`, com a grafia do ADN).
 - **DANFSe.** A API de geração do DANFSe do ADN foi suspensa em 03/08/2026 (NT SE/CGNFS-e 008/2026 v1.02, 1) e responde 404 desde então. O cliente não tem mais o `obterDanfse`: o DANFSe v2 sai do XML da NFS-e pelo `danfse` de `@sinete/da/nfse`, e o emissor de NFS-e (`@sinete/emissor/nfse`) o gera com `pdf`, `pdfCancelado` e `pdfPorChave`.
+
+### NFS-e recebidas (distribuição do ADN)
+
+`distribuicaoDFe({ ultNSU }, { interessado })` traz as NFS-e e os eventos em que o interessado é emitente, tomador ou intermediário, e `sincronizarDistribuicao(client, { ultNSU, interessado, aoReceber })` percorre a fila até o fim. O passo a passo está em [NFS-e recebidas](../../docs/guia/como-fazer/nfse-recebidas.md).
+
+- **O cursor é de quem integra.** Grave os documentos e `lote.ultNSU` na mesma transação dentro de `aoReceber`: o próximo lote só é pedido depois que ela termina.
+- **Fim da fila.** É `autorizado` com `documentos` vazio, pelos códigos E2220 (manual) ou E2215 (Anexo IV). Um HTTP 404 sem o JSON do ADN é `ErroRespostaInvalida`, não fim da fila.
+- **Documento que o sinete não sabe ler.** Vem com `tipo: 'outro'`, o NSU, o `motivo` e o conteúdo, sem derrubar o lote: tipo novo, versão nova, arquivo que não abre ou chave que não confere. As versões lidas são 1.00, 1.01 e 1.02.
+- **Quem pode consultar.** O titular do certificado, outro CNPJ da mesma base sem procuração, ou outra inscrição com procuração cadastrada no Portal de Serviços da Receita Federal (E2245 sem ela). Informe sempre o `interessado`: o manual o dá como opcional, mas um terceiro relatou recusa em produção sem ele.
+- **Não conferido.** Nada foi enviado ao ADN. O manual não define o tamanho do lote, o limite de consumo, a espera depois do fim da fila, o CNPJ com letras nem o que `{ NSU }` devolve, e os nomes dos campos vêm de uma cópia do Swagger, porque o oficial exige certificado.
 
 ### Envio sem resposta
 
@@ -94,4 +106,6 @@ A Sefin autoriza pelo certificado do canal TLS e exige a DPS assinada pelo emite
 
 - Emissão por tomador ou intermediário (`tpEmit` 2 e 3) está no modelo, mas não foi testada contra a Sefin real.
 - Eventos de manifestação, bloqueio e ofício (tipos 2xx e 3xx do Anexo II) não têm montagem; `registrarEvento` aceita o pedido pronto.
-- NFS-e municipais de leiaute próprio e a API de distribuição do ADN (`/contribuintes/DFe/{NSU}`) ficam para outra versão.
+- NFS-e municipais de leiaute próprio ficam para outra versão.
+- A distribuição do ADN não foi conferida no ambiente real (ver [NFS-e recebidas](#nfs-e-recebidas-distribuição-do-adn)).
+- A manifestação do tomador sobre a NFS-e recebida não tem montagem.
