@@ -113,7 +113,7 @@ function montarMultaJuros(ctx: Ctx, e: Entrada, a: Abertura, emissao: Emissao): 
 
 /** O que o pagamento antecipado e a multa e os juros põem no `ide`. */
 export function montarPagamento(ctx: Ctx, e: Entrada, a: Abertura): Obj {
-  const emissao: Emissao = { interestadual: false, mes: a.mes };
+  const emissao: Emissao = { interestadual: false, mes: a.mes, repeteOutro: e.multaJuros !== undefined };
   conferirPrevisto(ctx, e, a);
   return clean({ ...montarAntecipado(ctx, e, a, emissao), ...montarMultaJuros(ctx, e, a, emissao) });
 }

@@ -39,6 +39,11 @@ export interface Emissao {
   readonly interestadual: boolean;
   /** `ano * 12 + mês` da emissão. */
   readonly mes: number;
+  /**
+   * CT-e de multa e juros, que repete os dados de outro já autorizado: a idade das chaves, a data da viagem e a CST da
+   * cabotagem são as dele. A NT 2026.004 não diz se a SEFAZ as dispensa, e o montador não barra.
+   */
+  readonly repeteOutro: boolean;
 }
 
 /**
@@ -72,7 +77,7 @@ export function conferirChave(
     return { chave: valor, emitente: undefined };
   }
   const c = r.valor;
-  if (tipo.antiga !== undefined && c.ano * 12 + c.mes < emissao.mes - tipo.antiga.meses) {
+  if (tipo.antiga !== undefined && !emissao.repeteOutro && c.ano * 12 + c.mes < emissao.mes - tipo.antiga.meses) {
     const mensagem = `chave de ${tipo.nome} anterior a ${tipo.antiga.meses} meses da emissão`;
     ctx.issues.regra(caminho, 'chave_invalida', mensagem, tipo.antiga.regra);
   }

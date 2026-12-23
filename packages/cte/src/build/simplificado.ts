@@ -298,7 +298,11 @@ export async function montarCteSimplificado(
   const pagamento = montarPagamento(ctx, entrada, abertura);
 
   const tomador = montarTomadorDoSimplificado(ctx, entrada.tomador, homologacao);
-  const emissao: Emissao = { interestadual: ufInicio !== ufFim, mes: abertura.mes };
+  const emissao: Emissao = {
+    interestadual: ufInicio !== ufFim,
+    mes: abertura.mes,
+    repeteOutro: entrada.multaJuros !== undefined,
+  };
   const { prestacoes: maximo } = doSimplificado.limites;
   if (prestacoes.length === 0) {
     issues.add('prestacoes', 'campo_obrigatorio', 'informe ao menos uma prestação');

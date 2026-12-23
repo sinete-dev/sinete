@@ -176,7 +176,11 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
   const pagamento = montarPagamento(ctx, entrada, abertura);
 
   const participantes = montarParticipantes(ctx, entrada, homologacao);
-  const emissao: Emissao = { interestadual: entrada.inicio.UF !== entrada.fim.UF, mes: abertura.mes };
+  const emissao: Emissao = {
+    interestadual: entrada.inicio.UF !== entrada.fim.UF,
+    mes: abertura.mes,
+    repeteOutro: entrada.multaJuros !== undefined,
+  };
   const { icms, icmsUfFim, vTotTrib, infAdFisco } = entrada.impostos;
   const respTec = entrada.respTec ?? opcoes.respTec;
   const valores = lerValores(ctx, entrada);

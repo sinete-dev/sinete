@@ -1,5 +1,6 @@
 /** Pagamento antecipado (NT 2026.002, item 7) e multa e juros (NT 2026.004, item 2): a montagem e o simulador. */
 import { beforeAll, describe, expect, test } from 'bun:test';
+import { relogioFixo } from '@sinete/core';
 import { validarRaiz } from '@sinete/schemas';
 import type { CertificadoSintetico } from '@sinete/sefaz-sim';
 import type { DadosCte } from '../src/index.ts';
@@ -95,6 +96,40 @@ describe('montagem', () => {
   });
 });
 
+describe('a multa e os juros repetem uma prestação antiga', () => {
+  test('a idade das chaves, a viagem já feita e a CST da cabotagem não barram', async () => {
+    const antiga = { documentos: { nfe: [{ chave: chaveDoc(1, '55', { aamm: '2601' }) }] } };
+    expect(await erros(antiga)).toEqual(['documentos.nfe[0].chave 930']);
+    expect(await erros({ ...antiga, ...multa(CTE) })).toEqual([]);
+
+    const cabotagem = {
+      CFOP: '6352',
+      aquaviario: {
+        vPrest: '4250.50',
+        vAFRMM: '0',
+        xNavio: 'NAVIO SINTETICO',
+        direc: 'N',
+        irin: 'SINT123',
+        tpNav: '1',
+      },
+      ...ISENTO,
+    };
+    expect(await erros(cabotagem)).toEqual(['impostos.icms.CST 759']);
+    expect(await erros({ ...cabotagem, multaJuros: { chave: CTE } })).toEqual([]);
+
+    const viagem = {
+      rodoviario: {
+        ...(pessoas() as unknown as { rodoviario: object }).rodoviario,
+        fretamento: { tpFretamento: '1', dhViagem: relogioFixo('2026-12-10T08:00:00-04:00').agora() },
+      },
+      impostos: { icms: { CST: '41' }, federais: { vINSS: '0' } },
+    };
+    await expect(osMontado(pessoas(viagem))).rejects.toThrow('838');
+    const os = await osMontado(pessoas({ ...viagem, multaJuros: { chave: chaveOs(10) } }));
+    expect(os.xml).toContain('<dhViagem>2026-12-10T08:00:00-04:00</dhViagem>');
+  });
+});
+
 describe('simulador', () => {
   async function enviar(
     s: Cenario,
@@ -123,7 +158,9 @@ describe('simulador', () => {
     const s = cenario(c);
     const { chave } = await enviar(s, 1, {});
     expect((await enviar(s, 2, multa(chave))).r).toBe('autorizado 100');
-    expect((await enviar(s, 3, multa(CTE))).r).toBe('recusado 1074');
+    const inexistente = await montado(com({ nCT: 3, ...multa(CTE) }));
+    const r = await s.cliente.autorizar(await assinar(inexistente, c));
+    expect([codigo(r), r.xMotivo.endsWith(`[chCTe: ${CTE}]`)]).toEqual(['recusado 1074', true]);
     expect((await enviar(s, 4, { ...multa(chave), tomador: { papel: 'remetente', indIEToma: '1' } })).r).toBe(
       'recusado 1079',
     );

@@ -91,7 +91,7 @@ function procurar(
     return statusSim(invalida, { chCTe, Motivo: c.ok ? `Modelo diferente de ${mod}` : c.erro.mensagem });
   }
   const cte = p.estado.ctes.get(chCTe);
-  if (cte === undefined) return statusSim(inexistente);
+  if (cte === undefined) return statusSim(inexistente, { chCTe });
   return { cte, inf: em(lerXml(cte.xml).raiz, 'infCte') as ElementoXml };
 }
 
@@ -254,6 +254,7 @@ export function conferirMultaJuros(p: PedidoCteSim, inf: ElementoXml): StatusSim
   if (r.cte.situacao === 'cancelado') return statusSim('1076');
   if (associados(p.estado, chCTe, '3').length > 0) return statusSim('1077');
   if (tomadorDe(inf) !== tomadorDe(r.inf)) return statusSim('1079');
+  // No Simplificado a classificação está em cada prestação, e a NT manda não a conferir (1081).
   const iguais = [
     ['ide/UFIni', '1080'],
     ['ide/UFFim', '1080'],

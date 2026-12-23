@@ -207,6 +207,7 @@ function montarAquaviario(
   if (
     a.tpNav === '1' &&
     mesmo &&
+    !emissao.repeteOutro &&
     CFOP_DE_CABOTAGEM.includes(entrada.CFOP) &&
     !['00', undefined].includes(entrada.impostos.icms.CST)
   ) {

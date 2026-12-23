@@ -149,7 +149,7 @@ Nenhum desses grupos foi conferido pela SEFAZ.
 { multaJuros: { chave }, impostos: { icms: { CST: '41' }, ibsCbs } }
 ```
 
-O `vICMSPrevisto` é exigido no CT-e do pagamento a partir de 01/02/2027 em homologação e de 01/03/2027 em produção (NT 2026.004). Zero quando não haverá ICMS. O CT-e de multa e juros repete os dados do referenciado, e o IBS e a CBS são só os do acréscimo. O sinete não abate o pagamento: a base do IBS e da CBS é a que você informa.
+O `vICMSPrevisto` é exigido no CT-e do pagamento a partir de 01/02/2027 em homologação e de 01/03/2027 em produção (NT 2026.004). Zero quando não haverá ICMS. O CT-e de multa e juros repete os dados do referenciado, e o IBS e a CBS são só os do acréscimo. A NT exige que os dois sejam normais (rejeição 1082): o complementar e o de substituição ficam sem esse caminho. O sinete não abate o pagamento: a base do IBS e da CBS é a que você informa.
 
 ### Contingência
 
