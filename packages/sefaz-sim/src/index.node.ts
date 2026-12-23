@@ -22,6 +22,7 @@ export type {
   ContextoInutilizacao,
   Contribuinte,
   ContribuinteNfseSim,
+  CreditoDoEvento,
   DefinicaoDeServico,
   DistribuicaoNfseSimOpcoes,
   Documento,

@@ -141,6 +141,7 @@ export type {
   ClienteNfeOpcoes,
   ConsultaNfe,
   ConsultaReciboOpcoes,
+  CreditoPresumidoPedido,
   Distribuicao,
   DistribuicaoConsulta,
   DistribuicaoOpcoes,
@@ -167,6 +168,7 @@ export type {
   StatusServicoOpcoes,
 } from './services/client.ts';
 export { autorizadorContingencia, criarClienteNfe } from './services/client.ts';
+export type { ItemDoCreditoPresumido, PercentualDoCreditoSolicitado } from './services/credito-presumido.ts';
 export { descomprimirGzipBase64 } from './services/gzip.ts';
 export type { DocumentoAssinado } from './services/proc.ts';
 export { documentoAssinado, nfeAssinadaDoProc, recortarElemento } from './services/proc.ts';
