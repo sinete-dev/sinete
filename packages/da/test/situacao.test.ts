@@ -124,7 +124,7 @@ describe('contingência com protocolo por vir (MOC 7.0, Anexo II, 3 e 3.9.2 a 3.
     const fs = 'DANFE em Contingência - impresso em decorrência de problemas técnicos';
     const epec =
       'DANFE impresso em contingência - EPEC regularmente recebido pela Secretaria da Receita Federal do Brasil';
-    for (const formato of ['retrato', 'paisagem', 'simplificado', 'etiqueta'] as const) {
+    for (const formato of ['retrato', 'paisagem', 'simplificado', 'etiqueta', 'simplificado-tipo2'] as const) {
       for (const tpEmis of ['2', '5']) {
         const t = junto(render({ tpEmis, semProt: true }, formato));
         expect(t).toContain(fs);
@@ -144,6 +144,14 @@ describe('contingência com protocolo por vir (MOC 7.0, Anexo II, 3 e 3.9.2 a 3.
       }
       expect(junto(render({ semProt: true }, formato))).not.toContain('Entrada em contingência');
     }
+  });
+  test('off-line (tpEmis 9) e NFC-e não levam os textos do FS-DA e do EPEC', () => {
+    expect(texts(render({ tpEmis: '9', semProt: true }, 'simplificado-tipo2'))).not.toContain(
+      'Entrada em contingência',
+    );
+    expect(texts(render({ tpEmis: '4', semProt: true }, 'nfce', { epec: EPEC }))).not.toContain(
+      'Entrada em contingência',
+    );
   });
   test('off-line (tpEmis 9) na NFC-e e no Tipo 2: aviso no corpo, sem marca d\'água nem "SEM VALOR FISCAL"', () => {
     for (const formato of ['nfce', 'simplificado-tipo2'] as const) {

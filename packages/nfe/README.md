@@ -137,11 +137,11 @@ O subpath `@sinete/nfe/ibs-cbs` reexporta o `@sinete/ibs-cbs` inteiro, cuja calc
 
 ### EPEC
 
-`montarEpec(nfeAssinada, { relogio })` monta o evento 110140 (NT 2014.001 v1.41) com os dados da NF-e já assinada com `tpEmis` 4, `assinarEpec` o assina e `registrarEpec(epecAssinado)` envia esses bytes ao Ambiente Nacional. O registro volta com 136 e o `procEventoNFe`. A nota continua sem autorização: quando a SEFAZ voltar, transmita os mesmos bytes dela com `autorizar`, até `prazoConciliacaoEpec(dhRegEvento)` (168 horas).
+`montarEpec(nfeAssinada, { relogio })` monta o evento 110140 (NT 2014.001 v1.41) com os dados da NF-e já assinada com `tpEmis` 4, `assinarEpec` o assina e `registrarEpec(epecAssinado)` envia esses bytes ao Ambiente Nacional. O registro volta com 136 e o `procEventoNFe`. A nota continua sem autorização: quando a SEFAZ voltar, transmita os mesmos bytes dela com `autorizar`, até `prazoContingencia(dhEmi)`: 168 horas da emissão.
 
 - Enquanto só o EPEC existe, `consultar` devolve `recusado` com 124 e o evento em `eventos`. `recuperarEventoRegistrado` o lê de lá, e `resolverEnvioSemResposta` responde `reenviar`.
 - Sem resposta do Ambiente Nacional, reenvie o mesmo EPEC. O 573 diz que a chave já tem um EPEC registrado, sem o protocolo, que só vem da consulta à UF.
-- O emitente bloqueado por EPEC sem nota recebe 142, com as chaves em `pendentes`.
+- `prazoConciliacaoEpec(dhRegEvento)` é outro limite: 168 horas depois do registro, um EPEC sem nota bloqueia novos EPEC do emitente. A recusa é 142, com as chaves em `pendentes`.
 - 467, 468, 691 e 692 na autorização da nota vêm com a dica do que corrigir.
 
 ### Formulário de segurança (FS-DA)

@@ -20,7 +20,7 @@ import { ascentMm, toWinAnsi, widthMm } from '../render/text.ts';
 import type { DaOpcoes } from './common.ts';
 import { DocBuilder, drawLogo, qrcode } from './common.ts';
 import type { Cancelamento, Situacao } from './marcas.ts';
-import { avisoSituacao, marcas, protocoloDeUso } from './marcas.ts';
+import { avisoSituacao, avisosContingencia, marcas, protocoloDeUso } from './marcas.ts';
 
 export interface BobinaOpcoes extends DaOpcoes {
   /** Largura do papel em mm (padrão 80; mínimo 56, NT 2026.003, 3.3 e Ajuste SINIEF 19/16). */
@@ -299,6 +299,8 @@ export function bobina(
   gap(1);
 
   // VIII - área de mensagem fiscal (3.1.9): sem protocolo ou denegada, o aviso vem antes do de homologação.
+  // NF-e com o Tipo 2 em FS-IA, FS-DA ou EPEC: os textos do Ajuste SINIEF 07/05, que não trata da NFC-e.
+  if (tipo === 'tipo2') for (const t of avisosContingencia(nota, situacao)) text(t, { align: 'c' });
   const aviso = avisoSituacao(situacao);
   if (aviso) text(aviso, { bold: true, align: 'c' });
   if (nota.tpAmb === '2') text('EMITIDA EM AMBIENTE DE HOMOLOGAÇÃO - SEM VALOR FISCAL', { bold: true, align: 'c' });
