@@ -151,7 +151,7 @@ A carga já saiu com o DACTE dele, então não troque o número. O MOC (Visão G
 
 Para manter a data, leia o `dhEmi` do XML gravado e use o relógio parado nele: `const tempo = contextoDeTempo({ emissao: relogioFixo(dhEmi) })`, de `@sinete/core`. No `montarCte`, ele vai nas opções, em `tempo`. No emissor, a entrada vira `{ cte: { ...dados, nCT, cCT, contingencia }, montagem: { tempo } }`. `contingencia` repete o `dhCont` e o `xJust`, também lidos do XML: `dhCont: new Date(texto)`. O XML não guarda os milissegundos, e um `dhCont` vindo do seu sistema pode ficar depois do `dhEmi`, o que a montagem recusa.
 
-Se o emissor deixou o CT-e `pendente` e o erro é mesmo de dado, como uma chave de NF-e errada, tire a gravação do store antes de emitir o corrigido com a mesma `ref`. Uma retomada pode ter autorizado o CT-e sem a resposta chegar, e descartar nesse momento perde o XML do documento que vale. O programa é `refazer-offline.ts`. O CT-e 24 não chegou à SEFAZ, e o 25 foi autorizado sem a resposta chegar:
+Se o emissor deixou o CT-e `pendente` e o erro é mesmo de dado, como uma chave de NF-e errada, tire a gravação do store antes de emitir o corrigido com a mesma `ref`. Uma retomada pode ter autorizado o CT-e sem a resposta chegar, e descartar nesse momento perde o XML do documento que vale. O `emissor.descartar`, do [guia de retomada](../../../docs/guia/como-fazer/retomada.md), não existe no emissor do CT-e. Use o programa `refazer-offline.ts`. O CT-e 24 não chegou à SEFAZ, e o 25 foi autorizado sem a resposta chegar:
 
 ```ts exemplos/refazer-offline.ts
 import { writeFile } from 'node:fs/promises';
