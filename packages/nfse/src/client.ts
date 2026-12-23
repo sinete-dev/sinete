@@ -393,7 +393,7 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
 
   function assinante(): Assinador {
     if (opcoesDoCliente.assinador === undefined)
-      throw new ErroDeConfiguracao('cancelar e solicitarAnaliseFiscal precisam de options.signer');
+      throw new ErroDeConfiguracao('cancelar, solicitarAnaliseFiscal e manifestar precisam de opcoes.assinador');
     return opcoesDoCliente.assinador;
   }
 

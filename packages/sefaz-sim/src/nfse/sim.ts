@@ -345,6 +345,10 @@ export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
     const aliquota = aliquotaEm(servico, inf.dCompet);
     const chaveDup = porDps.get(inf.Id);
     const subst = inf.subst === undefined ? undefined : nfses.get(inf.subst.chSubstda);
+    const substituida =
+      subst !== undefined && (subst.emitente.CNPJ ?? subst.emitente.CPF) === (doc14.CNPJ ?? doc14.CPF)
+        ? subst
+        : undefined;
     const fatos: DpsFatos = {
       configuracao: config,
       dps,
@@ -357,10 +361,8 @@ export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
       servico,
       aliquota,
       duplicada: chaveDup === undefined ? undefined : nfses.get(chaveDup),
-      substituida:
-        subst !== undefined && (subst.emitente.CNPJ ?? subst.emitente.CPF) === (doc14.CNPJ ?? doc14.CPF)
-          ? subst
-          : undefined,
+      substituida,
+      eventosDaSubstituida: substituida === undefined ? [] : eventos.filter((e) => e.chave === substituida.chave),
     };
     for (const regra of regras.dps) {
       if (regra.violada(fatos)) {

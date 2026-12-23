@@ -77,6 +77,12 @@ describe('manifestação', () => {
     expect(cancelamento).toMatchObject({ tipo: 'recusado', cStat: 'E0840' });
     expect(cancelamento.xMotivo).toContain('Confirmação do Tomador');
     expect((await prestador.solicitarAnaliseFiscal(pedido)).cStat).toBe('E0848');
+    const substituta = dps({
+      nDPS: '2',
+      substituicao: { chSubstda: chave, cMotivo: '99', xMotivo: 'Erro no serviço' },
+    });
+    await expect(emitir(sim, substituta, c.prestador)).rejects.toThrow('E0070');
+    expect(sim.inspecao.nfses()).toHaveLength(1);
   });
 
   test('a rejeição não cancela a nota nem impede o cancelamento, que encerra as manifestações', async () => {

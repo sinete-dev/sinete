@@ -60,7 +60,7 @@ A NFS-e Nacional tem simulador próprio (`criarNfseSim`): Sefin Nacional (emiss�
 - `DocumentoDaDistribuicao`: Documento na fila de distribuição de um interessado. Membros: `nsu`, `schema`, `xml`, `chave`.
 - `DocumentoNaFilaSim` (estende `DocumentoParaDistribuir`): Item da fila de uma inscrição. Membros: `NSU`, `geradoEm`.
 - `DocumentoParaDistribuir`: Documento posto na fila de uma inscrição, como o de uma nota emitida por outro sistema. Membros: `interessado`, `xml`, `arquivoXml`, `chaveAcesso`, `tipoDocumento`, `tipoEvento`.
-- `DpsFatos`: Membros: `configuracao`, `dps`, `inf`, `agora`, `dhEmi`, `diaEmissao`, `municipioEmissor`, `municipioIncidencia`, `servico`, `aliquota`, `duplicada`, `substituida`.
+- `DpsFatos`: Membros: `configuracao`, `dps`, `inf`, `agora`, `dhEmi`, `diaEmissao`, `municipioEmissor`, `municipioIncidencia`, `servico`, `aliquota`, `duplicada`, `substituida`, `eventosDaSubstituida`.
 - `EntradaConferenciaAssinatura`: Membros: `documento`, `id`, `elemento`, `agora`, `titular`.
 - `EstadoDeExecucao`: Estado mutável de execução, compartilhado pelos três autorizadores. Membros: `configuracao`, `estado`, `contingencia`, `svcPadrao`, `ativacaoSvc`, `paralisacao`, `paralisacaoMdfe`, `semDigVal`.
 - `EventoNfseFatos`: Membros: `configuracao`, `pedido`, `tpEvento`, `agora`, `nfse`, `eventos`, `municipioEmissor`.

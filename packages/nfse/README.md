@@ -96,7 +96,8 @@ REST com JSON sobre qualquer `Transporte` do `@sinete/transport`; as bases (Sefi
 
 - **Quem pode.** A parte que está na nota naquele papel e não a emitiu (E0813 e E0816). Na nota emitida pelo prestador, são o tomador e o intermediário.
 - **Motivo da rejeição.** `cMotivo` 1 (duplicidade), 2 (já emitida pelo tomador), 3 (não ocorrência do fato gerador), 4 (responsabilidade tributária), 5 (valor, deduções, serviço ou data do fato gerador) ou 9 (outros). Com 9, `xMotivo` é obrigatório, e a falta dele é ocorrência antes do envio.
-- **Efeito.** A rejeição não cancela a nota: registra a divergência, e o cancelamento continua com o emitente ou o município. A confirmação impede o cancelamento pelo emitente (E0840) e a solicitação de análise fiscal (E0848). Nota cancelada ou substituída não recebe manifestação.
+- **Efeito.** A rejeição não cancela a nota: registra a divergência, e o cancelamento continua com o emitente ou o município. A confirmação impede o cancelamento pelo emitente (E0840), a solicitação de análise fiscal (E0848) e a substituição (E0070). Nota cancelada ou substituída não recebe manifestação.
+- **Resposta perdida.** A E1833 num reenvio pode ser o seu próprio evento, já registrado. Consulte com `recuperarEventoRegistrado(cliente, chave, tpEvento)` antes de dar a manifestação por recusada.
 - **Prazo.** É do município e não está nos manuais. Vencido sem manifestação, o sistema registra a confirmação tácita (e205204).
 - **Não conferido.** As fontes divergem sobre quem recebe o evento. O Anexo II (v1.01 e v1.02) diz que é o ADN, mas a API do ADN para contribuintes não publica rota de envio. O manual da API da Sefin (v1.0) aceita os não emitentes em `POST /nfse/{chave}/eventos`, que é a rota usada aqui. Também não se sabe se a Sefin aceita a manifestação de nota gerada por município com emissor próprio.
 

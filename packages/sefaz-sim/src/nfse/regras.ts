@@ -61,6 +61,8 @@ export interface DpsFatos {
   readonly duplicada: NfseRegistro | undefined;
   /** NFS-e apontada no `subst`, quando existe no simulador e é do mesmo emitente. */
   readonly substituida: NfseRegistro | undefined;
+  /** Eventos registrados na `substituida`. Vazio sem ela. */
+  readonly eventosDaSubstituida: readonly EventoNfseRegistro[];
 }
 
 export interface EventoNfseFatos {
@@ -193,6 +195,7 @@ export const NFSE_REGRAS_PADRAO: NfseSimRegras = {
     regra<DpsFatos>('E0014', (f) => f.duplicada !== undefined),
     regra<DpsFatos>('E0042', (f) => f.inf.subst !== undefined && f.substituida === undefined),
     regra<DpsFatos>('E0046', (f) => f.substituida !== undefined && f.substituida.situacao !== 'normal'),
+    regra<DpsFatos>('E0070', (f) => f.eventosDaSubstituida.some((e) => CONFIRMACOES.has(e.tpEvento))),
     regra<DpsFatos>(
       'E0312',
       (f) =>
