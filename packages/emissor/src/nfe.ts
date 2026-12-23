@@ -48,7 +48,7 @@ import type {
   Sonda,
   SondaSvc,
 } from './contingencia.ts';
-import { codigosDe, codigosSvc, manterImpresso } from './cstat.ts';
+import { codigosDe, codigosSvc, manterImpresso, recusaDoRecibo } from './cstat.ts';
 import type { PdfNfeOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
 
@@ -193,6 +193,20 @@ export function perfilNfe(
           xml,
           env?.signal === undefined ? opcoes.recibo : { ...opcoes.recibo, ...env },
         );
+        // A recusa é da consulta do recibo, e a nota pode estar autorizada: os bytes ficam, e `retomar` consulta a chave.
+        if (r.tipo === 'recusado' && recusaDoRecibo.has(r.cStat)) {
+          const { cStat, xMotivo } = r;
+          return {
+            documento: 'nfe',
+            tipo: 'pendente',
+            id,
+            motivo: 'lote-em-processamento',
+            cStat,
+            xMotivo,
+            nRec,
+            bruto: r,
+          };
+        }
       }
     } catch (e) {
       const falha = falhaSemResposta(e, env?.signal);
@@ -440,11 +454,10 @@ export function perfilNfe(
         return { situacao: 'indisponivel', detalhe: `sem resposta (${String(e)})` };
       }
     },
-    // Sem resposta, ou o serviço paralisado na autorização ou na consulta que tentou resolver o envio sem resposta.
+    // Sem resposta, ou o serviço paralisado na autorização, na consulta do recibo ou na que tentou resolver o envio.
     falha: (d: Desfecho): boolean =>
       (d.tipo === 'pendente' &&
-        (d.motivo === 'sem-resposta' ||
-          (d.motivo === 'consulta-indefinida' && d.cStat !== undefined && CODIGOS.paralisado.has(d.cStat)))) ||
+        (d.motivo === 'sem-resposta' || (d.cStat !== undefined && CODIGOS.paralisado.has(d.cStat)))) ||
       (d.tipo === 'recusado' && CODIGOS.paralisado.has(d.cStat)),
     // 114 na autorização pela SVC (NT 2013.007 v1.03, item 04.1, regras C03.2 e GB02.2).
     svcDesativada: (d: Desfecho): boolean => d.tipo === 'recusado' && codigosSvc.desativada.has(d.cStat),

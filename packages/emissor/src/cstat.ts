@@ -67,20 +67,28 @@ export function ehTransitorio(tipo: TipoDocumento, cStat: string): boolean {
 }
 
 const IMPRESSOS = {
-  nfe: { tpEmis: new Set(tabela.nfe.impressoSemAutorizacao), consumoIndevido: new Set(tabela.nfe.consumoIndevido) },
-  mdfe: { tpEmis: new Set(tabela.mdfe.impressoSemAutorizacao), consumoIndevido: new Set(tabela.mdfe.consumoIndevido) },
+  nfe: { tpEmis: new Set(tabela.nfe.impressoSemAutorizacao), podePassar: new Set(tabela.nfe.mesmoXmlPodePassar) },
+  mdfe: { tpEmis: new Set(tabela.mdfe.impressoSemAutorizacao), podePassar: new Set(tabela.mdfe.mesmoXmlPodePassar) },
 } as const;
 
 /**
+ * A consulta do recibo foi recusada sem dizer nada da nota (lote não localizado, serviço paralisado): o lote foi
+ * recebido (103), e a nota pode estar autorizada. Só na NF-e, a única com lote assíncrono.
+ */
+export const recusaDoRecibo: ReadonlySet<string> = new Set(tabela.nfe.recusaDoRecibo);
+
+/**
  * O documento impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC) já circula com a
- * chave dos bytes gravados. A recusa do serviço (paralisado, erro não catalogado, consumo indevido) não decide nada
- * sobre ele e vira pendência, com os bytes no store, para a retomada mandar o mesmo XML (ADR 0010, ajuste 9). Nos outros
- * `tpEmis` ninguém tem o papel, e o desfecho fica como veio. O `tpEmis` é o 35º dígito da chave.
+ * chave dos bytes gravados. A recusa que o mesmo XML pode vencer depois (serviço paralisado, certificado de quem
+ * transmite, emitente ainda não habilitado, MDF-e anterior aberto) vira pendência, com os bytes no store, para a
+ * retomada mandar o mesmo XML (ADR 0010, ajuste 9). A que pede correção do documento segue recusada: o Ajuste SINIEF
+ * manda gerar o arquivo de novo com o mesmo número. Nos outros `tpEmis` ninguém tem o papel, e o desfecho fica como
+ * veio. O `tpEmis` é o 35º dígito da chave.
  */
 export function manterImpresso<P, B>(tipo: 'nfe' | 'mdfe', d: Desfecho<P, B>): Desfecho<P, B> {
   if (d.tipo !== 'recusado') return d;
-  const { tpEmis, consumoIndevido } = IMPRESSOS[tipo];
-  if (!tpEmis.has(d.id.charAt(34)) || !(ehTransitorio(tipo, d.cStat) || consumoIndevido.has(d.cStat))) return d;
+  const { tpEmis, podePassar } = IMPRESSOS[tipo];
+  if (!tpEmis.has(d.id.charAt(34)) || !podePassar.has(d.cStat)) return d;
   const { documento, id, cStat, xMotivo, bruto } = d;
   return { documento, tipo: 'pendente', id, motivo: 'consulta-indefinida', cStat, xMotivo, bruto };
 }

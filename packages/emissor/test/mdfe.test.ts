@@ -17,8 +17,8 @@ import {
   redirecionarParaSim,
 } from '@sinete/sefaz-sim';
 import { criarTransporte, ErroTransporte } from '@sinete/transport';
-import type { Desfecho, TransmissaoStore } from '../src/index.ts';
-import { ErroTransmissaoEmAndamento } from '../src/index.ts';
+import type { Desfecho, EmissorRetomavel, TransmissaoStore } from '../src/index.ts';
+import { ErroTransmissaoEmAndamento, retomarPendentes } from '../src/index.ts';
 import type { DesfechoMdfe, EmissorMdfe, EmissorMdfeOpcoes } from '../src/mdfe.ts';
 import { criarEmissorMdfe } from '../src/mdfe.ts';
 import type { BancoMemoria } from '../src/memoria.ts';
@@ -220,6 +220,39 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(r.proc).toContain(gravado.xml.replace(/^<\?xml[^>]*\?>/, ''));
     });
   }
+
+  test('off-line com o MDF-e anterior da placa aberto (611): fica pendente, e autoriza depois do encerramento', async () => {
+    const c = await cenario();
+    const anterior = autorizado(await c.emissor.emitir('mdfe-8', cargaPropria({ nMDF: 8 })));
+    const offline = { mdfe: cargaPropria({ nMDF: 9 }), montagem: { tpEmis: '2' as const } };
+    const d = await c.emissor.emitir('mdfe-9', offline);
+    expect(d).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat: '611' });
+    // O que o guia da retomada ensina: o desfecho de cada tentativa aparece no usarEmissor, e a marca segura a próxima.
+    const emissor: EmissorRetomavel = c.emissor;
+    const segurados = new Map<string, string>();
+    const executar = () =>
+      retomarPendentes({
+        store: c.store,
+        relogio: c.clock,
+        usarEmissor: (_r, fn) =>
+          fn({
+            retomar: async (ref, opcoes) => {
+              const r = await emissor.retomar(ref, opcoes);
+              if (r?.tipo === 'pendente' && r.cStat === '611') segurados.set(ref, r.cStat);
+              return r;
+            },
+          }),
+        deveRetomar: (r) => !segurados.has(r.ref),
+        aoAlertar: () => {},
+      });
+    c.clock.avancar(10 * 60_000);
+    expect((await executar()).desfechos).toEqual({ 'sem-desfecho': 1 });
+    c.clock.avancar(10 * 60_000);
+    expect((await executar()).desfechos).toEqual({ ignorada: 1 });
+    c.clock.avancar(60_000);
+    expect((await c.emissor.encerrar(encerramento(anterior))).tipo).toBe('registrado');
+    expect(autorizado(await c.emissor.retomar('mdfe-9')).id).toBe(d.id);
+  });
 
   test('emissão normal com o serviço paralisado: recusado, e os bytes saem', async () => {
     const c = await cenario();

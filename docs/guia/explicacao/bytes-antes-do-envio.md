@@ -33,7 +33,9 @@ Os `cStat` indefinidos são as recusas que não provam que o número está livre
 
 ## O papel que sai antes da autorização
 
-A NFC-e e o MDF-e off-line, a NF-e em formulário de segurança e a NF-e com EPEC são impressos antes de a SEFAZ autorizar. O papel leva a chave dos bytes gravados, e só eles autorizam essa chave. Por isso, nesses documentos (`tpEmis` 2, 4, 5 e 9 na NF-e e na NFC-e, 2 no MDF-e), a recusa do serviço não descarta nada. Paralisação (108 e 109), consumo indevido (656, ou 678 no MDF-e) e erro não catalogado (999, na NF-e e na NFC-e) saem como `pendente`, com o `cStat`, e a retomada manda o mesmo XML depois.
+A NFC-e e o MDF-e off-line, a NF-e em formulário de segurança e a NF-e com EPEC são impressos antes de a SEFAZ autorizar. O papel leva a chave dos bytes gravados, e só eles autorizam essa chave. Por isso, nesses documentos (`tpEmis` 2, 4, 5 e 9 na NF-e e na NFC-e, 2 no MDF-e), a recusa que o mesmo XML pode vencer depois não descarta nada. Serviço paralisado, consumo indevido, certificado de quem transmite, hora adiantada, emitente ainda não habilitado, EPEC que a UF não recebeu e, no MDF-e, manifesto anterior aberto ou documento da carga fora da base saem como `pendente`, com o `cStat`, e a retomada manda o mesmo XML depois. A lista, com o que falta em cada código, está em [como retomar](../como-fazer/retomada.md#o-pendente-que-espera-uma-ação).
+
+A recusa que pede correção continua descartando. O Ajuste SINIEF manda gerar o arquivo de novo com o mesmo número e imprimir outro documento auxiliar (07/05, cláusula décima primeira, § 8º, na NF-e; 19/16, cláusula décima primeira, § 1º, III, na NFC-e; 21/10, cláusula décima segunda, III, no MDF-e). Manter os bytes nesse caso travaria a correção.
 
 Em emissão normal e na SVC, ninguém tem o papel antes da autorização. A mesma resposta sai como `recusado`, os bytes são descartados e o número pode ser emitido de novo.
 

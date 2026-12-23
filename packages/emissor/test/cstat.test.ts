@@ -36,10 +36,46 @@ describe('manterImpresso', () => {
     const tp = ['1', '2', '3', '4', '5', '6', '7', '9'];
     expect(tp.filter((x) => mantem('nfe', x, '108'))).toEqual(['2', '4', '5', '9']);
     expect(tp.filter((x) => mantem('mdfe', x, '108'))).toEqual(['2']);
-    const codigos = ['108', '109', '203', '204', '468', '539', '656', '678', '999'];
-    expect(codigos.filter((x) => mantem('nfe', '9', x))).toEqual(['108', '109', '656', '999']);
+    const mantidos = (tipo: 'nfe' | 'mdfe', tpEmis: string): string[] =>
+      Array.from({ length: 1400 }, (_, i) => String(i)).filter((x) => mantem(tipo, tpEmis, x));
+    // Fica de fora o que a pessoa resolve corrigindo o documento: 230 (IE não cadastrada), 267 (referenciada
+    // inexistente), 291 (certificado da assinatura vencido), 704 (emissão atrasada).
+    const transmissao = ['280', '281', '282', '283', '284', '285', '286', '296'];
+    expect(mantidos('nfe', '9')).toEqual([
+      '108',
+      '109',
+      '114',
+      '179',
+      '203',
+      ...transmissao,
+      '410',
+      '468',
+      '558',
+      '656',
+      '703',
+      '781',
+      '999',
+    ]);
     // No MDF-e o consumo indevido é o 678; o 656 é recusa do documento.
-    expect(codigos.filter((x) => mantem('mdfe', '2', x))).toEqual(['108', '109', '678']);
+    expect(mantidos('mdfe', '2')).toEqual([
+      '108',
+      '109',
+      '203',
+      '212',
+      '244',
+      ...transmissao,
+      '462',
+      '528',
+      '611',
+      '655',
+      '662',
+      '671',
+      '675',
+      '678',
+      '686',
+      '712',
+      '999',
+    ]);
   });
 
   test('a pendência leva o cStat, o xMotivo e o bruto, sem a dica', () => {
