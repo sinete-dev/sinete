@@ -8740,7 +8740,7 @@
         {
           "documento": "moc70-anexo1",
           "id": "B25b-40",
-          "campo": "B25b"
+          "campo": "BA01"
         }
       ],
       "categoria": "regra-negocio"
@@ -9601,12 +9601,12 @@
         {
           "documento": "moc70-anexo1",
           "id": "N12-84",
-          "campo": "N12"
+          "campo": "I05f"
         },
         {
           "documento": "moc70-anexo1",
           "id": "N12-85",
-          "campo": "N12"
+          "campo": "I05f"
         }
       ],
       "categoria": "regra-negocio",
@@ -9654,7 +9654,7 @@
         {
           "documento": "moc70-anexo1",
           "id": "N18-10",
-          "campo": "N18"
+          "campo": "N19"
         }
       ],
       "categoria": "regra-negocio"
@@ -10101,7 +10101,7 @@
         {
           "documento": "nt2025002",
           "id": "B25b-70",
-          "campo": "B25b"
+          "campo": "B12a"
         }
       ],
       "categoria": "reforma"

@@ -221,9 +221,9 @@ export interface Produto {
   readonly uCom: string;
   /** Quantidade comercial, até 4 casas. */
   readonly qCom: DecimalInput;
-  /** Valor unitário comercial, até 10 casas. */
+  /** Valor unitário comercial, até 10 casas. Sem IBS, CBS e IS, que somam por fora no `vItem` (NT 2026.008 v1.02). */
   readonly vUnCom: DecimalInput;
-  /** Valor bruto; padrão `qCom × vUnCom` arredondado em 2 casas. */
+  /** Valor bruto, com o ICMS e sem IBS, CBS e IS; padrão `qCom × vUnCom` arredondado em 2 casas. */
   readonly vProd?: DecimalInput;
   /**
    * Valor unitário líquido, sem tributo nenhum (I11b, NT 2026.008), até 10 casas. Anda junto com `vProdLiq`. A partir do
@@ -327,7 +327,11 @@ export interface DesoneracaoSt {
   readonly motDesICMSST: '3' | '9' | '12';
 }
 
-/** Parte própria do ICMS. `vBC` padrão: valor da operação (vProd + vFrete + vSeg + vOutro - vDesc) já reduzido por `pRedBC`. */
+/**
+ * Parte própria do ICMS. `vBC` padrão: valor da operação (vProd + vFrete + vSeg + vOutro - vDesc) já reduzido por `pRedBC`,
+ * com IBS e CBS quando `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` os inclui. O `vBC` informado fica como veio. O `vBCST` da
+ * substituição tributária não segue a opção.
+ */
 export interface IcmsProprio {
   /** Padrão `'3'` (valor da operação). */
   readonly modBC?: ModBC;

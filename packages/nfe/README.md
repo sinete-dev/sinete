@@ -33,7 +33,7 @@ A entrada (`DadosNfe`) usa os nomes do MOC nos campos e nomes em português nos 
 
 - **PL por vigência.** O relógio de emissão e o ambiente escolhem o PL (`selecionarPl` do schemas). O objeto é montado na forma do PL mais novo e serializado com o descritor do vigente; campo que o PL vigente não conhece vira `campo_fora_do_pl` em vez de sumir.
 - **Derivados.** Cada valor que tem conta no MOC é calculado quando falta (vProd, vICMS, FCP, ST por MVA com IPI na base, diferimento, crédito do Simples, IPI, PIS, COFINS, ISSQN, retenção do transporte, vLiq) e, quando vem, conferido contra a conta com a tolerância de R$ 0,01 da nota (*4) do Anexo I (`valor_divergente`). Na complementar e na de ajuste (finNFe 2 e 3) nada é conferido, e o vProd só é conferido na normal (RV I11).
-- **Bases.** Base de cálculo informada prevalece sem conferência; o padrão (valor da operação, reduzido por pRedBC) só vale quando ela falta. A base legal varia por UF e operação: na checagem do corpus, 4.474 bases de IPI e 157 de ICMS autorizadas eram diferentes do valor da operação.
+- **Bases.** Base de cálculo informada prevalece sem conferência; o padrão (valor da operação, reduzido por pRedBC) só vale quando ela falta. Quando IBS e CBS somam no total, `ibsCbsNaBaseDoIcms` diz se eles entram na base do ICMS: sem a opção, ficam fora e a nota traz o aviso `icms_sem_ibs_cbs` em `avisos`. A base legal varia por UF e operação: na checagem do corpus, 4.474 bases de IPI e 157 de ICMS autorizadas eram diferentes do valor da operação.
 - **Arredondamento.** Por família de campo, como dado (`src/data/arredondamento.json`): HALF_UP nos tributos atuais, HALF_EVEN no IBS/CBS (Calculadora da RFB). `opcoes.arredondamento` troca o modo de uma família.
 - **Totais.** ICMSTot (W16-10 com as exceções do faturamento direto de veículos), ISSQNtot, IBSCBSTot (W35 a W59g, somando os grupos dos itens), vItem e vNFTot (VB01-10; IBS/CBS no vItem só com fato gerador a partir de 2027, `src/data/reforma.json`, e de 01/01 a 28/02/2027 só com `regimeDaVirada: '2027'`). O vICMSDeson só sai do vNF com `indDeduzDeson` 1; a exceção 3 da W16-10 aceita as duas formas, e notas antigas costumam deduzir sem o indicador.
 - **Pagamento igual ao total.** Com `opcoes.pagamentoIgualTotal`, o `vPag` do único `detPag` é o total calculado na mesma montagem (o `vNFTot`, ou o `vNF` na nota sem IBS, CBS e IS), e o valor informado nele é ignorado; nenhum, mais de um `detPag` ou `tPag` 90 dão `pagamento_igual_total`.
@@ -73,7 +73,7 @@ const r = await montarNfe(nota, { ambiente: 'homologacao', tempo: time });
 // item com impostos.ibsCbs.classificacao = { CST: '000', cClassTrib: '000001', vBC: '1000.00' }
 
 // Com opções: base para item sem vBC, alíquotas informadas, dataset verificado em runtime.
-const ibsCbs = calculadoraIbsCbs({ base: (item) => item.vProd.minus(item.vDesc).toFixed(2), aliquotas: minhasAliquotas });
+const ibsCbs = calculadoraIbsCbs({ base: (item) => item.vProd.minus(item.vDesc).minus(item.vICMS).toFixed(2), aliquotas: minhasAliquotas });
 const r2 = await montarNfe(nota, { ambiente: 'homologacao', tempo: time, ibsCbs });
 ```
 
@@ -99,11 +99,11 @@ interface CalculadoraIbsCbs {
 }
 ```
 
-`PedidoIbsCbsNota` leva o instante do fato gerador e o da emissão, ambiente, modelo, tpNF, finNFe, indFinal, indPres, UF, município e CRT do emitente, destino (entrega, depois destinatário), cMunFGIBS, compra governamental e o `regimeDaVirada`, que decide as alíquotas de 01/01 a 28/02/2027 e precisa ser seguido. `PedidoIbsCbsItem` leva nItem, CST, cClassTrib, NCM, CFOP, unidade e quantidade tributáveis e os valores do item já calculados (vProd, vDesc, vFrete, vSeg, vOutro, vICMS, vICMSST, vFCP, vFCPST, vIPI, vPIS, vCOFINS, vII, vISSQN, e o ICMS e o FCP de partilha para a UF de destino, vICMSUFDest e vFCPUFDest, zero sem o grupo) como `Decimal`, para a função `base` deduzir o que a composição de quem emite pedir; com `gTribRegular` quando a classificação traz. `RespostaIbsCbs` é `{ itens: { nItem, IBSCBS }[], ocorrencias?, recusasPelaNt? }`.
+`PedidoIbsCbsNota` leva o instante do fato gerador e o da emissão, ambiente, modelo, tpNF, finNFe, indFinal, indPres, UF, município e CRT do emitente, destino (entrega, depois destinatário), cMunFGIBS, compra governamental e o `regimeDaVirada`, que decide as alíquotas de 01/01 a 28/02/2027 e precisa ser seguido. `PedidoIbsCbsItem` leva nItem, CST, cClassTrib, NCM, CFOP, unidade e quantidade tributáveis e os valores do item já calculados (vProd, vDesc, vFrete, vSeg, vOutro, vICMS, vICMSST, vFCP, vFCPST, vIPI, vPIS, vCOFINS, vII, vISSQN, e o ICMS e o FCP de partilha para a UF de destino, vICMSUFDest e vFCPUFDest, zero sem o grupo) como `Decimal`, para a função `base` deduzir o que a composição de quem emite pedir; com `gTribRegular` quando a classificação traz. Leva também, quando informados, `gRedBC`, `indTransicao408`, `gALCZFMCBS`, `gEstornoCred` e `indBemMovelUsado`, e a nota, `munDestinatario`. **Uma calculadora própria precisa aplicar esses campos:** a montagem não confere se o grupo devolvido os contém. `RespostaIbsCbs` é `{ itens: { nItem, IBSCBS }[], ocorrencias?, recusasPelaNt? }`.
 
 ### O que a calculadora padrão decide
 
-- **Base.** O motor recebe a base já apurada, e a composição dela (NT 2025.002, UB16-10) ainda é "implementação futura, aguardando orientação normativa". A calculadora usa o `vBC` da classificação do item ou a função `base` das opções; sem as duas, o item vira ocorrência `ibscbs_base_ausente`, nunca uma base presumida.
+- **Base.** O motor recebe a base já apurada, e a SEFAZ não confere a composição dela (a NT 2026.008 removeu a UB16-10). A calculadora usa o `vBC` da classificação do item ou a função `base` das opções; sem as duas, o item vira ocorrência `ibscbs_base_ausente`, nunca uma base presumida.
 - **Local da operação.** `cMunFGIBS` (campo B12a), senão o destino (entrega, depois destinatário; LC 214/2025, art. 11), senão o emitente. Destino no exterior cai no emitente. Exportado como `localDaOperacao`.
 - **Datas.** O fato gerador escolhe dados e alíquotas; a emissão escolhe as regras da NT implantadas no ambiente (`PedidoIbsCbsNota.emissao`).
 - **Erros como ocorrências.** `ErroClassificacao`, `ErroRegimeNaoSuportado` e `ErroAliquotaDesconhecida` viram `Ocorrencia` no caminho do item (`itens[n].impostos.ibsCbs`), e cada violação das regras do `@sinete/ibs-cbs/validar`, `ibscbs_regra_nt` com a regra, a rejeição e a fonte. O `montarNfe` devolve `{ ok: false, ocorrencias }`. Outros erros propagam.
@@ -121,7 +121,7 @@ interface CalculadoraIbsCbs {
 
 ### Experimental: `@sinete/nfe/ibs-cbs`
 
-O subpath `@sinete/nfe/ibs-cbs` reexporta o `@sinete/ibs-cbs` inteiro, cuja calculadora espera a norma da base de cálculo (NT 2025.002, UB16-10). Até o `@sinete/ibs-cbs` sair 1.0, o subpath é experimental ([ADR 0016](../../docs/adr/0016-politica-de-estabilidade.md), seção 5): pode mudar em minor, sempre com changeset. A raiz do `@sinete/nfe`, inclusive a calculadora padrão usada pelo `montarNfe`, segue a política de estabilidade.
+O subpath `@sinete/nfe/ibs-cbs` reexporta o `@sinete/ibs-cbs` inteiro, cuja calculadora ainda não cobre a NT 2025.002 inteira: a monofasia, por exemplo, é recusada com `ibscbs_regime_nao_suportado`. Até o `@sinete/ibs-cbs` sair 1.0, o subpath é experimental ([ADR 0016](../../docs/adr/0016-politica-de-estabilidade.md), seção 5): pode mudar em minor, sempre com changeset. A raiz do `@sinete/nfe`, inclusive a calculadora padrão usada pelo `montarNfe`, segue a política de estabilidade.
 
 ## Serviços (`criarClienteNfe`)
 

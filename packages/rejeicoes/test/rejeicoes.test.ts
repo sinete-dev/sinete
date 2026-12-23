@@ -124,8 +124,12 @@ describe('catálogo', () => {
       946: 'I05f',
       1110: 'F01',
       1323: 'I17c',
+      864: 'BA01',
+      932: 'N19',
+      1005: 'B12a',
     };
     for (const [c, campo] of Object.entries(acusado)) expect(campos(c), c).toEqual([campo]);
+    expect(campos('930')).toEqual(['I05f', 'I05f']);
     // O texto da 1C03-10 traz 935, mas a mensagem dela é a do 936 na tabela 4.4.2.
     expect(campos('935')).toEqual(['W03']);
     expect(campos('936')).toEqual(['C03']);
@@ -138,7 +142,8 @@ describe('catálogo', () => {
     const curadas = (
       '5AF17-10 5AF17-20 5BG17-10 5BG17-20 W04b-10 ' +
       '1C17-60 1C17-70 5E17-80 C17-43 5E17-90 5E17-100 N28-10 N28-20 E16a-40 I07-30 UB66a-10 ' +
-      'N23-10 N12-98 X07-10 I08-94 C18-20 U01-10 I08-110 I08-120 I08-130 9I03-40 B25d-30 UB122-40'
+      'N23-10 N12-98 X07-10 I08-94 C18-20 U01-10 I08-110 I08-120 I08-130 9I03-40 B25d-30 UB122-40 ' +
+      'N12-84 N12-85 N18-10 B25b-40 B25b-70'
     ).split(' ');
     for (const r of REJEICOES)
       for (const g of r.regras)
