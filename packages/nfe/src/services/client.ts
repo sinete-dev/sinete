@@ -380,8 +380,8 @@ export interface ClienteNfe {
   cartaCorrecao(p: CartaCorrecaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
   /**
    * Envia ao Ambiente Nacional o EPEC assinado (`assinarEpec`), sem mudar os bytes. Registrado, volta com 136 e o
-   * `procEventoNFe`; a NF-e continua sem autorização, e é ela que se transmite com `autorizar` quando a SEFAZ voltar
-   * (`prazoConciliacaoEpec`). Grave o EPEC antes de enviar: sem resposta, reenvie os mesmos bytes. O 573 no reenvio diz
+   * `procEventoNFe`; a NF-e continua sem autorização, e é ela que se transmite com `autorizar` quando a SEFAZ voltar,
+   * até `prazoContingencia`. Grave o EPEC antes de enviar: sem resposta, reenvie os mesmos bytes. O 573 no reenvio diz
    * que a chave já tem um EPEC, e o protocolo dele vem de `recuperarEventoRegistrado`, quando a UF voltar a responder.
    */
   registrarEpec(epecAssinado: string, opcoes?: EnvioOpcoes): Promise<ResultadoEpec>;
