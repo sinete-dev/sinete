@@ -183,32 +183,39 @@
       "paginas": 1
     },
     "danfse-completa": {
-      "sha256": "b74477f3fa22f5c1c034576ab478de77b22a9e45169c72122571f1057b9b7d0b",
-      "paginas": 1
+      "sha256": "2bd75cd8399ec8cf9ec4d737b52a2de8f8e3b08dd475307247766bcf265049af",
+      "paginas": 1,
+      "poppler": "24.02.0"
     },
     "danfse-alfanumerico-homologacao": {
-      "sha256": "c4b317bf7ae84849f04b6f5ad8ee9f37c424a7b1147be2d91393f6fa5e542ca1",
-      "paginas": 1
+      "sha256": "ad36a3ae8eddaf9de3488d5b146518f53aece470a31cfbd36ccba70da366724b",
+      "paginas": 1,
+      "poppler": "24.02.0"
     },
     "danfse-minima": {
-      "sha256": "c8e11dcb8539cf724e495a24fe05018a362ef36c11f5096674bbed5f995f8212",
-      "paginas": 1
+      "sha256": "e32181be11a8cff0e56b12548b09196ec761d392ba6feb35b8680c3d1f5a5111",
+      "paginas": 1,
+      "poppler": "24.02.0"
     },
     "danfse-textos-longos": {
-      "sha256": "7b06485d424159fc5649a18586a689d6f5f1540b36ecea8682953e9616c15dbc",
-      "paginas": 1
+      "sha256": "e2e365348ab8996458e173c967e854065bc794d6b2c5735eca6dd01212dc6e11",
+      "paginas": 1,
+      "poppler": "24.02.0"
     },
     "danfse-cancelada": {
-      "sha256": "1791c7135f7e625efb7ce940593f2fa167228108418ee66a789224791773c26a",
-      "paginas": 1
+      "sha256": "2e87f9840ea7f2efabbdc85c006a9b71b09a1e9957b9b47711dedfe2a8275244",
+      "paginas": 1,
+      "poppler": "24.02.0"
     },
     "danfse-substituida": {
-      "sha256": "c9679503578e80dd159fbb854c921b64f1e4ea28475b7f9ff6cf26660d3b225d",
-      "paginas": 1
+      "sha256": "824ec50927cb76ac0e9ac2865be50d57d35f3a2f10e245a697588d91231c1327",
+      "paginas": 1,
+      "poppler": "24.02.0"
     },
     "danfse-sem-canhoto": {
-      "sha256": "45b38d562953850d62aaad598551e73cda6b9683ec2af9bc990e84ac6ccc9f1e",
-      "paginas": 1
+      "sha256": "7cdaedf06ff3675aacbde1444fb65dfbf4b4015d81254ad666ecb7ec5a9399b0",
+      "paginas": 1,
+      "poppler": "24.02.0"
     },
     "denegada-etiqueta": {
       "sha256": "b3f823635e741665e62c2b8e75ee39d0f58e1c5b7d74ee9eee33b54e5aaf18be",
