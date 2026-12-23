@@ -17,6 +17,8 @@ import { contextoDeTempo, ehUf, relogioFixo, ufPorCUf } from '@sinete/core';
 import type { ProvedorDeAliquotas } from '@sinete/ibs-cbs/aliquotas';
 import { aliquotasOficiais, ErroAliquotaDesconhecida } from '@sinete/ibs-cbs/aliquotas';
 import type {
+  CreditoPresumido,
+  CreditoPresumidoTributo,
   IBSCBS,
   ItemClassificado,
   LocalDaOperacao,
@@ -124,6 +126,24 @@ export function localDaOperacao(nota: PedidoIbsCbsNota): LocalDaOperacao {
   const d = nota.destino;
   if (d !== undefined && d.UF !== 'EX' && ehUf(d.UF)) return { uf: d.UF, cMun: d.cMun };
   return { uf: nota.emitente.UF, cMun: nota.emitente.cMun };
+}
+
+/** O crédito presumido como o motor o recebe, com as duas exceções da UB120-20 que dependem do item e do emitente. */
+function creditoDoMotor(it: PedidoIbsCbsItem, nota: PedidoIbsCbsNota): CreditoPresumido {
+  const c = it.gCredPresOper as NonNullable<PedidoIbsCbsItem['gCredPresOper']>;
+  const tributo = (g: NonNullable<typeof c.gIBSCredPres>): CreditoPresumidoTributo => ({
+    pCredPres: g.pCredPres.toString(),
+    ...(g.condicional === true ? { condicional: true } : {}),
+  });
+  return {
+    cCredPres: Number(c.cCredPres),
+    vBCCredPres: c.vBCCredPres.toFixed(2),
+    ...(c.gIBSCredPres === undefined ? {} : { ibs: tributo(c.gIBSCredPres) }),
+    ...(c.gCBSCredPres === undefined ? {} : { cbs: tributo(c.gCBSCredPres) }),
+    ...(it.indBemMovelUsado === '1' ? { bemMovelUsado: true } : {}),
+    ...(nota.emitente.ISUFEmit === undefined ? {} : { emitenteNaSuframa: true }),
+    ...(c.declaracaoDePagamento === true ? { declaracaoDePagamento: true } : {}),
+  };
 }
 
 /** Converte o grupo do motor para o do leiaute: os códigos numéricos do motor viram texto. */
@@ -246,12 +266,13 @@ function calcularCom(
   const issues: Ocorrencia[] = [];
   const classificados: ItemClassificado[] = [];
   for (const it of itens) {
-    if (it.cCredPres !== undefined) {
-      // O crédito presumido pede os percentuais por tributo (pCredPres), que a porta não traz.
+    if (it.cCredPres !== undefined && it.gCredPresOper === undefined) {
+      // O código sozinho não diz a base nem os percentuais.
       issues.push({
         caminho: caminho(it.nItem),
         code: 'ibscbs_nao_suportado',
-        mensagem: 'crédito presumido (cCredPres) precisa do grupo gCredPresOper pronto (ibsCbs.grupo)',
+        mensagem:
+          'só o código do crédito presumido (cCredPres) não basta: informe a base e os percentuais em classificacao.gCredPresOper',
         origem: 'entrada',
       });
       continue;
@@ -306,6 +327,7 @@ function calcularCom(
               CBS: it.gDif.pDifCBS.toString(),
             },
           }),
+      ...(it.gCredPresOper === undefined ? {} : { creditoPresumido: creditoDoMotor(it, nota) }),
       ...(it.indTransicao408 === undefined ? {} : { transicaoArt408: true }),
       ...(it.gALCZFMCBS === undefined
         ? {}

@@ -815,6 +815,33 @@ export interface MonofasiaIbsCbs<N = DecimalInput> {
 }
 
 /**
+ * Crédito presumido da operação (`gCredPresOper`, UB120), aproveitado por quem emite a nota. O código, a base e os
+ * percentuais são de quem emite: o sinete calcula os valores e confere o grupo com a tabela `cCredPres` do governo, sem
+ * dizer quem tem direito. Nos créditos que a tabela manda deduzir (04, 07 e 11), o valor do IBS sai do `vIBS` do item.
+ */
+export interface CreditoPresumidoIbsCbs<N = DecimalInput> {
+  /** Código da tabela `cCredPres` (IT 2025.002). */
+  readonly cCredPres: string;
+  readonly vBCCredPres: N;
+  /** Obrigatório ou vedado conforme o código. */
+  readonly gIBSCredPres?: PercentualDoCreditoPresumido<N>;
+  /** Obrigatório ou vedado conforme o código. */
+  readonly gCBSCredPres?: PercentualDoCreditoPresumido<N>;
+  /**
+   * Quem emite declara que já pagou o fornecedor. Põe em `xDecPag` o texto do leiaute, nos códigos que pedem a declaração.
+   * O sinete nunca a presume.
+   */
+  readonly declaracaoDePagamento?: true;
+}
+
+/** Percentual do crédito presumido de um tributo. O valor é calculado. */
+export interface PercentualDoCreditoPresumido<N = DecimalInput> {
+  readonly pCredPres: N;
+  /** Crédito em condição suspensiva: o valor vai em `vCredPresCondSus`. Só na entrada, com o código 04. */
+  readonly condicional?: true;
+}
+
+/**
  * Classificação do item para IBS/CBS (NT 2025.002): o que o `CalculadoraIbsCbs` recebe. `CST` e `cClassTrib` vêm do
  * cadastro do item (tabela de classificação tributária); o cálculo, as alíquotas e as reduções são da calculadora.
  */
@@ -826,8 +853,10 @@ export interface ClassificacaoIbsCbs {
   /** Base de cálculo; padrão: o valor que a calculadora devolver. */
   readonly vBC?: DecimalInput;
   readonly indDoacao?: '1';
-  /** Código do crédito presumido (`cCredPres`), quando o `cClassTrib` indica. */
+  /** Código do crédito presumido para uma calculadora própria. A padrão precisa do `gCredPresOper`. */
   readonly cCredPres?: string;
+  /** Crédito presumido que quem emite a nota aproveita nela (`gCredPresOper`, UB120). */
+  readonly gCredPresOper?: CreditoPresumidoIbsCbs;
   /**
    * Tributação regular (`gTribRegular`, UB68): CST e cClassTrib que valeriam sem o tratamento do `cClassTrib`
    * principal. Obrigatória nos que a exigem (suspensão, exportação: 550001 e afins); a calculadora devolve o grupo com
