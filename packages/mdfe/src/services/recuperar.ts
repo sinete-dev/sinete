@@ -9,7 +9,7 @@
 
 import type { DocumentoXml, ElementoXml } from '@sinete/core/xml';
 import { lerXml, primeiroFilho, textoDe } from '@sinete/core/xml';
-import type { ClienteMdfe, EnvioOpcoes, EventoRegistrado, ResultadoConsulta } from './client.ts';
+import type { AutorDocumento, ClienteMdfe, EnvioOpcoes, EventoRegistrado, ResultadoConsulta } from './client.ts';
 import { cstatEm } from './outcome.ts';
 import { MDFE_NS, recortarElemento } from './proc.ts';
 
@@ -18,14 +18,37 @@ export type RecuperacaoEvento =
   | { readonly registrado: true; readonly evento: EventoRegistrado; readonly consulta: ResultadoConsulta }
   | { readonly registrado: false; readonly consulta: ResultadoConsulta };
 
+/** Opções da recuperação: qual dos eventos do tipo interessa, quando o MDF-e pode ter vários. */
+export interface RecuperarEventoOpcoes extends EnvioOpcoes {
+  /**
+   * Só o evento com este sequencial. O número não prova que o evento é o seu: outro processo pode tê-lo usado, na
+   * inclusão de condutor e de DF-e, na alteração do pagamento e também no pagamento da operação, que é único por MDF-e.
+   * Compare o conteúdo de `evento.procEventoMDFe` com o que você enviou.
+   */
+  readonly nSeqEvento?: number;
+  /**
+   * Só o evento deste autor (CNPJ ou CPF do pedido). Use na confirmação do serviço (110117): o MDF-e pode ter a de
+   * outro contratante, que não prova a sua.
+   */
+  readonly autor?: AutorDocumento;
+}
+
+/** CNPJ ou CPF sem pontuação, em maiúsculas, como vai no XML. */
+function soDocumento(d: string): string {
+  return d.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+}
+
 /** Texto do filho `local` no namespace do MDF-e, se houver. */
 function campo(el: ElementoXml, local: string): string | undefined {
   const c = primeiroFilho(el, local, MDFE_NS);
   return c === undefined ? undefined : textoDe(c).trim();
 }
 
-/** Lê um `procEventoMDFe` da consulta; `undefined` para o que não é um evento com retorno legível. */
-function lerProcEvento(xml: string): EventoRegistrado | undefined {
+/**
+ * Lê um `procEventoMDFe` da consulta, com o documento do autor do pedido; `undefined` para o que não é um evento com
+ * retorno legível.
+ */
+function lerProcEvento(xml: string): { readonly evento: EventoRegistrado; readonly autor?: string } | undefined {
   let doc: DocumentoXml;
   try {
     doc = lerXml(xml);
@@ -55,7 +78,8 @@ function lerProcEvento(xml: string): EventoRegistrado | undefined {
   const nProt = campo(ret, 'nProt');
   const dhRegEvento = campo(ret, 'dhRegEvento');
   const xEvento = campo(ret, 'xEvento');
-  return {
+  const autor = campo(pedido, 'CNPJ') ?? campo(pedido, 'CPF');
+  const registrado: EventoRegistrado = {
     chMDFe,
     tpEvento,
     nSeqEvento: String(Number(nSeq)),
@@ -65,6 +89,7 @@ function lerProcEvento(xml: string): EventoRegistrado | undefined {
     ...(dhRegEvento === undefined ? {} : { dhRegEvento }),
     ...(xEvento === undefined ? {} : { xEvento }),
   };
+  return { evento: registrado, ...(autor === undefined ? {} : { autor }) };
 }
 
 /**
@@ -72,20 +97,28 @@ function lerProcEvento(xml: string): EventoRegistrado | undefined {
  * vários, como na inclusão de condutor). Serve depois de um pedido de evento sem resposta ou respondido com uma
  * duplicidade: nunca conclua que o evento existe só pelo `cStat` do pedido. `registrado: false` quer dizer que a
  * consulta não mostrou o evento (ou não decidiu: veja `consulta`); não quer dizer que o evento não existe.
- * `opcoes.signal` cancela a consulta.
+ * `opcoes.signal` cancela a consulta; `opcoes.nSeqEvento` e `opcoes.autor` escolhem um evento entre vários do tipo.
  */
 export async function recuperarEventoRegistrado(
   cliente: ClienteMdfe,
   chave: string,
   tpEvento: string,
-  opcoes?: EnvioOpcoes,
+  opcoes?: RecuperarEventoOpcoes,
 ): Promise<RecuperacaoEvento> {
-  const consulta = await cliente.consultar(chave, undefined, opcoes);
+  const autor = opcoes?.autor === undefined ? undefined : soDocumento(opcoes.autor.CNPJ ?? opcoes.autor.CPF ?? '');
+  const consulta = await cliente.consultar(
+    chave,
+    undefined,
+    opcoes?.signal === undefined ? undefined : { signal: opcoes.signal },
+  );
   if (consulta.tipo !== 'autorizado') return { registrado: false, consulta };
   let achado: EventoRegistrado | undefined;
   for (const xml of consulta.valor.eventos) {
-    const e = lerProcEvento(xml);
-    if (e === undefined || e.chMDFe !== consulta.valor.chMDFe || e.tpEvento !== tpEvento) continue;
+    const lido = lerProcEvento(xml);
+    if (lido === undefined || (autor !== undefined && lido.autor !== autor)) continue;
+    const e = lido.evento;
+    if (opcoes?.nSeqEvento !== undefined && Number(e.nSeqEvento) !== opcoes.nSeqEvento) continue;
+    if (e.chMDFe !== consulta.valor.chMDFe || e.tpEvento !== tpEvento) continue;
     if (achado === undefined || Number(e.nSeqEvento) > Number(achado.nSeqEvento)) achado = e;
   }
   return achado === undefined ? { registrado: false, consulta } : { registrado: true, evento: achado, consulta };

@@ -77,6 +77,32 @@ export function ibsCbsDoItem(g: TTribNFe): {
   };
 }
 
+/**
+ * IBS e CBS do item que o comprador paga além do `vProd`, no `vItem` e no `vNFTot` (VB01-10). No faturamento direto de
+ * veículo (`tpOp` 2) os monofásicos não somam. `undefined` com número malformado.
+ */
+export function ibsCbsNoTotal(g: TTribNFe, faturamentoDireto: boolean): Decimal | undefined {
+  try {
+    const t = ibsCbsDoItem(g);
+    const total = t.vIBS.plus(t.vCBS);
+    return faturamentoDireto ? total : total.plus(t.vTotIBSMonoItem).plus(t.vTotCBSMonoItem);
+  } catch {
+    return undefined;
+  }
+}
+
+/** O item leva menos IBS ou CBS ao total por causa de diferimento (`vDif`). */
+export function temDiferimento(g: TTribNFe): boolean {
+  return !somaCampo(g.gIBSCBS, 'vDif').isZero();
+}
+
+/** O `vIBS` do item sai menor que o do Estado mais o do Município: o crédito presumido foi deduzido (UB54a-10). */
+export function temCreditoDeduzido(g: TTribNFe): boolean {
+  const i = g.gIBSCBS;
+  if (i === undefined || g.gCredPresOper === undefined) return false;
+  return Decimal.of(i.gIBSUF.vIBSUF).plus(Decimal.of(i.gIBSMun.vIBSMun)).gt(Decimal.of(i.vIBS));
+}
+
 /** `IBSCBSTot` a partir dos grupos dos itens (NT 2025.002, W35-10 a W59g-10). */
 export function totalIbsCbs(grupos: readonly TTribNFe[]): TIBSCBSMonoTot {
   const f = (d: Decimal): string => d.toFixed(2);

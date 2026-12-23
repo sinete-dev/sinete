@@ -97,6 +97,13 @@ export function generateModule(spec: ModuleSpec): { ir: SchemaIR; code: string; 
     roots: spec.roots,
     ...(spec.anyBindings ? { anyBindings: spec.anyBindings } : {}),
     overrides,
+    ...(spec.acrescimos
+      ? {
+          acrescimos: Object.fromEntries(
+            Object.entries(spec.acrescimos).map(([k, v]) => [k, { ...v, entry: abs(v.entry) }]),
+          ),
+        }
+      : {}),
     missingImports: Object.fromEntries(Object.entries(spec.missingImports ?? {}).map(([k, v]) => [k, abs(v)])),
     ...(spec.untypedAsText ? { untypedAsText: spec.untypedAsText } : {}),
     ...(spec.opaqueElements ? { opaqueElements: spec.opaqueElements } : {}),

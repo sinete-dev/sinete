@@ -31,6 +31,9 @@ export interface IcmsTotais {
   vBCST: Decimal;
   vST: Decimal;
   vFCPST: Decimal;
+  /** ICMS e FCP próprios deduzidos na conta do `vICMSST` e do `vFCPST`. */
+  deducaoST: Decimal;
+  deducaoFCPST: Decimal;
   vFCPSTRet: Decimal;
   qBCMono: Decimal;
   vICMSMono: Decimal;
@@ -53,6 +56,8 @@ export function zeroIcmsTotais(): IcmsTotais {
     vBCST: z,
     vST: z,
     vFCPST: z,
+    deducaoST: z,
+    deducaoFCPST: z,
     vFCPSTRet: z,
     qBCMono: z,
     vICMSMono: z,
@@ -70,6 +75,8 @@ export interface IcmsItemBase {
   readonly vOp: Decimal;
   /** IPI do item (entra na base do ST por MVA). */
   readonly vIPI: Decimal;
+  /** IBS e CBS que entram na base do ICMS próprio do regime normal (`MontarNfeOpcoes.ibsCbsNaBaseDoIcms`). */
+  readonly vIbsCbs: Decimal;
 }
 
 type Out = Record<string, string | undefined>;
@@ -87,8 +94,17 @@ export function buildIcms(
   input: Icms,
   base: IcmsItemBase,
   path: string,
-): { grupo: TNFe_infNFe_det_imposto_ICMS; totais: IcmsTotais } {
+): {
+  grupo: TNFe_infNFe_det_imposto_ICMS;
+  totais: IcmsTotais;
+  /** O sinete calculou o `vBC` do ICMS próprio, num grupo em que a opção de incluir IBS e CBS vale. */
+  baseCalculada: boolean;
+} {
   const t = zeroIcmsTotais();
+  // Simples Nacional (CSOSN) e partilha (ICMSPart) ficam fora da opção: nenhuma fonte trata da base deles.
+  const aceitaIbsCbs = !('CSOSN' in input) && input.grupo === undefined;
+  const vOpProprio = aceitaIbsCbs ? base.vOp.plus(base.vIbsCbs) : base.vOp;
+  let baseCalculada = false;
   const S = (d: Decimal): string => ctx.s(d, M);
 
   /** Parte própria: modBC, vBC (reduzida por pRedBC quando houver), pICMS, vICMS. MOC N15, N16, N17 (RV N17, nota *4). */
@@ -100,7 +116,10 @@ export function buildIcms(
     const pICMS = required ? ctx.req(i.pICMS, `${path}.pICMS`, P) : ctx.opt(i.pICMS, `${path}.pICMS`, P);
     if (pICMS === undefined && i.vBC === undefined && i.vICMS === undefined) return undefined;
     const reduzida =
-      pRedBC === undefined ? base.vOp : base.vOp.times(Decimal.HUNDRED.minus(pRedBC)).dividedBy(100, 10, 'HALF_EVEN');
+      pRedBC === undefined
+        ? vOpProprio
+        : vOpProprio.times(Decimal.HUNDRED.minus(pRedBC)).dividedBy(100, 10, 'HALF_EVEN');
+    if (aceitaIbsCbs && i.vBC === undefined) baseCalculada = true;
     const vBC = ctx.base(i.vBC, reduzida, `${path}.vBC`, M, 'icms');
     const aliq = pICMS ?? Decimal.ZERO;
     const vICMS = ctx.calc(i.vICMS, vBC.percent(aliq), `${path}.vICMS`, M, 'icms');
@@ -179,6 +198,7 @@ export function buildIcms(
     );
     t.vBCST = t.vBCST.plus(vBCST);
     t.vST = t.vST.plus(vICMSST);
+    t.deducaoST = t.deducaoST.plus(deducao);
     const out: Out = {
       modBCST: i.modBCST,
       pMVAST: ctx.so(pMVAST, PO),
@@ -199,6 +219,7 @@ export function buildIcms(
         'icms',
       );
       t.vFCPST = t.vFCPST.plus(vFCPST);
+      t.deducaoFCPST = t.deducaoFCPST.plus(vFCPProprio);
       Object.assign(out, { vBCFCPST: S(vBCFCPST), pFCPST: ctx.so(pFCPST, PO), vFCPST: S(vFCPST) });
     }
     return out;
@@ -268,7 +289,10 @@ export function buildIcms(
     let vBC: Decimal | undefined;
     if (pICMS !== undefined || i.vBC !== undefined) {
       const reduzida =
-        pRedBC === undefined ? base.vOp : base.vOp.times(Decimal.HUNDRED.minus(pRedBC)).dividedBy(100, 10, 'HALF_EVEN');
+        pRedBC === undefined
+          ? vOpProprio
+          : vOpProprio.times(Decimal.HUNDRED.minus(pRedBC)).dividedBy(100, 10, 'HALF_EVEN');
+      if (aceitaIbsCbs && i.vBC === undefined) baseCalculada = true;
       vBC = ctx.base(i.vBC, reduzida, `${path}.vBC`, M, 'icms');
       out.modBC = i.modBC ?? '3';
       out.vBC = S(vBC);
@@ -644,5 +668,5 @@ export function buildIcms(
     }
   }
   const [name, body] = Object.entries(grupo)[0] as [string, Out];
-  return { grupo: { [name]: clean(body) } as unknown as TNFe_infNFe_det_imposto_ICMS, totais: t };
+  return { grupo: { [name]: clean(body) } as unknown as TNFe_infNFe_det_imposto_ICMS, totais: t, baseCalculada };
 }

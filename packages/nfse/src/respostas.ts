@@ -87,11 +87,17 @@ const CODIGO = /^E\d{4}$/;
 
 /**
  * Rejeição a partir de uma resposta 4xx com erros. Lança `ErroRespostaInvalida` quando o corpo não traz nenhum erro com
- * código no formato do Anexo I (`E` e 4 dígitos): aí não há desfecho, há resposta fora do contrato.
+ * código no formato do Anexo I (`E` e 4 dígitos): aí não há desfecho, há resposta fora do contrato. A distribuição do
+ * ADN passa outro `formato`, porque o manual dela tem também o E999.
  */
-export function rejeicao(json: Json | undefined, httpStatus: number, operacao: string): RejeicaoNfse {
+export function rejeicao(
+  json: Json | undefined,
+  httpStatus: number,
+  operacao: string,
+  formato: RegExp = CODIGO,
+): RejeicaoNfse {
   const erros = json === undefined ? [] : mensagens(json, 'erros');
-  const primeiro = erros.find((e) => CODIGO.test(e.codigo));
+  const primeiro = erros.find((e) => formato.test(e.codigo));
   if (primeiro === undefined) {
     throw new ErroRespostaInvalida(`${operacao}: HTTP ${httpStatus} sem erro no formato do Anexo I`, {
       detalhes: { operacao, statusHttp: httpStatus, codigos: erros.map((e) => e.codigo) },

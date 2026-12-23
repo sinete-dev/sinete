@@ -13,13 +13,27 @@ import * as mdfeServicos from '../src/mdfe/servicos/3.00b.ts';
 import * as cadastro from '../src/nfe/consulta-cadastro/PL_010d.ts';
 import * as protocolo from '../src/nfe/consulta-protocolo/PL_010d.ts';
 import * as dist from '../src/nfe/dist-dfe/PL_NFeDistDFe_104.ts';
+import * as aceite from '../src/nfe/evento-aceite-nota-credito/PL_010d.ts';
 import * as canc from '../src/nfe/evento-cancelamento/PL_010d.ts';
+import * as cancEvento from '../src/nfe/evento-cancelamento-evento/PL_010d.ts';
 import * as cancSubst from '../src/nfe/evento-cancelamento-substituicao/PL_010d.ts';
 import * as cce from '../src/nfe/evento-cce/PL_010d.ts';
 import * as ciencia from '../src/nfe/evento-ciencia-operacao/PL_010d.ts';
 import * as confirmacao from '../src/nfe/evento-confirmacao-operacao/PL_010d.ts';
+import * as credAtiv from '../src/nfe/evento-credito-atividade/PL_010d.ts';
+import * as credComb from '../src/nfe/evento-credito-combustivel/PL_010d.ts';
+import * as credPres from '../src/nfe/evento-credito-presumido/PL_010d.ts';
 import * as desconhecimento from '../src/nfe/evento-desconhecimento-operacao/PL_010d.ts';
+import * as epec from '../src/nfe/evento-epec/PL_010d.ts';
+import * as naoFornecido from '../src/nfe/evento-fornecimento-nao-realizado/PL_010d.ts';
+import * as imobilizacao from '../src/nfe/evento-imobilizacao/PL_010d.ts';
+import * as naoIsenta from '../src/nfe/evento-importacao-nao-isenta/PL_010d.ts';
 import * as naoRealizada from '../src/nfe/evento-operacao-nao-realizada/PL_010d.ts';
+import * as perdaAdq from '../src/nfe/evento-perda-transporte-adquirente/PL_010d.ts';
+import * as perdaForn from '../src/nfe/evento-perda-transporte-fornecedor/PL_010d.ts';
+import * as previsao from '../src/nfe/evento-previsao-entrega/PL_010d.ts';
+import * as sucCbs from '../src/nfe/evento-sucessao-cbs/PL_010d.ts';
+import * as sucIbs from '../src/nfe/evento-sucessao-ibs/PL_010d.ts';
 import * as inut from '../src/nfe/inutilizacao/PL_010d.ts';
 import * as nfe010e from '../src/nfe/PL_010e.ts';
 import * as nfe010f from '../src/nfe/PL_010f.ts';
@@ -43,6 +57,20 @@ const MODULES: Record<string, { schema: DescricaoModuloSchema }> = {
   'nfe/evento-cancelamento/PL_010d': canc,
   'nfe/evento-cce/PL_010d': cce,
   'nfe/evento-cancelamento-substituicao/PL_010d': cancSubst,
+  'nfe/evento-epec/PL_010d': epec,
+  'nfe/evento-credito-presumido/PL_010d': credPres,
+  'nfe/evento-previsao-entrega/PL_010d': previsao,
+  'nfe/evento-aceite-nota-credito/PL_010d': aceite,
+  'nfe/evento-importacao-nao-isenta/PL_010d': naoIsenta,
+  'nfe/evento-fornecimento-nao-realizado/PL_010d': naoFornecido,
+  'nfe/evento-credito-combustivel/PL_010d': credComb,
+  'nfe/evento-credito-atividade/PL_010d': credAtiv,
+  'nfe/evento-perda-transporte-fornecedor/PL_010d': perdaForn,
+  'nfe/evento-perda-transporte-adquirente/PL_010d': perdaAdq,
+  'nfe/evento-sucessao-ibs/PL_010d': sucIbs,
+  'nfe/evento-sucessao-cbs/PL_010d': sucCbs,
+  'nfe/evento-imobilizacao/PL_010d': imobilizacao,
+  'nfe/evento-cancelamento-evento/PL_010d': cancEvento,
   'nfe/evento-confirmacao-operacao/PL_010d': confirmacao,
   'nfe/evento-ciencia-operacao/PL_010d': ciencia,
   'nfe/evento-desconhecimento-operacao/PL_010d': desconhecimento,

@@ -386,6 +386,12 @@ describe('chave de acesso: domínio de cada componente', () => {
     for (const t of ['1', '2', '3', '4', '5', '6', '7', '9'])
       expect(lerChaveAcesso(make({ tpEmis: t })).ok, t).toBe(true);
     for (const t of ['0', '8']) expect(codeOf(lerChaveAcesso(make({ tpEmis: t }))), t).toBe('chave_tpemis_invalido');
+    // SVC-SP do CT-e e do CT-e OS (MOC CT-e 4.00, tpEmis 8); nos outros modelos o 8 não existe
+    for (const mod of ['57', '67']) expect(lerChaveAcesso(make({ mod, tpEmis: 8 })).ok, mod).toBe(true);
+    for (const mod of ['58', '62', '63', '65', '66']) {
+      expect(codeOf(lerChaveAcesso(make({ mod, tpEmis: 8 }))), mod).toBe('chave_tpemis_invalido');
+    }
+    expect(codeOf(lerChaveAcesso(make({ mod: '57', tpEmis: 0 })))).toBe('chave_tpemis_invalido');
     // sem detecção automática: dígito fora do domínio é erro mesmo em chave antiga
     expect(codeOf(lerChaveAcesso(make({ aamm: '1012', tpEmis: 0 })))).toBe('chave_tpemis_invalido');
   });

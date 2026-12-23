@@ -17,9 +17,13 @@ import { contextoDeTempo, ehUf, relogioFixo, ufPorCUf } from '@sinete/core';
 import type { ProvedorDeAliquotas } from '@sinete/ibs-cbs/aliquotas';
 import { aliquotasOficiais, ErroAliquotaDesconhecida } from '@sinete/ibs-cbs/aliquotas';
 import type {
+  CreditoPresumido,
+  CreditoPresumidoTributo,
+  CreditoPresumidoZfm,
   IBSCBS,
   ItemClassificado,
   LocalDaOperacao,
+  Monofasia,
   OperacaoClassificada,
   Roc,
   TpEnteGov,
@@ -28,6 +32,8 @@ import { calcular, ErroClassificacao, ErroRegimeNaoSuportado } from '@sinete/ibs
 import type { Regra } from '@sinete/ibs-cbs/validar';
 import { documentoDoRoc, validar } from '@sinete/ibs-cbs/validar';
 import type { DatasetIbsCbs } from '@sinete/ibs-cbs-dados';
+import { Decimal } from './decimal.ts';
+import type { ApuracaoIbsCbs } from './model.ts';
 import type {
   AliquotaIbsCbsInformada,
   CalculadoraIbsCbs,
@@ -49,8 +55,8 @@ export interface CalculadoraIbsCbsOpcoes {
   /** Alíquotas. Padrão: `aliquotasOficiais()` do `@sinete/ibs-cbs/aliquotas`; troque por um provedor com alíquotas informadas. */
   readonly aliquotas?: ProvedorDeAliquotas;
   /**
-   * Base do IBS/CBS do item que não trouxe `vBC`, em texto com até 2 casas. A composição da base (NT 2025.002, UB16-10)
-   * ainda é "implementação futura, aguardando orientação normativa": sem esta função, item sem `vBC` vira ocorrência
+   * Base do IBS/CBS do item que não trouxe `vBC`, em texto com até 2 casas. A SEFAZ não confere a composição da base
+   * (a NT 2026.008 removeu a UB16-10), e o sinete não presume uma: sem esta função, item sem `vBC` vira ocorrência
    * `ibscbs_base_ausente` em vez de uma base presumida.
    */
   readonly base?: (item: PedidoIbsCbsItem, nota: PedidoIbsCbsNota) => string;
@@ -75,6 +81,35 @@ function normalizado(v: string): string {
 
 const caminho = (nItem: number): string => `itens[${nItem - 1}].impostos.ibsCbs`;
 
+/** As alíquotas da monofasia, que são sempre de quem emite: o pacote não escolhe a alíquota pelo produto. */
+function aliquotasMonofasicas(nItem: number, m: PedidoIbsCbsItem['gIBSCBSMono']): AliquotaIbsCbsInformada[] {
+  const folhas = (grupo: object, caminho: string): AliquotaIbsCbsInformada[] =>
+    Object.entries(grupo).flatMap(([k, v]) => {
+      const campo = caminho === '' ? k : `${caminho}.${k}`;
+      if (!(v instanceof Decimal)) return folhas(v as object, campo);
+      if (!/^(adRem|pAliq)/.test(k)) return [];
+      const doIbs = k === 'pAliqMonoUF' ? 'IBSUF' : k === 'pAliqMonoMun' ? 'IBSMun' : 'IBS';
+      const tributo = campo.startsWith('gCBS') ? 'CBS' : doIbs;
+      return [
+        {
+          nItem,
+          tributo,
+          valor: v.toString(),
+          motivo: 'monofasia: alíquota informada na classificação do item',
+          campo,
+        },
+      ];
+    });
+  return folhas(m ?? {}, '');
+}
+
+/** Grupo com os decimais em texto, como o motor recebe. */
+function textos(grupo: object): object {
+  return Object.fromEntries(
+    Object.entries(grupo).map(([k, v]) => [k, v instanceof Decimal ? v.toString() : textos(v as object)]),
+  );
+}
+
 /** UF do município pelo código IBGE (os dois primeiros dígitos são o cUF). */
 function ufDoMunicipio(cMun: string): string | undefined {
   return ufPorCUf(cMun.slice(0, 2))?.sigla;
@@ -95,11 +130,44 @@ export function localDaOperacao(nota: PedidoIbsCbsNota): LocalDaOperacao {
   return { uf: nota.emitente.UF, cMun: nota.emitente.cMun };
 }
 
+/** O crédito presumido como o motor o recebe, com as duas exceções da UB120-20 que dependem do item e do emitente. */
+function creditoDoMotor(it: PedidoIbsCbsItem, nota: PedidoIbsCbsNota): CreditoPresumido {
+  const c = it.gCredPresOper as NonNullable<PedidoIbsCbsItem['gCredPresOper']>;
+  const tributo = (g: NonNullable<typeof c.gIBSCredPres>): CreditoPresumidoTributo => ({
+    pCredPres: g.pCredPres.toString(),
+    ...(g.condicional === true ? { condicional: true } : {}),
+  });
+  return {
+    cCredPres: Number(c.cCredPres),
+    vBCCredPres: c.vBCCredPres.toFixed(2),
+    ...(c.gIBSCredPres === undefined ? {} : { ibs: tributo(c.gIBSCredPres) }),
+    ...(c.gCBSCredPres === undefined ? {} : { cbs: tributo(c.gCBSCredPres) }),
+    ...(it.indBemMovelUsado === '1' ? { bemMovelUsado: true } : {}),
+    ...(nota.emitente.ISUFEmit === undefined ? {} : { emitenteNaSuframa: true }),
+    ...(c.declaracaoDePagamento === true ? { declaracaoDePagamento: true } : {}),
+  };
+}
+
+const apuracao = (g: ApuracaoIbsCbs<Decimal>): { competApur: string; vIBS: string; vCBS: string } => ({
+  competApur: g.competApur,
+  vIBS: g.vIBS.toFixed(2),
+  vCBS: g.vCBS.toFixed(2),
+});
+
 /** Converte o grupo do motor para o do leiaute: os códigos numéricos do motor viram texto. */
 function grupoDoLeiaute(g: IBSCBS, indDoacao: '1' | undefined): GrupoIbsCbs {
   const { gCredPresOper, gCredPresIBSZFM, ...resto } = g;
+  const zfm = resto.gIBSCBS?.gCBS.gALCZFMCBS;
   return {
     ...resto,
+    ...(resto.gIBSCBS === undefined || zfm === undefined
+      ? {}
+      : {
+          gIBSCBS: {
+            ...resto.gIBSCBS,
+            gCBS: { ...resto.gIBSCBS.gCBS, gALCZFMCBS: { ...zfm, tpALCZFMCBS: String(zfm.tpALCZFMCBS) } },
+          },
+        }),
     ...(indDoacao === undefined ? {} : { indDoacao }),
     ...(gCredPresOper === undefined
       ? {}
@@ -206,23 +274,26 @@ function calcularCom(
   const issues: Ocorrencia[] = [];
   const classificados: ItemClassificado[] = [];
   for (const it of itens) {
-    if (it.cCredPres !== undefined) {
-      // O crédito presumido pede os percentuais por tributo (pCredPres), que a porta não traz.
+    if (it.cCredPres !== undefined && it.gCredPresOper === undefined) {
+      // O código sozinho não diz a base nem os percentuais.
       issues.push({
         caminho: caminho(it.nItem),
         code: 'ibscbs_nao_suportado',
-        mensagem: 'crédito presumido (cCredPres) precisa do grupo gCredPresOper pronto (ibsCbs.grupo)',
+        mensagem:
+          'só o código do crédito presumido (cCredPres) não basta: informe a base e os percentuais em classificacao.gCredPresOper',
         origem: 'entrada',
       });
       continue;
     }
-    const base = it.vBC !== undefined ? it.vBC.toFixed(2) : options.base?.(it, nota);
+    // Sem gIBSCBS não há base: a da monofasia vai no próprio grupo, e os outros três já vêm apurados.
+    const semBase = it.gIBSCBSMono ?? it.gTransfCred ?? it.gAjusteCompet ?? it.gCredPresIBSZFM;
+    const base = semBase !== undefined ? '0.00' : it.vBC !== undefined ? it.vBC.toFixed(2) : options.base?.(it, nota);
     if (base === undefined) {
       issues.push({
         caminho: `${caminho(it.nItem)}.classificacao.vBC`,
         code: 'ibscbs_base_ausente',
         mensagem:
-          'informe vBC do IBS/CBS ou CalculadoraIbsCbsOpcoes.base: a composição da base (UB16-10) ainda não tem regra publicada',
+          'informe vBC do IBS/CBS ou CalculadoraIbsCbsOpcoes.base: o sinete não presume a base. As CST sem base levam o próprio grupo: 620 gIBSCBSMono, 800 gTransfCred, 810 gCredPresIBSZFM e 811 gAjusteCompet',
         origem: 'entrada',
       });
       continue;
@@ -247,6 +318,54 @@ function calcularCom(
       ...(it.gTribRegular === undefined
         ? {}
         : { regular: { cst: it.gTribRegular.CSTReg, cClassTrib: it.gTribRegular.cClassTribReg } }),
+      ...(it.gRedBC === undefined
+        ? {}
+        : {
+            reducaoDaBase: {
+              ...(it.gRedBC.vRedBCIBS === undefined ? {} : { vRedBCIBS: it.gRedBC.vRedBCIBS.toFixed(2) }),
+              ...(it.gRedBC.vRedBCCBS === undefined ? {} : { vRedBCCBS: it.gRedBC.vRedBCCBS.toFixed(2) }),
+            },
+          }),
+      ...(it.gDif === undefined
+        ? {}
+        : {
+            diferimento: {
+              IBSUF: it.gDif.pDifUF.toString(),
+              IBSMun: it.gDif.pDifMun.toString(),
+              CBS: it.gDif.pDifCBS.toString(),
+            },
+          }),
+      ...(it.gCredPresOper === undefined ? {} : { creditoPresumido: creditoDoMotor(it, nota) }),
+      ...(it.indTransicao408 === undefined ? {} : { transicaoArt408: true }),
+      ...(it.gALCZFMCBS === undefined
+        ? {}
+        : {
+            areaIncentivada: {
+              tpALCZFMCBS: Number(it.gALCZFMCBS.tpALCZFMCBS) as 1 | 2,
+              ...(it.gALCZFMCBS.nProcSuframa === undefined ? {} : { nProcSuframa: it.gALCZFMCBS.nProcSuframa }),
+            },
+          }),
+      ...(it.gIBSCBSMono === undefined ? {} : { monofasia: textos(it.gIBSCBSMono) as Monofasia }),
+      ...(it.gTransfCred === undefined ? {} : { transferenciaDeCredito: apuracao(it.gTransfCred) }),
+      ...(it.gAjusteCompet === undefined ? {} : { ajusteDeCompetencia: apuracao(it.gAjusteCompet) }),
+      ...(it.gCredPresIBSZFM === undefined
+        ? {}
+        : {
+            creditoZfm: {
+              competApur: it.gCredPresIBSZFM.competApur,
+              tpCredPresIBSZFM: Number(it.gCredPresIBSZFM.tpCredPresIBSZFM) as CreditoPresumidoZfm['tpCredPresIBSZFM'],
+              vCredPresIBSZFM: it.gCredPresIBSZFM.vCredPresIBSZFM.toFixed(2),
+            },
+          }),
+      ...(it.gEstornoCred === undefined
+        ? {}
+        : {
+            estornoDeCredito: {
+              vIBSEstCred: it.gEstornoCred.vIBSEstCred.toFixed(2),
+              vCBSEstCred: it.gEstornoCred.vCBSEstCred.toFixed(2),
+              ...(it.gEstornoCred.dPerda === undefined ? {} : { dPerda: it.gEstornoCred.dPerda }),
+            },
+          }),
     });
   }
   if (issues.length > 0) return { itens: [], ocorrencias: issues };
@@ -264,6 +383,7 @@ function calcularCom(
               : {}),
           },
         }),
+    ...(nota.tpNFDebito === undefined ? {} : { tpNFDebito: nota.tpNFDebito }),
     itens: classificados,
   };
   const time = contextoDeTempo({ emissao: relogioFixo(nota.emissao), fatoGerador: relogioFixo(nota.fatoGerador) });
@@ -308,9 +428,18 @@ function calcularCom(
       ...(nota.emitente.ISUFEmit === undefined ? {} : { ISUFEmit: nota.emitente.ISUFEmit }),
       ...(nota.tpNFDebito === undefined ? {} : { tpNFDebito: nota.tpNFDebito }),
       ...(nota.tpNFCredito === undefined ? {} : { tpNFCredito: nota.tpNFCredito }),
+      ...(nota.emissaoReferenciada === undefined ? {} : { emissaoReferenciada: nota.emissaoReferenciada }),
       munEmitente: nota.emitente.cMun,
-      ...(nota.destino === undefined ? {} : { munDestinatario: nota.destino.cMun }),
-      itens: itens.map((it) => ({ nItem: it.nItem, ncm: it.NCM, vProd: it.vProd.toFixed(2) })),
+      ...(nota.munDestinatario === undefined ? {} : { munDestinatario: nota.munDestinatario }),
+      itens: itens.map((it) => ({
+        nItem: it.nItem,
+        ncm: it.NCM,
+        vProd: it.vProd.toFixed(2),
+        qTrib: it.qTrib.toFixed(4),
+        ...(it.comb === undefined ? {} : { combustivel: it.comb }),
+        bemMovelUsado: it.indBemMovelUsado === '1',
+        bemDeCapital: it.indBemMovelUsado === '2' || it.indBemMovelUsado === '3',
+      })),
     });
     const report = validar(doc, {
       dataset,
@@ -334,11 +463,12 @@ function calcularCom(
   }
 
   const porItem = new Map(itens.map((it) => [it.nItem, it]));
-  const informadas: AliquotaIbsCbsInformada[] = roc.itens.flatMap((r) =>
-    r.aliquotas
+  const informadas: AliquotaIbsCbsInformada[] = roc.itens.flatMap((r) => [
+    ...r.aliquotas
       .filter((a) => a.situacao === 'informada')
       .map((a) => ({ nItem: r.nItem, tributo: a.tributo, valor: a.valor, motivo: a.motivo ?? '' })),
-  );
+    ...aliquotasMonofasicas(r.nItem, porItem.get(r.nItem)?.gIBSCBSMono),
+  ]);
   return {
     itens: roc.itens.map((r) => ({
       nItem: r.nItem,

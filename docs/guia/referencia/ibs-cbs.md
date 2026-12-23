@@ -12,6 +12,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 
 ### Funções
 
+- `aliquotaDaCbsMonofasica`: Alíquota da CBS por unidade de medida no dia do fato gerador, pela Portaria MF nº 3.074/2026 e, a partir de 01/03/2027, pelo anexo da Portaria MF nº 3.543/2026. `aliquotaDaCbsMonofasica(combustivel: CombustivelMonofasico, dia: DataIso): AliquotaDaCbsMonofasica | undefined`
 - `aliquotasOficiais`: Provedor da tabela oficial (a embarcada, por padrão). `aliquotasOficiais(t?: TabelaDeAliquotas): ProvedorDeAliquotas`
 - `ativa`: A regra está implantada para o documento na data de emissão e no ambiente, e a NT ainda não a removeu. `ativa(regra: DescricaoDaRegra, documento: DocumentoDasRegras, ambiente: Ambiente, emissao: string): boolean`
 - `avaliar`: `avaliar(expressao: string, variaveis: Variaveis): Decimal`
@@ -32,7 +33,9 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `ehSimulada`: Alguma das alíquotas não é oficial: o cálculo feito com elas é simulação. `ehSimulada(aliquotas: AliquotasNominais): boolean`
 - `enteDe`: Ente equivalente para a redistribuição. `enteDe(tp: TpEnteGov): Ente`
 - `exigirAliquota`: Valor da alíquota, ou `ErroAliquotaDesconhecida` quando ela ainda não existe. `exigirAliquota(aliquota: Aliquota, data: DataIso): string`
+- `formasDaMonofasia`: Forma de cada tributo monofásico numa nota emitida no dia (NT 2025.002, UB85a-10): em 2026 os dois são ad valorem; em 2027 e 2028 a CBS é ad rem; de 2029 em diante, os dois. `formasDaMonofasia(emissao: DataIso): FormasDaMonofasia`
 - `idDaPergunta`: Id estável da pergunta de classificação de um item. `idDaPergunta(n: number): string`
+- `misturaObrigatoria`: Percentual obrigatório de etanol anidro do produto no dia, pela tabela da IT 2025.004 (`pBioObrig`). `undefined` para o produto que não está na tabela, que só tem gasolinas, e para dia anterior a ela. `misturaObrigatoria(cProdANP: string, dia: DataIso): string | undefined`
 - `paraClassificado`: Monta a entrada do `@sinete/ibs-cbs/calcular`. Falha se algum item ficou sem decisão. `paraClassificado(det: Determinacao, op: EntradaDaOperacao, item: (n: number, candidato: Candidato) => EntradaDoItem): OperacaoClassificada`
 - `paraPercentual`: Fração (`0.009`) para percentual (`0.9`), sem arredondar (`movePointRight(2)`). `paraPercentual(fracao: Decimal): Decimal`
 - `percentual`: Percentual com 4 casas HALF_EVEN, sem zeros à direita e com no mínimo 2 casas (`'0.90'`, `'0.1234'`, `'60.00'`). `percentual(valor: Decimal): string`
@@ -57,9 +60,11 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 
 - `Aliquota`: Membros: `tributo`, `situacao`, `valor`, `legal`, `fontes`, `nota`, `motivo`, `vigencia`.
 - `AliquotaAplicada`: Membros: `tributo`, `valor`, `situacao`, `origem`, `legal`, `motivo`.
+- `AliquotaDaCbsMonofasica`: Membros: `adRemCBS`, `unidade`, `descricao`, `fonte`, `observacao`.
 - `AliquotaInformada`: Alíquota informada pelo usuário, com motivo obrigatório. Membros: `tributo`, `valor`, `motivo`, `vigencia`, `local`, `aplicaA`, `fonte`.
 - `AliquotasInformadas`: Alíquotas nominais informadas pelo usuário para o item, em percentual, com motivo obrigatório. Membros: `CBS`, `IBSUF`, `IBSMun`, `motivo`.
 - `AliquotasNominais`: As três alíquotas de uma operação. Membros: `CBS`, `IBSUF`, `IBSMun`.
+- `AreaIncentivada`: CBS zero na ZFM e nas ALC (`gALCZFMCBS`, UB66a; LC 214/2025, arts. 451 e 466). Membros: `tpALCZFMCBS`, `nProcSuframa`.
 - `Ativacao`: Quando a regra vale, por ambiente, pela data de emissão. Membros: `homologacao`, `producao`, `fim`, `crt`.
 - `CalcularOpcoes`: Membros: `dataset`, `aliquotas`, `tempo`, `deslocamentoMin`.
 - `Candidato`: Um cClassTrib possível para o item, com o que o usuário precisa para escolher. Membros: `cst`, `cClassTrib`, `nome`, `descricao`, `lc214`, `url`, `exigeRegular`.
@@ -67,7 +72,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `ContextoDaRegra`: Contexto de uma validação. Membros: `documento`, `conteudo`, `emissao`, `ambiente`, `ignorarAtivacao`, `aliquotas`.
 - `ContextoDoResolvedor`: Membros: `fatos`, `item`, `candidatos`, `conteudo`, `respostas`.
 - `ContextoRegraLegal`: Membros: `fatos`, `item`, `conteudo`.
-- `CreditoPresumido`: Crédito presumido da operação (`gCredPresOper`). Membros: `cCredPres`, `vBCCredPres`, `ibs`, `cbs`, `bemMovelUsado`.
+- `CreditoPresumido`: Crédito presumido da operação (`gCredPresOper`). Membros: `cCredPres`, `vBCCredPres`, `ibs`, `cbs`, `bemMovelUsado`, `emitenteNaSuframa`, `declaracaoDePagamento`.
 - `CreditoPresumidoTributo`: Membros: `pCredPres`, `condicional`.
 - `CreditoPresumidoZfm`: Crédito presumido do IBS na ZFM (`gCredPresIBSZFM`), com o valor apurado sobre o saldo devedor. Membros: `competApur`, `tpCredPresIBSZFM`, `vCredPresIBSZFM`.
 - `DescricaoDaRegra`: Membros: `id`, `cStat`, `titulo`, `modelos`, `ativacao`, `fonte`, `nota`.
@@ -83,24 +88,30 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `FatosDaParte`: Membros: `atores`, `uf`, `cMun`.
 - `FatosDoItem`: Membros: `n`, `ncm`, `nbs`, `descricao`, `tipo`, `referenciado`, `perfil`.
 - `FonteDaAliquota`: Membros: `id`, `titulo`, `url`, `versao`, `data`, `sha256`.
-- `GCBS`: Membros: `pCBS`, `gDif`, `gDevTrib`, `gRed`, `vCBS`.
+- `FormasDaMonofasia`: Membros: `IBS`, `CBS`.
+- `GALCZFMCBS`: CBS que valeria fora da área incentivada (UB66a). Membros: `tpALCZFMCBS`, `nProcSuframa`, `pAliqEfetRegCBS`, `vTribRegCBS`.
+- `GCBS`: Membros: `pCBS`, `indTransicao408`, `gDif`, `gDevTrib`, `gRed`, `gALCZFMCBS`, `vCBS`.
 - `GCredPresIBSZFM`: Membros: `competApur`, `tpCredPresIBSZFM`, `vCredPresIBSZFM`.
-- `GCredPresOper`: Membros: `vBCCredPres`, `cCredPres`, `gIBSCredPres`, `gCBSCredPres`.
+- `GCredPresOper`: Membros: `vBCCredPres`, `cCredPres`, `xDecPag`, `gIBSCredPres`, `gCBSCredPres`.
 - `GCredPresTributo`: Membros: `pCredPres`, `vCredPres`, `vCredPresCondSus`.
 - `GDevTrib`: Membros: `pDevTrib`, `vDevTrib`.
 - `GDif`: Membros: `pDif`, `vDif`.
-- `GIBSCBS`: Membros: `vBC`, `gIBSUF`, `gIBSMun`, `vIBS`, `gCBS`, `gTribRegular`, `gTribCompraGov`.
+- `GIBSCBS`: Membros: `vBC`, `gRedBC`, `gIBSUF`, `gIBSMun`, `vIBS`, `gCBS`, `gTribRegular`, `gTribCompraGov`.
+- `GIBSCBSMono`: Grupo `gIBSCBSMono` do item (UB84). Membros: `gIBSMonoAdRem`, `gIBSMonoAdValorem`, `gCBSMonoAdRem`, `gCBSMonoAdValorem`, `vTotIBSMonoItem`, `vTotCBSMonoItem`.
 - `GIBSMun`: Membros: `pIBSMun`, `gDif`, `gRed`, `vIBSMun`.
 - `GIBSUF`: Membros: `pIBSUF`, `gDif`, `gRed`, `vIBSUF`.
+- `GMono`: Totais da monofasia (`gMono`, W57). Membros: `vIBSMono`, `vCBSMono`, `vIBSMonoReten`, `vCBSMonoReten`, `vIBSMonoRet`, `vCBSMonoRet`.
 - `GRed`: Membros: `pRedAliq`, `pAliqEfet`.
+- `GRedBC`: Membros: `vRedBCIBS`, `vRedBCCBS`.
 - `GTribCompraGov`: Membros: `pAliqIBSUF`, `vTribIBSUF`, `pAliqIBSMun`, `vTribIBSMun`, `pAliqCBS`, `vTribCBS`.
 - `GTribRegular`: Membros: `CSTReg`, `cClassTribReg`, `pAliqEfetRegIBSUF`, `vTribRegIBSUF`, `pAliqEfetRegIBSMun`, `vTribRegIBSMun`, `pAliqEfetRegCBS`, `vTribRegCBS`.
-- `IBSCBS`: Grupo `IBSCBS` do item. Os grupos de escolha exclusiva (UB14k) seguem os indicadores da CST. Membros: `CST`, `cClassTrib`, `gIBSCBS`, `gTransfCred`, `gAjusteCompet`, `gEstornoCred`, `gCredPresOper`, `gCredPresIBSZFM`.
-- `IBSCBSTot`: Membros: `vBCIBSCBS`, `gIBS`, `gCBS`, `gEstornoCred`.
-- `ItemClassificado`: Item classificado: tudo o que o cálculo precisa, sem fato de negócio (CFOP, cliente, descrição). Membros: `n`, `cst`, `cClassTrib`, `base`, `quantidade`, `unidade`, `regular`, `aliquotasInformadas`, `diferimento`, `devolucaoDeTributo`, `transferenciaDeCredito`, `ajusteDeCompetencia`, `estornoDeCredito`, `creditoPresumido`, `creditoZfm`, `monofasia`, `impostoSeletivo`.
-- `ItemDasRegras`: Membros: `nItem`, `IBSCBS`, `ncm`, `vProd`, `combustivelMonofasico`, `bemMovelUsado`.
+- `IBSCBS`: Grupo `IBSCBS` do item. Os grupos de escolha exclusiva (UB14k) seguem os indicadores da CST. Membros: `CST`, `cClassTrib`, `gIBSCBS`, `gIBSCBSMono`, `gTransfCred`, `gAjusteCompet`, `gEstornoCred`, `gCredPresOper`, `gCredPresIBSZFM`.
+- `IBSCBSTot`: Membros: `vBCIBSCBS`, `gIBS`, `gCBS`, `gMono`, `gEstornoCred`.
+- `ItemClassificado`: Item classificado: tudo o que o cálculo precisa, sem fato de negócio (CFOP, cliente, descrição). Membros: `n`, `cst`, `cClassTrib`, `base`, `quantidade`, `unidade`, `regular`, `aliquotasInformadas`, `diferimento`, `reducaoDaBase`, `areaIncentivada`, `transicaoArt408`, `devolucaoDeTributo`, `transferenciaDeCredito`, `ajusteDeCompetencia`, `estornoDeCredito`, `creditoPresumido`, `creditoZfm`, `monofasia`, `impostoSeletivo`.
+- `ItemDasRegras`: Membros: `nItem`, `IBSCBS`, `ncm`, `vProd`, `combustivelMonofasico`, `qTrib`, `combustivel`, `bemMovelUsado`, `bemDeCapital`.
 - `Local`: Local da operação para a alíquota por ente (a partir de 2029, cada UF e município fixa a sua). Membros: `uf`, `cMun`.
 - `LocalDaOperacao`: Local da operação (define as alíquotas próprias de UF e município, quando houver). Membros: `uf`, `cMun`.
+- `Monofasia`: O que o item monofásico informa, com os nomes do leiaute (NT 2025.002, UB84). Membros: `gIBSMonoAdRem`, `gIBSMonoAdValorem`, `gCBSMonoAdRem`, `gCBSMonoAdValorem`, `mistura`.
 - `NaoImplementada`: Regra da NT que este pacote não confere, com o motivo. Membros: `id`, `motivo`.
 - `OpcaoDaPergunta`: Membros: `rotulo`, `cClassTrib`.
 - `OperacaoClassificada`: Membros: `modelo`, `local`, `compraGovernamental`, `tpNFDebito`, `itens`.
@@ -108,6 +119,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `Pergunta`: Membros: `id`, `item`, `texto`, `opcoes`.
 - `Procedencia`: Membros: `por`, `nome`, `em`, `versaoDoConteudo`, `dataDeReferencia`, `fonte`, `confianca`, `evidencia`.
 - `ProvedorDeAliquotas`: Fonte de alíquotas por data. `nominal` é a alíquota "padrão" do cClassTrib; `referencia`, a nacional uniforme. Membros: `id`, `nominal()`, `referencia()`.
+- `ReducaoDaBase`: Redução da base na venda e na revenda de bens de capital usados (`gRedBC`, UB16a; LC 214/2025, arts. 406 e 407), já apurada. Ao menos um dos dois valores. Membros: `vRedBCIBS`, `vRedBCCBS`.
 - `RegistroAliquotaDeReferencia`: Membros: `tributo`, `vigencia`, `situacao`, `aliquota`, `legal`, `nota`, `fontes`.
 - `RegistroAliquotaPadrao`: Alíquota própria de um ente (lei estadual ou municipal, art. 14 da LC 214/2025). Membros: `tributo`, `ente`, `vigencia`, `aliquota`, `legal`, `fontes`.
 - `Regra` (estende `DescricaoDaRegra`): Membros: `conferir()`.
@@ -129,9 +141,11 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 ### Tipos
 
 - `Ambiente`: `type Ambiente = 'producao' | 'homologacao'`
+- `CombustivelMonofasico`: Combustíveis do anexo da Portaria MF nº 3.074/2026, na ordem dos incisos I a VIII. `type CombustivelMonofasico = 'gasolina' | 'etanol_anidro' | 'diesel' | 'biodiesel' | 'glp' | 'etanol_hidratado' | 'querosene_de_aviacao' | 'oleo_combustivel'`
 - `DataIso`: Tipos do `@sinete/ibs-cbs/aliquotas`. Datas são civis (`AAAA-MM-DD`) no tempo do fato gerador; decimais vêm como texto. `type DataIso = string`
 - `Dec`: `type Dec = string`
 - `EntradaDoItem`: Dados do item para o cálculo que a determinação não produz (base, tributação regular, diferimento...). `type EntradaDoItem = Omit<ItemClassificado, 'n' | 'cst' | 'cClassTrib'>`
+- `FormaDaMonofasia`: Ad rem: valor por unidade de medida. Ad valorem: percentual sobre a base. `type FormaDaMonofasia = 'ad_rem' | 'ad_valorem'`
 - `Modelo`: `type Modelo = 55 | 65`
 - `MotivoDaExclusao`: Por que um código saiu: `type MotivoDaExclusao = 'vigencia' | 'dfe' | 'tipo-de-nota' | 'nomenclatura' | 'ncm' | 'nbs' | 'atores' | 'regra-legal'`
 - `MotivoErroClassificacao`: Motivo de uma classificação recusada pelo motor, estável como o `code`.
@@ -152,6 +166,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 ### Constantes
 
 - `ATOR_PRODUTOR_RURAL_NAO_CONTRIBUINTE`: Id do ator "Produtor rural não contribuinte" na tabela de atores da Calculadora (V0057). `ATOR_PRODUTOR_RURAL_NAO_CONTRIBUINTE = 14`
+- `DECLARACAO_DE_PAGAMENTO`: Declaração de Pagamento ao Fornecedor (`xDecPag`, NT 2025.002 v1.61, UB122a): a SEFAZ só aceita um destes dois textos, com e sem acentuação. São os literais do leiauteNFe do PL_010i. `DECLARACAO_DE_PAGAMENTO: { readonly comAcentos: string; readonly semAcentos: string; }`
 - `ESCALA_INTERNA`: Escala interna de todo resultado de expressão (`ArredondamentoUtils.PRECISAO_INTERNA`). `ESCALA_INTERNA = 8`
 - `NAO_IMPLEMENTADAS`: Regras da NT que este pacote ainda não confere, com o motivo. `NAO_IMPLEMENTADAS: readonly NaoImplementada[]`
 - `REDISTRIBUICAO_A_PARTIR_DE`: Primeiro dia em que a redistribuição do art. 473 vale. `REDISTRIBUICAO_A_PARTIR_DE: DataIso`
@@ -212,10 +227,11 @@ Toda alíquota é `oficial` (com dispositivo legal e fonte), `informada` (pelo u
 
 `@sinete/ibs-cbs/calcular`: cálculo do IBS e da CBS a partir de uma operação já classificada.
 
-Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e devolve o `Roc`, com os grupos da NT 2025.002 (`gIBSCBS`, `gRed`, `gDif`, `gDevTrib`, `gTribRegular`, `gTribCompraGov`, `gTransfCred`, `gAjusteCompet`, `gEstornoCred`, `gCredPresOper`, `gCredPresIBSZFM`) e os totais `IBSCBSTot`. As regras vêm do `@sinete/ibs-cbs-dados`, as alíquotas do `@sinete/ibs-cbs/aliquotas`. Monofasia, Imposto Seletivo e alíquotas combinadas lançam `ErroRegimeNaoSuportado`: nunca sai valor zerado no lugar de um regime que o motor não calcula.
+Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e devolve o `Roc`, com os grupos da NT 2025.002 (`gIBSCBS`, `gIBSCBSMono`, `gRed`, `gDif`, `gDevTrib`, `gTribRegular`, `gTribCompraGov`, `gTransfCred`, `gAjusteCompet`, `gEstornoCred`, `gCredPresOper`, `gCredPresIBSZFM`) e os totais `IBSCBSTot`. As regras vêm do `@sinete/ibs-cbs-dados`, as alíquotas do `@sinete/ibs-cbs/aliquotas`, menos as da monofasia, que vêm no item. Imposto Seletivo e alíquotas combinadas lançam `ErroRegimeNaoSuportado`: nunca sai valor zerado no lugar de um regime que o motor não calcula.
 
 ### Funções
 
+- `aliquotaDaCbsMonofasica`: Alíquota da CBS por unidade de medida no dia do fato gerador, pela Portaria MF nº 3.074/2026 e, a partir de 01/03/2027, pelo anexo da Portaria MF nº 3.543/2026. `aliquotaDaCbsMonofasica(combustivel: CombustivelMonofasico, dia: DataIso): AliquotaDaCbsMonofasica | undefined`
 - `avaliar`: `avaliar(expressao: string, variaveis: Variaveis): Decimal`
 - `calcular`: Calcula IBS e CBS da operação. Lança `ErroClassificacao`, `ErroRegimeNaoSuportado` ou `ErroAliquotaDesconhecida`. `calcular(op: OperacaoClassificada, opcoes: CalcularOpcoes): Roc`
 - `calcularEm`: Variante com a data civil do fato gerador já resolvida (`AAAA-MM-DD`): para reprocessamento e para o oráculo, que trabalham com a data que a Calculadora recebe. `calcularEm(op: OperacaoClassificada, opcoes: { readonly dataset: DatasetIbsCbs; readonly aliquotas: ProvedorDeAliquotas; readonly data: DataIso; }): Roc`
@@ -224,6 +240,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 - `dePercentual`: Percentual (`'0.9'`) para fração com 8 casas HALF_EVEN, como o `dividirPorCem` da Calculadora. `dePercentual(valor: Decimal): Decimal`
 - `dinheiro`: Valor monetário com 2 casas, HALF_EVEN. `dinheiro(valor: Decimal): string`
 - `enteDe`: Ente equivalente para a redistribuição. `enteDe(tp: TpEnteGov): Ente`
+- `formasDaMonofasia`: Forma de cada tributo monofásico numa nota emitida no dia (NT 2025.002, UB85a-10): em 2026 os dois são ad valorem; em 2027 e 2028 a CBS é ad rem; de 2029 em diante, os dois. `formasDaMonofasia(emissao: DataIso): FormasDaMonofasia`
 - `paraPercentual`: Fração (`0.009`) para percentual (`0.9`), sem arredondar (`movePointRight(2)`). `paraPercentual(fracao: Decimal): Decimal`
 - `percentual`: Percentual com 4 casas HALF_EVEN, sem zeros à direita e com no mínimo 2 casas (`'0.90'`, `'0.1234'`, `'60.00'`). `percentual(valor: Decimal): string`
 - `redistribuir`: Valores que cada ente efetivamente recebe. `transferPercent` é o percentual da CBS transferido ao ente contratante (`'0'` até 2028), já em fração de 8 casas. `redistribuir(valores: ValoresCompraGov, tp: TpEnteGov, data: DataIso, fracaoTransferida: Decimal): ValoresCompraGov`
@@ -239,38 +256,49 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 ### Interfaces
 
 - `AliquotaAplicada`: Membros: `tributo`, `valor`, `situacao`, `origem`, `legal`, `motivo`.
+- `AliquotaDaCbsMonofasica`: Membros: `adRemCBS`, `unidade`, `descricao`, `fonte`, `observacao`.
 - `AliquotasInformadas`: Alíquotas nominais informadas pelo usuário para o item, em percentual, com motivo obrigatório. Membros: `CBS`, `IBSUF`, `IBSMun`, `motivo`.
+- `AreaIncentivada`: CBS zero na ZFM e nas ALC (`gALCZFMCBS`, UB66a; LC 214/2025, arts. 451 e 466). Membros: `tpALCZFMCBS`, `nProcSuframa`.
 - `CalcularOpcoes`: Membros: `dataset`, `aliquotas`, `tempo`, `deslocamentoMin`.
 - `CompraGovernamental`: Membros: `tpEnteGov`, `tpOperGov`.
-- `CreditoPresumido`: Crédito presumido da operação (`gCredPresOper`). Membros: `cCredPres`, `vBCCredPres`, `ibs`, `cbs`, `bemMovelUsado`.
+- `CreditoPresumido`: Crédito presumido da operação (`gCredPresOper`). Membros: `cCredPres`, `vBCCredPres`, `ibs`, `cbs`, `bemMovelUsado`, `emitenteNaSuframa`, `declaracaoDePagamento`.
 - `CreditoPresumidoTributo`: Membros: `pCredPres`, `condicional`.
 - `CreditoPresumidoZfm`: Crédito presumido do IBS na ZFM (`gCredPresIBSZFM`), com o valor apurado sobre o saldo devedor. Membros: `competApur`, `tpCredPresIBSZFM`, `vCredPresIBSZFM`.
 - `EntradaDoRastro`: Uma conta do cálculo, com as entradas em precisão interna (8 casas), para auditoria. Membros: `item`, `tributo`, `campo`, `formula`, `entradas`, `resultado`.
-- `GCBS`: Membros: `pCBS`, `gDif`, `gDevTrib`, `gRed`, `vCBS`.
+- `FormasDaMonofasia`: Membros: `IBS`, `CBS`.
+- `GALCZFMCBS`: CBS que valeria fora da área incentivada (UB66a). Membros: `tpALCZFMCBS`, `nProcSuframa`, `pAliqEfetRegCBS`, `vTribRegCBS`.
+- `GCBS`: Membros: `pCBS`, `indTransicao408`, `gDif`, `gDevTrib`, `gRed`, `gALCZFMCBS`, `vCBS`.
 - `GCredPresIBSZFM`: Membros: `competApur`, `tpCredPresIBSZFM`, `vCredPresIBSZFM`.
-- `GCredPresOper`: Membros: `vBCCredPres`, `cCredPres`, `gIBSCredPres`, `gCBSCredPres`.
+- `GCredPresOper`: Membros: `vBCCredPres`, `cCredPres`, `xDecPag`, `gIBSCredPres`, `gCBSCredPres`.
 - `GCredPresTributo`: Membros: `pCredPres`, `vCredPres`, `vCredPresCondSus`.
 - `GDevTrib`: Membros: `pDevTrib`, `vDevTrib`.
 - `GDif`: Membros: `pDif`, `vDif`.
-- `GIBSCBS`: Membros: `vBC`, `gIBSUF`, `gIBSMun`, `vIBS`, `gCBS`, `gTribRegular`, `gTribCompraGov`.
+- `GIBSCBS`: Membros: `vBC`, `gRedBC`, `gIBSUF`, `gIBSMun`, `vIBS`, `gCBS`, `gTribRegular`, `gTribCompraGov`.
+- `GIBSCBSMono`: Grupo `gIBSCBSMono` do item (UB84). Membros: `gIBSMonoAdRem`, `gIBSMonoAdValorem`, `gCBSMonoAdRem`, `gCBSMonoAdValorem`, `vTotIBSMonoItem`, `vTotCBSMonoItem`.
 - `GIBSMun`: Membros: `pIBSMun`, `gDif`, `gRed`, `vIBSMun`.
 - `GIBSUF`: Membros: `pIBSUF`, `gDif`, `gRed`, `vIBSUF`.
+- `GMono`: Totais da monofasia (`gMono`, W57). Membros: `vIBSMono`, `vCBSMono`, `vIBSMonoReten`, `vCBSMonoReten`, `vIBSMonoRet`, `vCBSMonoRet`.
 - `GRed`: Membros: `pRedAliq`, `pAliqEfet`.
+- `GRedBC`: Membros: `vRedBCIBS`, `vRedBCCBS`.
 - `GTribCompraGov`: Membros: `pAliqIBSUF`, `vTribIBSUF`, `pAliqIBSMun`, `vTribIBSMun`, `pAliqCBS`, `vTribCBS`.
 - `GTribRegular`: Membros: `CSTReg`, `cClassTribReg`, `pAliqEfetRegIBSUF`, `vTribRegIBSUF`, `pAliqEfetRegIBSMun`, `vTribRegIBSMun`, `pAliqEfetRegCBS`, `vTribRegCBS`.
-- `IBSCBS`: Grupo `IBSCBS` do item. Os grupos de escolha exclusiva (UB14k) seguem os indicadores da CST. Membros: `CST`, `cClassTrib`, `gIBSCBS`, `gTransfCred`, `gAjusteCompet`, `gEstornoCred`, `gCredPresOper`, `gCredPresIBSZFM`.
-- `IBSCBSTot`: Membros: `vBCIBSCBS`, `gIBS`, `gCBS`, `gEstornoCred`.
-- `ItemClassificado`: Item classificado: tudo o que o cálculo precisa, sem fato de negócio (CFOP, cliente, descrição). Membros: `n`, `cst`, `cClassTrib`, `base`, `quantidade`, `unidade`, `regular`, `aliquotasInformadas`, `diferimento`, `devolucaoDeTributo`, `transferenciaDeCredito`, `ajusteDeCompetencia`, `estornoDeCredito`, `creditoPresumido`, `creditoZfm`, `monofasia`, `impostoSeletivo`.
+- `IBSCBS`: Grupo `IBSCBS` do item. Os grupos de escolha exclusiva (UB14k) seguem os indicadores da CST. Membros: `CST`, `cClassTrib`, `gIBSCBS`, `gIBSCBSMono`, `gTransfCred`, `gAjusteCompet`, `gEstornoCred`, `gCredPresOper`, `gCredPresIBSZFM`.
+- `IBSCBSTot`: Membros: `vBCIBSCBS`, `gIBS`, `gCBS`, `gMono`, `gEstornoCred`.
+- `ItemClassificado`: Item classificado: tudo o que o cálculo precisa, sem fato de negócio (CFOP, cliente, descrição). Membros: `n`, `cst`, `cClassTrib`, `base`, `quantidade`, `unidade`, `regular`, `aliquotasInformadas`, `diferimento`, `reducaoDaBase`, `areaIncentivada`, `transicaoArt408`, `devolucaoDeTributo`, `transferenciaDeCredito`, `ajusteDeCompetencia`, `estornoDeCredito`, `creditoPresumido`, `creditoZfm`, `monofasia`, `impostoSeletivo`.
 - `LocalDaOperacao`: Local da operação (define as alíquotas próprias de UF e município, quando houver). Membros: `uf`, `cMun`.
+- `Monofasia`: O que o item monofásico informa, com os nomes do leiaute (NT 2025.002, UB84). Membros: `gIBSMonoAdRem`, `gIBSMonoAdValorem`, `gCBSMonoAdRem`, `gCBSMonoAdValorem`, `mistura`.
 - `OperacaoClassificada`: Membros: `modelo`, `local`, `compraGovernamental`, `tpNFDebito`, `itens`.
+- `ReducaoDaBase`: Redução da base na venda e na revenda de bens de capital usados (`gRedBC`, UB16a; LC 214/2025, arts. 406 e 407), já apurada. Ao menos um dos dois valores. Membros: `vRedBCIBS`, `vRedBCCBS`.
 - `Roc`: Membros: `dataDeReferencia`, `oper`, `itens`, `total`, `simulado`, `versaoDoConteudo`, `idDasAliquotas`, `rastro`.
 - `RocItem`: Membros: `nItem`, `IBSCBS`, `aliquotas`, `simulado`.
 - `TributacaoRegular`: Grupo de tributação regular (`gTribRegular`), exigido pelos cClassTrib de suspensão e afins. Membros: `cst`, `cClassTrib`.
 
 ### Tipos
 
+- `CombustivelMonofasico`: Combustíveis do anexo da Portaria MF nº 3.074/2026, na ordem dos incisos I a VIII. `type CombustivelMonofasico = 'gasolina' | 'etanol_anidro' | 'diesel' | 'biodiesel' | 'glp' | 'etanol_hidratado' | 'querosene_de_aviacao' | 'oleo_combustivel'`
 - `DataIso`: Data civil `AAAA-MM-DD`. `type DataIso = string`
 - `Dec`: Decimal em texto (`'1000.00'`, `'0.9'`). `type Dec = string`
+- `FormaDaMonofasia`: Ad rem: valor por unidade de medida. Ad valorem: percentual sobre a base. `type FormaDaMonofasia = 'ad_rem' | 'ad_valorem'`
 - `MotivoErroClassificacao`: Motivo de uma classificação recusada pelo motor, estável como o `code`.
 - `OrigemDaAliquota`: De onde veio a alíquota usada para um tributo. `type OrigemDaAliquota = 'provedor-nominal' | 'provedor-referencia' | 'dataset-fixa' | 'informada' | 'sem-aliquota'`
 - `RegimeNaoSuportado`: Regime que o motor ainda não calcula. Nunca sai um valor preenchido com zero no lugar. `type RegimeNaoSuportado = 'monofasia' | 'imposto-seletivo' | 'aliquotas-combinadas' | 'ajuste'`
@@ -281,6 +309,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 
 ### Constantes
 
+- `DECLARACAO_DE_PAGAMENTO`: Declaração de Pagamento ao Fornecedor (`xDecPag`, NT 2025.002 v1.61, UB122a): a SEFAZ só aceita um destes dois textos, com e sem acentuação. São os literais do leiauteNFe do PL_010i. `DECLARACAO_DE_PAGAMENTO: { readonly comAcentos: string; readonly semAcentos: string; }`
 - `ESCALA_INTERNA`: Escala interna de todo resultado de expressão (`ArredondamentoUtils.PRECISAO_INTERNA`). `ESCALA_INTERNA = 8`
 - `REDISTRIBUICAO_A_PARTIR_DE`: Primeiro dia em que a redistribuição do art. 473 vale. `REDISTRIBUICAO_A_PARTIR_DE: DataIso`
 - `VARIAVEIS_DAS_EXPRESSOES`: Variáveis que as expressões oficiais podem citar (`VariavelExpressao` da Calculadora). `VARIAVEIS_DAS_EXPRESSOES: readonly string[]`
@@ -295,6 +324,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 
 - `ativa`: A regra está implantada para o documento na data de emissão e no ambiente, e a NT ainda não a removeu. `ativa(regra: DescricaoDaRegra, documento: DocumentoDasRegras, ambiente: Ambiente, emissao: string): boolean`
 - `documentoDoRoc`: Documento para `validar` a partir do `Roc` do motor, com os campos de identificação que o `Roc` não tem. `documentoDoRoc(roc: Roc, identificacao: Omit<DocumentoDasRegras, 'itens' | 'IBSCBSTot' | 'gCompraGov'> & { readonly itens?: readonly Omit<DocumentoDasRegras['itens'][number], 'IBSCBS'>[]; }): DocumentoDasRegras`
+- `misturaObrigatoria`: Percentual obrigatório de etanol anidro do produto no dia, pela tabela da IT 2025.004 (`pBioObrig`). `undefined` para o produto que não está na tabela, que só tem gasolinas, e para dia anterior a ela. `misturaObrigatoria(cProdANP: string, dia: DataIso): string | undefined`
 - `validar`: `validar(documento: DocumentoDasRegras, opcoes: ValidarOpcoes): RelatorioDeValidacao`
 
 ### Interfaces
@@ -303,7 +333,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 - `ContextoDaRegra`: Contexto de uma validação. Membros: `documento`, `conteudo`, `emissao`, `ambiente`, `ignorarAtivacao`, `aliquotas`.
 - `DescricaoDaRegra`: Membros: `id`, `cStat`, `titulo`, `modelos`, `ativacao`, `fonte`, `nota`.
 - `DocumentoDasRegras`: Membros: `modelo`, `crt`, `finNFe`, `tpRegimeIBSCBS`, `ISUFEmit`, `tpNFDebito`, `tpNFCredito`, `emissaoReferenciada`, `munEmitente`, `munDestinatario`, `gCompraGov`, `itens`, `IBSCBSTot`.
-- `ItemDasRegras`: Membros: `nItem`, `IBSCBS`, `ncm`, `vProd`, `combustivelMonofasico`, `bemMovelUsado`.
+- `ItemDasRegras`: Membros: `nItem`, `IBSCBS`, `ncm`, `vProd`, `combustivelMonofasico`, `qTrib`, `combustivel`, `bemMovelUsado`, `bemDeCapital`.
 - `NaoImplementada`: Regra da NT que este pacote não confere, com o motivo. Membros: `id`, `motivo`.
 - `Regra` (estende `DescricaoDaRegra`): Membros: `conferir()`.
 - `RelatorioDeValidacao`: Membros: `violacoes`, `avaliadas`, `inativas`, `dataDaEmissao`, `dataDoFato`.

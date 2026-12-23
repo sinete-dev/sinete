@@ -1,0 +1,36 @@
+{
+  "fonte": {
+    "id": "nt-2025.002-v1.61",
+    "titulo": "NT 2025.002-RTC v1.61 (NF-e e NFC-e), tabela de forma por ano na UB85a-10 e fórmulas da UB89a-10, UB94a-10, UB99a-10 e UB104a-10",
+    "publicadaEm": "2026-12-09",
+    "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=YtdheW9Fohk=",
+    "sha256": "33ad7fa015878a9e0f1e7a84b93828e5cca39bdc1e87a26249726fa99f7b883f"
+  },
+  "formasPorEmissao": [
+    {
+      "desde": "2026-01-01",
+      "IBS": "ad_valorem",
+      "CBS": "ad_valorem"
+    },
+    {
+      "desde": "2027-01-01",
+      "IBS": "ad_valorem",
+      "CBS": "ad_rem"
+    },
+    {
+      "desde": "2029-01-01",
+      "IBS": "ad_rem",
+      "CBS": "ad_rem"
+    }
+  ],
+  "diferencaDeMistura": [
+    {
+      "cClassTrib": "620004",
+      "sentido": "acima"
+    },
+    {
+      "cClassTrib": "620005",
+      "sentido": "abaixo"
+    }
+  ]
+}

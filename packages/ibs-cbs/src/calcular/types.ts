@@ -65,6 +65,33 @@ export interface CreditoPresumido {
    * veda (NT 2025.002 v1.51, UB120-20, exceção).
    */
   readonly bemMovelUsado?: boolean;
+  /**
+   * Emitente com inscrição na Suframa (`ISUFEmit`): os créditos 7, 10, 11 e 13 valem mesmo com cClassTrib que veda o
+   * crédito presumido (NT 2025.002 v1.61, UB120-20, exceção 2).
+   */
+  readonly emitenteNaSuframa?: boolean;
+  /**
+   * Declara que a operação já foi paga ao fornecedor (`xDecPag`, UB122a), nos créditos que pedem a declaração
+   * (`exigeDeclaracaoDePagamento`). É uma declaração de quem emite: o motor nunca a presume.
+   */
+  readonly declaracaoDePagamento?: boolean;
+}
+
+/**
+ * Redução da base na venda e na revenda de bens de capital usados (`gRedBC`, UB16a; LC 214/2025, arts. 406 e 407), já
+ * apurada. Ao menos um dos dois valores.
+ */
+export interface ReducaoDaBase {
+  readonly vRedBCIBS?: Dec;
+  readonly vRedBCCBS?: Dec;
+}
+
+/** CBS zero na ZFM e nas ALC (`gALCZFMCBS`, UB66a; LC 214/2025, arts. 451 e 466). */
+export interface AreaIncentivada {
+  /** 1: sem processo industrial na Suframa. 2: operação industrial com processo aprovado para o item. */
+  readonly tpALCZFMCBS: 1 | 2;
+  /** Número do processo na Suframa, de 8 a 12 caracteres. Obrigatório no tipo 2 (UB66c-10). */
+  readonly nProcSuframa?: string;
 }
 
 /** Crédito presumido do IBS na ZFM (`gCredPresIBSZFM`), com o valor apurado sobre o saldo devedor. */
@@ -75,13 +102,55 @@ export interface CreditoPresumidoZfm {
   readonly vCredPresIBSZFM: Dec;
 }
 
+/**
+ * O que o item monofásico informa, com os nomes do leiaute (NT 2025.002, UB84). O motor calcula os valores, a quantidade
+ * de biocombustível da diferença de mistura e os totais do item. As alíquotas vêm de quem integra: a tabela por produto
+ * que a NT cita ainda não foi publicada. `aliquotaDaCbsMonofasica` traz as da CBS, das portarias do Ministério da
+ * Fazenda. O motor não aplica a elas o redutor da compra governamental.
+ *
+ * Cada tributo vai numa das duas formas, ad rem (valor por unidade de medida) ou ad valorem (percentual), pelo ano da
+ * emissão: `formasDaMonofasia` diz qual. Os grupos dentro dela seguem o cClassTrib.
+ */
+export interface Monofasia {
+  readonly gIBSMonoAdRem?: {
+    /** `qBCMono` ausente: a `quantidade` do item. */
+    readonly gMonoPadrao?: { readonly qBCMono?: Dec; readonly adRemIBS: Dec };
+    readonly gMonoReten?: { readonly qBCMonoReten: Dec; readonly adRemIBSReten: Dec };
+    readonly gMonoRet?: { readonly vIBSMonoRet: Dec };
+    /** Alíquota do biocombustível, aplicada à diferença de `mistura`. */
+    readonly gpBioDiferenca?: { readonly adRemIBSBioComb: Dec };
+  };
+  readonly gIBSMonoAdValorem?: {
+    readonly gMonoPadrao?: { readonly vBCMono: Dec; readonly pAliqMonoUF: Dec; readonly pAliqMonoMun: Dec };
+    readonly gMonoReten?: { readonly vBCMonoReten: Dec; readonly pAliqMonoReten: Dec };
+    readonly gMonoRet?: { readonly vIBSMonoRet: Dec };
+    /** Valor de referência por unidade e alíquota do biocombustível, aplicados à diferença de `mistura`. */
+    readonly gpBioDiferenca?: { readonly vRefBioComb: Dec; readonly pAliqIBSBioComb: Dec };
+  };
+  readonly gCBSMonoAdRem?: {
+    /** `qBCMono` ausente: a `quantidade` do item. */
+    readonly gMonoPadrao?: { readonly qBCMono?: Dec; readonly adRemCBS: Dec };
+    readonly gMonoReten?: { readonly qBCMonoReten: Dec; readonly adRemCBSReten: Dec };
+    readonly gMonoRet?: { readonly vCBSMonoRet: Dec };
+    readonly gpBioDiferenca?: { readonly adRemCBSBioComb: Dec };
+  };
+  readonly gCBSMonoAdValorem?: {
+    readonly gMonoPadrao?: { readonly vBCMono: Dec; readonly pAliqMonoCBS: Dec };
+    readonly gMonoReten?: { readonly vBCMonoReten: Dec; readonly pAliqMonoReten: Dec };
+    readonly gMonoRet?: { readonly vCBSMonoRet: Dec };
+    readonly gpBioDiferenca?: { readonly vRefBioComb: Dec; readonly pAliqCBSBioComb: Dec };
+  };
+  /** Percentual de biocombustível do produto e o obrigatório, para a diferença de mistura (620004 e 620005). */
+  readonly mistura?: { readonly pBio: Dec; readonly pBioObrig: Dec };
+}
+
 /** Item classificado: tudo o que o cálculo precisa, sem fato de negócio (CFOP, cliente, descrição). */
 export interface ItemClassificado {
   /** Número do item (`nItem`). */
   readonly n: number;
   readonly cst: string;
   readonly cClassTrib: string;
-  /** Base de cálculo do IBS e da CBS (`vBC`) já apurada. A composição da UB16-10 ainda é "implementação futura". */
+  /** Base de cálculo do IBS e da CBS (`vBC`) já apurada: a SEFAZ não confere a composição (UB16-10 removida pela NT 2026.008). */
   readonly base: Dec;
   readonly quantidade?: Dec;
   readonly unidade?: string;
@@ -89,6 +158,14 @@ export interface ItemClassificado {
   readonly aliquotasInformadas?: AliquotasInformadas;
   /** Percentual de diferimento por tributo, sobrepondo o do tratamento tributário do cClassTrib. */
   readonly diferimento?: Partial<Record<TributoDaAliquota, Dec>>;
+  readonly reducaoDaBase?: ReducaoDaBase;
+  /** A CBS sai zero, e o grupo informa a que valeria fora da área incentivada. */
+  readonly areaIncentivada?: AreaIncentivada;
+  /**
+   * Fornecimento ainda tributado pelo PIS e pela Cofins (`indTransicao408`, UB56a; LC 214/2025, art. 408). A CBS sai
+   * zero, a menos que `aliquotasInformadas.CBS` diga outra.
+   */
+  readonly transicaoArt408?: boolean;
   /** Devolução de tributos (`gDevTrib`), só da CBS: percentual devolvido. */
   readonly devolucaoDeTributo?: { readonly pDevTrib: Dec };
   /** `gTransfCred`: valores transferidos (CST 800). */
@@ -101,11 +178,19 @@ export interface ItemClassificado {
   /** `gAjusteCompet`: ajuste de competência (CST 811). */
   readonly ajusteDeCompetencia?: { readonly competApur: string; readonly vIBS: Dec; readonly vCBS: Dec };
   /** `gEstornoCred`: estorno de crédito. */
-  readonly estornoDeCredito?: { readonly vIBSEstCred: Dec; readonly vCBSEstCred: Dec };
+  readonly estornoDeCredito?: {
+    readonly vIBSEstCred: Dec;
+    readonly vCBSEstCred: Dec;
+    /** Dia da perda, `AAAA-MM-DD` (UB118a), na nota de débito de perda em estoque (`tpNFDebito` 07). */
+    readonly dPerda?: DataIso;
+  };
   readonly creditoPresumido?: CreditoPresumido;
   readonly creditoZfm?: CreditoPresumidoZfm;
-  /** Monofasia: não suportada; informar lança `ErroRegimeNaoSuportado`. */
-  readonly monofasia?: unknown;
+  /**
+   * Tributação monofásica de combustíveis (`gIBSCBSMono`, UB84), obrigatória na CST 620. Nela o item não usa `base` nem
+   * o provedor de alíquotas.
+   */
+  readonly monofasia?: Monofasia;
   /** Imposto Seletivo: não suportado; informar lança `ErroRegimeNaoSuportado`. */
   readonly impostoSeletivo?: unknown;
 }
@@ -151,11 +236,26 @@ export interface GIBSMun {
   readonly vIBSMun: Dec;
 }
 
+/** CBS que valeria fora da área incentivada (UB66a). */
+export interface GALCZFMCBS {
+  readonly tpALCZFMCBS: 1 | 2;
+  readonly nProcSuframa?: string;
+  readonly pAliqEfetRegCBS: Dec;
+  readonly vTribRegCBS: Dec;
+}
+
+export interface GRedBC {
+  readonly vRedBCIBS?: Dec;
+  readonly vRedBCCBS?: Dec;
+}
+
 export interface GCBS {
   readonly pCBS: Dec;
+  readonly indTransicao408?: '1';
   readonly gDif?: GDif;
   readonly gDevTrib?: GDevTrib;
   readonly gRed?: GRed;
+  readonly gALCZFMCBS?: GALCZFMCBS;
   readonly vCBS: Dec;
 }
 
@@ -181,6 +281,7 @@ export interface GTribCompraGov {
 
 export interface GIBSCBS {
   readonly vBC: Dec;
+  readonly gRedBC?: GRedBC;
   readonly gIBSUF: GIBSUF;
   readonly gIBSMun: GIBSMun;
   readonly vIBS: Dec;
@@ -198,6 +299,7 @@ export interface GCredPresTributo {
 export interface GCredPresOper {
   readonly vBCCredPres: Dec;
   readonly cCredPres: number;
+  readonly xDecPag?: string;
   readonly gIBSCredPres?: GCredPresTributo;
   readonly gCBSCredPres?: GCredPresTributo;
 }
@@ -208,14 +310,63 @@ export interface GCredPresIBSZFM {
   readonly vCredPresIBSZFM: Dec;
 }
 
+/** Grupo `gIBSCBSMono` do item (UB84). */
+export interface GIBSCBSMono {
+  readonly gIBSMonoAdRem?: {
+    readonly gMonoPadrao?: { readonly qBCMono: Dec; readonly adRemIBS: Dec; readonly vIBSMono: Dec };
+    readonly gMonoReten?: { readonly qBCMonoReten: Dec; readonly adRemIBSReten: Dec; readonly vIBSMonoReten: Dec };
+    readonly gMonoRet?: { readonly vIBSMonoRet: Dec };
+    readonly gpBioDiferenca?: { readonly qBCBioComb: Dec; readonly vIBSDiferenca: Dec };
+  };
+  readonly gIBSMonoAdValorem?: {
+    readonly gMonoPadrao?: {
+      readonly vBCMono: Dec;
+      readonly pAliqMonoUF: Dec;
+      readonly vIBSMonoUF: Dec;
+      readonly pAliqMonoMun: Dec;
+      readonly vIBSMonoMun: Dec;
+      readonly vIBSMono: Dec;
+    };
+    readonly gMonoReten?: { readonly vBCMonoReten: Dec; readonly pAliqMonoReten: Dec; readonly vIBSMonoReten: Dec };
+    readonly gMonoRet?: { readonly vIBSMonoRet: Dec };
+    readonly gpBioDiferenca?: { readonly qBCBioComb: Dec; readonly vIBSDiferenca: Dec };
+  };
+  readonly gCBSMonoAdRem?: {
+    readonly gMonoPadrao?: { readonly qBCMono: Dec; readonly adRemCBS: Dec; readonly vCBSMono: Dec };
+    readonly gMonoReten?: { readonly qBCMonoReten: Dec; readonly adRemCBSReten: Dec; readonly vCBSMonoReten: Dec };
+    readonly gMonoRet?: { readonly vCBSMonoRet: Dec };
+    readonly gpBioDiferenca?: { readonly qBCBioComb: Dec; readonly vCBSDiferenca: Dec };
+  };
+  readonly gCBSMonoAdValorem?: {
+    readonly gMonoPadrao?: { readonly vBCMono: Dec; readonly pAliqMonoCBS: Dec; readonly vCBSMono: Dec };
+    readonly gMonoReten?: { readonly vBCMonoReten: Dec; readonly pAliqMonoReten: Dec; readonly vCBSMonoReten: Dec };
+    readonly gMonoRet?: { readonly vCBSMonoRet: Dec };
+    readonly gpBioDiferenca?: { readonly qBCBioComb: Dec; readonly vCBSDiferenca: Dec };
+  };
+  /** Padrão mais retenção (UB105a). O retido antes e a diferença de mistura não entram. */
+  readonly vTotIBSMonoItem: Dec;
+  readonly vTotCBSMonoItem: Dec;
+}
+
+/** Totais da monofasia (`gMono`, W57). */
+export interface GMono {
+  readonly vIBSMono: Dec;
+  readonly vCBSMono: Dec;
+  readonly vIBSMonoReten: Dec;
+  readonly vCBSMonoReten: Dec;
+  readonly vIBSMonoRet: Dec;
+  readonly vCBSMonoRet: Dec;
+}
+
 /** Grupo `IBSCBS` do item. Os grupos de escolha exclusiva (UB14k) seguem os indicadores da CST. */
 export interface IBSCBS {
   readonly CST: string;
   readonly cClassTrib: string;
   readonly gIBSCBS?: GIBSCBS;
+  readonly gIBSCBSMono?: GIBSCBSMono;
   readonly gTransfCred?: { readonly competApur?: string; readonly vIBS: Dec; readonly vCBS: Dec };
   readonly gAjusteCompet?: { readonly competApur: string; readonly vIBS: Dec; readonly vCBS: Dec };
-  readonly gEstornoCred?: { readonly vIBSEstCred: Dec; readonly vCBSEstCred: Dec };
+  readonly gEstornoCred?: { readonly vIBSEstCred: Dec; readonly vCBSEstCred: Dec; readonly dPerda?: DataIso };
   readonly gCredPresOper?: GCredPresOper;
   readonly gCredPresIBSZFM?: GCredPresIBSZFM;
 }
@@ -243,7 +394,7 @@ export interface RocItem {
   readonly IBSCBS: IBSCBS;
   /** Alíquotas usadas, por tributo (vazio quando o item não tem `gIBSCBS`). */
   readonly aliquotas: readonly AliquotaAplicada[];
-  /** Alguma alíquota usada não é oficial (informada pelo usuário). */
+  /** Alguma alíquota usada não é oficial (informada pelo usuário). As da monofasia são sempre informadas. */
   readonly simulado: boolean;
 }
 
@@ -263,6 +414,8 @@ export interface IBSCBSTot {
     readonly vCredPres: Dec;
     readonly vCredPresCondSus: Dec;
   };
+  /** Presente quando algum item tem `gIBSCBSMono`. */
+  readonly gMono?: GMono;
   readonly gEstornoCred?: { readonly vIBSEstCred: Dec; readonly vCBSEstCred: Dec };
 }
 

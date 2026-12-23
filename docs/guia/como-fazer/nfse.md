@@ -65,7 +65,7 @@ const d = await emissor.substituir('servico-9-v2', {
 
 `emissor.cancelar({ chave, cMotivo, xMotivo })` registra o evento de cancelamento e101101. Se a resposta se perder ou vier E0840, indicando um evento já vinculado à NFS-e, o emissor consulta o cancelamento de tipo `101101`, sequência `1`. Se encontrá-lo, devolve o evento registrado com `recuperado: true`. O código E0840 sozinho não confirma o cancelamento; sem o evento na consulta, a recusa permanece. Veja [cancelamento](cancelamento.md).
 
-`emissor.consultar(chave)` devolve a NFS-e ou `undefined` quando a Sefin não a conhece. A consulta é REST e não retorna `cStat`. Os outros serviços, como consulta de eventos por tipo e sequência, solicitação de análise fiscal e parâmetros municipais com cache, estão em `emissor.cliente`. A consulta de eventos exige tanto o tipo quanto a sequência, porque a Sefin não lista os eventos de uma NFS-e sem esses dados.
+`emissor.consultar(chave)` devolve a NFS-e ou `undefined` quando a Sefin não a conhece. A consulta é REST e não retorna `cStat`. Os outros serviços, como consulta de eventos por tipo e sequência, solicitação de análise fiscal e parâmetros municipais com cache, estão em `emissor.cliente`. A consulta de eventos exige tanto o tipo quanto a sequência, porque a Sefin não lista os eventos de uma NFS-e sem esses dados. Para todos os eventos de uma chave, o ADN tem outra rota, em `emissor.cliente.distribuicaoEventos(chave)`. Veja [NFS-e recebidas](nfse-recebidas.md).
 
 ## IBS e CBS
 
@@ -86,6 +86,8 @@ A API de geração do DANFSe (Documento Auxiliar da NFS-e) do ADN (Ambiente de D
 
 ## Veja também
 
+- [NFS-e recebidas](nfse-recebidas.md), pela distribuição do ADN.
+- [Confirmar ou rejeitar uma NFS-e recebida](nfse-manifestacao.md).
 - [Cancelamento](cancelamento.md).
 - [Retomada](retomada.md).
 - Referência: [`@sinete/nfse`](../referencia/nfse.md) e [`@sinete/emissor`](../referencia/emissor.md).

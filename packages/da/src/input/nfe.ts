@@ -122,6 +122,9 @@ export interface NotaView {
   readonly tpNF: string;
   readonly tpImp: string;
   readonly tpEmis: string;
+  /** Entrada em contingência e o motivo (B28 e B29); vazios na emissão normal. */
+  readonly dhCont: string;
+  readonly xJust: string;
   readonly tpAmb: string;
   readonly natOp: string;
   readonly indPres: string;
@@ -411,6 +414,8 @@ function view(nfe: TNFe, proc: TNfeProc | undefined): NotaView {
     tpNF: str(ide, 'tpNF') ?? '',
     tpImp: str(ide, 'tpImp') ?? '',
     tpEmis: str(ide, 'tpEmis') ?? '',
+    dhCont: str(ide, 'dhCont') ?? '',
+    xJust: str(ide, 'xJust') ?? '',
     tpAmb: str(ide, 'tpAmb') ?? '',
     natOp: str(ide, 'natOp') ?? '',
     indPres: str(ide, 'indPres') ?? '',

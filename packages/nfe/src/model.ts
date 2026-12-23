@@ -221,9 +221,9 @@ export interface Produto {
   readonly uCom: string;
   /** Quantidade comercial, até 4 casas. */
   readonly qCom: DecimalInput;
-  /** Valor unitário comercial, até 10 casas. */
+  /** Valor unitário comercial, até 10 casas. Sem IBS, CBS e IS, que somam por fora no `vItem` (NT 2026.008 v1.02). */
   readonly vUnCom: DecimalInput;
-  /** Valor bruto; padrão `qCom × vUnCom` arredondado em 2 casas. */
+  /** Valor bruto, com o ICMS e sem IBS, CBS e IS; padrão `qCom × vUnCom` arredondado em 2 casas. */
   readonly vProd?: DecimalInput;
   /**
    * Valor unitário líquido, sem tributo nenhum (I11b, NT 2026.008), até 10 casas. Anda junto com `vProdLiq`. A partir do
@@ -327,7 +327,11 @@ export interface DesoneracaoSt {
   readonly motDesICMSST: '3' | '9' | '12';
 }
 
-/** Parte própria do ICMS. `vBC` padrão: valor da operação (vProd + vFrete + vSeg + vOutro - vDesc) já reduzido por `pRedBC`. */
+/**
+ * Parte própria do ICMS. `vBC` padrão: valor da operação (vProd + vFrete + vSeg + vOutro - vDesc) já reduzido por `pRedBC`,
+ * com IBS e CBS quando `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` os inclui. O `vBC` informado fica como veio. O `vBCST` da
+ * substituição tributária não segue a opção.
+ */
 export interface IcmsProprio {
   /** Padrão `'3'` (valor da operação). */
   readonly modBC?: ModBC;
@@ -772,6 +776,92 @@ export type PisCofinsSt = {
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
+ * Monofasia de combustíveis (`gIBSCBSMono`, CST 620; NT 2025.002, UB84): o que quem emite informa, com os nomes do
+ * leiaute. A calculadora devolve os valores e os totais. A NT ainda não publicou a tabela de alíquotas por produto: elas
+ * vêm daqui, e o redutor da compra governamental não é aplicado a elas. Cada tributo vai em uma forma só, pelo ano da emissão: em 2026 os dois são ad valorem, em 2027 e 2028 a CBS
+ * passa a ad rem, e de 2029 em diante os dois.
+ */
+export interface MonofasiaIbsCbs<N = DecimalInput> {
+  readonly gIBSMonoAdRem?: {
+    /** `qBCMono` ausente: o `qTrib` do item. */
+    readonly gMonoPadrao?: { readonly qBCMono?: N; readonly adRemIBS: N };
+    readonly gMonoReten?: { readonly qBCMonoReten: N; readonly adRemIBSReten: N };
+    readonly gMonoRet?: { readonly vIBSMonoRet: N };
+    /** Alíquota do biocombustível, aplicada à diferença de `mistura`. */
+    readonly gpBioDiferenca?: { readonly adRemIBSBioComb: N };
+  };
+  readonly gIBSMonoAdValorem?: {
+    readonly gMonoPadrao?: { readonly vBCMono: N; readonly pAliqMonoUF: N; readonly pAliqMonoMun: N };
+    readonly gMonoReten?: { readonly vBCMonoReten: N; readonly pAliqMonoReten: N };
+    readonly gMonoRet?: { readonly vIBSMonoRet: N };
+    /** Valor de referência por unidade e alíquota do biocombustível, aplicados à diferença de `mistura`. */
+    readonly gpBioDiferenca?: { readonly vRefBioComb: N; readonly pAliqIBSBioComb: N };
+  };
+  readonly gCBSMonoAdRem?: {
+    /** `qBCMono` ausente: o `qTrib` do item. */
+    readonly gMonoPadrao?: { readonly qBCMono?: N; readonly adRemCBS: N };
+    readonly gMonoReten?: { readonly qBCMonoReten: N; readonly adRemCBSReten: N };
+    readonly gMonoRet?: { readonly vCBSMonoRet: N };
+    readonly gpBioDiferenca?: { readonly adRemCBSBioComb: N };
+  };
+  readonly gCBSMonoAdValorem?: {
+    readonly gMonoPadrao?: { readonly vBCMono: N; readonly pAliqMonoCBS: N };
+    readonly gMonoReten?: { readonly vBCMonoReten: N; readonly pAliqMonoReten: N };
+    readonly gMonoRet?: { readonly vCBSMonoRet: N };
+    readonly gpBioDiferenca?: { readonly vRefBioComb: N; readonly pAliqCBSBioComb: N };
+  };
+  /** Percentual de biocombustível do produto e o obrigatório, para a diferença de mistura (620004 e 620005). */
+  readonly mistura?: { readonly pBio: N; readonly pBioObrig: N };
+}
+
+/**
+ * Crédito presumido da operação (`gCredPresOper`, UB120), aproveitado por quem emite a nota. O código, a base e os
+ * percentuais são de quem emite: o sinete calcula os valores e confere o grupo com a tabela `cCredPres` do governo, sem
+ * dizer quem tem direito. Nos créditos que a tabela manda deduzir (04, 07 e 11), o valor do IBS sai do `vIBS` do item.
+ */
+export interface CreditoPresumidoIbsCbs<N = DecimalInput> {
+  /** Código da tabela `cCredPres` (IT 2025.002). */
+  readonly cCredPres: string;
+  readonly vBCCredPres: N;
+  /** Obrigatório ou vedado conforme o código. */
+  readonly gIBSCredPres?: PercentualDoCreditoPresumido<N>;
+  /** Obrigatório ou vedado conforme o código. */
+  readonly gCBSCredPres?: PercentualDoCreditoPresumido<N>;
+  /**
+   * Quem emite declara que já pagou o fornecedor. Põe em `xDecPag` o texto do leiaute, nos códigos que pedem a declaração.
+   * O sinete nunca a presume.
+   */
+  readonly declaracaoDePagamento?: true;
+}
+
+/** Valores de IBS e CBS já apurados de um período. */
+export interface ApuracaoIbsCbs<N = DecimalInput> {
+  /** Período de apuração, `AAAA-MM`. */
+  readonly competApur: string;
+  readonly vIBS: N;
+  readonly vCBS: N;
+}
+
+/** Crédito presumido do IBS na Zona Franca de Manaus, já apurado sobre o saldo devedor. */
+export interface CreditoPresumidoZfmIbs<N = DecimalInput> {
+  /** Período de apuração, `AAAA-MM`, até o mês da emissão. */
+  readonly competApur: string;
+  /**
+   * LC 214/2025, art. 450, § 1º: 0 sem crédito; 1 bens de consumo final (55%); 2 bens de capital (75%); 3 bens
+   * intermediários (90,25%); 4 bens de informática e outros (100%).
+   */
+  readonly tpCredPresIBSZFM: '0' | '1' | '2' | '3' | '4';
+  readonly vCredPresIBSZFM: N;
+}
+
+/** Percentual do crédito presumido de um tributo. O valor é calculado. */
+export interface PercentualDoCreditoPresumido<N = DecimalInput> {
+  readonly pCredPres: N;
+  /** Crédito em condição suspensiva: o valor vai em `vCredPresCondSus`. Só na entrada, com o código 04. */
+  readonly condicional?: true;
+}
+
+/**
  * Classificação do item para IBS/CBS (NT 2025.002): o que o `CalculadoraIbsCbs` recebe. `CST` e `cClassTrib` vêm do
  * cadastro do item (tabela de classificação tributária); o cálculo, as alíquotas e as reduções são da calculadora.
  */
@@ -783,14 +873,61 @@ export interface ClassificacaoIbsCbs {
   /** Base de cálculo; padrão: o valor que a calculadora devolver. */
   readonly vBC?: DecimalInput;
   readonly indDoacao?: '1';
-  /** Código do crédito presumido (`cCredPres`), quando o `cClassTrib` indica. */
+  /** Código do crédito presumido para uma calculadora própria. A padrão precisa do `gCredPresOper`. */
   readonly cCredPres?: string;
+  /** Crédito presumido que quem emite a nota aproveita nela (`gCredPresOper`, UB120). */
+  readonly gCredPresOper?: CreditoPresumidoIbsCbs;
   /**
    * Tributação regular (`gTribRegular`, UB68): CST e cClassTrib que valeriam sem o tratamento do `cClassTrib`
    * principal. Obrigatória nos que a exigem (suspensão, exportação: 550001 e afins); a calculadora devolve o grupo com
    * as alíquotas e os valores da tributação regular.
    */
   readonly gTribRegular?: { readonly CSTReg: string; readonly cClassTribReg: string };
+  /**
+   * Redução da base na venda (`indBemMovelUsado` 2) e na revenda (3) de bens de capital usados (UB16a, LC 214/2025,
+   * arts. 406 e 407), já apurada. O `vBC` segue sendo a base cheia. Ao menos um dos dois valores.
+   */
+  readonly gRedBC?: { readonly vRedBCIBS?: DecimalInput; readonly vRedBCCBS?: DecimalInput };
+  /**
+   * Percentual de diferimento de cada tributo (`gDif`, UB21, UB40 e UB59), nas CST que têm o grupo (510 e 515). Os três
+   * são obrigatórios: zero no tributo sem diferimento. Sem o campo, vale o percentual da tabela do governo para o
+   * `cClassTrib`. O valor diferido sai do tributo do item, do `vItem` e do `vNFTot`.
+   */
+  readonly gDif?: { readonly pDifUF: DecimalInput; readonly pDifMun: DecimalInput; readonly pDifCBS: DecimalInput };
+  /** Fornecimento ainda tributado pelo PIS e pela Cofins (UB56a, LC 214/2025, art. 408): a CBS do item sai zero. */
+  readonly indTransicao408?: '1';
+  /**
+   * CBS zero entre emitente e destinatário da mesma área incentivada (UB66a, LC 214/2025, arts. 451 e 466). Exige o
+   * `ISUFEmit` do emitente; no tipo 2 (operação industrial com processo na Suframa), também o `nProcSuframa`. A
+   * calculadora preenche a CBS que valeria fora da área.
+   */
+  readonly gALCZFMCBS?: { readonly tpALCZFMCBS: '1' | '2'; readonly nProcSuframa?: string };
+  /**
+   * Estorno de crédito (UB116), já apurado. Obrigatório na nota de débito de perda em estoque (`tpNFDebito` 07), que
+   * leva também o dia da perda (`dPerda`, `AAAA-MM-DD`).
+   */
+  readonly gEstornoCred?: {
+    readonly vIBSEstCred: DecimalInput;
+    readonly vCBSEstCred: DecimalInput;
+    readonly dPerda?: string;
+  };
+  /**
+   * Transferência de crédito (UB106), já apurada, na CST 800, que não usa `vBC`. Vai na nota de débito 01 ou 05 e na nota
+   * de crédito 05.
+   */
+  readonly gTransfCred?: ApuracaoIbsCbs;
+  /** Ajuste de competência (UB112), já apurado, na CST 811, que não usa `vBC`. */
+  readonly gAjusteCompet?: ApuracaoIbsCbs;
+  /**
+   * Crédito presumido do IBS sobre o saldo devedor na Zona Franca de Manaus (UB131, LC 214/2025, art. 450), já apurado, na
+   * CST 810, que não usa `vBC`. Vai na nota de crédito 02.
+   */
+  readonly gCredPresIBSZFM?: CreditoPresumidoZfmIbs;
+  /**
+   * Monofasia de combustíveis (UB84). Obrigatória na CST 620, que não usa `vBC`. Vazia (`{}`) no `cClassTrib` sem grupo
+   * monofásico, como o 620007.
+   */
+  readonly gIBSCBSMono?: MonofasiaIbsCbs;
 }
 
 /**
@@ -890,7 +1027,10 @@ export interface Transporte {
   readonly volumes?: readonly Volume[];
 }
 
-/** Cobrança (grupo Y). `fat.vLiq` padrão `vOrig - vDesc`. */
+/**
+ * Cobrança (grupo Y). `fat.vLiq` padrão `vOrig - vDesc`. Os valores são os informados: quando IBS, CBS e IS somam no total,
+ * o que o cliente paga é o `vNFTot`, e a nota avisa se a cobrança for outra (`cobranca_difere_do_total`).
+ */
 export interface Cobranca {
   readonly fatura?: {
     readonly nFat?: string;
@@ -1005,8 +1145,9 @@ export type FinNFe = '1' | '2' | '3' | '4' | '5' | '6';
 
 /**
  * Forma de emissão (B22) fora do normal. A contingência SVC usa o autorizador SVC-AN ou SVC-RS da UF (dado do
- * `@sinete/transport`); FS-DA e EPEC (4 e 5) ficam para outra versão, mas o modelo já os comporta. A NFC-e não tem SVC:
- * a contingência dela é a off-line (9), emitida sem a SEFAZ e transmitida depois.
+ * `@sinete/transport`); no EPEC (4), veja `montarEpec` e `registrarEpec`. No formulário de segurança (5, e 2 para o
+ * estoque antigo de FS-IA), a nota é impressa no formulário e transmitida depois, até `prazoContingencia`. A
+ * NFC-e não tem SVC: a contingência dela é a off-line (9), emitida sem a SEFAZ e transmitida depois.
  */
 export interface Contingencia {
   /**

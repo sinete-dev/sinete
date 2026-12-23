@@ -6,7 +6,7 @@ Na calculadora padrão de NF-e (Nota Fiscal Eletrônica), esse erro é convertid
 
 ## Causa
 
-Os valores possíveis de `regime` são `monofasia` (tributação concentrada em uma etapa da cadeia), `imposto-seletivo`, `aliquotas-combinadas` (combinação de alíquota percentual com valor por unidade de medida) e `ajuste` (tratamento com ajuste quando o CST, Código de Situação Tributária, exige o grupo `gIBSCBS`). O motor nunca devolve valor zerado no lugar de um cálculo que não sabe fazer.
+Os valores possíveis de `regime` são `monofasia` (tributação concentrada em uma etapa da cadeia, só no diferimento, `cClassTrib` 620003, e quando ela é a tributação regular de outro código), `imposto-seletivo`, `aliquotas-combinadas` (combinação de alíquota percentual com valor por unidade de medida) e `ajuste` (tratamento com ajuste quando o CST, Código de Situação Tributária, exige o grupo `gIBSCBS`). O motor nunca devolve valor zerado no lugar de um cálculo que não sabe fazer.
 
 ## Correção
 

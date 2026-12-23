@@ -97,9 +97,28 @@ export function viewOf(rt: EstadoDeExecucao, nRec?: string, svc?: Svc): VisaoSim
       st.inutilizacaoCom(c, a, m, s, n),
     inutilizacoes: (): readonly RegistroInutilizacao[] => st.inutilizacoes,
     eventos: (chave: string): readonly RegistroEvento[] => st.eventosDa(chave),
+    epecs: (emitente: string): readonly RegistroEvento[] => st.epecsDo(emitente),
     contribuinte: (uf: string, ie: string): Contribuinte | undefined =>
       rt.configuracao.cadastro.find((c) => c.UF === uf && c.IE === ie),
   };
+}
+
+/** O que a NF-e tem de repetir do EPEC (2AB08-30), pelos nomes do `detEvento`. */
+function resumoDoEpec(inf: ElementoXml): Record<string, string> {
+  const campos: readonly (readonly [string, string])[] = [
+    ['IE', 'emit/IE'],
+    ['dhEmi', 'ide/dhEmi'],
+    ['tpNF', 'ide/tpNF'],
+    ['dest/UF', 'dest/enderDest/UF'],
+    ['dest/CNPJ', 'dest/CNPJ'],
+    ['dest/CPF', 'dest/CPF'],
+    ['dest/idEstrangeiro', 'dest/idEstrangeiro'],
+    ['dest/IE', 'dest/IE'],
+    ['dest/vNF', 'total/ICMSTot/vNF'],
+    ['dest/vICMS', 'total/ICMSTot/vICMS'],
+    ['dest/vST', 'total/ICMSTot/vST'],
+  ];
+  return Object.fromEntries(campos.flatMap(([k, c]) => (at(inf, c) === undefined ? [] : [[k, text(inf, c) ?? '']])));
 }
 
 function factsOf(nfe: ElementoXml): { facts: FatosNfe; inf: ElementoXml } {
@@ -161,6 +180,7 @@ function factsOf(nfe: ElementoXml): { facts: FatosNfe; inf: ElementoXml } {
     },
     itens,
     vNF: req(inf, 'total/ICMSTot/vNF'),
+    resumo: resumoDoEpec(inf),
     ...(dest === undefined ? {} : { destinatario: dest }),
     supl: qrCode === undefined ? {} : { qrCode },
   };

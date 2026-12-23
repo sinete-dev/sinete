@@ -97,8 +97,23 @@ const curadoria = (await Bun.file(path.join(here, 'curadoria.json')).json()) as 
    */
   adicionais?: Record<
     string,
-    { message: string; doc: string; rule: string; modelos: string[]; effect: 'rejeicao' | 'denegacao' }
+    {
+      message: string;
+      doc: string;
+      rule: string;
+      modelos: string[];
+      effect: 'rejeicao' | 'denegacao';
+      /** Outras regras do mesmo documento com o código, e a mensagem delas quando é outra. */
+      outras?: { rule: string; message?: string }[];
+    }
   >;
+  /** Campo da nota nas regras cujo id não é o do campo que elas conferem, ou `null` quando o campo não existe mais. */
+  camposDasRegras?: Record<string, { campo: string | null; motivo: string }>;
+  /**
+   * Regras do Anexo I com o código trocado no texto da regra: a tabela 4.4.2 dá a mensagem delas a outro código. A regra
+   * passa para o código da tabela, depois de o builder conferir as duas pontas.
+   */
+  codigoTrocado?: Record<string, { de: string; para: string; mensagem: string; motivo: string }>;
   /**
    * Códigos cujas regras a fonte removeu: ficam no catálogo, porque documento já emitido pode trazê-los (ADR 0016,
    * seção 3). `data` é a publicação da versão que removeu. `entrada` só para o código que sumiu do texto do PDF.
@@ -284,6 +299,43 @@ function parseRules(ls: string[], from: RegExp, to?: RegExp): RuleRow[] {
   return rows;
 }
 
+/**
+ * Ids de campo do leiaute, das tabelas `# | ID | Campo | Descrição | Ele | ...` do Anexo I e das NT que o mudam: o número de
+ * ordem (`162b4`, `29x.2`, `324.105a`), o id e o nome do campo, na mesma linha.
+ */
+const LINHA_DO_LEIAUTE = /^\s*\d{1,3}[a-z]?\d?(?:\.[a-z]?\d{1,3}[a-z]?)?\s+([A-Z]{1,2}\d{2,3}[a-z]?(?:\.\d)?)\s+\S/;
+/** Documentos cujas regras são do leiaute de evento: o `P26` deles não é campo da nota. */
+const DOCS_DE_EVENTO = new Set(['nt2026011']);
+const camposDoLeiaute = new Set<string>();
+for (const id of sources.documents.filter((d) => !DOCS_DE_EVENTO.has(d.id)).map((d) => d.id)) {
+  const ls = lines(id);
+  for (const l of ls) {
+    const campo = LINHA_DO_LEIAUTE.exec(l)?.[1];
+    // O grupo P da nota é o Imposto de Importação, do Anexo I. Nas NT, os ids P são do evento.
+    if (campo && (id === 'moc70-anexo1' || !campo.startsWith('P'))) camposDoLeiaute.add(campo);
+  }
+}
+/** Campo da nota que a regra confere: o id sem a ordem na frente e o sufixo da regra, se existir no leiaute. */
+function campoDaRegra(documento: string, regra: string): string | undefined {
+  // Sem o sufixo, a regra é do serviço (A01 a A07 do certificado, B03, D01, F03), e não de um campo.
+  const m = /^(\d*)([A-Z]{1,2}\d{2,3}[a-z]?(?:\.\d)?)-\d+$/.exec(regra);
+  if (!m || DOCS_DE_EVENTO.has(documento)) return undefined;
+  const [, ordem = '', id = ''] = m;
+  const curado = curadoria.camposDasRegras?.[regra];
+  if (curado) {
+    if (curado.campo !== null && !camposDoLeiaute.has(curado.campo))
+      throw new Error(`curadoria.camposDasRegras: ${regra} aponta ${curado.campo}, fora do leiaute`);
+    return curado.campo ?? undefined;
+  }
+  if (camposDoLeiaute.has(id)) return id;
+  // A ordem da NT 2026.007 tem letra: `5AF15-10` é a regra 5A do campo F15 (IE do local de retirada).
+  const semLetra = id.slice(1);
+  if (ordem && camposDoLeiaute.has(semLetra)) return semLetra;
+  // O grupo P das NT é do evento.
+  if (id.startsWith('P')) return undefined;
+  throw new Error(`${documento}: o campo da regra ${regra} não está no leiaute; registre em curadoria.camposDasRegras`);
+}
+
 const anexo = lines('moc70-anexo1');
 const table = parseTables(anexo);
 const anexoRules = parseRules(
@@ -291,6 +343,13 @@ const anexoRules = parseRules(
   /^4\. Regras de Validação dos Webservices/,
   /^4\.4\.1\. Tabela de Códigos de Resultado/,
 );
+for (const [regra, t] of Object.entries(curadoria.codigoTrocado ?? {})) {
+  const linhas = anexoRules.filter((r) => r.rule === regra && r.code === t.de);
+  if (linhas.length === 0) throw new Error(`curadoria.codigoTrocado: ${regra} com o código ${t.de} fora do Anexo I`);
+  if (!table.some((r) => r.code === t.para && r.message === t.mensagem))
+    throw new Error(`curadoria.codigoTrocado: a tabela 4.4.2 não dá a ${t.para} a mensagem de ${regra}`);
+  for (const r of linhas) r.code = t.para;
+}
 const nt = lines('nt2025002');
 const ntRules = parseRules(nt, /^7\. Regras de Validação/, /^9\. DANFE/);
 
@@ -308,6 +367,8 @@ function categorize(code: string, message: string, fromNt: boolean): Category {
     )
   )
     return 'schema';
+  // Chave de acesso malformada é erro de quem montou a chave, não do cadastro do emitente (552 e 617).
+  if (/^chave de acesso\b.*inválid/.test(m)) return 'regra-negocio';
   if (
     /não cadastrad|não habilitad|irregularidade|não vinculad|não está ativa|credenciad|uso denegado|não pertence a suframa|\b(cnpj|cpf|ie|inscrição suframa)\b[^,]{0,40}inválid/.test(
       m,
@@ -364,18 +425,23 @@ for (const [doc, rows] of [
 for (const [code, a] of Object.entries(curadoria.adicionais ?? {})) {
   const doc = docById.get(a.doc);
   if (!doc) throw new Error(`curadoria.adicionais: ${code} cita o documento ${a.doc}, fora de sources.json`);
-  const linha = new RegExp(`^\\s*${a.rule.replace(/[-.]/g, '\\$&')}\\s.*\\s${code}\\s`);
-  if (!lines(a.doc).some((l) => linha.test(l))) {
-    throw new Error(`curadoria.adicionais: regra ${a.rule} com o código ${code} não encontrada em ${doc.citation}`);
+  const outras = a.outras ?? [];
+  const regras = [a.rule, ...outras.map((o) => o.rule)];
+  for (const regra of regras) {
+    const linha = new RegExp(`^\\s*${regra.replace(/[-.]/g, '\\$&')}\\s.*\\s${code}\\s`);
+    if (!lines(a.doc).some((l) => linha.test(l)))
+      throw new Error(`curadoria.adicionais: regra ${regra} com o código ${code} não encontrada em ${doc.citation}`);
   }
+  const mensagens = [...new Set([a.message, ...outras.map((o) => o.message ?? a.message)])];
   if (entries.has(code)) throw new Error(`curadoria.adicionais: ${code} já está no catálogo; tire de adicionais`);
   entries.set(code, {
     code,
     effect: a.effect,
     message: a.message,
+    ...(mensagens.length > 1 ? { messages: mensagens } : {}),
     modelos: [...a.modelos],
     source: `${doc.citation}, regra ${a.rule}`,
-    rules: [{ doc: a.doc, id: a.rule }],
+    rules: regras.map((id) => ({ doc: a.doc, id })),
     category: 'regra-negocio',
   });
 }
@@ -495,7 +561,10 @@ const result: Rejeicao[] = [...entries.values()]
       ...(e.messages ? { mensagens: e.messages } : {}),
       modelos: modelos as Rejeicao['modelos'],
       fonte: e.source,
-      regras: e.rules.map((r) => ({ documento: r.doc, id: r.id })),
+      regras: e.rules.map((r) => {
+        const campo = campoDaRegra(r.doc, r.id);
+        return { documento: r.doc, id: r.id, ...(campo ? { campo } : {}) };
+      }),
       categoria: c.category ?? (e.effect === 'denegacao' ? 'cadastro' : categorize(e.code, e.message, fromNt)),
       ...(c.causaProvavel ? { causaProvavel: c.causaProvavel } : {}),
       ...(c.comoCorrigir ? { comoCorrigir: c.comoCorrigir } : {}),

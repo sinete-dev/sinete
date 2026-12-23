@@ -4,6 +4,7 @@ import { validarRaiz } from '@sinete/schemas';
 import * as canc from '@sinete/schemas/nfe/evento-cancelamento/PL_010d';
 import type { Harness } from './helpers.ts';
 import {
+  certs,
   DESTINATARIO,
   det,
   EMITENTE,
@@ -11,6 +12,7 @@ import {
   enviNFe,
   evento,
   harness,
+  inutNFe,
   nfe,
   TERCEIRO,
   tag,
@@ -279,5 +281,90 @@ describe('manifestação do destinatário no AN', () => {
     const e = h.sim.inspecao.eventos(chave)[0];
     const proc = `<procEventoNFe versao="1.00" xmlns="http://www.portalfiscal.inf.br/nfe">${e?.xml}${e?.retEvento}</procEventoNFe>`;
     expect(validarRaiz(canc.procEventoNFeElement, proc)).toEqual([]);
+  });
+});
+
+describe('EPEC no AN (NT 2014.001 v1.41, item 3.9)', () => {
+  const epec = async (n: Parameters<typeof nfe>[0], campos: Record<string, string> = {}, cOrgao = '91') =>
+    evento({ chave: (await nfe({ tpEmis: '4', ...n })).chave, tpEvento: '110140', cOrgao, det: det.epec(campos) });
+
+  test('136 sem NF-e, com xEvento e cOrgaoAutor; fora do AN, 250', async () => {
+    const h = await harness();
+    const xml = await epec({});
+    expect(await eventoStat(h, xml, 'uf')).toBe('250');
+    const r = await h.send('RecepcaoEvento', envEvento([xml]), { autorizador: 'an' });
+    expect(tags(r, 'cStat')).toEqual(['128', '136']);
+    expect([tag(r, 'xEvento'), tag(r, 'cOrgaoAutor')]).toEqual(['EPEC autorizado', '35']);
+  });
+
+  const exterior = '<idEstrangeiro>AB12345</idEstrangeiro>';
+  test.each<[string, Parameters<typeof nfe>[0], Record<string, string>]>([
+    ['484', { tpEmis: '1' }, {}],
+    ['266', { serie: 890 }, {}],
+    ['212', {}, { dhEmi: '2026-09-26T10:05:01-03:00' }],
+    ['577', {}, { dhEmi: '2026-09-26T10:04:00-03:00' }],
+    ['228', {}, { dhEmi: '2026-09-25T09:59:59-03:00' }],
+    ['455', {}, { cOrgaoAutor: '33' }],
+    ['229', {}, { IE: '000' }],
+    ['209', {}, { IE: '123456789' }],
+    ['720', {}, { UF: 'EX' }],
+    ['721', {}, { UF: 'RJ', dest: exterior }],
+    ['792', {}, { UF: 'EX', dest: `${exterior}<IE>111111110110</IE>` }],
+    ['628', {}, { vNF: '500000000.01' }],
+  ])('rejeição %s', async (cStat, n, campos) => {
+    expect(await eventoStat(await harness(), await epec(n, campos), 'an')).toBe(cStat);
+  });
+
+  test('142 depois de 168 horas sem a NF-e, com as chaves pendentes no retorno', async () => {
+    const h = await harness();
+    const chaves: string[] = [];
+    for (const nNF of [1, 2]) {
+      const xml = await epec({ nNF });
+      chaves.push(tag(xml, 'chNFe') as string);
+      expect(await eventoStat(h, xml, 'an')).toBe('136');
+    }
+    h.clock.avancar(168 * 3_600_000 + 1000);
+    const dh = '2026-10-03T10:00:01-03:00';
+    const chave = (await nfe({ tpEmis: '4', nNF: 3, dhEmi: dh })).chave;
+    const novo = await evento({ chave, tpEvento: '110140', cOrgao: '91', dhEvento: dh, det: det.epec({ dhEmi: dh }) });
+    const r = await h.send('RecepcaoEvento', envEvento([novo]), { autorizador: 'an' });
+    expect(tags(r, 'cStat')).toEqual(['128', '142']);
+    expect(tags(r, 'chNFePend')).toEqual(chaves);
+  });
+
+  test('número inutilizado: 662', async () => {
+    const h = await harness();
+    expect(tag(await h.send('NfeInutilizacao', await inutNFe({ ini: 7, fin: 7 })), 'cStat')).toBe('102');
+    expect(await eventoStat(h, await epec({ nNF: 7 }), 'an')).toBe('662');
+  });
+});
+
+describe('solicitação de crédito presumido (211110)', () => {
+  const credito = (vIBS: string, vCBS: string, tpAutor = '2'): string =>
+    '<descEvento>Solicitação de Apropriação de crédito presumido</descEvento>' +
+    `<cOrgaoAutor>35</cOrgaoAutor><tpAutor>${tpAutor}</tpAutor><verAplic>teste</verAplic>` +
+    '<gCredPresOper nItem="1"><vBCCredPres>200.00</vBCCredPres><cCredPres>01</cCredPres>' +
+    `<gIBSCredPres><pCredPres>1.50</pCredPres><vCredPres>${vIBS}</vCredPres></gIBSCredPres>` +
+    `<gCBSCredPres><pCredPres>2.00</pCredPres><vCredPres>${vCBS}</vCredPres></gCBSCredPres></gCredPresOper>`;
+
+  test('valor calculado com tolerância de 0,01 (1358 e 1359), modelo 65 (491) e só no autorizador da UF (250)', async () => {
+    const h = await harness();
+    const signer = (await certs()).destinatario;
+    const { chave } = await autorizada(h);
+    const enviar = async (det: string, extra: Partial<Parameters<typeof evento>[0]> = {}, onde?: 'uf' | 'an') =>
+      eventoStat(h, await evento({ chave, tpEvento: '211110', autor: DESTINATARIO, signer, det, ...extra }), onde);
+    expect(await enviar(credito('3.02', '4.00'))).toBe('1358');
+    expect(await enviar(credito('3.00', '3.98'))).toBe('1359');
+    expect(await enviar(credito('3.00', '4.00'), {}, 'an')).toBe('250');
+    const nfce = (await nfe({ nNF: 9, mod: '65' })).chave;
+    expect(await enviar(credito('3.00', '4.00'), { chave: nfce })).toBe('491');
+    expect(await enviar(credito('3.00', '4.00', '1'))).toBe('574');
+    const item = /<gCredPresOper.*<\/gCredPresOper>/.exec(credito('3.00', '4.00'))?.[0] as string;
+    // Item repetido: o xs:unique do e211110 (P24-05).
+    expect(await enviar(credito('3.00', '4.00') + item)).toBe('493');
+    expect(await enviar(credito('3.00', '4.00') + item.replace('nItem="1"', 'nItem="2"'), { nSeq: 2 })).toBe('135');
+    expect(await enviar(credito('3.01', '3.99'))).toBe('135');
+    // A NT não diz a quem o Ambiente Nacional entrega o evento: nada entra na distribuição.
+    expect(h.sim.inspecao.eventos(chave)).toHaveLength(2);
   });
 });

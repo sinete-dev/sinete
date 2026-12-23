@@ -19,6 +19,10 @@ export interface ModuleSpec {
   readonly anyBindings?: BuildOptions['anyBindings'];
   /** Relativo a `xsd/`, como `entries`. */
   readonly overrides?: Readonly<Record<string, { readonly entry: string; readonly element: string }>>;
+  /** Elemento que só o leiaute específico traz, acrescentado ao tipo genérico (veja `BuildOptions.acrescimos`). */
+  readonly acrescimos?: Readonly<
+    Record<string, { readonly entry: string; readonly tipo: string; readonly element: string }>
+  >;
   /** Import que o pacote não redistribui: nome do arquivo para o caminho relativo a `xsd/`. */
   readonly missingImports?: Readonly<Record<string, string>>;
   /** Elementos sem tipo no XSD aceitos como texto (`BuildOptions.untypedAsText`). */
@@ -73,6 +77,21 @@ function evento(nome: string, pacote: string, arquivo: string, descricao: string
     description: `${descricao} Envelope genérico do evento do PL_010d_v1.03 (CNPJ alfanumérico) com o detEvento ligado ao ${arquivo}, como a SEFAZ valida: primeiro o envelope, depois o detEvento pelo schema do tipo de evento. Tipos básicos repetidos entre os dois pacotes vêm do PL_010d (o mais novo).`,
   };
 }
+
+const EVENTO_EPEC = evento(
+  'epec',
+  'nfe/Evento_EPEC_PL_v1.01',
+  'e110140_v1.00.xsd',
+  'Evento Prévio de Emissão em Contingência, EPEC (tpEvento 110140, NT 2014.001).',
+);
+const LEIAUTE_EPEC = 'nfe/Evento_EPEC_PL_v1.01/leiauteEPEC_v1.00.xsd';
+/** O retorno do EPEC traz as chaves pendentes de conciliação (`chNFePend`), que o `TRetEvento` genérico não tem. */
+const EPEC: ModuleSpec = {
+  ...EVENTO_EPEC,
+  entries: [...EVENTO_EPEC.entries, LEIAUTE_EPEC],
+  acrescimos: { 'TRetEvento.infEvento': { entry: LEIAUTE_EPEC, tipo: 'TRetEvento', element: 'chNFePend' } },
+  description: `${EVENTO_EPEC.description} O retorno acrescenta o chNFePend do leiauteEPEC_v1.00.xsd.`,
+};
 
 const MDFE_300B = 'mdfe/PL_MDFe_300b_NT012025_1.05';
 /** Schemas específicos dos eventos do MDF-e no PL (MOC 3.00b Visão Geral, item 3.7.1). */
@@ -226,6 +245,85 @@ export const MODULES: readonly ModuleSpec[] = [
     'nfe/Evento_CancSubst_v1.01',
     'e110112_v1.00.xsd',
     'Cancelamento por substituição da NFC-e (tpEvento 110112, NT 2018.004).',
+  ),
+  EPEC,
+  evento(
+    'credito-presumido',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e211110_v1.00.xsd',
+    'Solicitação de apropriação de crédito presumido do IBS e da CBS (tpEvento 211110, NT 2026.011).',
+  ),
+  evento(
+    'previsao-entrega',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e112150_v1.00.xsd',
+    'Atualização da data de previsão de entrega, informada pelo emitente (tpEvento 112150, NT 2026.011).',
+  ),
+  evento(
+    'aceite-nota-credito',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e211128_v1.00.xsd',
+    'Aceite ou recusa da nota de crédito pelo destinatário (tpEvento 211128, NT 2026.011).',
+  ),
+  evento(
+    'importacao-nao-isenta',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e112120_v1.00.xsd',
+    'Importação em área incentivada que não virou isenção (tpEvento 112120, NT 2026.011).',
+  ),
+  evento(
+    'fornecimento-nao-realizado',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e112140_v1.00.xsd',
+    'Fornecimento pago antes e não realizado (tpEvento 112140, NT 2026.011).',
+  ),
+  evento(
+    'credito-combustivel',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e211140_v1.00.xsd',
+    'Pedido de crédito do combustível consumido (tpEvento 211140, NT 2026.011).',
+  ),
+  evento(
+    'credito-atividade',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e211150_v1.00.xsd',
+    'Pedido de crédito que depende da atividade de quem compra (tpEvento 211150, NT 2026.011).',
+  ),
+  evento(
+    'perda-transporte-fornecedor',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e112130_v1.00.xsd',
+    'Perda no transporte contratado por quem vende (tpEvento 112130, NT 2026.011).',
+  ),
+  evento(
+    'perda-transporte-adquirente',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e211124_v1.00.xsd',
+    'Perda no transporte contratado por quem compra (tpEvento 211124, NT 2026.011).',
+  ),
+  evento(
+    'sucessao-ibs',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e212110_v1.00.xsd',
+    'Resposta à transferência de crédito de IBS na sucessão (tpEvento 212110, NT 2026.011).',
+  ),
+  evento(
+    'sucessao-cbs',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e212120_v1.00.xsd',
+    'Resposta à transferência de crédito de CBS na sucessão (tpEvento 212120, NT 2026.011).',
+  ),
+  evento(
+    'imobilizacao',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e211130_v1.00.xsd',
+    'Imobilização de item, informada por quem comprou (tpEvento 211130, NT 2026.011).',
+  ),
+  evento(
+    'cancelamento-evento',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e110001_v1.00.xsd',
+    'Cancelamento de evento da reforma tributária (tpEvento 110001, NT 2026.011).',
   ),
   evento(
     'confirmacao-operacao',

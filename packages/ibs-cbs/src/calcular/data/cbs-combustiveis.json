@@ -1,0 +1,125 @@
+{
+  "tabelas": [
+    {
+      "fonte": {
+        "id": "portaria-mf-3074-2026",
+        "titulo": "Portaria MF nº 3.074, de 09/10/2026 (DOU de 09/10/2026, seção 1-B, página 2), Anexo",
+        "publicadaEm": "2026-10-09",
+        "url": "https://normasinternet2.receita.fazenda.gov.br/#/consulta/externa/154060"
+      },
+      "inicio": "2027-01-08",
+      "fim": "2027-02-28",
+      "observacao": "O STF adiou a cobrança da CBS para 01/03/2027 (ADI 8.053, decisão de 21/12/2026, sujeita ao referendo do Plenário).",
+      "aliquotas": [
+        {
+          "combustivel": "gasolina",
+          "descricao": "Gasolina e suas correntes",
+          "unidade": "litro",
+          "adRemCBS": "0.7925"
+        },
+        {
+          "combustivel": "etanol_anidro",
+          "descricao": "Etanol Anidro Combustível - EAC",
+          "unidade": "litro",
+          "adRemCBS": "0.1922"
+        },
+        {
+          "combustivel": "diesel",
+          "descricao": "Óleo Diesel e suas correntes",
+          "unidade": "litro",
+          "adRemCBS": "0.3515"
+        },
+        {
+          "combustivel": "biodiesel",
+          "descricao": "Biodiesel (B100), exceto quando produzido com matéria-prima adquirida da agricultura familiar",
+          "unidade": "litro",
+          "adRemCBS": "0.1480"
+        },
+        {
+          "combustivel": "glp",
+          "descricao": "Gás Liquefeito de Petróleo - GLP, inclusive o Gás Liquefeito Derivado de Gás Natural - GLGN, exceto quando destinado ao uso doméstico e envasado em recipientes de até treze quilogramas",
+          "unidade": "kg",
+          "adRemCBS": "0.1677"
+        },
+        {
+          "combustivel": "etanol_hidratado",
+          "descricao": "Etanol Hidratado Combustível - EHC",
+          "unidade": "litro",
+          "adRemCBS": "0.1922"
+        },
+        {
+          "combustivel": "querosene_de_aviacao",
+          "descricao": "Querosene de Aviação - QAV",
+          "unidade": "litro",
+          "adRemCBS": "0.0712"
+        },
+        {
+          "combustivel": "oleo_combustivel",
+          "descricao": "Óleo Combustível",
+          "unidade": "kg",
+          "adRemCBS": "0.3403"
+        }
+      ]
+    },
+    {
+      "fonte": {
+        "id": "portaria-mf-3543-2026",
+        "titulo": "Portaria MF nº 3.543, de 30/11/2026 (DOU de 30/11/2026, seção 1-C, página 15), que substitui o Anexo da Portaria MF nº 3.074",
+        "publicadaEm": "2026-11-30",
+        "url": "https://normasinternet2.receita.fazenda.gov.br/#/consulta/externa/154804"
+      },
+      "inicio": "2027-03-01",
+      "fim": null,
+      "aliquotas": [
+        {
+          "combustivel": "gasolina",
+          "descricao": "Gasolina e suas correntes",
+          "unidade": "litro",
+          "adRemCBS": "0.8404"
+        },
+        {
+          "combustivel": "etanol_anidro",
+          "descricao": "Etanol Anidro Combustível - EAC",
+          "unidade": "litro",
+          "adRemCBS": "0.2097"
+        },
+        {
+          "combustivel": "diesel",
+          "descricao": "Óleo Diesel e suas correntes",
+          "unidade": "litro",
+          "adRemCBS": "0.3771"
+        },
+        {
+          "combustivel": "biodiesel",
+          "descricao": "Biodiesel (B100)",
+          "unidade": "litro",
+          "adRemCBS": "0.1480"
+        },
+        {
+          "combustivel": "glp",
+          "descricao": "Gás Liquefeito de Petróleo - GLP, inclusive o Gás Liquefeito Derivado de Gás Natural - GLGN",
+          "unidade": "kg",
+          "adRemCBS": "0.1840"
+        },
+        {
+          "combustivel": "etanol_hidratado",
+          "descricao": "Etanol Hidratado Combustível - EHC",
+          "unidade": "litro",
+          "adRemCBS": "0.2097"
+        },
+        {
+          "combustivel": "querosene_de_aviacao",
+          "descricao": "Querosene de Aviação - QAV",
+          "unidade": "litro",
+          "adRemCBS": "0.0826"
+        },
+        {
+          "combustivel": "oleo_combustivel",
+          "descricao": "Óleo Combustível",
+          "unidade": "kg",
+          "adRemCBS": "0.3590"
+        }
+      ]
+    }
+  ]
+}

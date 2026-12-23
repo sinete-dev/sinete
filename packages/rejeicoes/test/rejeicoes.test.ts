@@ -26,7 +26,7 @@ describe('catálogo', () => {
       for (const m of r.modelos) expect(['55', '65']).toContain(m);
       expect(CATEGORIAS_REJEICAO).toContain(r.categoria);
       expect(r.fonte).toMatch(
-        /^(MOC 7\.0 Anexo I|NT 2025\.002 v1\.(?:40|61)|NT 2025\.001 v1\.03|NT 2024\.003 v1\.10|NT 2026\.002 v1\.11|NT 2026\.005 v1\.01|NT 2026\.00[68] v1\.02|NT 2026\.007 v1\.11|NT 2026\.011 v1\.00), (tabela 4\.4\.[23]|regra \S+)$|^(NT 2025\.001 v1\.03, item 90\.1|NT 2023\.002 v1\.02, item 8)$/,
+        /^(MOC 7\.0 Anexo I|NT 2025\.002 v1\.(?:40|61)|NT 2025\.001 v1\.03|NT 2024\.003 v1\.10|NT 2013\.007 v1\.03|NT 2026\.002 v1\.11|NT 2026\.005 v1\.01|NT 2026\.00[68] v1\.02|NT 2026\.007 v1\.11|NT 2026\.011 v1\.00), (tabela 4\.4\.[23]|regra \S+)$|^(NT 2025\.001 v1\.03, item 90\.1|NT 2023\.002 v1\.02, item 8)$/,
       );
       for (const rule of r.regras) expect(docs.has(rule.documento), `${r.codigo} ${rule.documento}`).toBe(true);
       // curadoria vem sempre completa e com a regra citada
@@ -62,7 +62,7 @@ describe('catálogo', () => {
     expect(rejeicaoPorCodigo('1212')?.mensagem).toBe(
       'DFe referenciado em operação com ente governamental com a mesma Chave de Acesso da Nota Fiscal atual [nOcor:nnn]',
     );
-    expect(rejeicaoPorCodigo('1020')?.regras).toEqual([{ documento: 'nt2025002', id: 'UB13-10' }]);
+    expect(rejeicaoPorCodigo('1020')?.regras).toEqual([{ documento: 'nt2025002', id: 'UB13-10', campo: 'UB13' }]);
     expect(rejeicaoPorCodigo('209')?.regras.map((r) => r.id)).toContain('C17-20');
     expect(rejeicaoPorCodigo('1003')?.modelos).toEqual(['55']);
   });
@@ -84,6 +84,85 @@ describe('catálogo', () => {
     expect(bad).toEqual([]);
   });
 
+  test('campo do leiaute só na regra que confere um campo da nota', () => {
+    const campos = (c: string): (string | undefined)[] => rejeicaoPorCodigo(c)?.regras.map((r) => r.campo) ?? [];
+    expect(campos('209')).toContain('C17');
+    // A ordem na frente do id não é do campo: 1C17-10 confere a C17, e 5AF15-10 (NT 2026.007), a F15.
+    expect(campos('230')).toEqual(['C17', 'C17']);
+    expect(campos('942')).toEqual(['F15']);
+    expect(campos('1037')).toEqual(['UB56', 'UB56']);
+    // P01 é o Imposto de Importação na nota, e o começo do evento na NT 2026.011.
+    expect(campos('743')).toEqual(['P01']);
+    expect(campos('1354')).toEqual([undefined]);
+    // Id de regra que não é o do campo: vem da curadoria.
+    expect(campos('168')).toEqual(['F15']);
+    expect(campos('169')).toEqual(['F02']);
+    expect(campos('176')).toEqual(['G15']);
+    expect(campos('177')).toEqual(['G02']);
+    expect(campos('861')).toEqual(['W04h']);
+    // CNPJ, CPF e SUFRAMA que a fonte põe no grupo da IE ou do imposto.
+    expect(campos('245')).toEqual(['C02']);
+    expect(campos('621')).toEqual(['C02a']);
+    expect(campos('623')).toEqual(['E03']);
+    expect(campos('625')).toEqual(['E18']);
+    expect(campos('1190')).toEqual(['C22']);
+    // CFOP, indFinal e grupo do II, e não o campo que dispara a regra.
+    expect(campos('626')).toEqual(['I08']);
+    expect(campos('696')).toEqual(['B25a']);
+    expect(campos('1305')).toEqual(['P01']);
+    // O dado que falta ou diverge, e não o que dispara a regra.
+    const acusado = {
+      478: 'G09',
+      525: 'I18',
+      530: 'C19',
+      559: 'X10',
+      597: 'O01',
+      599: 'P01',
+      771: 'E03a',
+      806: 'I05c',
+      893: 'I12',
+      946: 'I05f',
+      1110: 'F01',
+      1323: 'I17c',
+      864: 'BA01',
+      932: 'N19',
+      1005: 'B12a',
+    };
+    for (const [c, campo] of Object.entries(acusado)) expect(campos(c), c).toEqual([campo]);
+    expect(campos('930')).toEqual(['I05f', 'I05f']);
+    // O texto da 1C03-10 traz 935, mas a mensagem dela é a do 936 na tabela 4.4.2.
+    expect(campos('935')).toEqual(['W03']);
+    expect(campos('936')).toEqual(['C03']);
+    // Regras do serviço, com id igual ao de um campo: B03, F03, A07 e D03.
+    for (const c of ['108', '213', '282', '402', '297', '114']) {
+      expect(rejeicaoPorCodigo(c)?.regras.length, c).toBeGreaterThan(0);
+      for (const campo of campos(c)) expect(campo, c).toBeUndefined();
+    }
+    // Fora as da curadoria, todo `campo` é o id da própria regra, sem a ordem e o sufixo.
+    const curadas = (
+      '5AF17-10 5AF17-20 5BG17-10 5BG17-20 W04b-10 ' +
+      '1C17-60 1C17-70 5E17-80 C17-43 5E17-90 5E17-100 N28-10 N28-20 E16a-40 I07-30 UB66a-10 ' +
+      'N23-10 N12-98 X07-10 I08-94 C18-20 U01-10 I08-110 I08-120 I08-130 9I03-40 B25d-30 UB122-40 ' +
+      'N12-84 N12-85 N18-10 B25b-40 B25b-70'
+    ).split(' ');
+    for (const r of REJEICOES)
+      for (const g of r.regras)
+        if (g.campo && !curadas.includes(g.id))
+          expect(g.id, r.codigo).toMatch(new RegExp(`^(\\d+[AB]?)?${g.campo.replace('.', '\\.')}-\\d+$`));
+  });
+
+  test('114, da SVC, no catálogo; 997, sem fonte oficial, fora', () => {
+    expect(rejeicaoPorCodigo('114')).toMatchObject({
+      mensagem: 'SVC não ativada para a SEFAZ do Emitente',
+      modelos: ['55'],
+      mensagens: ['SVC não ativada para a SEFAZ do Emitente', 'SVC-[XX] desabilitada pela SEFAZ de Origem'],
+      fonte: 'NT 2013.007 v1.03, regra C03.2',
+    });
+    expect(rejeicaoPorCodigo('114')?.regras.map((r) => r.id)).toEqual(['C03.2', 'GB02.2', 'K05.1']);
+    expect(dicaRejeicao('114')?.orientacao).toBeDefined();
+    expect(rejeicaoPorCodigo('997')).toBeUndefined();
+  });
+
   test('categorias de referência', () => {
     const cat = (c: string): string | undefined => rejeicaoPorCodigo(c)?.categoria;
     expect(cat('215')).toBe('schema');
@@ -92,6 +171,9 @@ describe('catálogo', () => {
     expect(cat('213')).toBe('certificado');
     expect(cat('230')).toBe('cadastro');
     expect(cat('302')).toBe('cadastro');
+    // Chave de acesso malformada não é problema do cadastro.
+    expect(cat('617')).toBe('regra-negocio');
+    expect(cat('552')).toBe('regra-negocio');
     expect(cat('204')).toBe('duplicidade');
     expect(cat('539')).toBe('duplicidade');
     expect(cat('610')).toBe('regra-negocio');
@@ -245,7 +327,7 @@ describe('contribuinte exclusivo do IBS/CBS (NT 2026.007 v1.11)', () => {
     for (const [c, regra, mensagem, modelos] of casos) {
       const r = rejeicaoPorCodigo(c);
       expect(r?.mensagem).toBe(mensagem);
-      expect(r?.regras).toContainEqual({ documento: 'nt2026007', id: regra });
+      expect(r?.regras).toContainEqual(expect.objectContaining({ documento: 'nt2026007', id: regra }));
       expect(r?.modelos).toEqual(modelos as Rejeicao['modelos']);
     }
   });

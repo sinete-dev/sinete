@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { ElementoXml } from '@sinete/core/xml';
-import { atributoDe, elementosFilhos, lerXml, namespacesEmEscopo, textoDe } from '@sinete/core/xml';
+import { atributoDe, descendentes, elementosFilhos, lerXml, namespacesEmEscopo, textoDe } from '@sinete/core/xml';
 import type { AttrIR, ComplexIR, Facets, ParticleIR, RootIR, SchemaIR, SimpleIR, TypeRef } from './ir.ts';
 
 const XS = 'http://www.w3.org/2001/XMLSchema';
@@ -48,6 +48,14 @@ export interface BuildOptions {
    * valida em duas etapas.
    */
   readonly overrides?: Readonly<Record<string, { readonly entry: string; readonly element: string }>>;
+  /**
+   * Elemento local que só o leiaute específico traz, acrescentado no fim da sequência do tipo genérico: id do tipo para
+   * o arquivo, o tipo global e o elemento de onde ele vem. Ex.: o `chNFePend` do retorno do EPEC, que o `TRetEvento` do
+   * envelope genérico não tem.
+   */
+  readonly acrescimos?: Readonly<
+    Record<string, { readonly entry: string; readonly tipo: string; readonly element: string }>
+  >;
   /**
    * Arquivo importado que o pacote oficial não redistribui (nome do arquivo para o caminho a usar). Ex.: o
    * PL_NFeDistDFe_104 importa o xmldsig-core-schema_v1.01.xsd sem trazê-lo.
@@ -293,6 +301,21 @@ export function buildIR(opts: BuildOptions): SchemaIR {
     };
   };
 
+  /**
+   * `./prefixo:filho` com `@atributo` equivale a `./*` quando só esse filho declara o atributo, que é o caso dos eventos
+   * (`gCredPresOper/@nItem`). Vale para o tipo anônimo com uma sequência simples; fora disso, a restrição não é suportada.
+   */
+  const soNoFilho = (dono: ElementoXml, sel: string | undefined, field: string): boolean => {
+    const filho = /^\.\/(?:[\w.-]+:)?([\w.-]+)$/.exec(sel ?? '')?.[1];
+    const filhos = xsKids(dono, 'complexType').flatMap((t) =>
+      xsKids(t, 'sequence').flatMap((q) => xsKids(q).filter((k) => k.local !== 'annotation')),
+    );
+    if (filho === undefined || filhos.some((k) => k.local !== 'element' || attr(k, 'ref') !== undefined)) return false;
+    const comAtributo = filhos.filter((k) =>
+      xsKids(k, 'complexType').some((t) => xsKids(t, 'attribute').some((a) => attr(a, 'name') === field.slice(1))),
+    );
+    return comAtributo.length === 1 && attr(comAtributo[0] as ElementoXml, 'name') === filho;
+  };
   const overrideFor = (id: string): ElementoXml | undefined => {
     const o = opts.overrides?.[id];
     if (!o) return undefined;
@@ -324,10 +347,12 @@ export function buildIR(opts: BuildOptions): SchemaIR {
         const id = `${ownerId}.${nm}`;
         const over = overrideFor(id);
         const t = typeRefOfElement(over ?? el, id);
-        const unique = xsKids(el, 'unique').map((u) => {
+        // O elemento ligado (o `detEvento` do evento) pode trazer a própria restrição.
+        const unique = [...xsKids(el, 'unique'), ...(over ? xsKids(over, 'unique') : [])].map((u) => {
           const sel = attr(xsKids(u, 'selector')[0] as ElementoXml, 'xpath');
           const field = attr(xsKids(u, 'field')[0] as ElementoXml, 'xpath') ?? '';
-          if (sel !== './*' || !field.startsWith('@')) unsupported.add(`xs:unique ${sel} ${field} em ${id}`);
+          if (!(sel === './*' || soNoFilho(over ?? el, sel, field)) || !field.startsWith('@'))
+            unsupported.add(`xs:unique ${sel} ${field} em ${id}`);
           return field.slice(1);
         });
         const p: ParticleIR = { k: 'el', name: nm, ns: d.tns, type: t, min, max };
@@ -456,6 +481,16 @@ export function buildIR(opts: BuildOptions): SchemaIR {
       root = { name: r.element, ns: found[0].slice(1, found[0].indexOf('}')), type: tr.ref };
     }
     ir.roots.push(root);
+  }
+  for (const [id, a] of Object.entries(opts.acrescimos ?? {})) {
+    const c = ir.complex[id];
+    const d = docs.find((x) => x.file === a.entry);
+    const tipo = d && xsKids(d.root, 'complexType').find((e) => attr(e, 'name') === a.tipo);
+    const el = tipo && [...descendentes(tipo)].find((e) => e.local === 'element' && attr(e, 'name') === a.element);
+    const p = el && particle(el, id);
+    if (c?.content?.k !== 'seq' || !p) throw new Error(`acréscimo ${id}: ${a.element} não encontrado em ${a.entry}`);
+    if (c.content.items.some((i) => i.k === 'el' && i.name === a.element)) unsupported.add(`acréscimo ${id} já existe`);
+    c.content.items.push(p);
   }
   for (const [id] of Object.entries(opts.overrides ?? {})) {
     if (!ir.complex[id]) unsupported.add(`override ${id} não foi usado`);
