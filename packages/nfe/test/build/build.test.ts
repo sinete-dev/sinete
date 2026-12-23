@@ -17,7 +17,18 @@ import {
   XNOME_HOMOLOGACAO,
 } from '../../src/index.ts';
 import { VERSAO_PACOTE } from '../../src/versao-gerada.ts';
-import { CNPJ_DEST, CNPJ_EMIT, CPF, calculadoraFixa, EMISSAO, IE_SP, item, nota, opcoes } from '../helpers/nota.ts';
+import {
+  CNPJ_DEST,
+  CNPJ_EMIT,
+  CPF,
+  calculadoraFixa,
+  EMISSAO,
+  IE_SP,
+  item,
+  itemComDifal,
+  nota,
+  opcoes,
+} from '../helpers/nota.ts';
 import { generateTestKeys } from '../helpers/test-keys.ts';
 
 function ok(r: ResultadoMontagemNfe): NfeMontada {
@@ -91,6 +102,7 @@ describe('montarNfe: identificação e chave', () => {
             CRT: '3',
             endereco: { ...base.emitente.endereco, UF: 'AM', cMun: '1302603' },
           },
+          itens: [itemComDifal()],
         },
         opcoes(),
       ),
@@ -263,6 +275,7 @@ describe('montarNfe: destinatário', () => {
             ...dest,
             endereco: { xLgr: 'RUA', nro: '1', xBairro: 'BAIRRO', cMun: '3304557', xMun: 'RIO DE JANEIRO', UF: 'RJ' },
           },
+          itens: [itemComDifal()],
         },
         opcoes(),
       ),

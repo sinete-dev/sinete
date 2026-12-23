@@ -90,6 +90,8 @@ import {
   cfopDeDevolucao,
   cstComIsento,
   cstComNaoContribuinte,
+  difalAusente,
+  emitenteIsento,
   exclusivoIbsCbs,
   notaDeDebitoBloqueada,
   vencimentos,
@@ -1734,9 +1736,11 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
 
   // Regras da SEFAZ que só dependem do documento (ADR 0012).
   cstComIsento(entrada, idDest, issues);
+  emitenteIsento(entrada, issues);
   if (!nfce) {
     cfopDeDevolucao(entrada, issues);
     cstComNaoContribuinte(entrada, { idDest, uf: emitUf }, issues);
+    if (!tipo2) difalAusente(entrada, { idDest, indFinal, uf: emitUf }, issues);
   }
   vencimentos(entrada, { dhEmi, instante: agora }, issues);
 
