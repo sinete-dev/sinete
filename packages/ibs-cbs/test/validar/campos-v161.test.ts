@@ -235,6 +235,13 @@ describe('crédito presumido', () => {
       );
     expect(texto(DECLARACAO_DE_PAGAMENTO.semAcentos)).toEqual([]);
     expect(texto('Declaro.')).toEqual(['UB122a-05']);
+    // O 05 não é compra de fornecedor não contribuinte: a declaração sobra (UB122a-10, 1324).
+    const com05 = troca(d, (ib) => ({
+      ...ib,
+      gCredPresOper: { ...(ib.gCredPresOper as NonNullable<typeof ib.gCredPresOper>), cCredPres: 5 },
+    }));
+    expect(regras(com05)).toContain('UB122a-10');
+    expect(regras(d)).not.toContain('UB122a-10');
   });
 
   test('declaração em crédito que não a pede: recusada no motor e na regra', () => {

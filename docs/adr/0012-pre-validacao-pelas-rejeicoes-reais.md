@@ -182,7 +182,37 @@ A B25-80 (1001, nota só de IBS e CBS com outro tributo) e a LA01-30 (1106, comb
 
 **Só com IBS e CBS.** A NT avisa que as regras dela valem para o documento que tem esses campos. Por isso a devolução sem eles, que ainda pode citar várias notas no cabeçalho, não é recusada. A complementar é, porque o limite dela já era do MOC. A nota avulsa (séries 890 a 919) fica fora da comparação do emitente, porque a chave traz o CNPJ da SEFAZ.
 
+**Números das regras.** A NT 2025.002 v1.61 traz dois números para as do item: VC01-10, VC01-20 e VC01-40 são as antigas VC02-04, VC02-05 e VC02-07, que o catálogo de rejeições ainda usa. A rejeição é a mesma.
+
 **Fora daqui:** a referência que falta (254, 321 e 1038), que entra em outra mudança, a chave do CF-e, que o `@sinete/validators` ainda não lê, e tudo o que depende da nota referenciada.
+
+## DIFAL ausente e IE do emitente ISENTO (23/12/2026)
+
+- **NA01-20 (694):** venda interestadual a consumidor final não contribuinte sem `icmsUfDest`, em `itens[n].impostos.icmsUfDest`. O texto é o da NT 2025.002 v1.61, com doze exceções, todas fora da recusa: partilha do ICMS, devolução de nota anterior a 2016, CFOP de retorno ou de remessa, entrada, combustível derivado de petróleo, entrega na UF do emitente, CFOP 6552, 6922 e 6929, CST 40 e 41, finalidades 2, 3, 5 e 6, recebimento do pagamento por ente público e Simples Nacional (CRT 1 e 4). A NT cita só o `tpOperGov` 2, e o 4, pagamento antecipado, também passa, porque o item só traz o ICMS previsto. Na dúvida, não recusa: devolução sem chave legível, CFOP fora da tabela, item sem ICMS e emitente sem IE. A NF-e com DANFE Simplificado Tipo 2 também fica fora, porque nela o grupo é vedado (NA01-10, 807).
+- **C17-30 (554):** `ISENTO` na IE do emitente, em `emitente.IE`. A exceção é a nota avulsa, séries 890 a 919, que a montagem já recusa pela série.
+
+Os testes do `@sinete/nfe` montavam vendas para outra UF sem o DIFAL, que a SEFAZ recusaria. Passaram a informá-lo.
+
+## Compra governamental, entrega e Suframa (23/12/2026)
+
+`packages/nfe/src/build/compra-gov.ts` confere, na nota com IBS e CBS:
+
+- **Nota anterior da compra governamental (BB05-10 a BB05-160 e BB05-180, 1195 a 1213 e 1215):** ausente ou presente conforme o `tpOperGov`, chave válida de modelo 55, sem repetição e do mesmo emitente. A chave igual à da própria nota (BB05-150), a existência e a situação dela ficam para a SEFAZ.
+- **Previsão de entrega (B10a-20 a B10a-50, 1154 a 1157):** do dia da saída até três meses depois, só na nota normal e na devolução e com frete de quem emite. Quando o dia não existe no mês de chegada (30/11 mais três meses), vale a leitura que recusa menos.
+- **Suframa:** inscrição do emitente fora dos municípios da área (C22-10, 1185) e subapuração do IBS fora dela (I05k-20, 1166). Os municípios estão em `data/suframa.json`. O dígito da inscrição (C22-20) não é conferido, porque a NT não traz o cálculo.
+- **Nota de débito 03 com `nItem` (VC03-10, 1039).**
+
+## Lote de 22/03/2027 (23/12/2026)
+
+O segundo lote da NT 2025.002 v1.60 passa a conferir os grupos que o PL_010i trouxe. `packages/nfe/src/build/grupos-novos.ts` confere o que sai do documento, e só a partir da data da NT em cada ambiente, que está em `data/reforma.json` (22/02/2027 em homologação e 22/03/2027 em produção):
+
+- **Segundo documento (C24, C25, E22 e E23, 1291 a 1294 e 1299 a 1302):** do mesmo tipo do primeiro, ou inválido.
+- **Contranota de produtor (C26 e C27, 1295 a 1298):** NF-e normal de entrada, com a nota do destinatário quando o `cIndOpCN` é 1, 2 ou 3. Se a referenciada é de saída, só a SEFAZ sabe.
+- **DPI (I07, 1303 a 1305):** fora da NFC-e, com o dígito certo e com o Imposto de Importação.
+- **`DFeReferenciado` (VC01-60, VC02-60 e VC04, 1326, 1193 e 1331 e 1333 a 1335):** mais de um no item só na nota de débito 07, notas devolvidas do mesmo emitente, e `indRefPerda` com o tributo que ele estorna. A falta do `indRefPerda` (VC04-20, 1332) fica de fora, porque só vale em 26/04/2027.
+- **Pagamento antecipado no item (VD01 e VD03, 1146, 1338, 1339 e 1341).**
+
+A data exige todas as leituras de fuso: a nota emitida na virada só é recusada quando seria recusada em qualquer uma.
 
 ## A barreira da recusa repetida (656)
 

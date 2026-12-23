@@ -11,6 +11,8 @@ Tipos e descritores gerados do `PL_CTe_400_NT2026.005 RTC SN_1.01` (em produçã
 | Subpath | Raízes |
 | --- | --- |
 | `@sinete/cte/schemas/4.00` | `CTe`, `cteProc`, `retCTe`, com o `infModal` ligado aos seis modais |
+| `@sinete/cte/schemas/simplificado/4.00` | `CTeSimp`, `cteSimpProc`, `retCTeSimp`, com o `infModal` ligado aos três modais do Simplificado (rodoviário, aéreo e aquaviário) |
+| `@sinete/cte/schemas/os/4.00` | `CTeOS`, `cteOSProc`, `retCTeOS` (modelo 67), com o `infModal` ligado ao rodoviário de outros serviços (`rodoOS`) |
 | `@sinete/cte/schemas/eventos/4.00` | `eventoCTe`, `retEventoCTe`, `procEventoCTe`, com o `detEvento` ligado aos eventos do emitente e do tomador |
 | `@sinete/cte/schemas/servicos/4.00` | `consStatServCTe`, `retConsStatServCTe`, `consSitCTe`, `retConsSitCTe` |
 
@@ -163,6 +165,18 @@ const pdf = gerarPdf(dacte(cteProc, { logo }));
 - **Canhoto.** `canhoto: false` tira o canhoto, que não é obrigatório.
 
 Os outros modais ainda lançam `formato_incompativel`. A assinatura do XML não é conferida: o DACTE mostra o que está nele.
+
+## Rejeições
+
+`@sinete/cte/rejeicoes` é o catálogo de rejeições do CT-e, gerado das regras de validação do MOC 4.00 e das NT posteriores (`tools/rejeicoes-data/cte.ts`), com a fonte de cada código. Os mais comuns têm causa provável, correção e, quando a solução está na mão de quem emite, uma orientação sem termo técnico. O cliente e o emissor já devolvem essa `dica` no desfecho `recusado`.
+
+```ts sem-checagem
+import { rejeicaoCtePorCodigo } from '@sinete/cte/rejeicoes';
+
+rejeicaoCtePorCodigo('523')?.mensagem; // 'Vedado cancelamento quando existir evento Carta de Correção'
+```
+
+O CT-e não tem tabela consolidada de rejeições. O catálogo é a união das regras publicadas, então um código que a SEFAZ use sem regra escrita não está nele, e uma regra do MOC que uma NT revogou continua.
 
 ## Simulador
 

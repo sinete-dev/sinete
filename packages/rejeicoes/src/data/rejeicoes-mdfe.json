@@ -3307,6 +3307,10 @@
         {
           "documento": "moc300b-visao-geral",
           "id": "E06"
+        },
+        {
+          "documento": "mdfe-nt2024002",
+          "id": "PAA01"
         }
       ],
       "categoria": "cadastro"
@@ -3325,6 +3329,10 @@
         {
           "documento": "moc300b-visao-geral",
           "id": "E07"
+        },
+        {
+          "documento": "mdfe-nt2024002",
+          "id": "PAA04"
         }
       ],
       "categoria": "assinatura"
@@ -3339,6 +3347,10 @@
         {
           "documento": "moc300b-visao-geral",
           "id": "E08"
+        },
+        {
+          "documento": "mdfe-nt2024002",
+          "id": "PAA02"
         }
       ],
       "categoria": "assinatura"
@@ -3353,6 +3365,10 @@
         {
           "documento": "moc300b-visao-geral",
           "id": "E09"
+        },
+        {
+          "documento": "mdfe-nt2024002",
+          "id": "PAA03"
         }
       ],
       "categoria": "regra-negocio"
@@ -3382,6 +3398,10 @@
         {
           "documento": "moc300b-visao-geral",
           "id": "E11"
+        },
+        {
+          "documento": "mdfe-nt2024002",
+          "id": "PAA06"
         }
       ],
       "categoria": "assinatura"
@@ -3390,12 +3410,20 @@
       "codigo": "915",
       "efeito": "rejeicao",
       "mensagem": "CNPJ MEI inexistente na base de dados para emissão pelo PAA",
+      "mensagens": [
+        "CNPJ MEI inexistente na base de dados para emissão pelo PAA",
+        "Emissão por PAA deve ser assinada pelo CNPJ do Provedor de Assinatura"
+      ],
       "modelos": ["58"],
       "fonte": "MOC MDF-e 3.00b Anexo I, regra F76a",
       "regras": [
         {
           "documento": "moc300b-anexo1",
           "id": "F76a"
+        },
+        {
+          "documento": "mdfe-nt2024002",
+          "id": "PAA05"
         }
       ],
       "categoria": "regra-negocio"

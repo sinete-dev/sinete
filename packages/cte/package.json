@@ -26,6 +26,14 @@
       "types": "./dist/schemas/4.00.d.ts",
       "default": "./dist/schemas/4.00.js"
     },
+    "./schemas/simplificado/4.00": {
+      "types": "./dist/schemas/simplificado/4.00.d.ts",
+      "default": "./dist/schemas/simplificado/4.00.js"
+    },
+    "./schemas/os/4.00": {
+      "types": "./dist/schemas/os/4.00.d.ts",
+      "default": "./dist/schemas/os/4.00.js"
+    },
     "./schemas/eventos/4.00": {
       "types": "./dist/schemas/eventos/4.00.d.ts",
       "default": "./dist/schemas/eventos/4.00.js"
@@ -41,6 +49,10 @@
     "./emissor": {
       "types": "./dist/emissor/index.d.ts",
       "default": "./dist/emissor/index.js"
+    },
+    "./rejeicoes": {
+      "types": "./dist/rejeicoes/index.d.ts",
+      "default": "./dist/rejeicoes/index.js"
     },
     "./sefaz-sim": {
       "types": "./dist/sefaz-sim/index.d.ts",
@@ -70,6 +82,7 @@
     "@sinete/ibs-cbs": "workspace:^",
     "@sinete/ibs-cbs-dados": "workspace:>=2026.12.0",
     "@sinete/mdfe": "workspace:^",
+    "@sinete/rejeicoes": "workspace:^",
     "@sinete/schemas": "workspace:^",
     "@sinete/sefaz-sim": "workspace:^",
     "@sinete/transport": "workspace:^",

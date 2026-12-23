@@ -9,8 +9,10 @@ import type { DescricaoModuloSchema, ElementoRaiz } from '@sinete/schemas';
 import { decodificarXml, serializarRaiz, validarRaiz } from '@sinete/schemas';
 import * as cte from '../src/schemas/4.00.ts';
 import * as eventos from '../src/schemas/eventos/4.00.ts';
+import * as os from '../src/schemas/os/4.00.ts';
 import * as servicos from '../src/schemas/servicos/4.00.ts';
-import { CHAVE, CTE, cteXml, eventoXml, RODO } from './helpers/xml.ts';
+import * as simplificado from '../src/schemas/simplificado/4.00.ts';
+import { CHAVE, CTE, cteOsXml, cteSimpXml, cteXml, eventoXml, modalOs, RODO, RODO_OS } from './helpers/xml.ts';
 
 const pl = path.resolve(import.meta.dir, '../../../tools/xsd-codegen/xsd/cte/PL_CTe_400_NT2026.005_RTC_SN_1.01');
 const temXmllint = Bun.which('xmllint') !== null;
@@ -33,6 +35,11 @@ const MODAIS: readonly { modal: string; arquivo: string; xml: string }[] = [
     modal: '02',
     arquivo: 'cteModalAereo_v4.00.xsd',
     xml: '<aereo><dPrevAereo>2026-12-24</dPrevAereo><natCarga><xDime>0010X0010X0010</xDime></natCarga><tarifa><CL>M</CL><vTar>10.00</vTar></tarifa></aereo>',
+  },
+  {
+    modal: '03',
+    arquivo: 'cteModalAquaviario_v4.00.xsd',
+    xml: '<aquav><vPrest>100.00</vPrest><vAFRMM>8.00</vAFRMM><xNavio>NAVIO SINTETICO</xNavio><direc>S</direc><irin>PPAB</irin></aquav>',
   },
   {
     modal: '05',
@@ -74,6 +81,8 @@ describe('schemas do CT-e 4.00', () => {
     expect(pkg.private).toBe(true);
     const modulos: Record<string, { schema: DescricaoModuloSchema }> = {
       './schemas/4.00': cte,
+      './schemas/simplificado/4.00': simplificado,
+      './schemas/os/4.00': os,
       './schemas/eventos/4.00': eventos,
       './schemas/servicos/4.00': servicos,
     };
@@ -111,6 +120,27 @@ describe('schemas do CT-e 4.00', () => {
     const chave = '35261200AB12CD34EF00570010000000011000000010';
     const xml = cteXml().replaceAll(CHAVE, chave).replace('<emit><CNPJ>00000000000000', '<emit><CNPJ>00AB12CD34EF00');
     expect(validarRaiz(cte.CTeElement, xml)).toEqual([]);
+  });
+
+  test('CT-e Simplificado: válido, volta byte a byte, e só aceita três modais', () => {
+    const raiz = simplificado.CTeSimpElement;
+    for (const m of MODAIS.filter((x) => ['01', '02', '03'].includes(x.modal))) {
+      const xml = cteSimpXml(m.xml, m.modal);
+      expect(validarRaiz(raiz, xml)).toEqual([]);
+      expect(serializarRaiz(raiz, decodificarXml(raiz, xml).valor)).toBe(xml);
+    }
+    expect(codigos(raiz, cteSimpXml(MODAIS.at(-1)?.xml, '01'))).toContain('elemento_desconhecido');
+    expect(codigos(raiz, cteSimpXml(RODO, '06'))).toContain('enumeracao');
+  });
+
+  test('CT-e OS: válido, volta byte a byte, e só liga o rodoviário dele', () => {
+    const raiz = os.CTeOSElement;
+    for (const xml of [cteOsXml(), cteOsXml('')]) {
+      expect(validarRaiz(raiz, xml)).toEqual([]);
+      expect(serializarRaiz(raiz, decodificarXml(raiz, xml).valor)).toBe(xml);
+    }
+    expect(codigos(raiz, cteOsXml(modalOs(RODO)))).toContain('elemento_desconhecido');
+    expect(codigos(raiz, cteOsXml().replace('<tpServ>6<', '<tpServ>0<'))).toContain('enumeracao');
   });
 
   for (const e of EVENTOS) {
@@ -175,6 +205,27 @@ describe('schemas do CT-e 4.00', () => {
     const vereditos = variantes.map((x) => xmllint('cte_v4.00.xsd', x));
     expect(variantes.map((x) => validarRaiz(cte.CTeElement, x).length === 0)).toEqual(vereditos);
     expect(vereditos).toEqual([true, false, false, false, false, false, false, true]);
+    const simples = [
+      cteSimpXml(),
+      cteSimpXml().replace('<tpCTe>5</tpCTe>', '<tpCTe>0</tpCTe>'),
+      cteSimpXml().replace(/<det nItem.*<\/det>/, ''),
+      cteSimpXml().replace('<vTRec>100.00</vTRec>', ''),
+    ];
+    const doSimplificado = simples.map((x) => xmllint('cteSimp_v4.00.xsd', x));
+    expect(simples.map((x) => validarRaiz(simplificado.CTeSimpElement, x).length === 0)).toEqual(doSimplificado);
+    expect(doSimplificado).toEqual([true, false, false, false]);
+    const servico = [
+      cteOsXml(),
+      cteOsXml(''),
+      cteOsXml().replace('<mod>67<', '<mod>57<'),
+      cteOsXml().replace(/<infServico>.*<\/infServico>/, ''),
+      cteOsXml().replace(/<toma>.*<\/toma>/, ''),
+      cteOsXml().replace(' versao="4.00"><infCte', '><infCte'),
+    ];
+    const doOs = servico.map((x) => xmllint('cteOS_v4.00.xsd', x));
+    expect(servico.map((x) => validarRaiz(os.CTeOSElement, x).length === 0)).toEqual(doOs);
+    expect(doOs).toEqual([true, true, false, false, true, false]);
+    expect(xmllint('cteModalRodoviarioOS_v4.00.xsd', noNs(RODO_OS))).toBe(true);
     for (const m of MODAIS) expect([m.modal, xmllint(m.arquivo, noNs(m.xml))]).toEqual([m.modal, true]);
     for (const e of EVENTOS) {
       expect([e.tp, xmllint(e.arquivo, noNs(e.xml))]).toEqual([e.tp, true]);

@@ -7,6 +7,7 @@ import type { ChaveAcesso } from '@sinete/validators';
 import { lerChaveAcesso } from '@sinete/validators';
 import type { Issues } from '../issues.ts';
 import type { DadosNfe, DfeReferenciado } from '../model.ts';
+import { lerSigilosa, serieAvulsa, soAlfanumerico } from './chaves.ts';
 
 /** Nota de crédito que referencia a nota de origem no cabeçalho, uma só (B25-40): multa e juros, retorno e redução. */
 const CREDITO_COM_UMA_ORIGEM: ReadonlySet<string> = new Set(['01', '03', '04']);
@@ -16,12 +17,6 @@ const CREDITO_DO_MESMO_EMITENTE: ReadonlySet<string> = new Set(['03', '04']);
 const DEBITO_COM_VARIOS: ReadonlySet<string> = new Set(['03', '07']);
 /** Nota de débito que referencia NFC-e e CF-e no item (VC02-40, exceção). */
 const DEBITO_DE_CONSUMIDOR: ReadonlySet<string> = new Set(['03', '04']);
-/** Séries da nota avulsa: a chave traz o CNPJ da SEFAZ, e não o do emitente. */
-const SERIE_AVULSA_INICIO = 890;
-const SERIE_AVULSA_FIM = 919;
-
-const soAlfanumerico = (s: string): string => s.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
-
 /** A chave lida, ou `undefined` na inválida, que a montagem já recusa no caminho dela. */
 function ler(chave: string): ChaveAcesso | undefined {
   const r = lerChaveAcesso(chave);
@@ -72,9 +67,10 @@ export function referencias(input: DadosNfe, contexto: ContextoDasReferencias, i
     const mesmoEmitente = finNFe === '2' || (credito && CREDITO_DO_MESMO_EMITENTE.has(tpNFCredito));
     const emitente = soAlfanumerico(input.emitente.CNPJ ?? input.emitente.CPF ?? '');
     refs.forEach((r, n) => {
-      const chave = 'refNFe' in r ? ler(r.refNFe) : undefined;
+      const sigilosa = 'refNFeSig' in r;
+      const chave = 'refNFe' in r ? ler(r.refNFe) : sigilosa ? lerSigilosa(r.refNFeSig) : undefined;
       if (chave === undefined) return;
-      const caminho = `referenciadas[${n}].refNFe`;
+      const caminho = `referenciadas[${n}].${sigilosa ? 'refNFeSig' : 'refNFe'}`;
       if (credito && chave.mod !== '55' && !(tpNFCredito === '03' && chave.mod === '65'))
         issues.add(
           caminho,
@@ -82,9 +78,7 @@ export function referencias(input: DadosNfe, contexto: ContextoDasReferencias, i
           `a nota de crédito referencia NF-e modelo 55, e a chave é do modelo ${chave.mod} (B25-100, rejeição 1003)`,
         );
       if (!mesmoEmitente) return;
-      const serie = Number(chave.serie);
-      const avulsa = serie >= SERIE_AVULSA_INICIO && serie <= SERIE_AVULSA_FIM;
-      if (!avulsa && chave.chave.slice(6, 20) !== emitente.padStart(14, '0'))
+      if (!serieAvulsa(chave.serie) && chave.chave.slice(6, 20) !== emitente.padStart(14, '0'))
         issues.add(caminho, 'combinacao_invalida', 'a nota referenciada é de outro emitente (B25-50, rejeição 269)');
       if (chave.cUF !== contexto.cUF)
         issues.add(caminho, 'combinacao_invalida', 'a nota referenciada é de outra UF (B25-60, rejeição 678)');
