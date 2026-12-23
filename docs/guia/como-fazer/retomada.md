@@ -80,9 +80,9 @@ O campo `cStat` é o código de status retornado pelo serviço autorizador. O `d
 | `ja-guardado` | o `jaGuardado` disse que o documento destes bytes já está no seu sistema; não houve consulta nem envio ao serviço autorizador e os bytes saíram do store | nada |
 | `recusado` | o serviço autorizador recusou; os bytes foram descartados, exceto quando o `cStat` está entre os códigos indefinidos do documento | se os bytes foram descartados, mostrar a rejeição e deixar a pessoa corrigir e emitir de novo com a mesma `ref`. Se foram mantidos, continuar a retomada: uma nova chamada a `emitir` ainda ignora a entrada e usa os bytes gravados |
 | `pendente` | ainda sem decisão; os bytes ficam. Inclui a recusa que o mesmo XML pode vencer depois, num documento impresso antes da autorização (veja [o pendente que espera uma ação](#o-pendente-que-espera-uma-ação)). `anterior` traz a recusa que levou à consulta quando ela não decidiu, como as duplicidades 204 e 539 na NF-e ou E0014 na NFS-e | aguardar a próxima execução; se `anterior` estiver presente, mostrar também essa recusa |
-| `divergente` | o serviço autorizador tem outro documento no número desses bytes, ou a chave está autorizada e nem a resposta nem a consulta trazem o `digVal` (`conteudo: 'sem-digval'`). Também pode indicar documento já cancelado ou encerrado, com a opção `situacaoPosterior: 'divergente'` | alguém precisa analisar: o alerta sai na primeira tentativa da retomada automática, e ela ainda tenta uma vez por intervalo, até a idade máxima; veja [o que fazer com `divergente`](../explicacao/bytes-antes-do-envio.md) |
+| `divergente` | o serviço autorizador tem outro documento no número desses bytes, ou a chave está autorizada e nem a resposta nem a consulta trazem o `digVal` (`conteudo: 'sem-digval'`). Também pode indicar documento já cancelado ou encerrado, com a opção `situacaoPosterior: 'divergente'` | alguém precisa analisar: o alerta sai na primeira tentativa da retomada automática, e ela ainda tenta uma vez por intervalo, espaçada depois de 10 rejeições, até a idade máxima; veja [o que fazer com `divergente`](../explicacao/bytes-antes-do-envio.md) |
 
-No resumo, `candidatas` conta todas as gravações encontradas pela seleção, inclusive as que ficaram fora do lote. As processadas entram em `desfechos` como `resolvida` (a gravação original saiu do store ou foi substituída), `sem-desfecho` (os bytes continuam gravados e conta uma tentativa), `ocupada` (outro processo tinha ou assumiu a trava, ou outra execução já tentou a gravação; não conta tentativa), `sem-bytes` (os bytes já não estavam disponíveis quando conferidos) ou `ignorada` (o `deveRetomar` recusou). `alertas` conta os alertas emitidos. `adiadas` conta as retomadas adiadas pelo prazo da execução ou porque a NFC-e continua em contingência off-line; estas não contam tentativa nem geram alerta.
+No resumo, `candidatas` conta todas as gravações encontradas pela seleção, inclusive as que ficaram fora do lote. As processadas entram em `desfechos` como `resolvida` (a gravação original saiu do store ou foi substituída), `sem-desfecho` (os bytes continuam gravados e conta uma tentativa), `ocupada` (outro processo tinha ou assumiu a trava, ou outra execução já tentou a gravação; não conta tentativa), `sem-bytes` (os bytes já não estavam disponíveis quando conferidos) ou `ignorada` (o `deveRetomar` recusou). `alertas` conta os alertas emitidos. `adiadas` conta as retomadas adiadas pelo prazo da execução, porque a NFC-e continua em contingência off-line ou porque a mesma rejeição se repetiu e a próxima tentativa ainda espera; estas não contam tentativa nem geram alerta.
 
 ## O pendente que espera uma ação
 
@@ -100,12 +100,17 @@ No documento impresso antes da autorização (NFC-e e MDF-e off-line, formulári
 | 462, 611, 662, 686, 712 (MDF-e) | encerrar o MDF-e anterior, ou incluir os documentos nele |
 | 528, 655, 671, 675 (MDF-e) | autorizar antes o documento da carga, ou esperar a SEFAZ recebê-lo |
 
-Quando falta uma ação, segure o documento até ela acontecer. Mais de 30 rejeições iguais do mesmo documento podem bloquear todas as emissões do emitente por até uma hora (MOC 7.0 Anexo I, item 4.3.1; MOC MDF-e, item 8.2), e a retomada automática chega a esse número em pouco mais de um dia. Não dependa do `aoAlertar` para isso: ele é chamado uma vez por gravação, e a vez pode ter ido para um 108 durante a queda. Olhe o desfecho de cada tentativa no `usarEmissor`, e também o do primeiro `emitir`:
+Quando falta uma ação, segure o documento até ela acontecer. Mais de 30 rejeições iguais do mesmo documento podem bloquear todas as emissões do emitente por até uma hora (MOC 7.0 Anexo I, item 4.3.1; MOC MDF-e, item 8.2). Com `registrarRecusa` e `recusaRecente` [no store](store-sql.md#lembrar-recusas-opcional), o `retomarPendentes` se contém sozinho: depois de 10 rejeições, tenta o documento a cada 8 horas, o que dá até 30 envios em 168 horas, e conta as esperas em `adiadas`. O serviço paralisado (108 e 109) não entra nessa conta. `emitir` e `retomar(ref)` enviam na hora, então os cliques somam. Sem os dois métodos no store, a retomada repete de hora em hora e passa das 30 em pouco mais de um dia.
+
+Segurar continua melhor, porque avisa quem resolve e não gasta tentativas. Não dependa do `aoAlertar` para isso: ele é chamado uma vez por gravação, e a vez pode ter ido para um 108 durante a queda. Olhe o desfecho de cada tentativa no `usarEmissor`, e também o do primeiro `emitir`:
 
 ```ts
 import { type EmissorRetomavel, retomarPendentes } from 'sinete/emissor';
 
-const ESPERAM_ACAO = new Set(['203', '462', '528', '611', '655', '662', '671', '675', '686', '712']); // MDF-e
+const ESPERAM_ACAO: Partial<Record<string, readonly string[]>> = {
+  nfe: ['179', '203', '468', '781'], // NF-e e NFC-e
+  mdfe: ['203', '462', '528', '611', '655', '662', '671', '675', '686', '712'],
+};
 
 await retomarPendentes({
   store,
@@ -114,17 +119,19 @@ await retomarPendentes({
       fn({
         retomar: async (ref, opcoes) => {
           const d = await emissor.retomar(ref, opcoes);
-          if (d?.tipo === 'pendente' && d.cStat !== undefined && ESPERAM_ACAO.has(d.cStat)) await segurar(ref, d.cStat);
+          if (d?.tipo === 'pendente' && d.cStat !== undefined && ESPERAM_ACAO[registro.tipo]?.includes(d.cStat)) {
+            await segurar(registro.tipo, ref, d.cStat);
+          }
           return d;
         },
       }),
     ),
-  deveRetomar: async (registro) => !(await estaSegurado(registro.ref)),
+  deveRetomar: async (registro) => !(await estaSegurado(registro.tipo, registro.ref)),
   aoAlertar,
 });
 ```
 
-`segurar` grava a marca e avisa quem resolve. Depois da ação, tire a marca e chame `emissor.retomar(ref)`. Não espere pela execução seguinte: a retomada automática ignora a gravação com mais de `idadeMaximaMs` (3 dias por padrão), e segurar o documento não renova essa idade. Ele ficaria sem autorização e sem alerta. Os bytes continuam no store, e `retomar` funciona em qualquer idade. O prazo legal de transmissão continua correndo enquanto o documento está seguro (veja `prazoContingencia`).
+`segurar` grava a marca e avisa quem resolve. A marca é do par `tipo` e `ref`, como no store: só pela `ref`, segurar um MDF-e seguraria também a nota de mesma `ref`. Depois da ação, tire a marca e chame `emissor.retomar(ref)`. Não espere pela execução seguinte: a retomada automática ignora a gravação com mais de `idadeMaximaMs` (3 dias por padrão), e segurar o documento não renova essa idade. Ele ficaria sem autorização e sem alerta. Os bytes continuam no store, e `retomar` funciona em qualquer idade. O prazo legal de transmissão continua correndo enquanto o documento está seguro (veja `prazoContingencia`).
 
 Se o erro está no próprio documento (a chave errada de uma NF-e da carga, por exemplo), a retomada nunca vai resolver, e `emitir` ignora a entrada corrigida enquanto houver bytes gravados. Pegue a trava, confirme com `consultar` que a chave não consta (217) e só então descarte os bytes. Com a trava na mão, nenhuma retomada envia o mesmo XML no meio. Depois, emita o documento corrigido, com o mesmo número:
 

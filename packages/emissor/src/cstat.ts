@@ -92,3 +92,32 @@ export function manterImpresso<P, B>(tipo: 'nfe' | 'mdfe', d: Desfecho<P, B>): D
   const { documento, id, cStat, xMotivo, bruto } = d;
   return { documento, tipo: 'pendente', id, motivo: 'consulta-indefinida', cStat, xMotivo, bruto };
 }
+
+/** Respostas que não são rejeição do documento: serviço paralisado e lote em processamento, em todo documento. */
+const NAO_CONTAM: ReadonlySet<string> = new Set([
+  ...tabela.nfe.paralisado,
+  ...tabela.mdfe.paralisado,
+  ...tabela.nfe.loteEmProcessamento,
+  ...tabela.mdfe.loteEmProcessamento,
+]);
+
+/**
+ * A SEFAZ respondeu com uma rejeição e os bytes ficaram: a mesma rejeição repetida conta para o consumo indevido, seja
+ * qual for o desfecho (pendente, divergente ou a duplicidade que a consulta não resolveu). O serviço paralisado (108 e
+ * 109) não conta, para a retomada voltar logo que ele voltar, nem o lote em processamento.
+ */
+export function rejeicaoComBytes<P, B>(d: Desfecho<P, B>): { cStat: string; xMotivo: string } | undefined {
+  if (d.tipo !== 'pendente' && d.tipo !== 'divergente' && d.tipo !== 'recusado') return undefined;
+  if (d.cStat === undefined || NAO_CONTAM.has(d.cStat)) return undefined;
+  return { cStat: d.cStat, xMotivo: d.xMotivo ?? '' };
+}
+
+const PASSA_COM_O_TEMPO: Readonly<Partial<Record<TipoDocumento, ReadonlySet<string>>>> = {
+  nfe: new Set(tabela.nfe.passaComOTempo),
+  mdfe: new Set(tabela.mdfe.passaComOTempo),
+};
+
+/** A rejeição passa sozinha em até uma hora (656, 703, 999): uma só não justifica espaçar a retomada. */
+export function passaComOTempo(tipo: TipoDocumento, cStat: string): boolean {
+  return PASSA_COM_O_TEMPO[tipo]?.has(cStat) === true;
+}
