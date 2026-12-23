@@ -212,8 +212,8 @@ function calcularIbsCbs(p: PedidoIbsCbs, regime: Regime, fontes: Required<IbsCbs
 
 let embarcado: Promise<DatasetIbsCbs> | undefined;
 
-/** O dataset embarcado (~2 MB) só é importado quando há IBS e CBS a calcular. A carga que falha é tentada de novo. */
-function carregarDataset(): Promise<DatasetIbsCbs> {
+/** O dataset embarcado (~2 MB) só é importado quando há IBS e CBS a calcular ou crédito presumido a conferir. A carga que falha é tentada de novo. */
+export function carregarDataset(): Promise<DatasetIbsCbs> {
   embarcado ??= import('@sinete/ibs-cbs-dados/embarcado').then(
     (m) => m.datasetEmbarcado(),
     (e: unknown) => {

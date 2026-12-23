@@ -96,6 +96,11 @@ export { cstatEm } from './services/cstat.ts';
 export type { CancelarCte, CartaCorrecaoCte, CorrecaoCte, CteTipoDeEvento } from './services/eventos.ts';
 export { campoVedadoNaCartaCorrecao } from './services/eventos.ts';
 export type {
+  ApropriacaoCreditoPresumidoCte,
+  CreditoPresumidoCte,
+  EstornoCreditoPresumidoCte,
+} from './services/eventos-credito.ts';
+export type {
   AutorTomador,
   CancelarComprovanteEntregaCte,
   CancelarInsucessoEntregaCte,

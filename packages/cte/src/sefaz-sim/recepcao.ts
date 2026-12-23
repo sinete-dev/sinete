@@ -194,6 +194,7 @@ export async function recepcao(p: PedidoCteSim): Promise<string> {
     tpCTe,
     relacionados: chavesRelacionadas(inf),
     tpServ: texto(ide, 'tpServ'),
+    deAutonomoOuMei: tpEmis === '3' || texto(ide, 'procEmi') === '4' || texto(inf, 'emit/CRT') === '4',
     relacionaNfe: em(inf, 'infCTeNorm/infDoc/infNFe') !== undefined,
     serie,
     nCT,

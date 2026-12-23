@@ -23,12 +23,15 @@ import {
 } from '@sinete/core';
 import type { DocumentoXml, ElementoXml } from '@sinete/core/xml';
 import { assinarXml, elementosFilhos, lerXml, primeiroFilho, textoDe } from '@sinete/core/xml';
+import type { DatasetIbsCbs } from '@sinete/ibs-cbs-dados';
 import { decodificar, serializar, serializarRaiz, validar } from '@sinete/schemas';
 import type { EndpointResolvido, Transporte } from '@sinete/transport';
 import { ErroPolitica } from '@sinete/transport';
 import type { ChaveAcesso } from '@sinete/validators';
 import { lerChaveAcesso } from '@sinete/validators';
 import { CTE_NS } from '../build/build.ts';
+import { carregarDataset } from '../build/ibscbs.ts';
+import type { CteAutorizador } from '../endpoints.ts';
 import { cteEndpoint, emitidoNaSvc } from '../endpoints.ts';
 import { TProtCTe, TRetCTe } from '../schemas/4.00.ts';
 import type { TEvento_infEvento as InfEvento } from '../schemas/eventos/4.00.ts';
@@ -41,12 +44,15 @@ import { rejeitado } from './desfecho.ts';
 import type { CancelarCte, CartaCorrecaoCte, EventoPronto } from './eventos.ts';
 import {
   autorDaChave,
+  autorizadorDoEvento,
   elementoDoEvento,
   exigir,
   prepararCancelamento,
   prepararCartaCorrecao,
   svcAceita,
 } from './eventos.ts';
+import type { ApropriacaoCreditoPresumidoCte, EstornoCreditoPresumidoCte } from './eventos-credito.ts';
+import { prepararApropriacao, prepararEstorno } from './eventos-credito.ts';
 import type {
   CancelarComprovanteEntregaCte,
   CancelarInsucessoEntregaCte,
@@ -73,6 +79,8 @@ export interface DestinoCte {
   readonly servico: CteServicoCliente;
   readonly uf: Uf;
   readonly contingencia?: 'svc';
+  /** O autorizador que recebe o evento de qualquer UF, quando há um. */
+  readonly autorizador?: CteAutorizador;
 }
 
 export interface ClienteCteOpcoes {
@@ -93,6 +101,8 @@ export interface ClienteCteOpcoes {
   readonly timeoutMs?: number;
   /** Sobrepõe o endpoint (padrão: a tabela do CT-e deste pacote). */
   readonly endpoint?: (destino: DestinoCte) => EndpointResolvido;
+  /** Tabela de crédito presumido (`cCredPres`). Padrão: a embarcada no `@sinete/ibs-cbs-dados`. */
+  readonly dataset?: DatasetIbsCbs;
 }
 
 /** Opções de toda chamada que vai à rede. */
@@ -206,6 +216,16 @@ export interface ClienteCte {
   prestacaoDesacordo(pedido: PrestacaoDesacordoCte, opcoes?: EnvioOpcoes): Promise<ResultadoEventoCte>;
   /** Cancela a prestação em desacordo (610111), pelo mesmo tomador. */
   cancelarPrestacaoDesacordo(pedido: CancelarPrestacaoDesacordoCte, opcoes?: EnvioOpcoes): Promise<ResultadoEventoCte>;
+  /**
+   * Apropriação de crédito presumido (211110), do tomador do CT-e de transportador autônomo ou MEI. Só a SVRS recebe,
+   * de qualquer UF. Não se cancela: o que saiu errado se desfaz com o estorno.
+   */
+  apropriacaoCreditoPresumido(
+    pedido: ApropriacaoCreditoPresumidoCte,
+    opcoes?: EnvioOpcoes,
+  ): Promise<ResultadoEventoCte>;
+  /** Estorno da apropriação de crédito presumido (211111), pelo mesmo tomador. */
+  estornoCreditoPresumido(pedido: EstornoCreditoPresumidoCte, opcoes?: EnvioOpcoes): Promise<ResultadoEventoCte>;
 }
 
 function lerChaveDeCte(chave: string, caminho: string): ChaveAcesso {
@@ -315,9 +335,14 @@ export function criarClienteCte(opcoesDoCliente: ClienteCteOpcoes): ClienteCte {
     exigir('evento do CT-e', validar(TEvento_infEvento, infEl).map(doSchema));
     const assinado = await assinarXml(evento, { id }, opcoesDoCliente.assinador);
     // A SVC só aceita o cancelamento (N09): os outros eventos do CT-e autorizado nela vão ao autorizador da UF.
+    const unico = autorizadorDoEvento(e.tpEvento);
     const destino: DestinoCte = svcAceita(e.tpEvento)
       ? destinoDaChave('CTeRecepcaoEventoV4', c)
-      : { servico: 'CTeRecepcaoEventoV4', uf: c.uf };
+      : {
+          servico: 'CTeRecepcaoEventoV4',
+          uf: c.uf,
+          ...(unico === undefined ? {} : { autorizador: unico }),
+        };
     const r = await call(destino, assinado, 'retEventoCTe', signal);
     const ret = decodificar(TRetEvento, r.ret, r.doc.texto).valor.infEvento;
     logger.info('cte.evento', { chCTe: c.chave, tpEvento: e.tpEvento, cStat: ret.cStat });
@@ -387,6 +412,21 @@ export function criarClienteCte(opcoesDoCliente: ClienteCteOpcoes): ClienteCte {
       opcoes: EnvioOpcoes = {},
     ): Promise<ResultadoEventoCte> {
       return enviarEvento(p.chave, prepararCancelamentoDoDesacordo(p), opcoes.signal);
+    },
+
+    async apropriacaoCreditoPresumido(
+      p: ApropriacaoCreditoPresumidoCte,
+      opcoes: EnvioOpcoes = {},
+    ): Promise<ResultadoEventoCte> {
+      const dataset = opcoesDoCliente.dataset ?? (await carregarDataset());
+      return enviarEvento(p.chave, prepararApropriacao(p, dataset), opcoes.signal);
+    },
+
+    async estornoCreditoPresumido(
+      p: EstornoCreditoPresumidoCte,
+      opcoes: EnvioOpcoes = {},
+    ): Promise<ResultadoEventoCte> {
+      return enviarEvento(p.chave, prepararEstorno(p), opcoes.signal);
     },
 
     async statusServico(opcoes: StatusServicoOpcoes = {}): Promise<ResultadoSefaz<StatusServico, never>> {

@@ -1,15 +1,18 @@
 /**
- * Regras de cada tipo de evento no simulador (MOC CT-e 4.00 Visão Geral, itens 6.2, 6.4 a 6.6, 6.8 e 6.9, e NT 2023.002),
- * depois das gerais. Fora do simulador: situação das NF-e e dos MDF-e.
+ * Regras de cada tipo de evento no simulador (MOC CT-e 4.00 Visão Geral, itens 6.2, 6.4 a 6.6, 6.8 e 6.9, NT 2023.002 e NT
+ * 2026.004), depois das gerais. Fora do simulador: situação das NF-e e dos MDF-e.
  */
 
 import { relogioFixo } from '@sinete/core';
 import type { ElementoXml } from '@sinete/core/xml';
 import { elementosFilhos } from '@sinete/core/xml';
 import { lerChaveAcesso } from '@sinete/validators';
+import { carregarDataset } from '../build/ibscbs.ts';
 import { campoVedadoNaCartaCorrecao } from '../services/eventos.ts';
+import type { CreditoPresumidoCte } from '../services/eventos-credito.ts';
+import { conferirCredito, registroCredPres } from '../services/eventos-credito.ts';
 import type { PedidoCteSim, RegistroCte, StatusSim } from './contexto.ts';
-import { associados, eventosEmVigor, statusSim, texto } from './contexto.ts';
+import { associados, em, eventosEmVigor, statusSim, texto } from './contexto.ts';
 
 const PRAZO_DE_CANCELAMENTO = 168 * 3_600_000;
 const PRAZO_DO_DESACORDO = 45 * 86_400_000;
@@ -19,6 +22,7 @@ const ALVOS: Readonly<Record<string, readonly [tpEvento: string, campo: string]>
   '110181': ['110180', 'nProtCE'],
   '110191': ['110190', 'nProtIE'],
   '610111': ['610110', 'nProtEvPrestDes'],
+  '211111': ['211110', 'nProtApropCredPres'],
 };
 
 /** Protocolo do evento que este cancela, ou `undefined` quando não cancela evento. */
@@ -71,18 +75,49 @@ function regrasDaEntrega(
   return semJustificativa ? statusSim('926') : undefined;
 }
 
-export function regrasDoTipo(
+/** Apropriação do crédito presumido e o estorno dela, na ordem das regras da NT 2026.004, itens 10 e 11. */
+async function regrasDoCredito(
+  p: PedidoCteSim,
+  tpEvento: '211110' | '211111',
+  det: ElementoXml,
+  cte: RegistroCte,
+): Promise<StatusSim | undefined> {
+  if (associados(p.estado, cte.chave, '3').length > 0) return statusSim('664');
+  if (!cte.deAutonomoOuMei) return statusSim(tpEvento === '211110' ? '1060' : '1089');
+  if (tpEvento === '211110') {
+    const grupo = (nome: string): CreditoPresumidoCte | undefined => {
+      const g = em(det, nome);
+      return g === undefined ? undefined : { pCredPres: texto(g, 'pCredPres'), vCredPres: texto(g, 'vCredPres') };
+    };
+    const [falha] = conferirCredito(registroCredPres(await carregarDataset(), texto(det, 'cCredPres')), {
+      vBCCredPres: texto(det, 'vBCCredPres'),
+      ibs: grupo('gIBSCredPres'),
+      cbs: grupo('gCBSCredPres'),
+      declara: em(det, 'xDecPag') !== undefined,
+    });
+    return falha === undefined ? undefined : statusSim(falha[3]);
+  }
+  if (texto(det, 'nProt') !== cte.nProt) return statusSim('222');
+  const alvo = eventosEmVigor(p.estado, cte.chave, '211110').find((e) => e.nProt === texto(det, 'nProtApropCredPres'));
+  if (alvo === undefined) return statusSim('1002');
+  const idEvento = texto(det, 'idEvento');
+  if (idEvento.slice(0, 44) !== cte.chave) return statusSim('1086');
+  if (idEvento.slice(44, 50) !== '211110') return statusSim('1087');
+  return idEvento.slice(50) === String(alvo.nSeqEvento).padStart(3, '0') ? undefined : statusSim('1088');
+}
+
+export async function regrasDoTipo(
   p: PedidoCteSim,
   tpEvento: string,
   det: ElementoXml,
   cte: RegistroCte,
-): StatusSim | undefined {
+): Promise<StatusSim | undefined> {
   const { estado } = p;
   const idade = p.agora.getTime() - cte.dhRecbtoMs;
   const alvo = ALVOS[tpEvento];
   const substituido = (): StatusSim | undefined =>
     associados(estado, cte.chave, '3').length > 0 ? statusSim('664') : undefined;
-  if (alvo !== undefined) {
+  if (alvo !== undefined && tpEvento !== '211111') {
     // O cancelamento do desacordo não leva o protocolo do CT-e.
     if (tpEvento !== '610111' && texto(det, 'nProt') !== cte.nProt) return statusSim('222');
     const recusa = tpEvento === '610111' ? substituido() : undefined;
@@ -101,6 +136,7 @@ export function regrasDoTipo(
   if (cancelamento !== undefined) {
     return statusSim('218', { nProt: cancelamento.nProt, dhCanc: cancelamento.dhRegEvento });
   }
+  if (tpEvento === '211110' || tpEvento === '211111') return await regrasDoCredito(p, tpEvento, det, cte);
   if (tpEvento === '110180' || tpEvento === '110190') return regrasDaEntrega(p, tpEvento, det, cte);
   if (tpEvento === '610110') {
     return substituido() ?? (idade > PRAZO_DO_DESACORDO ? statusSim('787') : undefined);

@@ -23,6 +23,8 @@ export interface RegistroCte {
   /** Chaves dos CT-e que este complementa ou substitui. */
   readonly relacionados: readonly string[];
   readonly tpServ: string;
+  /** Emitido por transportador autônomo (NFF ou PAA) ou MEI: dá crédito presumido ao tomador. */
+  readonly deAutonomoOuMei: boolean;
   /** O CT-e relaciona NF-e (`infNFe`). */
   readonly relacionaNfe: boolean;
   readonly serie: string;

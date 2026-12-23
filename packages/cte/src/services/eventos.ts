@@ -11,6 +11,7 @@ import type { ChaveAcesso } from '@sinete/validators';
 import vedados from '../data/carta-correcao.json' with { type: 'json' };
 import tabela from '../data/eventos.json' with { type: 'json' };
 import regras from '../data/regras.json' with { type: 'json' };
+import type { CteAutorizador } from '../endpoints.ts';
 import { Issues } from '../issues.ts';
 import type { evCCeCTe as EvCCeCTe } from '../schemas/eventos/4.00.ts';
 import { evCancCTe, evCCeCTe } from '../schemas/eventos/4.00.ts';
@@ -138,6 +139,12 @@ export function prepararCartaCorrecao(p: CartaCorrecaoCte): EventoPronto {
       xCondUso: CONDICAO_DE_USO,
     },
   };
+}
+
+/** O único autorizador que recebe o tipo de evento, qualquer que seja a UF do CT-e, ou `undefined`. */
+export function autorizadorDoEvento(tpEvento: CteTipoDeEvento): CteAutorizador | undefined {
+  const evento = tabela.eventos[tpEvento];
+  return 'autorizador' in evento ? (evento.autorizador as CteAutorizador) : undefined;
 }
 
 /** A SVC aceita o tipo de evento: só o cancelamento (N09, rejeição 530). */
