@@ -161,6 +161,9 @@ describe('substituição (G048 a G067)', () => {
     expect(await b.enviar(sub(b.chave, { nCT: 61 }))).toBe('recusado 570');
     const [substituto] = b.sim.ctes().filter((x) => x.tpCTe === '6');
     expect(substituto?.relacionados).toEqual([b.chave]);
+    const original = b.sim.cte(b.chave);
+    const cancelar = { chave: b.chave, nProt: original?.nProt ?? '', xJust: 'Emitido com o valor errado' };
+    expect(codigo(await b.cliente.cancelar(cancelar))).toBe('recusado 576');
     // O substituto também pode ser substituído.
     await desacordo(b, substituto?.chave);
     expect(await b.enviar(sub(substituto?.chave ?? '', { nCT: 62 }))).toBe('autorizado 100');

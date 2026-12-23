@@ -88,7 +88,7 @@ await montarCteSimplificado(
 `assinarCte`, `autorizar`, `consultar` e `resolverEnvioSemResposta` recebem o Simplificado como recebem o normal: pela raiz do documento o cliente escolhe o serviço (`CTeRecepcaoSimpV4`), e o `cteProc` do protocolo é um `cteSimpProc`. Os eventos são os mesmos, pela chave.
 
 - **Substituição.** O Simplificado só substitui outro Simplificado, depois da prestação em desacordo do tomador. Não existe CT-e complementar dele.
-- **Cancelamento.** O MOC veda o cancelamento do CT-e de substituição só para o `tpCTe` 3, e a NT 2024.002 não trata do 6. O simulador aceita cancelar o 6. Se a SEFAZ aceita não foi verificado.
+- **Cancelamento.** O MOC veda o cancelamento do CT-e de substituição só para o `tpCTe` 3, e a NT 2024.002 não trata do 6. O simulador aceita cancelar o 6 e recusa, com a 576, cancelar o Simplificado já substituído. O que a SEFAZ responde nos dois casos não foi verificado.
 
 O DACTE e o emissor ainda não aceitam o Simplificado.
 
