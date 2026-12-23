@@ -1,6 +1,6 @@
 /**
- * O tutorial da documentação embarcada (`docs/guia/tutorial/primeira-nfe.md`) e o exemplo das NFS-e recebidas
- * (`docs/guia/como-fazer/nfse-recebidas.md`) rodam do começo ao fim. O
+ * O tutorial da documentação embarcada (`docs/guia/tutorial/primeira-nfe.md`) e os exemplos das NFS-e recebidas
+ * (`docs/guia/como-fazer/nfse-recebidas.md` e `nfse-manifestacao.md`) rodam do começo ao fim. O
  * `check-readme.ts` já confere que ele compila; aqui o programa que os blocos formam (o ```ts completo e os ```ts
  * continua seguintes) roda de verdade contra o simulador, importando `sinete` e `@sinete/sefaz-sim` pelo nome, como
  * quem instalou do npm. Resolve pelo `dist` dos pacotes, como os outros testes que importam irmãos do workspace.
@@ -71,6 +71,15 @@ test('as NFS-e recebidas: nota, documento de tipo novo e cancelamento, até o fi
     '2 guardar e avisar: documento novo não reconhecido',
     '3 evento 101101',
     'fim 3 3',
+  ]);
+}, 60_000);
+
+test('manifestação: o tomador confirma uma nota e rejeita outra, e só a rejeitada pode ser cancelada', async () => {
+  expect(await rodar('como-fazer/nfse-manifestacao.md')).toEqual([
+    'confirmação autorizado',
+    'rejeição autorizado',
+    'cancelamento recusado E0840',
+    'cancelamento autorizado 100',
   ]);
 }, 60_000);
 

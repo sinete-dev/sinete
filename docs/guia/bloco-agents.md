@@ -48,5 +48,5 @@ Este projeto usa o sinete (DF-e brasileiros em TypeScript: NF-e, NFC-e, MDF-e, N
 
 ### Onde ler
 
-Tutorial: `docs/tutorial/primeira-nfe.md`. Como fazer: `docs/como-fazer/` (store-sql, retomada, varios-emitentes, nfce, contingencia, cancelamento, carta-de-correcao, mdfe, nfse, nfse-recebidas, ibs-cbs, browser, documentos-auxiliares, ocorrencias-de-validacao). Por quê: `docs/explicacao/`. Referência gerada dos tipos: `docs/referencia/<pacote>.md`. Erros: `docs/erros/<code>.md`.
+Tutorial: `docs/tutorial/primeira-nfe.md`. Como fazer: `docs/como-fazer/` (store-sql, retomada, varios-emitentes, nfce, contingencia, cancelamento, carta-de-correcao, mdfe, nfse, nfse-recebidas, nfse-manifestacao, ibs-cbs, browser, documentos-auxiliares, ocorrencias-de-validacao). Por quê: `docs/explicacao/`. Referência gerada dos tipos: `docs/referencia/<pacote>.md`. Erros: `docs/erros/<code>.md`.
 <!-- END:sinete-agent-rules -->

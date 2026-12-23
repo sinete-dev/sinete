@@ -86,6 +86,8 @@ REST com JSON sobre qualquer `Transporte` do `@sinete/transport`; as bases (Sefi
 
 ### Manifestação de quem não emitiu a nota
 
+O passo a passo está em [Confirmar ou rejeitar uma NFS-e recebida](../../docs/guia/como-fazer/nfse-manifestacao.md).
+
 `cliente.manifestar({ chave, autor, papel, manifestacao, ... })` monta, assina e registra a confirmação ou a rejeição da NFS-e. `montarPedidoManifestacao` só monta. O `papel` do autor na nota escolhe o evento:
 
 | `papel` | `confirmacao` | `rejeicao` |
