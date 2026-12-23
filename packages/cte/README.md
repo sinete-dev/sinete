@@ -265,6 +265,7 @@ const pdf = gerarPdf(dacte(cteProc, { logo }));
 - **Situação.** Sem protocolo, o DACTE sai com a marca "SEM VALOR FISCAL". Em homologação sai com a mesma marca, e o aviso do Anexo II (item 2.20) vai no campo do protocolo, abaixo da chave. Na off-line, sai com "EMITIDO EM CONTINGÊNCIA OFF-LINE" (Ajuste SINIEF 09/07, cláusula décima terceira).
 - **Cancelamento.** Passe o `procEventoCTe` em `cancelado`. O evento de outro CT-e, ou não registrado, lança `ErroDa` com `evento_incompativel`. Com `true`, a marca sai sem protocolo.
 - **IBS e CBS.** O modelo oficial não tem quadro para eles. Os valores saem nas observações gerais.
+- **Fora do modelo.** A fatura, a partilha do ICMS com a UF de fim, os tributos aproximados (`vTotTrib`) e a previsão de entrega não têm campo no Anexo II e não saem no DACTE. Para imprimir um deles, escreva em `complemento.xObs`.
 - **Canhoto.** `canhoto: false` tira o canhoto, que não é obrigatório.
 
 A assinatura do XML não é conferida: o DACTE mostra o que está nele.
