@@ -6,7 +6,7 @@
  * O envio espera o recibo quando a SEFAZ responde 103 (mesmo no envio síncrono), no envio e no reenvio; trata o envio
  * sem resposta (timeout, conexão caída, resposta fora do leiaute, abort depois de o pedido sair), a duplicidade (204,
  * 539) e o erro não catalogado (999) pela consulta da chave com os mesmos bytes; reenvia os mesmos bytes uma vez quando
- * a nota não consta (217), menos depois do 999, que sai como `recusado`; vai sempre ao autorizador do documento e da
+ * a nota não consta (217), menos depois do 999, que sai `pendente`; vai sempre ao autorizador do documento e da
  * chave (cUF e, em SVC, o tpEmis), então um emissor atende todas as UFs do certificado.
  */
 
@@ -239,7 +239,7 @@ export function perfilNfe(
           bruto: r,
         };
       case 'recusado':
-        // 999: a exceção pode ter vindo depois da autorização. Se a chave não consta, a recusa vale, sem reenvio.
+        // 999: a exceção pode ter vindo depois da autorização. Se a chave não consta, fica pendente, sem reenvio.
         if (CODIGOS.semVeredito.has(r.cStat)) return resolver(cli, xml, r, undefined, false, env);
         return CODIGOS.duplicidade.has(r.cStat) ? resolver(cli, xml, r, undefined, reenvia, env) : recusado(id, r, r);
       case 'denegado':

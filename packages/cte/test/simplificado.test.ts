@@ -175,6 +175,23 @@ describe('IBS e CBS por prestação', () => {
     expect(await achados(acima, opcoes({ ibsCbs: { aliquotas } }, em))).toEqual(['prestacoes G043/531']);
   });
 
+  test('com IBS e CBS faltando numa prestação, o valor a receber não é comparado com o total', async () => {
+    const aliquotas = comAliquotasInformadas(aliquotasOficiais(), [
+      { tributo: 'IBSUF', valor: '0.05', motivo: 'teste' },
+      { tributo: 'IBSMun', valor: '0.05', motivo: 'teste' },
+      { tributo: 'CBS', valor: '8.5', motivo: 'teste' },
+    ]);
+    const nfe = (n: number) => [{ chave: chaveDoc(n, '55', { aamm: '2903' }) }];
+    const e: ExtraSimplificado = {
+      prestacoes: [
+        { ...primeira, nfe: nfe(1), ibsCbs: ib('1000.00') },
+        { ...segunda, nfe: nfe(2), vRec: '1141.00' },
+      ],
+    };
+    const o = opcoes({ ibsCbs: { aliquotas } }, '2029-03-10T10:00:00-04:00');
+    expect(await achados(e, o)).toEqual(['prestacoes[1].ibsCbs campo_obrigatorio']);
+  });
+
   test('Simples Nacional e estorno também somam', async () => {
     const gTribSN = { gIBSSN: { pIBSSN: '1' }, gCBSSN: { pCBSSN: '2' } };
     const m = await montado({
@@ -194,6 +211,24 @@ describe('IBS e CBS por prestação', () => {
       'prestacoes[0].ibsCbs.areaIncentivada combinacao_invalida',
       'prestacoes[1].ibsCbs.areaIncentivada combinacao_invalida',
     ]);
+  });
+
+  test('no regime normal, IBS e CBS vão em todas as prestações ou em nenhuma', async () => {
+    const so = (n: number): ExtraSimplificado => ({
+      prestacoes: prestacoes.map((p, i) => (i === n ? { ...p, ibsCbs: ib('1000.00') } : p)),
+    });
+    expect(await achados(so(0))).toEqual(['prestacoes[1].ibsCbs campo_obrigatorio']);
+    expect(await achados(so(1))).toEqual(['prestacoes[0].ibsCbs campo_obrigatorio']);
+    const r = await montarCteSimplificado(simplificado(so(0)), opcoes());
+    expect(r.ok ? '' : r.ocorrencias[0]?.mensagem).toEndWith('(NT 2026.002, rejeição 310)');
+    // A NT 2026.002 só exige o grupo do CRT 3.
+    const simples = {
+      emitente: { ...emitente, CRT: '1' as const },
+      impostos: { icms: { CST: '90' as const, indSN: true as const } },
+    };
+    const gTribSN = { gIBSSN: { pIBSSN: '1' }, gCBSSN: { pCBSSN: '2' } };
+    const doSimples = { ...primeira, ibsCbs: { CST: '000', cClassTrib: '000001', gTribSN } };
+    expect(await achados({ ...simples, prestacoes: [doSimples, segunda] })).toEqual([]);
   });
 
   test('o erro aponta a prestação', async () => {

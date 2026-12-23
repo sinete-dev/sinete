@@ -37,9 +37,11 @@ else for (const o of r.ocorrencias) console.log(o.caminho, o.mensagem);
 
 **Modal:** o grupo informado (`rodoviario`, `aereo`, `aquaviario`, `ferroviario`, `dutoviario` ou `multimodal`) define o `modal` do CT-e, e só um deles entra. O aéreo exige a origem e o destino em `complemento.fluxo`. Os contêineres do aquaviário só vão no redespacho intermediário e no serviço vinculado. O `tpServ` `'4'` exige `multimodais`, as chaves dos CT-e do operador, que tem de ser o tomador. As regras conferidas são G025 a G032, G055 a G058, G070 a G075 do Anexo I e, da NT 2025.001, 371 a 374 (dutoviário) e 759 (cabotagem).
 
-**O que ainda não monta:** compra governamental, DC-e nos documentos transportados e CT-e globalizado.
+**O que ainda não monta:** compra governamental e DC-e nos documentos transportados.
 
-As regras conferidas são as obrigatórias do MOC CT-e 4.00, Anexo I, com as mudanças das notas técnicas até a 2026.005, menos as que dependem do cadastro ou da base da SEFAZ. A existência do município na tabela do IBGE não é conferida, só se o código é da UF informada. O teto do valor da prestação (G046, rejeição 650) também fica com ela, que pode aumentá-lo para um contribuinte.
+**CT-e globalizado:** não monta nem vai montar. A NT 2026.004 (item 9) o veda, e a SEFAZ o recusa (rejeição 1085, em produção desde 14/12/2026).
+
+As regras conferidas são as obrigatórias do MOC CT-e 4.00, Anexo I, com as mudanças das notas técnicas até a 2026.005, menos as que dependem do cadastro ou da base da SEFAZ. A existência do município na tabela do IBGE não é conferida, só se o código é da UF informada. Também não é conferido o dígito de duas inscrições: a da Suframa, do emitente, do destinatário ou do tomador (rejeições 235 e 1016), porque o MOC e as notas técnicas não trazem o cálculo, e a do substituto tributário em `emitente.IEST` (614), porque a regra não diz de que UF ela é. O teto do valor da prestação (G046, rejeição 650) também fica com ela, que pode aumentá-lo para um contribuinte.
 
 ### Complementar e substituição
 
@@ -100,8 +102,8 @@ await montarCteSimplificado(
     tomador: { ...empresa, papel: 'destinatario', indIEToma: '1' },
     carga: { vCarga: '150000.00', proPred: 'SOJA EM GRAOS', quantidades: [{ cUnid: '01', tpMed: '03', qCarga: '30000' }] },
     prestacoes: [
-      { inicio: cuiaba, fim: saoPaulo, vPrest: '4000.00', nfe: [{ chave }] },
-      { inicio: cuiaba, fim: campinas, vPrest: '1050.50', nfe: [{ chave: outraChave }], ibsCbs },
+      { inicio: cuiaba, fim: saoPaulo, vPrest: '4000.00', nfe: [{ chave }], ibsCbs: ibsCbs1 },
+      { inicio: cuiaba, fim: campinas, vPrest: '1050.50', nfe: [{ chave: outraChave }], ibsCbs: ibsCbs2 },
     ],
     impostos: { icms: { CST: '00', vBC: '5050.50', pICMS: '12' } },
   },
@@ -133,7 +135,7 @@ impostos: {
 As alíquotas e os valores saem do `@sinete/ibs-cbs`, pelo município de fim da prestação. A base é de quem emite: o sinete não presume uma. `opcoes.ibsCbs` troca o dataset ou as alíquotas.
 
 - **Área incentivada.** `areaIncentivada: true` zera a CBS na ZFM ou numa ALC e informa a que valeria fora dela (NT 2026.002). Exige `emitente.ISUFEmit`, sem conferir o dígito dele, e a prestação, o emitente e o tomador pessoa jurídica na mesma área. No CT-e OS, só os dois últimos.
-- **Sem `ibsCbs`** o CT-e é montado do mesmo jeito. A SEFAZ recusa em homologação o de quem está obrigado (rejeição 310). Em produção essa exigência ainda não tem data.
+- **Sem `ibsCbs`** o CT-e é montado do mesmo jeito. A SEFAZ recusa em homologação o de quem está obrigado (rejeição 310). Em produção essa exigência ainda não tem data. No Simplificado de emitente do regime normal, informe em todas as prestações ou em nenhuma: o montador recusa o parcial, que sairia com o total de só uma parte.
 - **Total do documento (`vTotDFe`).** Em 2026 é o valor da prestação. A partir de 2027 soma o IBS e a CBS, e o valor a receber, quando não informado, também.
 - **Simples Nacional.** O `CRT` e o `tpRegimeIBSCBS` do emitente decidem quais grupos vão no CT-e (NT 2026.005). O `gTribSN` leva a alíquota efetiva da apuração de quem emite. O MEI não informa IBS nem CBS.
 
@@ -259,7 +261,7 @@ const pdf = gerarPdf(dacte(cteProc, { logo }));
 - **Nada some.** Documentos originários, componentes, observações e veículos novos que não cabem na primeira folha continuam nas seguintes, com o cabeçalho repetido. O texto que não cabe no campo dele sai inteiro nas observações gerais, com o nome do campo. O que ainda assim ficar cortado é contado em `estatisticas.cortados`.
 - **Simplificado.** Nem o MOC nem a NT 2024.002 trazem um modelo de DACTE para ele. O `dacte` usa o do Anexo II com o que o documento tem: sai o quadro de remetente e destinatário, entra o papel do tomador e entra a tabela das prestações. Cada documento originário diz de qual prestação é, e os componentes do valor saem somados pelo nome.
 - **CT-e OS.** O mesmo `dacte` desenha o DACTE OS (Anexo II, item 6), com o percurso, o serviço, o seguro e o veículo. O modelo não tem lugar para os documentos referenciados, as GTV-e e os tributos federais: os dois primeiros saem numa tabela, só quando existem, e o último, nas observações.
-- **Situação.** Sem protocolo, o DACTE sai com a marca "SEM VALOR FISCAL". Na off-line, sai com "EMITIDO EM CONTINGÊNCIA OFF-LINE" (Ajuste SINIEF 09/07, cláusula décima terceira).
+- **Situação.** Sem protocolo, o DACTE sai com a marca "SEM VALOR FISCAL". Em homologação sai com a mesma marca, e o aviso do Anexo II (item 2.20) vai no campo do protocolo, abaixo da chave. Na off-line, sai com "EMITIDO EM CONTINGÊNCIA OFF-LINE" (Ajuste SINIEF 09/07, cláusula décima terceira).
 - **Cancelamento.** Passe o `procEventoCTe` em `cancelado`. O evento de outro CT-e, ou não registrado, lança `ErroDa` com `evento_incompativel`. Com `true`, a marca sai sem protocolo.
 - **IBS e CBS.** O modelo oficial não tem quadro para eles. Os valores saem nas observações gerais.
 - **Canhoto.** `canhoto: false` tira o canhoto, que não é obrigatório.

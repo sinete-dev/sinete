@@ -27,6 +27,7 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 ### Interfaces
 
 - `AbrirCertificadoOpcoes`: Membros: `relogio`, `completarCadeia`.
+- `AvisoRetomada`: Por que a retomada alertou, e o que fazer. Membros: `motivo`, `mensagem`.
 - `CertificadoA1`: Certificado A1 como arquivo e senha. Membros: `pfx`, `senha`.
 - `CertificadoAberto`: Certificado já aberto: o signer dos documentos, o titular e a identidade do mTLS. Membros: `assinador`, `titular`, `identidade`.
 - `ContingenciaOpcoes`: Opções da contingência automática. Desligada por padrão. Membros: `automatica`, `limiteFalhas`, `janelaMs`, `sondaMs`, `xJust`.
@@ -91,7 +92,7 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 
 Importa o `@sinete/nfe` (peer dependency) de forma estática; a raiz do `@sinete/emissor` não o importa.
 
-O envio espera o recibo quando a SEFAZ responde 103 (mesmo no envio síncrono), no envio e no reenvio; trata o envio sem resposta (timeout, conexão caída, resposta fora do leiaute, abort depois de o pedido sair), a duplicidade (204, 539) e o erro não catalogado (999) pela consulta da chave com os mesmos bytes; reenvia os mesmos bytes uma vez quando a nota não consta (217), menos depois do 999, que sai como `recusado`; vai sempre ao autorizador do documento e da chave (cUF e, em SVC, o tpEmis), então um emissor atende todas as UFs do certificado.
+O envio espera o recibo quando a SEFAZ responde 103 (mesmo no envio síncrono), no envio e no reenvio; trata o envio sem resposta (timeout, conexão caída, resposta fora do leiaute, abort depois de o pedido sair), a duplicidade (204, 539) e o erro não catalogado (999) pela consulta da chave com os mesmos bytes; reenvia os mesmos bytes uma vez quando a nota não consta (217), menos depois do 999, que sai `pendente`; vai sempre ao autorizador do documento e da chave (cUF e, em SVC, o tpEmis), então um emissor atende todas as UFs do certificado.
 
 ### Funções
 

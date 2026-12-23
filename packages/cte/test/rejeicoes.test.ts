@@ -56,6 +56,8 @@ describe('catálogo do CT-e', () => {
       'Termo de Autorização de Fretamento é obrigatório para transporte de pessoas rodoviário interestadual',
     );
     expect(rejeicaoCtePorCodigo('678')?.mensagem).toBe('Consumo Indevido');
+    // A primeira que o emitente do regime normal encontra em homologação.
+    expect(rejeicaoCtePorCodigo('310')?.comoCorrigir).toContain('impostos.ibsCbs');
   });
 
   test('todo código que o simulador devolve como rejeição está no catálogo', () => {

@@ -43,7 +43,7 @@ import {
 import type { CriarTransporteOpcoes, RespostaTransporte } from '@sinete/transport';
 import { criarTransporte, ErroPolitica, ErroTransporte } from '@sinete/transport';
 import { conteudoNfe } from '../src/conteudo.ts';
-import type { Desfecho, RegistroTransmissao, TransmissaoStore } from '../src/index.ts';
+import type { AvisoRetomada, Desfecho, RegistroTransmissao, TransmissaoStore } from '../src/index.ts';
 import {
   criarPoolDeEmissores,
   ErroRecusaRepetida,
@@ -84,11 +84,11 @@ const DEST: NonNullable<DadosNfe['destinatario']> = {
   endereco: { xLgr: 'AVENIDA FICTICIA', nro: '1', xBairro: 'BAIRRO', cMun: '3550308', xMun: 'SAO PAULO', UF: 'SP' },
 };
 
-const regrasQueRecusam = (cStat: string): typeof REGRAS_PADRAO => {
+const regrasQueRecusam = (cStat: string, vale: () => boolean = () => true): typeof REGRAS_PADRAO => {
   const recusar: RegraSim<ContextoAutorizacao> = {
     id: 'TESTE',
     fonte: 'recusa forçada pelo teste',
-    conferir: () => ({ cStat }),
+    conferir: () => (vale() ? { cStat } : undefined),
   };
   return { ...REGRAS_PADRAO, autorizacao: [recusar, ...REGRAS_PADRAO.autorizacao] };
 };
@@ -391,11 +391,21 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
   });
 
   test('lote recebido (103): espera o recibo; recibo que não sai de pendente mantém os bytes com o nRec', async () => {
+    const logger = loggerEmMemoria();
     const c = await cenario(
-      {},
+      { logger },
       { sim: { respostaSincrona: 'assincrona', atrasoProcessamentoMs: 3000 }, esperaAvancaRelogio: true },
     );
-    autorizado(await c.emissor.emitir('nota-5', n(5)));
+    const { id } = autorizado(await c.emissor.emitir('nota-5', n(5)));
+    // Quem integra registra que a nota passou por recibo, mesmo autorizada: a chave liga o log ao desfecho.
+    const doLog = (evento: string) => logger.entradas.find((e) => e.mensagem === evento)?.campos;
+    const envio = doLog('nfe.autorizacao');
+    expect(envio).toMatchObject({ chNFe: id, cStat: '103', nRec: expect.stringMatching(/^[0-9]{15}$/) });
+    expect(doLog('nfe.recibo')).toMatchObject({ chNFe: id, nRec: envio?.nRec });
+    // Só chave, recibo e código: nada do destinatário nem do XML vai para o log.
+    const campos = (evento: string) => Object.keys(doLog(evento) ?? {}).sort();
+    expect(campos('nfe.autorizacao')).toEqual(['ambiente', 'cStat', 'chNFe', 'modulo', 'nRec', 'sincrono']);
+    expect(campos('nfe.recibo')).toEqual(['ambiente', 'cStat', 'chNFe', 'modulo', 'nRec']);
     expect(c.caminhos.filter((p) => p.endsWith('/NFeRetAutorizacao4')).length).toBeGreaterThan(0);
 
     const lento = await cenario(
@@ -455,15 +465,18 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(await c.store.ler('nfe', 'nota-999')).toBeUndefined();
     });
 
-    test('a nota não consta: recusado, e os bytes saem', async () => {
+    test('a nota não consta: pendente, na emissão e na retomada, e os bytes ficam até alguém descartar', async () => {
       // O pedido cai antes de processar, e a resposta é a da exceção.
       const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
-      expect(await c.emissor.emitir('nota-999', n(81))).toMatchObject({ tipo: 'recusado', cStat: '999' });
+      const d = await c.emissor.emitir('nota-999', n(81));
+      expect(d).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat: '999' });
       expect(c.caminhos).toEqual(['/uf/ws/NFeAutorizacao4', '/uf/ws/NFeConsultaProtocolo4']);
-      expect(await c.store.ler('nfe', 'nota-999')).toBeUndefined();
+      // Repetido na retomada: o reenvio também pode ter sido gravado antes da exceção.
+      expect(await c.emissor.retomar('nota-999')).toMatchObject({ tipo: 'pendente', cStat: '999', id: d.id });
+      expect((await c.store.ler('nfe', 'nota-999'))?.id).toBe(d.id);
     });
 
-    test('a consulta não vê a nota recém-autorizada: recusado, e emitir de novo com o mesmo número acusa a que existe', async () => {
+    test('a consulta não vê a nota recém-autorizada: pendente, e a retomada guarda a que existe', async () => {
       let atrasada = true;
       const c = await cenario(
         {},
@@ -477,8 +490,58 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
         },
       );
       const d = await c.emissor.emitir('nota-999', n(83));
-      expect(d).toMatchObject({ tipo: 'recusado', cStat: '999' });
-      expect(await c.emissor.emitir('nota-999', n(83))).toMatchObject({ tipo: 'divergente', chaveRegistrada: d.id });
+      expect(d).toMatchObject({ tipo: 'pendente', cStat: '999' });
+      expect(autorizado(await c.emissor.retomar('nota-999')).id).toBe(d.id);
+      expect(noSim(c, 83).map((x) => x.chave)).toEqual([d.id]);
+      expect(await c.store.ler('nfe', 'nota-999')).toBeUndefined();
+    });
+
+    for (const lembra of [true, false]) {
+      test(`999 repetido na retomada em lote, store ${lembra ? 'com' : 'sem'} memória de recusas: alerta com motivo próprio`, async () => {
+        const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+        const { registrarRecusa: _r, recusaRecente: _q, ...semMemoria } = c.store;
+        const store: TransmissaoStore = lembra ? c.store : semMemoria;
+        const d = await c.emissor.emitir('nota-999', n(85));
+        const avisos: { aviso: AvisoRetomada | undefined; tentativas: number }[] = [];
+        for (let i = 0; i < 3; i++) {
+          c.clock.avancar(10 * 60_000);
+          await retomarPendentes({
+            store,
+            relogio: c.clock,
+            usarEmissor: (_r, fn) => fn(c.emissor),
+            aoAlertar: (_r, _ultimo, tentativas, aviso) => {
+              avisos.push({ aviso, tentativas });
+            },
+          });
+        }
+        // Com a memória, o segundo 999 já alerta. Sem ela, vale o limite de tentativas da política.
+        expect(avisos.map((a) => [a.aviso?.motivo, a.tentativas])).toEqual([['999-repetido', lembra ? 1 : 3]]);
+        expect(avisos[0]?.aviso?.mensagem).toContain('número está preso');
+        expect(avisos[0]?.aviso?.mensagem).toContain('217');
+        expect((await c.store.ler('nfe', 'nota-999'))?.id).toBe(d.id);
+      });
+    }
+
+    test('a nota não entrou: a retomada consulta, reenvia o mesmo XML, e ele é autorizado', async () => {
+      let excecao = true;
+      const c = await cenario(
+        {},
+        {
+          sim: {
+            regras: regrasQueRecusam('999', () => excecao),
+          },
+        },
+      );
+      const d = await c.emissor.emitir('nota-999', n(84));
+      expect(d).toMatchObject({ tipo: 'pendente', cStat: '999' });
+      const xml = (await c.store.ler('nfe', 'nota-999'))?.xml as string;
+      excecao = false;
+      c.caminhos.length = 0;
+      const r = autorizado(await c.emissor.retomar('nota-999'));
+      expect(c.caminhos).toEqual(['/uf/ws/NFeConsultaProtocolo4', '/uf/ws/NFeAutorizacao4']);
+      expect(r.id).toBe(d.id);
+      expect(r.proc).toContain(xml.slice(xml.indexOf('<NFe')));
+      expect(await c.store.ler('nfe', 'nota-999')).toBeUndefined();
     });
 
     test('a consulta também não decide: pendente, com o 999 em anterior, e a retomada guarda', async () => {

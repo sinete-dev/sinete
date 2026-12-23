@@ -5,6 +5,9 @@ import { comprimirGzipBase64, descomprimirGzipBase64 } from '@sinete/mdfe';
 import { validarRaiz } from '@sinete/schemas';
 import type { CertificadoSintetico } from '@sinete/sefaz-sim';
 import { ErroPolitica } from '@sinete/transport';
+import eventosDoCte from '../src/data/eventos.json' with { type: 'json' };
+import servicosDoCte from '../src/data/servicos.json' with { type: 'json' };
+import type { CteServicoCliente, CteTipoDeEvento } from '../src/index.ts';
 import {
   chaveDaDuplicidade,
   cteEndpoint,
@@ -20,6 +23,33 @@ let c: CertificadoSintetico;
 beforeAll(async () => {
   c = await certificado();
 }, 60_000);
+
+test('os serviços e os eventos dos tipos públicos são os dos arquivos de dados', () => {
+  // O tsc acusa o que falta e o que sobra em cada união.
+  const servicos: Record<CteServicoCliente, true> & Record<keyof typeof servicosDoCte.servicos, true> = {
+    CTeRecepcaoSincV4: true,
+    CTeRecepcaoSimpV4: true,
+    CTeRecepcaoOSV4: true,
+    CTeConsultaV4: true,
+    CTeStatusServicoV4: true,
+    CTeRecepcaoEventoV4: true,
+  };
+  expect(Object.keys(servicos).toSorted()).toEqual(Object.keys(servicosDoCte.servicos).toSorted());
+  const eventos: Record<CteTipoDeEvento, true> & Record<keyof typeof eventosDoCte.eventos, true> = {
+    '110111': true,
+    '110110': true,
+    '110160': true,
+    '110180': true,
+    '110181': true,
+    '110190': true,
+    '110191': true,
+    '610110': true,
+    '610111': true,
+    '211110': true,
+    '211111': true,
+  };
+  expect(Object.keys(eventos).toSorted()).toEqual(Object.keys(eventosDoCte.eventos).toSorted());
+});
 
 describe('assinatura e QR Code', () => {
   test('o CT-e assinado confere, passa no schema e leva o QR Code da UF', async () => {

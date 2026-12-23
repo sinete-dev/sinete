@@ -1,0 +1,12 @@
+{
+  // Os exemplos são programas para copiar: escrevem no console, usam o Node e não anotam cada tipo.
+  "root": false,
+  "extends": "//",
+  "linter": {
+    "rules": {
+      "correctness": { "noNodejsModules": "off" },
+      "suspicious": { "noConsole": "off" },
+      "nursery": { "useExplicitType": "off" }
+    }
+  }
+}

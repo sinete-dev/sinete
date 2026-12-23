@@ -1003,7 +1003,7 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
     const r = await call(ep, 'NFeRetAutorizacao', msg, 'retConsReciNFe', opcoes.signal);
     const v = decodificar(TRetConsReciNFe, r.ret, r.doc.texto).valor;
     const status = { cStat: v.cStat, xMotivo: v.xMotivo };
-    logger.info('nfe.recibo', { nRec, cStat: v.cStat });
+    logger.info('nfe.recibo', { ...(a === undefined ? {} : { chNFe: a.id.slice(3) }), nRec, cStat: v.cStat });
     const doLote =
       cstatEm(v.cStat, 'loteEmProcessamento') || cstatEm(v.cStat, 'loteRecebido') || cstatEm(v.cStat, 'loteProcessado');
     // Rejeição da consulta antes de conferir o recibo: ela pode vir com o nRec vazio, e conferir antes a descartaria.
@@ -1208,7 +1208,13 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
       const r = await call(ep, 'NFeAutorizacao', msg, 'retEnviNFe', opcoes.signal);
       const v = decodificar(TRetEnviNFe, r.ret, r.doc.texto).valor;
       const status = { cStat: v.cStat, xMotivo: v.xMotivo };
-      logger.info('nfe.autorizacao', { chNFe: a.id.slice(3), cStat: v.cStat, sincrono });
+      const recibo = v.infRec?.nRec;
+      logger.info('nfe.autorizacao', {
+        chNFe: a.id.slice(3),
+        cStat: v.cStat,
+        sincrono,
+        ...(recibo === undefined ? {} : { nRec: recibo }),
+      });
       if (cstatEm(v.cStat, 'loteRecebido')) {
         const nRec = v.infRec?.nRec;
         if (!nRec) throw new ErroRespostaInvalida('lote recebido sem número de recibo');

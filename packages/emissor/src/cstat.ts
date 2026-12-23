@@ -6,7 +6,7 @@ import type { Desfecho, TipoDocumento } from './desfecho.ts';
 export interface CodigosDoDocumento {
   /** O documento já existe na SEFAZ (duplicidade, cancelado, denegado, encerrado, na fila): a consulta decide. */
   readonly duplicidade: ReadonlySet<string>;
-  /** Recusa que mantém os bytes: a duplicidade que a consulta não resolveu e o lote em processamento. */
+  /** Recusa que mantém os bytes: a duplicidade e o 999 que a consulta não resolveu, e o lote em processamento. */
   readonly indefinido: ReadonlySet<string>;
   /** Resposta a um pedido de evento que pode já estar registrado: a consulta confirma. */
   readonly eventoJaRegistrado: ReadonlySet<string>;
@@ -45,7 +45,7 @@ export function codigosDe(tipo: TipoDocumento): CodigosDoDocumento {
   const t = tabela[tipo];
   return {
     duplicidade: new Set(t.duplicidade),
-    indefinido: new Set([...t.duplicidade, ...t.loteEmProcessamento]),
+    indefinido: new Set([...t.duplicidade, ...t.loteEmProcessamento, ...t.semVeredito]),
     eventoJaRegistrado: new Set(t.eventoJaRegistrado),
     semVeredito: new Set(t.semVeredito),
     transitorio: new Set(t.transitorio),
@@ -155,6 +155,17 @@ export interface RecusaDaLista {
  */
 export function manterIndefinido<P, B>(indefinido: ReadonlySet<string>, d: Desfecho<P, B>): Desfecho<P, B> {
   return d.tipo === 'recusado' && indefinido.has(d.cStat) ? pendenteDaRecusa(d) : d;
+}
+
+const SEM_VEREDITO: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
+  nfe: codigosDe('nfe').semVeredito,
+  mdfe: codigosDe('mdfe').semVeredito,
+  nfse: codigosDe('nfse').semVeredito,
+};
+
+/** Pendente pelo 999: a SEFAZ devolveu a exceção, e a consulta que respondeu não mostra o documento. */
+export function semVeredito(tipo: TipoDocumento, d: Desfecho): boolean {
+  return d.tipo === 'pendente' && d.cStat !== undefined && SEM_VEREDITO[tipo]?.has(d.cStat) === true;
 }
 
 function pendenteDaRecusa<P, B>(d: Extract<Desfecho<P, B>, { tipo: 'recusado' }>): Desfecho<P, B> {
