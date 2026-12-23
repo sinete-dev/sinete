@@ -27,7 +27,7 @@ const MARCA = {
   simplificado: 'DANFE SIMPLIFICADO',
   bobina: 'FORMA PAGAMENTO',
   damdfe: 'CONTROLE DO FISCO',
-  danfse: 'DANFSe v2.0',
+  danfse: 'DANFSe v2.1',
   schemaNfe: '@sinete/schemas/nfe/',
   schemaMdfe: '@sinete/schemas/mdfe/',
   schemaNfse: '@sinete/schemas/nfse/',

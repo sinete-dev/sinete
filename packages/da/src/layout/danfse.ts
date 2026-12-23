@@ -1,9 +1,9 @@
 /**
- * DANFSe v2 em A4 retrato numa página só (NT SE/CGNFS-e 008/2026 v1.02): o modelo do Anexo I com as posições e os
+ * DANFSe v2 em A4 retrato numa página só (NT SE/CGNFS-e 008/2026 v1.03.01): o modelo do Anexo I com as posições e os
  * tamanhos do 2.4.5 (`data/leiaute-danfse.ts`). Blocos, na ordem do anexo: cabeçalho (2.4.3), identificação da
  * NFS-e com o QR Code (2.1.1 e 2.1.2), prestador (2.1.3), tomador (2.1.4), destinatário (2.1.5), intermediário
  * (2.1.6), serviço (2.1.7), tributação municipal (2.1.8), federal (2.1.9) e IBS/CBS (2.1.10), valor total (2.1.11),
- * informações complementares (2.1.12) e canhoto opcional (2.1.13).
+ * informações complementares (2.1.13) e canhoto opcional (2.1.13).
  *
  * A página é uma só (2.2), então a altura que sobra dos blocos fixos vai para a descrição do serviço e para as
  * informações complementares, os dois quadros que a NT deixa crescer (2.3.1 a 2.3.3), e o que não cabe termina em
@@ -112,6 +112,21 @@ function somaOuVazio(...vs: (string | undefined)[]): string {
   return vs.some(Boolean) ? f.soma2(...vs) : '';
 }
 
+const RETICENCIAS = '...';
+
+/** O maior começo de `s` com que o texto montado cabe, com reticências quando há corte. */
+function abreviar(s: string, montar: (s: string) => string, cabe: (texto: string) => boolean): string {
+  if (!s.trim() || cabe(montar(s))) return montar(s);
+  const letras = [...s];
+  let [lo, hi] = [0, letras.length - 1];
+  while (lo < hi) {
+    const m = Math.ceil((lo + hi) / 2);
+    if (cabe(montar(letras.slice(0, m).join('').trimEnd() + RETICENCIAS))) lo = m;
+    else hi = m - 1;
+  }
+  return montar(letras.slice(0, lo).join('').trimEnd() + RETICENCIAS);
+}
+
 export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDanfse | undefined): Documento {
   const b = new DocBuilder({ logo: decodificarBase64(LOGO_NFSE_PNG_B64) });
   const c = new Canvas('Helvetica', 'Helvetica-Bold');
@@ -178,7 +193,7 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
   ): void => {
     const base = y + 0.6 + ascentMm(c.bold, rotuloSize);
     c.text(rotulo, x + PAD, base, w - 2 * PAD, { font: c.bold, size: rotuloSize, min: rotuloSize, fixo: true });
-    // null: campo de preenchimento à mão (canhoto), sem o traço da nota 12.
+    // null: campo de preenchimento à mão (canhoto), sem o traço da nota 14.
     if (valor === null) return;
     c.text(dash(valor), x + PAD, base + 0.8 + ascentMm(c.regular, T.conteudo), w - 2 * PAD, {
       size: T.conteudo,
@@ -228,7 +243,7 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
     return 3 * G.linha;
   };
 
-  // ISSQN (2.1.8): linhas com ** (nota 5) saem só com algum dado. O regime especial "Nenhum" (0) é o valor padrão
+  // ISSQN (2.1.8): linhas com ** (nota 6) saem só com algum dado. O regime especial "Nenhum" (0) é o valor padrão
   // do leiaute e não conta como dado.
   const v = d.valores;
   const semIssqn = v.tribISSQN === '4';
@@ -243,8 +258,13 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
   const totalDedRed = v102 ? dedRed : somaOuVazio(dedRed, ibs?.valores.vCalcReeRepRes);
   const linhaBm = [n.valores.tpBM, calcBm, totalDedRed, v.vDescIncond].some(Boolean);
   const issqnLinhas = 2 + (linhaRegime ? 1 : 0) + (linhaBm ? 1 : 0);
-  // Tributação federal (2.1.9): a linha de PIS e COFINS sai até a competência de 2026 (nota 6).
+  // Tributação federal (2.1.9): a linha de PIS e COFINS sai até a competência de 2026 (nota 7).
   const linhaPisCofins = !/^\d{4}/.test(d.dCompet) || Number(d.dCompet.slice(0, 4)) <= 2026;
+
+  // Simples Nacional (2.1.11): o bloco só sai para o optante (2.3.3 e nota 5). Os valores dele, o regime de apuração para
+  // IBS/CBS (2.1.3) e o código da atividade (2.1.7) não têm campo em nenhum XSD publicado até 22/12/2026, então o que é
+  // obrigatório sai com traço (nota 14) e as linhas sem dado ficam de fora (nota 6).
+  const optanteSn = d.prest.opSimpNac === '2' || d.prest.opSimpNac === '3';
 
   // Alturas dos blocos fixos; o que sobra é da descrição do serviço e das informações complementares.
   const destTomador = d.ibscbs?.indDest === '0';
@@ -265,39 +285,53 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
     (semIssqn ? G.blocoSuprimido : issqnLinhas * G.linha) +
     (linhaPisCofins ? 2 : 1) * G.linha +
     4 * G.linha +
+    (optanteSn ? G.linha : 0) +
     2 * G.linhaTotal +
     G.tituloInformacoes;
   const livre = fim - fixo;
 
-  // Informações complementares (2.1.12 e 2.4.5): a ordem da tabela, separadas por barra vertical, e a linha dos
+  // Informações complementares (2.1.13 e 2.4.5): a ordem da tabela, separadas por barra vertical, e a linha dos
   // tributos aproximados por último, fixa.
   const I = TEXTOS_DANFSE.informacoes;
+  const obra = d.serv.obra;
+  const imovel = d.ibscbs?.imovel;
   const partes: [string, string][] = [
-    [I.infCont, d.serv.xInfComp],
     [I.subst, d.chSubstda],
     [I.docRef, d.serv.docRef],
-    [I.obra, d.serv.cObra],
-    [I.imovel, d.serv.inscImobFisc || (d.ibscbs?.inscImobFisc ?? '')],
+    [I.obra.cObra, obra.cObra],
+    [I.obra.cCIB, obra.cCIB],
+    [I.obra.CEP, cep(obra.CEP)],
+    [I.obra.cEndPost, obra.cEndPost],
+    [I.imovel.cCIB, imovel?.cCIB ?? ''],
+    [I.imovel.CEP, cep(imovel?.CEP ?? '')],
+    [I.imovel.cEndPost, imovel?.cEndPost ?? ''],
+    [I.inscImob, [...new Set([obra.inscImobFisc, imovel?.inscImobFisc ?? ''].filter(Boolean))].join(', ')],
     [I.evento, d.serv.idAtvEvt],
     [I.docTec, d.serv.idDocTec],
     [I.pedido, d.serv.xPed],
     [I.itemPedido, d.serv.xItemPed.join(', ')],
     [I.municipio, n.xOutInf],
   ];
-  const corpo = partes
-    .filter(([, x]) => x.trim())
-    .map(([r, x]) => `${r} ${x}`)
-    .join(TEXTOS_DANFSE.separador);
+  const juntar = (infCont: string): string =>
+    [[I.infCont, infCont] as const, ...partes]
+      .filter(([, x]) => x.trim())
+      .map(([r, x]) => `${r} ${x}`)
+      .join(TEXTOS_DANFSE.separador);
+  const infCont = d.serv.xInfComp;
+  let corpo = juntar(infCont);
   const tt = d.totTrib;
-  const totais = `${TEXTOS_DANFSE.totais} ${
-    tt.vTotTribFed || tt.vTotTribEst || tt.vTotTribMun
-      ? `Federais: ${reais(tt.vTotTribFed)}; Estaduais: ${reais(tt.vTotTribEst)}; Municipais: ${reais(tt.vTotTribMun)}`
-      : tt.pTotTribFed || tt.pTotTribEst || tt.pTotTribMun
-        ? `Federais: ${pct(tt.pTotTribFed)}; Estaduais: ${pct(tt.pTotTribEst)}; Municipais: ${pct(tt.pTotTribMun)}`
-        : tt.pTotTribSN
-          ? `Simples Nacional: ${pct(tt.pTotTribSN)}`
-          : `Federais: ${TEXTOS_DANFSE.vazio}; Estaduais: ${TEXTOS_DANFSE.vazio}; Municipais: ${TEXTOS_DANFSE.vazio}`
-  }`;
+  const soSn =
+    tt.pTotTribSN &&
+    ![tt.vTotTribFed, tt.vTotTribEst, tt.vTotTribMun, tt.pTotTribFed, tt.pTotTribEst, tt.pTotTribMun].some(Boolean);
+  const totais = soSn
+    ? `${TEXTOS_DANFSE.totaisSn} ${pct(tt.pTotTribSN)}`
+    : `${TEXTOS_DANFSE.totais} ${
+        tt.vTotTribFed || tt.vTotTribEst || tt.vTotTribMun
+          ? `Federais: ${reais(tt.vTotTribFed)}; Estaduais: ${reais(tt.vTotTribEst)}; Municipais: ${reais(tt.vTotTribMun)}`
+          : tt.pTotTribFed || tt.pTotTribEst || tt.pTotTribMun
+            ? `Federais: ${pct(tt.pTotTribFed)}; Estaduais: ${pct(tt.pTotTribEst)}; Municipais: ${pct(tt.pTotTribMun)}`
+            : `Federais: ${TEXTOS_DANFSE.vazio}; Estaduais: ${TEXTOS_DANFSE.vazio}; Municipais: ${TEXTOS_DANFSE.vazio}`
+      }`;
   const larguraTexto = G.w - 2 * PAD;
   const linhasDe = (s: string): number =>
     s.trim() ? wrap(toWinAnsi(s).trim(), c.regular, T.conteudo, larguraTexto).length : 0;
@@ -306,7 +340,9 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
   const rotuloDescricao = 0.6 + ascentMm(c.bold, T.rotuloCampo) + 0.8;
   const precisaDesc = Math.max(G.linha, rotuloDescricao + topoTexto + (linhasDe(d.serv.xDescServ) - 1) * LH + 1.2);
   const precisaInfo = 0.4 + totaisH + (corpo ? linhasDe(corpo) * LH : 0) + 0.4;
-  const minInfo = 0.4 + totaisH + 0.4;
+  // Só o `xInfComp` pode ser abreviado (2.1.13): os outros campos têm a altura garantida, até onde a descrição do serviço
+  // fica com uma linha.
+  const minInfo = Math.min(0.8 + totaisH + linhasDe(juntar(infCont ? RETICENCIAS : '')) * LH, livre - G.linha);
   let descH: number;
   let infoH: number;
   if (precisaDesc + precisaInfo <= livre) {
@@ -316,13 +352,13 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
   } else if (precisaInfo <= livre / 2) {
     infoH = precisaInfo;
     descH = livre - infoH;
-  } else if (precisaDesc <= livre / 2) {
-    descH = precisaDesc;
-    infoH = livre - descH;
   } else {
-    infoH = Math.max(minInfo, livre / 2);
+    infoH = Math.max(minInfo, livre - precisaDesc, livre / 2);
     descH = livre - infoH;
   }
+  corpo = abreviar(infCont, juntar, (t) => 0.8 + totaisH + linhasDe(t) * LH <= infoH + 1e-6);
+  if (corpo !== juntar(infCont))
+    c.count({ lines: [], size: T.conteudo, reduzido: false, quebrado: false, cortado: true });
 
   // Borda da página (2.2.3) e cabeçalho sombreado (2.2.3 e 2.4.3).
   const m = G.borda.margem;
@@ -414,7 +450,8 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
   linha(
     [
       ['Simples Nacional na Data de Competência', opcao('opSimpNac', d.prest.opSimpNac), C1, CW],
-      ['Regime de Apuração Tributária pelo SN', opcao('regApTribSN', d.prest.regApTribSN), C2, G.x + G.w - C2],
+      ['Regime de Apuração Tributária pelo SN', opcao('regApTribSN', d.prest.regApTribSN), C2, C4 - C2],
+      ['Reg. Apur. Tributária pelo SN para IBS/CBS', '', C4, CW],
     ],
     y,
   );
@@ -512,7 +549,7 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
         [
           ['Benefício Municipal', opcao('tpBM', n.valores.tpBM), C1, CW],
           ['Cálculo do BM', calcBm ? reais(calcBm) : '', C2, CW],
-          ['Total Deduções/Reduções', totalDedRed ? reais(totalDedRed) : '', C3, CW],
+          ['Total de Ajustes (Deduções/Reduções)', totalDedRed ? reais(totalDedRed) : '', C3, CW],
           ['Desconto Incondicionado', v.vDescIncond ? reais(v.vDescIncond) : '', C4, CW],
         ],
         y,
@@ -531,7 +568,7 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
     y += G.linha;
   }
 
-  // Tributação federal (2.1.9). A NT 008/2026 v1.02 (2.4.5) só trata o tpRetPisCofins 1: as contribuições retidas somam
+  // Tributação federal (2.1.9). A NT 008/2026 v1.03.01 (2.4.5) só trata o tpRetPisCofins 1: as contribuições retidas somam
   // CSLL, PIS e COFINS e o débito de apuração própria fica zerado; nos demais, CSLL retida e PIS e COFINS como vieram.
   // Os códigos 3 a 9 dizem tributo a tributo o que foi retido (`RETENCAO_PIS_COFINS`), e a mesma regra vale para cada
   // um: o retido soma nas retidas e zera no débito próprio.
@@ -567,7 +604,7 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
   }
 
   // Tributação IBS/CBS (2.1.10). O bloco não é suprimível (2.3 não o lista); sem o grupo IBSCBS no XML, os campos
-  // saem com traço (nota 12).
+  // saem com traço (nota 14).
   divisoria(y);
   tituloBloco('TRIBUTAÇÃO IBS / CBS', y, G.linha);
   const iv = ibs?.valores;
@@ -606,8 +643,8 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
     ibs ? ps.map((p) => (p ? `${f.num(p)}%` : TEXTOS_DANFSE.vazio)).join(' / ') : '';
   linha(
     [
-      ['Exclusões e Reduções da Base de Cálculo', ibs ? reais(exclusoes) : '', C1, CW],
-      ['Base de Cálculo Após Exclusões e Reduções', reais(iv?.vBC), C2, CW],
+      ['Ajustes da Base de Cálculo', ibs ? reais(exclusoes) : '', C1, CW],
+      ['Base de Cálculo Após Ajustes', reais(iv?.vBC), C2, CW],
       ['Red. Alíquota IBS / Red. Alíquota CBS', trio(iv?.pRedAliqUF, iv?.pRedAliqMun, iv?.pRedAliqCBS), C3, CW],
       ['Alíquota - IBS UF / IBS Mun', trio(iv?.pIBSUF, iv?.pIBSMun), C4, CW],
     ],
@@ -635,7 +672,14 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
   );
   y += G.linha;
 
-  // Valor total da NFS-e (2.1.11): "Valor Líquido da NFS-e + IBS/CBS" com fundo cinza (2.2.3); os três valores
+  if (optanteSn) {
+    divisoria(y);
+    tituloBloco('SIMPLES NACIONAL', y, G.linha);
+    linha([['Receita Bruta no Simples Nacional', '', C2, CW]], y);
+    y += G.linha;
+  }
+
+  // Valor total da NFS-e (2.1.12): "Valor Líquido da NFS-e + IBS/CBS" com fundo cinza (2.2.3); os três valores
   // principais com rótulo de 7 pt em caixa alta, como no Anexo I.
   divisoria(y);
   tituloBloco('VALOR TOTAL DA NFS-E', y, G.linhaTotal);
@@ -647,10 +691,17 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
   campo('Total das Retenções (ISSQN / Federais)', reais(n.valores.vTotalRet), C1, y, CW);
   campo('VALOR LÍQUIDO DA NFS-e', reais(n.valores.vLiq), C2, y, CW, T.rotuloIdentificacao);
   campo('Total do IBS/CBS', it ? reais(f.soma2(it.vIBSTot, it.vCBS)) : '', C3, y, CW);
-  campo('VALOR LÍQUIDO DA NFS-e + IBS/CBS', reais(it?.vTotNF), C4, y, CW, T.rotuloIdentificacao);
+  campo(
+    'VALOR LÍQUIDO DA NFS-e + IBS/CBS',
+    reais(gi?.CST ? it?.vTotNF : n.valores.vLiq),
+    C4,
+    y,
+    CW,
+    T.rotuloIdentificacao,
+  );
   y += G.linhaTotal;
 
-  // Informações complementares (2.1.12): o corpo termina em reticências se passar da altura; os tributos, nunca.
+  // Informações complementares (2.1.13): o corpo termina em reticências se passar da altura; os tributos, nunca.
   divisoria(y);
   c.text('INFORMAÇÕES COMPLEMENTARES', G.x + PAD, y + 0.6 + ascentMm(c.bold, T.rotuloBloco), larguraTexto, {
     font: c.bold,
@@ -664,13 +715,13 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
     iy += c.block(corpo, G.x + PAD, iy, larguraTexto, infoH - 0.8 - totaisH, { size: T.conteudo, min: T.conteudo });
   c.block(totais, G.x + PAD, iy, larguraTexto, totaisH + 0.4, { size: T.conteudo, min: T.conteudo, fixo: true });
 
-  // Canhoto opcional (2.1.13), com o número e a chave da NFS-e.
+  // Canhoto opcional (2.1.14), com o número e a chave da NFS-e.
   if (canhoto) {
     const K = G.canhoto;
     c.rect(G.x, K.y, G.w, K.h, G.divisoria);
     c.line(C2, K.y, C2, K.y + K.h, G.divisoria);
     c.line(C3, K.y, C3, K.y + K.h, G.divisoria);
-    campo('DATA CIENTIFICAÇÃO:', null, C1, K.y, CW, T.rotuloIdentificacao);
+    campo('DATA CIENTIFICAÇÃO', null, C1, K.y, CW, T.rotuloIdentificacao);
     campo('IDENTIFICAÇÃO E ASSINATURA', null, C2, K.y, CW, T.rotuloIdentificacao);
     campo('Nº NFS-e / CHAVE NFS-e', `${n.nNFSe} / ${n.chave}`, C3, K.y, G.x + G.w - C3, T.rotuloIdentificacao);
   }

@@ -96,7 +96,7 @@ describe('entrada nos dois pacotes de esquemas', () => {
   test('campos da NT com as descrições das opções e os formatos do 2.4.5', () => {
     const d = danfse(completa);
     for (const s of [
-      'DANFSe v2.0',
+      'DANFSe v2.1',
       'Documento Auxiliar da NFS-e',
       'Município: São Paulo / SP',
       'Ambiente Gerador: Sistema Nacional da NFS-e',
@@ -118,7 +118,7 @@ describe('entrada nos dois pacotes de esquemas', () => {
       '100301 / 3550308 / São Paulo / SP',
       '000 / 000001',
       'Desenvolvimento de programas de computador sob encomenda (descrição municipal fictícia).',
-      'Inf. Cont.: CONTRATO FICTICIO 123/2026 | Doc. Ref.: PEDIDO-REF-01 | Cod. Obra: OBRA-0001 | Insc. Imob.: 000.111.222-3',
+      'Inf. Cont.: CONTRATO FICTICIO 123/2026 | Doc. Ref.: PEDIDO-REF-01 | Inf. Obra - Cód. Obra: OBRA-0001 | Inf. Imóvel - CIB: 12345678 | Insc. Imob.: 000.111.222-3',
       'Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012: Federais: R$ 46,50; Estaduais: R$ 0,00; Municipais: R$ 50,00',
       'DESTINATARIO FICTICIO DA OPERACAO LTDA',
       'INTERMEDIARIO FICTICIO DE NEGOCIOS LTDA',
@@ -155,7 +155,7 @@ describe('entrada nos dois pacotes de esquemas', () => {
   });
 });
 
-describe('blocos suprimidos e linhas condicionais (2.3 e notas 1 a 6)', () => {
+describe('blocos suprimidos e linhas condicionais (2.3 e notas 1 a 7)', () => {
   test('sem tomador, destinatário, intermediário e ISSQN: só a frase', () => {
     const d = danfse(minima);
     for (const s of [
@@ -170,11 +170,40 @@ describe('blocos suprimidos e linhas condicionais (2.3 e notas 1 a 6)', () => {
     expect(tem(d, 'BC ISSQN')).toBe(false);
     // Competência de 2027: sem a linha de PIS e COFINS (nota 6); totais do Simples Nacional.
     expect(tem(d, 'PIS - Débito Apuração Própria')).toBe(false);
-    expect(tem(d, 'Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012: Simples Nacional: 6,00%')).toBe(true);
+    expect(tem(d, 'Alíquota no Simples Nacional: 6,00%')).toBe(true);
     // Sem o grupo IBSCBS: o bloco fica, com traço nos campos (nota 12).
     expect(tem(d, 'TRIBUTAÇÃO IBS / CBS')).toBe(true);
     // Linhas com ** sem dado nenhum saem (nota 5).
     expect(tem(d, 'Regime Especial de Tributação do ISSQN')).toBe(false);
+  });
+
+  test('Simples Nacional (2.1.11): bloco só para o optante, com traço no que o XML não traz', () => {
+    expect(tem(danfse(minima), 'SIMPLES NACIONAL')).toBe(false);
+    const d = danfse(minima.replace('<opSimpNac>1</opSimpNac>', '<opSimpNac>3</opSimpNac>'));
+    const ts = textos(d).map((o) => o.s);
+    expect(ts).toContain('SIMPLES NACIONAL');
+    expect(ts[ts.indexOf('Receita Bruta no Simples Nacional') + 1]).toBe('-');
+    expect(ts[ts.indexOf('Reg. Apur. Tributária pelo SN para IBS/CBS') + 1]).toBe('-');
+    // As linhas sem dado nenhum ficam de fora (nota 6).
+    expect(ts).not.toContain('Código da Atividade do Simples Nacional');
+    expect(ts).not.toContain('Valor Apurado do IBS no Simples Nacional');
+    expect(d.paginas).toHaveLength(1);
+  });
+
+  test('sem IBS/CBS na DPS, o valor líquido com IBS/CBS repete o vLiq (2.4.5)', () => {
+    const ts = textos(danfse(minima)).map((o) => o.s);
+    const depois = (r: string): string | undefined => ts[ts.indexOf(r) + 1];
+    expect(depois('VALOR LÍQUIDO DA NFS-e + IBS/CBS')).toBe(depois('VALOR LÍQUIDO DA NFS-e'));
+    expect(depois('VALOR LÍQUIDO DA NFS-e')).toBe('R$ 855,50');
+  });
+
+  test('obra pelo CIB ou pelo CEP nas informações complementares (nota 9)', () => {
+    const com = (xml: string): Documento => danfse(minima.replace('<cObra>OBRA-0001</cObra>', xml));
+    expect(tem(com('<cCIB>12345678</cCIB>'), 'Inf. Obra - CIB: 12345678')).toBe(true);
+    const end = '<xLgr>RUA A</xLgr><nro>1</nro><xBairro>CENTRO</xBairro>';
+    expect(tem(com(`<end><CEP>01001000</CEP>${end}</end>`), 'Inf. Obra - CEP: 01.001-000')).toBe(true);
+    const ext = '<endExt><cEndPost>10001</cEndPost><xCidade>NY</xCidade><xEstProvReg>NY</xEstProvReg></endExt>';
+    expect(tem(com(`<end>${ext}${end}</end>`), 'Inf. Obra - CEP Ext.: 10001')).toBe(true);
   });
 
   test('destinatário é o próprio tomador (2.3.2), PIS/COFINS retidos e percentuais', () => {
@@ -253,8 +282,12 @@ describe('página única com textos longos (2.2)', () => {
     const ts = textos(d);
     expect(ts.some((o) => o.s.endsWith('...') && o.s.includes('LOREM'))).toBe(true);
     expect(tem(d, 'Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012:')).toBe(true);
+    // Só o `xInfComp` é abreviado (2.1.13): os campos depois dele saem inteiros.
+    const info = ts.map((o) => o.s).join(' ');
+    expect(info).toMatch(/Inf\. Cont\.: LOREM.*\.\.\. \| NFS-e Subst\.: \d{50} \| Doc\. Ref\.: PEDIDO-REF-01 \|/);
+    expect(info).toContain('Item Ped.: 1, 2 | Inf. A. T. Mun.: LOREM');
     // Nada passa da borda nem invade o canhoto.
-    const canhoto = ts.find((o) => o.s === 'DATA CIENTIFICAÇÃO:');
+    const canhoto = ts.find((o) => o.s === 'DATA CIENTIFICAÇÃO');
     for (const o of ts) {
       if (o.rotacao) continue;
       expect(o.y).toBeLessThan(295);

@@ -1,7 +1,7 @@
 /**
- * Leiaute do DANFSe v2 como dados (ADR 0006, decisão 2), da NT SE/CGNFS-e 008/2026 v1.02 (14/07/2026), "Especificações
- * Técnicas do DANFSe", coletada em 28/09/2026 de
- * https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-008-se-cgnfse-danfse-20260714-v1-02.pdf.
+ * Leiaute do DANFSe v2 como dados (ADR 0006, decisão 2), da NT SE/CGNFS-e 008/2026 v1.03.01 (15/12/2026), "Especificações
+ * Técnicas do DANFSe", seção 2 (DANFSe Padrão), coletada em 22/12/2026 de
+ * https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-008-se-cgnfse-danfse-20261215-v-1-03-01.pdf.
  * Medidas em mm (a NT dá em cm); descrições das opções do leiaute pelas anotações dos XSD da NFS-e Nacional 1.01.
  */
 
@@ -34,7 +34,7 @@ export const GRADE_DANFSE: Fonte & {
   readonly fim: number;
   readonly sombra: number;
 } = {
-  source: 'NT SE/CGNFS-e 008/2026 v1.02, 2.2, 2.2.1, 2.2.2, 2.2.3, 2.4.5 (tabela e notas 2 a 4)',
+  source: 'NT SE/CGNFS-e 008/2026 v1.03.01, 2.2, 2.2.1, 2.2.2, 2.2.3, 2.4.5 (tabela e notas 2 a 4)',
   pagina: { w: 210, h: 297 },
   // 2.2.2: de 0,15 a 0,20 cm entre o corpo impresso e o fim do formulário; 2.2.3: borda de 1 pt.
   borda: { margem: 2, espessura: 25.4 / 72 },
@@ -54,16 +54,16 @@ export const GRADE_DANFSE: Fonte & {
   tituloInformacoes: 4.1,
   // Notas 2, 3 e 4: bloco suprimido com a frase só, altura mínima de 0,32 cm.
   blocoSuprimido: 3.2,
-  // Canhoto opcional (2.1.13, nota 11) a 28,10 cm, com 0,67 cm de altura.
-  canhoto: { y: 281, h: 6.7 },
-  fim: 287.7,
+  // Canhoto opcional (2.1.14, nota 13) a 28,14 cm, com 0,67 cm de altura.
+  canhoto: { y: 281.4, h: 6.7 },
+  fim: 288.1,
   // 2.2.3: cinza claro com 5% de densidade (0 = preto, 1 = branco).
   sombra: 0.95,
 };
 
 /**
  * Tipos e posições fixas do cabeçalho (2.4.3 e 2.4.5): logomarca da NFS-e à esquerda (4,00 x 0,85 cm a 0,49 x 0,44
- * cm), "DANFSe v2.0" e "Documento Auxiliar da NFS-e" ao centro em Arial negrito 9 pt, município do emitente em 8 pt e
+ * cm), "DANFSe v2.1" e "Documento Auxiliar da NFS-e" ao centro em Arial negrito 9 pt, município do emitente em 8 pt e
  * ambientes em 6 pt à direita. Rótulos de bloco em 7 pt negrito e caixa alta (2.4.1), rótulos de campo em 6 pt
  * negrito (2.4.2; os da identificação em 7 pt e caixa alta), conteúdo em 7 pt normal (2.4.3 e 2.4.4). Arial e
  * Microsoft Sans Serif (2.4) saem como Helvetica, a fonte padrão do PDF com as mesmas métricas da Arial.
@@ -85,11 +85,11 @@ export const CABECALHO_DANFSE: Fonte & {
     readonly conteudo: number;
   };
 } = {
-  source: 'NT SE/CGNFS-e 008/2026 v1.02, 2, 2.4, 2.4.1 a 2.4.4, 2.4.5 (cabeçalho)',
+  source: 'NT SE/CGNFS-e 008/2026 v1.03.01, 2, 2.4, 2.4.1 a 2.4.4, 2.4.5 (cabeçalho)',
   logo: { x: 4.9, y: 4.4, w: 40, h: 8.5 },
   descricao: { x: 54.1, w: 101.9 },
   municipio: { x: 156.2, w: 50.9 },
-  titulo: ['DANFSe v2.0', 'Documento Auxiliar da NFS-e'],
+  titulo: ['DANFSe v2.1', 'Documento Auxiliar da NFS-e'],
   // 2 e 2.4.3, observação: em produção restrita (tpAmb 2), abaixo do título, Arial negrito 9 pt em vermelho sólido.
   homologacao: 'NFS-e SEM VALIDADE JURÍDICA',
   vermelho: [1, 0, 0],
@@ -118,7 +118,7 @@ export const QR_DANFSE: Fonte & {
   readonly texto: string;
   readonly quadroTexto: { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 } = {
-  source: 'NT SE/CGNFS-e 008/2026 v1.02, 2.4.3 e 2.4.5 (quadro do QR Code e complemento)',
+  source: 'NT SE/CGNFS-e 008/2026 v1.03.01, 2.4.3 e 2.4.5 (quadro do QR Code e complemento)',
   url: 'https://www.nfse.gov.br/ConsultaPublica/?tpc=1&chave=',
   x: 174.8,
   y: 16.7,
@@ -128,10 +128,17 @@ export const QR_DANFSE: Fonte & {
   quadroTexto: { x: 158, y: 33.6, w: 47.2, h: 6.8 },
 };
 
+/** Rótulos do local da obra ou do imóvel nas informações complementares (notas 9 e 10). */
+interface DadosDoLocal {
+  readonly cCIB: string;
+  readonly CEP: string;
+  readonly cEndPost: string;
+}
+
 /**
- * Textos obrigatórios: blocos sem dados (2.3.1 e 2.3.2, notas 2 a 4), traço nos campos sem informação (nota 12), a
- * linha dos tributos aproximados (2 e nota 10, Lei 12.741/2012), os rótulos das informações complementares na ordem
- * da tabela (notas 7 a 9) e as marcas d'água de cancelada e substituída (2.5.1 e 2.5.2: diagonal, normal, no mínimo
+ * Textos obrigatórios: blocos sem dados (2.3.1 e 2.3.2, notas 2 a 4), traço nos campos sem informação (nota 14), a
+ * linha dos tributos aproximados (2 e nota 12, Lei 12.741/2012), os rótulos das informações complementares na ordem
+ * da tabela (notas 8 a 11) e as marcas d'água de cancelada e substituída (2.5.1 e 2.5.2: diagonal, normal, no mínimo
  * 50 pt, Arial, cinza K35).
  */
 export const TEXTOS_DANFSE: Fonte & {
@@ -142,12 +149,14 @@ export const TEXTOS_DANFSE: Fonte & {
   readonly issqnAusente: string;
   readonly vazio: string;
   readonly totais: string;
+  readonly totaisSn: string;
   readonly informacoes: {
     readonly infCont: string;
     readonly subst: string;
     readonly docRef: string;
-    readonly obra: string;
-    readonly imovel: string;
+    readonly obra: DadosDoLocal & { readonly cObra: string };
+    readonly imovel: DadosDoLocal;
+    readonly inscImob: string;
     readonly evento: string;
     readonly docTec: string;
     readonly pedido: string;
@@ -160,7 +169,7 @@ export const TEXTOS_DANFSE: Fonte & {
   readonly marca: { readonly minimo: number; readonly cinza: number };
 } = {
   source:
-    'NT SE/CGNFS-e 008/2026 v1.02, 2, 2.3.1, 2.3.2, 2.4.5 (informações complementares e notas 2 a 12), 2.5.1, 2.5.2',
+    'NT SE/CGNFS-e 008/2026 v1.03.01, 2, 2.3.1, 2.3.2, 2.4.5 (informações complementares e notas 2 a 14), 2.5.1, 2.5.2',
   tomadorAusente: 'TOMADOR/ADQUIRENTE DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e',
   destinatarioAusente: 'DESTINATÁRIO DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e',
   destinatarioTomador: 'O DESTINATÁRIO É O PRÓPRIO TOMADOR/ADQUIRENTE DA OPERAÇÃO',
@@ -168,12 +177,19 @@ export const TEXTOS_DANFSE: Fonte & {
   issqnAusente: 'TRIBUTAÇÃO MUNICIPAL (ISSQN) - OPERAÇÃO NÃO SUJEITA AO ISSQN',
   vazio: '-',
   totais: 'Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012:',
+  totaisSn: 'Alíquota no Simples Nacional:',
   informacoes: {
     infCont: 'Inf. Cont.:',
     subst: 'NFS-e Subst.:',
     docRef: 'Doc. Ref.:',
-    obra: 'Cod. Obra:',
-    imovel: 'Insc. Imob.:',
+    obra: {
+      cObra: 'Inf. Obra - Cód. Obra:',
+      cCIB: 'Inf. Obra - CIB:',
+      CEP: 'Inf. Obra - CEP:',
+      cEndPost: 'Inf. Obra - CEP Ext.:',
+    },
+    imovel: { cCIB: 'Inf. Imóvel - CIB:', CEP: 'Inf. Imóvel - CEP:', cEndPost: 'Inf. Imóvel - CEP Ext.:' },
+    inscImob: 'Insc. Imob.:',
     evento: 'Cod. Evt.:',
     docTec: 'Doc. Tec.:',
     pedido: 'Núm. Ped.:',
@@ -196,7 +212,7 @@ export const TEXTOS_DANFSE: Fonte & {
  */
 export const OPCOES_DANFSE: Fonte & { readonly opcoes: Readonly<Record<string, Readonly<Record<string, string>>>> } = {
   source:
-    'XSD NFS-e Nacional 1.01 (pacotes 20260209 e 20260727), anotações dos tipos simples; NT SE/CGNFS-e 008/2026 v1.02, 2.4.5',
+    'XSD NFS-e Nacional 1.01 (pacotes 20260209 e 20260727), anotações dos tipos simples; NT SE/CGNFS-e 008/2026 v1.03.01, 2.4.5',
   opcoes: {
     tpAmb: { '1': 'Produção', '2': 'Homologação' },
     ambGer: { '1': 'Prefeitura', '2': 'Sistema Nacional da NFS-e' },
@@ -273,14 +289,14 @@ export const OPCOES_DANFSE: Fonte & { readonly opcoes: Readonly<Record<string, R
 
 /**
  * O que cada `tpRetPisCofins` retém de PIS e de COFINS, pela descrição das opções no XSD (`TSTipoRetPISCofins`). A NT
- * 008/2026 v1.02 (2.4.5, "Contribuições Sociais - Retidas", "PIS - Débito Apuração Própria" e "COFINS - Débito
+ * 008/2026 v1.03.01 (2.4.5, "Contribuições Sociais - Retidas", "PIS - Débito Apuração Própria" e "COFINS - Débito
  * Apuração Própria") só trata o código 1: soma PIS e COFINS às retidas e zera o débito próprio. Os códigos 3 a 9, que
  * separam os tributos, seguem a mesma regra para o que cada um retém; a CSLL retida (`vRetCSLL`) entra sempre.
  */
 export const RETENCAO_PIS_COFINS: Fonte & {
   readonly codigos: Readonly<Record<string, { readonly pis: boolean; readonly cofins: boolean }>>;
 } = {
-  source: 'XSD NFS-e Nacional 1.01, TSTipoRetPISCofins; NT SE/CGNFS-e 008/2026 v1.02, 2.4.5 (tributação federal)',
+  source: 'XSD NFS-e Nacional 1.01, TSTipoRetPISCofins; NT SE/CGNFS-e 008/2026 v1.03.01, 2.4.5 (tributação federal)',
   codigos: {
     '0': { pis: false, cofins: false },
     '1': { pis: true, cofins: true },
@@ -304,7 +320,7 @@ export const EVENTOS_DANFSE: Fonte & {
   readonly cancelamento: readonly string[];
   readonly substituicao: readonly string[];
 } = {
-  source: 'XSD NFS-e Nacional 1.01, TCInfPedReg e TSCodigoEventoNFSe; NT SE/CGNFS-e 008/2026 v1.02, 2.5.1 e 2.5.2',
+  source: 'XSD NFS-e Nacional 1.01, TCInfPedReg e TSCodigoEventoNFSe; NT SE/CGNFS-e 008/2026 v1.03.01, 2.5.1 e 2.5.2',
   cancelamento: ['e101101', 'e105104', 'e305101'],
   substituicao: ['e105102'],
 };

@@ -58,6 +58,14 @@ export interface PessoaNfseView {
   readonly end?: EnderecoNfseView;
 }
 
+/** Obra ou imóvel da operação, como as informações complementares do DANFSe o descrevem (NT 008/2026, notas 9 e 10). */
+export interface LocalNfseView {
+  readonly inscImobFisc: string;
+  readonly cCIB: string;
+  readonly CEP: string;
+  readonly cEndPost: string;
+}
+
 export interface NfseView {
   /** Chave de acesso: o `Id` sem o prefixo "NFS" (NT 008/2026, 2.4.5). */
   readonly chave: string;
@@ -123,8 +131,7 @@ export interface NfseView {
       readonly cTribMun: string;
       readonly xDescServ: string;
       readonly cNBS: string;
-      readonly cObra: string;
-      readonly inscImobFisc: string;
+      readonly obra: LocalNfseView & { readonly cObra: string };
       readonly idAtvEvt: string;
       readonly idDocTec: string;
       readonly docRef: string;
@@ -176,7 +183,7 @@ export interface NfseView {
       readonly cIndOp: string;
       readonly indDest: string;
       readonly dest?: PessoaNfseView;
-      readonly inscImobFisc: string;
+      readonly imovel: LocalNfseView;
       readonly CST: string;
       readonly cClassTrib: string;
     };
@@ -321,7 +328,7 @@ function view(n: Rec, modulo: string): NfseView {
       serv: {
         ...pick(locPrest, ['cLocPrestacao', 'cPaisPrestacao'] as const),
         ...pick(cServ, ['cTribNac', 'cTribMun', 'xDescServ', 'cNBS'] as const),
-        ...pick(obra, ['cObra', 'inscImobFisc'] as const),
+        obra: { cObra: s(obra, 'cObra'), ...local(obra) },
         idAtvEvt: s(rec(serv.atvEvento), 'idAtvEvt'),
         ...pick(compl, ['idDocTec', 'docRef', 'xPed', 'xInfComp'] as const),
         xItemPed: (Array.isArray(itens) ? itens : itens === undefined ? [] : [itens]).filter(
@@ -350,7 +357,7 @@ function view(n: Rec, modulo: string): NfseView {
               ...pick(dDest, ['finNFSe', 'indDest'] as const),
               cIndOp: s(rec(dIbs), 'cIndOp'),
               ...(dDest.dest === undefined ? {} : { dest: pessoa(dDest.dest) as PessoaNfseView }),
-              inscImobFisc: v102 ? inscricaoDaUnidade(dIbs) : s(rec(rec(dIbs).imovel), 'inscImobFisc'),
+              imovel: local(v102 ? unidadeUnica(dIbs) : rec(rec(dIbs).imovel)),
               ...pick(gIbs, ['CST', 'cClassTrib'] as const),
             },
           }
@@ -365,11 +372,21 @@ function texto(el: ElementoXml | undefined, ...caminho: string[]): string {
   return e ? textoDe(e).trim() : '';
 }
 
-/** Inscrição imobiliária no 1.02: a da unidade, quando é uma só (o campo do DANFSe não comporta a lista). */
-function inscricaoDaUnidade(ibs: Rec | undefined): string {
+/** Inscrição, CIB e código postal da obra ou do imóvel (grupos `obra`, `imovel` e `gUnidImob`). */
+function local(r: Rec): LocalNfseView {
+  const end = rec(r.end);
+  return {
+    ...pick(r, ['inscImobFisc', 'cCIB'] as const),
+    CEP: s(end, 'CEP'),
+    cEndPost: s(rec(end.endExt), 'cEndPost'),
+  };
+}
+
+/** Imóvel no 1.02: o da unidade, quando é uma só (o campo do DANFSe não comporta a lista). */
+function unidadeUnica(ibs: Rec | undefined): Rec {
   const u = rec(rec(ibs).imovel).gUnidImob;
   const unidades = Array.isArray(u) ? u : [];
-  return unidades.length === 1 ? s(rec(unidades[0]), 'inscImobFisc') : '';
+  return unidades.length === 1 ? rec(unidades[0]) : {};
 }
 
 /**

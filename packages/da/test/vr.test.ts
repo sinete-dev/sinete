@@ -4,7 +4,8 @@
 //  2. onde há pdftoppm na mesma versão do manifesto: PDF -> PNG (100 dpi, cinza, sem antialias) -> pixelmatch contra
 //     as goldens, com zero pixel de diferença. Outra versão do poppler desenha glifos diferentes, então o nível 2 fica
 //     de fora (e diz por quê) em vez de falhar.
-// Atualizar: SINETE_VR_UPDATE=1 bun test packages/da/test/vr.test.ts (e revisar as PNGs na PR).
+// Atualizar: SINETE_VR_UPDATE=1 bun test packages/da/test/vr.test.ts (e revisar as PNGs na PR). Só refaz os casos cujo PDF
+// mudou: os outros mantêm a PNG e a versão do poppler que a desenhou.
 import { describe, expect, test } from 'bun:test';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -24,7 +25,8 @@ const DPI = 100;
 interface Manifest {
   poppler: string;
   dpi: number;
-  casos: Record<string, { sha256: string; paginas: number }>;
+  /** `poppler` só no caso rasterizado por versão diferente da do manifesto. */
+  casos: Record<string, { sha256: string; paginas: number; poppler?: string }>;
 }
 
 function popplerVersion(): string | undefined {
@@ -55,10 +57,21 @@ const poppler = popplerVersion();
 
 if (UPDATE) {
   if (!poppler) throw new Error('SINETE_VR_UPDATE exige pdftoppm');
-  const next: Manifest = { poppler, dpi: DPI, casos: {} };
-  for (const f of readdirSync(GOLDEN)) if (f.endsWith('.png')) rmSync(path.join(GOLDEN, f));
+  const next: Manifest = { poppler: manifest.poppler || poppler, dpi: DPI, casos: {} };
+  // Só as folhas deste caso: "cancelada-1.png", e não "cancelada-protocolo-1.png".
+  const folhas = (name: string): string[] =>
+    readdirSync(GOLDEN).filter((f) => f.startsWith(`${name}-`) && /^\d+\.png$/.test(f.slice(name.length + 1)));
+  for (const name of Object.keys(manifest.casos)) {
+    if (!pdfs.has(name)) for (const f of folhas(name)) rmSync(path.join(GOLDEN, f));
+  }
   const dir = mkdtempSync(path.join(tmpdir(), 'sinete-vr-'));
   for (const [name, pdf] of pdfs) {
+    const atual = manifest.casos[name];
+    if (atual?.sha256 === sha256(pdf)) {
+      next.casos[name] = atual;
+      continue;
+    }
+    for (const f of folhas(name)) rmSync(path.join(GOLDEN, f));
     writeFileSync(path.join(dir, `${name}.pdf`), pdf);
     execFileSync('pdftoppm', [
       '-r',
@@ -72,11 +85,11 @@ if (UPDATE) {
       path.join(dir, `${name}.pdf`),
       path.join(GOLDEN, name),
     ]);
-    // Só as folhas deste caso: "cancelada-1.png", e não "cancelada-protocolo-1.png".
-    const pages = readdirSync(GOLDEN).filter(
-      (f) => f.startsWith(`${name}-`) && /^\d+\.png$/.test(f.slice(name.length + 1)),
-    ).length;
-    next.casos[name] = { sha256: sha256(pdf), paginas: pages };
+    next.casos[name] = {
+      sha256: sha256(pdf),
+      paginas: folhas(name).length,
+      ...(poppler === next.poppler ? {} : { poppler }),
+    };
   }
   rmSync(dir, { recursive: true, force: true });
   writeFileSync(MANIFEST, `${JSON.stringify(next, null, 2)}\n`);
@@ -94,10 +107,10 @@ describe('regressão: bytes do PDF', () => {
   }
 });
 
-const sameRaster = poppler !== undefined && poppler === manifest.poppler;
-describe.skipIf(!sameRaster)(`regressão: pixels (pdftoppm ${manifest.poppler})`, () => {
+describe('regressão: pixels', () => {
   for (const [name, pdf] of pdfs) {
-    test(`${name}: zero pixel de diferença`, () => {
+    const versao = manifest.casos[name]?.poppler ?? manifest.poppler;
+    test.skipIf(poppler !== versao)(`${name} (pdftoppm ${versao}): zero pixel de diferença`, () => {
       const dir = mkdtempSync(path.join(tmpdir(), 'sinete-vr-'));
       try {
         writeFileSync(path.join(dir, 'x.pdf'), pdf);
