@@ -729,12 +729,21 @@ function montarItem(
   return montado;
 }
 
-/** O que a cobrança pede ao cliente antes do desconto da fatura: `vOrig`, ou, sem ele, `vLiq` ou a soma das parcelas. */
-function valorCobrado(cobr: TNFe_infNFe['cobr']): Decimal | undefined {
-  const fatura = cobr?.fat?.vOrig ?? cobr?.fat?.vLiq;
-  if (fatura !== undefined) return Decimal.of(fatura);
+/**
+ * Valor da cobrança que não fecha com o total da nota, ou `undefined` quando fecha. A fatura fecha pelo valor original
+ * (desconto dado sobre o total) ou pelo líquido (desconto que a nota já tem). As parcelas fecham com o líquido, como pede a
+ * Y10-10, ou com o total.
+ */
+function cobrancaDivergente(cobr: TNFe_infNFe['cobr'], total: Decimal): Decimal | undefined {
+  const { vOrig, vDesc, vLiq } = cobr?.fat ?? {};
+  const liquido = vLiq === undefined ? undefined : Decimal.of(vLiq);
+  if (liquido !== undefined) {
+    const original = vOrig === undefined ? liquido.plus(Decimal.of(vDesc ?? '0')) : Decimal.of(vOrig);
+    if (!original.eq(total) && !liquido.eq(total)) return liquido;
+  }
   if (cobr?.dup === undefined || cobr.dup.length === 0) return undefined;
-  return cobr.dup.reduce((soma, d) => soma.plus(Decimal.of(d.vDup)), Decimal.ZERO);
+  const parcelas = cobr.dup.reduce((soma, d) => soma.plus(Decimal.of(d.vDup)), Decimal.ZERO);
+  return parcelas.eq(total) || (liquido !== undefined && parcelas.eq(liquido)) ? undefined : parcelas;
 }
 
 /** Parte do vItem/vNF comum aos dois (MOC W16-10 com NT 2020.005 e NT 2023.004; NT 2025.002 VB01-10 e VB01-20). */
@@ -1516,8 +1525,8 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   // e a YA09-10, na NFC-e em produção desde 14/12/2026. Os dois só divergem com fato gerador a partir de 2027, quando o
   // vItem passa a somar IBS, CBS e IS.
   const aPagar = temReforma ? vNFTot : vNF;
-  const cobrado = valorCobrado(cobr);
-  if (cobrado !== undefined && somaTributosNoItem && !aPagar.eq(vNF) && !cobrado.eq(aPagar))
+  const cobrado = somaTributosNoItem && !aPagar.eq(vNF) ? cobrancaDivergente(cobr, aPagar) : undefined;
+  if (cobrado !== undefined)
     avisos.push({
       code: 'cobranca_difere_do_total',
       mensagem: `a cobrança soma ${S(cobrado)}, e o total da nota com IBS, CBS e IS (vNFTot) é ${S(aPagar)}; confira se a diferença é esperada, como entrada, cobrança parcial ou retenção`,

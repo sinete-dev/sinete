@@ -52,8 +52,22 @@ test('cobrança pelo vNF: a nota sai com o valor informado e avisa', async () =>
 });
 
 test('sem aviso: cobrança pelo vNFTot, com desconto na fatura, sem cobrança, sem IBS e CBS ou antes da cobrança', async () => {
-  for (const c of [fatura('1105.00'), fatura('1105.00', '55.00'), duplicatas('552.50', '552.50'), undefined])
-    expect((await montar(c)).avisos).toBeUndefined();
+  const certas = [
+    fatura('1105.00'),
+    fatura('1105.00', '55.00'),
+    // Preço cheio com o desconto que a nota já tem: o líquido é o vNFTot.
+    { ...fatura('1155.00', '50.00'), ...duplicatas('552.50', '552.50') },
+    // Só o líquido, com o desconto dado sobre o total.
+    { fatura: { nFat: '1', vDesc: '55.00', vLiq: '1050.00' }, ...duplicatas('1050.00') },
+    duplicatas('552.50', '552.50'),
+    undefined,
+  ];
+  for (const c of certas) expect((await montar(c)).avisos).toBeUndefined();
   expect((await montar(fatura('1000.00'), '2027-03-15', false)).avisos).toBeUndefined();
   expect((await montar(fatura('1000.00'), '2026-12-15')).avisos).toBeUndefined();
+});
+
+test('fatura pelo vNFTot e parcelas pelo vNF: o aviso traz a soma das parcelas', async () => {
+  const n = await montar({ ...fatura('1105.00'), ...duplicatas('500.00', '500.00') });
+  expect(n.avisos?.map((a) => a.mensagem)).toEqual([expect.stringMatching(/1000\.00.*1105\.00/)]);
 });
