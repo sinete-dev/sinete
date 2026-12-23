@@ -45,7 +45,7 @@ A NT 2025.001 menciona que as letras I, O, U, Q e F podem vir a ser vedadas no C
 | AAMM | mês 01 a 12; ano a partir de 06; com `relogio`, não posterior ao ano corrente | RV BA02-24 e BA02-20 | `chave_mes_invalido`, `chave_ano_invalido` |
 | mod | 55, 65, 57, 67, 58, 62, 63, 66; 59 (CF-e SAT) recusado à parte, porque a chave dele tem outra composição (fora do escopo por enquanto) | B06; demais modelos pelos MOCs de cada DF-e | `chave_modelo_invalido`, `chave_modelo_nao_suportado` |
 | nNF | 1 a 999999999 | TNF; RV BA02-40 | `chave_numero_invalido` |
-| tpEmis | 1 a 7 e 9 | campo B22 | `chave_tpemis_invalido` |
+| tpEmis | 1 a 7 e 9, e também 8 (SVC-SP) no CT-e e no CT-e OS | campo B22 e campo `tpEmis` do MOC CT-e 4.00 | `chave_tpemis_invalido` |
 | leiaute | padrão 2.00 (tpEmis e cNF de 8); 1.10 (sem tpEmis, cNF de 9) só com `leiaute: '1.10'`. Sem detecção automática: no 1.10 a posição do tpEmis é parte do cNF e pode coincidir com um tpEmis válido, e chaves anteriores a 2011 já passaram do prazo legal de guarda de 5 anos | MOC Visão Geral 2.2.6.3 | |
 | emitente | modelos 55 e 65: série 0 a 909 exige CNPJ, 910 a 969 exige CPF; demais: CNPJ ou CPF | RV BA02-30 | `chave_emitente_invalido` |
 | CNPJ alfanumérico | só com AAMM a partir de 2607 | NT 2026.004 v1.01; NT 2025.001 item 5 | `chave_cnpj_alfanumerico_fora_da_vigencia` |
