@@ -146,6 +146,24 @@ if (d.tipo === 'pendente') await agendarRetomada('viagem-42'); // emissor.retoma
 - **Contingência.** Vai na entrada (`contingencia`). A automática do `@sinete/emissor` ainda não existe no CT-e.
 - **Tipos.** O `documento` do desfecho e o `tipo` do registro valem `'cte'` em runtime, mas o tipo público ainda não tem esse caso (ADR 0017). O `ehTransitorio` do `@sinete/emissor` não atende o CT-e: use `ehTransitorioCte`.
 
+## DACTE
+
+`@sinete/cte/da` desenha o DACTE do CT-e rodoviário em A4 retrato (MOC CT-e 4.00, Anexo II), a partir do XML autorizado, e reexporta os renderizadores do `@sinete/da`.
+
+```ts sem-checagem
+import { dacte, gerarPdf } from '@sinete/cte/da';
+
+const pdf = gerarPdf(dacte(cteProc, { logo }));
+```
+
+- **Nada some.** Documentos originários, componentes, observações e veículos novos que não cabem na primeira folha continuam nas seguintes, com o cabeçalho repetido. O texto cortado aparece contado em `estatisticas.cortados`.
+- **Situação.** Sem protocolo, o DACTE sai com a marca "SEM VALOR FISCAL". Na off-line, sai com "EMITIDO EM CONTINGÊNCIA OFF-LINE" (Ajuste SINIEF 09/07, cláusula décima terceira).
+- **Cancelamento.** Passe o `procEventoCTe` em `cancelado`. O evento de outro CT-e, ou não registrado, lança `ErroDa` com `evento_incompativel`. Com `true`, a marca sai sem protocolo.
+- **IBS e CBS.** O modelo oficial não tem quadro para eles. Os valores saem nas observações gerais.
+- **Canhoto.** `canhoto: false` tira o canhoto, que não é obrigatório.
+
+Os outros modais ainda lançam `formato_incompativel`. A assinatura do XML não é conferida: o DACTE mostra o que está nele.
+
 ## Simulador
 
 `@sinete/cte/sefaz-sim` é a SEFAZ simulada do CT-e, com estado e relógio injetado, para testes. Atende recepção, consulta, status e eventos nos seis autorizadores e nas duas SVC, e usa o transporte em processo e o servidor HTTPS do `@sinete/sefaz-sim`.

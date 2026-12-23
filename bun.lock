@@ -49,6 +49,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@sinete/core": "workspace:^",
+        "@sinete/da": "workspace:^",
         "@sinete/emissor": "workspace:^",
         "@sinete/ibs-cbs": "workspace:^",
         "@sinete/ibs-cbs-dados": "workspace:>=2026.12.0",
