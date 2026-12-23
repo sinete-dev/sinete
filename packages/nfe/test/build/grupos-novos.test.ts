@@ -177,7 +177,7 @@ describe('DFeReferenciado (VC01-60, VC02-60 e VC04)', () => {
     const com = (indRefPerda: '1' | '2' | '3', impostos: Item['impostos'], extra: Partial<DadosNfe> = perda) =>
       recusas({
         ...extra,
-        itens: [{ ...base, impostos, DFeReferenciado: { chaveAcesso: chave(), nItem: 1, indRefPerda } }, comum()],
+        itens: [{ ...base, impostos, DFeReferenciado: { chaveAcesso: chave(), nItem: 1, indRefPerda } }],
       });
     const { icms } = base.impostos;
     if (icms === undefined) throw new Error('o item de teste tem ICMS');

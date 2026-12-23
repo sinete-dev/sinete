@@ -4,6 +4,12 @@ import { lerChaveAcesso, lerCnpj } from '@sinete/validators';
 
 export const soAlfanumerico = (s: string): string => s.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
 
+/** A chave como vai no XML, sem a pontuação e em maiúsculas. A inválida volta como veio, e quem a confere a recusa. */
+export function chaveDoXml(chave: string): string {
+  const r = lerChaveAcesso(chave);
+  return r.ok ? r.valor.chave : chave;
+}
+
 /** Séries da nota avulsa: a chave traz o CNPJ da SEFAZ, e não o do emitente. */
 export const serieAvulsa = (serie: string): boolean => Number(serie) >= 890 && Number(serie) <= 919;
 

@@ -107,7 +107,9 @@ export function gruposNovos(input: DadosNfe, contexto: ContextoDosGruposNovos, i
   const { nfce, finNFe, ambiente, dias } = contexto;
   const inicio = reforma.gruposNovosConferidos[ambiente === 'producao' ? 'producao' : 'homologacao'];
   if (!dias.every((dia) => dia >= inicio)) return;
-  if (!input.itens.some((it) => it.impostos.ibsCbs !== undefined)) return;
+  // A nota de débito por perda passa mesmo sem o grupo, porque a falta dele é uma das regras (VC04-30).
+  const perda = finNFe === '6' && input.tpNFDebito === '07';
+  if (!perda && !input.itens.some((it) => it.impostos.ibsCbs !== undefined)) return;
   const emit = {
     cpf: ['C24-10, rejeição 1291', 'C24-20, rejeição 1292'],
     cnpj: ['C25-10, rejeição 1293', 'C25-20, rejeição 1294'],
@@ -120,7 +122,6 @@ export function gruposNovos(input: DadosNfe, contexto: ContextoDosGruposNovos, i
   if (input.destinatario !== undefined) segundoDocumento(input.destinatario, 'destinatario', dest, issues);
   contranota(input, contexto, issues);
 
-  const perda = finNFe === '6' && input.tpNFDebito === '07';
   let emitenteDaOrigem: string | undefined;
   input.itens.forEach((it, n) => {
     const p = `itens[${n}]`;

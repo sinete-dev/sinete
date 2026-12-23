@@ -58,6 +58,7 @@ import type { Instante } from '../time.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
 import { VERSAO_PACOTE } from '../versao-gerada.ts';
 import { apuradosDoPedido } from './apurados.ts';
+import { chaveDoXml } from './chaves.ts';
 import { regrasDaOperacao } from './compra-gov.ts';
 import { avisosDoCredito, creditoDoPedido } from './credito.ts';
 import { conferirDestinatario } from './destinatario.ts';
@@ -1529,9 +1530,10 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
             tpEnteGov: entrada.gCompraGov.tpEnteGov,
             pRedutor: ctx.s(pRedutorGov ?? Decimal.ZERO, D0302A04),
             tpOperGov: entrada.gCompraGov.tpOperGov,
-            refDFeAnt: entrada.gCompraGov.refDFeAnt as string[] | undefined,
+            refDFeAnt: entrada.gCompraGov.refDFeAnt?.map(chaveDoXml),
           }),
-    gPagAntecipado: entrada.gPagAntecipado === undefined ? undefined : { refNFe: [...entrada.gPagAntecipado] },
+    gPagAntecipado:
+      entrada.gPagAntecipado === undefined ? undefined : { refNFe: entrada.gPagAntecipado.map(chaveDoXml) },
   });
 
   // Locais, autorizados, transporte, cobrança, pagamento, informações adicionais
