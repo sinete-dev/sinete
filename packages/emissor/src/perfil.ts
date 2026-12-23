@@ -20,3 +20,4 @@ export type {
 } from './contingencia.ts';
 export type { ContextoEmissor, ModoEnvio, PerfilDocumento } from './emissor.ts';
 export { criarEmissor } from './emissor.ts';
+export type { EnvioDoPerfil } from './sinal.ts';

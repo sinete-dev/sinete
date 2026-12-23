@@ -49,7 +49,7 @@ import type { Desfecho, DesfechoEvento } from './desfecho.ts';
 import type { ContextoEmissor, Emissor, EmissorOpcoes, EmitirOpcoes, PerfilDocumento } from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
 import { eventoRecusado, eventoRegistrado } from './evento.ts';
-import type { EnvioOpcoes } from './sinal.ts';
+import type { EnvioDoPerfil, EnvioOpcoes } from './sinal.ts';
 import { abortado, causaDaPendencia, conferirSinal, falhaSemResposta } from './sinal.ts';
 
 /** De onde sai o desfecho da NFS-e: a emissão ou a NFS-e da consulta da DPS. */
@@ -121,6 +121,16 @@ function idDe(xml: string): string {
 }
 
 /**
+ * A rejeição pelo código do conjunto, esteja ele em que posição estiver: a Sefin devolve uma lista de erros, e o `cStat`
+ * é só o primeiro.
+ */
+function daLista(r: RejeicaoNfse, codigos: ReadonlySet<string>): RejeicaoNfse | undefined {
+  if (codigos.has(r.cStat)) return r;
+  const e = r.erros.find((x) => codigos.has(x.codigo));
+  return e === undefined ? undefined : { ...r, cStat: e.codigo, xMotivo: e.descricao };
+}
+
+/**
  * Perfil da NFS-e para o `criarEmissor` de `@sinete/emissor/perfil`. Experimental, como aquele subpath (ADR 0016): a forma do
  * perfil (`PerfilDocumento`) pode mudar em versão minor. Para emitir, use a fábrica deste subpath, que é estável.
  *
@@ -150,7 +160,12 @@ export function perfilNfse(
   });
 
   /** Envia; sem resposta ou E0014, resolve pela consulta da DPS. `reenvia` limita o reenvio a um. */
-  async function autorizar(cli: ClienteNfse, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoNfse> {
+  async function autorizar(
+    cli: ClienteNfse,
+    xml: string,
+    reenvia: boolean,
+    env?: EnvioDoPerfil,
+  ): Promise<DesfechoNfse> {
     let r: ResultadoNfse<NfseGerada>;
     try {
       r = await cli.autorizar(xml, env);
@@ -160,7 +175,8 @@ export function perfilNfse(
       return resolver(cli, xml, undefined, falha, reenvia, env);
     }
     if (r.tipo === 'autorizado') return gerada(idDe(xml), r);
-    return CODIGOS.duplicidade.has(r.cStat) ? resolver(cli, xml, r, undefined, reenvia, env) : recusado(idDe(xml), r);
+    const dup = daLista(r, CODIGOS.duplicidade);
+    return dup === undefined ? recusado(idDe(xml), r) : resolver(cli, xml, dup, undefined, reenvia, env);
   }
 
   async function resolver(
@@ -169,7 +185,7 @@ export function perfilNfse(
     anterior: RejeicaoNfse | undefined,
     erroEnvio: unknown,
     reenvia: boolean,
-    env?: EnvioOpcoes,
+    env?: EnvioDoPerfil,
   ): Promise<DesfechoNfse> {
     const id = idDe(xml);
     // A recusa que levou à consulta (E0014) vai junto da pendência.
@@ -222,8 +238,11 @@ export function perfilNfse(
             causa: causaDaPendencia(env.signal),
           };
         }
-        if (reenvia)
-          return manterReenviado('nfse', await autorizar(cli, res.dpsAssinada, false, env), erroEnvio !== undefined);
+        if (reenvia) {
+          const d = await autorizar(cli, res.dpsAssinada, false, env);
+          const lista = d.tipo === 'recusado' && 'erros' in d.bruto ? d.bruto.erros : [];
+          return manterReenviado('nfse', d, erroEnvio !== undefined || env?.recente === true, lista);
+        }
         if (anterior !== undefined) return recusado(id, anterior);
         if (erroEnvio !== undefined) {
           return { documento: 'nfse', tipo: 'pendente', id, motivo: 'sem-resposta', causa: erroEnvio };
@@ -266,7 +285,12 @@ export function perfilNfse(
       if (!r.ok) throw new ErroDeValidacao('a DPS não passou na validação', r.ocorrencias);
       return { id: r.valor.id, xml: await assinarDps(r.valor, ctx.assinador) };
     },
-    enviar: (cli: ClienteNfse, xml: string, modo: 'primeiro' | 'retomada', env?: EnvioOpcoes): Promise<DesfechoNfse> =>
+    enviar: (
+      cli: ClienteNfse,
+      xml: string,
+      modo: 'primeiro' | 'retomada',
+      env?: EnvioDoPerfil,
+    ): Promise<DesfechoNfse> =>
       modo === 'primeiro' ? autorizar(cli, xml, true, env) : resolver(cli, xml, undefined, undefined, true, env),
   };
 }
@@ -401,9 +425,11 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
       return recuperar(p.chave, { erro: f }, env);
     }
     if (o.tipo === 'autorizado') return eventoRegistrado(o.valor, o.valor.xml, o, false, o);
-    return CODIGOS.eventoJaRegistrado.has(o.cStat)
-      ? recuperar(p.chave, o, env)
-      : eventoRecusado<EventoRegistrado, ResultadoNfse<EventoRegistrado>>(o, o);
+    // A E0802 vem antes: ela é do próprio evento pedido, e a E0840 pode ser de outro.
+    const ja = daLista(o, eventoNfseExiste) ?? daLista(o, CODIGOS.eventoJaRegistrado);
+    return ja === undefined
+      ? eventoRecusado<EventoRegistrado, ResultadoNfse<EventoRegistrado>>(o, o)
+      : recuperar(p.chave, ja, env);
   }
 
   return {

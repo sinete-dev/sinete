@@ -84,6 +84,13 @@ const PODE_PASSAR: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
   nfse: new Set(tabela.nfse.mesmoXmlPodePassar),
 };
 
+/** Das de cima, as que na retomada só seguram na primeira hora. */
+const SO_LIBERA_DEPOIS: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
+  nfe: new Set(tabela.nfe.soLiberaDepois),
+  mdfe: new Set(tabela.mdfe.soLiberaDepois),
+  nfse: new Set(tabela.nfse.soLiberaDepois),
+};
+
 /**
  * A consulta do recibo foi recusada sem dizer nada da nota (lote não localizado, serviço paralisado): o lote foi
  * recebido (103), e a nota pode estar autorizada. Só na NF-e, a única com lote assíncrono.
@@ -118,14 +125,28 @@ export function consultaSemResposta(
 /**
  * O reenvio dos mesmos bytes voltou com uma recusa que não diz nada do envio anterior: quando este ficou sem resposta, a
  * SEFAZ ainda pode autorizar o documento, mesmo com a consulta entre os dois dizendo que não consta. Em qualquer
- * `tpEmis`, os bytes ficam, e a retomada consulta de novo (ADR 0010, ajuste 12). A SVC desativada (114) só segura na
- * mesma chamada do envio sem resposta, ou do que a SEFAZ disse já ter (`semResposta`): na retomada, a consulta já teve tempo de achar a nota, e esperar
- * por uma SVC desligada travaria o número.
+ * `tpEmis`, os bytes ficam, e a retomada consulta de novo (ADR 0010, ajuste 12). O 114 (SVC desativada) e a E0046 só
+ * seguram enquanto o envio anterior é `recente`: o da mesma chamada, sem resposta ou com a SEFAZ dizendo já ter o
+ * documento, ou uma gravação de menos de uma hora. Depois disso a consulta já o teria achado, e esperar por uma SVC
+ * desligada travaria o número. `codigos` são os da resposta: a Sefin manda uma lista.
  */
-export function manterReenviado<P, B>(tipo: TipoDocumento, d: Desfecho<P, B>, semResposta: boolean): Desfecho<P, B> {
+export function manterReenviado<P, B>(
+  tipo: TipoDocumento,
+  d: Desfecho<P, B>,
+  recente: boolean,
+  codigos: readonly RecusaDaLista[] = [],
+): Desfecho<P, B> {
   if (d.tipo !== 'recusado') return d;
-  const mantem = codigosSvc.desativada.has(d.cStat) ? semResposta : PODE_PASSAR[tipo].has(d.cStat);
-  return mantem ? pendenteDaRecusa(d) : d;
+  const segura = (c: string): boolean => PODE_PASSAR[tipo].has(c) && (recente || !SO_LIBERA_DEPOIS[tipo].has(c));
+  if (segura(d.cStat)) return pendenteDaRecusa(d);
+  const outro = codigos.find((c) => segura(c.codigo));
+  return outro === undefined ? d : pendenteDaRecusa({ ...d, cStat: outro.codigo, xMotivo: outro.descricao });
+}
+
+/** Um erro da lista que a Sefin devolve. */
+export interface RecusaDaLista {
+  readonly codigo: string;
+  readonly descricao: string;
 }
 
 /**
@@ -163,6 +184,7 @@ export function rejeicaoComBytes<P, B>(d: Desfecho<P, B>): { cStat: string; xMot
 const PASSA_COM_O_TEMPO: Readonly<Partial<Record<TipoDocumento, ReadonlySet<string>>>> = {
   nfe: new Set(tabela.nfe.passaComOTempo),
   mdfe: new Set(tabela.mdfe.passaComOTempo),
+  nfse: new Set(tabela.nfse.passaComOTempo),
 };
 
 /** A rejeição passa sozinha em até uma hora (656, 703, 999): uma só não justifica espaçar a retomada. */

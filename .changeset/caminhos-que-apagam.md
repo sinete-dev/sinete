@@ -10,8 +10,9 @@
 - **NF-e e NFC-e: 635 (nota já transmitida, aguardando processamento), 205 (já denegada) e 218 (já cancelada).** Eram `recusado`, com o XML apagado. Agora o emissor consulta a chave, e o desfecho é o dela. Se a consulta não mostra a nota, `pendente`, com o código.
 - **MDF-e: 218 (já cancelado) e 609 (já encerrado).** O mesmo.
 - **NF-e, NFC-e e MDF-e: resposta de lote processado ou de documento autorizado sem o protocolo.** `autorizar` do `@sinete/nfe` e do `@sinete/mdfe` devolvia `recusado` com 104 ou 100, e a consulta do recibo, com 100. Agora os três lançam `ErroRespostaInvalida` (`resposta_invalida`). O emissor trata como envio sem resposta.
-- **NFS-e: E0008 (relógio adiantado) e E1200 a E1209 (certificado de transmissão, inclusive LCR fora do ar) no reenvio depois de um envio sem resposta.** Era `recusado`. Agora é `pendente`, porque o primeiro envio ainda pode gerar a nota.
-- **NF-e em SVC: 114 na consulta do recibo, ou no reenvio de uma nota que a SEFAZ disse já ter.** Era `recusado`. Agora é `pendente`.
+- **NFS-e: E0008 (relógio adiantado) E1200 a E1209 e E0715 (certificados, inclusive LCR fora do ar) e E0046 (a nota substituída já cancelada, talvez pelo primeiro envio) no reenvio depois de um envio sem resposta.** Era `recusado`. Agora é `pendente`, porque o primeiro envio ainda pode gerar a nota.
+- **NF-e em SVC: 114 na consulta do recibo, no reenvio de uma nota que a SEFAZ disse já ter, ou na retomada com menos de uma hora da gravação.** Era `recusado`. Agora é `pendente`. Depois de uma hora, o 114 na retomada volta a liberar o número.
+- **NFS-e com mais de um erro na resposta.** O emissor só olhava o primeiro. Agora a E0014, a E0802, a E0840 e os códigos que seguram o reenvio valem em qualquer posição.
 
 No cancelamento da NFS-e, a E0802 (o id do evento já existe) agora leva à consulta, como a E0840. Se a consulta ainda não mostra o cancelamento, o desfecho é `pendente`.
 

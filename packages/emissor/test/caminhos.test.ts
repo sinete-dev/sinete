@@ -56,6 +56,8 @@ const FASES = {
   'retomada com recibo': ['recibo', 'codigo'],
   /** A retomada: a chave não consta, e o reenvio volta com o código. */
   retomada: ['codigo'],
+  /** A mesma, com o XML gravado ou tentado há menos de uma hora. */
+  'retomada recente': ['codigo'],
 } as const;
 type Fase = keyof typeof FASES;
 
@@ -81,6 +83,7 @@ async function destino(tipo: Tipo, mod: string, tpEmis: string, fase: Fase, codi
     cliente as never,
     xml(tipo, mod, tpEmis),
     fase.startsWith('retomada') ? 'retomada' : 'primeiro',
+    fase === 'retomada recente' ? { recente: true } : undefined,
   )) as Desfecho;
   const bytes = destinoDosBytes(d, perfil.indefinido);
   // O número só é livre no `recusado`: ele nunca vem com os bytes guardados.
@@ -135,8 +138,8 @@ describe('códigos que apagam', () => {
     const formas: readonly [Tipo, string, readonly string[], readonly Fase[]][] = [
       ['nfe', '55', ['1', '2', '4', '5', '6', '7'], TODAS],
       ['nfe', '65', ['1', '9'], TODAS],
-      ['mdfe', '58', ['1', '2'], ['envio', 'reenvio', 'reenvio depois do grupo E', 'retomada']],
-      ['nfse', 'DPS', ['-'], ['envio', 'reenvio', 'retomada']],
+      ['mdfe', '58', ['1', '2'], ['envio', 'reenvio', 'reenvio depois do grupo E', 'retomada', 'retomada recente']],
+      ['nfse', 'DPS', ['-'], ['envio', 'reenvio', 'retomada', 'retomada recente']],
     ];
     const deve = formas.flatMap(([t, m, es, fs]) => es.flatMap((e) => fs.map((f) => `${t} ${m} ${e} ${f}`))).sort();
     expect(tem).toEqual(deve);

@@ -46,7 +46,7 @@ import type { Desfecho, DesfechoEvento } from './desfecho.ts';
 import type { ContextoEmissor, Emissor, EmissorOpcoes, PerfilDocumento } from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
 import { eventoRecusado, eventoRegistrado, statusDoRetorno } from './evento.ts';
-import type { EnvioOpcoes } from './sinal.ts';
+import type { EnvioDoPerfil, EnvioOpcoes } from './sinal.ts';
 import { abortado, causaDaPendencia, conferirSinal, falhaSemResposta } from './sinal.ts';
 
 /** De onde sai o desfecho do MDF-e: a autorização ou a consulta da chave. */
@@ -132,7 +132,12 @@ export function perfilMdfe(
   });
 
   /** Autoriza; sem resposta, 204, 218, 539, 609 ou 999, resolve pela consulta. */
-  async function autorizar(cli: ClienteMdfe, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoMdfe> {
+  async function autorizar(
+    cli: ClienteMdfe,
+    xml: string,
+    reenvia: boolean,
+    env?: EnvioDoPerfil,
+  ): Promise<DesfechoMdfe> {
     const id = chaveDe(xml);
     let r: ResultadoAutorizacao;
     try {
@@ -182,7 +187,7 @@ export function perfilMdfe(
     anterior: Recusado | undefined,
     erroEnvio: unknown,
     reenvia: boolean,
-    env?: EnvioOpcoes,
+    env?: EnvioDoPerfil,
   ): Promise<DesfechoMdfe> {
     const id = chaveDe(xml);
     // A recusa que levou à consulta vai junto da pendência: é o que o emitente precisa ver.
@@ -279,7 +284,7 @@ export function perfilMdfe(
           return manterReenviado(
             'mdfe',
             await autorizar(cli, res.mdfeAssinado, false, env),
-            erroEnvio !== undefined || anterior !== undefined,
+            erroEnvio !== undefined || anterior !== undefined || env?.recente === true,
           );
         if (anterior !== undefined) return recusado(id, anterior, anterior);
         if (erroEnvio !== undefined) {
@@ -329,7 +334,7 @@ export function perfilMdfe(
       cli: ClienteMdfe,
       xml: string,
       modo: 'primeiro' | 'retomada',
-      env?: EnvioOpcoes,
+      env?: EnvioDoPerfil,
     ): Promise<DesfechoMdfe> =>
       manterIndefinido(
         CODIGOS.indefinido,

@@ -19,6 +19,15 @@ export interface EnvioOpcoes {
   readonly signal?: AbortSignal;
 }
 
+/** O que o emissor passa ao perfil no envio. */
+export interface EnvioDoPerfil extends EnvioOpcoes {
+  /**
+   * Só na retomada: os bytes foram gravados, ou tentados pelo `retomarPendentes`, há menos de uma hora. O envio anterior
+   * ainda pode ser autorizado, mesmo com a consulta dizendo que não consta.
+   */
+  readonly recente?: boolean;
+}
+
 /** O erro do abort, como o transporte o lança: `ErroTransporte` com `code: 'cancelado'`. */
 export function erroCancelado(signal: AbortSignal, onde: string): ErroTransporte {
   return new ErroTransporte('cancelado', `${onde}: cancelado pelo chamador`, { cause: signal.reason });

@@ -25,7 +25,7 @@ import type { Desfecho, DesfechoDecidido, SituacaoPosterior, TipoDocumento } fro
 import { destinoDosBytes } from './desfecho.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
 import { JANELA_RECUSA_PENDENTE_MS, resumo } from './recusa-pendente.ts';
-import type { EnvioOpcoes } from './sinal.ts';
+import type { EnvioDoPerfil, EnvioOpcoes } from './sinal.ts';
 import { conferirSinal } from './sinal.ts';
 import type { RegistroTransmissao, TransmissaoStore, Trava } from './store.ts';
 
@@ -89,7 +89,7 @@ export interface PerfilDocumento<Entrada, Cliente, P = unknown, B = unknown> {
    * `opcoes.signal` é o da chamada do emissor. Depois do abort, o perfil não começa outra chamada à rede e devolve
    * `pendente` com `motivo: 'sem-resposta'` e o erro `cancelado` em `causa`.
    */
-  enviar(cliente: Cliente, xml: string, modo: ModoEnvio, opcoes?: EnvioOpcoes): Promise<Desfecho<P, B>>;
+  enviar(cliente: Cliente, xml: string, modo: ModoEnvio, opcoes?: EnvioDoPerfil): Promise<Desfecho<P, B>>;
 }
 
 /**
@@ -327,6 +327,14 @@ function conferirOpcoes(opcoes: EmissorOpcoes<never, never>): { prazoMs: number;
 }
 
 /** O autorizado com `situacaoAtual`, como divergente (opção `situacaoPosterior: 'divergente'`). */
+/** Tempo em que a consulta ainda pode não mostrar um envio feito: a maior espera da retomada por uma rejeição que passa. */
+const RECENTE_MS = 3_600_000;
+
+function enviadoHaPouco(r: RegistroTransmissao, clock: Relogio): boolean {
+  const ultimo = Math.max(r.assinadoEm.getTime(), r.ultimaTentativaEm?.getTime() ?? 0);
+  return clock.agora().getTime() - ultimo < RECENTE_MS;
+}
+
 function comoDivergente<P, B>(d: Desfecho<P, B>): Desfecho<P, B> {
   if (d.tipo !== 'autorizado' || d.situacaoAtual === undefined) return d;
   const situacao: SituacaoPosterior = d.situacaoAtual;
@@ -593,7 +601,12 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         // Os ganchos acima esperam o banco e o integrador: abortado neles, o envio não começa.
         conferirSinal(signal, onde);
       }
-      let d = await perfil.enviar(cliente(), registro.xml, modo, signal === undefined ? undefined : { signal });
+      const recente = modo === 'retomada' && enviadoHaPouco(registro, clock);
+      const env: EnvioDoPerfil | undefined =
+        signal === undefined && !recente
+          ? undefined
+          : { ...(signal === undefined ? {} : { signal }), ...(recente ? { recente } : {}) };
+      let d = await perfil.enviar(cliente(), registro.xml, modo, env);
       // O abort do chamador não é falha do autorizador: não conta para a contingência automática.
       if (!(signal?.aborted === true && d.tipo === 'pendente' && d.motivo === 'sem-resposta')) {
         await contingencia?.depoisDoEnvio(registro.xml, d as Desfecho, ctx, signal);
