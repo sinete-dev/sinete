@@ -7,16 +7,16 @@ O ICMS vai em `impostos.icms`, e a `CST` (código de situação tributária) def
 | `00` | tributação normal | `vBC` e `pICMS` |
 | `20` | base de cálculo reduzida | `pRedBC`, `vBC` e `pICMS` |
 | `40`, `41`, `51` | isento, não tributado e diferido | nenhum |
-| `60` | cobrado por substituição tributária | `vBCSTRet` e `pICMSSTRet`. `vCred` é opcional |
+| `60` | cobrado por substituição tributária | `vBCSTRet` e `pICMSSTRet`. `vCred` é opcional. O CT-e OS não aceita esta CST |
 | `90` | outros | `vBC` e `pICMS`. `pRedBC` e `vCred` são opcionais |
 | `90` com `outraUF: true` | devido à UF de início, quando não é a do emitente | `vBC` e `pICMS`. `pRedBC` é opcional |
-| `90` com `indSN: true` | emitente do Simples Nacional, com `emitente.CRT` `1` ou `2` | nenhum |
+| `90` com `indSN: true` | emitente do Simples Nacional, com `emitente.CRT` `1` ou `2`, e MEI, com `4` | nenhum |
 
 `vBC` é a base que vale para a conta. Na CST 20, informe-a já reduzida, com o percentual da redução em `pRedBC`. O valor do imposto sai da base vezes a alíquota, então `vICMS` e `vICMSSTRet` são opcionais.
 
 Fora da `00` e do Simples, `vICMSDeson` (valor desonerado) e `cBenef` (código do benefício fiscal da UF) são opcionais e vão juntos.
 
-No Simples Nacional, mude também o `CRT` do emitente, que nos dados de exemplo é `3`: a montagem não cruza os dois.
+No Simples Nacional e no MEI, mude também o `CRT` do emitente, que nos dados de exemplo é `3`: a montagem não cruza os dois.
 
 ```ts exemplos/icms.ts
 import type { Icms } from '@sinete/cte';

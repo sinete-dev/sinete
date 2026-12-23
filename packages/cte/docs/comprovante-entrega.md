@@ -102,6 +102,13 @@ cancelar o insucesso: 135
 
 Só um insucesso vale por vez (920). Antes de registrar o da tentativa seguinte, cancele o anterior com `cancelarInsucessoEntrega`, pelo protocolo dele em `nProtIE`, e use o `nSeqEvento` seguinte.
 
+## Sem resposta
+
+Se a conexão cair, o evento pode ter sido registrado. Não mande outro com o número seguinte. Pergunte à SEFAZ com `recuperarEventoRegistrado(cliente, chave, { tpEvento: '110180', nSeqEvento: 1 })`, de `@sinete/cte`. O `tpEvento` do insucesso é `'110190'`.
+
+- **`registrado: true`**: `evento` traz o `procEventoCTe` a guardar e o `nProt`, que o cancelamento pede. Confira nele que o conteúdo é o que você enviou.
+- **`registrado: false`**: a consulta não mostrou o evento, ou não decidiu. Envie de novo com o mesmo `nSeqEvento`. A SEFAZ não registra dois.
+
 ## Veja também
 
 - [Cancelar um CT-e](cancelamento.md).

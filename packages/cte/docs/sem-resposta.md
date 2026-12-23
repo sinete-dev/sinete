@@ -182,7 +182,10 @@ A entrada que não passa na montagem lança `ErroDeValidacao`, com as [mesmas oc
 Agende o `retomarPendentes`, do `@sinete/emissor`. O programa é `retomar-pendentes.ts`:
 
 ```ts exemplos/retomar-pendentes.ts
+import { contextoDeTempo, relogioFixo } from '@sinete/core';
+import type { MontarCteOpcoes } from '@sinete/cte';
 import { criarEmissorCte } from '@sinete/cte/emissor';
+import type { EmissorRetomavel } from '@sinete/emissor';
 import { retomarPendentes } from '@sinete/emissor';
 import { criarMemoriaStore } from '@sinete/emissor/memoria';
 import { dados } from './dados.ts';
@@ -199,18 +202,28 @@ const emissor = await criarEmissorCte({
   aoDecidir: (registro, desfecho) => console.log('guardar', registro.ref, desfecho.tipo),
 });
 
-async function emitirSemResposta(nCT: number, fase: 'antes' | 'depois') {
+async function emitirSemResposta(nCT: number, fase: 'antes' | 'depois', montagem: Partial<MontarCteOpcoes> = {}) {
   sim.injetarFalha({ tipo: 'derrubar', fase }, { servico: 'CTeRecepcaoSincV4' });
   sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'CTeConsultaV4' });
-  console.log(nCT, (await emissor.emitir(`viagem-${nCT}`, { ...dados, nCT })).tipo);
+  console.log(nCT, (await emissor.emitir(`viagem-${nCT}`, { cte: { ...dados, nCT }, montagem })).tipo);
 }
+
+/** O job não avisa da recusa definitiva, que apaga os bytes. Quem avisa é o `comAviso`. */
+const semAviso: EmissorRetomavel = emissor;
+const comAviso: EmissorRetomavel = {
+  async retomar(ref, opcoes) {
+    const desfecho = await semAviso.retomar(ref, opcoes);
+    if (desfecho?.tipo === 'recusado') console.log('recusado:', ref, desfecho.cStat);
+    return desfecho;
+  },
+};
 
 /** O que o agendador chama a cada 10 minutos. */
 async function job() {
   relogio.avancar(10 * 60_000); // só no simulador
   const r = await retomarPendentes({
     store,
-    usarEmissor: (_registro, retomar) => retomar(emissor),
+    usarEmissor: (_registro, retomar) => retomar(comAviso),
     aoAlertar: (registro) => console.log('avisar alguém:', registro.ref),
   });
   console.log('job:', JSON.stringify(r.desfechos));
@@ -226,6 +239,11 @@ sim.definirParalisacao('108', 'MT');
 for (let i = 0; i < 3; i++) await job(); // na terceira tentativa, o alerta
 sim.definirParalisacao(undefined, 'MT');
 relogio.avancar(3_600_000); // depois do alerta, uma tentativa por hora
+await job();
+
+// Este sai quase no fim das 168 horas, e a SEFAZ o recusa quando o job reenvia.
+const tempo = contextoDeTempo({ emissao: relogioFixo(new Date(relogio.agora().getTime() - 167.9 * 3_600_000)) });
+await emitirSemResposta(74, 'antes', { tempo });
 await job();
 await emissor.fechar();
 ```
@@ -244,11 +262,15 @@ avisar alguém: viagem-73
 job: {"sem-desfecho":1}
 guardar viagem-73 autorizado
 job: {"resolvida":1}
+74 pendente
+recusado: viagem-74 228
+job: {"resolvida":1}
 ```
 
 - **`usarEmissor`** entrega o emissor de cada registro. Com um certificado só, é sempre o mesmo. Com vários emitentes, escolha pelo registro, como em [retomar documentos pendentes](../../../docs/guia/como-fazer/retomada.md).
-- **O intervalo** precisa ser maior que 7 minutos, a duração máxima de uma execução. O job pega até 5 CT-e por vez, parados há pelo menos 5 minutos.
-- **`desfechos`** conta o resultado de cada retomada: `resolvida` teve uma resposta definitiva, e em `sem-desfecho` os bytes continuam no store: o CT-e está `pendente` ou `divergente`, ou a retomada lançou erro.
+- **O intervalo** precisa ser maior que 7 minutos. Depois desse tempo a execução não começa outra retomada, mas termina a que está em curso, então duas execuções ainda podem se encontrar. A trava do store impede o envio duplo. O job pega até 5 CT-e por vez, parados há pelo menos 5 minutos.
+- **A recusa definitiva não chega a nenhum aviso do job.** Se a SEFAZ recusa o CT-e no reenvio, os bytes saem do store, a execução o conta como `resolvida`, e nem `aoDecidir` nem `aoAlertar` são chamados. Por isso o programa envolve o emissor com `comAviso`: grave ali o `cStat` e o `xMotivo` no seu sistema, para alguém corrigir e emitir de novo.
+- **`desfechos`** conta o resultado de cada retomada: `resolvida` teve uma resposta definitiva, autorizada ou recusada, e em `sem-desfecho` os bytes continuam no store: o CT-e está `pendente` ou `divergente`, ou a retomada lançou erro.
 - **`aoAlertar`** é chamado na terceira tentativa sem desfecho e, para o `divergente`, já na primeira, porque tentar de novo não resolve. O segundo argumento diz o caso: o desfecho, ou o `erro` lançado. Dali em diante, o job tenta aquele CT-e uma vez por hora.
 - **Depois de 3 dias da gravação, o CT-e sai do job sem alerta.** Ele continua no store, e `emissor.retomar(ref)` ainda o conclui. Mostre os antigos na sua tela com `store.listarPendentes`, passando um `idadeMaximaMs` maior, ou aumente o do job em `politica.idadeMaximaMs`.
 - **Um store com vários documentos** precisa de um filtro: `deveRetomar: (r) => String(r.tipo) === 'cte'`. O tipo TypeScript `TipoDocumento` ainda não inclui `cte`.
