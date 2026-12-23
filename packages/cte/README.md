@@ -53,7 +53,7 @@ await montarCte({ ...comuns, prestacao: { vTPrest: '100.00' }, impostos, complem
 await montarCte({ ...dados, substituicao: { chave, alteraTomador: true } }, opcoes);
 ```
 
-- **Complementar.** De 1 a 10 CT-e do mesmo emitente, com a chave de até 12 meses. Quem está no Simples Nacional só junta CT-e do mesmo mês (NT 2026.005). O CT-e com complementar não pode ser cancelado enquanto o complementar valer.
+- **Complementar.** De 1 a 10 CT-e do mesmo emitente, com a chave de até 12 meses (24 no ferroviário e no multimodal). Quem está no Simples Nacional só junta CT-e do mesmo mês (NT 2026.005). O CT-e com complementar não pode ser cancelado enquanto o complementar valer.
 - **Substituição.** O tomador registra antes a prestação em desacordo, exceto o do exterior, e o CT-e novo sai em até 60 dias da autorização do substituído. O CT-e de substituição não se cancela. O substituído não aceita mais evento nem complementar.
 - **Contingência.** A SVC só autoriza o CT-e normal. A substituição também não sai na off-line.
 

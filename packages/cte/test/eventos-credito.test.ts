@@ -8,6 +8,7 @@ import type {
   ClienteCte,
   DadosCte,
   EstornoCreditoPresumidoCte,
+  ResultadoConsulta,
   ResultadoEventoCte,
 } from '../src/index.ts';
 import { criarClienteCte, cteEndpoint, recuperarEventoRegistrado } from '../src/index.ts';
@@ -163,6 +164,55 @@ test('sem resposta: a recuperação pergunta à UF e, se ela não mostra o event
   b.sim.definirParalisacao('108', 'MT');
   // No simulador, a SVRS não atende a consulta de MT: a resposta dela a um CT-e de outra UF não foi verificada.
   expect(await consultas()).toEqual([false, [host('MT'), host('RS')]]);
+});
+
+describe('recuperação com respostas dos dois autorizadores', () => {
+  const procurado = { tpEvento: '211110', nSeqEvento: 1 } as const;
+  const semEvento = { tipo: 'autorizado', valor: { eventos: [] } } as unknown as ResultadoConsulta;
+  const parada = { tipo: 'indisponivel', cStat: '108' } as unknown as ResultadoConsulta;
+  /** Cliente que responde a consulta, na ordem, com o resultado ou a falha dados. */
+  const falso = (...respostas: readonly (ResultadoConsulta | Error)[]): { cliente: ClienteCte; a: unknown[] } => {
+    const a: unknown[] = [];
+    const consultar: ClienteCte['consultar'] = async (_chave, _uf, opcoes) => {
+      const r = respostas[a.length];
+      a.push(opcoes?.autorizador);
+      if (r === undefined || r instanceof Error) throw r ?? new Error('consulta a mais');
+      return r;
+    };
+    return { cliente: { consultar } as ClienteCte, a };
+  };
+  const chave = chaveDoc(1, '57');
+
+  test('a UF fora do ar não impede a pergunta à SVRS, e a falha não vira ausência', async () => {
+    const { cliente, a } = falso(new Error('timeout'), semEvento);
+    await expect(recuperarEventoRegistrado(cliente, chave, procurado)).rejects.toThrow('timeout');
+    expect(a).toEqual(['uf', 'SVRS']);
+  });
+
+  test('a resposta indecisa de uma vale mais que a ausência na outra', async () => {
+    for (const ordem of [
+      [semEvento, parada],
+      [parada, semEvento],
+    ] as const) {
+      const r = await recuperarEventoRegistrado(falso(...ordem).cliente, chave, procurado);
+      expect(r).toEqual({ registrado: false, consulta: parada });
+    }
+    const r = await recuperarEventoRegistrado(falso(semEvento, semEvento).cliente, chave, procurado);
+    expect(r).toEqual({ registrado: false, consulta: semEvento });
+  });
+
+  test('cancelar a chamada para na primeira', async () => {
+    const { cliente, a } = falso(new Error('abortado'), semEvento);
+    const signal = AbortSignal.abort();
+    await expect(recuperarEventoRegistrado(cliente, chave, procurado, { signal })).rejects.toThrow('abortado');
+    expect(a).toEqual(['uf']);
+  });
+
+  test('a UF que já autoriza na SVRS é perguntada uma vez', async () => {
+    const { cliente, a } = falso(semEvento);
+    expect((await recuperarEventoRegistrado(cliente, `43${chave.slice(2)}`, procurado)).registrado).toBe(false);
+    expect(a).toEqual(['SVRS']);
+  });
 });
 
 describe('estorno', () => {
