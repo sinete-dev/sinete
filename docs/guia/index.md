@@ -18,6 +18,7 @@ Esta pasta contém a documentação da versão instalada e acompanha os pacotes 
 - [Cancelar NF-e, MDF-e e NFS-e](como-fazer/cancelamento.md)
 - [Emitir a carta de correção](como-fazer/carta-de-correcao.md), para corrigir informações permitidas de uma NF-e autorizada
 - [Emitir e encerrar um MDF-e](como-fazer/mdfe.md)
+- [Confirmar o serviço de transporte e alterar o pagamento no MDF-e](como-fazer/mdfe-confirmacao-e-pagamento.md)
 - [Emitir a NFS-e Nacional](como-fazer/nfse.md), com substituição de nota
 - [Baixar as NFS-e recebidas](como-fazer/nfse-recebidas.md) pela distribuição do Ambiente de Dados Nacional (ADN)
 - [Confirmar ou rejeitar uma NFS-e recebida](como-fazer/nfse-manifestacao.md)

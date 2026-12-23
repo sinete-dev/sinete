@@ -1,8 +1,8 @@
 /**
  * O tutorial da documentação embarcada (`docs/guia/tutorial/primeira-nfe.md`) e os exemplos das NFS-e recebidas
- * (`docs/guia/como-fazer/nfse-recebidas.md` e `nfse-manifestacao.md`) rodam do começo ao fim. O
- * `check-readme.ts` já confere que ele compila; aqui o programa que os blocos formam (o ```ts completo e os ```ts
- * continua seguintes) roda de verdade contra o simulador, importando `sinete` e `@sinete/sefaz-sim` pelo nome, como
+ * (`docs/guia/como-fazer/nfse-recebidas.md` e `nfse-manifestacao.md`) e dos eventos do contrato no MDF-e
+ * (`mdfe-confirmacao-e-pagamento.md`) rodam do começo ao fim. O `check-readme.ts` já confere que eles compilam; aqui o
+ * programa que os blocos formam (o ```ts completo e os ```ts continua seguintes) roda de verdade contra o simulador, importando `sinete` e `@sinete/sefaz-sim` pelo nome, como
  * quem instalou do npm. Resolve pelo `dist` dos pacotes, como os outros testes que importam irmãos do workspace.
  */
 import { afterAll, expect, test } from 'bun:test';
@@ -80,6 +80,14 @@ test('manifestação: o tomador confirma uma nota e rejeita outra, e só a rejei
     'rejeição autorizado',
     'cancelamento recusado E0840',
     'cancelamento autorizado 100',
+  ]);
+}, 60_000);
+
+test('MDF-e: a transportadora altera o pagamento, e só o contratante confirma o serviço', async () => {
+  expect(await rodar('como-fazer/mdfe-confirmacao-e-pagamento.md')).toEqual([
+    'alteração autorizado',
+    'confirmação recusado 748',
+    'confirmação autorizado 135',
   ]);
 }, 60_000);
 
