@@ -18,8 +18,8 @@
  *   outro documento no número) alerta na primeira, porque tentar de novo não resolve. Depois do alerta, a gravação
  *   ainda é tentada, no máximo uma vez por `intervaloDepoisDoAlertaMs`;
  * - o 999 repetido alerta na segunda vez, com motivo próprio, porque prende o número, mesmo que o alerta comum já tenha
- *   saído. Precisa de `recusaRecente` no store. Sem ele, alerta na primeira recusa que prende, a partir das
- *   `alertarDepoisDe` tentativas;
+ *   saído. Precisa de `recusaRecente` no store. Sem ele, alerta a partir das `alertarDepoisDe` tentativas, e outro
+ *   processo repete o aviso, no máximo uma vez por `intervaloDepoisDoAlertaMs`;
  * - a que voltou muitas vezes com a mesma rejeição da SEFAZ é tentada a cada 8 horas, para não levar o emitente ao
  *   consumo indevido (ADR 0012). Depende de `registrarRecusa` e `recusaRecente` no store;
  * - a retomada que perde a trava para outro processo não conta tentativa.
@@ -112,8 +112,9 @@ const MENSAGENS: Readonly<Record<AvisoRetomada['motivo'], string>> = {
     'as tentativas acabaram sem a SEFAZ decidir: os bytes ficam, e a retomada segue tentando com intervalo maior',
 };
 
+/** Sem a sequência de recusas, a conta é a de tentativas, que inclui as que ficaram sem resposta. */
 const SEM_MEMORIA =
-  '. Este store não guarda as recusas, então esta pode ter sido a primeira: antes de descartar, veja se a próxima tentativa também volta recusada';
+  '. O store não lembrou as recusas anteriores, então esta pode ter sido a primeira: antes de descartar, veja se a próxima tentativa também volta recusada';
 
 export interface ResumoRetomada {
   /** Gravações que a seleção trouxe (todas, mesmo as que ficaram fora do lote). */
@@ -141,8 +142,8 @@ export interface RetomadaOpcoes {
    * Uma vez, e mais uma se o número ficar preso depois do primeiro alerta (`999-repetido`, `reenvio-recusado`). O
    * alerta é marcado no store (`registrarTentativa` com `alertar`) antes da chamada, para dois jobs nunca avisarem a
    * mesma gravação. O do número preso é marcado na memória de recusas (`registrarRecusa`). Num store sem ela, a marca
-   * da gravação fica para ele, e o alerta comum sai na tentativa que chega a `alertarDepoisDe`, sem marcar. Se a
-   * entrega pode falhar, grave o alerta numa fila do próprio banco aqui dentro e entregue de lá; um erro lançado aqui interrompe a execução e não desmarca o alerta.
+   * é do processo, e outro processo avisa de novo, no máximo uma vez por `intervaloDepoisDoAlertaMs`. Se a entrega
+   * pode falhar, grave o alerta numa fila do próprio banco aqui dentro e entregue de lá; um erro lançado aqui interrompe a execução e não desmarca o alerta.
    */
   readonly aoAlertar: (
     registro: RegistroTransmissao,
@@ -205,8 +206,6 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
   const conta = (d: DesfechoRetomada): void => {
     desfechos[d] = (desfechos[d] ?? 0) + 1;
   };
-  const lembra = typeof store.recusaRecente === 'function';
-  const limiteDoAlerta = Math.max(1, politica.alertarDepoisDe);
   const vistas = new Set<string>();
   let alertas = 0;
   let adiadas = 0;
@@ -229,7 +228,7 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
         conta('ignorada');
         continue;
       }
-      if ((await esperaPelaRecusa(store, r, clock)) || esperaSemMemoria(r)) {
+      if (await esperaPelaRecusa(store, r, clock)) {
         adiadas++;
         continue;
       }
@@ -244,16 +243,6 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
     if (lista.length < limite || tentadas >= politica.lote || esgotado()) break;
   }
   return { candidatas: vistas.size, desfechos, alertas, adiadas };
-
-  /**
-   * Store sem memória de recusas: a única marca durável é o alerta da gravação (`alertadoEm`), e ela fica para o número
-   * preso. O alerta comum sai pela conta de tentativas, sem marcar, e por isso o intervalo depois dele é conferido aqui.
-   */
-  function esperaSemMemoria(r: RegistroTransmissao): boolean {
-    if (lembra || r.alertadoEm !== undefined || r.ultimaTentativaEm === undefined) return false;
-    if (r.tentativas < limiteDoAlerta) return false;
-    return clock.agora().getTime() - r.ultimaTentativaEm.getTime() < politica.intervaloDepoisDoAlertaMs;
-  }
 
   /**
    * Retoma uma gravação. O prazo e a gravação são conferidos de novo logo antes do `retomar`: o filtro do integrador e
@@ -299,22 +288,20 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
     const vezes = await vezesDestesBytes(sequencia, r);
     // O aviso do número preso tem marca própria: o alerta comum pode já ter saído, numa queda, sem dizer isso. As
     // tentativas à mão também contam em `vezes`, então vale da segunda em diante, e não na segunda exata.
-    const noLimite = tentativas >= limiteDoAlerta;
-    // Sem memória de recusas não dá para saber se é a segunda: vale o limite de tentativas, e a marca é o `alertadoEm`.
-    const avisarPreso =
-      preso !== undefined && (lembra ? vezes > 1 && !(await jaAvisouPreso(store, r, sequencia)) : noLimite);
-    // Ainda sem memória, o alerta comum sai na tentativa que chega ao limite, e só nela: a conta passa ali uma vez.
-    const comumSemMarca =
-      !lembra && !divergente && !avisarPreso && r.alertadoEm === undefined && noLimite && r.tentativas < limiteDoAlerta;
+    // Store que não lembra as recusas, ou que falhou ao ler: vale o limite de tentativas. Ali a marca é só do processo, e
+    // um aviso repetido vale mais que um número preso em silêncio.
+    const repetiu = vezes > 1 || (sequencia === undefined && tentativas >= politica.alertarDepoisDe);
+    const avisarPreso = preso !== undefined && repetiu && !(await jaAvisouPreso(store, r, sequencia));
     const t = await store.registrarTentativa(r, {
       // A primeira recusa que prende espera a segunda, para o alerta sair com o motivo certo.
-      alertar: divergente || avisarPreso || (lembra && vezes !== 1 && noLimite),
+      alertar: divergente || avisarPreso || (vezes !== 1 && tentativas >= politica.alertarDepoisDe),
     });
-    if (t.alertou || (t.registrada && ((lembra && avisarPreso) || comumSemMarca))) {
+    if (t.alertou || (t.registrada && avisarPreso)) {
       if (avisarPreso) await marcarAvisoPreso(store, r, sequencia);
       alertas++;
       const motivo = divergente ? 'divergente' : (preso ?? 'sem-desfecho');
-      const mensagem = lembra || preso === undefined ? MENSAGENS[motivo] : MENSAGENS[motivo] + SEM_MEMORIA;
+      const semMemoria = preso !== undefined && sequencia === undefined;
+      const mensagem = semMemoria ? MENSAGENS[motivo] + SEM_MEMORIA : MENSAGENS[motivo];
       await opcoes.aoAlertar(r, ultimo, tentativas, { motivo, mensagem });
     }
     return 'sem-desfecho';
