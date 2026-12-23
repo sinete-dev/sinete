@@ -135,7 +135,7 @@ test('devolução em janeiro de nota de 2026: segue o regime, e a NT não recusa
     finNFe: '4',
     natOp: 'DEVOLUCAO',
     destinatario: DEST_CONTRIBUINTE,
-    NFref: [{ refNFe: '35261211222333000181550010000001231123456784' }],
+    referenciadas: [{ refNFe: '35261211222333000181550010000001231123456780' }],
     pagamento: { detPag: [{ tPag: '90', vPag: '0' }] },
   } as Partial<DadosNfe>);
   const itens = devolucao.itens.map((i) => ({ ...i, produto: { ...i.produto, CFOP: '5202' } }));
@@ -224,7 +224,7 @@ describe('grupo pronto e Imposto Seletivo', () => {
       finNFe: '4',
       natOp: 'DEVOLUCAO',
       destinatario: DEST_CONTRIBUINTE,
-      NFref: [{ refNFe: '35261211222333000181550010000001231123456784' }],
+      referenciadas: [{ refNFe: '35261211222333000181550010000001231123456780' }],
       pagamento: { detPag: [{ tPag: '90', vPag: '0' }] },
     } as Partial<DadosNfe>);
     const itens = devolucao.itens.map((i) => ({ ...i, produto: { ...i.produto, CFOP: '5202' } }));
@@ -246,6 +246,22 @@ describe('grupo pronto e Imposto Seletivo', () => {
     });
     const r = await montar({ ...d, itens } as unknown as DadosNfe, '2027-01-15T10:00:00', '2027');
     expect(resumo(r).p).toEqual([10.4, 0.1, 0]);
+  });
+
+  test('complementar, débito e devolução com o grupo de 2027 num regime que não soma: a montagem recusa', async () => {
+    for (const extra of [
+      { finNFe: '2' },
+      { finNFe: '6', tpNFDebito: '04' },
+      { finNFe: '4', pagamento: { detPag: [{ tPag: '90', vPag: '0' }] } },
+    ]) {
+      const d = await pronta('55', '2027', {
+        ...extra,
+        destinatario: DEST_CONTRIBUINTE,
+        referenciadas: [{ refNFe: '35261211222333000181550010000001231123456780' }],
+      } as Partial<DadosNfe>);
+      for (const regime of ['2026', 'misto'] as const)
+        await expect(montar(d, '2027-01-15T10:00:00', regime)).rejects.toThrow(/ibscbs_regime_divergente/);
+    }
   });
 
   test('o vIS informado soma no total nos três regimes', async () => {
