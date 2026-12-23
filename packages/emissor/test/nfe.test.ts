@@ -55,6 +55,7 @@ import { criarBancoMemoria, criarMemoriaStore } from '../src/memoria.ts';
 import type { DesfechoNfe, EmissorNfe, EmissorNfeOpcoes } from '../src/nfe.ts';
 import { criarEmissorNfe, perfilNfe } from '../src/nfe.ts';
 import { CNPJ_DEST, CNPJ_EMIT, EMISSAO, IE_SP, nota } from './helpers/nota.ts';
+import { gravarRejeicao } from './helpers/rejeicao.ts';
 import { trocarPorRecusa } from './helpers/resposta.ts';
 
 const SENHA = 'senha-sintetica';
@@ -564,7 +565,7 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       let excecao = true;
       const c = await cenario({}, { sim: { regras: regrasQueRecusam('999', () => excecao) } });
       const d = await c.emissor.emitir('nota-999', n(91));
-      expect(await c.emissor.descartar('nota-999')).toEqual({ tipo: 'mantido', motivo: 'recente', id: d.id });
+      expect(await c.emissor.descartar('nota-999')).toMatchObject({ tipo: 'mantido', motivo: 'recente', id: d.id });
       c.clock.avancar(6 * 60_000);
       c.caminhos.length = 0;
       expect(await c.emissor.descartar('nota-999')).toMatchObject({ tipo: 'descartado', registro: { id: d.id } });
@@ -629,6 +630,14 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       }
       expect(await c.store.ler('nfe', 'nota-999')).toBeDefined();
       c.clock.avancar(60_000);
+      // Só houve envio sem resposta: ninguém sabe se ele chegou, e o XML fica até a SEFAZ responder a um envio.
+      expect(await emissor.descartar('nota-999')).toMatchObject({
+        tipo: 'mantido',
+        motivo: 'sem-rejeicao',
+        cStat: '217',
+      });
+      await gravarRejeicao(c.store, 'nfe', 'nota-999');
+      c.clock.avancar(6 * 60_000);
       expect(await emissor.descartar('nota-999')).toMatchObject({ tipo: 'descartado' });
     });
 
@@ -676,7 +685,7 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
         },
       };
       const outro = await c.novoEmissor({ store });
-      expect(await outro.descartar('nota-999')).toEqual({ tipo: 'mantido', motivo: 'recente', id: d.id });
+      expect(await outro.descartar('nota-999')).toMatchObject({ tipo: 'mantido', motivo: 'recente', id: d.id });
       expect(autorizado(await c.emissor.retomar('nota-999')).id).toBe(d.id);
     });
 
@@ -695,14 +704,14 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     }
 
     /** Envia com o 204 ou com o lote sem recibo, e a retomada seguinte volta com `depois` na consulta ou no reenvio. */
-    async function vistaEDepois(vista: '204' | '103', depois: string, onde: 'consulta' | 'reenvio') {
+    async function vistaEDepois(vista: '204' | '103', depois: string, onde: 'consulta' | 'reenvio', dias = 3) {
       let fase = 0;
       const lote = vista === '103';
       const c = await cenario(
         { recibo: { maxTentativas: 1, esperaMinimaMs: 0 } },
         {
           sim: {
-            ...(lote ? { respostaSincrona: 'assincrona' as const, atrasoProcessamentoMs: 3 * 24 * 3_600_000 } : {}),
+            ...(lote ? { respostaSincrona: 'assincrona' as const, atrasoProcessamentoMs: dias * 24 * 3_600_000 } : {}),
             regras: regrasQueRecusam('204', () => !lote && fase <= 1),
           },
           esperaAvancaRelogio: true,
@@ -723,7 +732,13 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       }
       fase = 2;
       c.clock.avancar(6 * 60_000);
-      return { c, d };
+      return {
+        c,
+        d,
+        irPara: (f: number) => {
+          fase = f;
+        },
+      };
     }
 
     for (const vista of ['204', '103'] as const) {
@@ -737,24 +752,99 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
           const guardada = await c.store.recusaRecente?.('nfe', 'nota-vista', 1e10);
           // A rejeição de verdade fica na conta, com o que a SEFAZ disse antes na marca.
           expect(guardada?.cStat).toBe(depois);
-          expect(guardada?.xMotivo).toMatch(new RegExp(`^\\[visto ${vista} [0-9a-z]+\\] `));
+          expect(guardada?.xMotivo).toMatch(new RegExp(`^\\[visto ${vista}${vista === '103' ? ' [\\d,]+' : ''}\\] `));
           const r = await (await c.novoEmissor()).descartar('nota-vista');
-          expect(r).toEqual({ tipo: 'mantido', motivo: 'ultima-resposta', id: d.id, cStat: vista });
+          expect(r).toMatchObject({ tipo: 'mantido', motivo: 'ultima-resposta', id: d.id, cStat: vista });
           expect((await c.store.ler('nfe', 'nota-vista'))?.id).toBe(d.id);
         });
       }
     }
 
-    test('descartar: o lote sem resultado vale 24 horas, e a duplicidade não vence', async () => {
-      for (const vista of ['103', '204'] as const) {
-        const { c } = await vistaEDepois(vista, '999', 'reenvio');
-        c.clock.avancar(23 * 3_600_000);
-        expect(await c.emissor.descartar('nota-vista')).toMatchObject({ motivo: 'ultima-resposta' });
-        c.clock.avancar(2 * 3_600_000);
+    test('descartar: o lote sem resultado segura o XML depois de 24 horas e de 30 dias, até o recibo ou a chave decidir', async () => {
+      const { c, d } = await vistaEDepois('103', '999', 'reenvio', 60);
+      for (const dias of [1, 1, 29]) {
+        c.clock.avancar(dias * 24 * 3_600_000 + 3_600_000);
+        c.caminhos.length = 0;
         const r = await c.emissor.descartar('nota-vista');
-        expect(r?.tipo).toBe(vista === '103' ? 'descartado' : 'mantido');
+        expect(r).toMatchObject({ tipo: 'mantido', motivo: 'ultima-resposta', cStat: '103' });
+        expect(r?.tipo === 'mantido' && r.oQueFazer).toContain('ainda não há o resultado');
+        expect(c.caminhos).toEqual(['/uf/ws/NFeConsultaProtocolo4', '/uf/ws/NFeRetAutorizacao4']);
       }
+      c.clock.avancar(30 * 24 * 3_600_000);
+      await c.sim.processarLotes();
+      expect(await c.emissor.descartar('nota-vista')).toMatchObject({ tipo: 'mantido', motivo: 'consta' });
+      expect(autorizado(await c.emissor.retomar('nota-vista')).id).toBe(d.id);
     });
+
+    for (const [cStat, fim] of [
+      ['999', { tipo: 'descartado' }],
+      ['204', { tipo: 'mantido', motivo: 'ultima-resposta', cStat: '103' }],
+    ] as const) {
+      test(`descartar: o recibo diz que o lote foi julgado com ${cStat}: ${fim.tipo}`, async () => {
+        let cai = true;
+        const c = await cenario(
+          { recibo: { maxTentativas: 1, esperaMinimaMs: 0 } },
+          {
+            sim: { regras: regrasQueRecusam(cStat), respostaSincrona: 'assincrona' },
+            esperaAvancaRelogio: true,
+            responder: (caminho, r) =>
+              cai && caminho.endsWith('/NFeRetAutorizacao4') ? trocarPorRecusa(r, '280', 'protNFe') : r,
+          },
+        );
+        await c.emissor.emitir('nota-lote', n(103));
+        c.clock.avancar(6 * 60_000);
+        expect(await c.emissor.descartar('nota-lote')).toMatchObject({ motivo: 'ultima-resposta', cStat: '103' });
+        cai = false;
+        c.clock.avancar(6 * 60_000);
+        expect(await c.emissor.descartar('nota-lote')).toMatchObject(fim);
+      });
+    }
+
+    test('descartar: a prova do 204 passa dos 30 dias da conta de rejeições', async () => {
+      const { c, irPara } = await vistaEDepois('204', '999', 'reenvio');
+      c.clock.avancar(31 * 24 * 3_600_000);
+      expect(await c.emissor.descartar('nota-vista')).toMatchObject({ motivo: 'ultima-resposta', cStat: '204' });
+      // A rejeição gravada depois disso recomeça a conta e leva a prova junto.
+      irPara(1);
+      expect(await c.emissor.retomar('nota-vista')).toMatchObject({ tipo: 'pendente', cStat: '999' });
+      irPara(2);
+      c.clock.avancar(6 * 60_000);
+      expect(await c.emissor.descartar('nota-vista')).toMatchObject({ motivo: 'ultima-resposta', cStat: '204' });
+    });
+
+    for (const antes of [false, true]) {
+      test(`descartar: o processo cai na espera do recibo${antes ? ', depois de um 999' : ''}, e o lote já está gravado`, async () => {
+        let fase = antes ? 0 : 1;
+        const c = await cenario(
+          {},
+          {
+            sim: { respostaSincrona: 'assincrona', atrasoProcessamentoMs: 12 * 3_600_000 },
+            esperaAvancaRelogio: true,
+            responder: (caminho, r) => {
+              if (fase === 0 && caminho.endsWith('/NFeAutorizacao4')) return trocarPorRecusa(r, '999', 'protNFe');
+              // O processo cai: nada depois deste ponto roda no envio.
+              if (fase === 1 && caminho.endsWith('/NFeRetAutorizacao4')) throw new RangeError('queda do processo');
+              return r;
+            },
+          },
+        );
+        if (antes) {
+          expect(await c.emissor.emitir('nota-queda', n(101))).toMatchObject({ tipo: 'pendente', cStat: '999' });
+          fase = 1;
+        }
+        await expect(c.emissor.emitir('nota-queda', n(101))).rejects.toBeInstanceOf(RangeError);
+        const guardada = await c.store.recusaRecente?.('nfe', 'nota-queda', 1e12);
+        // A rejeição anterior segue na conta, com o lote na marca.
+        expect(guardada?.cStat).toBe(antes ? '999' : '103');
+        fase = 2;
+        c.clock.avancar(20 * 60_000);
+        const outro = await c.novoEmissor();
+        expect(await outro.descartar('nota-queda')).toMatchObject({ motivo: 'ultima-resposta', cStat: '103' });
+        c.clock.avancar(12 * 3_600_000);
+        await c.sim.processarLotes();
+        expect(autorizado(await outro.retomar('nota-queda')).tipo).toBe('autorizado');
+      });
+    }
 
     test('descartar: o 999 que vem no resultado do lote libera o número, mesmo com a UF que sempre responde 103', async () => {
       const c = await cenario(
@@ -1190,6 +1280,19 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect((await c.store.ler('nfe', ref))?.id).toBe(d.id);
     }
     c.sim.definirParalisacao(undefined);
+    c.clock.avancar(6 * 60_000);
+    // O papel já circula: o descarte recusa sem consultar, e só a opção explícita libera.
+    const antes = c.caminhos.length;
+    for (const tpEmis of ['2', '4', '5']) {
+      const r = await c.emissor.descartar(`impressa-${tpEmis}`);
+      expect(r).toMatchObject({ tipo: 'mantido', motivo: 'impresso' });
+      expect(await c.store.ler('nfe', `impressa-${tpEmis}`)).toBeDefined();
+    }
+    expect(c.caminhos).toHaveLength(antes);
+    expect(await c.emissor.descartar('impressa-2', { mesmoImpresso: true })).toMatchObject({ motivo: 'sem-rejeicao' });
+    await gravarRejeicao(c.store, 'nfe', 'impressa-2');
+    c.clock.avancar(6 * 60_000);
+    expect(await c.emissor.descartar('impressa-2', { mesmoImpresso: true })).toMatchObject({ tipo: 'descartado' });
     expect(autorizado(await c.emissor.retomar('impressa-5')).id.charAt(34)).toBe('5');
   });
 

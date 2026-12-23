@@ -20,19 +20,21 @@ import type { CertificadoAberto } from './certificado.ts';
 import { abrirCertificado } from './certificado.ts';
 import type { ContingenciaDoPerfil, ContingenciaOpcoes, MudancaContingencia } from './contingencia.ts';
 import { criarContingencia } from './contingencia.ts';
-import { respostaALembrar } from './cstat.ts';
+import { impressoSemAutorizacao, loteNaFila, loteRecebido, respostaALembrar } from './cstat.ts';
 import type { Desfecho, DesfechoDecidido, SituacaoPosterior, TipoDocumento } from './desfecho.ts';
 import { destinoDosBytes } from './desfecho.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
+import type { Evidencia, RecusaLida } from './recusa-pendente.ts';
 import {
   comMarcas,
-  evidenciaEmVigor,
+  evidenciaDestes,
+  JANELA_DA_PROVA_MS,
   JANELA_RECUSA_PENDENTE_MS,
   lerRecusa,
   resumo,
   sequenciaDeRecusas,
 } from './recusa-pendente.ts';
-import type { EnvioOpcoes } from './sinal.ts';
+import type { EnvioDoPerfilOpcoes, EnvioOpcoes } from './sinal.ts';
 import { conferirSinal, falhaSemResposta } from './sinal.ts';
 import type { RegistroTransmissao, TransmissaoStore, Trava } from './store.ts';
 
@@ -96,9 +98,14 @@ export interface PerfilDocumento<Entrada, Cliente, P = unknown, B = unknown> {
    * `opcoes.signal` é o da chamada do emissor. Depois do abort, o perfil não começa outra chamada à rede e devolve
    * `pendente` com `motivo: 'sem-resposta'` e o erro `cancelado` em `causa`.
    */
-  enviar(cliente: Cliente, xml: string, modo: ModoEnvio, opcoes?: EnvioOpcoes): Promise<Desfecho<P, B>>;
+  enviar(cliente: Cliente, xml: string, modo: ModoEnvio, opcoes?: EnvioDoPerfilOpcoes): Promise<Desfecho<P, B>>;
   /** Consulta a SEFAZ pelo documento gravado, sem enviar. Sem ela, `descartar` lança `ErroDeConfiguracao`. */
   situacao?(cliente: Cliente, xml: string, opcoes?: EnvioOpcoes): Promise<SituacaoNaSefaz>;
+  /**
+   * O resultado do lote deste recibo, para o `descartar`: `nao-consta` só quando a SEFAZ julgou o lote e rejeitou o
+   * documento. Sem ele, um lote sem resultado segura os bytes até a consulta da chave o achar.
+   */
+  recibo?(cliente: Cliente, nRec: string, xml: string, opcoes?: EnvioOpcoes): Promise<SituacaoNaSefaz>;
 }
 
 /**
@@ -251,33 +258,79 @@ export interface SituacaoNaSefaz {
 export interface DescartarOpcoes extends EnvioOpcoes {
   /** Só descarta esta gravação (`registro.gravacao`): se os bytes mudaram, devolve `undefined`. */
   readonly gravacao?: string;
+  /**
+   * Descarta também o documento impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC). O
+   * papel com aquela chave já está com alguém: só para o documento que a SEFAZ rejeitou e que vai ser refeito com o
+   * mesmo número. As outras conferências continuam valendo. Padrão: `false`, e o descarte devolve `impresso`.
+   */
+  readonly mesmoImpresso?: boolean;
 }
 
 /**
  * Resultado do `descartar`. Em `descartado` os bytes saíram e o número está livre; `registro` é o que saiu, para quem
  * quer guardar uma cópia. Em `mantido` nada mudou:
  *
+ * - `impresso`: o documento foi impresso em contingência e já pode estar com o cliente ou com a carga. Ele precisa ser
+ *   transmitido: chame `retomar`. Para refazer o que a SEFAZ rejeitou, passe `mesmoImpresso: true`.
  * - `consta`: a SEFAZ tem o documento. Chame `retomar`, que guarda o que existe.
  * - `consulta-indefinida`: a resposta não diz se ele está lá (serviço parado, consumo indevido).
  * - `ultima-resposta`: a consulta não acha o documento, mas uma resposta ao envio destes bytes, em `cStat`, disse que a
- *   SEFAZ o tem (duplicidade) ou o recebeu num lote sem resultado, há menos de 24 horas. Chame `retomar`: a resposta
- *   nova decide.
+ *   SEFAZ o tem (duplicidade) ou o recebeu num lote sem resultado, e nem a consulta do recibo encerrou o lote. O tempo
+ *   não libera. Chame `retomar`.
+ * - `sem-rejeicao`: a consulta não acha o documento, mas o store não lembra nenhuma rejeição da SEFAZ a estes bytes: o
+ *   envio pode ter chegado sem ninguém saber da resposta. Chame `retomar`, que envia de novo, e a resposta decide.
  * - `sem-resposta`: a consulta falhou; o erro está em `causa`.
  * - `recente`: há um envio em curso, ou o último (feito à mão ou pela retomada), a gravação ou outro `descartar` tem
  *   menos de 5 minutos, e a consulta ainda pode não mostrar um documento recém-gravado. Tente depois.
  *
- * `motivo` pode ganhar casos em versão minor (ADR 0016): em todos, os bytes ficaram.
+ * `oQueFazer` diz o passo seguinte, em texto para a tela. `motivo` pode ganhar casos em versão minor (ADR 0016): em todos, os bytes ficaram.
  */
 export type ResultadoDescarte =
   | { readonly tipo: 'descartado'; readonly registro: RegistroTransmissao }
   | {
       readonly tipo: 'mantido';
-      readonly motivo: 'consta' | 'consulta-indefinida' | 'ultima-resposta' | 'sem-resposta' | 'recente';
+      readonly motivo:
+        | 'impresso'
+        | 'consta'
+        | 'consulta-indefinida'
+        | 'ultima-resposta'
+        | 'sem-rejeicao'
+        | 'sem-resposta'
+        | 'recente';
       readonly id: string;
+      /** O que fazer antes de descartar, em português. O texto pode mudar em qualquer versão: decida pelo `motivo`. */
+      readonly oQueFazer: string;
       readonly cStat?: string;
       readonly xMotivo?: string;
       readonly causa?: unknown;
     };
+
+type MotivoMantido = Extract<ResultadoDescarte, { tipo: 'mantido' }>['motivo'];
+const O_QUE_FAZER: Readonly<Record<MotivoMantido, string>> = {
+  impresso:
+    'O documento já foi impresso em contingência e precisa ser transmitido: retome. Se a SEFAZ o rejeitou e ele vai ser refeito com o mesmo número, descarte com mesmoImpresso: true.',
+  consta: 'A SEFAZ tem o documento: retome, para guardar o que existe.',
+  'consulta-indefinida': 'A consulta não disse se a SEFAZ tem o documento: tente de novo mais tarde.',
+  'ultima-resposta':
+    'A SEFAZ já respondeu que tem o documento: retome. Se a resposta for a mesma, confira a chave no portal da SEFAZ. O XML fica guardado.',
+  'sem-rejeicao': 'Nenhuma rejeição da SEFAZ a este XML está registrada, e o envio pode ter chegado: retome antes.',
+  'sem-resposta': 'A consulta não teve resposta: tente de novo mais tarde.',
+  recente: 'Há um envio em curso ou feito há pouco: espere 5 minutos e tente de novo.',
+};
+const LOTE_SEM_RESULTADO =
+  'A SEFAZ recebeu o documento num lote e ainda não há o resultado: retome, ou tente descartar de novo mais tarde. Se continuar assim, confira a chave no portal da SEFAZ. O XML fica guardado.';
+/** Os bytes ficaram, e por quê. */
+const mantido = (
+  motivo: MotivoMantido,
+  id: string,
+  resto: { cStat?: string; xMotivo?: string; causa?: unknown } = {},
+): ResultadoDescarte => ({
+  tipo: 'mantido',
+  motivo,
+  id,
+  oQueFazer: motivo === 'ultima-resposta' && loteNaFila(resto.cStat ?? '') ? LOTE_SEM_RESULTADO : O_QUE_FAZER[motivo],
+  ...resto,
+});
 
 /** O emissor que descarta os bytes presos. Fora de `Emissor` para não obrigar quem implementa a interface. */
 export interface EmissorComDescarte {
@@ -286,7 +339,7 @@ export interface EmissorComDescarte {
    * se repete por causa da própria nota, por exemplo). Pega a trava, consulta a SEFAZ e só apaga se ela disser que o
    * documento **não consta**. `undefined` se não há nada gravado. Não roda sozinho: quem decide é uma pessoa.
    *
-   * Não use para um documento já impresso em contingência, que precisa ser transmitido. `ErroTravaPerdida` se
+   * O documento impresso em contingência fica, a não ser com `mesmoImpresso: true`. `ErroTravaPerdida` se
    * a trava venceu durante a consulta, `ErroDeConfiguracao` se o store não tem `travarParado`, `registrarRecusa` e
    * `recusaRecente`.
    */
@@ -346,6 +399,14 @@ function resumoParaRecusa(
 
 /** Onde está o texto dos métodos do store, no guia que vai no pacote. */
 const GUIA_DO_STORE = 'docs/guia/como-fazer/store-sql.md';
+
+/** A prova que o store já tinha destes bytes antes de um lote recebido nesta chamada. */
+interface LembradaAntes {
+  readonly prova: Evidencia | undefined;
+}
+
+const semProva = ({ evidencia: _, ...r }: RecusaLida, prova: Evidencia | undefined): RecusaLida =>
+  prova === undefined ? r : { ...r, evidencia: prova };
 
 type StoreComRecusas = TransmissaoStore & Required<Pick<TransmissaoStore, 'registrarRecusa' | 'recusaRecente'>>;
 
@@ -487,11 +548,50 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
     return (): void => clearInterval(t);
   }
 
+  /** Guarda a notícia do lote antes da espera do recibo, com a rejeição anterior destes bytes, que segue na conta. */
+  async function lembrarLote(registro: RegistroTransmissao, nRec: string): Promise<LembradaAntes | undefined> {
+    if (recusas === undefined) return undefined;
+    try {
+      const digest = await resumo(registro.xml);
+      const lida = await sequenciaDeRecusas(store, registro, JANELA_DA_PROVA_MS);
+      const destes = lida?.digest === digest ? lida : undefined;
+      const lote = loteRecebido(nRec);
+      const { cStat, xMotivo } = destes ?? lote;
+      const recusa = comMarcas(lida, { digest, cStat, xMotivo }, lote);
+      await recusas.registrarRecusa(perfil.tipo, registro.ref, recusa, JANELA_RECUSA_PENDENTE_MS);
+      return { prova: destes?.evidencia };
+    } catch (e) {
+      logger.warn('emissor: registrar o lote recebido falhou', { tipo: perfil.tipo, erro: String(e) });
+      return undefined;
+    }
+  }
+
+  /** O veredito dos lotes sem resultado, pelo recibo. `nao-consta` só com todos julgados e o documento rejeitado. */
+  async function situacaoDosLotes(
+    { cStat, recibos }: Evidencia,
+    xml: string,
+    signal: AbortSignal | undefined,
+  ): Promise<SituacaoNaSefaz | undefined> {
+    if (!loteNaFila(cStat) || recibos === undefined || perfil.recibo === undefined) return undefined;
+    let ultimo: SituacaoNaSefaz | undefined;
+    for (const nRec of recibos) {
+      try {
+        ultimo = await perfil.recibo(cliente(), nRec, xml, signal === undefined ? undefined : { signal });
+      } catch (e) {
+        if (falhaSemResposta(e, signal) === undefined) throw e;
+        return undefined;
+      }
+      if (ultimo.situacao !== 'nao-consta') return ultimo;
+    }
+    return ultimo;
+  }
+
   async function aplicar(
     trava: Trava,
     registro: RegistroTransmissao,
     d: Desfecho<P, B>,
     aoDecidir: AoDecidir<P, B>,
+    antesDoLote?: LembradaAntes,
   ): Promise<void> {
     switch (destinoDosBytes(d, perfil.indefinido)) {
       case 'concluir':
@@ -542,13 +642,15 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
           if (recusa === undefined) return;
           // Como acima, a falha do banco aqui não muda o desfecho.
           try {
-            const { evidencia, ...rejeicao } = recusa;
+            const { prova, ...rejeicao } = recusa;
             const r = { digest: await resumo(registro.xml), ...rejeicao };
-            const anterior = await sequenciaDeRecusas(store, registro);
+            const lida = await sequenciaDeRecusas(store, registro, JANELA_DA_PROVA_MS);
+            // O lote gravado no meio desta chamada não é prova anterior: o desfecho já diz o que se soube dele.
+            const anterior = antesDoLote === undefined || lida === undefined ? lida : semProva(lida, antesDoLote.prova);
             await recusas.registrarRecusa(
               perfil.tipo,
               registro.ref,
-              comMarcas(anterior, r, evidencia, clock.agora().getTime()),
+              comMarcas(anterior, r, prova),
               JANELA_RECUSA_PENDENTE_MS,
             );
           } catch (e) {
@@ -602,10 +704,14 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
     }
     const gravado = await store.ler(perfil.tipo, ref);
     if (gravado === undefined || (o?.gravacao !== undefined && gravado.gravacao !== o.gravacao)) return undefined;
+    // Na nota off-line ainda não transmitida, "não consta" é o esperado: a consulta não serve para apagar.
+    if (o?.mesmoImpresso !== true && impressoSemAutorizacao(perfil.tipo, gravado.id)) {
+      return mantido('impresso', gravado.id);
+    }
     // Num comando só com a trava: separadas, um envio inteiro cabe entre a conferência e ela. A que não pega não conta
     // como atividade, então quem insiste não empurra a própria espera.
     const trava = await store.travarParado(perfil.tipo, ref, prazoMs, ESPERA_DO_DESCARTE_MS);
-    if (trava === undefined) return { tipo: 'mantido', motivo: 'recente', id: gravado.id };
+    if (trava === undefined) return mantido('recente', gravado.id);
     const parar = renovando(trava);
     try {
       const registro = await store.ler(perfil.tipo, ref);
@@ -617,22 +723,35 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
       } catch (e) {
         const falha = falhaSemResposta(e, o?.signal);
         if (falha === undefined) throw e;
-        return { tipo: 'mantido', motivo: 'sem-resposta', id, causa: falha };
+        return mantido('sem-resposta', id, { causa: falha });
       }
       const resposta = {
         ...(s.cStat === undefined ? {} : { cStat: s.cStat }),
         ...(s.xMotivo === undefined ? {} : { xMotivo: s.xMotivo }),
       };
       if (s.situacao !== 'nao-consta') {
-        return { tipo: 'mantido', motivo: s.situacao === 'consta' ? 'consta' : 'consulta-indefinida', id, ...resposta };
+        return mantido(s.situacao === 'consta' ? 'consta' : 'consulta-indefinida', id, resposta);
       }
       // A SEFAZ já disse que tem este documento, ou que o tem na fila: o "não consta" de agora não desmente.
-      const ultima = await lerRecusa(recusas, perfil.tipo, ref, JANELA_RECUSA_PENDENTE_MS);
-      const visto = evidenciaEmVigor(ultima, await resumo(registro.xml), clock.agora().getTime());
+      const ultima = await lerRecusa(recusas, perfil.tipo, ref, JANELA_DA_PROVA_MS);
+      const digest = await resumo(registro.xml);
+      // Sem memória destes bytes (queda antes de guardar a resposta, tabela limpa, só envios sem resposta), nada prova
+      // que a SEFAZ os julgou: na dúvida, o XML fica.
+      if (ultima?.digest !== digest) return mantido('sem-rejeicao', id, resposta);
+      const visto = evidenciaDestes(ultima, digest);
       if (visto !== undefined) {
-        const { cStat } = visto;
-        const texto = ultima?.cStat === cStat ? { xMotivo: ultima.xMotivo } : {};
-        return { tipo: 'mantido', motivo: 'ultima-resposta', id, cStat, ...texto };
+        const doLote = await situacaoDosLotes(visto, registro.xml, o?.signal);
+        if (doLote?.situacao === 'consta') {
+          const { situacao: _, ...r } = doLote;
+          return mantido('consta', id, r);
+        }
+        if (doLote?.situacao !== 'nao-consta') {
+          const { cStat } = visto;
+          return mantido('ultima-resposta', id, {
+            cStat,
+            ...(ultima.cStat === cStat ? { xMotivo: ultima.xMotivo } : {}),
+          });
+        }
       }
       if (!(await store.renovar(trava, prazoMs))) {
         throw new ErroTravaPerdida('a trava venceu durante a consulta; outro processo pode ter assumido');
@@ -734,13 +853,21 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         // Os ganchos acima esperam o banco e o integrador: abortado neles, o envio não começa.
         conferirSinal(signal, onde);
       }
-      let d = await perfil.enviar(cliente(), registro.xml, modo, signal === undefined ? undefined : { signal });
+      const bytes = registro;
+      let antesDoLote: LembradaAntes | undefined;
+      let d = await perfil.enviar(cliente(), bytes.xml, modo, {
+        ...(signal === undefined ? {} : { signal }),
+        aoReceberLote: async (nRec: string) => {
+          const antes = await lembrarLote(bytes, nRec);
+          antesDoLote ??= antes;
+        },
+      });
       // O abort do chamador não é falha do autorizador: não conta para a contingência automática.
       if (!(signal?.aborted === true && d.tipo === 'pendente' && d.motivo === 'sem-resposta')) {
         await contingencia?.depoisDoEnvio(registro.xml, d as Desfecho, ctx, signal);
       }
       if (opcoes.situacaoPosterior === 'divergente') d = comoDivergente(d);
-      await aplicar(trava, registro, d, guarda.aoDecidir);
+      await aplicar(trava, registro, d, guarda.aoDecidir, antesDoLote);
       return d;
     } finally {
       parar();

@@ -12,7 +12,7 @@
  */
 
 import type { Autorizado } from '@sinete/core';
-import { contextoDeTempo, ErroDeConfiguracao, ErroDeValidacao } from '@sinete/core';
+import { contextoDeTempo, ErroDeConfiguracao, ErroDeValidacao, ErroRespostaInvalida } from '@sinete/core';
 import { descendentes, lerXml } from '@sinete/core/xml';
 import type {
   CancelamentoPedido,
@@ -40,7 +40,14 @@ import {
 } from '@sinete/nfse';
 import { conteudoDps } from './conteudo.ts';
 import type { VistoNaSefaz } from './cstat.ts';
-import { codigosDe, comVisto, eventoNfseExiste, eventoRegistradoNfse, manterReenviado } from './cstat.ts';
+import {
+  codigosDe,
+  comVisto,
+  eventoNfseExiste,
+  eventoRegistradoNfse,
+  manterReenviado,
+  respostaIlegivel,
+} from './cstat.ts';
 import type { PdfNfseOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
 
@@ -187,6 +194,7 @@ export function perfilNfse(
     } catch (e) {
       const falha = falhaSemResposta(e, env?.signal);
       if (falha === undefined) throw e;
+      if (falha instanceof ErroRespostaInvalida) visto.resposta ??= respostaIlegivel;
       return resolver(cli, xml, undefined, falha, reenvia, env);
     }
     if (r.tipo === 'autorizado') return gerada(idDe(xml), r);

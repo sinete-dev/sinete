@@ -6,7 +6,8 @@
  */
 
 import type { Relogio } from '@sinete/core';
-import { loteNaFila, passaComOTempo, podeEstarNaSefaz } from './cstat.ts';
+import type { ProvaNaSefaz } from './cstat.ts';
+import { loteNaFila, passaComOTempo, podeEstarNaSefaz, provaQueFica } from './cstat.ts';
 import type { TipoDocumento } from './desfecho.ts';
 import type { Recusa, RecusaRegistrada, RegistroTransmissao, TransmissaoStore } from './store.ts';
 
@@ -14,6 +15,8 @@ import type { Recusa, RecusaRegistrada, RegistroTransmissao, TransmissaoStore } 
 export const JANELA_RECUSA_PENDENTE_MS: number = 30 * 24 * 60 * 60 * 1000;
 /** Rejeições iguais antes de espaçar. Com o espaço abaixo, são até 30 em 168 horas, o prazo da contingência. */
 const RECUSAS_ANTES_DE_ESPACAR = 10;
+/** A prova de que a SEFAZ tem o documento não vence com a conta das rejeições: a leitura dela pede 10 anos. */
+export const JANELA_DA_PROVA_MS: number = 10 * 365 * 24 * 60 * 60 * 1000;
 const ESPACO_MS = 8 * 60 * 60 * 1000;
 
 /** SHA-256 do texto, em hexadecimal: o que o store lembra de uma recusa. */
@@ -33,34 +36,31 @@ const MARCA = '[avisado] ';
 const TAMANHO_DO_MOTIVO = 255;
 
 /**
- * Uma resposta de que a SEFAZ tem o documento, ou o recebeu num lote, e quando. A rejeição seguinte (656, 203, 999) não
- * a desmente: as duas ficam na mesma linha do store, a rejeição nos campos e esta numa segunda marca do `xMotivo`,
- * `[visto 204 t8z3kq] `, com o código e os segundos em base 36. Só há marca quando a rejeição guardada é outra.
+ * Uma resposta de que a SEFAZ tem o documento, ou o recebeu num lote. A rejeição seguinte (656, 203, 999) não a
+ * desmente: as duas ficam na mesma linha do store, a rejeição nos campos e esta numa segunda marca do `xMotivo`,
+ * `[visto 204] `, ou `[visto 103 351000000000001,351000000000002] `, com os recibos. Ela não vence.
  */
-export interface Evidencia {
-  readonly cStat: string;
-  /** Milissegundos desde 1970. */
-  readonly quando: number;
+export type Evidencia = Omit<ProvaNaSefaz, 'xMotivo'>;
+
+/** Acima disto a marca não caberia no `xMotivo`: fica sem os recibos, e só a consulta da chave decide. */
+const MAXIMO_DE_RECIBOS = 8;
+const VISTO = /^\[visto (\w+)(?: ([\d,]+))?\] /;
+function marcaDoVisto({ cStat, recibos }: Evidencia): string {
+  const cabem =
+    recibos !== undefined && recibos.length <= MAXIMO_DE_RECIBOS && recibos.every((r) => /^\d{1,15}$/.test(r));
+  return `[visto ${cStat}${cabem ? ` ${recibos.join(',')}` : ''}] `;
 }
-const VISTO = /^\[visto (\w+) ([0-9a-z]+)\] /;
-const marcaDoVisto = (e: Evidencia): string => `[visto ${e.cStat} ${Math.floor(e.quando / 1000).toString(36)}] `;
 
-/**
- * Quanto vale o lote recebido sem resultado. O recibo perdido não volta, e sem prazo ele prenderia o número para sempre.
- * A duplicidade e a autorização sem prova não vencem. O prazo é decisão do pacote (ADR 0010): nenhuma norma o dá.
- */
-const VALIDADE_DO_LOTE_MS = 24 * 60 * 60 * 1000;
-
-/** A evidência destes bytes que ainda vale. */
-export const evidenciaEmVigor = (r: RecusaLida | undefined, digest: string, agora: number): Evidencia | undefined => {
-  if (r?.evidencia === undefined || r.digest !== digest) return undefined;
-  const venceu = agora - r.evidencia.quando >= VALIDADE_DO_LOTE_MS;
-  return loteNaFila(r.evidencia.cStat) && venceu ? undefined : r.evidencia;
-};
+/** A evidência, se é destes bytes. */
+export const evidenciaDestes = (r: RecusaLida | undefined, digest: string): Evidencia | undefined =>
+  r?.digest === digest ? r.evidencia : undefined;
 
 /** O que o emissor guarda: o motivo da SEFAZ, com as marcas. */
 const paraGuardar = (r: Recusa, avisado: boolean, evidencia: Evidencia | undefined): Recusa => {
-  const visto = evidencia === undefined || evidencia.cStat === r.cStat ? '' : marcaDoVisto(evidencia);
+  const visto =
+    evidencia === undefined || (evidencia.cStat === r.cStat && evidencia.recibos === undefined)
+      ? ''
+      : marcaDoVisto(evidencia);
   const marcas = (avisado ? MARCA : '') + visto;
   return marcas === '' ? r : { ...r, xMotivo: (marcas + r.xMotivo).slice(0, TAMANHO_DO_MOTIVO) };
 };
@@ -84,23 +84,27 @@ export async function lerRecusa(
   const avisado = r.xMotivo.startsWith(MARCA);
   const semAviso = avisado ? r.xMotivo.slice(MARCA.length) : r.xMotivo;
   const m = VISTO.exec(semAviso);
-  const lida = { ...r, xMotivo: m === null ? semAviso : semAviso.slice(m[0].length), avisado };
   if (m !== null) {
-    const quando = Number.parseInt(m[2] as string, 36) * 1000;
-    return { ...lida, evidencia: { cStat: m[1] as string, quando } };
+    const [marca, cStat, recibos] = m as unknown as [string, string, string | undefined];
+    const evidencia = { cStat, ...(recibos === undefined ? {} : { recibos: recibos.split(',') }) };
+    return { ...r, xMotivo: semAviso.slice(marca.length), avisado, evidencia };
   }
-  return podeEstarNaSefaz(tipo, r.cStat)
-    ? { ...lida, evidencia: { cStat: r.cStat, quando: r.recusadaEm.getTime() } }
-    : lida;
+  // O store cortou a marca no meio: a prova existiu, e o que falta dela não se adivinha.
+  if (semAviso.startsWith('[visto')) {
+    return { ...r, xMotivo: '', avisado, evidencia: { cStat: /^\[visto (\d{3})/.exec(semAviso)?.[1] ?? '103' } };
+  }
+  const lida = { ...r, xMotivo: semAviso, avisado };
+  return podeEstarNaSefaz(tipo, r.cStat) ? { ...lida, evidencia: { cStat: r.cStat } } : lida;
 }
 
 /** A sequência de rejeições do documento; `undefined` quando o store não lembra ou falhou. */
 export async function sequenciaDeRecusas(
   store: TransmissaoStore,
   registro: RegistroTransmissao,
+  janelaMs: number = JANELA_RECUSA_PENDENTE_MS,
 ): Promise<RecusaLida | undefined> {
   try {
-    return await lerRecusa(store, registro.tipo, registro.ref, JANELA_RECUSA_PENDENTE_MS);
+    return await lerRecusa(store, registro.tipo, registro.ref, janelaMs);
   } catch {
     return undefined;
   }
@@ -114,20 +118,10 @@ export async function vezesDestesBytes(
   return r !== undefined && r.digest === (await resumo(registro.xml)) ? r.vezes : 0;
 }
 
-/**
- * A recusa a registrar, com as marcas: herda as da sequência anterior destes bytes, que o registro novo apagaria. A
- * evidência `nova` vale mais que a anterior, menos o lote contra a duplicidade, que não vence.
- */
-export function comMarcas(
-  anterior: RecusaLida | undefined,
-  recusa: Recusa,
-  nova: string | undefined,
-  agora: number,
-): Recusa {
+/** A recusa a registrar, com as marcas: herda as da sequência anterior destes bytes, que o registro novo apagaria. */
+export function comMarcas(anterior: RecusaLida | undefined, recusa: Recusa, nova: Evidencia | undefined): Recusa {
   const avisado = anterior?.avisado === true && anterior.digest === recusa.digest;
-  const antiga = evidenciaEmVigor(anterior, recusa.digest, agora);
-  const fica = nova === undefined || (loteNaFila(nova) && antiga !== undefined && !loteNaFila(antiga.cStat));
-  return paraGuardar(recusa, avisado, fica ? antiga : { cStat: nova, quando: agora });
+  return paraGuardar(recusa, avisado, provaQueFica(evidenciaDestes(anterior, recusa.digest), nova));
 }
 
 /** Os avisos deste processo, para o store sem memória de recusas ou em que a marca não foi gravada. */

@@ -25,6 +25,9 @@ function perfil(sefaz: string): PerfilDocumento<Entrada, object> {
       const id = idDe(xml);
       const r = await pedir('envio', xml);
       if (r === 'perdida') return { documento: 'nfe', tipo: 'pendente', id, motivo: 'sem-resposta' };
+      if (r === '999') {
+        return { documento: 'nfe', tipo: 'pendente', id, motivo: 'consulta-indefinida', cStat: '999', xMotivo: 'x' };
+      }
       return {
         documento: 'nfe',
         tipo: 'autorizado',

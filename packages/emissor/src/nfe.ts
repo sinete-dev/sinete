@@ -11,7 +11,7 @@
  */
 
 import type { Denegado, Recusado, Uf } from '@sinete/core';
-import { contextoDeTempo, ErroDeConfiguracao, ErroDeValidacao, ufPorCUf } from '@sinete/core';
+import { contextoDeTempo, ErroDeConfiguracao, ErroDeValidacao, ErroRespostaInvalida, ufPorCUf } from '@sinete/core';
 import { descendentes, lerXml, textoDe } from '@sinete/core/xml';
 import type {
   AutorDocumento,
@@ -55,10 +55,13 @@ import {
   codigosSvc,
   comVisto,
   consultaSemResposta,
+  loteRecebido,
   manterImpresso,
   manterIndefinido,
   manterReenviado,
+  podeEstarNaSefaz,
   recusaDoRecibo,
+  respostaIlegivel,
 } from './cstat.ts';
 import type { PdfNfeOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
@@ -76,7 +79,7 @@ import type {
 } from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
 import { eventoRecusado, eventoRegistrado, statusDoRetorno } from './evento.ts';
-import type { EnvioOpcoes } from './sinal.ts';
+import type { EnvioDoPerfilOpcoes, EnvioOpcoes } from './sinal.ts';
 import { abortado, causaDaPendencia, conferirSinal, falhaSemResposta } from './sinal.ts';
 import { fimDaSvcPeloMotivo } from './svc.ts';
 
@@ -212,7 +215,12 @@ export function perfilNfe(
   });
 
   /** Autoriza; 103 espera o recibo; sem resposta, 204, 205, 218, 539, 635 ou 999, resolve pela consulta. */
-  async function autorizar(cli: ClienteNfe, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoNfe> {
+  async function autorizar(
+    cli: ClienteNfe,
+    xml: string,
+    reenvia: boolean,
+    env?: EnvioDoPerfilOpcoes,
+  ): Promise<DesfechoNfe> {
     const visto: VistoNaSefaz = {};
     return comVisto(await enviarEResolver(cli, xml, reenvia, visto, env), visto);
   }
@@ -222,7 +230,7 @@ export function perfilNfe(
     xml: string,
     reenvia: boolean,
     visto: VistoNaSefaz,
-    env?: EnvioOpcoes,
+    env?: EnvioDoPerfilOpcoes,
   ): Promise<DesfechoNfe> {
     const id = chaveDe(xml);
     let r: ResultadoAutorizacao;
@@ -233,7 +241,9 @@ export function perfilNfe(
       if (r.tipo === 'pendente' && r.referencia !== undefined) {
         nRec = r.referencia;
         // Até o recibo dar o resultado, a nota pode estar na fila: vale mais que a resposta de qualquer reenvio.
-        visto.resposta = { cStat: '103', xMotivo: 'Lote recebido, sem o resultado' };
+        visto.resposta = loteRecebido(nRec);
+        // Gravado antes da espera, que leva minutos: se o processo cair nela, o `descartar` ainda sabe do lote.
+        await env?.aoReceberLote?.(nRec);
         r = await cli.aguardarRecibo(
           nRec,
           xml,
@@ -259,13 +269,14 @@ export function perfilNfe(
     } catch (e) {
       const falha = falhaSemResposta(e, env?.signal);
       if (falha === undefined) throw e;
+      if (falha instanceof ErroRespostaInvalida) visto.resposta ??= respostaIlegivel;
       const d = await resolver(cli, xml, undefined, falha, reenvia, env);
       // O lote foi recebido, e a consulta do recibo caiu: a nota pode estar na fila.
       return nRec !== undefined && d.tipo === 'pendente' && d.nRec === undefined ? { ...d, nRec } : d;
     }
     switch (r.tipo) {
       case 'pendente':
-        visto.resposta = r;
+        visto.resposta = { ...(nRec === undefined ? {} : loteRecebido(nRec)), cStat: r.cStat, xMotivo: r.xMotivo };
         // O recibo não saiu de pendente dentro da espera: os bytes ficam, e `retomar` consulta a chave depois.
         return {
           documento: 'nfe',
@@ -314,7 +325,7 @@ export function perfilNfe(
     anterior: Recusado | undefined,
     erroEnvio: unknown,
     reenvia: boolean,
-    env?: EnvioOpcoes,
+    env?: EnvioDoPerfilOpcoes,
   ): Promise<DesfechoNfe> {
     const id = chaveDe(xml);
     // A recusa que levou à consulta vai junto da pendência: é o que o emitente precisa ver.
@@ -584,11 +595,19 @@ export function perfilNfe(
       if (r.tipo !== 'recusado') return { situacao: 'consta', cStat: r.cStat, xMotivo: r.xMotivo };
       return { situacao: r.cStat === NAO_CONSTA ? 'nao-consta' : 'indefinida', cStat: r.cStat, xMotivo: r.xMotivo };
     },
+    async recibo(cli: ClienteNfe, nRec: string, xml: string, env?: EnvioOpcoes): Promise<SituacaoNaSefaz> {
+      const r = await cli.consultarRecibo(nRec, xml, env);
+      const resposta = { cStat: r.cStat, xMotivo: r.xMotivo };
+      if (r.tipo === 'autorizado' || r.tipo === 'denegado') return { situacao: 'consta', ...resposta };
+      // Só a rejeição que veio no protocolo da nota encerra o lote, e a duplicidade ali diz que a SEFAZ a tem.
+      const encerrado = r.tipo === 'recusado' && r.loteProcessado === true && !podeEstarNaSefaz('nfe', r.cStat);
+      return { situacao: encerrado ? 'nao-consta' : 'indefinida', ...resposta };
+    },
     enviar: async (
       cli: ClienteNfe,
       xml: string,
       modo: 'primeiro' | 'retomada',
-      env?: EnvioOpcoes,
+      env?: EnvioDoPerfilOpcoes,
     ): Promise<DesfechoNfe> =>
       manterIndefinido(
         CODIGOS.indefinido,

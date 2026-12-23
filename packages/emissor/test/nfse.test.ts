@@ -3,6 +3,7 @@
  * adaptador em memória: geração com a DPS gravada, sem resposta (a retomada depois de reiniciar guarda com os mesmos
  * bytes), não chegou, E0014 e divergente, substituição e cancelamento com recuperação pelos eventos da NFS-e.
  */
+
 import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import type { RelogioManual } from '@sinete/core';
 import { ErroDeValidacao, relogioManual } from '@sinete/core';
@@ -24,6 +25,7 @@ import type { DesfechoNfse, EmissorNfse, EmissorNfseOpcoes } from '../src/nfse.t
 import { criarEmissorNfse } from '../src/nfse.ts';
 import type { Certs } from './helpers/nfse.ts';
 import { dps, EMISSAO, gerarCerts, MUNICIPIOS, PRESTADOR } from './helpers/nfse.ts';
+import { gravarRejeicao } from './helpers/rejeicao.ts';
 
 const SENHA = 'senha-sintetica';
 
@@ -292,6 +294,10 @@ describe('criarEmissorNfse contra a NFS-e simulada, HTTPS com mTLS', () => {
     s.sim.injetarFalha({ tipo: 'http', status: 404 }, { rota: 'consultarDps' });
     expect(await s.emissor.descartar('fora')).toMatchObject({ tipo: 'mantido', motivo: 'sem-resposta' });
     expect(await s.store.ler('nfse', 'fora')).toBeDefined();
+    s.clock.avancar(6 * 60_000);
+    // Só houve envio sem resposta: ninguém sabe se ele chegou, e o XML fica.
+    expect(await s.emissor.descartar('fora')).toMatchObject({ tipo: 'mantido', motivo: 'sem-rejeicao' });
+    await gravarRejeicao(s.store, 'nfse', 'fora');
     s.clock.avancar(6 * 60_000);
     expect(await s.emissor.descartar('fora')).toMatchObject({ tipo: 'descartado', registro: { id: fora.id } });
     expect(await s.emissor.descartar('dentro')).toMatchObject({ tipo: 'mantido', motivo: 'consta' });

@@ -4,6 +4,7 @@
  * e sem resposta, a retomada depois de reiniciar guarda com os mesmos bytes; dois cliques) e os do protocolo do MDF-e:
  * encerrado ou cancelado fora, divergente, cancelamento com recuperação.
  */
+
 import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import type { RelogioManual } from '@sinete/core';
 import { ErroDeValidacao, relogioManual } from '@sinete/core';
@@ -25,6 +26,7 @@ import { criarEmissorMdfe } from '../src/mdfe.ts';
 import type { BancoMemoria } from '../src/memoria.ts';
 import { criarBancoMemoria, criarMemoriaStore } from '../src/memoria.ts';
 import { CPF_EMIT, cargaPropria, EMISSAO } from './helpers/mdfe.ts';
+import { gravarRejeicao } from './helpers/rejeicao.ts';
 import { trocarPorRecusa } from './helpers/resposta.ts';
 
 const SENHA = 'senha-sintetica';
@@ -180,6 +182,10 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     await c.emissor.emitir('dentro', cargaPropria({ nMDF: 22 }));
     c.sim.limparFalhas();
     c.clock.avancar(6 * 60_000);
+    // Só houve envio sem resposta: ninguém sabe se ele chegou, e o XML fica.
+    expect(await c.emissor.descartar('fora')).toMatchObject({ tipo: 'mantido', motivo: 'sem-rejeicao' });
+    await gravarRejeicao(c.store, 'mdfe', 'fora');
+    c.clock.avancar(6 * 60_000);
     expect(await c.emissor.descartar('fora')).toMatchObject({ tipo: 'descartado', registro: { id: fora.id } });
     expect(await c.emissor.descartar('dentro')).toMatchObject({ tipo: 'mantido', motivo: 'consta' });
     expect(await c.store.ler('mdfe', 'fora')).toBeUndefined();
@@ -214,6 +220,19 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     d.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'MDFeRecepcaoSinc', vezes: 1 });
     autorizado(await d.emissor.emitir('mdfe-5', cargaPropria({ nMDF: 5 })));
     expect(recepcoes(d)).toBe(2);
+  });
+
+  test('descartar: o MDF-e off-line, já impresso, só sai com a opção explícita', async () => {
+    const c = await cenario({ montagem: { tpEmis: '2' } });
+    c.sim.definirParalisacaoMdfe('108');
+    const d = await c.emissor.emitir('mdfe-off', cargaPropria({ nMDF: 23 }));
+    c.sim.definirParalisacaoMdfe(undefined);
+    await gravarRejeicao(c.store, 'mdfe', 'mdfe-off');
+    c.clock.avancar(6 * 60_000);
+    expect(await c.emissor.descartar('mdfe-off')).toMatchObject({ tipo: 'mantido', motivo: 'impresso', id: d.id });
+    expect(await c.store.ler('mdfe', 'mdfe-off')).toBeDefined();
+    const r = await c.emissor.descartar('mdfe-off', { mesmoImpresso: true });
+    expect(r).toMatchObject({ tipo: 'descartado', registro: { id: d.id } });
   });
 
   for (const cStat of ['108', '109'] as const) {

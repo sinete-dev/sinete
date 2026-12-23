@@ -144,8 +144,8 @@ Para liberar o número, uma pessoa decide e chama `descartar`. Ele pega a trava,
 ```ts
 const r = await emissor.descartar(ref);
 if (r?.tipo === 'mantido') {
-  // consta e ultima-resposta: chame retomar(ref). Os outros motivos: tente de novo mais tarde.
-  console.log(r.motivo, r.cStat, r.xMotivo);
+  // consta, ultima-resposta, sem-rejeicao e impresso: chame retomar(ref). Os outros motivos: tente de novo mais tarde.
+  console.log(r.motivo, r.oQueFazer, r.cStat, r.xMotivo);
 } else if (r?.tipo === 'descartado') {
   await emissor.emitir(ref, corrigida);
 }
@@ -153,7 +153,11 @@ if (r?.tipo === 'mantido') {
 
 `undefined` quer dizer que não havia o que descartar. Outra pessoa ou a retomada pode ter acabado de decidir o documento: confira no seu sistema se ele já foi autorizado antes de emitir de novo.
 
-`mantido` com `motivo: 'recente'` quer dizer que há um envio em curso, ou que o último envio, à mão ou da retomada, tem menos de 5 minutos: a consulta ainda pode não mostrar um documento que acabou de entrar. `ultima-resposta` quer dizer que a consulta não acha o documento, mas uma resposta ao envio destes bytes, em `cStat`, disse que a SEFAZ o tem ou o tem na fila (duplicidade, lote recebido), e nada depois desmentiu. O lote recebido sem resultado vale 24 horas. A duplicidade não vence. Chame `retomar`, e a resposta nova decide. Se ela for sempre a mesma, confira a chave no portal da SEFAZ antes de qualquer outra coisa. Na NFS-e, `sem-resposta` inclui o 404 que não veio da Sefin, como a página de erro de uma rota fora do ar. Um `descartar` que chegou a consultar também conta: se ele voltou `mantido`, espere 5 minutos para tentar de novo. Não descarte um documento cujo papel já saiu em contingência com a mercadoria: ele precisa ser transmitido.
+`mantido` com `motivo: 'recente'` quer dizer que há um envio em curso, ou que o último envio, à mão ou da retomada, tem menos de 5 minutos: a consulta ainda pode não mostrar um documento que acabou de entrar. `ultima-resposta` quer dizer que a consulta não acha o documento, mas uma resposta ao envio destes bytes, em `cStat`, disse que a SEFAZ o tem ou o tem na fila (duplicidade, lote recebido), e nada depois desmentiu. O tempo não libera nem um nem outro. No lote da NF-e, `descartar` consulta também o recibo, que ele guarda no store: se a SEFAZ julgou o lote e rejeitou a nota, os bytes saem. Se o recibo não responde mais, ou se a resposta ao envio veio sem ele, só a consulta da chave decide. Chame `retomar`, e se a resposta for sempre a mesma, confira a chave no portal da SEFAZ. Enquanto não houver veredito, o XML fica e o caso é de atendimento, à mão. Na NFS-e, `sem-resposta` inclui o 404 que não veio da Sefin, como a página de erro de uma rota fora do ar. Um `descartar` que chegou a consultar também conta: se ele voltou `mantido`, espere 5 minutos para tentar de novo.
+
+`sem-rejeicao` quer dizer que a consulta não acha o documento, mas o store não lembra nenhuma rejeição da SEFAZ a esses bytes: só houve envio sem resposta, ou a memória se perdeu. O envio pode ter chegado, então chame `retomar` primeiro, e a resposta a ele decide.
+
+`impresso` quer dizer que o documento foi impresso em contingência antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC). O papel já pode estar com o cliente ou com a carga, e "não consta" é o esperado até a transmissão: chame `retomar`. Se a SEFAZ o rejeitou e ele vai ser refeito com o mesmo número, passe a opção `descartar(ref, { mesmoImpresso: true })`. As outras conferências continuam valendo.
 
 ## Armadilhas
 

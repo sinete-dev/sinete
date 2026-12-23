@@ -31,7 +31,7 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 - `CertificadoA1`: Certificado A1 como arquivo e senha. Membros: `pfx`, `senha`.
 - `CertificadoAberto`: Certificado já aberto: o signer dos documentos, o titular e a identidade do mTLS. Membros: `assinador`, `titular`, `identidade`.
 - `ContingenciaOpcoes`: Opções da contingência automática. Desligada por padrão. Membros: `automatica`, `limiteFalhas`, `janelaMs`, `sondaMs`, `xJust`.
-- `DescartarOpcoes` (estende `EnvioOpcoes`): Membros: `gravacao`.
+- `DescartarOpcoes` (estende `EnvioOpcoes`): Membros: `gravacao`, `mesmoImpresso`.
 - `DesfechoAutorizado` (estende `DesfechoBase`): A SEFAZ autorizou estes bytes. `proc` é o documento com o protocolo, com os bytes gravados dentro. Membros: `tipo`, `cStat`, `xMotivo`, `proc`, `protocolo`, `situacaoAtual`, `bruto`.
 - `DesfechoDenegado` (estende `DesfechoBase`): Uso denegado (só NF-e): o número fica consumido e o documento existe na SEFAZ. Membros: `tipo`, `cStat`, `xMotivo`, `conteudo`, `proc`, `protocolo`, `xml`, `bruto`.
 - `DesfechoDivergente` (estende `DesfechoBase`): A SEFAZ tem outro documento no número destes bytes: a mesma chave com outro conteúdo (o `digVal` não confere) ou outra chave (539, E0014). Membros: `tipo`, `chaveRegistrada`, `conteudo`, `cStat`, `xMotivo`, `situacaoAtual`, `proc`, `bruto`.
@@ -248,7 +248,7 @@ Como a raiz, este subpath não importa nenhum pacote de documento.
 - `ContingenciaAplicada`: O que entra na nota em contingência. Membros: `desde`, `xJust`.
 - `ContingenciaDoPerfil`: O que o perfil de um documento com contingência automática oferece ao emissor. Hoje, só o da NF-e (55 e 65). `C` é o contexto do emissor; o módulo não depende dele. Experimental, como o perfil (`@sinete/emissor/perfil`). Membros: `escopo()`, `dosBytes()`, `aplicar()`, `offline()`, `sondar()`, `sondarSvc()`, `falha()`, `svcDesativada()`.
 - `ContingenciaDosBytes`: O que os bytes assinados dizem da contingência (pela chave de acesso). Membros: `escopo`, `emContingencia`, `offline`.
-- `PerfilDocumento`: O que muda de um documento para outro. `enviar` nunca monta: recebe os bytes gravados, espera o recibo quando houver, resolve a duplicidade e o envio sem resposta pela consulta, e devolve o desfecho normalizado. Só lança o que não é da SEFAZ nem da rede (configuração, política do transporte, bug). Membros: `tipo`, `indefinido()`, `transitorio()`, `conteudoParaRecusa()`, `recusaPorCampoVolatil()`, `contingencia`, `criarCliente()`, `assinar()`, `enviar()`, `situacao()`.
+- `PerfilDocumento`: O que muda de um documento para outro. `enviar` nunca monta: recebe os bytes gravados, espera o recibo quando houver, resolve a duplicidade e o envio sem resposta pela consulta, e devolve o desfecho normalizado. Só lança o que não é da SEFAZ nem da rede (configuração, política do transporte, bug). Membros: `tipo`, `indefinido()`, `transitorio()`, `conteudoParaRecusa()`, `recusaPorCampoVolatil()`, `contingencia`, `criarCliente()`, `assinar()`, `enviar()`, `situacao()`, `recibo()`.
 - `SituacaoNaSefaz`: O que a SEFAZ diz da chave gravada, para o `descartar`. Membros: `situacao`, `cStat`, `xMotivo`.
 - `Sonda`: Resultado da consulta de status do autorizador normal: 107 é em operação; 108, 109 ou sem resposta, fora. Membros: `emOperacao`, `detalhe`.
 

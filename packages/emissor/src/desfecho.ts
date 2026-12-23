@@ -127,7 +127,12 @@ export interface DesfechoPendente<B = unknown> extends DesfechoBase {
    * autorização sem o `digVal`), mesmo que a consulta ou o reenvio seguinte tenha respondido outra coisa. O
    * `descartar` não apaga os bytes com ela.
    */
-  readonly podeConstar?: { readonly cStat: string; readonly xMotivo: string };
+  readonly podeConstar?: {
+    readonly cStat: string;
+    readonly xMotivo: string;
+    /** Os recibos dos lotes sem resultado. Sem o campo, a prova não é de um lote, ou falta o recibo de algum. */
+    readonly recibos?: readonly string[];
+  };
   /**
    * A consulta respondeu que o documento não consta, e o `cStat` é a recusa do envio, que não basta para liberar o
    * número. Sem o campo, o `cStat` pode ser da própria consulta, e o documento pode existir.

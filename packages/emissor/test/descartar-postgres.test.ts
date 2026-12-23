@@ -28,7 +28,7 @@ function criarSefaz() {
   const s = {
     aceitas: new Set<string>(),
     pedidos: [] as string[],
-    resposta: 'autorizado' as 'autorizado' | 'perdida',
+    resposta: 'autorizado' as 'autorizado' | 'perdida' | '999',
     portoes: {} as Record<string, Promise<void> | undefined>,
     async ate(caminho: string): Promise<void> {
       while (!s.pedidos.includes(caminho)) await Bun.sleep(5);
@@ -133,14 +133,15 @@ describe.skipIf(URL_PG === undefined)('descartar com dois processos no PostgreSQ
     rmSync(dir, { recursive: true });
   });
 
-  /** Uma nota presa há uma hora, que a SEFAZ nunca viu. */
+  /** Uma nota presa há uma hora pelo 999, que a SEFAZ não tem. */
   beforeEach(async () => {
     s.portoes = {};
     await limpar();
-    s.resposta = 'perdida';
+    s.resposta = '999';
     const e = await emissorDe(a.store, sefaz, pfx);
     expect(await e.emitir('nota', { n: 1 })).toMatchObject({ tipo: 'pendente' });
     await parar();
+    s.resposta = 'perdida';
     s.aceitas.clear();
     s.pedidos = [];
   });
@@ -156,7 +157,7 @@ describe.skipIf(URL_PG === undefined)('descartar com dois processos no PostgreSQ
     s.resposta = 'autorizado';
     const envio = pedir('retomar nota');
     await s.ate('envio');
-    expect(await descartar()).toEqual({ tipo: 'mantido', motivo: 'recente', id: 'chave-1' });
+    expect(await descartar()).toMatchObject({ tipo: 'mantido', motivo: 'recente', id: 'chave-1' });
     expect(s.pedidos).toEqual(['envio']);
     expect((await a.store.ler('nfe', 'nota'))?.xml).toBe('<doc id="chave-1"/>');
     soltar();
@@ -178,7 +179,7 @@ describe.skipIf(URL_PG === undefined)('descartar com dois processos no PostgreSQ
     while (!(await esperando())) await Bun.sleep(5);
     expect(acabou).toBe(false);
     await pedir('fechar');
-    expect(await descarte).toEqual({ tipo: 'mantido', motivo: 'recente', id: 'chave-1' });
+    expect(await descarte).toMatchObject({ tipo: 'mantido', motivo: 'recente', id: 'chave-1' });
     expect(await a.store.ler('nfe', 'nota')).toBeDefined();
   });
 

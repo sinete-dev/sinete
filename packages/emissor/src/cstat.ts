@@ -91,6 +91,13 @@ const PODE_PASSAR: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
 export const recusaDoRecibo: ReadonlySet<string> = new Set(tabela.nfe.recusaDoRecibo);
 
 /**
+ * O `tpEmis` da chave (35º dígito) é de documento impresso antes da autorização: o papel já circula, e o "não consta" da
+ * consulta é o esperado até a transmissão. Na NFS-e não há esse caso.
+ */
+export const impressoSemAutorizacao = (tipo: TipoDocumento, chave: string): boolean =>
+  (tipo === 'nfe' || tipo === 'mdfe') && IMPRESSOS[tipo].tpEmis.has(chave.charAt(34));
+
+/**
  * O documento impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC) já circula com a
  * chave dos bytes gravados. A recusa que o mesmo XML pode vencer depois (serviço paralisado, certificado de quem
  * transmite, emitente ainda não habilitado, MDF-e anterior aberto) vira pendência, com os bytes no store, para a
@@ -228,23 +235,66 @@ const DUPLICIDADE: Readonly<Partial<Record<TipoDocumento, ReadonlySet<string>>>>
 export const podeEstarNaSefaz = (tipo: TipoDocumento, cStat: string): boolean =>
   AUTORIZADO.has(cStat) || DUPLICIDADE[tipo]?.has(cStat) === true || NA_FILA.has(cStat);
 
-/** O que uma chamada viu a SEFAZ dizer do documento, antes da consulta e do reenvio. */
-export interface VistoNaSefaz {
-  resposta?: { readonly cStat: string; readonly xMotivo: string };
+/** Uma resposta de que a SEFAZ tem o documento, ou o recebeu num lote. Não vence: só um veredito a encerra. */
+export interface ProvaNaSefaz {
+  readonly cStat: string;
+  readonly xMotivo: string;
+  /**
+   * Os recibos dos lotes sem resultado, todos eles: a consulta de cada um pode dar o veredito. Sem o campo num lote, há
+   * algum sem recibo conhecido, e só a consulta da chave decide.
+   */
+  readonly recibos?: readonly string[];
 }
 
-/** Leva no pendente o que a chamada viu. O desfecho de dentro, do reenvio, é mais novo e vale antes. */
+/** O que uma chamada viu a SEFAZ dizer do documento, antes da consulta e do reenvio. */
+export interface VistoNaSefaz {
+  resposta?: ProvaNaSefaz;
+}
+
+/**
+ * Das duas provas de que a SEFAZ tem o documento, a que fica. A duplicidade vale mais que o lote. Dois lotes somam os
+ * recibos, porque qualquer um deles ainda pode autorizar o documento.
+ */
+export function provaQueFica<A extends { readonly cStat: string; readonly recibos?: readonly string[] }>(
+  antiga: A | undefined,
+  nova: A | undefined,
+): A | undefined {
+  if (antiga === undefined || nova === undefined) return nova ?? antiga;
+  if (!loteNaFila(nova.cStat)) return nova;
+  if (!loteNaFila(antiga.cStat)) return antiga;
+  const { recibos: _, ...lote } = nova;
+  if (antiga.recibos === undefined || nova.recibos === undefined) return lote as A;
+  return { ...lote, recibos: [...new Set([...antiga.recibos, ...nova.recibos])] } as unknown as A;
+}
+
+/** Um lote recebido: a SEFAZ tem o documento na fila, e ninguém sabe o resultado. */
+export const loteRecebido = (nRec: string): ProvaNaSefaz => ({
+  cStat: '103',
+  xMotivo: 'Lote recebido, sem o resultado',
+  recibos: [nRec],
+});
+
+/** Uma resposta ao envio que não deu para ler (sem recibo, sem protocolo) vale como lote sem recibo conhecido. */
+export const respostaIlegivel: ProvaNaSefaz = {
+  cStat: '103',
+  xMotivo: 'Resposta ao envio que não deu para ler: o documento pode ter sido recebido',
+};
+
+/** Leva no pendente o que a chamada viu, com o que o desfecho de dentro, do reenvio, já traz. */
 export function comVisto<P, B>(d: Desfecho<P, B>, { resposta }: VistoNaSefaz): Desfecho<P, B> {
-  if (d.tipo !== 'pendente' || d.podeConstar !== undefined || resposta === undefined) return d;
-  return { ...d, podeConstar: { cStat: resposta.cStat, xMotivo: resposta.xMotivo } };
+  if (d.tipo !== 'pendente') return d;
+  const fica = provaQueFica<ProvaNaSefaz>(resposta, d.podeConstar);
+  if (fica === undefined) return d;
+  const { cStat, xMotivo, recibos } = fica;
+  return { ...d, podeConstar: { cStat, xMotivo, ...(recibos === undefined ? {} : { recibos }) } };
 }
 
 /** O que lembrar de um desfecho que deixou os bytes: a rejeição, e a resposta de que a SEFAZ tem o documento. */
 export interface Lembranca {
   readonly cStat: string;
   readonly xMotivo: string;
-  /** O código da resposta de que a SEFAZ tem o documento ou o tem na fila. A rejeição que veio depois não a desmente. */
-  readonly evidencia?: string;
+  /** A resposta de que a SEFAZ tem o documento ou o tem na fila. A rejeição que veio depois não a desmente. */
+  readonly prova?: ProvaNaSefaz;
 }
 
 export function respostaALembrar<P, B>(tipo: TipoDocumento, d: Desfecho<P, B>): Lembranca | undefined {
@@ -253,9 +303,11 @@ export function respostaALembrar<P, B>(tipo: TipoDocumento, d: Desfecho<P, B>): 
     (d.tipo === 'pendente' || d.tipo === 'divergente') && d.cStat !== undefined && podeEstarNaSefaz(tipo, d.cStat)
       ? { cStat: d.cStat, xMotivo: d.xMotivo ?? '' }
       : undefined;
-  const visto = (d.tipo === 'pendente' ? d.podeConstar : undefined) ?? daResposta;
-  const lembrar = rejeicaoComBytes(d) ?? visto;
-  return lembrar === undefined || visto === undefined ? lembrar : { ...lembrar, evidencia: visto.cStat };
+  const prova = (d.tipo === 'pendente' ? d.podeConstar : undefined) ?? daResposta;
+  const lembrar = rejeicaoComBytes(d) ?? prova;
+  if (lembrar === undefined) return undefined;
+  const { cStat, xMotivo } = lembrar;
+  return { cStat, xMotivo, ...(prova === undefined ? {} : { prova }) };
 }
 
 const PASSA_COM_O_TEMPO: Readonly<Partial<Record<TipoDocumento, ReadonlySet<string>>>> = {

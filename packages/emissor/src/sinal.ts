@@ -19,6 +19,15 @@ export interface EnvioOpcoes {
   readonly signal?: AbortSignal;
 }
 
+/** O que o emissor passa ao perfil em cada envio. */
+export interface EnvioDoPerfilOpcoes extends EnvioOpcoes {
+  /**
+   * A SEFAZ recebeu o documento num lote e o resultado vem depois. O perfil chama antes de esperar o recibo, para a
+   * notícia do lote sobreviver a uma queda do processo. Não lança.
+   */
+  readonly aoReceberLote?: (nRec: string) => Promise<void>;
+}
+
 /** O erro do abort, como o transporte o lança: `ErroTransporte` com `code: 'cancelado'`. */
 export function erroCancelado(signal: AbortSignal, onde: string): ErroTransporte {
   return new ErroTransporte('cancelado', `${onde}: cancelado pelo chamador`, { cause: signal.reason });

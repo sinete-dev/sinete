@@ -5,6 +5,7 @@
  * retomada, com os mesmos bytes (Manual de Padrões Técnicos do DANFE NFC-e e QR Code 6.0, itens 4.3 e 4.4; NT 2025.001
  * v1.03). Nada é certificado ou CSC real: AC, e-CNPJ, servidor e CSC são inventados na hora.
  */
+
 import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import type { RelogioManual } from '@sinete/core';
 import { relogioManual } from '@sinete/core';
@@ -235,6 +236,23 @@ describe('NFC-e pelo criarEmissorNfe', () => {
         expect(await c.store.ler('nfe', 'cupom-4')).toBeUndefined();
       });
     }
+
+    test('descartar: o cupom off-line não sai, transmitido ou não, a não ser com a opção explícita', async () => {
+      const c = await cenario();
+      c.recusa.cStat = '999';
+      const d = await c.emissor.emitir('cupom-4', offline);
+      c.clock.avancar(6 * 60_000);
+      expect(await c.emissor.descartar('cupom-4')).toMatchObject({ tipo: 'mantido', motivo: 'impresso', id: d.id });
+      expect((await c.store.ler('nfe', 'cupom-4'))?.id).toBe(d.id);
+      const r = await c.emissor.descartar('cupom-4', { mesmoImpresso: true });
+      expect(r).toMatchObject({ tipo: 'descartado', registro: { id: d.id } });
+      expect(await c.store.ler('nfe', 'cupom-4')).toBeUndefined();
+      // Em emissão normal não há papel antes da autorização: a opção não é precisa.
+      const normal = await c.emissor.emitir('cupom-6', nfce(6));
+      expect(normal.tipo).toBe('pendente');
+      c.clock.avancar(6 * 60_000);
+      expect(await c.emissor.descartar('cupom-6')).toMatchObject({ tipo: 'descartado' });
+    });
 
     test('depois da queda, com a consulta no ar: retomar mantém, e a retomada automática tenta de novo e alerta', async () => {
       const c = await cenario();

@@ -9,6 +9,7 @@ import {
   contextoDeTempo,
   ErroDeConfiguracao,
   ErroDeTempoEsgotado,
+  ErroRespostaInvalida,
   ehErroSinete,
   relogioFixo,
   relogioManual,
@@ -172,7 +173,7 @@ describe('a resposta de que a SEFAZ tem o documento acompanha o pendente até o 
       for (const reenvio of [timeout(), recusa('999'), recusa('280')]) {
         const d = await envia(doc, { autorizar: [duplicidade, reenvio], consultar: [naoConsta, naoConsta] });
         expect(d).toMatchObject({ tipo: 'pendente', podeConstar: { cStat: '204' } });
-        expect(respostaALembrar(doc, d)?.evidencia).toBe('204');
+        expect(respostaALembrar(doc, d)?.prova?.cStat).toBe('204');
       }
     });
 
@@ -182,7 +183,7 @@ describe('a resposta de que a SEFAZ tem o documento acompanha o pendente até o 
         expect(d).toMatchObject({ tipo: 'pendente', cStat });
         expect(d.tipo === 'pendente' && d.podeConstar).toBeUndefined();
         expect(respostaALembrar(doc, d)).toMatchObject({ cStat });
-        expect(respostaALembrar(doc, d)?.evidencia).toBeUndefined();
+        expect(respostaALembrar(doc, d)?.prova?.cStat).toBeUndefined();
       }
     });
   }
@@ -203,7 +204,7 @@ describe('a resposta de que a SEFAZ tem o documento acompanha o pendente até o 
       // A rejeição é a de verdade, para a retomada espaçar por ela, e o lote vai à parte.
       expect(respostaALembrar('nfe', d)).toMatchObject({
         cStat: d.tipo === 'pendente' ? d.cStat : '',
-        evidencia: '103',
+        prova: { cStat: '103' },
       });
     }
     // O protocolo da nota com o 999: o lote já foi julgado, e nada mais está na fila.
@@ -212,6 +213,25 @@ describe('a resposta de que a SEFAZ tem o documento acompanha o pendente até o 
     expect(d).toMatchObject({ tipo: 'pendente', cStat: '999', motivo: 'lote-em-processamento' });
     expect(d.tipo === 'pendente' && d.podeConstar).toBeUndefined();
   });
+
+  test('nfe: o lote do reenvio não troca o 204 do primeiro envio, que não vence', async () => {
+    const lote = { tipo: 'pendente', cStat: '103', xMotivo: 'Lote recebido', referencia: '350000000000001' };
+    const naFila = { tipo: 'pendente', cStat: '105', xMotivo: 'Lote em processamento' };
+    for (const recibo of [naFila, timeout()]) {
+      const c = { autorizar: [duplicidade, lote], aguardarRecibo: [recibo], consultar: [naoConsta, naoConsta] };
+      const d = await envia('nfe', c);
+      expect(d).toMatchObject({ tipo: 'pendente', podeConstar: { cStat: '204' } });
+      expect(respostaALembrar('nfe', d)?.prova?.cStat).toBe('204');
+    }
+  });
+
+  for (const doc of ['nfe', 'mdfe'] as const) {
+    test(`${doc}: resposta ao envio que não deu para ler conta como documento que pode ter sido recebido`, async () => {
+      const ilegivel = new ErroRespostaInvalida('resposta sem o recibo');
+      const d = await envia(doc, { autorizar: [ilegivel, timeout()], consultar: [naoConsta, naoConsta] });
+      expect(d).toMatchObject({ tipo: 'pendente', podeConstar: { cStat: '103' } });
+    });
+  }
 
   test('nfe: o abort durante a consulta não perde o 204', async () => {
     const cli = cliente<ClienteNfe>({ autorizar: [duplicidade] });
@@ -308,7 +328,7 @@ describe('perfil da NFS-e', () => {
     expect(autorizar).toHaveLength(1);
     // O `descartar` lembra essa resposta: a Sefin tem a NFS-e desta DPS.
     const lembrada = respostaALembrar('nfse', dup);
-    expect(lembrada).toMatchObject({ cStat: 'E0014', evidencia: 'E0014' });
+    expect(lembrada).toMatchObject({ cStat: 'E0014', prova: { cStat: 'E0014' } });
     expect(tipo(await enviar({ autorizar: [timeout(), timeout()], ...cli }))).toBe('pendente/sem-resposta');
     expect(tipo(await enviar({ consultarDps: [timeout()] }, 'retomada'))).toBe('pendente/sem-resposta');
     await expect(enviar({ autorizar: [new ErroDeConfiguracao('x')] })).rejects.toBeInstanceOf(ErroDeConfiguracao);

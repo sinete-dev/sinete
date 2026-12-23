@@ -10,7 +10,7 @@
  */
 
 import type { Recusado } from '@sinete/core';
-import { contextoDeTempo, ErroDeValidacao } from '@sinete/core';
+import { contextoDeTempo, ErroDeValidacao, ErroRespostaInvalida } from '@sinete/core';
 import { descendentes, lerXml, textoDe } from '@sinete/core/xml';
 import type {
   AutorDocumento,
@@ -45,6 +45,7 @@ import {
   manterImpresso,
   manterIndefinido,
   manterReenviado,
+  respostaIlegivel,
 } from './cstat.ts';
 import type { PdfMdfeOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
@@ -169,6 +170,7 @@ export function perfilMdfe(
     } catch (e) {
       const falha = falhaSemResposta(e, env?.signal);
       if (falha === undefined) throw e;
+      if (falha instanceof ErroRespostaInvalida) visto.resposta ??= respostaIlegivel;
       return resolver(cli, xml, undefined, falha, reenvia, env);
     }
     switch (r.tipo) {
