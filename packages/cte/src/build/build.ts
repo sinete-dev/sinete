@@ -37,6 +37,7 @@ import {
 import { montarIbsCbs } from './ibscbs.ts';
 import { montarIcms, montarIcmsUfFim } from './icms.ts';
 import { MODAIS, modalDaEntrada, montarModal, montarMultimodais } from './modal.ts';
+import { conferirOQueSeLe, LIDOS_NO_COMPLEMENTAR, LIDOS_NO_NORMAL, semNulos } from './obrigatorios.ts';
 import { montarPagamento } from './pagamento.ts';
 import type { Participantes } from './participantes.ts';
 import { montarParticipantes } from './participantes.ts';
@@ -143,10 +144,13 @@ function montarNormal(
  * Monta o CT-e. Devolve as ocorrências, todas de uma vez, em vez do documento quando alguma regra falha. Entrada
  * inválida nunca é exceção.
  */
-export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Promise<ResultadoMontagemCte> {
+export async function montarCte(dados: DadosCte, opcoes: MontarCteOpcoes): Promise<ResultadoMontagemCte> {
+  const entrada = semNulos(dados);
   const ctx = new Ctx();
   const { issues } = ctx;
   const falha = (): ResultadoMontagemCte => ({ ok: false, ocorrencias: issues.list });
+  const lidos = entrada.complementados === undefined ? LIDOS_NO_NORMAL : LIDOS_NO_COMPLEMENTAR;
+  if (!conferirOQueSeLe(entrada, issues, lidos)) return falha();
   if (!['0', '1', '2', '3', '4'].includes(entrada.tpServ ?? '0')) {
     issues.add('tpServ', 'campo_invalido', 'tipo de serviço de 0 a 4');
     return falha();

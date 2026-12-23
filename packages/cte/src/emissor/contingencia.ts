@@ -9,6 +9,7 @@ import type { Relogio, Uf } from '@sinete/core';
 import { relogioFixo, ufPorCUf } from '@sinete/core';
 import type { Desfecho, EnvioOpcoes } from '@sinete/emissor';
 import type { ContextoEmissor, PerfilDocumento, Sonda, SondaSvc } from '@sinete/emissor/perfil';
+import { semNulos } from '../build/obrigatorios.ts';
 import codigos from '../data/emissor.json' with { type: 'json' };
 import { TIPO_CTE } from '../documento.ts';
 import { cteTpEmisDaSvc, emitidoNaSvc } from '../endpoints.ts';
@@ -53,17 +54,24 @@ function situacaoDaSvc(cStat: string, xMotivo: string, relogio: Relogio): SondaS
   return { situacao: 'ativa', detalhe };
 }
 
+/** O CT-e da entrada, com o campo nulo valendo o mesmo que o ausente, como na montagem. */
+export function cteDaEntrada(entrada: EntradaCte): Extract<EntradaCte, { emitente: unknown }> {
+  return semNulos('montagem' in entrada ? entrada.cte : entrada);
+}
+
 /** `cliente`: o cliente do CT-e da UF pedida, com as opções do emissor. */
 export function contingenciaCte(cliente: (ctx: ContextoEmissor, uf: Uf) => ClienteCte): DoPerfil {
   const semResposta = (e: unknown): string => `sem resposta (${String(e)})`;
   return {
     escopo(entrada: EntradaCte): Escopo | undefined {
-      const cte = 'montagem' in entrada ? entrada.cte : entrada;
+      const cte = cteDaEntrada(entrada);
       // A SVC só autoriza o CT-e normal (rejeições 517 e 940): o complementar e o de substituição seguem na SEFAZ da UF.
       const complementar = 'complementados' in cte && cte.complementados !== undefined;
       if (complementar || cte.substituicao !== undefined || cte.contingencia !== undefined) return undefined;
       const modelo = ['6', '7', '8'].includes(cte.tpServ ?? '') ? '67' : '57';
-      return { documento: TIPO_CTE, modelo, uf: cte.emitente.endereco.UF };
+      // Sem a UF não há escopo, e a montagem aponta o campo que falta.
+      const uf: Uf | undefined = cte.emitente?.endereco?.UF;
+      return uf === undefined ? undefined : { documento: TIPO_CTE, modelo, uf };
     },
     dosBytes(xml: string): ReturnType<DoPerfil['dosBytes']> {
       const chave = lerCteAssinado(xml).id.slice(3);

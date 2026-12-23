@@ -132,6 +132,10 @@ function montarSimples({ ctx, ib, caminho: doGrupo, vPrest }: ItemDoPedido, regi
 function conferirDoacao({ ctx, ib, caminho: doGrupo, documentos }: ItemDoPedido, tpDoacao: number | undefined): void {
   const caminho = `${doGrupo}.indDoacao`;
   const doacao = ib.indDoacao === '1';
+  if (!doacao && ib.indDoacao !== undefined) {
+    ctx.issues.add(caminho, 'campo_invalido', 'use 1, ou não informe');
+    return;
+  }
   if (doacao && tpDoacao === 0) {
     ctx.issues.regra(caminho, 'combinacao_invalida', `o cClassTrib ${ib.cClassTrib} não aceita a indicação de doação`, [
       'NT 2026.004',

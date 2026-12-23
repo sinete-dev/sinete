@@ -34,6 +34,7 @@ import type { IbsCbsMontado } from './ibscbs.ts';
 import { montarIbsCbs } from './ibscbs.ts';
 import { montarIcms, montarIcmsUfFim } from './icms.ts';
 import { MODAIS, modalDoGrupo, montarModal } from './modal.ts';
+import { conferirOQueSeLe, LIDOS_NO_SIMPLIFICADO, semNulos } from './obrigatorios.ts';
 import { montarPagamento } from './pagamento.ts';
 import { montarTomadorDoSimplificado } from './participantes.ts';
 import { CAMPOS_DO_SIMPLIFICADO, conferirTextosDaEntrada } from './textos.ts';
@@ -283,12 +284,14 @@ function conferirIbsCbsParcial(ctx: Ctx, { emitente, prestacoes }: DadosCteSimpl
 
 /** Monta o CT-e Simplificado. Devolve as ocorrências, todas de uma vez, em vez do documento quando alguma regra falha. */
 export async function montarCteSimplificado(
-  entrada: DadosCteSimplificado,
+  dados: DadosCteSimplificado,
   opcoes: MontarCteOpcoes,
 ): Promise<ResultadoMontagemCteSimplificado> {
+  const entrada = semNulos(dados);
   const ctx = new Ctx(regraDoSimplificado);
   const { issues } = ctx;
   const falha = (): ResultadoMontagemCteSimplificado => ({ ok: false, ocorrencias: issues.list });
+  if (!conferirOQueSeLe(entrada, issues, LIDOS_NO_SIMPLIFICADO)) return falha();
   const tpServ = entrada.tpServ ?? '0';
   if (!['0', '1', '2'].includes(tpServ)) {
     issues.add('tpServ', 'campo_invalido', 'tipo de serviço de 0 a 2');

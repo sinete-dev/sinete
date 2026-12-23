@@ -168,6 +168,7 @@ const CAMPOS: Readonly<Record<string, string>> = {
   tpServ: 'Tipo do serviço',
   papel: 'Papel no CT-e',
   indIEToma: 'Indicador de contribuinte',
+  tpImp: 'Formato do DACTE',
   xDetRetira: 'Detalhe da retirada',
   xObs: 'Observações',
   dProg: 'Data programada',
