@@ -77,7 +77,7 @@ Esse contrato inclui a gravação idempotente do resultado em `aoDecidir`. Leia 
 | NFC-e (65) | Autorização, cancelamento, QR Code v2 e v3, contingência off-line e DANFC-e | Regras específicas de cada UF, como listas de CFOP e CST aceitos |
 | MDF-e (58, leiaute 3.00b) | Rodoviário para carga própria, produtor rural com e-CPF e prestador de transporte; QR Code, contingência off-line, encerramento, cancelamento e consulta de não encerrados | Outros modais |
 | NFS-e Nacional (leiautes 1.01 e 1.02) | DPS tipada, emissão síncrona na Sefin Nacional, substituição, consultas, eventos e cancelamento com recuperação de evento já registrado | NFS-e municipais com leiaute próprio |
-| IBS/CBS | Alíquotas por fato gerador, cálculo e validação da NT 2025.002, determinação de CST e cClassTrib pelos fatos do negócio; uso em qualquer DF-e | Tabela de alíquotas da monofasia, que são informadas por quem emite, e cálculo do Imposto Seletivo, que retorna erro em vez de valor zerado |
+| IBS/CBS | Alíquotas por fato gerador, cálculo e validação da NT 2025.002, determinação de CST e cClassTrib pelos fatos do negócio; uso em qualquer DF-e | Escolha da alíquota na monofasia, que quem emite informa (o pacote traz a tabela da CBS, não a do IBS), e cálculo do Imposto Seletivo, que retorna erro em vez de valor zerado |
 | Documentos auxiliares | DANFE retrato, paisagem e simplificado, DANFC-e, DAMDFE, DACCe e DANFSe v2 em PDF e HTML | Sem pendência registrada |
 | Certificados | PFX A1, cadeia ICP-Brasil e assinatura XML; A3 em token PKCS#11, A3 em nuvem de PSC e chave não exportável pelo helper | Uso de A3 sem o helper |
 | Validadores | CPF, CNPJ alfanumérico, IE e chave de acesso; catálogo de rejeições com causa e correção sugerida | Sem pendência registrada |
