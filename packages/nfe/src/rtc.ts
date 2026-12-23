@@ -385,6 +385,8 @@ function calcularCom(
         nItem: it.nItem,
         ncm: it.NCM,
         vProd: it.vProd.toFixed(2),
+        qTrib: it.qTrib.toFixed(4),
+        ...(it.comb === undefined ? {} : { combustivel: it.comb }),
         bemMovelUsado: it.indBemMovelUsado === '1',
         bemDeCapital: it.indBemMovelUsado === '2' || it.indBemMovelUsado === '3',
       })),

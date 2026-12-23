@@ -255,7 +255,7 @@ describe('regras da NT', () => {
     const ids = REGRAS.map((r) => r.id);
     expect(new Set(ids).size).toBe(ids.length);
     const daMono = REGRAS.filter((r) => /^UB(8[5-9]|9\d|10[0-4])/.test(r.id));
-    expect(daMono.length).toBe(50);
-    expect(new Set(daMono.map((r) => r.cStat)).size).toBe(50);
+    expect(daMono.length).toBe(54);
+    expect(new Set(daMono.map((r) => r.cStat)).size).toBe(54);
   });
 });

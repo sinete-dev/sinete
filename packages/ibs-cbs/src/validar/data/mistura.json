@@ -1,0 +1,180 @@
+{
+  "fonte": {
+    "id": "it-2025.004-v1.20-tabela",
+    "titulo": "Tabela de Código de Índice de Biocombustível do IBS e CBS (IT 2025.004 v1.20), abas pBioObrigatorio e pBioObrigatorio_Historico",
+    "publicadaEm": "2026-08-25",
+    "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=8PcVWd9je0A=",
+    "sha256": "c49a011503657fc6dda3857a7e4ab298385deca75c60b9b7e029d4376fb19c20"
+  },
+  "produtos": [
+    {
+      "cProdANP": "320102001",
+      "descricao": "GASOLINA C COMUM",
+      "indices": [
+        {
+          "inicio": "2015-03-16",
+          "fim": "2025-07-31",
+          "pBioObrig": "27"
+        },
+        {
+          "inicio": "2025-08-01",
+          "fim": "2026-07-31",
+          "pBioObrig": "30"
+        },
+        {
+          "inicio": "2026-08-01",
+          "fim": null,
+          "pBioObrig": "32"
+        }
+      ]
+    },
+    {
+      "cProdANP": "320102002",
+      "descricao": "GASOLINA C COMUM ADITIVADA",
+      "indices": [
+        {
+          "inicio": "2015-03-16",
+          "fim": "2025-07-31",
+          "pBioObrig": "27"
+        },
+        {
+          "inicio": "2025-08-01",
+          "fim": "2026-07-31",
+          "pBioObrig": "30"
+        },
+        {
+          "inicio": "2026-08-01",
+          "fim": null,
+          "pBioObrig": "32"
+        }
+      ]
+    },
+    {
+      "cProdANP": "320102003",
+      "descricao": "GASOLINA C PREMIUM",
+      "indices": [
+        {
+          "inicio": "2015-03-16",
+          "fim": null,
+          "pBioObrig": "25"
+        }
+      ]
+    },
+    {
+      "cProdANP": "320102005",
+      "descricao": "GASOLINA C PREMIUM ADITIVADA",
+      "indices": [
+        {
+          "inicio": "2015-03-16",
+          "fim": null,
+          "pBioObrig": "25"
+        }
+      ]
+    },
+    {
+      "cProdANP": "320103001",
+      "descricao": "GASOLINA DE REFERÊNCIA - NBR 16038",
+      "indices": [
+        {
+          "inicio": "2015-03-16",
+          "fim": "2025-07-31",
+          "pBioObrig": "27"
+        },
+        {
+          "inicio": "2025-08-01",
+          "fim": "2026-07-31",
+          "pBioObrig": "30"
+        },
+        {
+          "inicio": "2026-08-01",
+          "fim": null,
+          "pBioObrig": "32"
+        }
+      ]
+    },
+    {
+      "cProdANP": "320103002",
+      "descricao": "OUTRAS GASOLINAS AUTOMOTIVAS",
+      "indices": [
+        {
+          "inicio": "2015-03-16",
+          "fim": "2025-07-31",
+          "pBioObrig": "27"
+        },
+        {
+          "inicio": "2025-08-01",
+          "fim": "2026-07-31",
+          "pBioObrig": "30"
+        },
+        {
+          "inicio": "2026-08-01",
+          "fim": null,
+          "pBioObrig": "32"
+        }
+      ]
+    },
+    {
+      "cProdANP": "320103003",
+      "descricao": "GASOLINA DE REFERÊNCIA - PROCONVE L-6",
+      "indices": [
+        {
+          "inicio": "2015-03-16",
+          "fim": "2025-07-31",
+          "pBioObrig": "27"
+        },
+        {
+          "inicio": "2025-08-01",
+          "fim": "2026-07-31",
+          "pBioObrig": "30"
+        },
+        {
+          "inicio": "2026-08-01",
+          "fim": null,
+          "pBioObrig": "32"
+        }
+      ]
+    },
+    {
+      "cProdANP": "320301001",
+      "descricao": "OUTRAS GASOLINAS",
+      "indices": [
+        {
+          "inicio": "2015-03-16",
+          "fim": "2025-07-31",
+          "pBioObrig": "27"
+        },
+        {
+          "inicio": "2025-08-01",
+          "fim": "2026-07-31",
+          "pBioObrig": "30"
+        },
+        {
+          "inicio": "2026-08-01",
+          "fim": null,
+          "pBioObrig": "32"
+        }
+      ]
+    },
+    {
+      "cProdANP": "320301002",
+      "descricao": "GASOLINA PARA EXPORTAÇÃO",
+      "indices": [
+        {
+          "inicio": "2015-03-16",
+          "fim": "2025-07-31",
+          "pBioObrig": "27"
+        },
+        {
+          "inicio": "2025-08-01",
+          "fim": "2026-07-31",
+          "pBioObrig": "30"
+        },
+        {
+          "inicio": "2026-08-01",
+          "fim": null,
+          "pBioObrig": "32"
+        }
+      ]
+    }
+  ]
+}
