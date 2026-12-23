@@ -293,7 +293,7 @@ function calcularCom(
         caminho: `${caminho(it.nItem)}.classificacao.vBC`,
         code: 'ibscbs_base_ausente',
         mensagem:
-          'informe vBC do IBS/CBS (na CST 620, gIBSCBSMono) ou CalculadoraIbsCbsOpcoes.base: o sinete não presume a base',
+          'informe vBC do IBS/CBS ou CalculadoraIbsCbsOpcoes.base: o sinete não presume a base. As CST sem base levam o próprio grupo: 620 gIBSCBSMono, 800 gTransfCred, 810 gCredPresIBSZFM e 811 gAjusteCompet',
         origem: 'entrada',
       });
       continue;

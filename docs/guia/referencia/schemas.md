@@ -124,6 +124,22 @@ Código gerado do XSD oficial: um tipo e um descritor por tipo complexo, com o n
 
 Código gerado do XSD oficial: um tipo e um descritor por tipo complexo, com o nome do schema, os elementos raiz e `schema` com a proveniência. Os tipos estão em `node_modules/@sinete/schemas/dist/nfe/evento-aceite-nota-credito/PL_010d.d.ts`.
 
+## `@sinete/schemas/nfe/evento-importacao-nao-isenta/PL_010d`
+
+Código gerado do XSD oficial: um tipo e um descritor por tipo complexo, com o nome do schema, os elementos raiz e `schema` com a proveniência. Os tipos estão em `node_modules/@sinete/schemas/dist/nfe/evento-importacao-nao-isenta/PL_010d.d.ts`.
+
+## `@sinete/schemas/nfe/evento-fornecimento-nao-realizado/PL_010d`
+
+Código gerado do XSD oficial: um tipo e um descritor por tipo complexo, com o nome do schema, os elementos raiz e `schema` com a proveniência. Os tipos estão em `node_modules/@sinete/schemas/dist/nfe/evento-fornecimento-nao-realizado/PL_010d.d.ts`.
+
+## `@sinete/schemas/nfe/evento-credito-combustivel/PL_010d`
+
+Código gerado do XSD oficial: um tipo e um descritor por tipo complexo, com o nome do schema, os elementos raiz e `schema` com a proveniência. Os tipos estão em `node_modules/@sinete/schemas/dist/nfe/evento-credito-combustivel/PL_010d.d.ts`.
+
+## `@sinete/schemas/nfe/evento-credito-atividade/PL_010d`
+
+Código gerado do XSD oficial: um tipo e um descritor por tipo complexo, com o nome do schema, os elementos raiz e `schema` com a proveniência. Os tipos estão em `node_modules/@sinete/schemas/dist/nfe/evento-credito-atividade/PL_010d.d.ts`.
+
 ## `@sinete/schemas/nfe/evento-imobilizacao/PL_010d`
 
 Código gerado do XSD oficial: um tipo e um descritor por tipo complexo, com o nome do schema, os elementos raiz e `schema` com a proveniência. Os tipos estão em `node_modules/@sinete/schemas/dist/nfe/evento-imobilizacao/PL_010d.d.ts`.

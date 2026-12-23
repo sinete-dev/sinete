@@ -93,6 +93,14 @@ import * as m_u_schemas_nfe_evento_previsao_entrega_PL_010d from 'sinete/schemas
 import * as m_p_schemas_nfe_evento_previsao_entrega_PL_010d from '@sinete/schemas/nfe/evento-previsao-entrega/PL_010d';
 import * as m_u_schemas_nfe_evento_aceite_nota_credito_PL_010d from 'sinete/schemas/nfe/evento-aceite-nota-credito/PL_010d';
 import * as m_p_schemas_nfe_evento_aceite_nota_credito_PL_010d from '@sinete/schemas/nfe/evento-aceite-nota-credito/PL_010d';
+import * as m_u_schemas_nfe_evento_importacao_nao_isenta_PL_010d from 'sinete/schemas/nfe/evento-importacao-nao-isenta/PL_010d';
+import * as m_p_schemas_nfe_evento_importacao_nao_isenta_PL_010d from '@sinete/schemas/nfe/evento-importacao-nao-isenta/PL_010d';
+import * as m_u_schemas_nfe_evento_fornecimento_nao_realizado_PL_010d from 'sinete/schemas/nfe/evento-fornecimento-nao-realizado/PL_010d';
+import * as m_p_schemas_nfe_evento_fornecimento_nao_realizado_PL_010d from '@sinete/schemas/nfe/evento-fornecimento-nao-realizado/PL_010d';
+import * as m_u_schemas_nfe_evento_credito_combustivel_PL_010d from 'sinete/schemas/nfe/evento-credito-combustivel/PL_010d';
+import * as m_p_schemas_nfe_evento_credito_combustivel_PL_010d from '@sinete/schemas/nfe/evento-credito-combustivel/PL_010d';
+import * as m_u_schemas_nfe_evento_credito_atividade_PL_010d from 'sinete/schemas/nfe/evento-credito-atividade/PL_010d';
+import * as m_p_schemas_nfe_evento_credito_atividade_PL_010d from '@sinete/schemas/nfe/evento-credito-atividade/PL_010d';
 import * as m_u_schemas_nfe_evento_imobilizacao_PL_010d from 'sinete/schemas/nfe/evento-imobilizacao/PL_010d';
 import * as m_p_schemas_nfe_evento_imobilizacao_PL_010d from '@sinete/schemas/nfe/evento-imobilizacao/PL_010d';
 import * as m_u_schemas_nfe_evento_cancelamento_evento_PL_010d from 'sinete/schemas/nfe/evento-cancelamento-evento/PL_010d';
@@ -173,6 +181,10 @@ const PARES = [
   ['schemas/nfe/evento-credito-presumido/PL_010d', m_u_schemas_nfe_evento_credito_presumido_PL_010d, m_p_schemas_nfe_evento_credito_presumido_PL_010d],
   ['schemas/nfe/evento-previsao-entrega/PL_010d', m_u_schemas_nfe_evento_previsao_entrega_PL_010d, m_p_schemas_nfe_evento_previsao_entrega_PL_010d],
   ['schemas/nfe/evento-aceite-nota-credito/PL_010d', m_u_schemas_nfe_evento_aceite_nota_credito_PL_010d, m_p_schemas_nfe_evento_aceite_nota_credito_PL_010d],
+  ['schemas/nfe/evento-importacao-nao-isenta/PL_010d', m_u_schemas_nfe_evento_importacao_nao_isenta_PL_010d, m_p_schemas_nfe_evento_importacao_nao_isenta_PL_010d],
+  ['schemas/nfe/evento-fornecimento-nao-realizado/PL_010d', m_u_schemas_nfe_evento_fornecimento_nao_realizado_PL_010d, m_p_schemas_nfe_evento_fornecimento_nao_realizado_PL_010d],
+  ['schemas/nfe/evento-credito-combustivel/PL_010d', m_u_schemas_nfe_evento_credito_combustivel_PL_010d, m_p_schemas_nfe_evento_credito_combustivel_PL_010d],
+  ['schemas/nfe/evento-credito-atividade/PL_010d', m_u_schemas_nfe_evento_credito_atividade_PL_010d, m_p_schemas_nfe_evento_credito_atividade_PL_010d],
   ['schemas/nfe/evento-imobilizacao/PL_010d', m_u_schemas_nfe_evento_imobilizacao_PL_010d, m_p_schemas_nfe_evento_imobilizacao_PL_010d],
   ['schemas/nfe/evento-cancelamento-evento/PL_010d', m_u_schemas_nfe_evento_cancelamento_evento_PL_010d, m_p_schemas_nfe_evento_cancelamento_evento_PL_010d],
   ['schemas/nfe/evento-cancelamento/PL_010d', m_u_schemas_nfe_evento_cancelamento_PL_010d, m_p_schemas_nfe_evento_cancelamento_PL_010d],

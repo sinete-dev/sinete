@@ -57,7 +57,7 @@ describe('selecionarPl', () => {
   test('a tabela é dado com fonte, e todo módulo aparece nela', () => {
     expect(VIGENCIAS_ATUALIZADAS_EM).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     const modulos = Object.values(VIGENCIAS).flatMap((l) => l.map((e) => e.modulo));
-    expect(modulos.length).toBe(27);
+    expect(modulos.length).toBe(31);
     for (const list of Object.values(VIGENCIAS)) {
       for (const e of list) {
         expect(e.fonte.length).toBeGreaterThan(20);
