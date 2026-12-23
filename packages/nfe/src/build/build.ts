@@ -53,13 +53,19 @@ import type {
   Referenciada,
   ResponsavelTecnico,
 } from '../model.ts';
-import type { AliquotaIbsCbsInformada, CalculadoraIbsCbs, PedidoIbsCbsItem, RecusaPelaNt } from '../ports.ts';
+import type {
+  AliquotaIbsCbsInformada,
+  CalculadoraIbsCbs,
+  PedidoIbsCbsItem,
+  PedidoIbsCbsNota,
+  RecusaPelaNt,
+} from '../ports.ts';
 import { calculadoraIbsCbs } from '../rtc.ts';
 import type { Instante } from '../time.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
 import { VERSAO_PACOTE } from '../versao-gerada.ts';
 import { conferirDestinatario } from './destinatario.ts';
-import { aliquotasDeOutroRegime, decimaisInvalidos, grupoInvalido, ibsCbsDoItem, totalIbsCbs } from './ibscbs.ts';
+import { aliquotasDeOutroRegime, decimaisInvalidos, grupoInvalido, ibsCbsNoTotal, totalIbsCbs } from './ibscbs.ts';
 import type { IcmsTotais } from './icms.ts';
 import { buildIcms, zeroIcmsTotais } from './icms.ts';
 import type { NfceSupl, PagMontado, QrCodeNfceOpcoes } from './nfce.ts';
@@ -113,6 +119,16 @@ export interface MontarNfeOpcoes {
    * dataset, alíquotas, base ou regras, ou para calcular fora do sinete.
    */
   readonly ibsCbs?: CalculadoraIbsCbs;
+  /**
+   * IBS e CBS na base do ICMS que o sinete calcula, na nota em que os dois somam no total (`vItem` e `vNFTot`). `true`
+   * soma o IBS e a CBS do item ao valor da operação, antes de `pRedBC`. `false` deixa os dois fora. Sem valor, ficam fora
+   * e a nota montada traz o aviso `icms_sem_ibs_cbs`. Na nota em que não somam no total, não muda nada.
+   *
+   * A regra é de cada estado e a escolha é de quem emite. Vale para o ICMS próprio do regime normal, com o FCP e o
+   * diferimento calculados sobre ele. Não alcança `vBC` informado, substituição tributária, DIFAL, partilha, Simples
+   * Nacional, ICMS monofásico nem o Imposto Seletivo.
+   */
+  readonly ibsCbsNaBaseDoIcms?: boolean;
   /**
    * Regime da CBS e do IBS de 01/01 a 28/02/2027: `'2026'` (CBS 0,9% e IBS 0,1%, fora do total), `'2027'` (CBS 10,4% e
    * IBS 0,05% e 0,05%, no total) ou `'misto'` (CBS 0,9% e IBS 0,05% e 0,05%, fora do total). O valor vale para cálculo,
@@ -195,6 +211,20 @@ export interface NfeMontada {
     /** Números dos itens que `recusasPelaNt` não cobre: grupo pronto ou calculadora que não confere as regras. */
     readonly itensNaoConferidos: readonly number[];
   };
+  /** Pontos que não impedem a emissão e pedem uma decisão de quem emite. Ausente quando não há nenhum. */
+  readonly avisos?: readonly AvisoNfe[];
+}
+
+/** Aviso de uma nota montada. */
+export interface AvisoNfe {
+  /**
+   * `icms_sem_ibs_cbs`: IBS e CBS somam no total da nota, o sinete calculou a base do ICMS sem eles e
+   * `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` não foi informada.
+   */
+  readonly code: 'icms_sem_ibs_cbs';
+  readonly mensagem: string;
+  /** Números dos itens (`nItem`). */
+  readonly itens: readonly number[];
 }
 
 export type ResultadoMontagemNfe =
@@ -396,9 +426,12 @@ function textosForaDoXml(value: unknown, path: string, issues: Issues): void {
   }
 }
 
+/** Voltas do cálculo quando a base do IBS e da CBS depende do ICMS e o ICMS depende deles. Costuma fechar na segunda. */
+const VOLTAS_DA_BASE = 8;
+
 interface ItemMontado {
   readonly det: TNFe_infNFe_det;
-  readonly icms: IcmsTotais;
+  icms: IcmsTotais;
   readonly indTot: boolean;
   readonly issqn: boolean;
   readonly faturamentoDireto: boolean;
@@ -427,9 +460,24 @@ interface ItemMontado {
   readonly temTotTrib: boolean;
   readonly issqnOpcionais: Record<string, Decimal>;
   readonly vProdLiq: Decimal | undefined;
+  /** O sinete calculou o `vBC` do ICMS próprio (`buildIcms`). */
+  baseIcmsCalculada: boolean;
+  /** Refaz o ICMS com o IBS e a CBS na base; ausente quando a opção não os inclui neste item. */
+  readonly refazerIcms: ((ctx: Ctx, vIbsCbs: Decimal) => void) | undefined;
 }
 
-function montarItem(ctx: Ctx, item: Item, n: number, normal: boolean, semIe: boolean): ItemMontado {
+/**
+ * Monta o item. Com `icmsDepois`, o ICMS do item com IBS e CBS sai provisório, sem ocorrências: quem chama o refaz com
+ * `refazerIcms` depois de calcular os dois.
+ */
+function montarItem(
+  ctx: Ctx,
+  item: Item,
+  n: number,
+  normal: boolean,
+  semIe: boolean,
+  icmsDepois: boolean,
+): ItemMontado {
   const path = `itens[${n}]`;
   const p = item.produto;
   const pp = `${path}.produto`;
@@ -556,11 +604,23 @@ function montarItem(ctx: Ctx, item: Item, n: number, normal: boolean, semIe: boo
     imposto.IPI = r.grupo;
     v.vIPI = r.vIPI;
   }
-  let icms = zeroIcmsTotais();
+  const icmsDoItem: Pick<ItemMontado, 'icms' | 'baseIcmsCalculada'> = {
+    icms: zeroIcmsTotais(),
+    baseIcmsCalculada: false,
+  };
+  let refazerIcms: ItemMontado['refazerIcms'];
   if (imp.icms !== undefined) {
-    const r = buildIcms(ctx, imp.icms, { vOp, vIPI: v.vIPI }, `${ip}.icms`);
-    imposto.ICMS = r.grupo;
-    icms = r.totais;
+    const entradaIcms = imp.icms;
+    const calcular = (c: Ctx, vIbsCbs: Decimal, alvo: Pick<ItemMontado, 'icms' | 'baseIcmsCalculada'>): void => {
+      const r = buildIcms(c, entradaIcms, { vOp, vIPI: v.vIPI, vIbsCbs }, `${ip}.icms`);
+      imposto.ICMS = r.grupo;
+      alvo.icms = r.totais;
+      alvo.baseIcmsCalculada = r.baseCalculada;
+    };
+    if (icmsDepois && imp.ibsCbs !== undefined) {
+      calcular(ctx.semOcorrencias(), z, icmsDoItem);
+      refazerIcms = (c: Ctx, vIbsCbs: Decimal): void => calcular(c, vIbsCbs, montado);
+    } else calcular(ctx, z, icmsDoItem);
   } else if (imp.issqn === undefined && imp.ibsCbs === undefined && !semIe) {
     // Na NF-e sem IE do emitente a falta de ICMS e ISSQN é a exceção 2 da RV B25-90 (NT 2026.007); a falta do grupo
     // IBS/CBS sai como a 162, no caminho dele.
@@ -646,9 +706,10 @@ function montarItem(ctx: Ctx, item: Item, n: number, normal: boolean, semIe: boo
       }),
     };
   }
-  return {
+  const montado: ItemMontado = {
     det: det as unknown as TNFe_infNFe_det,
-    icms,
+    ...icmsDoItem,
+    refazerIcms,
     indTot: (p.indTot ?? '1') === '1',
     issqn: imp.issqn !== undefined,
     faturamentoDireto: (especifico as { veicProd?: { tpOp?: string } }).veicProd?.tpOp === '2',
@@ -658,6 +719,7 @@ function montarItem(ctx: Ctx, item: Item, n: number, normal: boolean, semIe: boo
     issqnOpcionais,
     vProdLiq,
   };
+  return montado;
 }
 
 /** Parte do vItem/vNF comum aos dois (MOC W16-10 com NT 2020.005 e NT 2023.004; NT 2025.002 VB01-10 e VB01-20). */
@@ -709,6 +771,12 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   // Um instante de fato gerador por montagem: o mesmo vai para a calculadora e para a regra de composição do vItem.
   const fatoGerador = opcoes.tempo.fatoGerador.agora();
   const regimeDaVirada = exigirRegimeDaVirada(opcoes.regimeDaVirada);
+  // O ponto único de quando IBS e CBS são cobrados na nota: decide o vItem, o vNFTot e a base do ICMS. O regime da
+  // virada decide a CBS e o IBS. O vIS, quando informado, segue a data da NT.
+  const diaDoFato = diaBrasilia(fatoGerador);
+  const somaIsNoItem = diaDoFato >= reforma.vItemSomaTributosDesde;
+  const somaTributosNoItem = regimeNaData(diaDoFato, regimeDaVirada)?.somaNoTotal ?? somaIsNoItem;
+  const ibsCbsNoIcms = somaTributosNoItem && opcoes.ibsCbsNaBaseDoIcms === true;
   const dhEmi = formatarDh(agora, offset);
   const aamm = dhEmi.slice(2, 4) + dhEmi.slice(5, 7);
   const tpAmb = tpAmbDoAmbiente(opcoes.ambiente);
@@ -930,7 +998,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     issues.add('itens', 'itens_limite', 'a NF-e tem de 1 a 990 itens');
   }
   const semIe = !nfce && entrada.emitente.IE === undefined;
-  const itens = entrada.itens.map((it, n) => montarItem(ctx, it, n, finNFeIn === '1', semIe));
+  const itens = entrada.itens.map((it, n) => montarItem(ctx, it, n, finNFeIn === '1', semIe, ibsCbsNoIcms));
   // Na NFC-e e na Tipo 2 (NT 2026.002) em homologação, a descrição do primeiro item é a literal da RV I04-10, como o
   // nome do destinatário da E04-20: o builder a põe, e a descrição informada fica fora do XML de teste.
   const primeiro = itens[0];
@@ -950,61 +1018,62 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   }
   if (classificados.length > 0) {
     const calculadora = opcoes.ibsCbs ?? calculadoraPadrao();
-    const reqs: PedidoIbsCbsItem[] = classificados.map(({ it, n }) => {
-      const c = it.impostos.ibsCbs?.classificacao as NonNullable<
-        NonNullable<typeof it.impostos.ibsCbs>['classificacao']
-      >;
-      const m = itens[n] as ItemMontado;
-      const pc = `itens[${n}].impostos.ibsCbs.classificacao`;
-      const vBC = ctx.opt(c.vBC, `${pc}.vBC`, D1302);
-      const vRedBCIBS = ctx.opt(c.gRedBC?.vRedBCIBS, `${pc}.gRedBC.vRedBCIBS`, D1302);
-      const vRedBCCBS = ctx.opt(c.gRedBC?.vRedBCCBS, `${pc}.gRedBC.vRedBCCBS`, D1302);
-      const est = c.gEstornoCred;
-      const vEst = (k: 'vIBSEstCred' | 'vCBSEstCred'): Decimal => ctx.req(est?.[k], `${pc}.gEstornoCred.${k}`, D1302);
-      const qTrib = Decimal.of((m.det.prod as { qTrib: string }).qTrib);
-      return {
-        nItem: n + 1,
-        CST: c.CST,
-        cClassTrib: c.cClassTrib,
-        ...(c.indDoacao ? { indDoacao: c.indDoacao } : {}),
-        ...(c.cCredPres ? { cCredPres: c.cCredPres } : {}),
-        ...(c.gTribRegular ? { gTribRegular: c.gTribRegular } : {}),
-        ...(c.gRedBC ? { gRedBC: { ...(vRedBCIBS ? { vRedBCIBS } : {}), ...(vRedBCCBS ? { vRedBCCBS } : {}) } } : {}),
-        ...(c.indTransicao408 ? { indTransicao408: c.indTransicao408 } : {}),
-        ...(c.gALCZFMCBS ? { gALCZFMCBS: c.gALCZFMCBS } : {}),
-        ...(est
-          ? {
-              gEstornoCred: {
-                vIBSEstCred: vEst('vIBSEstCred'),
-                vCBSEstCred: vEst('vCBSEstCred'),
-                ...(est.dPerda ? { dPerda: est.dPerda } : {}),
-              },
-            }
-          : {}),
-        ...(it.produto.indBemMovelUsado ? { indBemMovelUsado: it.produto.indBemMovelUsado } : {}),
-        ...(vBC ? { vBC } : {}),
-        NCM: (m.det.prod as { NCM: string }).NCM,
-        CFOP: (m.det.prod as { CFOP: string }).CFOP,
-        uTrib: (m.det.prod as { uTrib: string }).uTrib,
-        qTrib,
-        vProd: m.v.vProd,
-        vDesc: m.v.vDesc,
-        vFrete: m.v.vFrete,
-        vSeg: m.v.vSeg,
-        vOutro: m.v.vOutro,
-        vICMS: m.icms.vICMS,
-        vICMSST: m.icms.vST,
-        vFCP: m.icms.vFCP,
-        vFCPST: m.icms.vFCPST,
-        vIPI: m.v.vIPI,
-        vPIS: m.v.vPIS,
-        vCOFINS: m.v.vCOFINS,
-        vII: m.v.vII,
-        vISSQN: m.v.vISSQN,
-        vICMSUFDest: m.v.vICMSUFDest,
-        vFCPUFDest: m.v.vFCPUFDest,
-      };
-    });
+    const pedidos = (ctx: Ctx): PedidoIbsCbsItem[] =>
+      classificados.map(({ it, n }) => {
+        const c = it.impostos.ibsCbs?.classificacao as NonNullable<
+          NonNullable<typeof it.impostos.ibsCbs>['classificacao']
+        >;
+        const m = itens[n] as ItemMontado;
+        const pc = `itens[${n}].impostos.ibsCbs.classificacao`;
+        const vBC = ctx.opt(c.vBC, `${pc}.vBC`, D1302);
+        const vRedBCIBS = ctx.opt(c.gRedBC?.vRedBCIBS, `${pc}.gRedBC.vRedBCIBS`, D1302);
+        const vRedBCCBS = ctx.opt(c.gRedBC?.vRedBCCBS, `${pc}.gRedBC.vRedBCCBS`, D1302);
+        const est = c.gEstornoCred;
+        const vEst = (k: 'vIBSEstCred' | 'vCBSEstCred'): Decimal => ctx.req(est?.[k], `${pc}.gEstornoCred.${k}`, D1302);
+        const qTrib = Decimal.of((m.det.prod as { qTrib: string }).qTrib);
+        return {
+          nItem: n + 1,
+          CST: c.CST,
+          cClassTrib: c.cClassTrib,
+          ...(c.indDoacao ? { indDoacao: c.indDoacao } : {}),
+          ...(c.cCredPres ? { cCredPres: c.cCredPres } : {}),
+          ...(c.gTribRegular ? { gTribRegular: c.gTribRegular } : {}),
+          ...(c.gRedBC ? { gRedBC: { ...(vRedBCIBS ? { vRedBCIBS } : {}), ...(vRedBCCBS ? { vRedBCCBS } : {}) } } : {}),
+          ...(c.indTransicao408 ? { indTransicao408: c.indTransicao408 } : {}),
+          ...(c.gALCZFMCBS ? { gALCZFMCBS: c.gALCZFMCBS } : {}),
+          ...(est
+            ? {
+                gEstornoCred: {
+                  vIBSEstCred: vEst('vIBSEstCred'),
+                  vCBSEstCred: vEst('vCBSEstCred'),
+                  ...(est.dPerda ? { dPerda: est.dPerda } : {}),
+                },
+              }
+            : {}),
+          ...(it.produto.indBemMovelUsado ? { indBemMovelUsado: it.produto.indBemMovelUsado } : {}),
+          ...(vBC ? { vBC } : {}),
+          NCM: (m.det.prod as { NCM: string }).NCM,
+          CFOP: (m.det.prod as { CFOP: string }).CFOP,
+          uTrib: (m.det.prod as { uTrib: string }).uTrib,
+          qTrib,
+          vProd: m.v.vProd,
+          vDesc: m.v.vDesc,
+          vFrete: m.v.vFrete,
+          vSeg: m.v.vSeg,
+          vOutro: m.v.vOutro,
+          vICMS: m.icms.vICMS,
+          vICMSST: m.icms.vST,
+          vFCP: m.icms.vFCP,
+          vFCPST: m.icms.vFCPST,
+          vIPI: m.v.vIPI,
+          vPIS: m.v.vPIS,
+          vCOFINS: m.v.vCOFINS,
+          vII: m.v.vII,
+          vISSQN: m.v.vISSQN,
+          vICMSUFDest: m.v.vICMSUFDest,
+          vFCPUFDest: m.v.vFCPUFDest,
+        };
+      });
     const destino =
       entrada.entrega !== undefined
         ? { UF: entrada.entrega.UF, cMun: entrada.entrega.cMun }
@@ -1025,41 +1094,61 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
             'a CBS zero em área incentivada exige o endereço do destinatário, para conferir o município dele',
           );
     const compra = entrada.gCompraGov;
-    const resp = await calculadora.calcular({
-      nota: {
-        fatoGerador,
-        emissao: agora,
-        regimeDaVirada,
-        ambiente: opcoes.ambiente,
-        mod,
-        tpNF: entrada.tpNF,
-        finNFe: finNFeIn,
-        ...(entrada.tpNFDebito ? { tpNFDebito: entrada.tpNFDebito } : {}),
-        ...(entrada.tpNFCredito ? { tpNFCredito: entrada.tpNFCredito } : {}),
-        indFinal,
-        indPres,
-        emitente: {
-          UF: emitUf,
-          cMun: e.endereco.cMun,
-          CRT: e.CRT,
-          ...(e.tpRegimeIBSCBS === undefined ? {} : { tpRegimeIBSCBS: e.tpRegimeIBSCBS }),
-          ...(e.ISUFEmit === undefined ? {} : { ISUFEmit: e.ISUFEmit }),
-        },
-        ...(destino ? { destino } : {}),
-        ...(munDestinatario ? { munDestinatario } : {}),
-        ...(entrada.cMunFGIBS ? { cMunFGIBS: entrada.cMunFGIBS } : {}),
-        ...(compra && pRedutorGov
-          ? {
-              compraGov: {
-                tpEnteGov: compra.tpEnteGov,
-                pRedutor: pRedutorGov,
-                tpOperGov: compra.tpOperGov,
-              },
-            }
-          : {}),
+    const notaDoPedido: PedidoIbsCbsNota = {
+      fatoGerador,
+      emissao: agora,
+      regimeDaVirada,
+      ambiente: opcoes.ambiente,
+      mod,
+      tpNF: entrada.tpNF,
+      finNFe: finNFeIn,
+      ...(entrada.tpNFDebito ? { tpNFDebito: entrada.tpNFDebito } : {}),
+      ...(entrada.tpNFCredito ? { tpNFCredito: entrada.tpNFCredito } : {}),
+      indFinal,
+      indPres,
+      emitente: {
+        UF: emitUf,
+        cMun: e.endereco.cMun,
+        CRT: e.CRT,
+        ...(e.tpRegimeIBSCBS === undefined ? {} : { tpRegimeIBSCBS: e.tpRegimeIBSCBS }),
+        ...(e.ISUFEmit === undefined ? {} : { ISUFEmit: e.ISUFEmit }),
       },
-      itens: reqs,
-    });
+      ...(destino ? { destino } : {}),
+      ...(munDestinatario ? { munDestinatario } : {}),
+      ...(entrada.cMunFGIBS ? { cMunFGIBS: entrada.cMunFGIBS } : {}),
+      ...(compra && pRedutorGov
+        ? {
+            compraGov: {
+              tpEnteGov: compra.tpEnteGov,
+              pRedutor: pRedutorGov,
+              tpOperGov: compra.tpOperGov,
+            },
+          }
+        : {}),
+    };
+    let itensDoPedido = pedidos(ctx);
+    let resp = await calculadora.calcular({ nota: notaDoPedido, itens: itensDoPedido });
+    // Com IBS e CBS na base do ICMS, a base deles (que exclui o ICMS) e o ICMS dependem um do outro: recalcula até o
+    // ICMS do pedido ser o do item. O `vBC` de IBS e CBS informado não muda com o ICMS, e uma volta basta.
+    for (let volta = 1; ibsCbsNoIcms && volta < VOLTAS_DA_BASE; volta++) {
+      for (const { n } of classificados) {
+        const m = itens[n] as ItemMontado;
+        const g = resp.itens.find((x) => x.nItem === n + 1)?.IBSCBS;
+        const vIbsCbs = g && ibsCbsNoTotal(g, m.faturamentoDireto);
+        if (vIbsCbs !== undefined) m.refazerIcms?.(ctx.semOcorrencias(), vIbsCbs);
+      }
+      const novos = pedidos(ctx.semOcorrencias());
+      const mudou = novos.some((novo, k) => {
+        const antes = itensDoPedido[k] as PedidoIbsCbsItem;
+        return (
+          novo.vBC === undefined &&
+          (['vICMS', 'vICMSST', 'vFCP', 'vFCPST'] as const).some((campo) => !novo[campo].eq(antes[campo]))
+        );
+      });
+      if (!mudou) break;
+      itensDoPedido = novos;
+      resp = await calculadora.calcular({ nota: notaDoPedido, itens: novos });
+    }
     issues.addAll(resp.ocorrencias ?? [], 'montagem');
     aliquotasInformadas = resp.aliquotasInformadas ?? [];
     recusasPelaNt = resp.recusasPelaNt;
@@ -1102,6 +1191,16 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       if (tipoIs !== undefined) grupoInvalido(tipoIs, 'IS', imp.IS, is, issues);
     }
   });
+  // O ICMS que esperou pelo IBS e pela CBS: agora com os valores da nota e com as ocorrências dele. Sem o grupo (a
+  // calculadora recusou), o ICMS informado não tem com o que ser comparado, e a divergência não é acusada.
+  itens.forEach((m) => {
+    if (m.refazerIcms === undefined) return;
+    const g = (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS;
+    const vIbsCbs = g && ibsCbsNoTotal(g, m.faturamentoDireto);
+    const doIcms = ctx.semOcorrencias();
+    m.refazerIcms(doIcms, vIbsCbs ?? Decimal.ZERO);
+    issues.addAll(doIcms.issues.list.filter((o) => vIbsCbs !== undefined || o.code !== 'valor_divergente'));
+  });
   // Texto e tamanho dos campos de texto pelo tipo do PL, com o caminho da entrada (ADR 0011); o campo que outra
   // conferência já recusou fica só com a ocorrência dela.
   // Em homologação, o nome do destinatário e, na NFC-e e na Tipo 2, a descrição do primeiro item são as literais da E04-20
@@ -1120,10 +1219,6 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   const gruposIbsCbs = itens
     .map((m) => (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS)
     .filter((g): g is TTribNFe => g !== undefined);
-  const diaDoFato = diaBrasilia(fatoGerador);
-  // O regime da virada decide a CBS e o IBS. O vIS, quando informado, segue a data da NT.
-  const somaIsNoItem = diaDoFato >= reforma.vItemSomaTributosDesde;
-  const somaTributosNoItem = regimeNaData(diaDoFato, regimeDaVirada)?.somaNoTotal ?? somaIsNoItem;
   // Grupo pronto, calculadora de fora ou alíquota informada: com as do outro regime, o total sairia sem o tributo destacado.
   if (finNFeIn === '1') {
     itens.forEach((m, n) => {
@@ -1141,6 +1236,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     if (!issues.empty) return { ok: false, ocorrencias: issues.classificadas };
   }
   let vNFTot = Decimal.ZERO;
+  const semIbsCbsNoIcms: number[] = [];
   // vItem e vNFTot existem quando a nota tem tributo da reforma: IBS/CBS ou IS (NT 2025.002, VB01 e W60).
   const temReforma = gruposIbsCbs.length > 0 || itens.some((m) => (m.det.imposto as { IS?: unknown }).IS !== undefined);
   if (temReforma) {
@@ -1153,9 +1249,9 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
         if (is !== undefined) vItem = vItem.plus(Decimal.of(is));
       }
       if (g !== undefined && somaTributosNoItem) {
-        const t = ibsCbsDoItem(g);
-        vItem = vItem.plus(t.vIBS).plus(t.vCBS);
-        if (!m.faturamentoDireto) vItem = vItem.plus(t.vTotIBSMonoItem).plus(t.vTotCBSMonoItem);
+        const vIbsCbs = ibsCbsNoTotal(g, m.faturamentoDireto) ?? Decimal.ZERO;
+        vItem = vItem.plus(vIbsCbs);
+        if (m.baseIcmsCalculada && !vIbsCbs.isZero()) semIbsCbsNoIcms.push(Number(m.det.nItem));
       }
       (m.det as Record<string, unknown>).vItem = ctx.s(vItem, D1302);
       vNFTot = vNFTot.plus(vItem);
@@ -1611,6 +1707,18 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
             },
           }
         : {}),
+      ...(opcoes.ibsCbsNaBaseDoIcms !== undefined || semIbsCbsNoIcms.length === 0
+        ? {}
+        : {
+            avisos: [
+              {
+                code: 'icms_sem_ibs_cbs',
+                mensagem:
+                  'a base do ICMS foi calculada sem IBS e CBS; confira a regra do seu estado e informe ibsCbsNaBaseDoIcms (true ou false)',
+                itens: semIbsCbsNoIcms,
+              },
+            ],
+          }),
     },
   };
 }

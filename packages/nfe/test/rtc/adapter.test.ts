@@ -387,6 +387,17 @@ describe('calculadoraIbsCbs', () => {
     });
     const sem = await calc.calcular({ nota: debito, itens: [perda()] });
     expect(sem.ocorrencias?.map((o) => o.mensagem.split(' ')[0])).toEqual(['UB118a-10']);
+    // A UB118a-30 só vale em produção a partir de 22/03/2027: em janeiro, a perda de dezembro ainda passa.
+    const de2026 = async (quando: string) => {
+      const dia = relogioFixo(quando).agora();
+      const r = await calc.calcular({
+        nota: { ...debito, fatoGerador: dia, emissao: dia },
+        itens: [perda('2026-12-30')],
+      });
+      return (r.ocorrencias ?? []).map((o) => o.mensagem.split(' ')[0]);
+    };
+    expect(await de2026('2027-01-15T12:00:00-03:00')).toEqual([]);
+    expect(await de2026('2027-03-22T12:00:00-03:00')).toEqual(['UB118a-30']);
   });
 
   test('regime do IBS e da CBS e inscrição na Suframa do emitente chegam às regras', async () => {

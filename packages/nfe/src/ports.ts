@@ -26,11 +26,11 @@ export interface PedidoIbsCbsItem {
   readonly gTribRegular?: { readonly CSTReg: string; readonly cClassTribReg: string };
   /** Redução da base de bem de capital usado (UB16a). Uma calculadora própria precisa aplicá-la. */
   readonly gRedBC?: { readonly vRedBCIBS?: Decimal; readonly vRedBCCBS?: Decimal };
-  /** Transição do art. 408 (UB56a). */
+  /** Transição do art. 408 (UB56a): a CBS sai zero. Uma calculadora própria precisa aplicá-la. */
   readonly indTransicao408?: '1';
-  /** CBS zero em área incentivada (UB66a). */
+  /** CBS zero em área incentivada (UB66a). Uma calculadora própria precisa aplicá-la. */
   readonly gALCZFMCBS?: { readonly tpALCZFMCBS: '1' | '2'; readonly nProcSuframa?: string };
-  /** Estorno de crédito (UB116). */
+  /** Estorno de crédito (UB116). Uma calculadora própria precisa devolvê-lo no grupo. */
   readonly gEstornoCred?: { readonly vIBSEstCred: Decimal; readonly vCBSEstCred: Decimal; readonly dPerda?: string };
   /** `indBemMovelUsado` do produto; ausente, o item não é bem usado. */
   readonly indBemMovelUsado?: '1' | '2' | '3';

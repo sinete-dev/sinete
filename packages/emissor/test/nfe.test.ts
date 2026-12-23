@@ -315,6 +315,26 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     expect((await emitir('2027', 51)).campos).toEqual([]);
   });
 
+  test('IBS e CBS na base do ICMS: sem escolha, o aviso sai no log; com a escolha do emitente ou da nota, não', async () => {
+    const [primeiro, ...resto] = n(52).itens;
+    if (primeiro === undefined) throw new Error('nota sem item');
+    const ibsCbs = { classificacao: { CST: '000', cClassTrib: '000001', vBC: '10.00' } };
+    const itens = [{ ...primeiro, impostos: { ...primeiro.impostos, ibsCbs } }, ...resto];
+    const avisos = async (numero: number, doEmitente?: boolean, daNota?: boolean): Promise<unknown[]> => {
+      const log = loggerEmMemoria();
+      const montagem = doEmitente === undefined ? {} : { ibsCbsNaBaseDoIcms: doEmitente };
+      const c = await cenario({ logger: log, montagem });
+      c.clock.ajustar('2027-03-15T10:00:00-03:00');
+      const nfe = { ...n(numero), itens };
+      const entrada = daNota === undefined ? nfe : { nfe, montagem: { ibsCbsNaBaseDoIcms: daNota } };
+      autorizado(await c.emissor.emitir(`nota-${numero}`, entrada));
+      return log.entradas.flatMap((e) => (e.campos?.code === 'icms_sem_ibs_cbs' ? [e.campos.itens] : []));
+    };
+    expect(await avisos(52)).toEqual([[1]]);
+    expect(await avisos(53, false)).toEqual([]);
+    expect(await avisos(54, undefined, true)).toEqual([]);
+  });
+
   test('a SEFAZ autoriza e a rede cai: a retomada, depois de reiniciar, guarda a nota com os mesmos bytes', async () => {
     const c = await cenario();
     // A autorização é processada e a resposta se perde; a consulta de recuperação também não chega.

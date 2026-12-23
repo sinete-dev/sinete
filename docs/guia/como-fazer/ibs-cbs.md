@@ -20,14 +20,17 @@ const item: DadosNfe['itens'][number] = {
 };
 ```
 
-- **Base.** Nas regras usadas pelo sinete, a composição da base de cálculo (NT 2025.002, regra UB16-10) consta como "implementação futura, aguardando orientação normativa". Por isso, o sinete não presume uma base: sem `vBC` na classificação e sem a função `base` nas opções, o item gera a ocorrência `ibscbs_base_ausente`.
+- **Base.** Nas regras usadas pelo sinete, não há conta para a composição da base de cálculo: a que existia (UB16-10) foi removida pela NT 2026.008, que remete à legislação. Por isso, o sinete não presume uma base: sem `vBC` na classificação e sem a função `base` nas opções, o item gera a ocorrência `ibscbs_base_ausente`.
 - **Base por função.** Para não repetir a conta em todo item, passe `base` na calculadora. Ela recebe os valores do item já calculados, como objetos `Decimal`, e os dados da nota. A função é usada quando a classificação não informa `vBC`:
 
 ```ts
 import { criarEmissorNfe } from 'sinete/emissor/nfe';
 import { calculadoraIbsCbs } from 'sinete/nfe';
 
-const ibsCbs = calculadoraIbsCbs({ base: (item) => item.vProd.minus(item.vDesc).toFixed(2) });
+const ibsCbs = calculadoraIbsCbs({
+  // Exemplo com ICMS e desconto. Frete, seguro, outras despesas e os outros tributos dependem da sua operação.
+  base: (item) => item.vProd.minus(item.vDesc).minus(item.vICMS).toFixed(2),
+});
 const nfe = await criarEmissorNfe({ pfx, senha, ambiente: 'homologacao', store, aoDecidir, montagem: { ibsCbs } });
 ```
 
@@ -43,6 +46,28 @@ const nfe = await criarEmissorNfe({ pfx, senha, ambiente: 'homologacao', store, 
 - **Crédito presumido, diferimento e devolução de tributos.** Para informar esses valores, use o grupo pronto. A classificação aceita `cCredPres`, mas a calculadora padrão retorna `ibscbs_nao_suportado` quando ele é informado, pois precisa dos percentuais de crédito por tributo. A classificação não tem campos para informar percentuais de diferimento nem de devolução de tributos.
 
 As ocorrências do IBS/CBS voltam como as outras da montagem: `ErroDeValidacao` no emissor e `ocorrencias` no `montarNfe`. As ocorrências de um item apontam para `itens[n].impostos.ibsCbs` ou seus campos, com índice iniciado em zero. Alíquota desconhecida sai uma vez só, no primeiro item que precisa dela. Há também ocorrências em outros caminhos: violações das regras de totalização apontam para `total.IBSCBSTot`. A propriedade `origem` vale `entrada` quando a ocorrência aponta um valor informado na nota e `montagem` quando decorre do cálculo ou dos dados usados pelo sinete. As violações das regras da NT usam o código `ibscbs_regra_nt`, com a identificação da regra, o código de rejeição e a fonte na mensagem. Veja [como tratar as ocorrências de validação](ocorrencias-de-validacao.md).
+
+## O preço do item quando IBS e CBS somam no total
+
+Em 2026, IBS e CBS são destacados e não mudam o total. Quando passam a ser cobrados, em 2027, eles somam por fora: `vUnCom` e `vProd` vão **sem IBS, CBS e IS**, e o sinete soma os três no `vItem` e no `vNFTot`. O `vNF` continua sem eles. Quem cadastra o preço de venda já com os tributos precisa retirá-los antes de montar a nota. O sinete não tem como saber qual dos dois preços recebeu.
+
+Exemplo de um item vendido por 15,00 ao consumidor, com ICMS de 18%, CBS de 10,4% e IBS de 0,1%:
+
+| Campo | Valor | De onde vem |
+| --- | --- | --- |
+| `vUnCom` e `vProd` | 13,82 | 15,00 menos IBS e CBS |
+| `vBC` do IBS e da CBS | 11,12 | `vProd` menos o ICMS |
+| IBS e CBS | 1,18 | 1,16 de CBS, 0,01 de IBS da UF e 0,01 do Município |
+| `vNF` | 13,82 | sem IBS e CBS |
+| `vItem` e `vNFTot` | 15,00 | o que o cliente paga |
+| `vBC` do ICMS | 15,00 | com `ibsCbsNaBaseDoIcms: true` |
+
+- **Preço cheio em `vUnCom`.** Com 15,00 no `vUnCom`, o total passaria de 15,00, porque os tributos somariam de novo. Na NFC-e paga com 15,00, a montagem recusa com `pagamento_invalido`. Na NF-e, a nota sai com o total maior.
+- **DANFE.** O documento mostra os preços já com os tributos, como o cliente os vê, e o XML continua sem eles (NT 2026.010, itens 4.8 a 4.13).
+- **`vUnComLiq` e `vProdLiq`.** São outro valor: o preço sem tributo nenhum, nem o ICMS. São opcionais por enquanto.
+- **Base do ICMS.** Sem escolha sua, o sinete a calcula sem IBS e CBS e devolve um aviso. Veja [IBS e CBS na base do ICMS](#ibs-e-cbs-na-base-do-icms).
+
+A fonte é a NT 2026.008 v1.02 (novembro de 2026): na introdução, `vProd` é o valor "desconsiderados os valores de IBS, CBS e IS", e as regras VB01-10 e VB01-20 somam `vIBS`, `vCBS` e `vIS`. A primeira versão dela dizia que `vProd` conteria os tributos. Na v1.02 esse trecho aparece riscado, mas a NT 2025.002 v1.61 ainda o repete ao transcrever as duas regras. Elas ainda não têm data para começar a valer.
 
 ## Janeiro e fevereiro de 2027
 
@@ -79,6 +104,62 @@ const nfe = await criarEmissorNfe({
 - **Pagamento.** No regime `'2027'`, o total da NFC-e inclui IBS e CBS desde 01/01, e o caixa precisa cobrar esse valor.
 - **Uso avulso.** `calcular`, `validar`, `dataset.em` e os provedores de alíquota recebem o regime à parte. Passe o mesmo valor em todos.
 - **Prévia.** `montarNfe` fora do emissor não conhece as opções dele. Repita `regimeDaVirada`, ou a prévia sai diferente da nota.
+
+## IBS e CBS na base do ICMS
+
+Quando IBS e CBS passam a ser cobrados, os dois podem entrar ou não na base do ICMS. A lei federal não diz isso com todas as letras, a regra é de cada estado, e há ações na Justiça. **A escolha é de quem emite**, com a contabilidade dele. O sinete recebe a escolha numa opção da montagem:
+
+```ts
+import { criarEmissorNfe } from 'sinete/emissor/nfe';
+
+const nfe = await criarEmissorNfe({
+  pfx,
+  senha,
+  ambiente: 'producao',
+  store,
+  aoDecidir,
+  montagem: { ibsCbsNaBaseDoIcms: true },
+});
+```
+
+| `ibsCbsNaBaseDoIcms` | Base do ICMS que o sinete calcula | Aviso |
+| --- | --- | --- |
+| `true` | valor da operação mais o IBS e a CBS do item | não |
+| `false` | valor da operação | não |
+| não informada | valor da operação | `icms_sem_ibs_cbs` |
+
+O valor da operação é `vProd` mais frete, seguro e outras despesas, menos o desconto.
+
+- **Quando vale.** Só na nota em que IBS e CBS somam no `vItem` e no `vNFTot`: a partir de 01/03/2027, ou de 01/01/2027 no regime `'2027'`. Antes disso, a opção não muda nada e não há aviso.
+- **O aviso não recusa a nota.** Ele vem em `avisos` na nota montada, com os números dos itens, e o emissor o registra no log. Não aparece no item sem ICMS próprio, nem no item com `vBC` informado, em que a base já é escolha sua.
+- **O preço não muda.** O sinete não altera o `vProd`. Como o ICMS faz parte do preço, quem inclui IBS e CBS na base e quer manter o que recebe precisa recalcular o `vProd`. A conta que o Paraná publica: soma-se IBS e CBS ao preço sem tributos, e divide-se o resultado por 1 menos a alíquota do ICMS. O que se obtém é a base do ICMS, e o `vProd` é ela menos IBS e CBS.
+- **Base do IBS e da CBS.** Ela não inclui o ICMS. Se você usa a função `base` da calculadora, o sinete repete o cálculo até os dois valores fecharem entre si, e a função roda mais de uma vez. Se você informa o `vBC` da classificação, desconte dele o ICMS já com a nova base.
+- **Vários emitentes.** Informe a opção na `montagem` de cada emissor ou na de cada nota (`{ nfe, montagem }`).
+
+O que a opção alcança, e o que fica fora:
+
+| Caso | Com `true` |
+| --- | --- |
+| Redução de base (`pRedBC`) | a redução é aplicada sobre a base já com IBS e CBS |
+| Diferimento (CST 51 e 90) | `vICMSOp` e `vICMSDif` partem da nova base |
+| FCP da operação própria | usa a mesma base do ICMS |
+| `vBC` informado | fica como veio, e precisa chegar já reduzido |
+| Substituição tributária | fora. A base da ST por MVA continua sem IBS e CBS, e o `vICMSST` diminui, porque o ICMS próprio abatido é maior. Se eles entram na ST no seu estado, informe o `vBCST` |
+| DIFAL e FCP da UF de destino (`icmsUfDest`) | fora. Todos os valores do grupo são informados por você |
+| Imposto Seletivo | fora. A Lei Kandir o inclui na base do ICMS desde 01/01/2027 (art. 13, § 1º, III, acrescentado pela LC 227/2026), e o sinete ainda não o soma. No item com IS, informe o `vBC` |
+| Simples Nacional (CSOSN), partilha (`ICMSPart`) e ICMS monofásico | fora |
+
+O que as Fazendas já publicaram, conferido em 23/12/2026. A lista ajuda na conversa com a contabilidade e não muda o cálculo. Estado ausente significa que não encontramos documento oficial, e não que ele deixe os tributos fora:
+
+| UF | O que diz | Documento |
+| --- | --- | --- |
+| AL | incluem, menos em 2026 | [Instrução Normativa SEF 90/2025](https://diario.imprensaoficial.al.gov.br/apinova/api/editions/viewPdf/51247), de 30/12/2025 |
+| DF | incluem a partir de 2027 | [Aviso da Subsecretaria da Receita](https://www.sinj.df.gov.br/sinj/TextoArquivoDiario.aspx?id_file=cda5e732-d004-391a-a8a4-4ade6cc28092), DODF de 02/03/2026, página 106 |
+| PE | incluem como regra, menos em 2026 | [Resolução de Consulta 10/2026](https://www.sefaz.pe.gov.br/Legislacao/Tributaria/Documents/Legislacao/Resolu%C3%A7%C3%B5es%20de%20Consulta/2026/RC010_2026.pdf) |
+| PR | incluem a partir de 2027, com exemplo de cálculo para o regime normal | [Pergunta 2854](https://atendimento.fazenda.pr.gov.br/sacsefa/portal/assuntosReferente/56), que cita a Consulta 48/2026 |
+| RO | incluem a partir de 2027, em resposta que não vale como consulta formal | [Pedido de informação ao Estado](https://esic.cge.ro.gov.br/Pedido/Detalhes/a40064e8-0e69-460b-bfbc-9645f820abd6), respondido em 11/12/2025 |
+| SC | incluem a partir de 2027, a depender do Projeto de Lei Complementar 16/2025 | [Ofício GABS/SEF 596/2026 e Informação GETRI 113/2026](https://portalelegis.alesc.sc.gov.br/documentos/4jbbg), de julho de 2026 |
+| SP | incluem quando forem exigíveis | Respostas à Consulta [33083/2026](https://legislacao.fazenda.sp.gov.br/Paginas/RC33083_2026.aspx), de 04/02/2026, e [40123/2026](https://legislacao.fazenda.sp.gov.br/Paginas/RC40123_2026.aspx), de 06/11/2026 |
 
 ## Chegar ao CST e ao `cClassTrib`
 
@@ -126,7 +207,7 @@ O motor (`sinete/ibs-cbs` ou `@sinete/ibs-cbs`) calcula sem depender da montagem
 
 ## Armadilhas
 
-- **Base presumida por conta própria.** Como a composição da base pela UB16-10 não está implementada nas regras usadas pelo sinete, você precisa fornecer a base; documente de onde ela vem no seu sistema.
+- **Base presumida por conta própria.** A SEFAZ não confere a composição da base: a NT 2026.008 removeu a regra que faria isso (UB16-10). Você fornece o `vBC` conforme a legislação da operação, e o sinete não o presume. Documente de onde ele vem no seu sistema.
 - **Relógio único.** Reprocessar uma nota antiga com o relógio de hoje pode trocar os dados e as alíquotas aplicáveis. Passe o fato gerador da operação (`contextoDeTempo({ emissao, fatoGerador })`).
 - **Dataset trocado sem verificação.** Para carregar um novo conjunto de dados sem atualizar o pacote, verifique o pacote de dados com `conferirDataset` antes de chamar `carregarDataset`. A verificação confere os hashes das tabelas e do conjunto contra o manifesto.
 
