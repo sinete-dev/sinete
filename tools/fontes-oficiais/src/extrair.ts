@@ -169,7 +169,8 @@ function corpoDoVolto(html: string, pagina: string, lotes: readonly unknown[]): 
 
 /**
  * Na página do Volto o mesmo documento aparece na pasta, com o título do objeto, e no corpo, com o rótulo que o editor
- * escreveu. A revisão publicada no mesmo endereço pode mudar só um dos dois, então o título guarda ambos. O nome do
+ * escreveu. A revisão publicada no mesmo endereço pode mudar só um dos dois, então o título guarda ambos, com o do corpo na
+ * frente: o do objeto costuma ser o nome do arquivo enviado (`NT 008- SE-CGNFSe - DANFSe - 20261215.pdf`). O nome do
  * arquivo só vale quando não há outro rótulo.
  */
 function juntarRotulos(itens: readonly Item[]): Item[] {
@@ -177,8 +178,9 @@ function juntarRotulos(itens: readonly Item[]): Item[] {
   for (const i of itens) porId.set(i.id, (porId.get(i.id) ?? new Set()).add(i.titulo));
   return [...porId].map(([id, titulos]) => {
     const rotulos = [...titulos].filter((t) => t !== id.split('/').at(-1));
-    const [primeiro, ...outros] = rotulos.length ? rotulos : [...titulos];
-    return { id, titulo: `${primeiro}${outros.length ? ` (na página: ${outros.join(', ')})` : ''}` };
+    // A pasta vem antes do corpo na lista: o primeiro título é o do objeto.
+    const [doObjeto, ...doCorpo] = rotulos.length ? rotulos : [...titulos];
+    return { id, titulo: doCorpo.length ? `${doCorpo.join(', ')} (na pasta: ${doObjeto})` : `${doObjeto}` };
   });
 }
 
