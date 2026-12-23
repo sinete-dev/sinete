@@ -73,7 +73,7 @@ function resolveBinary(o: IniciarSignerOpcoes): string {
   if (bin === undefined || bin === '') {
     throw new ErroSigner(
       'signer_indisponivel',
-      `binário do sinete-signer${o.pkcs11 ? ' -p11' : ''} não informado: passe binario ou defina ${o.pkcs11 ? 'SINETE_SIGNER_P11_BIN' : 'SINETE_SIGNER_BIN'} (ADR 0014: pacote @sinete/signer ou os binários da release)`,
+      `binário do sinete-signer${o.pkcs11 ? ' -p11' : ''} não informado: passe binary ou defina ${o.pkcs11 ? 'SINETE_SIGNER_P11_BIN' : 'SINETE_SIGNER_BIN'} (ADR 0014: pacote @sinete/signer ou os binários da release)`,
     );
   }
   // Caminho de arquivo, nunca busca no PATH: o spawn roda exatamente o arquivo que o existsSync conferiu.
