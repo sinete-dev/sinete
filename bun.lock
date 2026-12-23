@@ -91,7 +91,7 @@
       "version": "0.3.0",
       "dependencies": {
         "@sinete/core": "workspace:^",
-        "@sinete/ibs-cbs-dados": "workspace:>=2026.12.0",
+        "@sinete/ibs-cbs-dados": "workspace:>=2026.12.1",
       },
       "devDependencies": {
         "@sinete/rejeicoes": "workspace:^",
@@ -124,7 +124,7 @@
       "dependencies": {
         "@sinete/core": "workspace:^",
         "@sinete/ibs-cbs": "workspace:^",
-        "@sinete/ibs-cbs-dados": "workspace:>=2026.12.0",
+        "@sinete/ibs-cbs-dados": "workspace:>=2026.12.1",
         "@sinete/rejeicoes": "workspace:^",
         "@sinete/schemas": "workspace:^",
         "@sinete/transport": "workspace:^",

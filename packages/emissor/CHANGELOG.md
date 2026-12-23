@@ -26,7 +26,12 @@
   - Em `@sinete/ibs-cbs`, `transferenciaDeCredito` aceita `competApur`, que o PL_010i exige.
   - No objeto montado (`infNFe`), `det[].DFeReferenciado` agora é sempre uma lista. O XML com um só não muda.
   - Campo do PL_010i informado numa data de PL anterior volta como `campo_fora_do_pl`.
+- 90527eb: NFC-e com fato gerador a partir de 01/01/2027: pagamento, troco e `pagamentoIgualTotal` passam a usar o `vNFTot`, que soma IBS, CBS e IS (NT 2025.002 v1.61, YA03-10, YA03-20 e YA09-10). Com o `vNF`, a SEFAZ recusaria a nota com 865 ou 869. Até 31/12/2026 os dois totais são iguais e nada muda. Na NF-e, só `pagamentoIgualTotal` muda.
+  
+  - Cobre do cliente o `vNFTot`, não o `vNF`, e informe os pagamentos por ele. Quem informa `vTroco` calcula pelo `vNFTot`. Quem não informa não precisa fazer nada.
+  - Atualize antes de 01/01/2027. A versão é minor, e a faixa antiga no `package.json` não a alcança. Quem usa o `sinete` passa para `^0.10.0`. Quem usa os pacotes separados sobe o `@sinete/nfe` para `^0.7.0` e, se usa o `@sinete/emissor`, sobe junto para `^0.4.0`, porque a 0.3 só aceita o `@sinete/nfe` 0.6.
 - Updated dependencies [4a3c541]
+- Updated dependencies [9462cdc]
 - Updated dependencies [fcbf9a2]
 - Updated dependencies [63efd5d]
 - Updated dependencies [ed36047]

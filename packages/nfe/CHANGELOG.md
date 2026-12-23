@@ -21,6 +21,11 @@
   - `@sinete/nfse`: o dígito verificador do CNPJ ou CPF do `destinatario` é conferido na montagem, como o do prestador e o do tomador (`documento_invalido`).
   - `@sinete/sefaz-sim`: a DPS 1.02 sem o grupo `trib`, que o leiaute aceita, é emitida em vez de lançar erro.
   - `@sinete/ibs-cbs`: o README corrige o efeito do arredondamento da alíquota efetiva na compra governamental de 2027.
+- 9462cdc: Compra governamental de 2027 e 2028 na NF-e: a redistribuição do art. 473 da LC 214/2025 passa a ir na alíquota nominal, como pede a NT 2025.002 v1.61. Na compra da União, `pCBS` é a soma das alíquotas da CBS e do IBS, e `pIBSUF` e `pIBSMun` saem zerados. Na do Estado e do Distrito Federal, `pIBSUF` leva a soma do IBS, e na do Município, `pIBSMun`. Consórcio público e Comitê Gestor (`tpEnteGov` 5 e 6) deixam de ter redistribuição. Antes, só a alíquota efetiva era redistribuída, e a nota era recusada na montagem pela UB28-10, pela UB47-10 e pela UB66-10 (`ibscbs_regra_nt`).
+  
+  O `validar` segue a v1.61 na UB18-10, na UB37-10 e na UB56-20: a compra governamental tem a alíquota própria, e a regra não se aplica a nota complementar, a nota de crédito 01 nem a nota de débito 04 e 09. Na compra da União, uma classificação com percentual de redução diferente entre a CBS e o IBS (hoje só o 200025) é recusada com `ibscbs_classificacao_invalida` (`entrada_invalida`), porque a NT não diz como somar. O `NAO_IMPLEMENTADAS` lista a UB18-20 e a UB37-20, que conferem a nominal do IBS nesses casos e só entram em homologação em 29/03/2027.
+  
+  A regra já vale para os dois anos, mas a nota de 2028 continua recusada na montagem até o Senado fixar a alíquota da CBS e o redutor de compras governamentais daquele ano. A de 2027 passa a montar.
 - 63efd5d: Tabelas do IBS e da CBS no IT 2025.002 v1.71 (cClassTrib, 30/10/2026) e v1.70 (cCredPres), com a Calculadora offline da RFB V0074 (26/11/2026) no lugar da V0059.
   
   - Nove cClassTrib novos: 000006, 200055, 200056, 400003, 400004, 550026, 550027, 550028 e 550029.
@@ -33,7 +38,7 @@
 - 90527eb: NFC-e com fato gerador a partir de 01/01/2027: pagamento, troco e `pagamentoIgualTotal` passam a usar o `vNFTot`, que soma IBS, CBS e IS (NT 2025.002 v1.61, YA03-10, YA03-20 e YA09-10). Com o `vNF`, a SEFAZ recusaria a nota com 865 ou 869. Até 31/12/2026 os dois totais são iguais e nada muda. Na NF-e, só `pagamentoIgualTotal` muda.
   
   - Cobre do cliente o `vNFTot`, não o `vNF`, e informe os pagamentos por ele. Quem informa `vTroco` calcula pelo `vNFTot`. Quem não informa não precisa fazer nada.
-  - Atualize antes de 01/01/2027. A versão é minor: quem usa `^0.6.2` no `@sinete/nfe` ou `^0.9.1` no `sinete` precisa mudar a faixa no `package.json`.
+  - Atualize antes de 01/01/2027. A versão é minor, e a faixa antiga no `package.json` não a alcança. Quem usa o `sinete` passa para `^0.10.0`. Quem usa os pacotes separados sobe o `@sinete/nfe` para `^0.7.0` e, se usa o `@sinete/emissor`, sobe junto para `^0.4.0`, porque a 0.3 só aceita o `@sinete/nfe` 0.6.
 - Updated dependencies [4a3c541]
 - Updated dependencies [9462cdc]
 - Updated dependencies [63efd5d]
