@@ -77,6 +77,13 @@ describe('regime normal', () => {
       const errado = { ...vRec('4336.50'), impostos: { ...e.impostos, ibsCbs: troca } };
       expect(await achados(errado, opcoes(o))).toEqual([esperado]);
     }
+    // A inscrição na Suframa não muda valor nenhum: o total segue conhecido.
+    const inscricao = { ...vRec('4336.51'), emitente: { ...e.emitente, ISUFEmit: '123456788' } as Emitente };
+    expect(await achados(inscricao, opcoes(o))).toEqual([
+      'emitente.ISUFEmit 1016',
+      'emitente.ISUFEmit 1015',
+      'prestacao.vRec 531',
+    ]);
   });
 
   test('redução, sem alíquota, estorno e doação', async () => {
@@ -161,7 +168,7 @@ describe('CBS zero em área incentivada (NT 2026.002)', () => {
       CFOP: inicio.UF === fim.UF ? '5352' : '6352',
       inicio,
       fim,
-      emitente: { ...emitente, CRT: '3', IE, ISUFEmit: '12345678', endereco: { ...emitente.endereco, ...emit } },
+      emitente: { ...emitente, CRT: '3', IE, ISUFEmit: '12345679', endereco: { ...emitente.endereco, ...emit } },
       destinatario: { ...d, IE: completarIe('048888880', toma.UF), endereco: { ...d.endereco, ...toma } },
       ...extra,
     } as ExtraCte);
@@ -169,7 +176,7 @@ describe('CBS zero em área incentivada (NT 2026.002)', () => {
 
   test('zera a CBS e informa a que valeria fora da área', async () => {
     const m = await montado(naArea(MANAUS, ITACOATIARA));
-    expect(m.infCte.emit.ISUFEmit).toBe('12345678');
+    expect(m.infCte.emit.ISUFEmit).toBe('12345679');
     expect(m.infCte.imp.IBSCBS?.gIBSCBS?.gCBS).toEqual({
       pCBS: '0.00',
       gALCZFMCBS: { pAliqEfetRegCBS: '0.90', vTribRegCBS: '9.00' },
@@ -195,9 +202,24 @@ describe('CBS zero em área incentivada (NT 2026.002)', () => {
     expect(await achados(naArea(MANAUS, MANAUS, MANAUS, MANAUS, extra as never))).toEqual([]);
   });
 
+  test('o dígito da inscrição do emitente, com 8 ou 9 posições', async () => {
+    const com = (ISUFEmit: string) => {
+      const { emitente } = naArea(MANAUS, MANAUS);
+      return achados(naArea(MANAUS, MANAUS, MANAUS, MANAUS, { emitente: { ...emitente, ISUFEmit } as Emitente }));
+    };
+    // O exemplo do MOC da NF-e (8.4.3), as 8 posições sem o zero à esquerda, e os restos 0 e 1, que dão dígito 0.
+    for (const boa of ['123456789', '012345679', '12345679', '200001000', '200001060']) {
+      expect([boa, await com(boa)]).toEqual([boa, []]);
+    }
+    for (const ruim of ['123456788', '12345678', '200001001', '1234567AB']) {
+      expect([ruim, await com(ruim)]).toEqual([ruim, ['emitente.ISUFEmit 1016']]);
+    }
+    expect(await com('1234567')).toEqual(['emitente.ISUFEmit campo_invalido']);
+  });
+
   test('a inscrição de emitente de fora da área e o regime sem CBS', async () => {
     const { emitente } = cte();
-    const fora = { ...emitente, ISUFEmit: '12345678' } as Emitente;
+    const fora = { ...emitente, ISUFEmit: '12345679' } as Emitente;
     expect(await achados(cte({ emitente: fora }))).toEqual(['emitente.ISUFEmit 1015']);
     const simples = { ...naArea(MANAUS, MANAUS).emitente, CRT: '1' } as Emitente;
     const e = naArea(MANAUS, MANAUS, MANAUS, MANAUS, { emitente: simples });

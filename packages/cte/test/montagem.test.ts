@@ -323,6 +323,11 @@ describe('montarCte: regras do MOC', () => {
       ['destinatario.ISUF 251'],
     ],
     [
+      'dígito da inscrição na Suframa (G130)',
+      cte({ destinatario: destinatario({ ISUF: '123456788' }) }),
+      ['destinatario.ISUF 235', 'destinatario.ISUF 251'],
+    ],
+    [
       'tomador de fora que já está no CT-e (G156)',
       cte({ tomador: { outro: destinatario(), indIEToma: '1' } }),
       ['tomador.outro 799'],

@@ -68,6 +68,7 @@
   "suframa": {
     "ufs": ["AC", "AM", "RO", "RR"],
     "municipios": ["1600303", "1600600"],
-    "fonte": "MOC CT-e 4.00 Anexo I, regra G131 (251): AC, AM, RO, RR e, no AP, Macapá e Santana"
+    "fonte": "MOC CT-e 4.00 Anexo I, regra G131 (251): AC, AM, RO, RR e, no AP, Macapá e Santana",
+    "digito": "MOC NF-e e NFC-e, Visão Geral, itens 8.4.2 e 8.4.3 (moc.sped.fazenda.pr.gov.br, atualizado até a NT 2025.002 v1.61, lido em 2026-12-23): 8 ou 9 posições, módulo 11 com pesos de 2 a 9, e dígito 0 quando o resto é 0 ou 1. O MOC do CT-e e a NT 2026.002 mandam conferir o dígito sem dar o cálculo."
   }
 }
