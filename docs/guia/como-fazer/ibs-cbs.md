@@ -44,9 +44,34 @@ const nfe = await criarEmissorNfe({ pfx, senha, ambiente: 'homologacao', store, 
 - **Transição do art. 408.** `classificacao.indTransicao408: '1'` zera a CBS do fornecimento ainda tributado pelo PIS e pela Cofins.
 - **Monofasia de combustíveis (CST 620).** Informe `classificacao.gIBSCBSMono` no lugar do `vBC`. Veja a seção seguinte.
 - **Perda em estoque.** Na nota de débito 07, informe `classificacao.gEstornoCred` com os valores estornados e o dia da perda (`dPerda`).
-- **Crédito presumido, diferimento e devolução de tributos.** Para informar esses valores, use o grupo pronto. A classificação aceita `cCredPres`, mas a calculadora padrão retorna `ibscbs_nao_suportado` quando ele é informado, pois precisa dos percentuais de crédito por tributo. A classificação não tem campos para informar percentuais de diferimento nem de devolução de tributos.
+- **Diferimento (CST 510 e 515).** Informe em `classificacao.gDif` o percentual de cada tributo. Veja [Diferimento](#diferimento).
+- **Crédito presumido e devolução de tributos.** Para informar esses valores, use o grupo pronto. A classificação aceita `cCredPres`, mas a calculadora padrão retorna `ibscbs_nao_suportado` quando ele é informado, pois precisa dos percentuais de crédito por tributo. A classificação não tem campo para o percentual de devolução de tributos.
 
 As ocorrências do IBS/CBS voltam como as outras da montagem: `ErroDeValidacao` no emissor e `ocorrencias` no `montarNfe`. As ocorrências de um item apontam para `itens[n].impostos.ibsCbs` ou seus campos, com índice iniciado em zero. Alíquota desconhecida sai uma vez só, no primeiro item que precisa dela. Há também ocorrências em outros caminhos: violações das regras de totalização apontam para `total.IBSCBSTot`. A propriedade `origem` vale `entrada` quando a ocorrência aponta um valor informado na nota e `montagem` quando decorre do cálculo ou dos dados usados pelo sinete. As violações das regras da NT usam o código `ibscbs_regra_nt`, com a identificação da regra, o código de rejeição e a fonte na mensagem. Veja [como tratar as ocorrências de validação](ocorrencias-de-validacao.md).
+
+## Diferimento
+
+As CST 510 e 515 exigem o grupo de diferimento nos três tributos. O percentual é seu:
+
+```ts
+import type { ClassificacaoIbsCbs } from 'sinete/nfe';
+
+// Os percentuais são só um exemplo.
+const classificacao: ClassificacaoIbsCbs = {
+  CST: '510',
+  cClassTrib: '510001',
+  vBC: '1000.00',
+  gDif: { pDifUF: '100', pDifMun: '100', pDifCBS: '60' },
+};
+```
+
+- **Os três são obrigatórios.** Use zero no tributo sem diferimento.
+- **Sem `gDif`, vale a tabela do governo.** Ela traz 100% para os dois `cClassTrib` com diferimento, o 510001 e o 515001. Nenhuma regra da SEFAZ compara o percentual informado com o dela.
+- **O que o comprador paga.** O valor diferido sai do tributo do item, do `vItem` e do `vNFTot`. A cobrança é conferida contra esse total.
+- **Base do ICMS.** Com `ibsCbsNaBaseDoIcms: true`, entra na base só o que ficou por pagar na nota. Não encontramos documento oficial que diga se o valor diferido também entra, e a nota traz o aviso `icms_com_ibs_cbs_diferido`. Se no seu estado ele entra, informe o `vBC` do ICMS.
+- **Compra governamental.** O redutor reduz a alíquota antes do diferimento. A partir de 2027, os tributos são redistribuídos entre os entes, e os três percentuais têm de ser iguais.
+- **O que é recusado.** Diferimento em CST que não o tem, com redução da base (`gRedBC`) ou com CBS zero em área incentivada (`gALCZFMCBS`). Para os dois últimos não há regra publicada.
+- **Devolução de mercadoria.** Repita o `gDif` da nota de origem.
 
 ## Monofasia de combustíveis
 
@@ -168,7 +193,7 @@ const nfe = await criarEmissorNfe({
 
 | `ibsCbsNaBaseDoIcms` | Base do ICMS que o sinete calcula | Aviso |
 | --- | --- | --- |
-| `true` | valor da operação mais o IBS e a CBS do item | só com substituição tributária, veja abaixo |
+| `true` | valor da operação mais o IBS e a CBS do item | só com substituição tributária ou IBS e CBS diferidos, veja abaixo |
 | `false` | valor da operação | não |
 | não informada | valor da operação | `icms_sem_ibs_cbs` |
 
@@ -186,6 +211,7 @@ O que a opção alcança, e o que fica fora:
 | --- | --- |
 | Redução de base (`pRedBC`) | a redução é aplicada sobre a base já com IBS e CBS |
 | Diferimento (CST 51 e 90) | `vICMSOp` e `vICMSDif` partem da nova base |
+| IBS e CBS diferidos (CST 510 e 515) | entra na base só o que não foi diferido, com o aviso `icms_com_ibs_cbs_diferido`. Se o diferido também entra no seu estado, informe o `vBC` |
 | FCP da operação própria | usa a mesma base do ICMS |
 | `vBC` informado | fica como veio, e precisa chegar já reduzido |
 | Substituição tributária | fora. A base da ST por MVA continua sem IBS e CBS, e o `vICMSST` diminui, porque o ICMS próprio abatido é maior. Quando é o sinete que calcula a retenção, a nota traz o aviso `icms_st_menor_com_ibs_cbs`. Confira a regra do seu estado. Se IBS e CBS entram na base da ST, informe o `vBCST`. Se a dedução deve ser a de antes, informe o `vICMSDeducaoST`. No FCP da ST, que não tem campo de dedução, informe o `vBCFCPST`. Se o valor calculado está certo, repita-o em `vICMSST` e em `vFCPST`, e o aviso não vem. Fora da MVA (pauta e lista de preços, por exemplo), informe os dois também depois de ajustar o `vBCST` |
