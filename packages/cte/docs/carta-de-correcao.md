@@ -39,7 +39,7 @@ try {
 }
 ```
 
-O campo vedado lança `ErroDeValidacao` antes de assinar. É um erro, e não um `recusado`, porque nada foi enviado. A lista inclui o valor da prestação, a base e a alíquota do ICMS, o CNPJ e a inscrição do emitente, do remetente, do destinatário e do tomador informado à parte, o CFOP, o município de início e as NF-e (NT 2024.001). `campoVedadoNaCartaCorrecao('vPrest', 'vTPrest')` de `@sinete/cte`, responde por um campo, para a sua tela não oferecê-lo.
+O campo vedado lança `ErroDeValidacao` antes de assinar. É um erro, e não um `recusado`, porque nada foi enviado. A lista inclui o valor da prestação, a base e a alíquota do ICMS, o CNPJ e a inscrição do emitente, do remetente, do destinatário e do tomador informado à parte, o CFOP, o município de início e as NF-e (NT 2024.001). `campoVedadoNaCartaCorrecao('vPrest', 'vTPrest')` de `@sinete/cte`, responde por um campo, para a sua tela não oferecê-lo. No CT-e OS, passe `'67'` como terceiro argumento: a lista é outra.
 
 O caminho depende do erro:
 

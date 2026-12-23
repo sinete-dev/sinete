@@ -2,6 +2,8 @@
 
 A conexão caiu depois do envio, e não se sabe se a SEFAZ autorizou o CT-e. A regra é uma só: **nunca monte outro CT-e para o mesmo número**. Consulte a chave dos bytes que você gravou e, se ela não consta, reenvie os mesmos bytes.
 
+A exceção é a carga que já saiu com outro CT-e, em contingência. Aí o primeiro [só se consulta, nunca se reenvia](contingencia.md#o-ct-e-que-ficou-para-trás).
+
 Há dois jeitos de fazer isso. O emissor resolve sozinho, com um banco por trás, e é o recomendado para uma aplicação. O cliente dá os passos na mão, e serve para entender ou para quem já tem a própria camada de estado.
 
 ## Com o cliente
@@ -157,11 +159,11 @@ O primeiro desfecho é `pendente`: ninguém sabe ainda, e os bytes ficaram no st
 |---|---|
 | `autorizado` | nada: o `aoDecidir` já guardou. Se `situacaoAtual` vier `cancelado`, o CT-e foi autorizado e já está cancelado: o seu `aoDecidir` precisa guardá-lo assim |
 | `ja-guardado` | nada: a função `jaGuardado`, que você pode passar a `criarEmissorCte` ao lado do `aoDecidir`, respondeu que o CT-e já está no seu sistema |
-| `recusado` | mostrar o motivo, corrigir e emitir de novo com a mesma `ref` |
-| `pendente` | chamar `retomar` mais tarde, ou deixar para o job |
+| `recusado` | mostrar o motivo, corrigir e emitir de novo com a mesma `ref`. Os bytes recusados saem do store |
+| `pendente` | chamar `retomar` mais tarde, ou deixar para o job. Se a carga já saiu com outro CT-e, [não retome](contingencia.md#o-ct-e-que-ficou-para-trás) |
 | `divergente` | alguém precisa olhar. A SEFAZ tem outro CT-e no número ou, com `conteudo: 'sem-digval'`, a chave está autorizada, mas a resposta não prova que o conteúdo é o seu. Não emita outro antes de conferir |
 
-Para retomar tudo o que ficou parado, agende o `retomarPendentes` do `@sinete/emissor`, como em [retomar documentos pendentes](../../../docs/guia/como-fazer/retomada.md). Os registros do CT-e têm o `tipo` `cte`, que as páginas gerais ainda não listam e o tipo TypeScript `TipoDocumento` ainda não inclui.
+Para retomar tudo o que ficou parado, agende o `retomarPendentes` do `@sinete/emissor`, como em [retomar documentos pendentes](../../../docs/guia/como-fazer/retomada.md). Ele só pega o que foi gravado há até 3 dias, prazo que muda em `politica.idadeMaximaMs`. Os registros do CT-e têm o `tipo` `cte`, que as páginas gerais ainda não listam e o tipo TypeScript `TipoDocumento` ainda não inclui.
 
 A entrada que não passa na montagem lança `ErroDeValidacao`, com as [mesmas ocorrências](recusas.md) em `erro.ocorrencias`, antes de gravar qualquer coisa.
 

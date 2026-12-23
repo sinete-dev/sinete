@@ -6,7 +6,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
-import { relogioDoSistema } from '@sinete/core';
+import { contextoDeTempo, relogioDoSistema, relogioFixo } from '@sinete/core';
+import { montarCte } from '@sinete/cte';
 import { criarEmissorCte } from '@sinete/cte/emissor';
 import { gerarHtml } from '@sinete/da';
 import { criarMemoriaStore } from '@sinete/emissor/memoria';
@@ -107,6 +108,25 @@ describe('exemplos', () => {
     expect(dados as unknown).toEqual(cte());
     expect(chaveDaNfe(3)).toBe(chaveDoc(3));
   });
+
+  test('a off-line pelo emissor sai de `assinar`, e o CT-e refeito mantém a data e o número', async () => {
+    const { gerarPfx, opcoes, relogio } = await prepararSimulador();
+    const store = criarMemoriaStore({ relogio });
+    const emissor = await criarEmissorCte({ ...(await gerarPfx()), relogio, uf: 'MT', ambiente: 'homologacao', store });
+    const dhEmi = relogio.agora();
+    const contingencia = { tpEmis: '2', dhCont: dhEmi, xJust: 'Sem acesso a internet na filial' } as const;
+    const { id, xml } = await emissor.assinar({ ...dados, contingencia });
+    expect(id[34]).toBe('2');
+    relogio.avancar(3 * 3_600_000);
+    const tempo = contextoDeTempo({ emissao: relogioFixo(dhEmi) });
+    const refeito = await montarCte({ ...dados, contingencia }, { ...opcoes, tempo });
+    if (!refeito.ok) throw new Error(JSON.stringify(refeito.ocorrencias));
+    const data = /<dhEmi>[^<]+/.exec(xml)?.[0] as string;
+    expect(refeito.valor.xml).toContain(data);
+    expect(refeito.valor.chave.slice(0, 35)).toBe(id.slice(0, 35));
+    expect((await emissor.cliente.autorizar(xml)).cStat).toBe('100');
+    await emissor.fechar();
+  }, 60_000);
 
   test('o emissor de homologação abre com o PFX da empresa, sem ir à rede', async () => {
     const relogio = relogioDoSistema;

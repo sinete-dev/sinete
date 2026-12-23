@@ -9,7 +9,18 @@ Duas saídas para quando o CT-e não pode ser autorizado do jeito normal:
 | A carga sai com | o DACTE de contingência, sem protocolo | o DACTE normal |
 | Não serve para | o CT-e de substituição | o complementar e o de substituição |
 
-**O número é sempre novo.** O CT-e que já foi enviado como normal pode ter sido autorizado, mesmo sem resposta, e o número dele não se reaproveita em contingência. [Consulte a chave dele](sem-resposta.md) quando a SEFAZ voltar.
+**O número é sempre novo.** O CT-e que já foi enviado como normal pode ter sido autorizado, mesmo sem resposta, e o número dele não se reaproveita em contingência.
+
+## O CT-e que ficou para trás
+
+Vale para as três formas desta página, com o cliente ou com o emissor. Se um envio normal ficou sem resposta e você emitiu outro CT-e para a mesma carga, em contingência, **nunca mais transmita o primeiro**. Se ele não tinha chegado à SEFAZ, o reenvio o autoriza, e a carga fica com dois CT-e.
+
+Quando a SEFAZ voltar, só consulte a chave dele, com `cliente.consultar(chave)`:
+
+- **autorizado:** [cancele-o](cancelamento.md), porque a carga saiu com o outro;
+- **217, não consta:** não faça nada.
+
+Não use `resolverEnvioSemResposta` nem `retomar` para isso, porque o passo seguinte deles é reenviar. No emissor, emita o CT-e de contingência com outra `ref`: com a mesma, ele acha os bytes gravados, ignora a entrada nova e transmite o primeiro. E tire a `ref` antiga do job, com o `deveRetomar` do `retomarPendentes`.
 
 ## Off-line
 
@@ -65,9 +76,17 @@ depois das 168 horas: 150
 
 O 100 e o 150 são autorizações, e os dois voltam como `autorizado`. O 150 diz que a transmissão passou de 168 horas da emissão (NT 2026.004). A recusa 228, de emissão com mais de 168 horas, não vale para a off-line: não monte outro CT-e. Ainda assim, transmita assim que puder. As regras de MG são próprias, e a NT não diz se a UF aceita a off-line. Confirme com a SEFAZ-MG.
 
-Com o [emissor](sem-resposta.md), passe a mesma `contingencia` na entrada de `emitir`. Sem rede, o desfecho é `pendente`, os bytes ficam no store para o DACTE, e `retomar` os transmite depois.
+### Se o off-line for recusado
 
-**Use outra `ref`** quando a emissão normal ficou `pendente`. Com a mesma, o emissor acha os bytes gravados, ignora a entrada nova e retransmite o CT-e normal. A `ref` antiga continua pendente, e **não a retome**: se o CT-e normal nunca chegou à SEFAZ, `retomar` o transmite, e a carga fica com dois. Tire-a também do job, com o `deveRetomar` do `retomarPendentes`. Quando a SEFAZ voltar, consulte a chave dela com `emissor.cliente.consultar`. Se foi autorizado, cancele-o, porque a carga saiu com o outro. Se não consta (217), não há o que fazer. Antes de imprimir, confira se a chave gravada tem `2` na posição 35.
+A carga já saiu com o DACTE dele, então não troque o número. O MOC (Visão Geral, item 11.5.2) manda gerar o CT-e de novo com a mesma série e o mesmo número, corrigir o erro e pedir a autorização. Não podem mudar o valor, o imposto, o emitente, o tomador, o remetente, o destinatário nem a data de emissão. Se o DACTE mudar, imprima e entregue o novo.
+
+Para manter a data, monte com o relógio parado na hora original: `contextoDeTempo({ emissao: relogioFixo(...) })`, de `@sinete/core`. O 108 e o 109 são diferentes: o serviço está parado, e o CT-e não tem erro. Transmita os mesmos bytes mais tarde.
+
+### Com o emissor
+
+**Não use `emissor.emitir` para a off-line.** Ele tenta transmitir na hora e, numa recusa, mesmo a 108 de serviço parado, apaga do store os bytes assinados. O CT-e que já acompanha a carga se perderia.
+
+Use `emissor.assinar({ ...dados, contingencia })`, que devolve `id` (a chave) e `xml` sem ir à rede. Grave o `xml` no seu banco, imprima e, quando o acesso voltar, transmita com `emissor.cliente`, pelas funções `enviar` e `retomar` de [resolver um envio sem resposta](sem-resposta.md).
 
 ## SVC
 
@@ -169,7 +188,7 @@ guardar viagem-2 autorizado
 viagem-2 autorizado 100 tpEmis 1
 ```
 
-O emissor muda o `tpEmis`, mas **não troca o número**. A cada nova emissão depois de um 108 ou 109, passe outro `nCT`, como o exemplo faz: ela pode sair pela SVC, que não reaproveita o número de um CT-e já enviado como normal. A off-line nunca entra sozinha.
+O emissor muda o `tpEmis`, mas **não troca o número**. A cada nova emissão depois de um 108 ou 109, passe outro `nCT`, como o exemplo faz: ela pode sair pela SVC, que não reaproveita o número de um CT-e já enviado como normal. O envio que ficou `pendente` por falta de resposta também conta como falha: se você emitir outro CT-e para aquela carga, ele [fica para trás](#o-ct-e-que-ficou-para-trás). A off-line nunca entra sozinha.
 
 ## Armadilhas
 
