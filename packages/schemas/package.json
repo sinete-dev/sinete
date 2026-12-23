@@ -65,6 +65,22 @@
       "types": "./dist/nfe/evento-credito-presumido/PL_010d.d.ts",
       "default": "./dist/nfe/evento-credito-presumido/PL_010d.js"
     },
+    "./nfe/evento-previsao-entrega/PL_010d": {
+      "types": "./dist/nfe/evento-previsao-entrega/PL_010d.d.ts",
+      "default": "./dist/nfe/evento-previsao-entrega/PL_010d.js"
+    },
+    "./nfe/evento-aceite-nota-credito/PL_010d": {
+      "types": "./dist/nfe/evento-aceite-nota-credito/PL_010d.d.ts",
+      "default": "./dist/nfe/evento-aceite-nota-credito/PL_010d.js"
+    },
+    "./nfe/evento-imobilizacao/PL_010d": {
+      "types": "./dist/nfe/evento-imobilizacao/PL_010d.d.ts",
+      "default": "./dist/nfe/evento-imobilizacao/PL_010d.js"
+    },
+    "./nfe/evento-cancelamento-evento/PL_010d": {
+      "types": "./dist/nfe/evento-cancelamento-evento/PL_010d.d.ts",
+      "default": "./dist/nfe/evento-cancelamento-evento/PL_010d.js"
+    },
     "./nfe/evento-confirmacao-operacao/PL_010d": {
       "types": "./dist/nfe/evento-confirmacao-operacao/PL_010d.d.ts",
       "default": "./dist/nfe/evento-confirmacao-operacao/PL_010d.js"

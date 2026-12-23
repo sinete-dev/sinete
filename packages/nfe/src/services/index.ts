@@ -4,10 +4,12 @@
  */
 
 export type {
+  AceiteNotaCreditoPedido,
   AutorDocumento,
   AutorizarOpcoes,
   Cadastro,
   CadastroPedido,
+  CancelamentoDeEventoPedido,
   CancelamentoPedido,
   CancelamentoSubstituicaoPedido,
   CartaCorrecaoPedido,
@@ -23,11 +25,14 @@ export type {
   EnvioOpcoes,
   Espera,
   EventoRegistrado,
+  EventoRtcOpcoes,
+  ImobilizacaoPedido,
   Inutilizacao,
   InutilizacaoPedido,
   ManifestacaoPedido,
   ManifestacaoTipo,
   PoliticaRecibo,
+  PrevisaoEntregaPedido,
   ProtocoloNfe,
   RecusadoConsulta,
   RecusadoEpec,
@@ -41,6 +46,7 @@ export type {
 } from './client.ts';
 export { autorizadorContingencia, criarClienteNfe } from './client.ts';
 export type { ItemDoCreditoPresumido, PercentualDoCreditoSolicitado } from './credito-presumido.ts';
+export type { EventoCancelavel, ItemImobilizado } from './eventos-rtc.ts';
 export { descomprimirGzipBase64 } from './gzip.ts';
 export type { DocumentoAssinado } from './proc.ts';
 export { documentoAssinado, nfeAssinadaDoProc, recortarElemento } from './proc.ts';
