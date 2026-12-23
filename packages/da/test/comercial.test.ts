@@ -80,7 +80,7 @@ function xmlDe(
 const de = (xml: string) => valoresComerciais(readNota(xml));
 
 describe('valores comerciais', () => {
-  test('tributo sobre mais que o valor líquido vai todo no produto, e o desconto fica como no XML', () => {
+  test('tributo sobre o valor cheio de um item quase gratuito vai todo no produto, e o desconto fica como no XML', () => {
     const v = de(
       xmlDe(
         [{ vProd: '100.00', extras: '<vDesc>99.99</vDesc>', vBC: '100.00', vIBS: '0.05', vCBS: '10.40' }],
@@ -91,6 +91,39 @@ describe('valores comerciais', () => {
     expect(v.itens[0]).toMatchObject({ vProd: '110.45', vDesc: '99.99' });
     expect(v.tot).toMatchObject({ vProd: '110.45', vDesc: '99.99' });
     expect(v.total).toBe('10.46');
+  });
+
+  test('monofásico ad valorem sobre o valor cheio: o desconto também fica como no XML', () => {
+    const mono =
+      '<gIBSCBSMono><gIBSMonoAdValorem><gMonoPadrao><vBCMono>100.00</vBCMono><pAliqMonoUF>1.0000</pAliqMonoUF><vIBSMonoUF>1.00</vIBSMonoUF><pAliqMonoMun>0.5000</pAliqMonoMun><vIBSMonoMun>0.50</vIBSMonoMun><vIBSMono>1.50</vIBSMono></gMonoPadrao></gIBSMonoAdValorem>' +
+      '<vTotIBSMonoItem>1.50</vTotIBSMonoItem></gIBSCBSMono>';
+    const v = de(
+      xmlDe(
+        [{ vProd: '100.00', extras: '<vDesc>99.99</vDesc>', mono }],
+        { vProd: '100.00', vDesc: '99.99', vNF: '0.01' },
+        '1.51',
+      ),
+    );
+    expect(v.itens[0]).toMatchObject({ vProd: '101.50', vDesc: '99.99' });
+  });
+
+  test('IS dentro da base da CBS: o desconto comum leva a parte dele', () => {
+    // Líquido de 80,00, IS de 2,00 e CBS de 10,40% sobre 82,00.
+    const xml = xmlDe(
+      [
+        {
+          vProd: '100.00',
+          extras: '<vDesc>20.00</vDesc>',
+          vBC: '82.00',
+          vCBS: '8.53',
+          vIS: '2.00',
+          adRemIS: '0.0000',
+        },
+      ],
+      { vProd: '100.00', vDesc: '20.00', vNF: '80.00' },
+      '90.53',
+    ).replace('<vBCIS>82.00', '<vBCIS>80.00');
+    expect(de(xml).itens[0]).toMatchObject({ vProd: '113.16', vDesc: '22.63' });
   });
 
   test('preço de gôndola: três unidades a 9,99 com os tributos dentro', () => {
