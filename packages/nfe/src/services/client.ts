@@ -42,7 +42,9 @@ import {
   resNFeElement,
   retDistDFeInt,
 } from '@sinete/schemas/nfe/dist-dfe/PL_NFeDistDFe_104';
+import { TEvento_infEvento as TEventoAceiteNotaCredito } from '@sinete/schemas/nfe/evento-aceite-nota-credito/PL_010d';
 import { TEvento_infEvento as TEventoCanc, TRetEnvEvento } from '@sinete/schemas/nfe/evento-cancelamento/PL_010d';
+import { TEvento_infEvento as TEventoCancelamentoDeEvento } from '@sinete/schemas/nfe/evento-cancelamento-evento/PL_010d';
 import type { TEvento_infEvento_detEvento as DetCancSubst } from '@sinete/schemas/nfe/evento-cancelamento-substituicao/PL_010d';
 import { TEvento_infEvento as TEventoCancSubst } from '@sinete/schemas/nfe/evento-cancelamento-substituicao/PL_010d';
 import type { TEvento_infEvento_detEvento as DetCce } from '@sinete/schemas/nfe/evento-cce/PL_010d';
@@ -51,7 +53,9 @@ import { TEvento_infEvento as TEventoCiencia } from '@sinete/schemas/nfe/evento-
 import { TEvento_infEvento as TEventoConfirmacao } from '@sinete/schemas/nfe/evento-confirmacao-operacao/PL_010d';
 import { TEvento_infEvento as TEventoCreditoPresumido } from '@sinete/schemas/nfe/evento-credito-presumido/PL_010d';
 import { TEvento_infEvento as TEventoDesconhecimento } from '@sinete/schemas/nfe/evento-desconhecimento-operacao/PL_010d';
+import { TEvento_infEvento as TEventoImobilizacao } from '@sinete/schemas/nfe/evento-imobilizacao/PL_010d';
 import { TEvento_infEvento as TEventoNaoRealizada } from '@sinete/schemas/nfe/evento-operacao-nao-realizada/PL_010d';
+import { TEvento_infEvento as TEventoPrevisaoEntrega } from '@sinete/schemas/nfe/evento-previsao-entrega/PL_010d';
 import { TInutNFe_infInut, TRetInutNFe } from '@sinete/schemas/nfe/inutilizacao/PL_010d';
 import { TRetConsReciNFe, TRetEnviNFe } from '@sinete/schemas/nfe/PL_010i';
 import { consStatServElement, TRetConsStatServ } from '@sinete/schemas/nfe/status-servico/PL_009q';
@@ -62,6 +66,8 @@ import { lerChaveAcesso, lerCnpj, lerCpf } from '@sinete/validators';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
 import type { ItemDoCreditoPresumido } from './credito-presumido.ts';
 import { detCreditoPresumido } from './credito-presumido.ts';
+import type { EventoCancelavel, ItemImobilizado } from './eventos-rtc.ts';
+import { detAceiteNotaCredito, detCancelamentoDeEvento, detImobilizacao, detPrevisaoEntrega } from './eventos-rtc.ts';
 import { descomprimirGzipBase64 } from './gzip.ts';
 import { cstatEm, rejeitado } from './outcome.ts';
 import type { DocumentoAssinado } from './proc.ts';
@@ -336,7 +342,25 @@ export interface ManifestacaoPedido {
   readonly autor?: AutorDocumento;
 }
 
-export interface CreditoPresumidoPedido {
+/** O que os eventos da reforma tributária (NT 2026.011) têm em comum no pedido. */
+export interface EventoRtcOpcoes {
+  /**
+   * `cOrgao` do evento. A NT 2026.011 só diz "código da UF para este evento", e só no cancelamento (110001), então o
+   * padrão é a UF de quem solicita. Não foi conferido na SEFAZ: se ela recusar com 250 ou 657, informe aqui o código que
+   * ela pedir.
+   */
+  readonly cOrgao?: string;
+  /** Versão do aplicativo (`verAplic`, até 20 caracteres); padrão `sinete <versão do @sinete/nfe>`. */
+  readonly verAplic?: string;
+  /**
+   * Recebe o `<evento>` assinado antes do envio, que espera a promessa. Guarde-o: se a resposta se perder, o reenvio com
+   * o mesmo número volta com 573, sem o protocolo, e este texto é o que diz o que foi pedido. O reenvio monta e
+   * assina outro evento, e chama esta função de novo: guarde cada um, sem trocar o anterior. Se lançar, nada é enviado.
+   */
+  readonly aoAssinar?: (eventoAssinado: string) => void | Promise<void>;
+}
+
+export interface CreditoPresumidoPedido extends EventoRtcOpcoes {
   /** Chave da NF-e de aquisição que dá direito ao crédito. */
   readonly chave: string;
   /**
@@ -356,18 +380,69 @@ export interface CreditoPresumidoPedido {
   /** Padrão: o emitente da chave ou, para o destinatário, `ClienteNfeOpcoes.autor`. */
   readonly autor?: AutorDocumento;
   /**
-   * `cOrgao` do evento. A NT 2026.011 só diz "código da UF para este evento", e só no cancelamento (110001), então o
-   * padrão é a UF de quem solicita. Não foi conferido na SEFAZ: se ela recusar com 250 ou 657, informe aqui o código que
-   * ela pedir.
-   */
-  readonly cOrgao?: string;
-  /** Versão do aplicativo (`verAplic`, até 20 caracteres); padrão `sinete <versão do @sinete/nfe>`. */
-  readonly verAplic?: string;
-  /**
    * Com o dataset do IBS/CBS (`carregarDatasetEmbarcado()`), confere cada código com a tabela `cCredPres` antes de
    * assinar: se existe, se é de evento e quais tributos exige ou veda. Sem ele, quem confere é a SEFAZ.
    */
   readonly dataset?: DatasetIbsCbs;
+}
+
+export interface PrevisaoEntregaPedido extends EventoRtcOpcoes {
+  /** Chave da NF-e emitida. */
+  readonly chave: string;
+  /** Nova previsão de entrega ou de disponibilização (`AAAA-MM-DD`), da emissão até 3 meses depois dela. */
+  readonly dPrevEntrega: string;
+  /** UF do emitente (`cOrgaoAutor`). Padrão: a da chave. */
+  readonly ufAutor?: Uf;
+  /**
+   * 1 a 99, padrão 1. Cada atualização da mesma nota substitui a anterior e leva o número seguinte. Sem resposta,
+   * reenvie com o mesmo número: 573 quer dizer que ele já está registrado.
+   */
+  readonly nSeqEvento?: number;
+  /** Padrão: o CNPJ ou CPF do emitente na chave. */
+  readonly autor?: AutorDocumento;
+}
+
+export interface AceiteNotaCreditoPedido extends EventoRtcOpcoes {
+  /** Chave da nota de crédito recebida (`finNFe` 5), do tipo 01 (multa e juros) ou 04 (redução de valores). */
+  readonly chave: string;
+  /** `true` concorda com os valores lançados a débito na apuração, e `false` não concorda. */
+  readonly aceita: boolean;
+  /** UF do destinatário (`cOrgaoAutor`). Padrão: `ClienteNfeOpcoes.uf`. */
+  readonly ufAutor?: Uf;
+  /** 1 a 99, padrão 1. Uma resposta nova substitui a anterior e leva o número seguinte. */
+  readonly nSeqEvento?: number;
+  /** O destinatário da nota de crédito. Padrão: `ClienteNfeOpcoes.autor`. */
+  readonly autor?: AutorDocumento;
+}
+
+export interface ImobilizacaoPedido extends EventoRtcOpcoes {
+  /** Chave da NF-e de compra. */
+  readonly chave: string;
+  readonly itens: readonly ItemImobilizado[];
+  /** UF de quem comprou (`cOrgaoAutor`). Padrão: `ClienteNfeOpcoes.uf`. */
+  readonly ufAutor?: Uf;
+  /**
+   * 1 a 99, padrão 1. Cada imobilização nova da mesma nota soma às anteriores e leva o número seguinte. Sem resposta,
+   * reenvie com o mesmo número: 573 quer dizer que ele já está registrado.
+   */
+  readonly nSeqEvento?: number;
+  /** Quem comprou. Padrão: `ClienteNfeOpcoes.autor`. */
+  readonly autor?: AutorDocumento;
+}
+
+export interface CancelamentoDeEventoPedido extends EventoRtcOpcoes {
+  /** Chave da NF-e a que o evento está ligado. */
+  readonly chave: string;
+  /** Tipo do evento a cancelar. O da nota (110111) é `cancelar`, e a solicitação de crédito presumido não se cancela. */
+  readonly tpEvento: EventoCancelavel;
+  /** Sequencial do evento a cancelar. O cancelamento leva o mesmo número. */
+  readonly nSeqEvento: number;
+  /** Protocolo de registro do evento a cancelar. */
+  readonly nProt: string;
+  /** UF do autor, a mesma do evento a cancelar (rejeição 1178). Padrão: `ClienteNfeOpcoes.uf`. */
+  readonly ufAutor?: Uf;
+  /** O mesmo autor do evento a cancelar (rejeição 1113). Padrão: `ClienteNfeOpcoes.autor`. */
+  readonly autor?: AutorDocumento;
 }
 
 export interface InutilizacaoPedido {
@@ -431,6 +506,23 @@ export interface ClienteNfe {
    * cancela, e o estorno (211118) só entra em produção em 05/04/2027.
    */
   solicitarCreditoPresumido(p: CreditoPresumidoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
+  /**
+   * Informa que itens comprados passaram ao ativo imobilizado (evento 211130, NT 2026.011), registrado na SVRS para
+   * qualquer UF. Quem informa é o destinatário da nota. Cancela-se com `cancelarEvento`.
+   */
+  informarImobilizacao(p: ImobilizacaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
+  /**
+   * Atualiza a data de previsão de entrega de uma nota já autorizada (evento 112150, NT 2026.011), na SVRS. Quem informa é
+   * o emitente. Não se cancela: outra atualização substitui esta.
+   */
+  atualizarPrevisaoEntrega(p: PrevisaoEntregaPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
+  /**
+   * Diz se o destinatário concorda com o débito que uma nota de crédito lançou na apuração dele (evento 211128,
+   * NT 2026.011), na SVRS. Não se cancela: outra resposta substitui esta.
+   */
+  responderNotaCredito(p: AceiteNotaCreditoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
+  /** Cancela um evento da reforma tributária (110001, NT 2026.011), na SVRS. Quem cancela é o autor do evento. */
+  cancelarEvento(p: CancelamentoDeEventoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
   /**
    * Inutiliza uma faixa de números no autorizador normal da UF. AC, BA e SP desligaram o serviço em 11/11/2026: a partir
    * daí, lança `ErroServicoNaoOferecido` sem enviar (NT 2023.002 v1.02, itens 2.5 e 5.1).
@@ -643,6 +735,7 @@ interface EventoPedido {
   /** Fuso do `dhEvento`. */
   readonly offsetMinutes: number;
   readonly signal: AbortSignal | undefined;
+  readonly aoAssinar?: EventoRtcOpcoes['aoAssinar'];
 }
 
 /** Cria o cliente dos serviços da NF-e. */
@@ -860,8 +953,35 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
     const infEl = primeiroFilho(lerXml(evento).raiz, 'infEvento', NFE_NS) as ElementoXml;
     schemaIssues('evento', validar(p.ct, infEl));
     const assinado = await assinarXml(evento, { id }, opcoesDoCliente.assinador);
+    await p.aoAssinar?.(assinado);
     return (await transmitirEvento({ ...p, assinado })).resultado;
   }
+
+  /** UF de quem assina um evento da reforma: a informada ou a das opções do cliente. */
+  const ufDoAutor = (uf: Uf | undefined, tpEvento: string): { readonly uf: Uf; readonly cUF: CUf } => {
+    if (uf === undefined) return ufPadrao(`o evento ${tpEvento}`);
+    const cUF = ufPorSigla(uf)?.cUF;
+    if (cUF === undefined) throw new ErroDeConfiguracao(`UF inválida: ${String(uf)}`);
+    return { uf, cUF };
+  };
+
+  /** NT 2026.011, item 2.1: os eventos da reforma são autorizados na SVRS, seja qual for a UF. */
+  const enviarEventoRtc = (
+    p: EventoRtcOpcoes,
+    c: ChaveAcesso,
+    autor: { readonly uf: Uf; readonly cUF: CUf },
+    opcoes: EnvioOpcoes | undefined,
+    evento: Pick<EventoPedido, 'ct' | 'tpEvento' | 'nSeqEvento' | 'detEvento' | 'autor'>,
+  ): Promise<ResultadoEvento> =>
+    enviarEvento({
+      ...evento,
+      chave: c.chave,
+      cOrgao: p.cOrgao ?? autor.cUF,
+      aoAssinar: p.aoAssinar,
+      endpoint: nfeEndpoint({ ambiente: opcoesDoCliente.ambiente, servico: 'RecepcaoEvento', autorizador: 'SVRS' }),
+      offsetMinutes: offsetDe(autor.uf),
+      signal: opcoes?.signal,
+    });
 
   /** Envia um evento já assinado. `retorno` é o `infEvento` do `retEvento`, quando o lote foi processado. */
   async function transmitirEvento(
@@ -1118,22 +1238,62 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
     async solicitarCreditoPresumido(p: CreditoPresumidoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento> {
       const c = chaveValida(p.chave, 'chave');
       const doEmitente = p.tpAutor === '1';
-      const ufAutor = p.ufAutor ?? (doEmitente ? c.uf : ufPadrao('o evento 211110 do destinatário').uf);
-      const cUF = ufPorSigla(ufAutor)?.cUF;
-      if (cUF === undefined) throw new ErroDeConfiguracao(`UF inválida: ${String(ufAutor)}`);
-      const detEvento = detCreditoPresumido(p, c, cUF);
-      return enviarEvento({
+      const uf = ufDoAutor(p.ufAutor ?? (doEmitente ? c.uf : undefined), '211110');
+      return enviarEventoRtc(p, c, uf, opcoes, {
         ct: TEventoCreditoPresumido,
         tpEvento: '211110',
-        chave: c.chave,
         nSeqEvento: p.nSeqEvento ?? 1,
-        cOrgao: p.cOrgao ?? cUF,
+        detEvento: detCreditoPresumido(p, c, uf.cUF),
         autor: doEmitente ? autorDoEmitente(p.autor, c) : autorPadrao(p.autor, 'autor'),
-        detEvento,
-        // NT 2026.011, item 2.1: os eventos da reforma são autorizados na SVRS, seja qual for a UF.
-        endpoint: nfeEndpoint({ ambiente: opcoesDoCliente.ambiente, servico: 'RecepcaoEvento', autorizador: 'SVRS' }),
-        offsetMinutes: offsetDe(ufAutor),
-        signal: opcoes?.signal,
+      });
+    },
+
+    async informarImobilizacao(p: ImobilizacaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento> {
+      const c = chaveValida(p.chave, 'chave');
+      const uf = ufDoAutor(p.ufAutor, '211130');
+      return enviarEventoRtc(p, c, uf, opcoes, {
+        ct: TEventoImobilizacao,
+        tpEvento: '211130',
+        nSeqEvento: p.nSeqEvento ?? 1,
+        detEvento: detImobilizacao(p, c, uf.cUF),
+        autor: autorPadrao(p.autor, 'autor'),
+      });
+    },
+
+    async atualizarPrevisaoEntrega(p: PrevisaoEntregaPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento> {
+      const c = chaveValida(p.chave, 'chave');
+      const uf = ufDoAutor(p.ufAutor ?? c.uf, '112150');
+      return enviarEventoRtc(p, c, uf, opcoes, {
+        ct: TEventoPrevisaoEntrega,
+        tpEvento: '112150',
+        nSeqEvento: p.nSeqEvento ?? 1,
+        detEvento: detPrevisaoEntrega(p, c, uf.cUF),
+        autor: autorDoEmitente(p.autor, c),
+      });
+    },
+
+    async responderNotaCredito(p: AceiteNotaCreditoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento> {
+      const c = chaveValida(p.chave, 'chave');
+      const uf = ufDoAutor(p.ufAutor, '211128');
+      return enviarEventoRtc(p, c, uf, opcoes, {
+        ct: TEventoAceiteNotaCredito,
+        tpEvento: '211128',
+        nSeqEvento: p.nSeqEvento ?? 1,
+        detEvento: detAceiteNotaCredito(p, c, uf.cUF),
+        autor: autorPadrao(p.autor, 'autor'),
+      });
+    },
+
+    async cancelarEvento(p: CancelamentoDeEventoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento> {
+      const c = chaveValida(p.chave, 'chave');
+      const uf = ufDoAutor(p.ufAutor, '110001');
+      return enviarEventoRtc(p, c, uf, opcoes, {
+        ct: TEventoCancelamentoDeEvento,
+        tpEvento: '110001',
+        // P15: o número do evento a ser cancelado.
+        nSeqEvento: p.nSeqEvento,
+        detEvento: detCancelamentoDeEvento(p, c, uf.cUF),
+        autor: autorPadrao(p.autor, 'autor'),
       });
     },
 

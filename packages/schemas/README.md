@@ -35,6 +35,10 @@ Cada subpath é autocontido e exporta, com o mesmo identificador, o tipo TS e o 
 | `nfe/evento-cancelamento-substituicao/PL_010d` | PL_010d_v1.03 + Evento_CancSubst_v1.01 (e110112, só NFC-e) | as mesmas |
 | `nfe/evento-epec/PL_010d` | PL_010d_v1.03 + Evento_EPEC_PL_v1.01 (e110140) | as mesmas |
 | `nfe/evento-credito-presumido/PL_010d` | PL_010d_v1.03 + pasta `Evento` do PL_010i_v1.03 (e211110) | as mesmas |
+| `nfe/evento-previsao-entrega/PL_010d` | idem (e112150) | as mesmas |
+| `nfe/evento-aceite-nota-credito/PL_010d` | idem (e211128) | as mesmas |
+| `nfe/evento-imobilizacao/PL_010d` | idem (e211130) | as mesmas |
+| `nfe/evento-cancelamento-evento/PL_010d` | idem (e110001) | as mesmas |
 | `nfe/evento-confirmacao-operacao/PL_010d` | PL_010d_v1.03 + Evento_ManifestaDest_PL_v1.01 (e210200) | as mesmas |
 | `nfe/evento-ciencia-operacao/PL_010d` | idem (e210210) | as mesmas |
 | `nfe/evento-desconhecimento-operacao/PL_010d` | idem (e210220) | as mesmas |

@@ -38,10 +38,12 @@ export { formatarDecimal, problemaDeFormato } from './format.ts';
 export type { CodigoOcorrenciaNfe } from './issues.ts';
 export { CODIGOS_OCORRENCIA_NFE } from './issues.ts';
 export type {
+  ApuracaoIbsCbs,
   ClassificacaoIbsCbs,
   Cobranca,
   Contingencia,
   CreditoPresumidoIbsCbs,
+  CreditoPresumidoZfmIbs,
   Crt,
   CstPisCofinsOutras,
   DadosNfe,
@@ -129,10 +131,12 @@ export { rotuloDoCaminho } from './rotulo.ts';
 export type { CalculadoraIbsCbsOpcoes, GrupoIbsCbs } from './rtc.ts';
 export { calculadoraIbsCbs, carregarDatasetEmbarcado, localDaOperacao } from './rtc.ts';
 export type {
+  AceiteNotaCreditoPedido,
   AutorDocumento,
   AutorizarOpcoes,
   Cadastro,
   CadastroPedido,
+  CancelamentoDeEventoPedido,
   CancelamentoPedido,
   CancelamentoSubstituicaoPedido,
   CartaCorrecaoPedido,
@@ -148,12 +152,15 @@ export type {
   EnvioOpcoes,
   Espera,
   EventoRegistrado,
+  EventoRtcOpcoes,
+  ImobilizacaoPedido,
   Inutilizacao,
   InutilizacaoAnterior,
   InutilizacaoPedido,
   ManifestacaoPedido,
   ManifestacaoTipo,
   PoliticaRecibo,
+  PrevisaoEntregaPedido,
   ProtocoloNfe,
   RecusadoConsulta,
   RecusadoEpec,
@@ -168,6 +175,7 @@ export type {
 } from './services/client.ts';
 export { autorizadorContingencia, criarClienteNfe } from './services/client.ts';
 export type { ItemDoCreditoPresumido, PercentualDoCreditoSolicitado } from './services/credito-presumido.ts';
+export type { EventoCancelavel, ItemImobilizado } from './services/eventos-rtc.ts';
 export { descomprimirGzipBase64 } from './services/gzip.ts';
 export type { DocumentoAssinado } from './services/proc.ts';
 export { documentoAssinado, nfeAssinadaDoProc, recortarElemento } from './services/proc.ts';
