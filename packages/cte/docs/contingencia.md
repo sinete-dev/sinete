@@ -154,13 +154,14 @@ Para manter a data, leia o `dhEmi` do XML gravado e use o relógio parado nele: 
 Se o emissor deixou o CT-e `pendente` e o erro é mesmo de dado, como uma chave de NF-e errada, tire a gravação do store antes de emitir o corrigido com a mesma `ref`. Uma retomada pode ter autorizado o CT-e sem a resposta chegar, e descartar nesse momento perde o XML do documento que vale. O programa é `refazer-offline.ts`. O CT-e 24 não chegou à SEFAZ, e o 25 foi autorizado sem a resposta chegar:
 
 ```ts exemplos/refazer-offline.ts
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { contextoDeTempo, relogioFixo } from '@sinete/core';
 import type { ElementoXml } from '@sinete/core/xml';
 import { lerXml, primeiroFilho, textoDe } from '@sinete/core/xml';
 import { CTE_NS } from '@sinete/cte';
 import type { EntradaCte } from '@sinete/cte/emissor';
 import { criarEmissorCte } from '@sinete/cte/emissor';
+import type { RegistroTransmissao } from '@sinete/emissor';
 import { criarMemoriaStore } from '@sinete/emissor/memoria';
 import { dados } from './dados.ts';
 import { prepararSimulador } from './simulador.ts';
@@ -196,23 +197,27 @@ async function refazerOffline(ref: string, corrigidos: typeof dados): Promise<st
   const trava = await store.travar(tipo, ref, 60_000);
   if (trava === undefined) return 'em transmissão, tente mais tarde';
   let entrada: EntradaCte | undefined;
+  let meta: RegistroTransmissao['meta'] = {};
   try {
     const gravado = await store.ler(tipo, ref);
     if (gravado === undefined) return 'nada gravado';
+    meta = gravado.meta; // o que você guardou com o CT-e, como o emitente
     const correcao = corrigir(gravado.xml, corrigidos);
     await emissor.assinar(correcao); // a entrada inválida lança aqui, antes de apagar qualquer coisa
     const consulta = await emissor.cliente.consultar(gravado.id);
     if (consulta.cStat === '217') {
-      await writeFile(`${ref}-original.xml`, gravado.xml); // a cópia vem antes do descarte
+      await writeFile(`${ref}-${gravado.gravacao}.xml`, gravado.xml); // a cópia vem antes do descarte
       await store.descartar(trava);
       entrada = correcao;
+    } else if (['216', '600'].includes(consulta.cStat)) {
+      return `${consulta.cStat}, outro CT-e usa este número: confira a numeração`; // esperar não resolve
     } else if (consulta.tipo !== 'autorizado') {
       return `${consulta.cStat}, tente mais tarde`; // não diz se consta: não descarte nem retome
     }
   } finally {
     await store.soltar(trava);
   }
-  const desfecho = entrada === undefined ? await emissor.retomar(ref) : await emissor.emitir(ref, entrada);
+  const desfecho = entrada === undefined ? await emissor.retomar(ref) : await emissor.emitir(ref, entrada, { meta });
   return `${desfecho?.tipo} ${entrada === undefined ? 'o original' : 'o corrigido'}`;
 }
 
@@ -225,6 +230,7 @@ for (const nCT of [24, 25]) {
 }
 relogio.avancar(3_600_000);
 
+const impressa = (await store.ler(tipo, 'viagem-24'))?.id as string; // a chave do DACTE que está com a carga
 const corrigidos = { ...dados, complemento: { xObs: 'Corrigido' } };
 sim.definirParalisacao('108', 'MT');
 console.log('viagem-24:', await refazerOffline('viagem-24', corrigidos));
@@ -232,9 +238,7 @@ sim.definirParalisacao(undefined, 'MT');
 console.log('viagem-24:', await refazerOffline('viagem-24', corrigidos));
 console.log('viagem-25:', await refazerOffline('viagem-25', corrigidos));
 
-const original = await readFile('viagem-24-original.xml', 'utf8');
-const mesma = sim.ctes().some(({ chave }) => original.includes(`Id="CTe${chave}"`));
-console.log('a chave impressa vale:', mesma);
+console.log('a chave impressa vale:', sim.cte(impressa) !== undefined);
 await emissor.fechar();
 ```
 
@@ -253,9 +257,10 @@ a chave impressa vale: true
 
 - **217, não consta:** guarda uma cópia do XML original, descarta os bytes e emite o corrigido.
 - **Autorizado:** o CT-e que vale é o original, e `retomar` o conclui. A correção não vai.
+- **216 ou 600:** outro CT-e já usa o número, com outra chave. Esperar não resolve: alguém precisa conferir a numeração.
 - **Qualquer outra resposta, ou nenhuma:** nada muda. Não chame `retomar`, que poderia transmitir o XML errado.
 
-Se o processo cair depois do descarte, ou se o corrigido voltar `recusado`, não há mais bytes no store: chame `emissor.emitir(ref, corrigir(copia, corrigidos))` com a cópia guardada. Dois cuidados que o programa não toma por você:
+Se o processo cair depois do descarte, ou se o corrigido voltar `recusado`, não há mais bytes no store: chame `emissor.emitir(ref, corrigir(copia, corrigidos), { meta })` com a cópia. O programa grava nela só o XML: guarde o `meta` junto. Dois cuidados que o programa não toma por você:
 
 - **Espere 5 minutos depois do último envio.** A consulta pode ainda não mostrar um CT-e que acabou de chegar.
 - **Não descarte se algum envio voltou com 204 ou 539.** A SEFAZ disse que tem um CT-e com essa chave ou esse número, e o 217 de agora não desmente. Confira a chave no portal da SEFAZ.
