@@ -14,13 +14,13 @@ import type { TEvento_infEvento_detEvento as DetCancelamento } from '@sinete/sch
 import type { TEvento_infEvento_detEvento as DetAtividade } from '@sinete/schemas/nfe/evento-credito-atividade/PL_010d';
 import type { TEvento_infEvento_detEvento as DetCombustivel } from '@sinete/schemas/nfe/evento-credito-combustivel/PL_010d';
 import type { TEvento_infEvento_detEvento as DetNaoFornecido } from '@sinete/schemas/nfe/evento-fornecimento-nao-realizado/PL_010d';
-import type { TEvento_infEvento_detEvento as DetPerdaAdquirente } from '@sinete/schemas/nfe/evento-perda-transporte-adquirente/PL_010d';
-import type { TEvento_infEvento_detEvento as DetPerdaFornecedor } from '@sinete/schemas/nfe/evento-perda-transporte-fornecedor/PL_010d';
-import type { TEvento_infEvento_detEvento as DetSucessaoIbs } from '@sinete/schemas/nfe/evento-sucessao-ibs/PL_010d';
-import type { TEvento_infEvento_detEvento as DetSucessaoCbs } from '@sinete/schemas/nfe/evento-sucessao-cbs/PL_010d';
 import type { TEvento_infEvento_detEvento as DetImobilizacao } from '@sinete/schemas/nfe/evento-imobilizacao/PL_010d';
 import type { TEvento_infEvento_detEvento as DetNaoIsenta } from '@sinete/schemas/nfe/evento-importacao-nao-isenta/PL_010d';
+import type { TEvento_infEvento_detEvento as DetPerdaAdquirente } from '@sinete/schemas/nfe/evento-perda-transporte-adquirente/PL_010d';
+import type { TEvento_infEvento_detEvento as DetPerdaFornecedor } from '@sinete/schemas/nfe/evento-perda-transporte-fornecedor/PL_010d';
 import type { TEvento_infEvento_detEvento as DetPrevisao } from '@sinete/schemas/nfe/evento-previsao-entrega/PL_010d';
+import type { TEvento_infEvento_detEvento as DetSucessaoCbs } from '@sinete/schemas/nfe/evento-sucessao-cbs/PL_010d';
+import type { TEvento_infEvento_detEvento as DetSucessaoIbs } from '@sinete/schemas/nfe/evento-sucessao-ibs/PL_010d';
 import type { ChaveAcesso } from '@sinete/validators';
 import type { DecimalInput } from '../decimal.ts';
 import { Decimal } from '../decimal.ts';

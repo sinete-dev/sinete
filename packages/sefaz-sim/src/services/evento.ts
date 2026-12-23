@@ -26,14 +26,14 @@ import * as desconhecimento from '@sinete/schemas/nfe/evento-desconhecimento-ope
 import type { TRetEnvEvento, TRetEvento } from '@sinete/schemas/nfe/evento-epec/PL_010d';
 import * as epec from '@sinete/schemas/nfe/evento-epec/PL_010d';
 import * as naoFornecido from '@sinete/schemas/nfe/evento-fornecimento-nao-realizado/PL_010d';
-import * as perdaForn from '@sinete/schemas/nfe/evento-perda-transporte-fornecedor/PL_010d';
-import * as perdaAdq from '@sinete/schemas/nfe/evento-perda-transporte-adquirente/PL_010d';
-import * as sucIbs from '@sinete/schemas/nfe/evento-sucessao-ibs/PL_010d';
-import * as sucCbs from '@sinete/schemas/nfe/evento-sucessao-cbs/PL_010d';
 import * as imobilizacao from '@sinete/schemas/nfe/evento-imobilizacao/PL_010d';
 import * as naoIsenta from '@sinete/schemas/nfe/evento-importacao-nao-isenta/PL_010d';
 import * as naoRealizada from '@sinete/schemas/nfe/evento-operacao-nao-realizada/PL_010d';
+import * as perdaAdq from '@sinete/schemas/nfe/evento-perda-transporte-adquirente/PL_010d';
+import * as perdaForn from '@sinete/schemas/nfe/evento-perda-transporte-fornecedor/PL_010d';
 import * as previsao from '@sinete/schemas/nfe/evento-previsao-entrega/PL_010d';
+import * as sucCbs from '@sinete/schemas/nfe/evento-sucessao-cbs/PL_010d';
+import * as sucIbs from '@sinete/schemas/nfe/evento-sucessao-ibs/PL_010d';
 import { conferirAssinaturaDoDocumento } from '../certs.ts';
 import type { ContextoDoPedido, Status } from '../context.ts';
 import { dh, prelude, status, tipoAutorizador, verAplic } from '../context.ts';
@@ -65,11 +65,11 @@ const X_EVENTO: Readonly<Record<string, string>> = {
   '112120': 'Importacao em ALC/ZFM nao convertida em isencao',
   '112140': 'Fornecimento nao realizado com pagamento antecipado',
   '211140': 'Solicitacao de Apropriacao de Credito de Combustivel',
-  '211150': 'Solicitacao de Apropriacao de Credito para bens e servicos que dependem de atividade do adquirente',
-  '112130': 'Perecimento, perda, roubo ou furto durante o transporte contratado pelo fornecedor',
-  '211124': 'Perecimento, perda, roubo ou furto durante o transporte contratado pelo adquirente',
-  '212110': 'Manifestacao sobre Pedido de Transferencia de Credito de IBS em Operacoes de Sucessao',
-  '212120': 'Manifestacao sobre Pedido de Transferencia de Credito de CBS em Operacoes de Sucessao',
+  '112130': 'Perda no transporte contratado pelo fornecedor',
+  '211124': 'Perda no transporte contratado pelo adquirente',
+  '212110': 'Manifestacao sobre Transferencia de Credito de IBS',
+  '212120': 'Manifestacao sobre Transferencia de Credito de CBS',
+  '211150': 'Apropriacao de Credito por atividade do adquirente',
   '211130': 'Imobilizacao de Item',
   '110001': 'Cancelamento de Evento',
 };
