@@ -32,6 +32,8 @@ function ok(xml: string, quando?: string): EpecMontado {
 
 function recusas(xml: string, quando?: string): unknown[] {
   const r = montar(xml, quando);
+  // Os caminhos são do XML da nota, não de `DadosNfe` (ADR 0011).
+  if (!r.ok) expect(r.ocorrencias.every((o) => o.origem === 'montagem')).toBe(true);
   return r.ok ? [] : r.ocorrencias.map((o) => [o.caminho, o.code, /rejeição (\d+)/.exec(o.mensagem)?.[1]]);
 }
 
