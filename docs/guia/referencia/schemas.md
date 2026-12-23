@@ -112,6 +112,10 @@ Código gerado do XSD oficial: um tipo e um descritor por tipo complexo, com o n
 
 Código gerado do XSD oficial: um tipo e um descritor por tipo complexo, com o nome do schema, os elementos raiz e `schema` com a proveniência. Os tipos estão em `node_modules/@sinete/schemas/dist/nfe/evento-epec/PL_010d.d.ts`.
 
+## `@sinete/schemas/nfe/evento-credito-presumido/PL_010d`
+
+Código gerado do XSD oficial: um tipo e um descritor por tipo complexo, com o nome do schema, os elementos raiz e `schema` com a proveniência. Os tipos estão em `node_modules/@sinete/schemas/dist/nfe/evento-credito-presumido/PL_010d.d.ts`.
+
 ## `@sinete/schemas/nfe/evento-confirmacao-operacao/PL_010d`
 
 Código gerado do XSD oficial: um tipo e um descritor por tipo complexo, com o nome do schema, os elementos raiz e `schema` com a proveniência. Os tipos estão em `node_modules/@sinete/schemas/dist/nfe/evento-confirmacao-operacao/PL_010d.d.ts`.

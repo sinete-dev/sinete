@@ -29,6 +29,7 @@ import {
 } from '@sinete/core';
 import type { DocumentoXml, ElementoXml } from '@sinete/core/xml';
 import { assinarXml, elementosFilhos, lerXml, primeiroFilho, textoDe } from '@sinete/core/xml';
+import type { DatasetIbsCbs } from '@sinete/ibs-cbs-dados';
 import type { ComplexType, OcorrenciaSchema } from '@sinete/schemas';
 import { decodificar, decodificarXml, serializar, serializarRaiz, validar } from '@sinete/schemas';
 import type { TRetConsCad_infCons_infCad } from '@sinete/schemas/nfe/consulta-cadastro/PL_010d';
@@ -48,6 +49,7 @@ import type { TEvento_infEvento_detEvento as DetCce } from '@sinete/schemas/nfe/
 import { TEvento_infEvento as TEventoCce } from '@sinete/schemas/nfe/evento-cce/PL_010d';
 import { TEvento_infEvento as TEventoCiencia } from '@sinete/schemas/nfe/evento-ciencia-operacao/PL_010d';
 import { TEvento_infEvento as TEventoConfirmacao } from '@sinete/schemas/nfe/evento-confirmacao-operacao/PL_010d';
+import { TEvento_infEvento as TEventoCreditoPresumido } from '@sinete/schemas/nfe/evento-credito-presumido/PL_010d';
 import { TEvento_infEvento as TEventoDesconhecimento } from '@sinete/schemas/nfe/evento-desconhecimento-operacao/PL_010d';
 import { TEvento_infEvento as TEventoNaoRealizada } from '@sinete/schemas/nfe/evento-operacao-nao-realizada/PL_010d';
 import { TInutNFe_infInut, TRetInutNFe } from '@sinete/schemas/nfe/inutilizacao/PL_010d';
@@ -58,6 +60,8 @@ import { inutilizacaoEncerrada, nfceEndpoint, nfeContingenciaDaUf, nfeEndpoint }
 import type { ChaveAcesso } from '@sinete/validators';
 import { lerChaveAcesso, lerCnpj, lerCpf } from '@sinete/validators';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
+import type { ItemDoCreditoPresumido } from './credito-presumido.ts';
+import { detCreditoPresumido } from './credito-presumido.ts';
 import { descomprimirGzipBase64 } from './gzip.ts';
 import { cstatEm, rejeitado } from './outcome.ts';
 import type { DocumentoAssinado } from './proc.ts';
@@ -332,6 +336,40 @@ export interface ManifestacaoPedido {
   readonly autor?: AutorDocumento;
 }
 
+export interface CreditoPresumidoPedido {
+  /** Chave da NF-e de aquisição que dá direito ao crédito. */
+  readonly chave: string;
+  /**
+   * Quem solicita: `1` o emitente, na nota de entrada que ele mesmo emitiu (tpNF 0), ou `2` o destinatário, na nota de
+   * saída do fornecedor (tpNF 1). Trocado, a SEFAZ recusa com 1347.
+   */
+  readonly tpAutor: '1' | '2';
+  readonly itens: readonly ItemDoCreditoPresumido[];
+  /** UF de quem solicita (`cOrgaoAutor`). Padrão: a da chave para o emitente e `ClienteNfeOpcoes.uf` para o destinatário. */
+  readonly ufAutor?: Uf;
+  /**
+   * 1 a 99, padrão 1. O evento não se cancela, e cada solicitação nova da mesma nota soma às anteriores e leva o número
+   * seguinte. Sem resposta, reenvie com o mesmo número: 573 quer dizer que ele já está registrado, e o seguinte pediria o
+   * crédito de novo.
+   */
+  readonly nSeqEvento?: number;
+  /** Padrão: o emitente da chave ou, para o destinatário, `ClienteNfeOpcoes.autor`. */
+  readonly autor?: AutorDocumento;
+  /**
+   * `cOrgao` do evento. A NT 2026.011 só diz "código da UF para este evento", e só no cancelamento (110001), então o
+   * padrão é a UF de quem solicita. Não foi conferido na SEFAZ: se ela recusar com 250 ou 657, informe aqui o código que
+   * ela pedir.
+   */
+  readonly cOrgao?: string;
+  /** Versão do aplicativo (`verAplic`, até 20 caracteres); padrão `sinete <versão do @sinete/nfe>`. */
+  readonly verAplic?: string;
+  /**
+   * Com o dataset do IBS/CBS (`carregarDatasetEmbarcado()`), confere cada código com a tabela `cCredPres` antes de
+   * assinar: se existe, se é de evento e quais tributos exige ou veda. Sem ele, quem confere é a SEFAZ.
+   */
+  readonly dataset?: DatasetIbsCbs;
+}
+
 export interface InutilizacaoPedido {
   /** Ano com 2 ou 4 dígitos. */
   readonly ano: number | string;
@@ -387,6 +425,12 @@ export interface ClienteNfe {
   registrarEpec(epecAssinado: string, opcoes?: EnvioOpcoes): Promise<ResultadoEpec>;
   /** Manifestação do destinatário, registrada no Ambiente Nacional (cOrgao 91). */
   manifestar(p: ManifestacaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
+  /**
+   * Solicita a apropriação de crédito presumido do IBS e da CBS (evento 211110, NT 2026.011), registrada na SVRS para
+   * qualquer UF. Não diz quem tem direito: o código, a base e o percentual são de quem solicita. O evento não se
+   * cancela, e o estorno (211118) só entra em produção em 05/04/2027.
+   */
+  solicitarCreditoPresumido(p: CreditoPresumidoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
   /**
    * Inutiliza uma faixa de números no autorizador normal da UF. AC, BA e SP desligaram o serviço em 11/11/2026: a partir
    * daí, lança `ErroServicoNaoOferecido` sem enviar (NT 2023.002 v1.02, itens 2.5 e 5.1).
@@ -1067,6 +1111,28 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
         endpoint: nfeEndpoint({ ambiente: opcoesDoCliente.ambiente, servico: 'RecepcaoEvento', autorizador: 'AN' }),
         // Quem manifesta é o destinatário: o fuso é o da UF dele, quando informada.
         offsetMinutes: offsetDe(opcoesDoCliente.uf ?? c.uf),
+        signal: opcoes?.signal,
+      });
+    },
+
+    async solicitarCreditoPresumido(p: CreditoPresumidoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento> {
+      const c = chaveValida(p.chave, 'chave');
+      const doEmitente = p.tpAutor === '1';
+      const ufAutor = p.ufAutor ?? (doEmitente ? c.uf : ufPadrao('o evento 211110 do destinatário').uf);
+      const cUF = ufPorSigla(ufAutor)?.cUF;
+      if (cUF === undefined) throw new ErroDeConfiguracao(`UF inválida: ${String(ufAutor)}`);
+      const detEvento = detCreditoPresumido(p, c, cUF);
+      return enviarEvento({
+        ct: TEventoCreditoPresumido,
+        tpEvento: '211110',
+        chave: c.chave,
+        nSeqEvento: p.nSeqEvento ?? 1,
+        cOrgao: p.cOrgao ?? cUF,
+        autor: doEmitente ? autorDoEmitente(p.autor, c) : autorPadrao(p.autor, 'autor'),
+        detEvento,
+        // NT 2026.011, item 2.1: os eventos da reforma são autorizados na SVRS, seja qual for a UF.
+        endpoint: nfeEndpoint({ ambiente: opcoesDoCliente.ambiente, servico: 'RecepcaoEvento', autorizador: 'SVRS' }),
+        offsetMinutes: offsetDe(ufAutor),
         signal: opcoes?.signal,
       });
     },

@@ -90,6 +90,7 @@ Com a SEFAZ fora do ar, o MDF-e pode ser emitido em contingência off-line, para
 
 ## Veja também
 
+- [Confirmar o serviço de transporte e alterar o pagamento](mdfe-confirmacao-e-pagamento.md), os eventos 110117 e 110118.
 - [Cancelamento](cancelamento.md) (até 24 horas depois da autorização).
 - [Documentos auxiliares](documentos-auxiliares.md) (DAMDFE, Documento Auxiliar do MDF-e).
 - Referência: [`@sinete/mdfe`](../referencia/mdfe.md) e [`@sinete/emissor`](../referencia/emissor.md).
