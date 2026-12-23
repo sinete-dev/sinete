@@ -345,7 +345,7 @@ function calcularCom(
       ...(nota.tpNFDebito === undefined ? {} : { tpNFDebito: nota.tpNFDebito }),
       ...(nota.tpNFCredito === undefined ? {} : { tpNFCredito: nota.tpNFCredito }),
       munEmitente: nota.emitente.cMun,
-      ...(nota.destino === undefined ? {} : { munDestinatario: nota.destino.cMun }),
+      ...(nota.munDestinatario === undefined ? {} : { munDestinatario: nota.munDestinatario }),
       itens: itens.map((it) => ({
         nItem: it.nItem,
         ncm: it.NCM,

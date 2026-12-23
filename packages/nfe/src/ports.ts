@@ -87,6 +87,8 @@ export interface PedidoIbsCbsNota {
   };
   /** Local de destino da operação (entrega, destinatário ou `cMunFGIBS`, nessa ordem de precedência do leiaute). */
   readonly destino?: { readonly UF: Uf | 'EX'; readonly cMun: string };
+  /** Município do endereço do destinatário (`9999999` no exterior), mesmo com entrega em outro lugar. */
+  readonly munDestinatario?: string;
   readonly cMunFGIBS?: string;
   readonly compraGov?: { readonly tpEnteGov: string; readonly pRedutor: Decimal; readonly tpOperGov: string };
 }

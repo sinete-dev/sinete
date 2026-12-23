@@ -3,7 +3,8 @@ import { describe, expect, test } from 'bun:test';
 import { relogioFixo } from '@sinete/core';
 import type { ClassificacaoIbsCbs, DadosNfe, Item, NfeMontada } from '../../src/index.ts';
 import { montarNfe } from '../../src/index.ts';
-import { LOCAIS, notaRtc, opcoesRtc } from './helpers.ts';
+import type { Local } from './helpers.ts';
+import { CNPJ_DEST, LOCAIS, notaRtc, opcoesRtc } from './helpers.ts';
 
 const EM = '2027-05-03T12:00:00-03:00';
 
@@ -50,6 +51,40 @@ describe('campos da NT 2025.002 v1.61 na classificação', () => {
       '<gCBS><pCBS>0.00</pCBS><gALCZFMCBS><tpALCZFMCBS>2</tpALCZFMCBS><nProcSuframa>12345/2026</nProcSuframa><pAliqEfetRegCBS>10.40</pAliqEfetRegCBS><vTribRegCBS>104.00</vTribRegCBS></gALCZFMCBS><vCBS>0.00</vCBS></gCBS>',
     );
     expect(m.infNFe.total.vNFTot).toBe('1001.00');
+  });
+
+  test('CBS zero na ZFM: conta o município do destinatário, e não o da entrega', async () => {
+    const n = nota({ gALCZFMCBS: { tpALCZFMCBS: '1' } });
+    const am = { ...n, emitente: { ...n.emitente, ISUFEmit: '200000008' } } as DadosNfe;
+    const local = (l: Local) => ({
+      CNPJ: CNPJ_DEST,
+      xLgr: 'RUA DOS TESTES',
+      nro: '100',
+      xBairro: 'CENTRO',
+      cMun: l.cMun,
+      xMun: l.xMun,
+      UF: l.UF,
+    });
+    const { CNPJ: _, ...enderecoSp } = local(LOCAIS.SP);
+    const deSp = { ...am, destinatario: { ...am.destinatario, endereco: enderecoSp } } as DadosNfe;
+    expect(await recusas({ ...deSp, entrega: local(LOCAIS.AM) })).toContainEqual([
+      'itens[0].impostos.ibsCbs',
+      'UB66a-20',
+    ]);
+    await montar({ ...am, entrega: local(LOCAIS.SP) });
+    const { endereco: _e, ...semEndereco } = am.destinatario as NonNullable<DadosNfe['destinatario']>;
+    expect(await recusas({ ...am, destinatario: semEndereco } as DadosNfe)).toContainEqual([
+      'itens[0].impostos.ibsCbs.classificacao.gALCZFMCBS',
+      'campo_obrigatorio',
+    ]);
+  });
+
+  test('estorno sem um dos valores é recusado, e não vira zero', async () => {
+    const gEstornoCred = { vIBSEstCred: '1.00' } as never;
+    expect(await recusas(nota({ CST: '410', cClassTrib: '410026', gEstornoCred }))).toContainEqual([
+      'itens[0].impostos.ibsCbs.classificacao.gEstornoCred.vCBSEstCred',
+      'campo_obrigatorio',
+    ]);
   });
 
   test('transição do art. 408: a CBS sai zero com o indicador', async () => {
