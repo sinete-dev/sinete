@@ -64,6 +64,20 @@ export function herdarMarca(anterior: RecusaRegistrada | undefined, recusa: Recu
 const avisados = new WeakMap<TransmissaoStore, Set<string>>();
 const chaveDoAviso = (r: RegistroTransmissao): string => `${r.tipo}\u0000${r.ref}\u0000${r.gravacao}`;
 
+const DIA_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * No store sem memória de recusas, só o alerta único da gravação sobrevive ao processo, e ele não diz por que saiu. Se já
+ * saiu, o aviso do número preso espera a primeira execução de cada dia contado dele: chega mesmo que a queda tenha gasto
+ * o alerta, e um job que sobe um processo novo a cada execução não o repete de hora em hora.
+ */
+export function horaDoLembrete(registro: RegistroTransmissao, relogio: Relogio): boolean {
+  const { alertadoEm, ultimaTentativaEm } = registro;
+  if (alertadoEm === undefined) return true;
+  const dia = (ms: number): number => Math.floor((ms - alertadoEm.getTime()) / DIA_MS);
+  return dia(relogio.agora().getTime()) > dia((ultimaTentativaEm ?? alertadoEm).getTime());
+}
+
 /** O aviso do número preso já saiu para estes bytes? `sequencia` é a lida do store, se houver. */
 export async function jaAvisouPreso(
   store: TransmissaoStore,

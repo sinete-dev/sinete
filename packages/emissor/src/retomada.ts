@@ -18,7 +18,8 @@
  *   outro documento no número) alerta na primeira, porque tentar de novo não resolve. Depois do alerta, a gravação
  *   ainda é tentada, no máximo uma vez por `intervaloDepoisDoAlertaMs`;
  * - o 999 repetido alerta na segunda vez, com motivo próprio, porque prende o número, mesmo que o alerta comum já tenha
- *   saído. Precisa de `recusaRecente` no store. Sem ele, alerta a partir das `alertarDepoisDe` tentativas;
+ *   saído. Precisa de `recusaRecente` no store. Sem ele, alerta nas `alertarDepoisDe` tentativas ou,
+ *   se o alerta comum já saiu, em até 24 horas depois dele;
  * - a que voltou muitas vezes com a mesma rejeição da SEFAZ é tentada a cada 8 horas, para não levar o emitente ao
  *   consumo indevido (ADR 0012). Depende de `registrarRecusa` e `recusaRecente` no store;
  * - a retomada que perde a trava para outro processo não conta tentativa.
@@ -31,6 +32,7 @@ import type { Desfecho } from './desfecho.ts';
 import type { AoDecidir, JaGuardado, RetomarOpcoes } from './emissor.ts';
 import {
   esperaPelaRecusa,
+  horaDoLembrete,
   jaAvisouPreso,
   marcarAvisoPreso,
   sequenciaDeRecusas,
@@ -136,8 +138,8 @@ export interface RetomadaOpcoes {
    *
    * Uma vez, e mais uma se o número ficar preso depois do primeiro alerta (`999-repetido`, `reenvio-recusado`). O
    * alerta é marcado no store (`registrarTentativa` com `alertar`) antes da chamada, para dois jobs nunca avisarem a
-   * mesma gravação. O do número preso é marcado na memória de recusas (`registrarRecusa`). Num store sem ela, a marca
-   * é do processo, e outro processo avisa de novo. Se a entrega pode falhar, grave o alerta numa fila do próprio banco aqui
+   * mesma gravação. O do número preso é marcado na memória de recusas (`registrarRecusa`). Num store sem ela, ele sai
+   * em até 24 horas depois do primeiro alerta, e outro processo pode repeti-lo, no máximo uma vez por dia. Se a entrega pode falhar, grave o alerta numa fila do próprio banco aqui
    * dentro e entregue de lá; um erro lançado aqui interrompe a execução e não desmarca o alerta.
    */
   readonly aoAlertar: (
@@ -283,8 +285,9 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
     const vezes = await vezesDestesBytes(sequencia, r);
     // O aviso do número preso tem marca própria: o alerta comum pode já ter saído, numa queda, sem dizer isso. As
     // tentativas à mão também contam em `vezes`, então vale da segunda em diante, e não na segunda exata.
-    // Store que não lembra as recusas: vale o limite de tentativas.
-    const repetiu = vezes > 1 || (sequencia === undefined && tentativas >= politica.alertarDepoisDe);
+    // Store que não lembra as recusas: vale o limite de tentativas, e o lembrete diário se o alerta já saiu.
+    const repetiu =
+      vezes > 1 || (sequencia === undefined && tentativas >= politica.alertarDepoisDe && horaDoLembrete(r, clock));
     const avisarPreso = preso !== undefined && repetiu && !(await jaAvisouPreso(store, r, sequencia));
     const t = await store.registrarTentativa(r, {
       // A primeira recusa que prende espera a segunda, para o alerta sair com o motivo certo.
