@@ -266,6 +266,30 @@ export const MODULES: readonly ModuleSpec[] = [
     'Aceite ou recusa da nota de crédito pelo destinatário (tpEvento 211128, NT 2026.011).',
   ),
   evento(
+    'importacao-nao-isenta',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e112120_v1.00.xsd',
+    'Importação em área incentivada que não virou isenção (tpEvento 112120, NT 2026.011).',
+  ),
+  evento(
+    'fornecimento-nao-realizado',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e112140_v1.00.xsd',
+    'Fornecimento pago antes e não realizado (tpEvento 112140, NT 2026.011).',
+  ),
+  evento(
+    'credito-combustivel',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e211140_v1.00.xsd',
+    'Pedido de crédito do combustível consumido (tpEvento 211140, NT 2026.011).',
+  ),
+  evento(
+    'credito-atividade',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e211150_v1.00.xsd',
+    'Pedido de crédito que depende da atividade de quem compra (tpEvento 211150, NT 2026.011).',
+  ),
+  evento(
     'imobilizacao',
     'nfe/Evento_RTC_PL_010i_v1.03',
     'e211130_v1.00.xsd',

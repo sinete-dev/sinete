@@ -20,10 +20,14 @@ import * as cancSubst from '../src/nfe/evento-cancelamento-substituicao/PL_010d.
 import * as cce from '../src/nfe/evento-cce/PL_010d.ts';
 import * as ciencia from '../src/nfe/evento-ciencia-operacao/PL_010d.ts';
 import * as confirmacao from '../src/nfe/evento-confirmacao-operacao/PL_010d.ts';
+import * as credAtiv from '../src/nfe/evento-credito-atividade/PL_010d.ts';
+import * as credComb from '../src/nfe/evento-credito-combustivel/PL_010d.ts';
 import * as credPres from '../src/nfe/evento-credito-presumido/PL_010d.ts';
 import * as desconhecimento from '../src/nfe/evento-desconhecimento-operacao/PL_010d.ts';
 import * as epec from '../src/nfe/evento-epec/PL_010d.ts';
+import * as naoFornecido from '../src/nfe/evento-fornecimento-nao-realizado/PL_010d.ts';
 import * as imobilizacao from '../src/nfe/evento-imobilizacao/PL_010d.ts';
+import * as naoIsenta from '../src/nfe/evento-importacao-nao-isenta/PL_010d.ts';
 import * as naoRealizada from '../src/nfe/evento-operacao-nao-realizada/PL_010d.ts';
 import * as previsao from '../src/nfe/evento-previsao-entrega/PL_010d.ts';
 import * as inut from '../src/nfe/inutilizacao/PL_010d.ts';
@@ -53,6 +57,10 @@ const MODULES: Record<string, { schema: DescricaoModuloSchema }> = {
   'nfe/evento-credito-presumido/PL_010d': credPres,
   'nfe/evento-previsao-entrega/PL_010d': previsao,
   'nfe/evento-aceite-nota-credito/PL_010d': aceite,
+  'nfe/evento-importacao-nao-isenta/PL_010d': naoIsenta,
+  'nfe/evento-fornecimento-nao-realizado/PL_010d': naoFornecido,
+  'nfe/evento-credito-combustivel/PL_010d': credComb,
+  'nfe/evento-credito-atividade/PL_010d': credAtiv,
   'nfe/evento-imobilizacao/PL_010d': imobilizacao,
   'nfe/evento-cancelamento-evento/PL_010d': cancEvento,
   'nfe/evento-confirmacao-operacao/PL_010d': confirmacao,

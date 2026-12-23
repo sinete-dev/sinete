@@ -236,6 +236,35 @@ if (nProt !== undefined) await cliente.cancelarEvento({ chave, tpEvento: '211130
 - **Cancelar.** Só quem registrou o evento cancela, com o número, o protocolo e a UF dele. `cancelarEvento` serve aos eventos da reforma que admitem cancelamento. A nota se cancela com `cancelar`, e a solicitação de crédito presumido não se cancela.
 - **O que não foi conferido.** Nada foi enviado à SEFAZ, e vale aqui a mesma dúvida do `cOrgao` do crédito presumido.
 
+## Outros eventos por item
+
+Mais quatro eventos da NT 2026.011 levam valores por item da nota. O uso é o mesmo da imobilização, com os campos do leiaute de cada um:
+
+| Método | Evento | Quem informa | Item, além de `nItem` | Cancela |
+| --- | --- | --- | --- | --- |
+| `informarImportacaoNaoIsenta` | 112120, importação em área incentivada que não virou isenção | emitente da nota de importação | `vIBS`, `vCBS`, `qtde`, `unidade` | sim |
+| `informarFornecimentoNaoRealizado` | 112140, fornecimento pago antes e não realizado | emitente da nota de débito 06 | `vIBS`, `vCBS`, `qNaoFornecida`, `uNaoFornecida` | sim |
+| `solicitarCreditoCombustivel` | 211140, combustível consumido por empresa da cadeia | destinatário | `vIBS`, `vCBS`, `qComb`, `uComb` | não |
+| `solicitarCreditoAtividade` | 211150, crédito que depende da atividade de quem compra | destinatário | `vCredIBS`, `vCredCBS` | não |
+
+```ts
+import { criarClienteNfe } from 'sinete/nfe';
+import type { ClienteNfeOpcoes } from 'sinete/nfe';
+
+declare const opcoes: ClienteNfeOpcoes; // com `uf` e `autor` de quem compra
+declare const chave: string; // a da nota de compra autorizada
+
+const r = await criarClienteNfe(opcoes).solicitarCreditoAtividade({
+  chave,
+  itens: [{ nItem: 1, vCredIBS: 0, vCredCBS: '9.00' }],
+});
+if (r.tipo !== 'autorizado') throw new Error(`${r.cStat} ${r.xMotivo}`);
+```
+
+- **Combustível.** O `vIBS` é zero até 2028. Antes disso, a SEFAZ recusa com 1357.
+- **Sem cancelamento.** Os estornos dos dois pedidos de crédito (211144 e 211154) ainda não têm schema publicado. Confira os valores antes de enviar.
+- **NFC-e.** O 211150 aceita a chave de uma NFC-e. O sinete a envia ao mesmo endereço da SVRS, o que não foi conferido.
+
 ## Monofasia de combustíveis
 
 Na CST 620, IBS e CBS vão em `classificacao.gIBSCBSMono`, com os nomes do leiaute. Você informa bases, quantidades e alíquotas. O sinete calcula os valores e os totais, e confere quais grupos o `cClassTrib` exige.

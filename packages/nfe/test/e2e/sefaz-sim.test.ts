@@ -773,10 +773,10 @@ describe('imobilização de item (211130) e cancelamento de evento (110001), NT 
     ).toEqual([
       'itens[1].nItem campo_invalido',
       'itens[2].nItem campo_invalido',
-      'itens[2].uImobilizado campo_invalido',
       'itens[2].vIBS decimal_invalido',
       'itens[2].vCBS decimal_invalido',
       'itens[2].qImobilizado campo_invalido',
+      'itens[2].uImobilizado campo_invalido',
     ]);
     expect(
       await falhas(dest.cancelarEvento({ chave, tpEvento: '211110' as '211130', nSeqEvento: 1, nProt: '123' })),
@@ -846,5 +846,67 @@ describe('previsão de entrega (112150) e aceite da nota de crédito (211128), N
     expect(await ocorrencias(dest.responderNotaCredito({ chave: credito.chave } as never))).toEqual([
       'aceita campo_obrigatorio',
     ]);
+  });
+});
+
+describe('eventos por item da NT 2026.011: 112120, 112140, 211140 e 211150', () => {
+  const v = { nItem: 1, vIBS: '1', vCBS: '9.5' };
+
+  test('do emitente: registra na SVRS, cancela, e outro autor é recusado', async () => {
+    const s = await cenario();
+    const { chave, xml } = await s.emitir();
+    await s.client.autorizar(xml);
+    const importacao = await s.client.informarImportacaoNaoIsenta({ chave, itens: [{ ...v, qtde: 2, unidade: 'UN' }] });
+    const naoFornecido = await s.client.informarFornecimentoNaoRealizado({
+      chave,
+      itens: [{ ...v, qNaoFornecida: '0.5', uNaoFornecida: 'KG' }],
+    });
+    if (importacao.tipo !== 'autorizado') throw new Error(importacao.xMotivo);
+    if (naoFornecido.tipo !== 'autorizado') throw new Error(naoFornecido.xMotivo);
+    expect(importacao.valor.procEventoNFe).toContain(
+      '<gConsumo nItem="1"><vIBS>1.00</vIBS><vCBS>9.50</vCBS><gControleEstoque><qtde>2.0000</qtde><unidade>UN</unidade>',
+    );
+    expect(naoFornecido.valor.procEventoNFe).toContain(
+      '<qNaoFornecida>0.5000</qNaoFornecida><uNaoFornecida>KG</uNaoFornecida></gControleEstoque></gItemNaoFornecido>',
+    );
+    for (const [tpEvento, r] of [
+      ['112120', importacao],
+      ['112140', naoFornecido],
+    ] as const) {
+      const nProt = r.valor.nProt as string;
+      expect((await s.client.cancelarEvento({ chave, tpEvento, nSeqEvento: 1, nProt })).cStat, tpEvento).toBe('135');
+    }
+    await expect(
+      s.client.informarImportacaoNaoIsenta({
+        chave,
+        itens: [{ ...v, qtde: 2, unidade: 'UN' }],
+        autor: { CNPJ: CNPJ_TERCEIRO },
+      }),
+    ).rejects.toThrow('o autor do evento não é o emitente');
+  });
+
+  test('do destinatário: combustível sem IBS até 2028 (1357), e só ele pede (575)', async () => {
+    const s = await cenario();
+    const { chave, xml } = await s.emitir();
+    await s.client.autorizar(xml);
+    const dest = s.cliente({ canal: c.destinatario, opcoes: { autor: { CNPJ: CNPJ_DEST } } });
+    const comb = { ...v, qComb: '10', uComb: 'L' };
+    expect((await dest.solicitarCreditoCombustivel({ chave, itens: [comb] })).cStat).toBe('1357');
+    const r = await dest.solicitarCreditoCombustivel({ chave, itens: [{ ...comb, vIBS: 0 }] });
+    if (r.tipo !== 'autorizado') throw new Error(r.xMotivo);
+    expect(r.valor.procEventoNFe).toContain('<qComb>10.0000</qComb><uComb>L</uComb></gControleEstoque></gConsumoComb>');
+    const itens = [{ nItem: 1, vCredIBS: 0, vCredCBS: '9' }];
+    expect((await s.client.solicitarCreditoAtividade({ chave, itens })).cStat).toBe('575');
+    const a = await dest.solicitarCreditoAtividade({ chave, itens });
+    if (a.tipo !== 'autorizado') throw new Error(a.xMotivo);
+    expect(a.valor.procEventoNFe).toContain(
+      '<gCredito nItem="1"><vCredIBS>0.00</vCredIBS><vCredCBS>9.00</vCredCBS></gCredito>',
+    );
+    // Item inválido não sai daqui.
+    s.caminhos.length = 0;
+    await expect(
+      dest.solicitarCreditoAtividade({ chave, itens: [{ nItem: 0, vCredIBS: '1.234', vCredCBS: 0 }] }),
+    ).rejects.toBeInstanceOf(ErroDeValidacao);
+    expect(s.caminhos).toEqual([]);
   });
 });
