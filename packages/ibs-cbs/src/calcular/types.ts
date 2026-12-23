@@ -108,7 +108,7 @@ export interface ItemClassificado {
   readonly n: number;
   readonly cst: string;
   readonly cClassTrib: string;
-  /** Base de cálculo do IBS e da CBS (`vBC`) já apurada. A composição da UB16-10 ainda é "implementação futura". */
+  /** Base de cálculo do IBS e da CBS (`vBC`) já apurada: a SEFAZ não confere a composição (UB16-10 removida pela NT 2026.008). */
   readonly base: Dec;
   readonly quantidade?: Dec;
   readonly unidade?: string;

@@ -711,7 +711,7 @@ describe('montarNfe: IBS e CBS pela calculadora', () => {
   });
 
   test('sem calculadora nas opções, calcula o motor do sinete (calculadoraIbsCbs)', async () => {
-    // Sem vBC, a calculadora padrão não presume base (UB16-10 ainda sem regra publicada).
+    // Sem vBC, a calculadora padrão não presume base.
     expect(codes(await montarNfe(nota({ itens: [classificado()] }), opcoes()))).toEqual(['ibscbs_base_ausente']);
     const b = item();
     const comBase: Item = {
