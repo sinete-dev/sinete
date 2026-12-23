@@ -1,5 +1,6 @@
 /** Grupos do item que a finalidade da nota veda ou exige: RV B25-90, UA01-10 e NB01 (NT 2025.002 e NT 2026.008). */
 import { describe, expect, test } from 'bun:test';
+import { montarChaveAcesso } from '@sinete/validators';
 import type { DadosNfe, Item } from '../../src/index.ts';
 import { montarNfe } from '../../src/index.ts';
 import { CPF, calculadoraFixa, DEST_CONTRIBUINTE, item, nota, opcoes } from '../helpers/nota.ts';
@@ -10,6 +11,18 @@ const soIbsCbs = item({ impostos: { ibsCbs } });
 const impostoDevol = { pDevol: '100', vIPIDevol: '1.00' } as const;
 const PREVISTO = { grupo: 'previstoPagtoAntecip', vICMSPrevisto: '2.70' } as const;
 const gov = (tpOperGov: '1' | '2' | '3' | '4') => ({ tpEnteGov: '4', pRedutor: '0', tpOperGov }) as const;
+
+/** Nota anterior da compra governamental, do mesmo emitente. */
+const ANTERIOR = montarChaveAcesso({
+  cUF: '35',
+  aamm: '2611',
+  emitente: nota().emitente.CNPJ as string,
+  mod: '55',
+  serie: 1,
+  nNF: 7,
+  tpEmis: 1,
+  cNF: '12345678',
+});
 
 const nf = (it: Item, extra: Partial<DadosNfe> = {}): DadosNfe =>
   nota({ destinatario: DEST_CONTRIBUINTE, itens: [it], ...extra });
@@ -40,7 +53,7 @@ describe('item sem ICMS e sem ISSQN (B25-90, 1002)', () => {
   test('crédito, débito e recebimento do pagamento por ente público passam', async () => {
     expect(await recusas(nf(soIbsCbs, { finNFe: '5', tpNFCredito: '01', tpNF: '0' }))).toEqual([]);
     expect(await recusas(nf(soIbsCbs, { finNFe: '6', tpNFDebito: '04' }))).toEqual([]);
-    expect(await recusas(nf(soIbsCbs, { gCompraGov: gov('2') }))).toEqual([]);
+    expect(await recusas(nf(soIbsCbs, { gCompraGov: { ...gov('2'), refDFeAnt: [ANTERIOR] } }))).toEqual([]);
     expect(await recusas(nf(soIbsCbs, { gCompraGov: gov('1') }))).toEqual(SEM_ICMS);
   });
 
@@ -90,7 +103,7 @@ describe('ICMS previsto no pagamento antecipado (NB01, 1280 e 1281)', () => {
     const vedado = ['itens[0].impostos.icms grupo_vedado 1280'];
     expect(await recusas(nf(comPrevisto))).toEqual(vedado);
     expect(await recusas(nf(comPrevisto, { finNFe: '6', tpNFDebito: '04' }))).toEqual(vedado);
-    expect(await recusas(nf(comPrevisto, { gCompraGov: gov('3') }))).toEqual(vedado);
+    expect(await recusas(nf(comPrevisto, { gCompraGov: { ...gov('3'), refDFeAnt: [ANTERIOR] } }))).toEqual(vedado);
     expect(await recusas(nf(comPrevisto, DEBITO_06))).toEqual([]);
     expect(await recusas(nf(comPrevisto, { gCompraGov: gov('4') }))).toEqual([]);
   });

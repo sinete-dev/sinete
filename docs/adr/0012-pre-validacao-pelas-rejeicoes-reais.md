@@ -186,6 +186,15 @@ A B25-80 (1001, nota só de IBS e CBS com outro tributo) e a LA01-30 (1106, comb
 
 **Fora daqui:** a referência que falta (254, 321 e 1038), que entra em outra mudança, a chave do CF-e, que o `@sinete/validators` ainda não lê, e tudo o que depende da nota referenciada.
 
+## Compra governamental, entrega e Suframa (23/12/2026)
+
+`packages/nfe/src/build/compra-gov.ts` confere, na nota com IBS e CBS:
+
+- **Nota anterior da compra governamental (BB05-10 a BB05-160 e BB05-180, 1195 a 1213 e 1215):** ausente ou presente conforme o `tpOperGov`, chave válida de modelo 55, sem repetição e do mesmo emitente. A chave igual à da própria nota (BB05-150), a existência e a situação dela ficam para a SEFAZ.
+- **Previsão de entrega (B10a-20 a B10a-50, 1154 a 1157):** do dia da saída até três meses depois, só na nota normal e na devolução e com frete de quem emite. Quando o dia não existe no mês de chegada (30/11 mais três meses), vale a leitura que recusa menos.
+- **Suframa:** inscrição do emitente fora dos municípios da área (C22-10, 1185) e subapuração do IBS fora dela (I05k-20, 1166). Os municípios estão em `data/suframa.json`. O dígito da inscrição (C22-20) não é conferido, porque a NT não traz o cálculo.
+- **Nota de débito 03 com `nItem` (VC03-10, 1039).**
+
 ## Lote de 22/03/2027 (23/12/2026)
 
 O segundo lote da NT 2025.002 v1.60 passa a conferir os grupos que o PL_010i trouxe. `packages/nfe/src/build/grupos-novos.ts` confere o que sai do documento, e só a partir da data da NT em cada ambiente, que está em `data/reforma.json` (22/02/2027 em homologação e 22/03/2027 em produção):

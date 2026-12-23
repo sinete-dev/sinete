@@ -8,22 +8,7 @@ import { lerChaveAcesso, lerCnpj, lerCpf } from '@sinete/validators';
 import reforma from '../data/reforma.json' with { type: 'json' };
 import type { Issues } from '../issues.ts';
 import type { DadosNfe, DfeReferenciado, IdentificacaoAdicional } from '../model.ts';
-
-const soAlfanumerico = (s: string): string => s.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
-
-/** Emitente da chave: a raiz do CNPJ ou o CPF. `undefined` na chave inválida e na nota avulsa, em que o CNPJ é o da SEFAZ. */
-function emitenteDaChave(chave: string): string | undefined {
-  const r = lerChaveAcesso(chave);
-  if (!r.ok) return undefined;
-  const serie = Number(r.valor.serie);
-  if (serie >= 890 && serie <= 919) return undefined;
-  return raiz(r.valor.emitente);
-}
-/** Raiz do CNPJ, ou o CPF com zeros à esquerda, como na chave: as 14 posições são CNPJ quando o DV dele confere. */
-const raiz = (documento: string): string => {
-  const d = documento.padStart(14, '0');
-  return lerCnpj(d).ok ? d.slice(0, 8) : d;
-};
+import { emitenteDaChave, raiz, soAlfanumerico } from './chaves.ts';
 
 /** DV do número da DPI: módulo 11 com pesos de 2 a 9 da direita para a esquerda, como na chave de acesso (I07-20). */
 function dvDaDpiConfere(nDPI: string): boolean {
@@ -95,7 +80,7 @@ function contranota(input: DadosNfe, contexto: ContextoDosGruposNovos, issues: I
     );
   const d = input.destinatario;
   const documento = d?.CNPJ ?? d?.CPF;
-  const destinatario = documento === undefined ? undefined : raiz(soAlfanumerico(documento));
+  const destinatario = documento === undefined ? undefined : raiz(documento);
   refs.forEach((r, n) => {
     const emitente = 'refNFe' in r ? emitenteDaChave(r.refNFe) : undefined;
     if (emitente !== undefined && destinatario !== undefined && emitente !== destinatario)
