@@ -315,9 +315,10 @@ export type SincronizacaoNfse =
  * de uma cópia do Swagger publicada por terceiro, a oficial exige certificado, e a leitura pode falhar. Confira no
  * primeiro lote se veio `outro` sem `arquivoXml`: o cursor passa por ele.
  *
- * O sinete não guarda nada: o cursor é de quem integra. Um campo do documento com outro nome não é exceção: o item vira
- * `outro` sem conteúdo, o laço segue até `fim`, e o documento precisa ser pedido de novo pelo NSU. Erro de transporte
- * ou resposta fora do contrato (inclusive um HTTP 429 sem corpo conhecido) é exceção, e o que já foi gravado continua
+ * O sinete não guarda nada: o cursor é de quem integra. Se o `ArquivoXml` vier com outro nome, não há exceção: o item
+ * vira `outro` sem conteúdo, o laço segue até `fim`, e o documento precisa ser pedido de novo pelo NSU. Se for o NSU, o
+ * lote não avança e a função lança `ErroRespostaInvalida` antes de chamar `aoReceber`. Erro de transporte ou resposta
+ * fora do contrato (inclusive um HTTP 429 sem corpo conhecido) também é exceção, e o que já foi gravado continua
  * valendo.
  *
  * Quanto esperar para chamar de novo depois de `fim` não está no manual de contribuintes. O dos municípios, que é de
