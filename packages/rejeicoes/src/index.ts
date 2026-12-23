@@ -35,6 +35,13 @@ export interface RegraRejeicao {
   readonly documento: string;
   /** Id da regra no documento (`C17-20`, `UB13-10`). */
   readonly id: string;
+  /**
+   * Id do campo do leiaute da NF-e e da NFC-e que a regra confere (`C17`, `UB13`). Ausente quando a regra não é de um
+   * campo da nota: certificado, mensagem, lote, assinatura e evento têm ids próprios, que repetem os do leiaute com outro
+   * sentido (a regra `F03` compara o certificado com o emitente, e o campo `F03` é do local de retirada). Também falta na
+   * regra revogada de um campo que saiu do leiaute (a `B34-10`, do 1140).
+   */
+  readonly campo?: string;
 }
 
 export interface Rejeicao {

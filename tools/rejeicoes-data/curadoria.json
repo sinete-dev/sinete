@@ -14,6 +14,12 @@
       "referencia": "MOC 7.0 Anexo I, regra B03",
       "orientacao": "A SEFAZ do seu estado está temporariamente indisponível e ainda não analisou sua nota. Aguarde alguns minutos e transmita novamente, pois não é erro no preenchimento."
     },
+    "114": {
+      "causaProvavel": "A SEFAZ de origem não ativou a SEFAZ Virtual de Contingência (SVC) para a UF, ou já a desativou. Enquanto isso, a SVC não recebe nota da UF. O código vem tanto na consulta de status quanto na autorização, e nenhuma das duas analisa a nota.",
+      "comoCorrigir": "Consulte o status do serviço na SEFAZ da UF. Se ela estiver no ar, emita em emissão normal. Se estiver parada, espere e consulte de novo: a SVC só recebe enquanto a consulta de status dela devolve 107.",
+      "referencia": "NT 2013.007 v1.03, regras C03.2, GB02.2 e K05.1",
+      "orientacao": "A contingência da SEFAZ não está ativa para o seu estado. Quando a SEFAZ do seu estado estiver no ar, transmita em emissão normal, pois não é erro no preenchimento."
+    },
     "203": {
       "causaProvavel": "O emitente não está habilitado a emitir NF-e no cadastro da SEFAZ da UF (credenciamento ausente, suspenso ou ainda não processado).",
       "comoCorrigir": "Regularize o credenciamento do emitente na SEFAZ da UF. Reenviar a mesma nota antes disso repete a rejeição e conta como consumo indevido (656).",
@@ -531,7 +537,48 @@
       "referencia": "NT 2025.002 v1.40, RV W35-10"
     }
   },
+  "camposDasRegras": {
+    "1C17-60": { "campo": "C02", "motivo": "O CNPJ do emitente é que não está no cadastro, e não a IE." },
+    "1C17-70": { "campo": "C02a", "motivo": "O CPF do emitente é que não está no cadastro, e não a IE." },
+    "5E17-80": { "campo": "E03", "motivo": "O CPF do destinatário é que não está no cadastro, e não a IE." },
+    "C17-43": { "campo": "C02", "motivo": "A regra exige o CNPJ do emitente." },
+    "5E17-90": { "campo": "C26", "motivo": "A regra exige o grupo de contranota de produtor rural." },
+    "5E17-100": { "campo": "C26", "motivo": "A regra recusa o grupo de contranota de produtor rural." },
+    "N28-10": { "campo": "E18", "motivo": "A regra exige a inscrição SUFRAMA do destinatário." },
+    "N28-20": { "campo": "I08", "motivo": "O CFOP do item é que não está na lista da desoneração Suframa." },
+    "E16a-40": { "campo": "B25a", "motivo": "A regra pede indFinal=1 com destinatário não contribuinte." },
+    "I07-30": { "campo": "P01", "motivo": "A regra exige o grupo do Imposto de Importação quando há nDPI." },
+    "UB66a-10": { "campo": "C22", "motivo": "A regra exige a inscrição SUFRAMA do emitente." },
+    "5AF17-10": {
+      "campo": "F15",
+      "motivo": "A regra acusa a IE do local de retirada não informada. O leiaute não tem F17."
+    },
+    "5AF17-20": { "campo": "F02", "motivo": "A regra confere o CNPJ do local de retirada. O leiaute não tem F17." },
+    "5BG17-10": {
+      "campo": "G15",
+      "motivo": "A regra acusa a IE do local de entrega não informada. O leiaute não tem G17."
+    },
+    "5BG17-20": { "campo": "G02", "motivo": "A regra confere o CNPJ do local de entrega. O leiaute não tem G17." },
+    "W04b-10": { "campo": "W04h", "motivo": "A regra cita W04b, mas o total do FCP (vFCP) é o W04h no leiaute." },
+    "B34-10": { "campo": null, "motivo": "Regra removida na v1.61 da NT 2025.002, e o campo não está mais no leiaute." }
+  },
+  "codigoTrocado": {
+    "1C03-10": {
+      "de": "935",
+      "para": "936",
+      "mensagem": "Razão Social do emitente diverge do informado no cadastro da SEFAZ",
+      "motivo": "O texto da regra 1C03-10 traz 935, o código da W03-20 (limite da base de cálculo). Na tabela 4.4.2, a mensagem da 1C03-10 é a do 936."
+    }
+  },
   "adicionais": {
+    "114": {
+      "message": "SVC não ativada para a SEFAZ do Emitente",
+      "doc": "nt2013007",
+      "rule": "C03.2",
+      "modelos": ["55"],
+      "effect": "rejeicao",
+      "outras": [{ "rule": "GB02.2" }, { "rule": "K05.1", "message": "SVC-[XX] desabilitada pela SEFAZ de Origem" }]
+    },
     "672": {
       "message": "NF-e com DANFE Simplificado Tipo 2 com versão de qrCode não permitida",
       "doc": "nt2026002",

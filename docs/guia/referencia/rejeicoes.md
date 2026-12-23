@@ -19,7 +19,7 @@ O catálogo vive em `data/rejeicoes.json`, gerado por `tools/rejeicoes-data` a p
 
 - `DescricaoTabelaRejeicoes`: Membros: `versaoDoFormato`, `versao`, `fontes`.
 - `FonteRejeicao` (estende `FonteDeDados`): Membros: `id`, `versao`, `citacao`, `sha256`.
-- `RegraRejeicao`: Regra de validação em que o código aparece. Membros: `documento`, `id`.
+- `RegraRejeicao`: Regra de validação em que o código aparece. Membros: `documento`, `id`, `campo`.
 - `Rejeicao`: Membros: `codigo`, `efeito`, `mensagem`, `mensagens`, `modelos`, `fonte`, `regras`, `categoria`, `causaProvavel`, `comoCorrigir`, `referencia`, `orientacao`, `revogacao`.
 
 ### Tipos

@@ -50,6 +50,10 @@ describe('catálogo do MDF-e', () => {
     expect(rejeicaoMdfePorCodigo('301')?.fonte).toBe('MDF-e NT 2025.001 v1.03, regra F55a');
   });
 
+  test('709, chave de acesso malformada, não é problema de cadastro', () => {
+    expect(rejeicaoMdfePorCodigo('709')?.categoria).toBe('regra-negocio');
+  });
+
   test('os códigos colidem com os da NF-e com outro significado', () => {
     expect(rejeicaoMdfePorCodigo('611')?.mensagem).not.toBe(rejeicaoPorCodigo('611')?.mensagem);
     expect(rejeicaoMdfePorCodigo('220')?.mensagem).toBe('MDFe autorizado há mais de 24 horas');
