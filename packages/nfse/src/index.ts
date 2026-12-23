@@ -47,11 +47,20 @@ export { sincronizarDistribuicao } from './distribuicao.ts';
 export type {
   AnaliseFiscalPedido,
   CancelamentoPedido,
+  ConfirmacaoPedido,
+  ManifestacaoPedido,
+  PapelNaNfse,
   PedidoEventoMontado,
   PedidoEventoOpcoes,
+  RejeicaoPedido,
   ResultadoPedidoEvento,
 } from './evento.ts';
-export { assinarPedidoEvento, montarPedidoAnaliseFiscal, montarPedidoCancelamento } from './evento.ts';
+export {
+  assinarPedidoEvento,
+  montarPedidoAnaliseFiscal,
+  montarPedidoCancelamento,
+  montarPedidoManifestacao,
+} from './evento.ts';
 export { comprimirGzipBase64, descomprimirGzipBase64 } from './gzip.ts';
 export type { LeiauteNfse, LeiauteNfse102, VersaoLeiauteNfse } from './leiaute.ts';
 export { leiauteVigente, leiauteVigente102, NFSE_NS, VERSAO_LEIAUTE } from './leiaute.ts';
