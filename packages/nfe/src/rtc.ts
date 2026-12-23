@@ -77,7 +77,7 @@ function normalizado(v: string): string {
 
 const caminho = (nItem: number): string => `itens[${nItem - 1}].impostos.ibsCbs`;
 
-/** As alíquotas da monofasia, que são sempre de quem emite: o pacote não traz a tabela oficial. */
+/** As alíquotas da monofasia, que são sempre de quem emite: o pacote não escolhe a alíquota pelo produto. */
 function aliquotasMonofasicas(nItem: number, m: PedidoIbsCbsItem['gIBSCBSMono']): AliquotaIbsCbsInformada[] {
   const folhas = (grupo: object, caminho: string): AliquotaIbsCbsInformada[] =>
     Object.entries(grupo).flatMap(([k, v]) => {

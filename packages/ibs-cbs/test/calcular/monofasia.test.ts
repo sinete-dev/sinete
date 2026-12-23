@@ -4,8 +4,8 @@ import { contextoDeTempo, relogioFixo } from '@sinete/core';
 import { carregarDataset } from '@sinete/ibs-cbs-dados';
 import { DATASET_EMBARCADO } from '@sinete/ibs-cbs-dados/embarcado';
 import { aliquotasOficiais } from '../../src/aliquotas/index.ts';
-import type { GIBSCBSMono, ItemClassificado, Monofasia, Roc } from '../../src/calcular/index.ts';
-import { calcularEm, ErroClassificacao, formasDaMonofasia } from '../../src/calcular/index.ts';
+import type { CombustivelMonofasico, GIBSCBSMono, ItemClassificado, Monofasia, Roc } from '../../src/calcular/index.ts';
+import { aliquotaDaCbsMonofasica, calcularEm, ErroClassificacao, formasDaMonofasia } from '../../src/calcular/index.ts';
 import type { DocumentoDasRegras } from '../../src/validar/index.ts';
 import { documentoDoRoc, REGRAS, validar } from '../../src/validar/index.ts';
 
@@ -257,5 +257,41 @@ describe('regras da NT', () => {
     const daMono = REGRAS.filter((r) => /^UB(8[5-9]|9\d|10[0-4])/.test(r.id));
     expect(daMono.length).toBe(54);
     expect(new Set(daMono.map((r) => r.cStat)).size).toBe(54);
+  });
+});
+
+describe('tabela da CBS (Portarias MF 3.074 e 3.543/2026)', () => {
+  // Transcrito dos dois anexos no Normas da Receita Federal: até 28/02/2027 e a partir de 01/03/2027.
+  const ANEXOS: readonly (readonly [CombustivelMonofasico, 'litro' | 'kg', string, string])[] = [
+    ['gasolina', 'litro', '0.7925', '0.8404'],
+    ['etanol_anidro', 'litro', '0.1922', '0.2097'],
+    ['diesel', 'litro', '0.3515', '0.3771'],
+    ['biodiesel', 'litro', '0.1480', '0.1480'],
+    ['glp', 'kg', '0.1677', '0.1840'],
+    ['etanol_hidratado', 'litro', '0.1922', '0.2097'],
+    ['querosene_de_aviacao', 'litro', '0.0712', '0.0826'],
+    ['oleo_combustivel', 'kg', '0.3403', '0.3590'],
+  ];
+
+  test.each(ANEXOS)('%s', (combustivel, unidade, antes, depois) => {
+    expect(aliquotaDaCbsMonofasica(combustivel, '2027-01-07')).toBeUndefined();
+    expect(aliquotaDaCbsMonofasica(combustivel, '2027-01-08')).toMatchObject({ unidade, adRemCBS: antes });
+    expect(aliquotaDaCbsMonofasica(combustivel, '2027-02-28')).toMatchObject({ unidade, adRemCBS: antes });
+    expect(aliquotaDaCbsMonofasica(combustivel, '2027-03-01')).toMatchObject({ unidade, adRemCBS: depois });
+  });
+
+  test('a tabela de janeiro e fevereiro avisa do adiamento, e as exceções do anexo só estão nela', () => {
+    expect(aliquotaDaCbsMonofasica('gasolina', '2027-02-28')?.observacao).toContain('ADI 8.053');
+    expect(aliquotaDaCbsMonofasica('gasolina', '2027-03-01')).not.toHaveProperty('observacao');
+    for (const c of ['biodiesel', 'glp'] as const) {
+      expect(aliquotaDaCbsMonofasica(c, '2027-02-28')?.descricao).toContain('exceto quando');
+      expect(aliquotaDaCbsMonofasica(c, '2027-03-01')?.descricao).not.toContain('exceto');
+    }
+  });
+
+  test('o valor serve direto no adRemCBS', () => {
+    const adRemCBS = aliquotaDaCbsMonofasica('gasolina', EM)?.adRemCBS ?? '';
+    const roc = calcular('620001', { gIBSMonoAdValorem: IBS_PADRAO, gCBSMonoAdRem: { gMonoPadrao: { adRemCBS } } });
+    expect(roc.itens[0]?.IBSCBS.gIBSCBSMono?.gCBSMonoAdRem?.gMonoPadrao?.vCBSMono).toBe('840.40');
   });
 });
