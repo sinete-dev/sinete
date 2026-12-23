@@ -69,7 +69,7 @@ import { conferirDestinatario } from './destinatario.ts';
 import { aliquotasDeOutroRegime, decimaisInvalidos, grupoInvalido, ibsCbsNoTotal, totalIbsCbs } from './ibscbs.ts';
 import type { IcmsTotais } from './icms.ts';
 import { buildIcms, zeroIcmsTotais } from './icms.ts';
-import { monofasiaDoPedido } from './monofasia.ts';
+import { calculaMonofasia, monofasiaDoPedido } from './monofasia.ts';
 import type { NfceSupl, PagMontado, QrCodeNfceOpcoes } from './nfce.ts';
 import {
   assinarParametros,
@@ -1361,9 +1361,9 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       : itens.filter((m, n) => {
           const ibsCbs = entrada.itens[n]?.impostos.ibsCbs;
           if (ibsCbs?.grupo === undefined) {
-            // Item imune ou não tributado só leva CST e cClassTrib: não há alíquota nem valor da origem a repetir.
+            // Item imune, não tributado ou monofásico já recolhido (620006 e 620007): não há alíquota da origem a repetir.
             const g = (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS;
-            return g?.gIBSCBS !== undefined || g?.gIBSCBSMono !== undefined;
+            return g?.gIBSCBS !== undefined || calculaMonofasia(g?.gIBSCBSMono);
           }
           return ibsCbsNoTotal(ibsCbs.grupo, m.faturamentoDireto)?.isZero() === false;
         });
