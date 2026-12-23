@@ -298,14 +298,15 @@ describe('emitir e retomar', () => {
       return c.emissor.emitir(cStat, cte({ nCT: nCT++, contingencia }));
     };
     const guardado = async (ref: string): Promise<boolean> => (await c.store.ler('cte' as never, ref)) !== undefined;
-    // O CFOP (519) e a assinatura (294) só outro XML resolve.
-    for (const cStat of ['519', '294']) {
+    // O CFOP (519), a assinatura (294) e a IE de outro CNPJ (490) só outro XML resolve.
+    for (const cStat of ['519', '294', '490']) {
       expect(resumo(await recusar(cStat))).toBe(`recusado ${cStat}`);
       expect(await guardado(cStat)).toBe(false);
     }
-    // Quem transmite (280, 286), a LCR fora (296), o consumo indevido (678), o credenciamento (203), a NF-e que ainda não
-    // está na base (661), o CT-e referenciado que ainda não foi cancelado (826), a hora adiantada (212) e o erro fora do catálogo (999): o mesmo XML pode passar depois.
-    for (const cStat of ['280', '286', '296', '678', '203', '661', '826', '212', '999']) {
+    // O mesmo XML pode passar depois: quem transmite (280, 286), a LCR fora (296), o consumo indevido (678), o
+    // credenciamento (203), a IE não cadastrada (230), a NF-e que ainda não está na base (661), o CT-e referenciado que
+    // ainda não foi cancelado (826), a hora adiantada (212) e o erro fora do catálogo (999).
+    for (const cStat of ['280', '286', '296', '678', '203', '230', '661', '826', '212', '999']) {
       expect(resumo(await recusar(cStat))).toBe(`pendente consulta-indefinida ${cStat}`);
       expect(await guardado(cStat)).toBe(true);
     }

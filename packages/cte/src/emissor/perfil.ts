@@ -72,7 +72,10 @@ const duplicidade: (cStat: string) => boolean = conjunto(codigos.duplicidade);
 const talvezDoProprio: (cStat: string) => boolean = conjunto(codigos.talvezDoProprio);
 const campoVolatil: (cStat: string) => boolean = conjunto(codigos.campoVolatil);
 const transitorio: (cStat: string) => boolean = conjunto(codigos.transitorio);
-const mesmoXmlPodePassar: (cStat: string) => boolean = conjunto(codigos.mesmoXmlPodePassar);
+const mesmoXmlPodePassar: (cStat: string) => boolean = conjunto([
+  ...codigos.mesmoXmlPodePassar,
+  ...codigos.mesmoXmlTalvezPasse,
+]);
 
 /**
  * A recusa com esse `cStat` é do serviço, não do CT-e (paralisado, SVC não ativada). Faz pelo CT-e o
