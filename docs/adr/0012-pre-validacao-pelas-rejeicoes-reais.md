@@ -249,10 +249,11 @@ A barreira só olha a emissão nova. Desde o ADR 0010, ajustes 9 e 10, há recus
 
 **A conta.** O MOC permite o bloqueio com mais de 30 rejeições iguais da mesma nota e não dá janela de tempo (Anexo I, item 4.3.1, e item 8.2 da Visão Geral do MDF-e). Com a política padrão, são 3 tentativas até o alerta e uma por hora depois: cerca de 75 em 3 dias. Com a idade máxima de 7 dias, o prazo da contingência, o teste contra o simulador deu 171. O bloqueio é do emitente inteiro.
 
-**A decisão.** O emissor registra essa recusa no mesmo `registrarRecusa`, com o resumo dos bytes. Depois de 10 iguais, o `retomarPendentes` só tenta o documento 8 horas depois da última. São até 30 envios em 168 horas.
+**A decisão.** O emissor registra no mesmo `registrarRecusa`, com o resumo dos bytes, toda rejeição que deixou os bytes gravados: a pendente, a divergente (539, 562) e a duplicidade que a consulta não resolveu. Depois de 10, o `retomarPendentes` só tenta o documento 8 horas depois da última. São até 30 envios em 168 horas.
 
 - **Sem API nova.** Vale para o store que já tem os dois métodos opcionais. Sem eles, ou com `recusaRepetida: false`, nada muda, e o guia ensina a segurar o documento.
 - **Não para de vez.** Parar deixaria o papel sem autorização e sem aviso. O documento da carga que ainda não chegou à SEFAZ se resolve sozinho, por exemplo.
+- **Qual conta.** A maior entre as rejeições iguais seguidas e as tentativas da gravação (`tentativas`). Um 999 no meio recomeça a primeira, e a limpeza da tabela de recusas a apaga. O guia mandava limpar com um dia, e quem segue assim continua protegido na política padrão. A limpeza recomendada passou a 30 dias.
 - **O que não conta.** O serviço paralisado (108 e 109): a retomada precisa voltar logo que ele volta. A falta de resposta também não.
 - **O que não espera.** `emitir` e `retomar(ref)` são pedidos de alguém, quase sempre depois da ação, e enviam na hora. Os cliques somam na conta da SEFAZ, e a folga para eles é a da política padrão de 3 dias, que fica perto de 20 envios.
 - **O limite é preferencial.** O MOC deixa a UF ajustar as 30. Os números daqui ficam no código, em `recusa-pendente.ts`.

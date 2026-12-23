@@ -20,14 +20,18 @@ export async function resumo(xml: string): Promise<string> {
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Os mesmos bytes já voltaram com a mesma rejeição vezes demais, e a última foi há pouco: a retomada espera. */
+/**
+ * Os bytes voltaram rejeitados vezes demais, e a última rejeição foi há pouco: a retomada espera. A conta é a maior entre
+ * as rejeições iguais seguidas e as tentativas da gravação: um 999 no meio recomeça a primeira, e a limpeza da tabela de
+ * recusas a apaga, mas as tentativas ficam com os bytes.
+ */
 export async function esperaPelaRecusa(
   store: TransmissaoStore,
   registro: RegistroTransmissao,
   relogio: Relogio,
 ): Promise<boolean> {
   const r = await store.recusaRecente?.(registro.tipo, registro.ref, JANELA_RECUSA_PENDENTE_MS);
-  if (r === undefined || r.vezes < RECUSAS_ANTES_DE_ESPACAR) return false;
+  if (r === undefined || Math.max(r.vezes, registro.tentativas) < RECUSAS_ANTES_DE_ESPACAR) return false;
   if (relogio.agora().getTime() - r.recusadaEm.getTime() >= ESPACO_MS) return false;
   return r.digest === (await resumo(registro.xml));
 }

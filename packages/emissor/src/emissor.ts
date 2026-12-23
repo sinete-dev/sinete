@@ -20,7 +20,7 @@ import type { CertificadoAberto } from './certificado.ts';
 import { abrirCertificado } from './certificado.ts';
 import type { ContingenciaDoPerfil, ContingenciaOpcoes, MudancaContingencia } from './contingencia.ts';
 import { criarContingencia } from './contingencia.ts';
-import { ehRecusaPendente } from './cstat.ts';
+import { rejeicaoComBytes } from './cstat.ts';
 import type { Desfecho, DesfechoDecidido, SituacaoPosterior, TipoDocumento } from './desfecho.ts';
 import { destinoDosBytes } from './desfecho.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
@@ -464,11 +464,12 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
             detalhes: { desfecho: d.tipo },
           });
         }
-        if (recusas !== undefined && ehRecusaPendente(perfil.tipo, d)) {
+        if (recusas !== undefined) {
+          const recusa = rejeicaoComBytes(d);
+          if (recusa === undefined) return;
           // Como acima, a falha do banco aqui não muda o desfecho.
           try {
-            const { cStat, xMotivo = '' } = d;
-            const r = { digest: await resumo(registro.xml), cStat, xMotivo };
+            const r = { digest: await resumo(registro.xml), ...recusa };
             await recusas.registrarRecusa(perfil.tipo, registro.ref, r, JANELA_RECUSA_PENDENTE_MS);
           } catch (e) {
             logger.warn('emissor: registrar a recusa falhou', { tipo: perfil.tipo, erro: String(e) });

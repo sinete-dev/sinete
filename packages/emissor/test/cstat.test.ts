@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { ehRecusaPendente, manterImpresso } from '../src/cstat.ts';
+import { manterImpresso, rejeicaoComBytes } from '../src/cstat.ts';
 import tabela from '../src/data/cstat.json' with { type: 'json' };
 import type { Desfecho, TipoDocumento } from '../src/index.ts';
 import { ehTransitorio } from '../src/index.ts';
@@ -92,20 +92,12 @@ describe('manterImpresso', () => {
   });
 });
 
-test('ehRecusaPendente: conta a rejeição que manteve os bytes, não o serviço parado nem o lote em processamento', () => {
-  const conta = (motivo: 'consulta-indefinida' | 'lote-em-processamento' | 'sem-resposta', cStat?: string): boolean =>
-    ehRecusaPendente('nfe', {
-      documento: 'nfe',
-      tipo: 'pendente',
-      id: 'x',
-      motivo,
-      ...(cStat === undefined ? {} : { cStat }),
-    });
-  expect(['781', '656', '999', '108', '109'].filter((x) => conta('consulta-indefinida', x))).toEqual([
-    '781',
-    '656',
-    '999',
-  ]);
-  expect(['103', '105', '106', '108', '999'].filter((x) => conta('lote-em-processamento', x))).toEqual(['106', '999']);
-  expect(conta('sem-resposta')).toBe(false);
+test('rejeicaoComBytes: conta a rejeição que manteve os bytes, não o serviço parado nem o lote em processamento', () => {
+  const base = { documento: 'nfe', id: 'x', xMotivo: 'm' } as const;
+  const pendentes = ['781', '656', '999', '106', '103', '105', '108', '109'].filter(
+    (cStat) => rejeicaoComBytes({ ...base, tipo: 'pendente', motivo: 'consulta-indefinida', cStat }) !== undefined,
+  );
+  expect(pendentes).toEqual(['781', '656', '999', '106']);
+  expect(rejeicaoComBytes({ ...base, tipo: 'divergente', cStat: '539' })).toEqual({ cStat: '539', xMotivo: 'm' });
+  expect(rejeicaoComBytes({ ...base, tipo: 'pendente', motivo: 'sem-resposta' })).toBeUndefined();
 });

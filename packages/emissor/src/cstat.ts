@@ -93,20 +93,21 @@ export function manterImpresso<P, B>(tipo: 'nfe' | 'mdfe', d: Desfecho<P, B>): D
   return { documento, tipo: 'pendente', id, motivo: 'consulta-indefinida', cStat, xMotivo, bruto };
 }
 
-const PARALISADOS: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
-  nfe: codigosDe('nfe').paralisado,
-  mdfe: codigosDe('mdfe').paralisado,
-  nfse: codigosDe('nfse').paralisado,
-};
+/** Respostas que não são rejeição do documento: serviço paralisado e lote em processamento, em todo documento. */
+const NAO_CONTAM: ReadonlySet<string> = new Set([
+  ...tabela.nfe.paralisado,
+  ...tabela.mdfe.paralisado,
+  ...tabela.nfe.loteEmProcessamento,
+  ...tabela.mdfe.loteEmProcessamento,
+]);
 
 /**
- * A SEFAZ recusou e os bytes ficaram: a rejeição repetida conta para o consumo indevido. O serviço paralisado (108 e
- * 109) não conta, para a retomada voltar logo que ele voltar, nem o lote em processamento, que não é recusa.
+ * A SEFAZ respondeu com uma rejeição e os bytes ficaram: a mesma rejeição repetida conta para o consumo indevido, seja
+ * qual for o desfecho (pendente, divergente ou a duplicidade que a consulta não resolveu). O serviço paralisado (108 e
+ * 109) não conta, para a retomada voltar logo que ele voltar, nem o lote em processamento.
  */
-export function ehRecusaPendente<P, B>(
-  tipo: TipoDocumento,
-  d: Desfecho<P, B>,
-): d is Extract<Desfecho<P, B>, { tipo: 'pendente' }> & { readonly cStat: string } {
-  if (d.tipo !== 'pendente' || d.cStat === undefined || PARALISADOS[tipo].has(d.cStat)) return false;
-  return d.motivo === 'consulta-indefinida' || (d.motivo === 'lote-em-processamento' && recusaDoRecibo.has(d.cStat));
+export function rejeicaoComBytes<P, B>(d: Desfecho<P, B>): { cStat: string; xMotivo: string } | undefined {
+  if (d.tipo !== 'pendente' && d.tipo !== 'divergente' && d.tipo !== 'recusado') return undefined;
+  if (d.cStat === undefined || NAO_CONTAM.has(d.cStat)) return undefined;
+  return { cStat: d.cStat, xMotivo: d.xMotivo ?? '' };
 }
