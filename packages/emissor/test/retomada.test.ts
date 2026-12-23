@@ -6,7 +6,8 @@
  */
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type { RelogioManual } from '@sinete/core';
-import { ErroTransporte, relogioManual } from '@sinete/core';
+import { relogioManual } from '@sinete/core';
+import { ErroTransporte } from '@sinete/transport';
 import type { Desfecho, RegistroTransmissao, RetomadaOpcoes, TipoDocumento, TransmissaoStore } from '../src/index.ts';
 import {
   ErroTransmissaoEmAndamento,
