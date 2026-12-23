@@ -100,6 +100,14 @@ function conferirTabela(
     );
     return;
   }
+  if (!linha.registro.modelos.includes(55)) {
+    issues.add(
+      `${p}.cCredPres`,
+      'combinacao_invalida',
+      `a tabela cCredPres não admite o código ${i.cCredPres} na NF-e, modelo 55`,
+    );
+    return;
+  }
   for (const [k, vigente, vedado, falta] of [
     ['gIBSCredPres', linha.ibs, 'P26-10, rejeição 1053', 'P26-20, rejeição 1054'],
     ['gCBSCredPres', linha.cbs, 'P30-10, rejeição 1050', 'P30-20, rejeição 1058'],

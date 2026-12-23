@@ -117,7 +117,7 @@ Os códigos que podem ir na nota, todos a partir de fatos geradores de 01/01/202
 
 ## Crédito presumido por evento
 
-Quem compra com direito a crédito presumido dos códigos 01, 02, 03, 08, 09 e 12 o pede num evento sobre a nota de compra (211110, NT 2026.011). O certificado e o `autor` são os de quem compra.
+Quem compra com direito a crédito presumido dos códigos 01, 03, 08, 09 e 12 o pede num evento sobre a nota de compra (211110, NT 2026.011). O certificado e o `autor` são os de quem compra.
 
 ```ts
 import { carregarDatasetEmbarcado, criarClienteNfe } from 'sinete/nfe';
@@ -144,8 +144,9 @@ else console.log(r.cStat, r.xMotivo);
 - **Não tem cancelamento.** O estorno é outro evento (211118), que entra em produção em 05/04/2027 e o sinete ainda não tem. Confira os valores antes de enviar.
 - **Mais de um pedido na mesma nota.** Cada um leva o `nSeqEvento` seguinte e soma aos anteriores. Numere num lugar só.
 - **Sem resposta.** Reenvie com o mesmo `nSeqEvento`. O 573 quer dizer que esse número já está registrado. Nunca passe ao número seguinte por causa de uma resposta perdida: o crédito sairia pedido duas vezes. `recuperarEventoRegistrado` não serve aqui, porque a consulta da chave só devolve cancelamento, carta de correção e EPEC, e a NT não diz se este evento aparece nela.
+- **Código 02.** É do frete do transportador autônomo. A tabela o admite no CT-e e na NFS-e, e não na NF-e.
 - **`dataset`.** Com ele, o código é conferido com a tabela `cCredPres` antes de assinar. Sem ele, quem confere é a SEFAZ.
-- **Declaração de pagamento.** A NT traz o `xDecPag` também neste evento, para 05/04/2027, e a partir daí a SEFAZ recusa os códigos 01, 02 e 03 sem ela (1325). O XSD publicado ainda não tem o campo, e o sinete não o escreve.
+- **Declaração de pagamento.** A NT traz o `xDecPag` também neste evento, para 05/04/2027, e a partir daí a SEFAZ recusa os códigos 01 e 03 sem ela (1325). O XSD publicado ainda não tem o campo, e o sinete não o escreve.
 - **O que não foi conferido.** Nada foi enviado à SEFAZ. A NT não diz qual `cOrgao` usar neste evento. O padrão é a UF de quem pede, e `cOrgao` no pedido o troca, se a recusa for 250 ou 657.
 
 ## Monofasia de combustíveis

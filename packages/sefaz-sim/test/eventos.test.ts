@@ -359,8 +359,12 @@ describe('solicitação de crédito presumido (211110)', () => {
     const nfce = (await nfe({ nNF: 9, mod: '65' })).chave;
     expect(await enviar(credito('3.00', '4.00'), { chave: nfce })).toBe('491');
     expect(await enviar(credito('3.00', '4.00', '1'))).toBe('574');
+    const item = /<gCredPresOper.*<\/gCredPresOper>/.exec(credito('3.00', '4.00'))?.[0] as string;
+    // Item repetido: o xs:unique do e211110 (P24-05).
+    expect(await enviar(credito('3.00', '4.00') + item)).toBe('493');
+    expect(await enviar(credito('3.00', '4.00') + item.replace('nItem="1"', 'nItem="2"'), { nSeq: 2 })).toBe('135');
     expect(await enviar(credito('3.01', '3.99'))).toBe('135');
     // A NT não diz a quem o Ambiente Nacional entrega o evento: nada entra na distribuição.
-    expect(h.sim.inspecao.eventos(chave)).toHaveLength(1);
+    expect(h.sim.inspecao.eventos(chave)).toHaveLength(2);
   });
 });
