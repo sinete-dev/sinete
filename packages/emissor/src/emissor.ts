@@ -25,7 +25,7 @@ import type { Desfecho, DesfechoDecidido, SituacaoPosterior, TipoDocumento } fro
 import { destinoDosBytes } from './desfecho.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
 import { paradoHa } from './parado.ts';
-import { herdarMarca, JANELA_RECUSA_PENDENTE_MS, resumo, sequenciaDeRecusas } from './recusa-pendente.ts';
+import { herdarMarca, JANELA_RECUSA_PENDENTE_MS, lerRecusa, resumo, sequenciaDeRecusas } from './recusa-pendente.ts';
 import type { EnvioOpcoes } from './sinal.ts';
 import { conferirSinal, falhaSemResposta } from './sinal.ts';
 import type { RegistroTransmissao, TransmissaoStore, Trava } from './store.ts';
@@ -661,7 +661,7 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         }
         const a = await perfil.assinar(entrada as Entrada, ctx);
         if (recusas !== undefined && barreira !== undefined && !reenviarRecusado) {
-          const r = await recusas.recusaRecente(perfil.tipo, ref, barreira.janelaMs);
+          const r = await lerRecusa(recusas, perfil.tipo, ref, barreira.janelaMs);
           if (
             r !== undefined &&
             r.vezes >= barreira.limite &&
