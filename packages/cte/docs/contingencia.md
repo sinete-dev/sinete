@@ -151,7 +151,14 @@ A carga já saiu com o DACTE dele, então não troque o número. O MOC (Visão G
 
 Para manter a data, use o relógio parado na hora do `dhEmi` original: `const tempo = contextoDeTempo({ emissao: relogioFixo(dhEmi) })`, de `@sinete/core`. No `montarCte`, ele vai nas opções, em `tempo`. No emissor, a entrada vira `{ cte: { ...dados, contingencia }, montagem: { tempo } }`.
 
-Se o emissor deixou o CT-e `pendente` e o erro é mesmo de dado, como uma chave de NF-e errada, tire a gravação do store (`travar`, `descartar` e `soltar`) antes de emitir o corrigido com a mesma `ref`.
+Se o emissor deixou o CT-e `pendente` e o erro é mesmo de dado, como uma chave de NF-e errada, tire a gravação do store antes de emitir o corrigido com a mesma `ref`. Uma retomada pode ter autorizado o CT-e sem a resposta chegar, e descartar nesse momento perde o XML do documento que vale. Por isso, nesta ordem:
+
+1. Pegue a trava com `store.travar('cte', ref, 60_000)`. Se vier `undefined`, há uma transmissão em curso: tente depois.
+2. Leia a gravação com `store.ler('cte', ref)` e consulte a chave dela com `emissor.cliente.consultar(gravado.id)`.
+3. Só se a `cStat` for 217 (não consta), chame `store.descartar(trava)`. Com qualquer outra resposta, ou sem resposta, não descarte.
+4. Chame `store.soltar(trava)` em todos os casos, num `finally`.
+
+Se a chave constar, solte a trava e chame `emissor.retomar(ref)`, que conclui o CT-e. O tipo `TipoDocumento` ainda não inclui `cte`, então o TypeScript pede `'cte' as never` no `travar` e no `ler`. O código do mesmo procedimento para o MDF-e está no [guia de retomada](../../../docs/guia/como-fazer/retomada.md).
 
 ## SVC
 

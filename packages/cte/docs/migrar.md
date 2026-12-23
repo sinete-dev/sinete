@@ -28,7 +28,7 @@ Pegue um CT-e autorizado de cada tipo que a empresa emite, monte o mesmo pelo si
 
 - **Tomador.** `tomador.papel` diz quem paga pelo nome (`remetente`, `destinatario`), sem o código do leiaute. O `indIEToma` é obrigatório.
 - **Valores.** Vão como texto, com ponto decimal: `'4250.50'`. Assim não há arredondamento de número binário.
-- **Modal.** É o grupo que você informa: `rodoviario`, `aereo` e os outros. Não há campo separado para o código, exceto no complementar.
+- **Modal.** É o grupo que você informa: `rodoviario`, `aereo` e os outros. Só o complementar e o [CT-e OS](cte-os.md) têm o campo `modal`, que é `rodoviario` quando você não informa.
 - **Tipo do CT-e.** Também sai da entrada: `complementados` faz um complementar e `substituicao`, uma substituição.
 - **Data de emissão.** Vem do relógio da montagem, não de um campo.
 - **IBS e CBS.** Se o sistema antigo não os informava, [comece por eles](ibs-cbs.md): a homologação já os exige do regime normal.

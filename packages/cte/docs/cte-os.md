@@ -36,13 +36,15 @@ const entrada: DadosCteOs = {
 };
 ```
 
-`tpServ` define o serviço, e cada um tem as próprias exigências:
+`tpServ` define o serviço, e cada um tem as próprias exigências no modal rodoviário, que é o padrão:
 
 | `tpServ` | Serviço | Exige |
 |---|---|---|
 | `6` | pessoas | `tomador`, `inicio`, `fim`, `percurso` entre UFs que não fazem divisa, e `rodoviario` com o `fretamento` |
 | `7` | valores | `tomador`, `fim` e as GTV-e (Guias de Transporte de Valores Eletrônicas) em `gtve`, cuja soma é o valor da prestação. Não leva `rodoviario` |
 | `8` | excesso de bagagem | os `documentos` referenciados e `rodoviario`, com `TAF` ou `NroRegEstadual`. Com `ibsCbs`, também `inicio`. O `tomador` é opcional |
+
+Para outro modal, informe `modal` (`aereo`, `aquaviario` ou `ferroviario`) e deixe `rodoviario` de fora: a montagem recusa o grupo. O `percurso` também só é obrigatório no rodoviário.
 
 No transporte de pessoas, `servico.qCarga` é o número de passageiros. `TAF` é o termo de autorização de fretamento da ANTT, para a viagem entre UFs. Dentro da UF, use `NroRegEstadual`, o registro na agência estadual. O fretamento é contínuo (`tpFretamento: '2'`) ou eventual (`'1'`, com a data da viagem em `dhViagem`). Com tomador pessoa jurídica, `federais.vINSS` é obrigatório, e pode ser zero.
 
