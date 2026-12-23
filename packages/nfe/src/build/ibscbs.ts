@@ -147,9 +147,9 @@ export function totalIbsCbs(grupos: readonly TTribNFe[]): TIBSCBSMonoTot {
 /**
  * Alíquotas do grupo que são do outro regime de 01/01 a 28/02/2027. Só acusa o que o regime escolhido não explica:
  * no de 2026, CBS acima da de 2026 ou IBS de 2027; no de 2027, CBS ou IBS de 2026. Alíquota zero passa. Na
- * compra governamental só a CBS é comparada, porque a redistribuição de 2027 também dá 0,1% de IBS à UF.
+ * compra governamental (`soCbs`) só a CBS é comparada, porque a redistribuição de 2027 também dá 0,1% de IBS à UF.
  */
-export function aliquotasDeOutroRegime(g: TTribNFe, dia: string, regime: RegimeDaVirada, compraGov: boolean): string[] {
+export function aliquotasDeOutroRegime(g: TTribNFe, dia: string, regime: RegimeDaVirada, soCbs: boolean): string[] {
   const escolhido = regimeNaData(dia, regime);
   const r = g.gIBSCBS;
   if (escolhido === undefined || r === undefined) return [];
@@ -171,7 +171,7 @@ export function aliquotasDeOutroRegime(g: TTribNFe, dia: string, regime: RegimeD
     if (!v.isZero() && outro) fora.push(`${nome} ${p}`);
   };
   conferir('pCBS', r.gCBS?.pCBS, 'CBS');
-  if (compraGov) return fora;
+  if (soCbs) return fora;
   conferir('pIBSUF', r.gIBSUF?.pIBSUF, 'IBSUF');
   conferir('pIBSMun', r.gIBSMun?.pIBSMun, 'IBSMun');
   return fora;

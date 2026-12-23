@@ -11,6 +11,7 @@ import { calculadoraIbsCbs, montarNfe } from '../src/index.ts';
 import { DEST_CONTRIBUINTE, item, nota, opcoes } from './helpers/nota.ts';
 
 type Regime = RegimeDaVirada | undefined;
+const CHAVE_REF = '35261211222333000181550010000001231123456780';
 const REGIMES: readonly Regime[] = [undefined, '2026', '2027', 'misto'];
 const CLASSIFICACAO = { classificacao: { CST: '000', cClassTrib: '000001', vBC: '1000.00' } };
 
@@ -135,7 +136,7 @@ test('devolução em janeiro de nota de 2026: segue o regime, e a NT não recusa
     finNFe: '4',
     natOp: 'DEVOLUCAO',
     destinatario: DEST_CONTRIBUINTE,
-    referenciadas: [{ refNFe: '35261211222333000181550010000001231123456780' }],
+    referenciadas: [{ refNFe: CHAVE_REF }],
     pagamento: { detPag: [{ tPag: '90', vPag: '0' }] },
   } as Partial<DadosNfe>);
   const itens = devolucao.itens.map((i) => ({ ...i, produto: { ...i.produto, CFOP: '5202' } }));
@@ -224,7 +225,7 @@ describe('grupo pronto e Imposto Seletivo', () => {
       finNFe: '4',
       natOp: 'DEVOLUCAO',
       destinatario: DEST_CONTRIBUINTE,
-      referenciadas: [{ refNFe: '35261211222333000181550010000001231123456780' }],
+      referenciadas: [{ refNFe: CHAVE_REF }],
       pagamento: { detPag: [{ tPag: '90', vPag: '0' }] },
     } as Partial<DadosNfe>);
     const itens = devolucao.itens.map((i) => ({ ...i, produto: { ...i.produto, CFOP: '5202' } }));
@@ -257,11 +258,24 @@ describe('grupo pronto e Imposto Seletivo', () => {
       const d = await pronta('55', '2027', {
         ...extra,
         destinatario: DEST_CONTRIBUINTE,
-        referenciadas: [{ refNFe: '35261211222333000181550010000001231123456780' }],
+        referenciadas: [{ refNFe: CHAVE_REF }],
       } as Partial<DadosNfe>);
       for (const regime of ['2026', 'misto'] as const)
         await expect(montar(d, '2027-01-15T10:00:00', regime)).rejects.toThrow(/ibscbs_regime_divergente/);
     }
+  });
+
+  test('devolução e complemento repetem o IBS da origem, de 2026 ou do misto, nos regimes que não somam', async () => {
+    for (const origem of ['2026', 'misto'] as const)
+      for (const extra of [{ finNFe: '2' }, { finNFe: '4', pagamento: { detPag: [{ tPag: '90', vPag: '0' }] } }]) {
+        const d = await pronta('55', origem, {
+          ...extra,
+          destinatario: DEST_CONTRIBUINTE,
+          referenciadas: [{ refNFe: CHAVE_REF }],
+        } as Partial<DadosNfe>);
+        for (const regime of ['2026', 'misto'] as const)
+          expect((await montar(d, '2027-01-15T10:00:00', regime)).infNFe.total.vNFTot).toBe('1000.00');
+      }
   });
 
   test('o vIS informado soma no total nos três regimes', async () => {

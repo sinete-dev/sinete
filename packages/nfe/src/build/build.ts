@@ -1125,13 +1125,13 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   const somaIsNoItem = diaDoFato >= reforma.vItemSomaTributosDesde;
   const somaTributosNoItem = regimeNaData(diaDoFato, regimeDaVirada)?.somaNoTotal ?? somaIsNoItem;
   // Grupo pronto, calculadora de fora ou alíquota informada: com as do outro regime, o total sairia sem o tributo destacado.
-  // No regime que soma, só a nota normal é conferida: devolução e complemento podem repetir as alíquotas de 2026.
+  // Devolução e complemento podem repetir as alíquotas da origem: nelas só se acusa a CBS de 2027 num regime que não soma.
   if (finNFeIn === '1' || !somaTributosNoItem) {
     itens.forEach((m, n) => {
       const g = (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS;
       const pronto = entrada.itens[n]?.impostos.ibsCbs?.grupo !== undefined;
-      const diverge =
-        g === undefined ? [] : aliquotasDeOutroRegime(g, diaDoFato, regimeDaVirada, entrada.gCompraGov !== undefined);
+      const soCbs = finNFeIn !== '1' || entrada.gCompraGov !== undefined;
+      const diverge = g === undefined ? [] : aliquotasDeOutroRegime(g, diaDoFato, regimeDaVirada, soCbs);
       if (diverge.length > 0)
         issues.add(
           `itens[${n}].impostos.ibsCbs${pronto ? '.grupo' : ''}`,
