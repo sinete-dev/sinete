@@ -1124,17 +1124,18 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   // O regime da virada decide a CBS e o IBS. O vIS, quando informado, segue a data da NT.
   const somaIsNoItem = diaDoFato >= reforma.vItemSomaTributosDesde;
   const somaTributosNoItem = regimeNaData(diaDoFato, regimeDaVirada)?.somaNoTotal ?? somaIsNoItem;
-  // O grupo pronto não passa pela calculadora: com as alíquotas do outro regime, o total sairia sem o tributo destacado.
+  // Grupo pronto, calculadora de fora ou alíquota informada: com as do outro regime, o total sairia sem o tributo destacado.
   if (finNFeIn === '1') {
-    entrada.itens.forEach((it, n) => {
-      const g = it.impostos.ibsCbs?.grupo;
+    itens.forEach((m, n) => {
+      const g = (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS;
+      const pronto = entrada.itens[n]?.impostos.ibsCbs?.grupo !== undefined;
       const diverge =
         g === undefined ? [] : aliquotasDeOutroRegime(g, diaDoFato, regimeDaVirada, entrada.gCompraGov !== undefined);
       if (diverge.length > 0)
         issues.add(
-          `itens[${n}].impostos.ibsCbs.grupo`,
+          `itens[${n}].impostos.ibsCbs${pronto ? '.grupo' : ''}`,
           'ibscbs_regime_divergente',
-          `grupo com ${diverge.join(', ')} numa nota de ${diaDoFato} no regime '${regimeDaVirada}'; escolha em regimeDaVirada o regime com que o grupo foi calculado`,
+          `grupo com ${diverge.join(', ')} numa nota de ${diaDoFato} no regime '${regimeDaVirada}'; escolha em regimeDaVirada o regime com que o grupo foi calculado, ou faça a calculadora seguir nota.regimeDaVirada`,
         );
     });
     if (!issues.empty) return { ok: false, ocorrencias: issues.classificadas };

@@ -145,7 +145,7 @@ export function totalIbsCbs(grupos: readonly TTribNFe[]): TIBSCBSMonoTot {
 }
 
 /**
- * Alíquotas do grupo pronto que são do outro regime de 01/01 a 28/02/2027. Só acusa o que o regime escolhido não explica:
+ * Alíquotas do grupo que são do outro regime de 01/01 a 28/02/2027. Só acusa o que o regime escolhido não explica:
  * no de 2026, CBS acima da de 2026 ou IBS de 2027; no de 2027, CBS ou IBS de 2026. Alíquota zero passa. Na
  * compra governamental só a CBS é comparada, porque a redistribuição de 2027 também dá 0,1% de IBS à UF.
  */

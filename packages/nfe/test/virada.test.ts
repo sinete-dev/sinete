@@ -5,8 +5,9 @@
 import { describe, expect, test } from 'bun:test';
 import type { RegimeDaVirada } from '@sinete/core';
 import { contextoDeTempo, relogioFixo } from '@sinete/core';
+import { aliquotasOficiais, comAliquotasInformadas } from '../src/ibs-cbs.ts';
 import type { DadosNfe, NfeMontada } from '../src/index.ts';
-import { montarNfe } from '../src/index.ts';
+import { calculadoraIbsCbs, montarNfe } from '../src/index.ts';
 import { DEST_CONTRIBUINTE, item, nota, opcoes } from './helpers/nota.ts';
 
 type Regime = RegimeDaVirada | undefined;
@@ -198,6 +199,25 @@ describe('grupo pronto e Imposto Seletivo', () => {
     expect(await erro('misto', '2026')).toMatch(/grupo com pIBSUF 0\.050?0*, pIBSMun 0\.050?0* numa nota/);
   });
 
+  test('calculadora de fora que ignora o regime, ou alíquota informada, também é comparada', async () => {
+    const grupo = (
+      (await montar(comIbsCbs('65'), '2027-01-15T10:00:00', '2027')).infNFe.det[0] as unknown as {
+        imposto: { IBSCBS: never };
+      }
+    ).imposto.IBSCBS;
+    const antiga = { calcular: () => ({ itens: [{ nItem: 1, IBSCBS: grupo }] }) };
+    const janeiro = (ibsCbs: never, regime?: RegimeDaVirada): Promise<NfeMontada> =>
+      montar(comIbsCbs('65'), '2027-01-15T10:00:00', regime, { ibsCbs });
+    await expect(janeiro(antiga as never)).rejects.toThrow(/ibscbs_regime_divergente.*nota\.regimeDaVirada/);
+    const certa = await janeiro(antiga as never, '2027');
+    expect(certa.infNFe.total.vNFTot).toBe('1105.00');
+    expect(certa.virada).toEqual({ regime: '2027', recusasPelaNt: [], itensNaoConferidos: [1] });
+    const aliquotas = comAliquotasInformadas(aliquotasOficiais(), [{ tributo: 'CBS', valor: '10.4', motivo: 'teste' }]);
+    await expect(janeiro(calculadoraIbsCbs({ aliquotas, regras: false }) as never)).rejects.toThrow(
+      /ibscbs_regime_divergente/,
+    );
+  });
+
   test('fora do período e na devolução, o grupo pronto não é comparado com o regime', async () => {
     expect(resumo(await montar(await pronta('55', '2026'), '2027-03-01T10:00:00', '2027')).p).toEqual(DE_2026.p);
     const devolucao = await pronta('55', '2026', {
@@ -237,6 +257,17 @@ describe('grupo pronto e Imposto Seletivo', () => {
       expect(r.infNFe.total.vNFTot).toBe((Number(esperado.vNFTot) + 100).toFixed(2));
     }
   });
+});
+
+test('operação de fevereiro emitida em março: vale o regime, e a recusa da NT sai como aviso', async () => {
+  const tempo = contextoDeTempo({
+    emissao: relogioFixo('2027-03-01T08:00:00-03:00'),
+    fatoGerador: relogioFixo('2027-02-28T22:00:00-03:00'),
+  });
+  for (const [regime, esperado] of Object.entries(NO_PERIODO)) {
+    const r = await montar(comIbsCbs('55'), '2027-03-01T08:00:00', regime as RegimeDaVirada, { tempo });
+    expect(resumo(r)).toEqual(esperado);
+  }
 });
 
 test('nota sem IBS e CBS não ganha o campo virada, e regime inválido é erro de configuração', async () => {

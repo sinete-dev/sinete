@@ -74,6 +74,7 @@ export function validar(documento: DocumentoDasRegras, opcoes: ValidarOpcoes): R
       documento: documento,
       conteudo: opcoes.dataset.em(factDate, regimeDaVirada),
       emissao: emission,
+      dataDoFato: factDate,
       ambiente: opcoes.ambiente,
       ignorarAtivacao: opcoes.ignorarAtivacao === true,
       regimeDaVirada,

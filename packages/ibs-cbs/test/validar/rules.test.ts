@@ -163,6 +163,7 @@ describe('documentos válidos passam', () => {
           validar(d, {
             dataset,
             tempo: time('2027-03-04', '2027-02-28'),
+            regimeDaVirada: '2027',
             ambiente: 'producao',
             ignorarAtivacao: true,
             aliquotas: nine,
