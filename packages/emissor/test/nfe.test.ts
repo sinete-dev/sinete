@@ -22,7 +22,7 @@ import {
 } from '@sinete/core';
 import * as da from '@sinete/da/nfe';
 import type { DadosNfe } from '@sinete/nfe';
-import { assinarEpec, calculadoraIbsCbs, montarEpec } from '@sinete/nfe';
+import { calculadoraIbsCbs } from '@sinete/nfe';
 import { aliquotasOficiais, comAliquotasInformadas } from '@sinete/nfe/ibs-cbs';
 import type { CertificadoSintetico, Contribuinte, SefazSim, SefazSimOpcoes } from '@sinete/sefaz-sim';
 import {
@@ -37,7 +37,6 @@ import { criarTransporte, ErroPolitica, ErroTransporte } from '@sinete/transport
 import { conteudoNfe } from '../src/conteudo.ts';
 import type { Desfecho, RegistroTransmissao, TransmissaoStore } from '../src/index.ts';
 import {
-  abrirCertificado,
   criarPoolDeEmissores,
   ErroRecusaRepetida,
   ErroTransmissaoEmAndamento,
@@ -411,26 +410,6 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     const d = autorizado(await perfilNfe().enviar(c.emissor.cliente, a.xml, 'primeiro'));
     expect(d.proc).toContain(a.xml);
     expect(c.caminhos.slice(-2)).toEqual(['/uf/ws/NFeAutorizacao4', '/uf/ws/NFeConsultaProtocolo4']);
-  });
-
-  test('468, EPEC que a UF ainda não tem: os bytes ficam, e a retomada autoriza a mesma nota', async () => {
-    const c = await cenario();
-    const contingencia = { tpEmis: '4', dhCont: c.clock.agora(), xJust: 'SEFAZ da UF sem resposta' } as const;
-    const d = await c.emissor.emitir('epec', n(9, { contingencia }));
-    expect([d.tipo, d.tipo === 'recusado' && d.cStat]).toEqual(['recusado', '468']);
-    const xml = (await c.store.ler('nfe', 'epec'))?.xml as string;
-    // Emitir de novo usa os bytes gravados, mesmo com outra entrada, e a recusa não vira barreira.
-    const outra = await c.emissor.emitir('epec', n(9, { contingencia, cNF: '27182818' }));
-    expect([outra.id, outra.tipo === 'recusado' && outra.cStat]).toEqual([d.id, '468']);
-
-    const epec = montarEpec(xml, { relogio: c.clock });
-    if (!epec.ok) throw new Error(JSON.stringify(epec.ocorrencias));
-    const { assinador } = await abrirCertificado({ pfx, senha: SENHA }, { relogio: c.clock });
-    const r = await c.emissor.cliente.registrarEpec(await assinarEpec(epec.valor, assinador));
-    expect(r.cStat).toBe('136');
-    const final = autorizado((await c.emissor.retomar('epec')) as DesfechoNfe);
-    expect(final.proc).toContain(xml);
-    expect(await c.store.ler('nfe', 'epec')).toBeUndefined();
   });
 
   test('outra nota no número (539): divergente com a chave registrada, e os bytes ficam', async () => {

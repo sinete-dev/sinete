@@ -6,10 +6,7 @@ import type { TipoDocumento } from './desfecho.ts';
 export interface CodigosDoDocumento {
   /** Duplicidade no envio: a consulta decide. */
   readonly duplicidade: ReadonlySet<string>;
-  /**
-   * Recusa que mantém os bytes: a duplicidade que a consulta não resolveu, o lote em processamento e a NF-e cujo EPEC a
-   * UF ainda não tem (468), porque só os mesmos bytes conciliam com ele.
-   */
+  /** Recusa que mantém os bytes: a duplicidade que a consulta não resolveu e o lote em processamento. */
   readonly indefinido: ReadonlySet<string>;
   /** Resposta a um pedido de evento que pode já estar registrado: a consulta confirma. */
   readonly eventoJaRegistrado: ReadonlySet<string>;
@@ -46,11 +43,7 @@ export function codigosDe(tipo: TipoDocumento): CodigosDoDocumento {
   const t = tabela[tipo];
   return {
     duplicidade: new Set(t.duplicidade),
-    indefinido: new Set([
-      ...t.duplicidade,
-      ...t.loteEmProcessamento,
-      ...('epecNaoCompartilhado' in t ? t.epecNaoCompartilhado : []),
-    ]),
+    indefinido: new Set([...t.duplicidade, ...t.loteEmProcessamento]),
     eventoJaRegistrado: new Set(t.eventoJaRegistrado),
     transitorio: new Set(t.transitorio),
     campoVolatil: new Set(t.campoVolatil),
@@ -65,8 +58,8 @@ const TRANSITORIOS: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
 };
 
 /**
- * A recusa com esse `cStat` é do serviço, não do documento: paralisado (108 e 109), SVC não ativada (114), EPEC que a UF ainda
- * não recebeu (468) ou erro não catalogado (999), conforme o documento. O mesmo documento pode ser reenviado depois, sem correção, e o emissor não a
+ * A recusa com esse `cStat` é do serviço, não do documento: paralisado (108 e 109), SVC não ativada (114) ou erro não
+ * catalogado (999), conforme o documento. O mesmo documento pode ser reenviado depois, sem correção, e o emissor não a
  * conta na barreira da recusa repetida. A lista fica em `data/cstat.json`, com as fontes. A NFC-e usa `'nfe'`.
  */
 export function ehTransitorio(tipo: TipoDocumento, cStat: string): boolean {

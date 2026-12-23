@@ -13,7 +13,6 @@ describe('ehTransitorio', () => {
   test('a SVC não ativada é da NF-e, e recusa da nota não é transitória', () => {
     expect(ehTransitorio('nfe', '114')).toBe(true);
     expect(ehTransitorio('mdfe', '114')).toBe(false);
-    expect(ehTransitorio('nfe', '468')).toBe(true);
     expect(ehTransitorio('nfe', '204')).toBe(false);
     expect(ehTransitorio('nfe', '539')).toBe(false);
   });
