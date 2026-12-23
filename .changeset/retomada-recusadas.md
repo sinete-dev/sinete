@@ -1,0 +1,14 @@
+---
+"@sinete/emissor": minor
+"sinete": minor
+---
+
+**`retomarPendentes` conta a recusa à parte e diz quais foram.** Quando a SEFAZ recusava de vez um documento na retomada em lote, os bytes saíam do store, a execução o contava como `resolvida`, igual a um autorizado, e nem o `aoDecidir` nem o `aoAlertar` avisavam. O `cStat` e o motivo se perdiam, e o sistema de quem usa seguia mostrando o documento como pendente.
+
+- **`resumo.recusadas`** é novo: a lista com `tipo`, `ref`, `id` (a chave), `meta`, `cStat` e `xMotivo` de cada recusada.
+- **`resumo.desfechos.recusada`** é novo na união `DesfechoRetomada`, e **`resolvida` deixa de contar essas recusas**. Antes, um autorizado e um recusado davam `{ resolvida: 2 }`. Agora dão `{ resolvida: 1, recusada: 1 }`.
+
+```ts
+const resumo = await retomarPendentes(opcoes);
+for (const r of resumo.recusadas) await marcarRecusada(r.tipo, r.ref, r.cStat, r.xMotivo);
+```

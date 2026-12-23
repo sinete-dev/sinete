@@ -62,6 +62,7 @@ export type {
   DesfechoRetomada,
   EmissorRetomavel,
   PoliticaRetomada,
+  RecusadaNaRetomada,
   ResumoRetomada,
   RetomadaOpcoes,
 } from './retomada.ts';

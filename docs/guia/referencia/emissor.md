@@ -52,10 +52,11 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 - `PoolDeEmissores`: Membros: `usar()`, `fechar()`.
 - `PoolOpcoes`: Membros: `criar`, `chave`, `validadeMs`, `maximo`, `relogio`.
 - `Recusa`: O que o emissor lembra de uma recusa definitiva: o resumo dos bytes recusados e o que a SEFAZ respondeu. Membros: `digest`, `cStat`, `xMotivo`.
+- `RecusadaNaRetomada`: Uma gravação que a SEFAZ recusou de vez nesta execução. Membros: `tipo`, `ref`, `id`, `meta`, `cStat`, `xMotivo`.
 - `RecusaRegistrada` (estende `Recusa`): Recusa lembrada, pelo relógio do banco: a última da sequência (`recusadaEm`) e quantas vezes a mesma recusa (mesmo `digest` e mesmo `cStat`) voltou desde a primeira dela (`primeiraEm`). Membros: `recusadaEm`, `vezes`, `primeiraEm`.
 - `RecusaRepetidaOpcoes`: Barreira contra reenviar a mesma nota recusada. Membros: `janelaMs`, `limite`.
 - `RegistroTransmissao`: Bytes gravados de um documento, com a contagem da retomada automática. Membros: `tipo`, `ref`, `xml`, `id`, `gravacao`, `assinadoEm`, `meta`, `tentativas`, `ultimaTentativaEm`, `alertadoEm`.
-- `ResumoRetomada`: Membros: `candidatas`, `desfechos`, `alertas`, `adiadas`.
+- `ResumoRetomada`: Membros: `candidatas`, `desfechos`, `recusadas`, `alertas`, `adiadas`.
 - `RetomadaOpcoes`: Membros: `store`, `usarEmissor`, `politica`, `deveRetomar`, `aoAlertar`, `aoDecidir`, `jaGuardado`, `relogio`, `signal`.
 - `RetomarOpcoes` (estende `GuardaOpcoes<P, B>, EnvioOpcoes`): Opções de `retomar`. `signal` segue o contrato de `emitir`. Membros: `gravacao`.
 - `TransmissaoStore`: Membros: `travar()`, `renovar()`, `soltar()`, `ler()`, `gravar()`, `descartar()`, `concluir()`, `listarPendentes()`, `registrarTentativa()`, `registrarRecusa()`, `recusaRecente()`, `registrarFalhaDoAutorizador()`, `contingenciaAtiva()`, `entrarEmContingencia()`, `sairDaContingencia()`, `reservarSonda()`, `marcarFimDaSvc()`.

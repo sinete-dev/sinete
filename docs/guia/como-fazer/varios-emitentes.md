@@ -74,7 +74,7 @@ No exemplo, `pedido`, `db`, `certificadoDoEmitente` e `notaDe` pertencem à apli
 import { ehErroSinete } from 'sinete/core';
 import { retomarPendentes } from 'sinete/emissor';
 
-await retomarPendentes({
+const resumo = await retomarPendentes({
   store,
   usarEmissor: async (registro, fn) => pool.usar(await certificadoDoEmitente(registro.meta.emitenteId), fn),
   aoDecidir: (registro, d) => db.notas.guardar(registro.ref, d),
@@ -85,6 +85,8 @@ await retomarPendentes({
       ultimo: 'erro' in ultimo && !ehErroSinete(ultimo.erro) ? { erro: String(ultimo.erro) } : ultimo,
     }),
 });
+// A recusa definitiva tira os bytes do store sem passar pelos ganchos acima.
+for (const r of resumo.recusadas) await db.notas.recusar(r.ref, r.cStat, r.xMotivo);
 ```
 
 ## Armadilhas

@@ -136,7 +136,10 @@ const resumo = await retomarPendentes({
   aoAlertar: (registro, ultimo, tentativas) => canalDeErros.enviar({ registro, ultimo, tentativas }),
   deveRetomar: (registro) => flags.retomada(registro.meta.emitente),
 });
+for (const r of resumo.recusadas) await marcarRecusada(r.tipo, r.ref, r.cStat, r.xMotivo);
 ```
+
+A recusa definitiva tira os bytes do store sem chamar `aoDecidir` nem `aoAlertar`: quem avisa é `resumo.recusadas` (`tipo`, `ref`, `id`, `meta`, `cStat`, `xMotivo`), contada em `desfechos.recusada`. Se a execução lançar no meio, a lista se perde.
 
 Política (`PoliticaRetomada`, todos com padrão): só gravações de até `idadeMaximaMs` (3 dias; finita e positiva, nunca infinita: depois disso, a chance de o emitente já ter feito outro documento para a mesma operação é alta, e a gravação espera o `emitir` do usuário), paradas há `paradaHaMs` (5 minutos) e sem trava em vigor; `lote` por execução (5), as nunca tentadas primeiro; nenhuma nova depois de `prazoMs` (7 minutos); alerta único (marcado no store antes do `aoAlertar`: no máximo uma vez; se a entrega pode falhar, o `aoAlertar` grava numa fila do próprio banco) depois de `alertarDepoisDe` tentativas sem desfecho (3), ou na primeira quando o desfecho é `divergente`; depois do alerta, uma tentativa por `intervaloDepoisDoAlertaMs` (1 hora), e a cada 8 horas depois de 10 rejeições, com o store que conta recusas. A retomada que perde a trava para o usuário não conta tentativa.
 

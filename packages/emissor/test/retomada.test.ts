@@ -108,7 +108,7 @@ describe('retomarPendentes', () => {
     comportamento.set('boa', 'resolve');
     const r = await retomarPendentes(opcoes());
     expect(chamadas).toEqual(['boa']);
-    expect(r).toEqual({ candidatas: 1, desfechos: { resolvida: 1 }, alertas: 0, adiadas: 0 });
+    expect(r).toEqual({ candidatas: 1, desfechos: { resolvida: 1 }, recusadas: [], alertas: 0, adiadas: 0 });
     expect(await store.ler('nfe', 'boa')).toBeUndefined();
     expect(await store.ler('nfe', 'velha')).toBeDefined();
     expect(await store.ler('nfe', 'recente')).toBeDefined();
@@ -148,7 +148,13 @@ describe('retomarPendentes', () => {
     comportamento.set('vez', 'resolve');
     const r = await retomarPendentes(opcoes({ deveRetomar: (reg) => reg.ref === 'vez' }));
     expect(chamadas).toEqual(['vez']);
-    expect(r).toEqual({ candidatas: 1002, desfechos: { ignorada: 1001, resolvida: 1 }, alertas: 0, adiadas: 0 });
+    expect(r).toEqual({
+      candidatas: 1002,
+      desfechos: { ignorada: 1001, resolvida: 1 },
+      recusadas: [],
+      alertas: 0,
+      adiadas: 0,
+    });
   });
 
   test('conta as tentativas sem desfecho e alerta uma vez, na terceira; depois, uma por hora', async () => {
@@ -217,7 +223,7 @@ describe('retomarPendentes', () => {
         politica: { alertarDepoisDe: 1 },
       }),
     );
-    expect(r).toEqual({ candidatas: 1, desfechos: { ocupada: 1 }, alertas: 0, adiadas: 0 });
+    expect(r).toEqual({ candidatas: 1, desfechos: { ocupada: 1 }, recusadas: [], alertas: 0, adiadas: 0 });
     expect((await store.ler('nfe', 'a'))?.tentativas).toBe(0);
   });
 
@@ -234,7 +240,7 @@ describe('retomarPendentes', () => {
       }),
     );
     expect(chamadas).toEqual([]);
-    expect(r).toEqual({ candidatas: 1, desfechos: {}, alertas: 0, adiadas: 1 });
+    expect(r).toEqual({ candidatas: 1, desfechos: {}, recusadas: [], alertas: 0, adiadas: 1 });
   });
 
   test('a gravação mudou entre a seleção e a retomada: não retoma com a seleção velha', async () => {
@@ -262,12 +268,18 @@ describe('retomarPendentes', () => {
     expect((await store.ler('nfe', 'tentada'))?.tentativas).toBe(1);
   });
 
-  test('recusa que descarta os bytes conta como resolvida', async () => {
+  test('recusa que descarta os bytes conta à parte e vem na lista, com a chave, o código e o motivo', async () => {
+    await gravada('ok');
     await gravada('doc');
+    comportamento.set('ok', 'resolve');
     clock.avancar(10 * MIN);
     comportamento.set('doc', 'descarta');
     const r = await retomarPendentes(opcoes());
-    expect(r.desfechos).toEqual({ resolvida: 1 });
+    expect(r.desfechos).toEqual({ resolvida: 1, recusada: 1 });
+    expect(r.recusadas).toEqual([
+      { tipo: 'nfe', ref: 'doc', id: '5'.repeat(44), meta: {}, cStat: '999', xMotivo: 'recusada' },
+    ]);
+    expect(r.alertas).toBe(0);
     expect(await store.ler('nfe', 'doc')).toBeUndefined();
   });
 
@@ -314,7 +326,7 @@ describe('retomarPendentes', () => {
     );
     expect(chamadas).toEqual(['a1']);
     expect(recebidos).toEqual([ctrl.signal]);
-    expect(r).toEqual({ candidatas: 2, desfechos: {}, alertas: 0, adiadas: 2 });
+    expect(r).toEqual({ candidatas: 2, desfechos: {}, recusadas: [], alertas: 0, adiadas: 2 });
     expect((await store.ler('nfe', 'a1'))?.tentativas).toBe(0);
     expect((await store.ler('nfe', 'a2'))?.tentativas).toBe(0);
   });

@@ -24,7 +24,7 @@
 
 import type { Relogio } from '@sinete/core';
 import { ErroDeConfiguracao, ehErroSinete, relogioDoSistema } from '@sinete/core';
-import type { Desfecho } from './desfecho.ts';
+import type { Desfecho, TipoDocumento } from './desfecho.ts';
 import type { AoDecidir, JaGuardado, RetomarOpcoes } from './emissor.ts';
 import { esperaPelaRecusa } from './recusa-pendente.ts';
 import type { RegistroTransmissao, TransmissaoStore } from './store.ts';
@@ -60,8 +60,10 @@ export interface EmissorRetomavel {
 
 /** Como terminou cada gravação selecionada. */
 export type DesfechoRetomada =
-  /** A gravação saiu: o documento foi guardado, ou recusado e descartado. */
+  /** A gravação saiu com o documento guardado, ou outra execução já a tinha resolvido. */
   | 'resolvida'
+  /** A SEFAZ recusou, e os bytes saíram: o documento não existe, e o número está livre. Está em `recusadas`. */
+  | 'recusada'
   /** Os bytes continuam gravados: conta uma tentativa. */
   | 'sem-desfecho'
   /**
@@ -74,10 +76,27 @@ export type DesfechoRetomada =
   /** `deveRetomar` recusou: não conta no lote. */
   | 'ignorada';
 
+/** Uma gravação que a SEFAZ recusou de vez nesta execução. */
+export interface RecusadaNaRetomada {
+  readonly tipo: TipoDocumento;
+  /** A `ref` passada ao `emitir`. */
+  readonly ref: string;
+  /** Chave do documento, ou o Id da DPS. */
+  readonly id: string;
+  readonly meta: RegistroTransmissao['meta'];
+  readonly cStat: string;
+  readonly xMotivo: string;
+}
+
 export interface ResumoRetomada {
   /** Gravações que a seleção trouxe (todas, mesmo as que ficaram fora do lote). */
   readonly candidatas: number;
   readonly desfechos: Readonly<Partial<Record<DesfechoRetomada, number>>>;
+  /**
+   * As recusadas de vez, contadas em `desfechos.recusada`. Os bytes já saíram do store e o `aoDecidir` não roda para a
+   * recusa: é daqui que o seu sistema fica sabendo. Se a execução cair ou lançar no meio, a lista se perde com ela.
+   */
+  readonly recusadas: readonly RecusadaNaRetomada[];
   readonly alertas: number;
   /** Paradas pelo prazo da execução, ou à espera por causa da mesma rejeição repetida; ficam para uma próxima. */
   readonly adiadas: number;
@@ -161,6 +180,7 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
   const conta = (d: DesfechoRetomada): void => {
     desfechos[d] = (desfechos[d] ?? 0) + 1;
   };
+  const recusadas: RecusadaNaRetomada[] = [];
   const vistas = new Set<string>();
   let alertas = 0;
   let adiadas = 0;
@@ -197,7 +217,7 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
     }
     if (lista.length < limite || tentadas >= politica.lote || esgotado()) break;
   }
-  return { candidatas: vistas.size, desfechos, alertas, adiadas };
+  return { candidatas: vistas.size, desfechos, recusadas, alertas, adiadas };
 
   /**
    * Retoma uma gravação. O prazo e a gravação são conferidos de novo logo antes do `retomar`: o filtro do integrador e
@@ -235,7 +255,12 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
       ultimo = { erro: e };
     }
     const agora = await store.ler(r.tipo, r.ref);
-    if (agora === undefined || agora.gravacao !== r.gravacao) return 'resolvida';
+    if (agora === undefined || agora.gravacao !== r.gravacao) {
+      if (!('tipo' in ultimo) || ultimo.tipo !== 'recusado') return 'resolvida';
+      const { tipo, ref, id, meta } = r;
+      recusadas.push({ tipo, ref, id, meta, cStat: ultimo.cStat, xMotivo: ultimo.xMotivo });
+      return 'recusada';
+    }
     const tentativas = r.tentativas + 1;
     const divergente = 'tipo' in ultimo && ultimo.tipo === 'divergente';
     const t = await store.registrarTentativa(r, { alertar: divergente || tentativas >= politica.alertarDepoisDe });
