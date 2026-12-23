@@ -211,6 +211,9 @@ describe('complementar no simulador', () => {
     for (let i = 0; i < 10; i++)
       expect(await b.enviar(complementar([b.chave], { nCT: 70 + i }))).toBe('autorizado 100');
     expect(await b.enviar(complementar([b.chave], { nCT: 80 }))).toBe('recusado 520');
+    // A duplicidade vem antes: o décimo, reenviado, é 204, e o número já usado é 539.
+    expect(await b.enviar(complementar([b.chave], { nCT: 79 }))).toBe('recusado 204');
+    expect(await b.enviar(complementar([chaveDoc(77, '57')], { nCT: 79, cCT: '11111111' }))).toBe('recusado 539');
   });
 });
 

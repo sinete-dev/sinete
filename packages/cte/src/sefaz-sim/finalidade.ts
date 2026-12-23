@@ -94,7 +94,10 @@ function procurar(
   return { cte, inf: em(lerXml(cte.xml).raiz, 'infCte') as ElementoXml };
 }
 
-function conferirSubstituicao(p: PedidoCteSim, inf: ElementoXml, emitente: string): StatusSim | undefined {
+const emitenteDe = (inf: ElementoXml): string => numero(inf, 'emit').padStart(14, '0');
+
+/** G076 a G101. */
+export function conferirSubstituicao(p: PedidoCteSim, inf: ElementoXml): StatusSim | undefined {
   const { estado } = p;
   if (texto(inf, 'ide/tpEmis') !== '1') return statusSim('503');
   const [chCTe] = chavesRelacionadas(inf);
@@ -107,7 +110,7 @@ function conferirSubstituicao(p: PedidoCteSim, inf: ElementoXml, emitente: strin
   const semDesacordo = eventosEmVigor(estado, chCTe, '610110').length === 0;
   if (semDesacordo && ufDoTomador(r.inf) !== 'EX') return statusSim('739');
   if (r.cte.tpCTe === '1') return statusSim('571');
-  if (chCTe.slice(6, 20) !== emitente) return statusSim('510');
+  if (chCTe.slice(6, 20) !== emitenteDe(inf)) return statusSim('510');
   const diferente = difere(inf, r.inf, 1);
   if (diferente !== undefined) return diferente;
   if (nfes(inf) !== nfes(r.inf)) return statusSim('734');
@@ -134,16 +137,12 @@ function conferirComplementado(
   return tomador !== '' && tomador !== numero(r.inf, 'ide/toma4') ? statusSim('804') : undefined;
 }
 
-/** As regras da finalidade do CT-e, ou nada quando ele é normal. */
-export function conferirFinalidade(p: PedidoCteSim, inf: ElementoXml): StatusSim | undefined {
-  const tpCTe = texto(inf, 'ide/tpCTe');
-  const emitente = numero(inf, 'emit').padStart(14, '0');
-  if (tpCTe === '3') return conferirSubstituicao(p, inf, emitente);
-  if (tpCTe !== '1') return undefined;
+/** G160 a G177. */
+export function conferirComplementar(p: PedidoCteSim, inf: ElementoXml): StatusSim | undefined {
   const chaves = chavesRelacionadas(inf);
   if (chaves.length === 0) return statusSim('459');
   for (const chCTe of chaves) {
-    const recusa = conferirComplementado(p, inf, emitente, chCTe);
+    const recusa = conferirComplementado(p, inf, emitenteDe(inf), chCTe);
     if (recusa !== undefined) return recusa;
   }
   return new Set(chaves).size < chaves.length ? statusSim('907') : undefined;

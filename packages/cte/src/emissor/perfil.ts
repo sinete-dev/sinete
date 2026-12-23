@@ -52,6 +52,7 @@ const conjunto = (l: readonly string[]): ((cStat: string) => boolean) => {
   return (cStat: string): boolean => s.has(cStat);
 };
 const duplicidade: (cStat: string) => boolean = conjunto(codigos.duplicidade);
+const talvezDoProprio: (cStat: string) => boolean = conjunto(codigos.talvezDoProprio);
 const campoVolatil: (cStat: string) => boolean = conjunto(codigos.campoVolatil);
 const transitorio: (cStat: string) => boolean = conjunto(codigos.transitorio);
 
@@ -71,7 +72,7 @@ function recusado(xml: string, r: Recusado): DesfechoCte {
   return { ...idDe(xml), tipo: 'recusado', cStat, xMotivo, ...(dica === undefined ? {} : { dica }), bruto: r };
 }
 
-/** Autoriza; sem resposta, 204 ou 539, resolve pela consulta. `reenvia` limita o reenvio a um. */
+/** Autoriza; sem resposta, 204, 539 ou 570, resolve pela consulta. `reenvia` limita o reenvio a um. */
 async function autorizar(cli: ClienteCte, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoCte> {
   let r: ResultadoAutorizacao;
   try {
@@ -82,6 +83,8 @@ async function autorizar(cli: ClienteCte, xml: string, reenvia: boolean, env?: E
   const { cStat, xMotivo } = r;
   switch (r.tipo) {
     case 'recusado':
+      // O CT-e de substituição já autorizado volta com 570, e não 204. Se não consta, a recusa é definitiva: sem reenvio.
+      if (talvezDoProprio(cStat)) return resolver(cli, xml, { recusa: r }, false, env);
       return duplicidade(cStat) ? resolver(cli, xml, { recusa: r }, reenvia, env) : recusado(xml, r);
     case 'autorizado':
       // Protocolo sem digVal: nada prova que é destes bytes, e a consulta decide.
@@ -100,7 +103,7 @@ async function autorizar(cli: ClienteCte, xml: string, reenvia: boolean, env?: E
   }
 }
 
-/** O que levou à consulta: o erro do envio, a recusa por duplicidade, ou nada (a retomada). */
+/** O que levou à consulta: o erro do envio, a recusa que pode ser do próprio CT-e autorizado, ou nada (a retomada). */
 interface Anterior {
   readonly erro?: unknown;
   readonly recusa?: Recusado;

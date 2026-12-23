@@ -115,7 +115,7 @@ if (r.tipo === 'autorizado') await gravarProc(r.valor.cteProc);
 
 - **Autorizador.** Sai da UF da chave. A chave com `tpEmis` 7 ou 8 vai à SVC da UF, na autorização e na consulta. `cteEndpoint` resolve os sete serviços publicados, inclusive os que o cliente ainda não chama.
 - **Ambiente.** O CT-e vai compactado, onde a política de hosts do transporte não vê o `tpAmb`. O `autorizar` confere antes e lança `ErroPolitica` se o documento for de outro ambiente.
-- **Envio sem resposta, 204 ou 539.** Chame `resolverEnvioSemResposta` com os mesmos bytes e siga a `acao`: `concluida`, `reenviar`, `divergente`, `sem-prova` ou `indefinida`. Nunca gere outro `cCT` para o mesmo número.
+- **Envio sem resposta, 204 ou 539, e 570 na substituição.** Chame `resolverEnvioSemResposta` com os mesmos bytes e siga a `acao`: `concluida`, `reenviar`, `divergente`, `sem-prova` ou `indefinida`. Nunca gere outro `cCT` para o mesmo número. O 570 também é a resposta ao reenvio de uma substituição já autorizada: a chave que não consta confirma a recusa, e aí não reenvie.
 - **Rejeição.** Volta como `recusado`, com `cStat` e `xMotivo`, ainda sem dica.
 
 **O que só a SEFAZ prova.** O namespace dos WSDL da versão 4.00 segue o exemplo do MOC (item 3.4.1), que traz o nome do serviço sem o `V4`, e os WSDL só abrem com certificado de cliente. O perfil TLS dos hosts do CT-e também não foi sondado.

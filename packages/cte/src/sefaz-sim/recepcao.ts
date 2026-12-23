@@ -1,8 +1,8 @@
 /**
  * CTeRecepcaoSincV4: recepção síncrona de um CT-e modelo 57. Regras do MOC CT-e 4.00 Anexo I, na ordem dele: ambiente e
  * literal de homologação (G001 a G007), SVC (C09, G011, G012), chave (G014, G015), datas (G102, G103), emitente (G104),
- * contingência (G008, G009), QR Code (G212 a G217), complementar e substituição
- * (`finalidade.ts`) e duplicidade (G157 a G159). As regras de preenchimento do `montarCte` não se repetem aqui, e o
+ * contingência (G008, G009), QR Code (G212 a G217), substituição, duplicidade
+ * (G157 a G159) e complementar (`finalidade.ts`). As regras de preenchimento do `montarCte` não se repetem aqui, e o
  * cadastro e as bases da SEFAZ ficam fora.
  */
 
@@ -22,7 +22,7 @@ import { avulso } from '../services/proc.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
 import type { PedidoCteSim, StatusSim } from './contexto.ts';
 import { documento, ehSvc, em, naoAtende, novoProtocolo, statusSim, texto } from './contexto.ts';
-import { chavesRelacionadas, conferirFinalidade } from './finalidade.ts';
+import { chavesRelacionadas, conferirComplementar, conferirSubstituicao } from './finalidade.ts';
 import { preludio } from './preludio.ts';
 
 const CINCO_MINUTOS = 5 * 60_000;
@@ -148,8 +148,10 @@ export async function recepcao(p: PedidoCteSim): Promise<string> {
   const qr = await conferirQrCode(p, raiz, chave, cUF, assinatura.identidade.certificado.spki);
   if (qr !== undefined) return ret(qr);
 
-  const finalidade = conferirFinalidade(p, inf);
-  if (finalidade !== undefined) return ret(finalidade);
+  // A substituição (G076 a G101) vem antes da duplicidade, e o complementar (G160 a G177), depois.
+  const tpCTe = texto(ide, 'tpCTe');
+  const naoSubstitui = tpCTe === '3' ? conferirSubstituicao(p, inf) : undefined;
+  if (naoSubstitui !== undefined) return ret(naoSubstitui);
 
   const existente = [...estado.ctes.values()].find(
     (c) =>
@@ -163,6 +165,8 @@ export async function recepcao(p: PedidoCteSim): Promise<string> {
     const valores = { chCTe: existente.chave, nProt: existente.nProt, dhAut: existente.dhRecbto };
     return rej(existente.chave === chave ? '204' : '539', valores);
   }
+  const naoComplementa = tpCTe === '1' ? conferirComplementar(p, inf) : undefined;
+  if (naoComplementa !== undefined) return ret(naoComplementa);
 
   const uf = ufPorCUf(cUF)?.sigla ?? 'RS';
   const dhRecbto = formatarDh(p.agora, deslocamentoDaUf(uf));
@@ -187,7 +191,7 @@ export async function recepcao(p: PedidoCteSim): Promise<string> {
     autorizador: p.autorizador,
     emitente,
     tomador: tomador(inf),
-    tpCTe: texto(ide, 'tpCTe'),
+    tpCTe,
     relacionados: chavesRelacionadas(inf),
     tpServ: texto(ide, 'tpServ'),
     relacionaNfe: em(inf, 'infCTeNorm/infDoc/infNFe') !== undefined,

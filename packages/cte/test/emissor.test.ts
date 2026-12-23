@@ -13,7 +13,7 @@ import type { DadosCte } from '../src/index.ts';
 import { cteHostsDoAmbiente } from '../src/index.ts';
 import type { SefazSimCte } from '../src/sefaz-sim/index.ts';
 import { criarSefazSimCte, redirecionarCteParaSim } from '../src/sefaz-sim/index.ts';
-import { CNPJ_EMIT, cte, EMISSAO } from './helpers/cte.ts';
+import { CNPJ_EMIT, cte, EMISSAO, EXTERIOR } from './helpers/cte.ts';
 
 const SENHA = 'senha-sintetica';
 const RECEPCAO = { servico: 'CTeRecepcaoSincV4' } as const;
@@ -120,6 +120,32 @@ describe('emitir e retomar', () => {
     c.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, RECEPCAO);
     expect(resumo(await c.emissor.emitir('cte-1', cte()))).toBe('autorizado 100');
     expect(c.servicos).toEqual(['CTeRecepcaoSincV4', 'CTeConsultaV4', 'CTeRecepcaoSincV4']);
+  });
+
+  test('570 no reenvio de uma substituição: a consulta diz se é a dela', async () => {
+    const c = await cenario();
+    const exterior = { exterior: true, xNome: 'BUYER', endereco: EXTERIOR };
+    const tomador = { indIEToma: '9', outro: exterior } as unknown as DadosCte['tomador'];
+    const { id: chave } = await autorizado(c, cte({ tomador }));
+    const substituto = (nCT: number): DadosCte => cte({ nCT, tomador, substituicao: { chave } });
+    // O 1º envio chega à SEFAZ só depois da consulta, que ainda não acha a chave.
+    c.servicos.length = 0;
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'depois' }, RECEPCAO);
+    c.aoResponder = (t): string => {
+      delete c.aoResponder;
+      return t.replace(/<cStat>\d+<\/cStat><xMotivo>[^<]*<\/xMotivo>.*<\/retConsSitCTe>/s, (r) => {
+        expect(r).toContain('<cStat>100</cStat>');
+        return '<cStat>217</cStat><xMotivo>Rejeição: CTe não consta na base de dados da SEFAZ</xMotivo><cUF>51</cUF></retConsSitCTe>';
+      });
+    };
+    expect(resumo(await c.emissor.emitir('sub-1', substituto(60)))).toBe('autorizado 100');
+    const envio = ['CTeRecepcaoSincV4', 'CTeConsultaV4'];
+    expect(c.servicos).toEqual([...envio, ...envio]);
+    // Outro substituto do mesmo CT-e: a chave não consta, e a recusa é definitiva, sem reenvio.
+    c.servicos.length = 0;
+    expect(resumo(await c.emissor.emitir('sub-2', substituto(61)))).toBe('recusado 570');
+    expect(c.servicos).toEqual(envio);
+    expect(await c.store.ler('cte' as never, 'sub-2')).toBeUndefined();
   });
 
   test('nem a consulta responde: fica pendente, e a retomada termina com os mesmos bytes', async () => {
