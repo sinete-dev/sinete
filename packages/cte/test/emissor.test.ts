@@ -243,6 +243,75 @@ describe('emitir e retomar', () => {
     expect([ehTransitorioCte('114'), ehTransitorioCte('228')]).toEqual([true, false]);
   });
 
+  test('off-line com o serviço parado: os bytes ficam, e a retomada autoriza o mesmo XML', async () => {
+    const offline = (nCT: number): DadosCte =>
+      cte({
+        nCT,
+        contingencia: { tpEmis: '2', dhCont: relogioManual(EMISSAO).agora(), xJust: 'Sem acesso à internet na filial' },
+      });
+    for (const cStat of ['108', '109'] as const) {
+      const c = await cenario();
+      const parar = (parado: (servico: string) => boolean): void => {
+        c.aoChamar = (servico) => c.sim.definirParalisacao(parado(servico) ? cStat : undefined, 'MT');
+      };
+      const bytes = async (ref: string): Promise<string | undefined> => (await c.store.ler('cte' as never, ref))?.xml;
+
+      // `emitir` com a autorização parada, e `retomar` com só ela parada e com a consulta parada também.
+      parar((s) => /Recepcao/.test(s));
+      expect(resumo(await c.emissor.emitir('a', offline(1)))).toBe(`pendente consulta-indefinida ${cStat}`);
+      const xml = await bytes('a');
+      expect(xml).toContain('<tpEmis>2</tpEmis>');
+      expect(resumo(await c.emissor.retomar('a'))).toBe(`pendente consulta-indefinida ${cStat}`);
+      expect(await bytes('a')).toBe(xml as string);
+      parar(() => true);
+      expect(resumo(await c.emissor.retomar('a'))).toBe(`pendente consulta-indefinida ${cStat}`);
+      expect(await bytes('a')).toBe(xml as string);
+
+      // O envio cai e a consulta diz que não consta: o reenvio encontra o serviço parado.
+      parar((s) => /Recepcao/.test(s));
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, RECEPCAO);
+      expect(resumo(await c.emissor.emitir('b', offline(2)))).toBe(`pendente consulta-indefinida ${cStat}`);
+      expect(await bytes('b')).toBeDefined();
+
+      parar(() => false);
+      const d = await c.emissor.retomar('a');
+      expect(d?.tipo === 'autorizado' && d.proc.includes((xml as string).replace(/^<\?xml[^>]*\?>/, ''))).toBe(true);
+      expect(await bytes('a')).toBeUndefined();
+    }
+  });
+
+  test('no off-line, só descarta a recusa que o mesmo XML nunca vence; no normal, que ninguém imprimiu, a do serviço também', async () => {
+    const c = await cenario();
+    c.sim.definirParalisacao('108', 'MT');
+    expect(resumo(await c.emissor.emitir('normal', cte()))).toBe('recusado 108');
+    expect(await c.emissor.retomar('normal')).toBeUndefined();
+
+    c.sim.definirParalisacao(undefined, 'MT');
+    const contingencia = {
+      tpEmis: '2',
+      dhCont: relogioManual(EMISSAO).agora(),
+      xJust: 'Sem acesso à internet na filial',
+    } as const;
+    let nCT = 10;
+    const recusar = (cStat: string): Promise<DesfechoCte> => {
+      c.aoResponder = (t) => t.replace(/<cStat>100<\/cStat>/g, `<cStat>${cStat}</cStat>`);
+      return c.emissor.emitir(cStat, cte({ nCT: nCT++, contingencia }));
+    };
+    const guardado = async (ref: string): Promise<boolean> => (await c.store.ler('cte' as never, ref)) !== undefined;
+    // O CFOP (519), a assinatura (294) e a IE de outro CNPJ (490) só outro XML resolve.
+    for (const cStat of ['519', '294', '490']) {
+      expect(resumo(await recusar(cStat))).toBe(`recusado ${cStat}`);
+      expect(await guardado(cStat)).toBe(false);
+    }
+    // O mesmo XML pode passar depois: quem transmite (280, 286), a LCR fora (296), o consumo indevido (678), o
+    // credenciamento (203), a IE não cadastrada (230), a NF-e que ainda não está na base (661), o CT-e referenciado que
+    // ainda não foi cancelado (826), a hora adiantada (212) e o erro fora do catálogo (999).
+    for (const cStat of ['280', '286', '296', '678', '203', '230', '661', '826', '212', '999']) {
+      expect(resumo(await recusar(cStat))).toBe(`pendente consulta-indefinida ${cStat}`);
+      expect(await guardado(cStat)).toBe(true);
+    }
+  });
+
   test('outra hora de emissão e outro cCT são o mesmo conteúdo para a barreira; outro valor não é', async () => {
     const c = await cenario();
     const { conteudoParaRecusa: conteudo, recusaPorCampoVolatil: volatil } = perfilCte({ uf: 'MT' });

@@ -15,6 +15,7 @@ import { montarCteSimplificado } from '../build/simplificado.ts';
 import codigos from '../data/emissor.json' with { type: 'json' };
 import { TIPO_CTE } from '../documento.ts';
 import type { DadosCte, DadosCteOs, DadosCteSimplificado } from '../model.ts';
+import { rejeicaoCtePorCodigo } from '../rejeicoes/index.ts';
 import type {
   ClienteCte,
   ClienteCteOpcoes,
@@ -71,6 +72,10 @@ const duplicidade: (cStat: string) => boolean = conjunto(codigos.duplicidade);
 const talvezDoProprio: (cStat: string) => boolean = conjunto(codigos.talvezDoProprio);
 const campoVolatil: (cStat: string) => boolean = conjunto(codigos.campoVolatil);
 const transitorio: (cStat: string) => boolean = conjunto(codigos.transitorio);
+const mesmoXmlPodePassar: (cStat: string) => boolean = conjunto([
+  ...codigos.mesmoXmlPodePassar,
+  ...codigos.mesmoXmlTalvezPasse,
+]);
 
 /**
  * A recusa com esse `cStat` é do serviço, não do CT-e (paralisado, SVC não ativada). Faz pelo CT-e o
@@ -86,6 +91,18 @@ const idDe = (xml: string): { readonly documento: typeof TIPO_CTE; readonly id: 
 function recusado(xml: string, r: Recusado): DesfechoCte {
   const { cStat, xMotivo, dica } = r;
   return { ...idDe(xml), tipo: 'recusado', cStat, xMotivo, ...(dica === undefined ? {} : { dica }), bruto: r };
+}
+
+/**
+ * O CT-e off-line (`tpEmis` 2) já foi impresso e saiu com a carga: só descarta os bytes a
+ * recusa conhecida que o mesmo XML nunca vence. A do serviço (108), a que depende da base da SEFAZ (661) e a que não está
+ * no catálogo (999) viram pendência. Nos outros, ninguém tem o documento, e o número pode ser emitido de novo.
+ */
+function manterOffline(d: DesfechoCte): DesfechoCte {
+  if (d.tipo !== 'recusado' || d.id.slice(34, 35) !== '2') return d;
+  if (rejeicaoCtePorCodigo(d.cStat) !== undefined && !mesmoXmlPodePassar(d.cStat)) return d;
+  const { documento, id, cStat, xMotivo, bruto } = d;
+  return { documento, id, tipo: 'pendente', motivo: 'consulta-indefinida', cStat, xMotivo, bruto };
 }
 
 /** Autoriza; sem resposta, 204, 539 ou 570, resolve pela consulta. `reenvia` limita o reenvio a um. */
@@ -239,7 +256,7 @@ export function perfilCte(opcoes: PerfilCteOpcoes): PerfilDocumento<EntradaCte, 
       if (!r.ok) throw new ErroDeValidacao('o CT-e não passou na validação', r.ocorrencias);
       return { id: r.valor.chave, xml: await assinarCte(r.valor, ctx.assinador) };
     },
-    enviar: (cli: ClienteCte, xml: string, modo: ModoEnvio, env?: EnvioOpcoes): Promise<DesfechoCte> =>
-      modo === 'primeiro' ? autorizar(cli, xml, true, env) : resolver(cli, xml, {}, true, env),
+    enviar: async (cli: ClienteCte, xml: string, modo: ModoEnvio, env?: EnvioOpcoes): Promise<DesfechoCte> =>
+      manterOffline(await (modo === 'primeiro' ? autorizar(cli, xml, true, env) : resolver(cli, xml, {}, true, env))),
   };
 }
