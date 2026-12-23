@@ -65,6 +65,7 @@ import { calculadoraIbsCbs } from '../rtc.ts';
 import type { Instante } from '../time.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
 import { VERSAO_PACOTE } from '../versao-gerada.ts';
+import { apuradosDoPedido } from './apurados.ts';
 import { avisosDoCredito, creditoDoPedido } from './credito.ts';
 import { conferirDestinatario } from './destinatario.ts';
 import {
@@ -1155,6 +1156,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
                 },
               }
             : {}),
+          ...apuradosDoPedido(ctx, c, pc),
           ...(c.gIBSCBSMono ? { gIBSCBSMono: monofasiaDoPedido(ctx, c.gIBSCBSMono, `${pc}.gIBSCBSMono`) } : {}),
           ...(comb ? { comb: { cProdANP: comb.cProdANP, ...(comb.pBio ? { pBio: comb.pBio } : {}) } } : {}),
           ...(it.produto.indBemMovelUsado ? { indBemMovelUsado: it.produto.indBemMovelUsado } : {}),

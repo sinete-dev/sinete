@@ -834,6 +834,26 @@ export interface CreditoPresumidoIbsCbs<N = DecimalInput> {
   readonly declaracaoDePagamento?: true;
 }
 
+/** Valores de IBS e CBS já apurados de um período. */
+export interface ApuracaoIbsCbs<N = DecimalInput> {
+  /** Período de apuração, `AAAA-MM`. */
+  readonly competApur: string;
+  readonly vIBS: N;
+  readonly vCBS: N;
+}
+
+/** Crédito presumido do IBS na Zona Franca de Manaus, já apurado sobre o saldo devedor. */
+export interface CreditoPresumidoZfmIbs<N = DecimalInput> {
+  /** Período de apuração, `AAAA-MM`, até o mês da emissão. */
+  readonly competApur: string;
+  /**
+   * LC 214/2025, art. 450, § 1º: 0 sem crédito; 1 bens de consumo final (55%); 2 bens de capital (75%); 3 bens
+   * intermediários (90,25%); 4 bens de informática e outros (100%).
+   */
+  readonly tpCredPresIBSZFM: '0' | '1' | '2' | '3' | '4';
+  readonly vCredPresIBSZFM: N;
+}
+
 /** Percentual do crédito presumido de um tributo. O valor é calculado. */
 export interface PercentualDoCreditoPresumido<N = DecimalInput> {
   readonly pCredPres: N;
@@ -891,6 +911,18 @@ export interface ClassificacaoIbsCbs {
     readonly vCBSEstCred: DecimalInput;
     readonly dPerda?: string;
   };
+  /**
+   * Transferência de crédito (UB106), já apurada, na CST 800, que não usa `vBC`. Vai na nota de débito 01 ou 05 e na nota
+   * de crédito 05.
+   */
+  readonly gTransfCred?: ApuracaoIbsCbs;
+  /** Ajuste de competência (UB112), já apurado, na CST 811, que não usa `vBC`. */
+  readonly gAjusteCompet?: ApuracaoIbsCbs;
+  /**
+   * Crédito presumido do IBS sobre o saldo devedor na Zona Franca de Manaus (UB131, LC 214/2025, art. 450), já apurado, na
+   * CST 810, que não usa `vBC`. Vai na nota de crédito 02.
+   */
+  readonly gCredPresIBSZFM?: CreditoPresumidoZfmIbs;
   /**
    * Monofasia de combustíveis (UB84). Obrigatória na CST 620, que não usa `vBC`. Vazia (`{}`) no `cClassTrib` sem grupo
    * monofásico, como o 620007.

@@ -13,7 +13,9 @@ import * as mdfeServicos from '../src/mdfe/servicos/3.00b.ts';
 import * as cadastro from '../src/nfe/consulta-cadastro/PL_010d.ts';
 import * as protocolo from '../src/nfe/consulta-protocolo/PL_010d.ts';
 import * as dist from '../src/nfe/dist-dfe/PL_NFeDistDFe_104.ts';
+import * as aceite from '../src/nfe/evento-aceite-nota-credito/PL_010d.ts';
 import * as canc from '../src/nfe/evento-cancelamento/PL_010d.ts';
+import * as cancEvento from '../src/nfe/evento-cancelamento-evento/PL_010d.ts';
 import * as cancSubst from '../src/nfe/evento-cancelamento-substituicao/PL_010d.ts';
 import * as cce from '../src/nfe/evento-cce/PL_010d.ts';
 import * as ciencia from '../src/nfe/evento-ciencia-operacao/PL_010d.ts';
@@ -21,7 +23,9 @@ import * as confirmacao from '../src/nfe/evento-confirmacao-operacao/PL_010d.ts'
 import * as credPres from '../src/nfe/evento-credito-presumido/PL_010d.ts';
 import * as desconhecimento from '../src/nfe/evento-desconhecimento-operacao/PL_010d.ts';
 import * as epec from '../src/nfe/evento-epec/PL_010d.ts';
+import * as imobilizacao from '../src/nfe/evento-imobilizacao/PL_010d.ts';
 import * as naoRealizada from '../src/nfe/evento-operacao-nao-realizada/PL_010d.ts';
+import * as previsao from '../src/nfe/evento-previsao-entrega/PL_010d.ts';
 import * as inut from '../src/nfe/inutilizacao/PL_010d.ts';
 import * as nfe010e from '../src/nfe/PL_010e.ts';
 import * as nfe010f from '../src/nfe/PL_010f.ts';
@@ -47,6 +51,10 @@ const MODULES: Record<string, { schema: DescricaoModuloSchema }> = {
   'nfe/evento-cancelamento-substituicao/PL_010d': cancSubst,
   'nfe/evento-epec/PL_010d': epec,
   'nfe/evento-credito-presumido/PL_010d': credPres,
+  'nfe/evento-previsao-entrega/PL_010d': previsao,
+  'nfe/evento-aceite-nota-credito/PL_010d': aceite,
+  'nfe/evento-imobilizacao/PL_010d': imobilizacao,
+  'nfe/evento-cancelamento-evento/PL_010d': cancEvento,
   'nfe/evento-confirmacao-operacao/PL_010d': confirmacao,
   'nfe/evento-ciencia-operacao/PL_010d': ciencia,
   'nfe/evento-desconhecimento-operacao/PL_010d': desconhecimento,

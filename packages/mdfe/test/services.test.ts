@@ -5,7 +5,14 @@
  */
 import { beforeAll, describe, expect, test } from 'bun:test';
 import type { RelogioManual } from '@sinete/core';
-import { contextoDeTempo, ErroDeConfiguracao, ErroDeTempoEsgotado, ErroDeValidacao, relogioManual } from '@sinete/core';
+import {
+  contextoDeTempo,
+  ErroDeConfiguracao,
+  ErroDeTempoEsgotado,
+  ErroDeValidacao,
+  loggerEmMemoria,
+  relogioManual,
+} from '@sinete/core';
 import type { CertificadoSintetico, SefazSim, SefazSimOpcoes } from '@sinete/sefaz-sim';
 import {
   certificadoSintetico,
@@ -560,6 +567,20 @@ describe('eventos', () => {
       pagamentos,
     });
     expect(r.tipo === 'autorizado' && r.valor.tpEvento).toBe('110116');
+    // O leiaute do evento não tem o indAltoDesemp: ele fica fora do XML, e o logger avisa.
+    const logger = loggerEmMemoria();
+    const comAviso = criarClienteMdfe({ ...s.client.opcoes, logger });
+    const repetido = await comAviso.pagamentoOperacao({
+      chave: a.chave,
+      nProt: a.nProt,
+      qtdViagens: 1,
+      nroViagem: 1,
+      pagamentos: [{ ...(pagamentos[0] as (typeof pagamentos)[number]), indAltoDesemp: true }],
+    });
+    expect(repetido.cStat).toBe('631');
+    expect(logger.entradas.filter((e) => e.nivel === 'warn')).toMatchObject([
+      { mensagem: 'mdfe.campo_fora_do_evento', campos: { caminho: 'pagamentos[0].indAltoDesemp', tpEvento: '110116' } },
+    ]);
     const b = await s.autorizado({
       ...base,
       nMDF: 11,
