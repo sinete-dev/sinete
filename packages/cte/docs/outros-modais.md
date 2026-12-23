@@ -69,7 +69,7 @@ Estes são os campos obrigatórios. Os opcionais e a explicação de cada códig
 | `dutoviario` | `dIni` e `dFim`, as datas da prestação |
 | `multimodal` | `COTM` e `indNegociavel` (`0` não negociável, `1` negociável) |
 
-**Confira estes campos antes de montar.** Quando falta um deles, a ocorrência pode citar só o grupo, com `filhos fora da ordem, faltando ou sobrando`, sem dizer qual. Em TypeScript, o compilador acusa o campo pelo nome.
+Se faltar um deles, a montagem aponta o campo pelo caminho da entrada, como `ferroviario.fluxo`.
 
 O serviço de um trecho dentro de um transporte multimodal usa `tpServ: '4'` e as chaves dos CT-e do operador em `multimodais`. O tomador dele é o operador, `expedidor` e `recebedor` são obrigatórios, e o CT-e não leva `documentos`.
 
