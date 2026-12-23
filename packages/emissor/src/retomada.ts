@@ -24,7 +24,7 @@
 
 import type { Relogio } from '@sinete/core';
 import { ErroDeConfiguracao, ehErroSinete, relogioDoSistema } from '@sinete/core';
-import { recusaApagou } from './cstat.ts';
+import { apagouOsBytes, recusaDoErro } from './descarte.ts';
 import type { Desfecho, TipoDocumento } from './desfecho.ts';
 import type { AoDecidir, JaGuardado, RetomarOpcoes } from './emissor.ts';
 import { esperaPelaRecusa } from './recusa-pendente.ts';
@@ -275,19 +275,31 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
       if (opcoes.signal?.aborted === true && res.tipo === 'pendente' && res.motivo === 'sem-resposta') return 'adiada';
       ultimo = res;
     } catch (e) {
-      if (opcoes.signal?.aborted === true && ehErroSinete(e, 'cancelado')) return 'adiada';
-      // Outro processo tem a trava, ou a assumiu no meio desta retomada: é ele quem conta, não esta execução.
-      if (ehErroSinete(e, 'transmissao_em_andamento') || ehErroSinete(e, 'trava_perdida')) return 'ocupada';
       // O `usarEmissor` pode lançar depois de o desfecho chegar (ao fechar o emissor): o desfecho vale.
-      ultimo = veio?.tipo === 'recusado' ? veio : { erro: e };
+      if (veio?.tipo === 'recusado') ultimo = veio;
+      else {
+        if (opcoes.signal?.aborted === true && ehErroSinete(e, 'cancelado')) return 'adiada';
+        // Outro processo tem a trava, ou a assumiu no meio desta retomada: é ele quem conta, não esta execução.
+        if (ehErroSinete(e, 'transmissao_em_andamento') || ehErroSinete(e, 'trava_perdida')) return 'ocupada';
+        ultimo = { erro: e };
+      }
     }
-    // A recusa apaga os bytes antes de voltar: não depende de outra leitura do banco.
-    const apagou = 'tipo' in ultimo && ultimo.tipo === 'recusado' ? recusaApagou(r.tipo, ultimo.cStat) : false;
-    if (apagou === true && 'tipo' in ultimo && ultimo.tipo === 'recusado') return recusada(r, ultimo);
-    const agora = await store.ler(r.tipo, r.ref);
+    const semConfirmar = 'erro' in ultimo ? recusaDoErro(ultimo.erro) : undefined;
+    const recusa = 'tipo' in ultimo && ultimo.tipo === 'recusado' ? ultimo : semConfirmar;
+    const apagou = recusa === undefined ? undefined : apagouOsBytes(recusa);
+    // O emissor confirmou que apagou: não depende de outra leitura do banco.
+    if (recusa !== undefined && apagou === true) return recusada(r, recusa);
+    let agora: RegistroTransmissao | undefined;
+    try {
+      agora = await store.ler(r.tipo, r.ref);
+    } catch (e) {
+      // Sem saber se o descarte valeu, a recusa vai na lista: se os bytes ficaram, a próxima execução tenta de novo.
+      if (semConfirmar !== undefined) recusada(r, semConfirmar);
+      throw e;
+    }
     if (agora === undefined || agora.gravacao !== r.gravacao) {
-      // Documento sem tabela de códigos neste pacote: os bytes que saíram depois da recusa saíram por ela.
-      return apagou === undefined && 'tipo' in ultimo && ultimo.tipo === 'recusado' ? recusada(r, ultimo) : 'resolvida';
+      // Recusa que manteve os bytes (`false`): se eles saíram, foi outro processo que decidiu.
+      return recusa !== undefined && apagou !== false ? recusada(r, recusa) : 'resolvida';
     }
     const tentativas = r.tentativas + 1;
     const divergente = 'tipo' in ultimo && ultimo.tipo === 'divergente';

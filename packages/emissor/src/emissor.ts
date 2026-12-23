@@ -13,7 +13,7 @@
 
 import type { IdentidadeIcp } from '@sinete/cert';
 import type { Ambiente, Assinador, Logger, Relogio } from '@sinete/core';
-import { ErroDeConfiguracao, loggerSilencioso, relogioDoSistema, tpAmbDoAmbiente } from '@sinete/core';
+import { ErroDeConfiguracao, ehErroSinete, loggerSilencioso, relogioDoSistema, tpAmbDoAmbiente } from '@sinete/core';
 import type { CriarTransporteOpcoes, Transporte } from '@sinete/transport';
 import { criarTransporte, hostsDoAmbiente, politicaDeHostsPermitidos } from '@sinete/transport';
 import type { CertificadoAberto } from './certificado.ts';
@@ -21,6 +21,7 @@ import { abrirCertificado } from './certificado.ts';
 import type { ContingenciaDoPerfil, ContingenciaOpcoes, MudancaContingencia } from './contingencia.ts';
 import { criarContingencia } from './contingencia.ts';
 import { rejeicaoComBytes } from './cstat.ts';
+import { anotarBytes, anotarRecusa } from './descarte.ts';
 import type { Desfecho, DesfechoDecidido, SituacaoPosterior, TipoDocumento } from './desfecho.ts';
 import { destinoDosBytes } from './desfecho.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
@@ -433,10 +434,16 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         try {
           await store.descartar(trava);
         } catch (e) {
+          // Outro processo tem a trava e pode ter autorizado e concluído: quem a perdeu não decide.
+          if (ehErroSinete(e, 'trava_perdida')) throw e;
           // O banco pode ter apagado sem confirmar. Aí a recusa vale, e perdê-la esconderia o motivo de quem emitiu.
           const ainda = await store.ler(perfil.tipo, registro.ref).catch(() => registro);
-          if (ainda !== undefined) throw e;
+          if (ainda !== undefined) {
+            anotarRecusa(e, d);
+            throw e;
+          }
         }
+        anotarBytes(d, true);
         if (
           recusas !== undefined &&
           barreira !== undefined &&
@@ -458,6 +465,7 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         }
         return;
       case 'manter':
+        anotarBytes(d, false);
         // Os bytes ficam, mas quem perdeu a trava não responde pela transmissão: quem assumiu a retoma e decide. Se a
         // conferência falha no banco, nada foi gravado e o desfecho vale.
         if (

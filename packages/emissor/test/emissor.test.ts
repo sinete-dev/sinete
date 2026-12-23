@@ -4,6 +4,7 @@
  * `nfe.test.ts`, `mdfe.test.ts` e `nfse.test.ts`.
  */
 import { beforeAll, describe, expect, test } from 'bun:test';
+import type { RelogioManual } from '@sinete/core';
 import {
   ErroDeConfiguracao,
   ErroDeTempoEsgotado,
@@ -19,6 +20,8 @@ import {
   destinoDosBytes,
   ErroRecusaRepetida,
   ErroTransmissaoEmAndamento,
+  ErroTravaPerdida,
+  retomarPendentes,
   semResposta,
 } from '../src/index.ts';
 import { criarBancoMemoria, criarMemoriaStore } from '../src/memoria.ts';
@@ -748,5 +751,89 @@ describe('criarEmissor: signal (ADR 0010, decisão 8)', () => {
     expect(cancelado(erro)).toBe(true);
     expect(await m.store.ler('nfe', 'r2')).toBeUndefined();
     expect(sondas).toEqual(['sondarSvc signal=nao', 'sondar signal=sim']);
+  });
+});
+
+describe('retomarPendentes com o emissor de verdade: a recusa depois de falha do banco', () => {
+  type Falha = 'nada' | 'leitura' | 'descarte-aplicado' | 'descarte-aplicado-e-leitura' | 'descarte-perdido' | 'trava';
+
+  /** Um documento gravado e parado, e o banco que falha do jeito pedido a partir do descarte ou da recusa mantida. */
+  async function lote(falha: Falha, d: Desfecho, extra: { tipo?: string; mantem?: string } = {}) {
+    const m = montar();
+    const clock = m.opcoes.relogio as RelogioManual;
+    let leiturasComErro = falha === 'leitura' ? Number.POSITIVE_INFINITY : 0;
+    let armado = falha === 'leitura';
+    const store: TransmissaoStore = {
+      ...m.store,
+      ler: async (tipo, ref) => {
+        if (armado && respondeu && leiturasComErro-- > 0) throw new Error('leitura fora');
+        return m.store.ler(tipo, ref);
+      },
+      descartar: async (t) => {
+        if (falha === 'nada' || falha === 'leitura') return m.store.descartar(t);
+        if (falha === 'trava') {
+          await m.store.descartar(t);
+          throw new ErroTravaPerdida('outro processo assumiu e concluiu');
+        }
+        if (falha !== 'descarte-perdido') await m.store.descartar(t);
+        armado = true;
+        leiturasComErro = falha === 'descarte-aplicado-e-leitura' ? 1 : 0;
+        throw new Error('conexão caiu');
+      },
+    };
+    let respondeu = false;
+    const base = perfil([pendente, d]);
+    const e = await criarEmissor(
+      {
+        ...base,
+        ...(extra.tipo === undefined ? {} : { tipo: extra.tipo as 'nfe' }),
+        ...(extra.mantem === undefined ? {} : { indefinido: (c: string): boolean => c === extra.mantem }),
+        enviar: async (...a) => {
+          const r = await base.enviar(...a);
+          respondeu = r.tipo !== 'pendente';
+          return r;
+        },
+      },
+      { ...m.opcoes, store },
+    );
+    await e.emitir('doc', { n: 1 });
+    clock.avancar(10 * 60_000);
+    const r = retomarPendentes({
+      store,
+      relogio: clock,
+      usarEmissor: (_r, fn) => fn(e),
+      aoAlertar: () => {},
+    });
+    return { r, store: m.store };
+  }
+
+  test('descarte aplicado sem confirmação e a releitura também falha: sai como recusada', async () => {
+    const { r } = await lote('descarte-aplicado-e-leitura', recusado('228'));
+    const s = await r;
+    expect([s.desfechos, s.recusadas.map((x) => x.cStat)]).toEqual([{ recusada: 1 }, ['228']]);
+  });
+
+  test('descarte que não valeu: os bytes ficam, e a recusa não entra na lista', async () => {
+    const { r, store } = await lote('descarte-perdido', recusado('228'));
+    expect(await r).toMatchObject({ desfechos: { 'sem-desfecho': 1 }, recusadas: [] });
+    expect(await store.ler('nfe', 'doc')).toBeDefined();
+  });
+
+  test('trava perdida no descarte: quem perdeu não diz recusado, é ocupada', async () => {
+    const { r } = await lote('trava', recusado('108'));
+    expect(await r).toMatchObject({ desfechos: { ocupada: 1 }, recusadas: [] });
+  });
+
+  test('recusa com os bytes já apagados não depende de outra leitura, também num documento de fora deste pacote', async () => {
+    for (const tipo of ['nfe', 'cte']) {
+      const { r } = await lote('leitura', recusado('228'), { tipo });
+      expect((await r).recusadas).toMatchObject([{ tipo, ref: 'doc', cStat: '228' }]);
+    }
+  });
+
+  test('o perfil mantém os bytes de um código fora da tabela: conta tentativa, e não recusada', async () => {
+    const { r, store } = await lote('nada', recusado('777'), { mantem: '777' });
+    expect(await r).toMatchObject({ desfechos: { 'sem-desfecho': 1 }, recusadas: [] });
+    expect((await store.ler('nfe', 'doc'))?.tentativas).toBe(1);
   });
 });

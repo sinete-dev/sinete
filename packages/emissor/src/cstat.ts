@@ -51,18 +51,6 @@ export function codigosDe(tipo: TipoDocumento): CodigosDoDocumento {
   };
 }
 
-const INDEFINIDOS: Readonly<Partial<Record<string, ReadonlySet<string>>>> = {
-  nfe: codigosDe('nfe').indefinido,
-  mdfe: codigosDe('mdfe').indefinido,
-  nfse: codigosDe('nfse').indefinido,
-};
-
-/** A recusa apagou os bytes (`true`) ou os manteve (`false`); `undefined` num documento sem tabela aqui. */
-export function recusaApagou(tipo: string, cStat: string): boolean | undefined {
-  const mantem = INDEFINIDOS[tipo];
-  return mantem === undefined ? undefined : !mantem.has(cStat);
-}
-
 const TRANSITORIOS: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
   nfe: codigosDe('nfe').transitorio,
   mdfe: codigosDe('mdfe').transitorio,

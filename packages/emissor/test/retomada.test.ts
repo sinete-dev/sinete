@@ -6,7 +6,7 @@
  */
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type { RelogioManual } from '@sinete/core';
-import { relogioManual } from '@sinete/core';
+import { ErroTransporte, relogioManual } from '@sinete/core';
 import type { Desfecho, RegistroTransmissao, RetomadaOpcoes, TipoDocumento, TransmissaoStore } from '../src/index.ts';
 import {
   ErroTransmissaoEmAndamento,
@@ -304,7 +304,7 @@ describe('retomarPendentes', () => {
     expect(resumoParcial(new Error('outro'))).toBeUndefined();
   });
 
-  test('o usarEmissor lança na limpeza, ou o store falha na leitura seguinte: a recusa não vira resolvida', async () => {
+  test('o usarEmissor lança na limpeza: a recusa não vira resolvida', async () => {
     await gravada('a');
     clock.avancar(10 * MIN);
     comportamento.set('a', 'descarta');
@@ -318,18 +318,20 @@ describe('retomarPendentes', () => {
     });
     expect([r.desfechos, r.recusadas.map((x) => x.ref)]).toEqual([{ recusada: 1 }, ['a']]);
 
+    // Abortada na limpeza: o desfecho já chegou, então não é adiada.
     await gravada('b');
     clock.avancar(10 * MIN);
     comportamento.set('b', 'descarta');
-    let leituras = 0;
-    const s = await retomarPendentes(
-      opcoes({
-        store: {
-          ...store,
-          ler: (tipo, ref) => (++leituras > 1 ? Promise.reject(new Error('banco fora')) : store.ler(tipo, ref)),
-        },
-      }),
-    );
+    const c = new AbortController();
+    const s = await retomarPendentes({
+      ...base,
+      signal: c.signal,
+      usarEmissor: async (reg, fn) => {
+        await base.usarEmissor(reg, fn);
+        c.abort();
+        throw new ErroTransporte('cancelado', 'fechar abortado');
+      },
+    });
     expect(s.recusadas.map((x) => x.ref)).toEqual(['b']);
   });
 
