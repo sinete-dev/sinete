@@ -19,7 +19,6 @@ import type { ContextoDeTempo } from '@sinete/core';
 import type {
   ConteudoTributario,
   DatasetIbsCbs,
-  Indicador,
   RegistroClassTrib,
   RegistroCst,
   RegistroTratamento,
@@ -30,8 +29,8 @@ import { ErroAliquotaDesconhecida, exigirAliquota, TRIBUTOS_DAS_ALIQUOTAS } from
 import { exigirFormatoDosDados } from '../formato.ts';
 import { Decimal, sum } from './decimal.ts';
 import { DECLARACAO_DE_PAGAMENTO } from './declaracao.ts';
-import type { MotivoErroClassificacao } from './errors.ts';
-import { ErroClassificacao, ErroRegimeNaoSuportado } from './errors.ts';
+import { checkGroup, decimalInput, fail, percentInput } from './entrada.ts';
+import { ErroRegimeNaoSuportado } from './errors.ts';
 import type { Variaveis } from './expression.ts';
 import { avaliar, ESCALA_INTERNA } from './expression.ts';
 import { dePercentual, dinheiro, paraPercentual, percentual } from './format.ts';
@@ -43,6 +42,7 @@ import {
   redistribuiNaNominal,
   redistribuir,
 } from './govpurchase.ts';
+import { calcularMonofasia, temAliquotaMonofasica, totalMonofasico } from './monofasia.ts';
 import type {
   AliquotaAplicada,
   AliquotasInformadas,
@@ -77,7 +77,6 @@ export interface CalcularOpcoes {
 }
 
 const COMBINED = 'Alíquotas Combinadas (Ad Valorem e Ad Rem)';
-const DECIMAL_PERCENT = /^\d{1,3}(\.\d{1,4})?$/;
 const COMPET = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 interface Resolved {
@@ -120,35 +119,6 @@ interface TribCalc {
   readonly vDevTrib: Decimal | undefined;
 }
 
-function fail(reason: MotivoErroClassificacao, message: string, item?: number): never {
-  throw new ErroClassificacao(reason, message, item);
-}
-
-function decimalInput(value: unknown, what: string, item?: number): Decimal {
-  if (!Decimal.isDecimalText(value))
-    fail('entrada_invalida', `${what}: decimal inválido ${JSON.stringify(value)}`, item);
-  const d = Decimal.parse(value);
-  if (d.isNegative()) fail('entrada_invalida', `${what}: não pode ser negativo (${value})`, item);
-  return d;
-}
-
-function percentInput(value: unknown, what: string, item?: number): Decimal {
-  if (typeof value !== 'string' || !DECIMAL_PERCENT.test(value) || Number(value) > 100) {
-    fail('entrada_invalida', `${what}: percentual de 0 a 100 com até 4 casas, recebido ${JSON.stringify(value)}`, item);
-  }
-  return Decimal.parse(value);
-}
-
-/** Confere presença contra o indicador: `obrigatorio` exige, `vedado` veda, `permitido` aceita os dois. */
-function checkGroup(indicator: Indicador | null, present: boolean, group: string, owner: string, item: number): void {
-  if (indicator === 'obrigatorio' && !present) {
-    fail('grupo_obrigatorio', `${owner} exige o grupo ${group}`, item);
-  }
-  if (indicator === 'vedado' && present) {
-    fail('grupo_vedado', `${owner} não permite o grupo ${group}`, item);
-  }
-}
-
 function resolve(ctx: Ctx, cst: string, code: string, item: number, label: string): Resolved {
   const c = ctx.content;
   const cstRec = c.cst(cst);
@@ -174,15 +144,25 @@ function resolve(ctx: Ctx, cst: string, code: string, item: number, label: strin
 }
 
 /**
- * Regimes que o motor não calcula. Quando o cClassTrib exige tributação regular (suspensão e afins), o cálculo usa o
+ * Regimes que o motor não calcula. A monofasia só entra como classificação principal do item, com a CST que tem o
+ * `gIBSCBSMono`. Quando o cClassTrib exige tributação regular (suspensão e afins), o cálculo usa o
  * tratamento do cClassTrib regular, então só ele passa pela checagem de tratamento; o principal responde pela CST.
  */
 function checkSupported(r: Resolved, item: number, label: string): void {
   const usesOwnTreatment = !r.treatment.indicadores.exigeGrupoTribRegular;
+  if (label === '' && r.cst.grupos.gIBSCBSMono === 'obrigatorio') {
+    // Diferimento da retenção por terceiros: o indicador segue na tabela e o leiaute de 11/2026 não tem o grupo.
+    if (r.classTrib.grupos.gMonoDif !== 'obrigatorio') return;
+    throw new ErroRegimeNaoSuportado(
+      'monofasia',
+      `cClassTrib ${r.classTrib.codigo}: a tabela exige o grupo gMonoDif, que o leiaute da NT 2025.002 v1.50 não tem mais`,
+      item,
+    );
+  }
   if (r.cst.grupos.gIBSCBSMono === 'obrigatorio' || (usesOwnTreatment && r.treatment.indicadores.possuiMonofasia)) {
     throw new ErroRegimeNaoSuportado(
       'monofasia',
-      `${label}cClassTrib ${r.classTrib.codigo}: tributação monofásica ainda não é suportada pelo motor`,
+      `${label}cClassTrib ${r.classTrib.codigo}: tributação monofásica só é suportada como classificação principal do item`,
       item,
     );
   }
@@ -566,9 +546,6 @@ interface ResultadoDoItem {
 function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
   const n = item.n;
   const main = resolve(ctx, item.cst, item.cClassTrib, n, '');
-  if (item.monofasia !== undefined) {
-    throw new ErroRegimeNaoSuportado('monofasia', 'tributação monofásica ainda não é suportada pelo motor', n);
-  }
   if (item.impostoSeletivo !== undefined) {
     throw new ErroRegimeNaoSuportado('imposto-seletivo', 'Imposto Seletivo ainda não é suportado pelo motor', n);
   }
@@ -602,6 +579,7 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
 
   // Grupos governados por indicadores.
   const g = cst.grupos;
+  checkGroup(g.gIBSCBSMono, item.monofasia !== undefined, 'gIBSCBSMono', owner, n);
   checkGroup(g.gTransfCred, item.transferenciaDeCredito !== undefined, 'gTransfCred', owner, n);
   checkGroup(g.gAjusteCompet, item.ajusteDeCompetencia !== undefined, 'gAjusteCompet', owner, n);
   checkGroup(g.gCredPresIBSZFM, item.creditoZfm !== undefined, 'gCredPresIBSZFM', owner, n);
@@ -931,6 +909,14 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
     }
   }
 
+  if (item.monofasia !== undefined) {
+    ibscbs.gIBSCBSMono = calcularMonofasia(item.monofasia, {
+      n,
+      classTrib,
+      quantidade: item.quantidade,
+      rastro: ctx.trace,
+    });
+  }
   if (item.transferenciaDeCredito !== undefined) {
     const x = item.transferenciaDeCredito;
     if (x.competApur !== undefined && !COMPET.test(x.competApur))
@@ -978,7 +964,7 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
       nItem: n,
       IBSCBS: ordered,
       aliquotas: applied,
-      simulado: applied.some((a) => a.situacao !== 'oficial'),
+      simulado: applied.some((a) => a.situacao !== 'oficial') || temAliquotaMonofasica(item.monofasia),
     },
     vDif: vDifs,
     vDevTrib: vDevs,
@@ -992,6 +978,7 @@ function orderIbscbs(x: IBSCBS): IBSCBS {
     'CST',
     'cClassTrib',
     'gIBSCBS',
+    'gIBSCBSMono',
     'gTransfCred',
     'gAjusteCompet',
     'gEstornoCred',
@@ -1007,6 +994,7 @@ function totals(results: readonly ResultadoDoItem[]): IBSCBSTot {
   const d = (s: string | undefined): Decimal => (s === undefined ? Decimal.ZERO : Decimal.parse(s));
   const main = results.map((r) => r.roc.IBSCBS.gIBSCBS).filter((x): x is GIBSCBS => x !== undefined);
   const s = (f: (r: ResultadoDoItem) => Decimal): string => dinheiro(sum(results.map(f)));
+  const mono = totalMonofasico(results.map((r) => r.roc.IBSCBS.gIBSCBSMono));
   const reversal = results.map((r) => r.roc.IBSCBS.gEstornoCred).filter((x) => x !== undefined);
   return {
     vBCIBSCBS: dinheiro(sum(main.map((m) => d(m.vBC)))),
@@ -1032,6 +1020,7 @@ function totals(results: readonly ResultadoDoItem[]): IBSCBSTot {
       vCredPres: s((r) => r.credPres.cbs),
       vCredPresCondSus: s((r) => r.credPres.cbsCond),
     },
+    ...(mono === undefined ? {} : { gMono: mono }),
     ...(reversal.length > 0
       ? {
           gEstornoCred: {

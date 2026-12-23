@@ -6533,7 +6533,7 @@
         ]
       },
       "engine": {
-        "error": "ibscbs_regime_nao_suportado:monofasia"
+        "error": "ibscbs_classificacao_invalida:grupo_obrigatorio"
       },
       "oracleError": "422 A classificação tributária 620006 ainda não possui tratamento tributário implementado na Calculadora. Essa funcionalidade está prevista no roadmap e será disponibilizada em versão futura.",
       "divergences": []

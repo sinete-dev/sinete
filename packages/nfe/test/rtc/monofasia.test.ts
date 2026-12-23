@@ -1,0 +1,161 @@
+/** Monofasia de combustíveis (CST 620) pela classificação do item: do `montarNfe` ao XML, com o schema do PL_010i. */
+import { describe, expect, test } from 'bun:test';
+import { relogioFixo } from '@sinete/core';
+import { montarChaveAcesso } from '@sinete/validators';
+import type { DadosNfe, Item, MonofasiaIbsCbs, NfeMontada } from '../../src/index.ts';
+import { montarNfe } from '../../src/index.ts';
+import { CNPJ_EMIT, LOCAIS, notaRtc, opcoesRtc } from './helpers.ts';
+
+const EM = '2027-05-03T12:00:00-03:00';
+
+function nota(cClassTrib: string, gIBSCBSMono?: MonofasiaIbsCbs, vBC?: string): DadosNfe {
+  const base = notaRtc(LOCAIS.SP, [{ CST: '620', cClassTrib, base: '6000.00' }]);
+  const it = base.itens[0] as Item;
+  return {
+    ...base,
+    itens: [
+      {
+        produto: {
+          ...it.produto,
+          NCM: '27101259',
+          uCom: 'L',
+          qCom: '1000',
+          vUnCom: '6.00',
+          comb: { cProdANP: '320102001', descANP: 'GASOLINA C COMUM', UFCons: 'SP' },
+        } as Item['produto'],
+        impostos: {
+          ...it.impostos,
+          ibsCbs: {
+            classificacao: { CST: '620', cClassTrib, ...(gIBSCBSMono && { gIBSCBSMono }), ...(vBC && { vBC }) },
+          },
+        },
+      },
+    ],
+  };
+}
+
+const montarEm = (n: DadosNfe, em = EM) => montarNfe(n, { ...opcoesRtc(relogioFixo(em)), ambiente: 'producao' });
+async function montar(n: DadosNfe, em = EM): Promise<NfeMontada> {
+  const r = await montarEm(n, em);
+  if (!r.ok) throw new Error(JSON.stringify(r.ocorrencias, null, 1));
+  return r.valor;
+}
+async function recusas(n: DadosNfe, em = EM): Promise<[string, string][]> {
+  const r = await montarEm(n, em);
+  return r.ok ? [] : r.ocorrencias.map((o) => [o.caminho, /UB\w+-\d+/.exec(o.mensagem)?.[0] ?? o.code]);
+}
+
+const PADRAO: MonofasiaIbsCbs = {
+  gIBSMonoAdValorem: { gMonoPadrao: { vBCMono: '6000', pAliqMonoUF: 0.05, pAliqMonoMun: '0.05' } },
+  gCBSMonoAdRem: { gMonoPadrao: { adRemCBS: '0.6531' } },
+};
+
+describe('monofasia na classificação', () => {
+  test('sem vBC, com a quantidade do item: grupo, totais e vNFTot', async () => {
+    const m = await montar(nota('620001', PADRAO));
+    expect(m.xml).toContain(
+      '<IBSCBS><CST>620</CST><cClassTrib>620001</cClassTrib><gIBSCBSMono><gIBSMonoAdValorem><gMonoPadrao><vBCMono>6000.00</vBCMono><pAliqMonoUF>0.05</pAliqMonoUF><vIBSMonoUF>3.00</vIBSMonoUF><pAliqMonoMun>0.05</pAliqMonoMun><vIBSMonoMun>3.00</vIBSMonoMun><vIBSMono>6.00</vIBSMono></gMonoPadrao></gIBSMonoAdValorem><gCBSMonoAdRem><gMonoPadrao><qBCMono>1000.0000</qBCMono><adRemCBS>0.6531</adRemCBS><vCBSMono>653.10</vCBSMono></gMonoPadrao></gCBSMonoAdRem><vTotIBSMonoItem>6.00</vTotIBSMonoItem><vTotCBSMonoItem>653.10</vTotCBSMonoItem></gIBSCBSMono></IBSCBS>',
+    );
+    expect(m.xml).toContain('<gMono><vIBSMono>6.00</vIBSMono><vCBSMono>653.10</vCBSMono>');
+    expect(m.infNFe.total.vNFTot).toBe('6659.10');
+    // A alíquota é sempre de quem emite, e a nota montada diz isso.
+    expect(m.aliquotasInformadas?.map((a) => [a.nItem, a.tributo, a.campo, Number(a.valor)])).toEqual([
+      [1, 'IBSUF', 'gIBSMonoAdValorem.gMonoPadrao.pAliqMonoUF', 0.05],
+      [1, 'IBSMun', 'gIBSMonoAdValorem.gMonoPadrao.pAliqMonoMun', 0.05],
+      [1, 'CBS', 'gCBSMonoAdRem.gMonoPadrao.adRemCBS', 0.6531],
+    ]);
+  });
+
+  test('em 2026 a CBS vai por percentual, e não muda o total; a forma de 2027 é recusada', async () => {
+    const m = await montar(
+      nota('620001', {
+        gIBSMonoAdValorem: PADRAO.gIBSMonoAdValorem as never,
+        gCBSMonoAdValorem: { gMonoPadrao: { vBCMono: '6000', pAliqMonoCBS: '0.90' } },
+      }),
+      '2026-12-10T12:00:00-03:00',
+    );
+    expect(m.xml).toContain('<vCBSMono>54.00</vCBSMono>');
+    expect(m.infNFe.total.vNFTot ?? m.infNFe.total.ICMSTot.vNF).toBe('6000.00');
+    expect((await recusas(nota('620001', PADRAO), '2026-12-10T12:00:00-03:00')).map((r) => r[1])).toEqual([
+      'UB95a-10',
+      'UB100-20',
+    ]);
+  });
+
+  test('diferença de mistura e cClassTrib sem grupo monofásico passam no schema', async () => {
+    const m = await montar(
+      nota('620004', {
+        gIBSMonoAdValorem: {
+          gMonoRet: { vIBSMonoRet: '6' },
+          gpBioDiferenca: { vRefBioComb: '3.5', pAliqIBSBioComb: '0.1' },
+        },
+        gCBSMonoAdRem: { gMonoRet: { vCBSMonoRet: '700' }, gpBioDiferenca: { adRemCBSBioComb: '0.2418' } },
+        mistura: { pBio: 32, pBioObrig: 30 },
+      }),
+    );
+    expect(m.xml).toContain('<qBCBioComb>28.5714</qBCBioComb>');
+    expect(m.infNFe.total.vNFTot).toBe('6000.00');
+    expect(m.aliquotasInformadas?.map((a) => a.tributo)).toEqual(['IBS', 'CBS']);
+    const semAliquota = await montar(nota('620007', {}));
+    expect(semAliquota.aliquotasInformadas).toBeUndefined();
+    expect(semAliquota.xml).toContain(
+      '<gIBSCBSMono><vTotIBSMonoItem>0.00</vTotIBSMonoItem><vTotCBSMonoItem>0.00</vTotCBSMonoItem></gIBSCBSMono>',
+    );
+  });
+
+  test('devolução: a CBS por percentual só vale para nota de origem anterior a 2027, no cabeçalho ou no item', async () => {
+    const chave = (aamm: string): string =>
+      montarChaveAcesso({
+        cUF: '35',
+        aamm,
+        emitente: CNPJ_EMIT,
+        mod: '55',
+        serie: 1,
+        nNF: 10,
+        tpEmis: 1,
+        cNF: '12345670',
+      });
+    const base = nota('620001', {
+      gIBSMonoAdValorem: PADRAO.gIBSMonoAdValorem as never,
+      gCBSMonoAdValorem: { gMonoPadrao: { vBCMono: '6000', pAliqMonoCBS: '0.90' } },
+    });
+    const devolver = (aamm: string): DadosNfe => ({
+      ...base,
+      finNFe: '4',
+      referenciadas: [{ refNFe: chave(aamm) }],
+      itens: base.itens.map((it) => ({ ...it, produto: { ...it.produto, CFOP: '5202' } as Item['produto'] })),
+    });
+    const daForma = async (n: DadosNfe) => (await recusas(n)).map((r) => r[1]).filter((id) => /^UB(95a|100)-/.test(id));
+    expect(await daForma(devolver('2612'))).toEqual([]);
+    expect(await daForma(devolver('2702'))).toEqual(['UB95a-20', 'UB100-10']);
+    const { referenciadas: _, ...semCabecalho } = devolver('2612');
+    const noItem = (aamm: string): DadosNfe => ({
+      ...semCabecalho,
+      itens: semCabecalho.itens.map((it) => ({ ...it, DFeReferenciado: { chaveAcesso: chave(aamm), nItem: 1 } })),
+    });
+    expect(await daForma(noItem('2612'))).toEqual([]);
+    expect(await daForma(noItem('2702'))).toEqual(['UB95a-20', 'UB100-10']);
+  });
+
+  test('número inválido aponta o campo; sem o grupo, a mensagem diz qual informar', async () => {
+    const g = 'itens[0].impostos.ibsCbs.classificacao.gIBSCBSMono';
+    const ruim = { ...PADRAO, gCBSMonoAdRem: { gMonoPadrao: { qBCMono: 'x', adRemCBS: '0.65312' } } };
+    expect(await recusas(nota('620001', ruim))).toEqual(
+      expect.arrayContaining([
+        [`${g}.gCBSMonoAdRem.gMonoPadrao.qBCMono`, 'decimal_invalido'],
+        [`${g}.gCBSMonoAdRem.gMonoPadrao.adRemCBS`, expect.stringMatching(/^decimal/)],
+      ]),
+    );
+    const nulo = { gCBSMonoAdRem: { gMonoPadrao: { adRemCBS: null } } } as unknown as MonofasiaIbsCbs;
+    expect((await recusas(nota('620001', nulo)))[0]?.[0]).toBe(`${g}.gCBSMonoAdRem.gMonoPadrao.adRemCBS`);
+    const semGrupo = await montarEm(nota('620001'));
+    expect(semGrupo.ok ? '' : semGrupo.ocorrencias[0]?.mensagem).toContain('na CST 620, gIBSCBSMono');
+    expect(await recusas(nota('620001', undefined, '6000'))).toEqual([
+      ['itens[0].impostos.ibsCbs', 'ibscbs_classificacao_invalida'],
+    ]);
+    // Diferimento da monofasia: o leiaute não tem o grupo.
+    expect(await recusas(nota('620003', PADRAO))).toEqual([
+      ['itens[0].impostos.ibsCbs', 'ibscbs_regime_nao_suportado'],
+    ]);
+  });
+});
