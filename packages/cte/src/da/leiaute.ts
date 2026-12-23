@@ -1,13 +1,14 @@
 /**
- * DACTE em A4 retrato do modelo rodoviário (MOC CT-e 4.00, Anexo II, 5.1). O que não cabe na primeira folha continua nas
+ * DACTE em A4 retrato (MOC CT-e 4.00, Anexo II, 5.1 a 5.11). O que não cabe na primeira folha continua nas
  * seguintes, que repetem o cabeçalho (2.12): nenhum documento originário, componente ou observação some.
  */
 
 import type { DaOpcoes, Documento, ImagemDoDocumento, Pagina } from '@sinete/da';
-import { ErroDa, lerImagem } from '@sinete/da';
+import { lerImagem } from '@sinete/da';
 import textos from '../data/dacte.json' with { type: 'json' };
 import type { DocumentoDacte, PessoaDacte, VistaCte } from './entrada.ts';
 import * as f from './formato.ts';
+import type { QuadroDoModal, TabelaDacte } from './modal.ts';
 import { alturaDaLinha, MINIMO, quebrar, Tela } from './tela.ts';
 
 /** Cancelamento já conferido, para a marca d'água. */
@@ -192,7 +193,8 @@ function tomador(t: Tela, v: VistaCte, y: number): number {
   t.caixa(X, y, W, h);
   const x = X + 1;
   const l = y + 0.7;
-  t.par('TOMADOR DO SERVIÇO:', p?.nome ?? '', x, l, 108);
+  const papel = v.papelDoTomador === undefined ? '' : ` (${v.papelDoTomador})`;
+  t.par(`TOMADOR DO SERVIÇO${papel}:`, p?.nome ?? '', x, l, 108);
   t.quadro = 'TOMADOR';
   t.par('MUNICÍPIO:', p?.municipio ?? '', x + 110, l, 54);
   t.par('CEP:', f.cep(p?.CEP ?? ''), x + 166, l, 28);
@@ -235,7 +237,7 @@ function componentes(t: Tela, itens: Componentes, y: number, w: number): void {
   itens.forEach(([nome, valor], i) => {
     const x = X + (i % 4) * cw;
     const l = y + Math.floor(i / 4) * LINHA;
-    t.texto(nome, x + 1, l, cw - 20, { minimo: 5 });
+    t.texto(nome, x + 1, l, cw - 20, { minimo: 4 });
     t.texto(valor, x + cw - 19, l, 18, { alinhamento: 'direita' });
   });
 }
@@ -371,6 +373,62 @@ function quadroDeTexto(
   return linhas.slice(cabe);
 }
 
+const alturaDaTabela = (linhas: number): number => TITULO + (linhas + 1) * LINHA + 1;
+const linhasNaAltura = (h: number): number => Math.floor((h - TITULO - 1) / LINHA) - 1;
+
+function desenharTabela(t: Tela, { titulo, colunas, linhas, item }: TabelaDacte, y: number): number {
+  const h = alturaDaTabela(linhas.length);
+  t.titulo(titulo, X, y, W);
+  t.caixa(X, y + TITULO, W, h - TITULO);
+  [colunas.map(([nome]) => nome), ...linhas].forEach((celulas, i) => {
+    let x = X + 1;
+    t.quadro = item === undefined || i === 0 ? '' : `${item} ${celulas[0]}`;
+    for (const [j, [nome, w, direita]] of colunas.entries()) {
+      const estilo =
+        i === 0 ? { tamanho: 6, negrito: true } : { minimo: 5, ...(item === undefined ? {} : { rotulo: nome }) };
+      const alinhamento = direita ? 'direita' : 'esquerda';
+      t.texto(celulas[j] ?? '', x, y + TITULO + 0.6 + i * LINHA, w - 2, { ...estilo, alinhamento });
+      x += w;
+    }
+  });
+  t.quadro = '';
+  return y + h;
+}
+
+const veiculosNovos = (linhas: VistaCte['veiculosNovos']): TabelaDacte => ({
+  titulo: 'VEÍCULOS NOVOS TRANSPORTADOS',
+  colunas: [
+    ['CHASSI', 35],
+    // Até 45 caracteres: código e descrição.
+    ['COR', 80],
+    ['MODELO', 21],
+    ['VALOR UNITÁRIO', 30, true],
+    ['FRETE UNITÁRIO', 30, true],
+  ],
+  linhas,
+});
+
+const ALTURA_DO_CAMPO = 7;
+
+function quadrosDoModal(t: Tela, quadros: readonly QuadroDoModal[], y: number): number {
+  let l = y;
+  for (const { titulo, linhas } of quadros) {
+    t.titulo(titulo, X, l, W);
+    l += TITULO;
+    for (const campos of linhas) {
+      const total = campos.reduce((soma, [, , peso]) => soma + peso, 0);
+      let x = X;
+      for (const [rotulo, conteudo, peso] of campos) {
+        const w = (W * peso) / total;
+        t.campo(x, l, w, ALTURA_DO_CAMPO, rotulo, conteudo);
+        x += w;
+      }
+      l += ALTURA_DO_CAMPO;
+    }
+  }
+  return l;
+}
+
 /** Folhas adicionais: um fluxo de quadros que abre outra folha quando não cabe. */
 class Continuacao {
   readonly telas: Tela[];
@@ -431,31 +489,12 @@ class Continuacao {
     }
   }
 
-  veiculos(itens: VistaCte['veiculosNovos']): void {
-    const colunas = [
-      ['CHASSI', 45],
-      ['COR', 60],
-      ['MODELO', 31],
-      ['VALOR UNITÁRIO', 30],
-      ['FRETE UNITÁRIO', 30],
-    ] as const;
-    let resto = itens;
+  tabela(tabela: TabelaDacte): void {
+    let resto = tabela.linhas;
     while (resto.length > 0) {
-      const { t, livre } = this.espaco(TITULO + LINHA * 2 + 2);
-      const n = Math.min(resto.length, Math.floor((livre - TITULO - 1) / LINHA) - 1);
-      const h = TITULO + (n + 1) * LINHA + 1;
-      t.titulo('VEÍCULOS NOVOS TRANSPORTADOS', X, this.y, W);
-      t.caixa(X, this.y + TITULO, W, h - TITULO);
-      [colunas.map(([c]) => c), ...resto.slice(0, n)].forEach((celulas, i) => {
-        let x = X + 1;
-        colunas.forEach(([, w], j) => {
-          const estilo = i === 0 ? { tamanho: 6, negrito: true } : {};
-          const alinhamento = j > 2 ? 'direita' : 'esquerda';
-          t.texto(celulas[j] ?? '', x, this.y + TITULO + 0.6 + i * LINHA, w - 2, { ...estilo, alinhamento });
-          x += w;
-        });
-      });
-      this.y += h + 1;
+      const { t, livre } = this.espaco(alturaDaTabela(1));
+      const n = Math.min(resto.length, linhasNaAltura(livre));
+      this.y = desenharTabela(t, { ...tabela, linhas: resto.slice(0, n) }, this.y) + 1;
       resto = resto.slice(n);
     }
   }
@@ -463,7 +502,7 @@ class Continuacao {
 
 const linhasDe = (partes: readonly string[], w: number): string[] => partes.flatMap((p) => quebrar(p, w, TAMANHO_OBS));
 
-const RODAPE = { modal: TITULO + 7, uso: TITULO + 17 } as const;
+const RODAPE_USO: number = TITULO + 17;
 const OBS_MINIMA: number = TITULO + 1 + 5 * LINHA_OBS;
 
 /** Texto da marca d'água, ou nada para o CT-e autorizado em produção. */
@@ -478,30 +517,30 @@ function marcas(v: VistaCte, cancelamento: CancelamentoDacte | undefined): reado
 }
 
 export function leiauteDacte(v: VistaCte, opcoes: LeiauteOpcoes): Documento {
-  if (v.ide.modal !== '01') {
-    throw new ErroDa(
-      'formato_incompativel',
-      `DACTE só do modal rodoviário por enquanto, recebido o modal ${v.ide.modal}`,
-    );
-  }
   const logo = opcoes.logo === undefined ? undefined : lerImagem(opcoes.logo);
   const t = new Tela();
   const y0 = opcoes.canhoto === false ? TOPO : canhoto(t, v);
   let y = y0 + CABECALHO;
   t.campo(X, y, W / 2, 7, 'INÍCIO DA PRESTAÇÃO', v.inicio);
   t.campo(X + W / 2, y, W / 2, 7, 'TÉRMINO DA PRESTAÇÃO', v.fim);
-  y = dupla(t, y + 7, ['REMETENTE', v.remetente], ['DESTINATÁRIO', v.destinatario]);
+  y += 7;
+  // O Simplificado não tem os participantes, só o tomador: o quadro vazio daria a entender que faltam.
+  if (v.prestacoes === undefined) {
+    y = dupla(t, y, ['REMETENTE', v.remetente], ['DESTINATÁRIO', v.destinatario]);
+  }
   // Sem expedidor e sem recebedor, o quadro sai (2.7).
   if (v.expedidor !== undefined || v.recebedor !== undefined) {
     y = dupla(t, y, ['EXPEDIDOR', v.expedidor], ['RECEBEDOR', v.recebedor]);
   }
   y = imposto(t, v, prestacao(t, v, carga(t, v, tomador(t, v, y))));
 
-  // O texto que não coube no campo dele sai inteiro nas observações. O cabeçalho e o fluxo só são desenhados depois, com a
+  // O texto que não coube no campo dele sai inteiro nas observações. O cabeçalho, o fluxo e o modal só são desenhados depois, com a
   // paginação pronta: um rascunho deles diz antes o que não cabe.
   const rascunho = new Tela();
   cabecalho(rascunho, v, logo, y0, '');
   fluxo(rascunho, v, 0);
+  const hModal = quadrosDoModal(rascunho, v.modal.quadros, 0);
+  if (v.prestacoes !== undefined) desenharTabela(rascunho, v.prestacoes, 0);
 
   // Documentos e observações dividem o que sobra da folha. O que não couber continua nas seguintes.
   // A off-line leva no corpo a expressão do Ajuste SINIEF 09/07, também em homologação, onde o aviso toma o campo do
@@ -516,8 +555,13 @@ export function leiauteDacte(v: VistaCte, opcoes: LeiauteOpcoes): Documento {
     ],
     W - 2,
   );
-  const inicioDoRodape = FIM - RODAPE.modal - RODAPE.uso;
-  const livre = inicioDoRodape - y - (TITULO + 7.5);
+  const inicioDoRodape = FIM - hModal - RODAPE_USO;
+  const semTabela = inicioDoRodape - y - (TITULO + 7.5);
+  // A tabela das prestações, ou a do modal, fica com o que sobra depois do mínimo de observações e de um par de documentos.
+  const tabela = v.prestacoes ?? v.modal.tabela;
+  const minimo = OBS_MINIMA + CABECALHO_DOCS + (v.documentos.length === 0 ? 0 : alturaDoPar(v.documentos, 0));
+  const naFolha = Math.min(tabela?.linhas.length ?? 0, Math.max(0, linhasNaAltura(semTabela - minimo)));
+  const livre = semTabela - (naFolha === 0 ? 0 : alturaDaTabela(naFolha));
   const alturaObs = TITULO + 1.2 + obs.length * LINHA_OBS;
   const { n, usada } = cabem(
     v.documentos,
@@ -526,12 +570,13 @@ export function leiauteDacte(v: VistaCte, opcoes: LeiauteOpcoes): Documento {
   const hObs = Math.max(OBS_MINIMA, Math.min(alturaObs, livre - CABECALHO_DOCS - usada));
   const hDocs = livre - hObs;
   documentos(t, v.documentos.slice(0, n), y, hDocs);
-  y = fluxo(t, v, y + hDocs);
+  y += hDocs;
+  if (tabela !== undefined && naFolha > 0)
+    y = desenharTabela(t, { ...tabela, linhas: tabela.linhas.slice(0, naFolha) }, y);
+  y = fluxo(t, v, y);
   const sobraObs = quadroDeTexto(t, 'OBSERVAÇÕES GERAIS', obs, X, y, W, hObs);
   y = inicioDoRodape;
-  t.titulo('INFORMAÇÕES ESPECÍFICAS DO MODAL RODOVIÁRIO', X, y, W);
-  t.campo(X, y + TITULO, W, 7, 'RNTRC DA EMPRESA', v.RNTRC);
-  y += RODAPE.modal;
+  y = quadrosDoModal(t, v.modal.quadros, y);
   const [wUso, wFisco] = [128, W - 128];
   const sobraUso = quadroDeTexto(
     t,
@@ -540,7 +585,7 @@ export function leiauteDacte(v: VistaCte, opcoes: LeiauteOpcoes): Documento {
     X,
     y,
     wUso,
-    RODAPE.uso,
+    RODAPE_USO,
   );
   const sobraFisco = quadroDeTexto(
     t,
@@ -549,13 +594,16 @@ export function leiauteDacte(v: VistaCte, opcoes: LeiauteOpcoes): Documento {
     X + wUso,
     y,
     wFisco,
-    RODAPE.uso,
+    RODAPE_USO,
   );
 
   const extra = new Continuacao();
   extra.componentes(v.componentes.slice(LINHAS_DE_COMPONENTES * 4));
   extra.documentos(v.documentos.slice(n));
-  extra.veiculos(v.veiculosNovos);
+  if (tabela !== undefined) extra.tabela({ ...tabela, linhas: tabela.linhas.slice(naFolha) });
+  if (v.prestacoes !== undefined && v.modal.tabela !== undefined) extra.tabela(v.modal.tabela);
+  if (v.modal.perigosos !== undefined) extra.tabela(v.modal.perigosos);
+  extra.tabela(veiculosNovos(v.veiculosNovos));
   extra.texto('OBSERVAÇÕES GERAIS', sobraObs);
   extra.texto('USO EXCLUSIVO DO EMISSOR DO CT-E', sobraUso);
   extra.texto('RESERVADO AO FISCO', sobraFisco);

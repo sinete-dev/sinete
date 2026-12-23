@@ -1,6 +1,6 @@
 /**
- * `@sinete/cte/da`: DACTE do CT-e rodoviário (modelo 57) a partir do XML autorizado, em A4 retrato, pelo Anexo II do MOC
- * CT-e 4.00. Os renderizadores do `@sinete/da` são reexportados para bastar um import. Na publicação do CT-e ele vai para o
+ * `@sinete/cte/da`: DACTE do CT-e, normal e Simplificado, dos seis modais (modelo 57), a partir do XML autorizado, em A4
+ * retrato, pelo Anexo II do MOC CT-e 4.00. Os renderizadores do `@sinete/da` são reexportados para bastar um import. Na publicação do CT-e ele vai para o
  * `@sinete/da/cte` (ADR 0017).
  */
 
@@ -36,7 +36,7 @@ function cancelamento(chave: string, cancelado: boolean | string): CancelamentoD
   };
 }
 
-/** DACTE a partir do `cteProc`, ou do `CTe` assinado que ainda não tem protocolo (contingência off-line e prévia). */
+/** DACTE a partir do `cteProc` ou do `cteSimpProc`, ou do CT-e assinado que ainda não tem protocolo (contingência off-line e prévia). */
 export function dacte(xml: string, opcoes: DacteOpcoes = {}): Documento {
   const vista = lerCte(xml);
   const cancelado = cancelamento(vista.chave, opcoes.cancelado ?? false);

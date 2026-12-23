@@ -1,9 +1,10 @@
 {
   "descricao": "Medidas, textos fixos e rótulos do DACTE do modelo 57.",
   "fontes": [
-    "MOC CT-e 4.00, Anexo II (DACTE), itens 2.4 a 2.21, 3 e 5.1",
+    "MOC CT-e 4.00, Anexo II (DACTE), itens 2.4 a 2.21, 3 e 5.1 a 5.11",
     "Ajuste SINIEF 09/07, cláusula décima terceira, V, 'a', redação do Ajuste SINIEF 26/26, efeitos a partir de 05/10/2026 (expressão da contingência off-line)",
-    "XSD do CT-e 4.00, PL_CTe_400_NT2026.005_RTC_SN_1.01 (significado dos códigos)"
+    "XSD do CT-e 4.00, PL_CTe_400_NT2026.005_RTC_SN_1.01 (significado dos códigos)",
+    "CT-e NT 2024.002 v1.05, leiaute do CT-e Simplificado (tpCTe, toma e tpMed). A NT não traz modelo de DACTE"
   ],
   "atualizadoEm": "2026-12-23",
   "consulta": "http://www.cte.fazenda.gov.br/portal",
@@ -28,7 +29,9 @@
   "tpCTe": {
     "0": "NORMAL",
     "1": "COMPLEMENTO DE VALORES",
-    "3": "SUBSTITUIÇÃO"
+    "3": "SUBSTITUIÇÃO",
+    "5": "SIMPLIFICADO",
+    "6": "SUBSTITUIÇÃO DO SIMPLIFICADO"
   },
   "tpServ": {
     "0": "NORMAL",
@@ -63,6 +66,32 @@
     "04": "L",
     "05": "MMBTU"
   },
+  "tpMedDoSimplificado": {
+    "00": "CUBAGEM DA NF-e",
+    "01": "CUBAGEM AFERIDA PELO TRANSPORTADOR",
+    "02": "PESO BRUTO DA NF-e",
+    "03": "PESO BRUTO AFERIDO PELO TRANSPORTADOR",
+    "04": "PESO CUBADO",
+    "05": "PESO BASE DO CÁLCULO DO FRETE",
+    "06": "PESO PARA USO OPERACIONAL",
+    "07": "CAIXAS",
+    "08": "PALETES",
+    "09": "SACAS",
+    "10": "CONTAINERS",
+    "11": "ROLOS",
+    "12": "BOMBONAS",
+    "13": "LATAS",
+    "14": "LITRAGEM",
+    "15": "MILHÃO DE BTU",
+    "99": "OUTROS"
+  },
+  "tomaDoSimplificado": {
+    "0": "REMETENTE",
+    "1": "EXPEDIDOR",
+    "2": "RECEBEDOR",
+    "3": "DESTINATÁRIO",
+    "4": "TERCEIRO"
+  },
   "tpDocAnterior": {
     "07": "ATRE",
     "08": "DTA",
@@ -71,5 +100,57 @@
     "11": "CONHECIMENTO AVULSO",
     "12": "TIF",
     "13": "BL"
+  },
+  "doModal": {
+    "CL": {
+      "M": "M - MÍNIMA",
+      "G": "G - GERAL",
+      "E": "E - ESPECÍFICA"
+    },
+    "retira": {
+      "0": "SIM",
+      "1": "NÃO"
+    },
+    "uniAP": {
+      "1": "KG",
+      "2": "KG BRUTO",
+      "3": "LITROS",
+      "4": "ÍNDICE DE TRANSPORTE",
+      "5": "UNIDADES"
+    },
+    "tpTraf": {
+      "0": "PRÓPRIO",
+      "1": "MÚTUO",
+      "2": "RODOFERROVIÁRIO",
+      "3": "RODOVIÁRIO"
+    },
+    "ferrovia": {
+      "1": "FERROVIA DE ORIGEM",
+      "2": "FERROVIA DE DESTINO"
+    },
+    "classDuto": {
+      "1": "GASODUTO",
+      "2": "MINERODUTO",
+      "3": "OLEODUTO"
+    },
+    "tpContratacao": {
+      "0": "PONTO A PONTO",
+      "1": "CAPACIDADE DE ENTRADA",
+      "2": "CAPACIDADE DE SAÍDA"
+    },
+    "direc": {
+      "N": "NORTE",
+      "L": "LESTE",
+      "S": "SUL",
+      "O": "OESTE"
+    },
+    "tpNav": {
+      "0": "INTERIOR",
+      "1": "CABOTAGEM"
+    },
+    "indNegociavel": {
+      "0": "NÃO NEGOCIÁVEL",
+      "1": "NEGOCIÁVEL"
+    }
   }
 }
