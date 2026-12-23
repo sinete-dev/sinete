@@ -27,6 +27,7 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 ### Interfaces
 
 - `AbrirCertificadoOpcoes`: Membros: `relogio`, `completarCadeia`.
+- `AvisoRetomada`: Por que a retomada alertou, e o que fazer. Membros: `motivo`, `mensagem`.
 - `CertificadoA1`: Certificado A1 como arquivo e senha. Membros: `pfx`, `senha`.
 - `CertificadoAberto`: Certificado já aberto: o signer dos documentos, o titular e a identidade do mTLS. Membros: `assinador`, `titular`, `identidade`.
 - `ContingenciaOpcoes`: Opções da contingência automática. Desligada por padrão. Membros: `automatica`, `limiteFalhas`, `janelaMs`, `sondaMs`, `xJust`.
