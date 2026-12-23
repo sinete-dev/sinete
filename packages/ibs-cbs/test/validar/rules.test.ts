@@ -699,19 +699,21 @@ describe('NT 2025.002 v1.60 e v1.61', () => {
     expect(em(perda, '2026-12-14')).toContain('UB116-20');
     const item = { n: 1, cst: '410', cClassTrib: '410029', base: '100.00' };
     const estornoDeCredito = { vIBSEstCred: '0.00', vCBSEstCred: '0.00' };
-    const calculado = (tpNFDebito?: string) =>
+    const calculado = (tpNFDebito?: string, comEstorno = true) =>
       calcularEm(
         {
           modelo: 55,
           local: place,
           ...(tpNFDebito ? { tpNFDebito } : {}),
-          itens: [{ ...item, estornoDeCredito }],
+          itens: [{ ...item, ...(comEstorno ? { estornoDeCredito } : {}) }],
         },
         { dataset, aliquotas: rates, data: '2026-12-14' },
       );
     const roc = calculado('07');
     expect(roc.itens[0]?.IBSCBS.gEstornoCred).toEqual(estornoDeCredito);
     expect(em(documentoDoRoc(roc, { modelo: 55, crt: 3, finNFe: 6, tpNFDebito: '07' }), '2026-12-14')).toEqual([]);
+    expect(() => calculado('07', false)).toThrow('410029 exige o grupo gEstornoCred');
+    expect(calculado(undefined, false).itens[0]?.IBSCBS.gEstornoCred).toBeUndefined();
     expect(() => calculado()).toThrow('410029 não permite o grupo gEstornoCred');
     expect(() => calculado('06')).toThrow('410029 não permite o grupo gEstornoCred');
   });

@@ -530,8 +530,7 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
   checkGroup(g.gAjusteCompet, item.ajusteDeCompetencia !== undefined, 'gAjusteCompet', owner, n);
   checkGroup(g.gCredPresIBSZFM, item.creditoZfm !== undefined, 'gCredPresIBSZFM', owner, n);
   // Perda em estoque: a UB116-10 não se aplica, e a UB116-20 pede o grupo com qualquer cClassTrib, o 410029 inclusive.
-  const estorno = classTrib.grupos.gEstornoCred;
-  const reversalIndicator = ctx.op.tpNFDebito === '07' && estorno === 'vedado' ? 'permitido' : estorno;
+  const reversalIndicator = ctx.op.tpNFDebito === '07' ? 'obrigatorio' : classTrib.grupos.gEstornoCred;
   checkGroup(reversalIndicator, item.estornoDeCredito !== undefined, 'gEstornoCred', ownerCt, n);
   const ownIndicator = classTrib.grupos.gCredPresOper === 'obrigatorio' ? 'permitido' : classTrib.grupos.gCredPresOper;
   // Bem móvel usado: a UB120-20 não se aplica, e o crédito presumido vale mesmo com cClassTrib que o veda.
