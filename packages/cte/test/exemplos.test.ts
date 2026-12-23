@@ -35,6 +35,7 @@ const PROGRAMAS: Readonly<Record<string, () => Promise<unknown>>> = {
   'cte-os': () => import('../exemplos/cte-os.ts'),
   emissor: () => import('../exemplos/emissor.ts'),
   emitir: () => import('../exemplos/emitir.ts'),
+  migracao: () => import('../exemplos/migracao.ts'),
   'ibs-cbs': () => import('../exemplos/ibs-cbs.ts'),
   recusas: () => import('../exemplos/recusas.ts'),
   'sem-resposta': () => import('../exemplos/sem-resposta.ts'),
@@ -199,6 +200,7 @@ describe('guia', () => {
     const doIndice = new Set<string>();
     for (const [f, texto] of paginas) {
       for (const [, alvo = ''] of texto.replace(/```[\s\S]*?```/g, '').matchAll(/\]\(([^)\s#]+)[^)]*\)/g)) {
+        if (alvo.startsWith('https://')) continue; // site de fora: o teste não usa a rede
         const destino = path.resolve(DOCS, alvo);
         const existe = await readdir(path.dirname(destino)).then((nomes) => nomes.includes(path.basename(destino)));
         expect(existe, `${f}: ${alvo}`).toBe(true);

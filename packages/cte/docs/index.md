@@ -10,6 +10,8 @@ Como emitir, consultar, corrigir e cancelar o Conhecimento de Transporte Eletrô
 2. [Emitir um CT-e rodoviário](emitir.md): montar, assinar, autorizar e imprimir o DACTE.
 3. [Tratar entrada errada e recusa](recusas.md): as ocorrências da montagem e a rejeição da SEFAZ.
 
+Já emite por outra biblioteca? Leia também [migrar de outra biblioteca](migrar.md).
+
 ## Depois do envio
 
 - [Resolver um envio sem resposta](sem-resposta.md): a consulta, o reenvio dos mesmos bytes e o emissor, que faz isso sozinho.
