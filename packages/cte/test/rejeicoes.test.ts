@@ -45,6 +45,9 @@ describe('catálogo do CT-e', () => {
     expect(rejeicaoCtePorCodigo('220')?.regras).toEqual([{ documento: 'moc400-visao-geral', id: '6.2.1.O06' }]);
     expect(rejeicaoCtePorCodigo('638')?.regras).toContainEqual({ documento: 'moc400-visao-geral', id: '6.1.1.O06' });
     // Letra da regra quebrada para a linha de baixo no PDF.
+    // As duas regras em que o PDF deixa a coluna de aplicação em branco, ou em outra linha.
+    expect(rejeicaoCtePorCodigo('915')?.regras).toContainEqual({ documento: 'cte-nt2024002', id: 'PAA05' });
+    expect(rejeicaoCtePorCodigo('493')?.regras).toContainEqual({ documento: 'moc400-anexo1', id: 'I57' });
     expect(rejeicaoCtePorCodigo('388')?.regras).toContainEqual({ documento: 'cte-nt2025001', id: '5.004a' });
     // Mensagens que o PDF parte entre páginas ou acima da linha do código.
     expect(rejeicaoCtePorCodigo('661')?.mensagem).toBe('NFe inexistente na base de dados da SEFAZ');

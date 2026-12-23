@@ -3288,6 +3288,10 @@
           "id": "H115"
         },
         {
+          "documento": "moc400-anexo1",
+          "id": "I57"
+        },
+        {
           "documento": "cte-nt2024002",
           "id": "G096"
         }
@@ -7846,6 +7850,7 @@
       "mensagem": "CNPJ MEI inexistente na base de dados para emissão pelo PAA",
       "mensagens": [
         "CNPJ MEI inexistente na base de dados para emissão pelo PAA",
+        "Emissão por PAA deve ser assinada pelo CNPJ do Provedor de Assinatura",
         "Provedor de Assinatura e Autorização não existe na base da SEFAZ"
       ],
       "fonte": "MOC CT-e 4.00 Anexo I, regra G111a",
@@ -7853,6 +7858,10 @@
         {
           "documento": "moc400-anexo1",
           "id": "G111a"
+        },
+        {
+          "documento": "cte-nt2024002",
+          "id": "PAA05"
         },
         {
           "documento": "cte-nt2024003",

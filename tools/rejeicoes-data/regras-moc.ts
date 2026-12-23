@@ -55,9 +55,12 @@ const clean = (s: string): string =>
   );
 
 const RULE_ID: RegExp = /^\s*([A-Z]{1,2}\d{1,3}[a-z]?)\s/;
-/** Aplicação (Obrig., Facult., Futura, com as grafias do PDF), código, efeito e o começo da mensagem. */
+/**
+ * Aplicação (Obrig., Facult., Futura, com as grafias do PDF), código, efeito e o começo da mensagem. A aplicação em branco
+ * (PAA05 da NT 2024.002) só vale com o código, o efeito e o "Rejeição:" na mesma linha.
+ */
 const ROW =
-  /\b(?:Obrig[a-z]*|Obirg|Facul[a-z]*|Futur[a-z]*)[.,]*\s+(\d{3,4})\.?\s+(?:(?:Rej|Den)[a-z]*[.,;]?|-)?\s*(Rejeição:?|Uso Denegado:?|(?=Serviço Paralisado))?\s*(.*)$/d;
+  /(?:\b(?:Obrig[a-z]*|Obirg|Facul[a-z]*|Futur[a-z]*)[.,]*\s+|\s{10,}(?=\d{3,4}\s+Rej\.\s+Rejeição:))(\d{3,4})\.?\s+(?:(?:Rej|Den)[a-z]*[.,;]?|-)?\s*(Rejeição:?|Uso Denegado:?|(?=Serviço Paralisado))?\s*(.*)$/d;
 /** Primeira linha de uma regra numerada com o código mais abaixo (`16   Se tipo de serviço`): não é título de item. */
 const INICIO_DE_REGRA =
   /^\s*\d{1,3}\s+(Se|Verificar|Validar|Acessar|Rejeitar|Caso|Quando|N[ãa]o|Os?|As?|Em|Para|CNPJ|CPF)\s/;
