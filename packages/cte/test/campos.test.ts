@@ -324,3 +324,46 @@ describe('campo que falta', () => {
     }, 60_000);
   }
 });
+
+describe('o que a montagem aceita não vira campo inválido', () => {
+  const montado = async (e: Entrada, original: Entrada = e): Promise<string[]> =>
+    (await montar(e, original)).map((o) => `${o.caminho} ${o.code}`);
+
+  test('chave da ferrovia de origem em grupos de quatro', async () => {
+    const ferroviario = ENTRADAS.ferroviario as DadosCte;
+    const caminho = ['ferroviario', 'trafegoMutuo', 'chCTeFerroOrigem'];
+    const chave = String(ferroviario.ferroviario?.trafegoMutuo?.chCTeFerroOrigem).replace(/(.{4})(?=.)/g, '$1 ');
+    expect(await montado(trocar<Entrada>(ferroviario, caminho, chave))).toEqual([]);
+  });
+
+  /** A entrada com cada grupo na forma que uma biblioteca de validação ou de GraphQL entrega. */
+  const comoGrupo = (v: unknown, fazer: (g: object) => object): unknown => {
+    if (Array.isArray(v)) return v.map((x) => comoGrupo(x, fazer));
+    if (v === null || typeof v !== 'object' || Object.getPrototypeOf(v) !== Object.prototype || 'epochMs' in v)
+      return v;
+    return fazer(Object.fromEntries(Object.entries(v).map(([k, x]) => [k, comoGrupo(x, fazer)])));
+  };
+  class Dto {}
+  const FORMAS: Readonly<Record<string, (g: object) => object>> = {
+    'instância de classe': (g) => Object.assign(new Dto(), g),
+    'objeto sem protótipo': (g) => Object.assign(Object.create(null), g),
+  };
+  for (const [forma, fazer] of Object.entries(FORMAS)) {
+    test(`telefone e CEP com máscara em ${forma}`, async () => {
+      const original = ENTRADAS.rodoviario as Entrada;
+      const comFone = trocar(original, ['emitente', 'endereco', 'fone'], '(65) 3000-0000');
+      const comMascara = trocar(comFone as Entrada, ['emitente', 'endereco', 'CEP'], '78000-000');
+      expect(await montado(comoGrupo(comMascara, fazer) as Entrada, original)).toEqual([]);
+    });
+  }
+
+  test('contêiner com nota sem a chave no Simplificado, que não o aceita', async () => {
+    const original = ENTRADAS.simplificado as Entrada;
+    const { aquaviario } = ENTRADAS.conteineres as DadosCte;
+    const semChave = JSON.parse(
+      JSON.stringify({ ...aquaviario, conteineres: [{ nCont: 'C1', lacres: [], nfe: [{}] }] }),
+    );
+    const e = { ...original, rodoviario: undefined, aquaviario: semChave } as unknown as Entrada;
+    expect((await montar(e, original)).map((o) => o.caminho)).toContain('aquaviario.conteineres[0].nfe[0].chave');
+  });
+});

@@ -88,7 +88,7 @@ export const CAMPOS: readonly CampoDeTexto[] = [
   ['aquaviario.conteineres[].lacres[]', `${norm}.infModal.aquav.detCont.lacre.nLacre`],
   ...campos('aquaviario.conteineres[].nf[]', `${norm}.infModal.aquav.detCont.infDoc.infNF`, ['serie', 'nDoc']),
   ...campos('ferroviario', `${norm}.infModal.ferrov`, ['tpTraf', 'fluxo']),
-  ...campos('ferroviario.trafegoMutuo', `${norm}.infModal.ferrov.trafMut`, ['respFat', 'ferrEmi', 'chCTeFerroOrigem']),
+  ...campos('ferroviario.trafegoMutuo', `${norm}.infModal.ferrov.trafMut`, ['respFat', 'ferrEmi']),
   ...campos('ferroviario.trafegoMutuo.ferrovias[]', `${norm}.infModal.ferrov.trafMut.ferroEnv`, [
     'cInt',
     'IE',
@@ -132,14 +132,21 @@ const SO_DIGITOS: ReadonlySet<string> = new Set(['fone', 'CEP', 'IEST']);
 /** Os grupos em que a IE também vai só com os dígitos. */
 const IE_SO_DIGITOS: ReadonlySet<string> = new Set(['ferrovias', 'ordensDeColeta']);
 
-/** A entrada como vai ao XML: telefone, CEP e essas inscrições sem a pontuação. */
+/**
+ * A entrada como vai ao XML: telefone, CEP e essas inscrições sem a pontuação. O grupo sem nada a trocar volta como veio,
+ * e é o caso da data e do decimal. O trocado mantém o protótipo: a entrada pode ser instância de classe.
+ */
 function semPontuacao(v: unknown, chave = '', ie = false): unknown {
   if (typeof v === 'string') return SO_DIGITOS.has(chave) || (ie && chave === 'IE') ? digits(v) || v : v;
-  if (Array.isArray(v)) return v.map((x) => semPontuacao(x, chave, ie));
-  // Data, decimal e outra instância de classe vão como estão.
-  if (v === null || typeof v !== 'object' || Object.getPrototypeOf(v) !== Object.prototype) return v;
-  const itens = Object.entries(v).map(([k, x]) => [k, semPontuacao(x, k, ie || IE_SO_DIGITOS.has(k))] as const);
-  return Object.fromEntries(itens);
+  if (v === null || typeof v !== 'object') return v;
+  const lista = Array.isArray(v);
+  const itens = Object.entries(v).map(([k, x]) => {
+    return [k, x, semPontuacao(x, lista ? chave : k, ie || IE_SO_DIGITOS.has(k))] as const;
+  });
+  if (itens.every(([, antes, depois]) => antes === depois)) return v;
+  if (lista) return itens.map(([, , depois]) => depois);
+  const copia: object = Object.create(Object.getPrototypeOf(v));
+  return Object.assign(copia, Object.fromEntries(itens.map(([k, , depois]) => [k, depois])));
 }
 
 /** Grupos do CT-e Simplificado de mesmo nome na entrada e no lugar do normal: só muda onde ficam no `infCte`. */

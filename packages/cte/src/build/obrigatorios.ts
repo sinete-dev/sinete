@@ -55,6 +55,7 @@ export const LIDOS_NO_SIMPLIFICADO: readonly string[] = [
   'prestacoes[].fim',
   'prestacoes[].nfe[].chave',
   'prestacoes[].cteAnteriores[].chave',
+  'aquaviario.conteineres[].nfe[].chave',
 ];
 
 /** O serviço, a GTV-e e o modal ficam no CT-e OS complementado. */
