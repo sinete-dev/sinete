@@ -21,6 +21,19 @@ const daMatriz = Object.entries(regras).flatMap(([doc, rs]) =>
   })),
 );
 
+/**
+ * As regras sem número que o montador cita pela NT, `['NT 2026.005, item 10', '909']`. No catálogo elas somem quando dividem
+ * o cStat com uma regra numerada de outro documento.
+ */
+async function citadasPelaNt(): Promise<string[]> {
+  const textos = [...new Glob('{build,services}/*.ts').scanSync(SRC)].map((a) => Bun.file(SRC + a).text());
+  return (await Promise.all(textos)).flatMap((t) =>
+    [...t.matchAll(/\[\s*'NT (\d{4})\.(\d{3})[^']*',\s*'(\d{3,4})',?\s*\]/g)].map(
+      (m) => `cte-nt${m[1]}${m[2]} ${m[3]}`,
+    ),
+  );
+}
+
 /** Os cStat escritos entre aspas nos arquivos. */
 async function citados(padroes: readonly string[]): Promise<Set<string>> {
   const arquivos = padroes.flatMap((p) => [...new Glob(p).scanSync(SRC)]);
@@ -29,8 +42,12 @@ async function citados(padroes: readonly string[]): Promise<Set<string>> {
   return new Set(textos.flatMap((t) => [...t.matchAll(/(['"])(\d{3,4})\1/g)].map((m) => m[2] as string)));
 }
 
-test('nenhuma regra do catálogo fica sem classificação, e nenhuma sobra', () => {
-  expect(daMatriz.map((r) => r.chave).sort()).toEqual(doCatalogo.sort());
+test('nenhuma regra do catálogo fica sem classificação, e nenhuma sobra', async () => {
+  const documentoECodigo = new Set(doCatalogo.map((c) => c.replace(/ .*\//, ' ')));
+  const citadas = await citadasPelaNt();
+  expect(citadas.length).toBeGreaterThan(5);
+  const semNumero = new Set(citadas.filter((c) => !documentoECodigo.has(c)));
+  expect(daMatriz.map((r) => r.chave).sort()).toEqual([...doCatalogo, ...semNumero].sort());
   expect([...new Set(daMatriz.map((r) => r.situacao))].sort()).toEqual(Object.keys(matriz.situacoes).sort());
 });
 
