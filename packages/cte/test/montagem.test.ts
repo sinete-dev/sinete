@@ -392,7 +392,7 @@ describe('montarCte: regras do MOC', () => {
     ['autorizado que já é participante (G196)', cte({ autXML: [{ CPF: CPF_1 }] }), ['autXML[0] 828']],
     ['CPF do autorizado (G194)', cte({ autXML: [{ CPF: '11111111111' }] }), ['autXML[0].CPF 700']],
     ['CNPJ do autorizado (G193)', cte({ autXML: [{ CNPJ: '00000000000000' }] }), ['autXML[0].CNPJ 699']],
-    ['multimodal ainda não montado', cte({ tpServ: '4' as never }), ['tpServ campo_invalido']],
+    ['serviço que não existe', cte({ tpServ: '5' as never }), ['tpServ campo_invalido']],
   ];
   test.each(casos)('%s', async (_nome, entrada, esperado) => {
     expect(await achados(entrada)).toEqual([...esperado]);

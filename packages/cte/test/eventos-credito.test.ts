@@ -1,5 +1,6 @@
 /** Apropriação do crédito presumido e o estorno (NT 2026.004, itens 10 e 11), contra o simulador. */
 import { beforeAll, describe, expect, test } from 'bun:test';
+import type { Uf } from '@sinete/core';
 import { validarRaiz } from '@sinete/schemas';
 import type { CertificadoSintetico } from '@sinete/sefaz-sim';
 import type {
@@ -9,7 +10,7 @@ import type {
   EstornoCreditoPresumidoCte,
   ResultadoEventoCte,
 } from '../src/index.ts';
-import { criarClienteCte, cteEndpoint } from '../src/index.ts';
+import { criarClienteCte, cteEndpoint, recuperarEventoRegistrado } from '../src/index.ts';
 import { procEventoCTeElement } from '../src/schemas/eventos/4.00.ts';
 import { CNPJ_EMIT, CNPJ_TERCEIRO, chaveDoc, cte } from './helpers/cte.ts';
 import type { Cenario } from './helpers/sim.ts';
@@ -144,6 +145,24 @@ describe('apropriação', () => {
     const pedido = apropriar(b.chave, { cCredPres: '99' });
     expect(codigo(await cliente.apropriacaoCreditoPresumido(pedido))).toBe('recusado 1061');
   });
+});
+
+test('sem resposta: a recuperação pergunta à UF e, se ela não mostra o evento, à SVRS', async () => {
+  const b = await doMei();
+  b.sim.injetarFalha({ tipo: 'travar', fase: 'depois' }, { servico: 'CTeRecepcaoEventoV4' });
+  const cli = criarClienteCte({ ...b.doTomador.opcoes, timeoutMs: 200 });
+  await expect(cli.apropriacaoCreditoPresumido(apropriar(b.chave))).rejects.toThrow();
+  const procurado = { tpEvento: '211110', nSeqEvento: 1 } as const;
+  const consultas = async (): Promise<[boolean, string[]]> => {
+    const antes = b.pedidos.length;
+    const { registrado } = await recuperarEventoRegistrado(cli, b.chave, procurado);
+    return [registrado, b.pedidos.slice(antes).map((p) => new URL(p.url).hostname)];
+  };
+  const host = (uf: Uf): string => cteEndpoint({ ambiente: 'homologacao', servico: 'CTeConsultaV4', uf }).host;
+  expect(await consultas()).toEqual([true, [host('MT')]]);
+  b.sim.definirParalisacao('108', 'MT');
+  // No simulador, a SVRS não atende a consulta de MT: a resposta dela a um CT-e de outra UF não foi verificada.
+  expect(await consultas()).toEqual([false, [host('MT'), host('RS')]]);
 });
 
 describe('estorno', () => {

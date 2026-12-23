@@ -177,6 +177,8 @@ async function resolver(
         ...(res.situacao === 'autorizado' ? {} : { situacaoAtual: res.situacao }),
         bruto: res.consulta,
       };
+    case 'recusada':
+      return recusado(xml, res.motivo);
     case 'reenviar': {
       // Abortado durante a consulta: nada de reenvio.
       if (abortado(env?.signal)) return semDecisao();

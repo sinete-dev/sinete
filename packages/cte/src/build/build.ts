@@ -1,5 +1,5 @@
 /**
- * Montagem do CT-e modelo 57 rodoviário, normal, complementar ou de substituição: a entrada do domínio (`DadosCte`) vira o objeto tipado do schema 4.00,
+ * Montagem do CT-e modelo 57, normal, complementar ou de substituição: a entrada do domínio (`DadosCte`) vira o objeto tipado do schema 4.00,
  * com a chave de acesso, os derivados e as regras do Anexo I do MOC conferidas antes de qualquer serialização. A saída
  * é a string canônica de `<CTe>` sem `infCTeSupl` e sem assinatura, já validada contra o schema: nada mais a reserializa
  * (ADR 0003).
@@ -15,7 +15,7 @@ import ibsCbs from '../data/ibs-cbs.json' with { type: 'json' };
 import regras from '../data/regras.json' with { type: 'json' };
 import { D1104, D1302, D1302_OPC, Decimal, formatarDecimal } from '../decimal.ts';
 import { cteContingenciaDaUf, cteTpEmisDaSvc } from '../endpoints.ts';
-import type { Complemento, Contingencia, DadosCte, DadosCteNormal, ResponsavelTecnico, Rodoviario } from '../model.ts';
+import type { Complemento, Contingencia, DadosCte, DadosCteNormal, Modal, ResponsavelTecnico } from '../model.ts';
 import type { TCTe_infCte } from '../schemas/4.00.ts';
 import { TCTe_infCte as InfCte, schema } from '../schemas/4.00.ts';
 import type { Instante } from '../time.ts';
@@ -34,6 +34,7 @@ import {
 import type { IbsCbsOpcoes } from './ibscbs.ts';
 import { montarIbsCbs } from './ibscbs.ts';
 import { montarIcms, montarIcmsUfFim } from './icms.ts';
+import { MODAIS, modalDaEntrada, montarModal, montarMultimodais } from './modal.ts';
 import type { Participantes } from './participantes.ts';
 import { montarEmitente, montarParticipantes } from './participantes.ts';
 import { conferirTextosDaEntrada } from './textos.ts';
@@ -266,32 +267,10 @@ function montarPrestacao(
   });
 }
 
-function montarRodo(ctx: Ctx, r: Rodoviario): Obj {
-  return clean({
-    RNTRC: r.RNTRC,
-    occ: lista(r.ordensDeColeta)?.map((o, n) => {
-      const caminho = `rodoviario.ordensDeColeta[${n}]`;
-      const cnpj = lerCnpj(o.emitente.CNPJ, { caminho: `${caminho}.emitente.CNPJ` });
-      if (!cnpj.ok) ctx.issues.validador(cnpj.erro);
-      return clean({
-        serie: o.serie,
-        nOcc: o.nOcc,
-        dEmi: ctx.data(o.dEmi, `${caminho}.dEmi`),
-        emiOcc: clean({
-          CNPJ: cnpj.ok ? cnpj.valor : o.emitente.CNPJ,
-          cInt: o.emitente.cInt,
-          IE: digits(o.emitente.IE),
-          UF: o.emitente.UF,
-          fone: o.emitente.fone === undefined ? undefined : digits(o.emitente.fone),
-        }),
-      });
-    }),
-  });
-}
-
 function montarNormal(
   ctx: Ctx,
   entrada: DadosCteNormal,
+  modal: Modal,
   participantes: Participantes,
   emitente: string | undefined,
   emissao: Emissao,
@@ -300,7 +279,7 @@ function montarNormal(
   if (carga.quantidades.length === 0) {
     ctx.issues.add('carga.quantidades', 'campo_obrigatorio', 'informe ao menos uma quantidade da carga');
   }
-  if (carga.vCarga === undefined) {
+  if (carga.vCarga === undefined && entrada.dutoviario === undefined) {
     ctx.issues.regra('carga.vCarga', 'campo_obrigatorio', 'informe o valor da carga', ['G027', '581']);
   }
   const fatura = cobranca?.fatura;
@@ -318,7 +297,7 @@ function montarNormal(
     }),
     infDoc: montarDocumentos(ctx, entrada, emissao),
     docAnt: montarTransportesAnteriores(ctx, entrada, participantes.tomador, emissao),
-    infModal: { versaoModal: VERSAO, rodo: montarRodo(ctx, entrada.rodoviario) },
+    infModal: montarModal(ctx, modal, entrada, participantes, emitente, emissao),
     veicNovos: lista(entrada.veiculosNovos)?.map((v, n) => ({
       chassi: v.chassi,
       cCor: v.cCor,
@@ -348,6 +327,7 @@ function montarNormal(
               }),
             ),
           }),
+    infServVinc: montarMultimodais(ctx, entrada, participantes.tomador, emissao),
     infCteSub: montarSubstituicao(ctx, entrada, emitente, emissao),
   });
 }
@@ -393,10 +373,12 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
     issues.add('emitente.endereco.UF', 'campo_invalido', 'UF do emitente inválida');
     return falha();
   }
-  if (!['0', '1', '2', '3'].includes(entrada.tpServ ?? '0')) {
-    issues.add('tpServ', 'campo_invalido', 'tipo de serviço de 0 a 3; o vinculado a multimodal ainda não é montado');
+  if (!['0', '1', '2', '3', '4'].includes(entrada.tpServ ?? '0')) {
+    issues.add('tpServ', 'campo_invalido', 'tipo de serviço de 0 a 4');
     return falha();
   }
+  const modal = modalDaEntrada(ctx, entrada);
+  if (modal === undefined) return falha();
   const homologacao = opcoes.ambiente === 'homologacao';
   const cUF = ufPorSigla(uf)?.cUF as string;
   const deslocamentoMin = opcoes.deslocamentoMin ?? deslocamentoDaUf(uf);
@@ -468,8 +450,8 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
       vTotDFe: ib === undefined ? undefined : formatarDecimal(vTotDFe, D1302),
     }),
     ...(entrada.complementados === undefined
-      ? { infCTeNorm: montarNormal(ctx, entrada, participantes, numeroDoEmitente, emissao) }
-      : { infCteComp: montarComplementados(ctx, entrada, numeroDoEmitente, emissao) }),
+      ? { infCTeNorm: montarNormal(ctx, entrada, modal, participantes, numeroDoEmitente, emissao) }
+      : { infCteComp: montarComplementados(ctx, entrada, modal, numeroDoEmitente, emissao) }),
     autXML: lista(montarAutorizados(ctx, entrada, participantes)),
     infRespTec: respTec === undefined ? undefined : montarRespTec(ctx, respTec),
   };
@@ -525,7 +507,7 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
       cMunEnv: envio.cMun,
       xMunEnv: envio.xMun,
       UFEnv: envio.UF,
-      modal: '01',
+      modal: MODAIS[modal].codigo,
       tpServ: entrada.tpServ ?? '0',
       cMunIni: entrada.inicio.cMun,
       xMunIni: entrada.inicio.xMun,

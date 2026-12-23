@@ -33,9 +33,11 @@ if (r.ok) console.log(r.valor.chave);
 else for (const o of r.ocorrencias) console.log(o.caminho, o.mensagem);
 ```
 
-**O que monta hoje:** CT-e modelo 57 normal, complementar e de substituição, modal rodoviário, em emissão normal ou em contingência, nos serviços normal, subcontratação, redespacho e redespacho intermediário.
+**O que monta hoje:** CT-e modelo 57 normal, complementar e de substituição, nos seis modais, em emissão normal ou em contingência, nos serviços normal, subcontratação, redespacho, redespacho intermediário e vinculado a multimodal.
 
-**O que ainda não monta:** compra governamental, CBS zero em área incentivada (ZFM e ALC), pagamento antecipado, multa e juros, outros modais, serviço vinculado a multimodal, DC-e nos documentos transportados, CT-e globalizado, Simplificado e OS.
+**Modal:** o grupo informado (`rodoviario`, `aereo`, `aquaviario`, `ferroviario`, `dutoviario` ou `multimodal`) define o `modal` do CT-e, e só um deles entra. O aéreo exige a origem e o destino em `complemento.fluxo`. Os contêineres do aquaviário só vão no redespacho intermediário e no serviço vinculado. O `tpServ` `'4'` exige `multimodais`, as chaves dos CT-e do operador, que tem de ser o tomador. As regras conferidas são G025 a G032, G055 a G058, G070 a G075 do Anexo I e, da NT 2025.001, 371 a 374 (dutoviário) e 759 (cabotagem). O DACTE ainda é só do rodoviário.
+
+**O que ainda não monta:** compra governamental, CBS zero em área incentivada (ZFM e ALC), pagamento antecipado, multa e juros, DC-e nos documentos transportados, CT-e globalizado, Simplificado e OS.
 
 As regras conferidas são as obrigatórias do MOC CT-e 4.00, Anexo I, com as mudanças das notas técnicas até a 2026.005, menos as que dependem do cadastro ou da base da SEFAZ. A existência do município na tabela do IBGE não é conferida, só se o código é da UF informada. O teto do valor da prestação (G046) é conferido, embora a SEFAZ possa aumentá-lo para um contribuinte.
 
@@ -44,7 +46,7 @@ As regras conferidas são as obrigatórias do MOC CT-e 4.00, Anexo I, com as mud
 A finalidade (`tpCTe`) vem da entrada:
 
 ```ts sem-checagem
-// Complementar: só o valor ou o imposto que faltou, com os mesmos participantes. Sem carga, documentos nem modal.
+// Complementar: só o valor ou o imposto que faltou, com os mesmos participantes. Sem carga, documentos nem grupo do modal: de outro que não o rodoviário, informe `modal`.
 await montarCte({ ...comuns, prestacao: { vTPrest: '100.00' }, impostos, complementados: [chave] }, opcoes);
 
 // Substituição: a prestação inteira, corrigida.
@@ -117,7 +119,7 @@ if (r.tipo === 'autorizado') await gravarProc(r.valor.cteProc);
 
 - **Autorizador.** Sai da UF da chave. A chave com `tpEmis` 7 ou 8 vai à SVC da UF, na autorização e na consulta. `cteEndpoint` resolve os sete serviços publicados, inclusive os que o cliente ainda não chama.
 - **Ambiente.** O CT-e vai compactado, onde a política de hosts do transporte não vê o `tpAmb`. O `autorizar` confere antes e lança `ErroPolitica` se o documento for de outro ambiente.
-- **Envio sem resposta, 204 ou 539, e 570 na substituição.** Chame `resolverEnvioSemResposta` com os mesmos bytes e siga a `acao`: `concluida`, `reenviar`, `divergente`, `sem-prova` ou `indefinida`. Nunca gere outro `cCT` para o mesmo número. O 570 também é a resposta ao reenvio de uma substituição já autorizada: a chave que não consta confirma a recusa, e aí não reenvie.
+- **Envio sem resposta, 204 ou 539, e 570 na substituição.** Chame `resolverEnvioSemResposta` com os mesmos bytes e siga a `acao`: `concluida`, `reenviar`, `recusada`, `divergente`, `sem-prova` ou `indefinida`. Nunca gere outro `cCT` para o mesmo número. O 570 também é a resposta ao reenvio de uma substituição já autorizada: se a chave não consta, a `acao` é `recusada`.
 - **Rejeição.** Volta como `recusado`, com `cStat` e `xMotivo`, ainda sem dica.
 
 **O que só a SEFAZ prova.** O namespace dos WSDL da versão 4.00 segue o exemplo do MOC (item 3.4.1), que traz o nome do serviço sem o `V4`, e os WSDL só abrem com certificado de cliente. O perfil TLS dos hosts do CT-e também não foi sondado.
@@ -139,7 +141,7 @@ O registro volta como `autorizado` (135, 136 ou 134), com o `procEventoCTe` pron
 - **Carta de correção.** Até 20 por CT-e. Os campos que ela não altera estão em `src/data/carta-correcao.json`, da NT 2024.001, e `campoVedadoNaCartaCorrecao` responde por um deles. A existência do grupo e do campo no leiaute não é conferida.
 - **Comprovante de entrega e insucesso na entrega.** Um em vigor por CT-e: para trocar, cancele o anterior com `cancelarComprovanteEntrega` ou `cancelarInsucessoEntrega`. As NF-e entregues são obrigatórias no serviço normal e vedadas nos outros. `hashDaEntrega` calcula o hash da imagem.
 - **Prestação em desacordo.** É do tomador, em até 45 dias da autorização, com o certificado e o assinador dele. `cancelarPrestacaoDesacordo` desfaz.
-- **Crédito presumido.** `apropriacaoCreditoPresumido` é do tomador do CT-e de transportador autônomo ou MEI, e `estornoCreditoPresumido` desfaz (NT 2026.004, homologação em 01/02/2027 e produção em 01/03/2027). Só a SVRS recebe, de qualquer UF. Com `declaraPagamento: true`, o evento leva a declaração legal de que o transportador já foi pago: só passe depois de confirmar o pagamento. A resposta da SVRS a um CT-e de outra UF não foi verificada, nem se a consulta na UF mostra o evento.
+- **Crédito presumido.** `apropriacaoCreditoPresumido` é do tomador do CT-e de transportador autônomo ou MEI, e `estornoCreditoPresumido` desfaz (NT 2026.004, homologação em 01/02/2027 e produção em 01/03/2027). Só a SVRS recebe, de qualquer UF. Com `declaraPagamento: true`, o evento leva a declaração legal de que o transportador já foi pago: só passe depois de confirmar o pagamento. A resposta da SVRS a um CT-e de outra UF não foi verificada, nem se a consulta na UF mostra o evento: `recuperarEventoRegistrado` pergunta à UF e depois à SVRS. Se nenhuma mostrar, repita com o mesmo `nSeqEvento`, nunca com o seguinte, que registraria outra apropriação.
 - **CT-e autorizado na SVC.** O cancelamento vai à SVC, que não aceita outro evento (rejeição 530). Os outros eventos vão ao autorizador da UF, onde o CT-e chega por compartilhamento. O MOC não diz em quanto tempo.
 - **Evento sem resposta, ou 631.** `recuperarEventoRegistrado(cliente, chave, { tpEvento, nSeqEvento })` consulta quem recebe o evento e devolve o que foi registrado com aquele sequencial. Compare o conteúdo com o que você enviou antes de dar o evento por seu: outro processo pode ter usado o mesmo número.
 

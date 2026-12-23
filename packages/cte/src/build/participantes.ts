@@ -5,6 +5,7 @@ import type { RegraMoc } from '../issues.ts';
 import type { DadosCte, Destinatario, Emitente, EnderecoParticipante, Participante, Remetente } from '../model.ts';
 import type { Ctx, Doc, Obj } from './contexto.ts';
 import { clean, digits, numeroDoDocumento } from './contexto.ts';
+import { semDocumentos } from './documentos.ts';
 
 /** Literal do nome dos participantes em homologação (Anexo I, G002 a G005, rejeições 646 a 649). */
 export const XNOME_HOMOLOGACAO = 'CTE EMITIDO EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL';
@@ -166,7 +167,7 @@ export interface Participantes {
 
 /** Remetente a destinatário e o tomador, com as regras de quem é obrigatório em cada tipo de serviço. */
 export function montarParticipantes(ctx: Ctx, entrada: DadosCte, homologacao: boolean): Participantes {
-  const intermediario = entrada.tpServ === '3';
+  const intermediario = semDocumentos(entrada.tpServ);
   const atores: Partial<Record<Papel, Montado>> = {};
   for (const papel of Object.keys(PAPEIS) as Papel[]) {
     const p = entrada[papel];
@@ -176,8 +177,14 @@ export function montarParticipantes(ctx: Ctx, entrada: DadosCte, homologacao: bo
     if (atores[papel] === undefined) ctx.issues.regra(papel, 'campo_obrigatorio', mensagem, regra);
   };
   if (intermediario) {
-    exigir('expedidor', 'o redespacho intermediário exige o expedidor', ['G055', '474']);
-    exigir('recebedor', 'o redespacho intermediário exige o recebedor', ['G056', '475']);
+    exigir('expedidor', 'o redespacho intermediário e o serviço vinculado a multimodal exigem o expedidor', [
+      'G055',
+      '474',
+    ]);
+    exigir('recebedor', 'o redespacho intermediário e o serviço vinculado a multimodal exigem o recebedor', [
+      'G056',
+      '475',
+    ]);
   } else {
     exigir('remetente', 'informe o remetente', ['G053', '469']);
     exigir('destinatario', 'informe o destinatário', ['G054', '470']);

@@ -24,6 +24,8 @@ export type ResolucaoEnvio =
   | { readonly acao: 'concluida'; readonly situacao: Situacao; readonly resultado: ResultadoAutorizacao }
   /** O CT-e não consta (217): reenvie `cteAssinado`, os mesmos bytes. */
   | { readonly acao: 'reenviar'; readonly cteAssinado: string }
+  /** A recusa por CT-e já substituído (570) é de outro substituto: a chave deste não consta. Não reenvie. */
+  | { readonly acao: 'recusada'; readonly motivo: Recusado }
   /**
    * O número é de outro CT-e: a mesma chave com outro conteúdo ou outra chave (539 no envio, 216 ou 600 na consulta;
    * `chCTe` sai do `xMotivo` quando ele a traz). Não reenvie: recupere o CT-e registrado e descarte o local.
@@ -38,6 +40,9 @@ export type ResolucaoEnvio =
   | { readonly acao: 'sem-prova'; readonly situacao: Situacao; readonly consulta: ResultadoConsulta }
   /** A consulta não decidiu (serviço paralisado, chave com mais de seis meses, sem protocolo): tente depois. */
   | { readonly acao: 'indefinida'; readonly resultado: ResultadoConsulta };
+
+/** G082: o CT-e já tem substituto autorizado, que pode ser este mesmo. */
+const JA_SUBSTITUIDO = '570';
 
 // O exemplo da G157 traz a chave com um colchete a mais na frente (`[chCTe: [9999...]`).
 const CHAVE_NO_MOTIVO = /\[\s*chCTe\s*:\s*\[?\s*([0-9]{6}[0-9A-Z]{12}[0-9]{26})\s*\]/i;
@@ -58,7 +63,7 @@ function divergente(motivo: Recusado, consulta?: ResultadoConsulta): ResolucaoEn
 }
 
 /**
- * Resolve uma autorização sem resposta, ou respondida com 204 ou 539, consultando a chave do CT-e assinado. `anterior` é
+ * Resolve uma autorização sem resposta, ou respondida com 204, 539 ou 570, consultando a chave do CT-e assinado. `anterior` é
  * o desfecho do envio, quando houve um.
  */
 export async function resolverEnvioSemResposta(
@@ -74,6 +79,9 @@ export async function resolverEnvioSemResposta(
   }
   const consulta = await cliente.consultar(chave, cteAssinado, opcoes);
   if (consulta.tipo === 'recusado') {
+    if (cstatEm(consulta.cStat, 'naoConsta') && anterior?.tipo === 'recusado' && anterior.cStat === JA_SUBSTITUIDO) {
+      return { acao: 'recusada', motivo: anterior };
+    }
     if (cstatEm(consulta.cStat, 'naoConsta')) return { acao: 'reenviar', cteAssinado: a.xml };
     if (cstatEm(consulta.cStat, 'outroCteNoNumero')) return divergente(consulta, consulta);
     return { acao: 'indefinida', resultado: consulta };
