@@ -32,6 +32,7 @@ const OUT_OF_SCOPE: Readonly<Record<string, string>> = {
   'UB122-12': 'o gerador sorteia o cCredPres sem olhar se ele se apropria pela nota',
   'UB122-20': 'idem, sem olhar o cClassTrib',
   'UB122-30': 'idem',
+  'UB122a-20': 'o gerador não declara o pagamento ao fornecedor',
   'UB120-10':
     'o motor não restringe grupos por modelo além do vínculo cClassTrib x DF-e; a RV veda crédito presumido na NFC-e',
   'UB18-10': 'alíquotas simuladas a partir de 2027 diferem das da lei, de propósito',
@@ -237,7 +238,7 @@ describe('motor x regras da NT nos casos gravados', () => {
           cClassTrib: '000001',
           base: '100.00',
           aliquotasInformadas: { CBS: '8.8', IBSUF: '0.05', IBSMun: '0.05', motivo: 'teste' },
-          creditoPresumido: { ...credit, bemMovelUsado: true },
+          creditoPresumido: { ...credit, bemMovelUsado: true, declaracaoDePagamento: true },
         },
       ],
     };

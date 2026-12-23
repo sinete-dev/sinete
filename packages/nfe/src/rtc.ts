@@ -98,8 +98,17 @@ export function localDaOperacao(nota: PedidoIbsCbsNota): LocalDaOperacao {
 /** Converte o grupo do motor para o do leiaute: os códigos numéricos do motor viram texto. */
 function grupoDoLeiaute(g: IBSCBS, indDoacao: '1' | undefined): GrupoIbsCbs {
   const { gCredPresOper, gCredPresIBSZFM, ...resto } = g;
+  const zfm = resto.gIBSCBS?.gCBS.gALCZFMCBS;
   return {
     ...resto,
+    ...(resto.gIBSCBS === undefined || zfm === undefined
+      ? {}
+      : {
+          gIBSCBS: {
+            ...resto.gIBSCBS,
+            gCBS: { ...resto.gIBSCBS.gCBS, gALCZFMCBS: { ...zfm, tpALCZFMCBS: String(zfm.tpALCZFMCBS) } },
+          },
+        }),
     ...(indDoacao === undefined ? {} : { indDoacao }),
     ...(gCredPresOper === undefined
       ? {}
@@ -247,6 +256,32 @@ function calcularCom(
       ...(it.gTribRegular === undefined
         ? {}
         : { regular: { cst: it.gTribRegular.CSTReg, cClassTrib: it.gTribRegular.cClassTribReg } }),
+      ...(it.gRedBC === undefined
+        ? {}
+        : {
+            reducaoDaBase: {
+              ...(it.gRedBC.vRedBCIBS === undefined ? {} : { vRedBCIBS: it.gRedBC.vRedBCIBS.toFixed(2) }),
+              ...(it.gRedBC.vRedBCCBS === undefined ? {} : { vRedBCCBS: it.gRedBC.vRedBCCBS.toFixed(2) }),
+            },
+          }),
+      ...(it.indTransicao408 === undefined ? {} : { transicaoArt408: true }),
+      ...(it.gALCZFMCBS === undefined
+        ? {}
+        : {
+            areaIncentivada: {
+              tpALCZFMCBS: Number(it.gALCZFMCBS.tpALCZFMCBS) as 1 | 2,
+              ...(it.gALCZFMCBS.nProcSuframa === undefined ? {} : { nProcSuframa: it.gALCZFMCBS.nProcSuframa }),
+            },
+          }),
+      ...(it.gEstornoCred === undefined
+        ? {}
+        : {
+            estornoDeCredito: {
+              vIBSEstCred: it.gEstornoCred.vIBSEstCred.toFixed(2),
+              vCBSEstCred: it.gEstornoCred.vCBSEstCred.toFixed(2),
+              ...(it.gEstornoCred.dPerda === undefined ? {} : { dPerda: it.gEstornoCred.dPerda }),
+            },
+          }),
     });
   }
   if (issues.length > 0) return { itens: [], ocorrencias: issues };
@@ -264,6 +299,7 @@ function calcularCom(
               : {}),
           },
         }),
+    ...(nota.tpNFDebito === undefined ? {} : { tpNFDebito: nota.tpNFDebito }),
     itens: classificados,
   };
   const time = contextoDeTempo({ emissao: relogioFixo(nota.emissao), fatoGerador: relogioFixo(nota.fatoGerador) });
@@ -310,7 +346,13 @@ function calcularCom(
       ...(nota.tpNFCredito === undefined ? {} : { tpNFCredito: nota.tpNFCredito }),
       munEmitente: nota.emitente.cMun,
       ...(nota.destino === undefined ? {} : { munDestinatario: nota.destino.cMun }),
-      itens: itens.map((it) => ({ nItem: it.nItem, ncm: it.NCM, vProd: it.vProd.toFixed(2) })),
+      itens: itens.map((it) => ({
+        nItem: it.nItem,
+        ncm: it.NCM,
+        vProd: it.vProd.toFixed(2),
+        bemMovelUsado: it.indBemMovelUsado === '1',
+        bemDeCapital: it.indBemMovelUsado === '2' || it.indBemMovelUsado === '3',
+      })),
     });
     const report = validar(doc, {
       dataset,

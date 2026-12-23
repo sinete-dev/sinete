@@ -791,6 +791,28 @@ export interface ClassificacaoIbsCbs {
    * as alíquotas e os valores da tributação regular.
    */
   readonly gTribRegular?: { readonly CSTReg: string; readonly cClassTribReg: string };
+  /**
+   * Redução da base na venda (`indBemMovelUsado` 2) e na revenda (3) de bens de capital usados (UB16a, LC 214/2025,
+   * arts. 406 e 407), já apurada. O `vBC` segue sendo a base cheia. Ao menos um dos dois valores.
+   */
+  readonly gRedBC?: { readonly vRedBCIBS?: DecimalInput; readonly vRedBCCBS?: DecimalInput };
+  /** Fornecimento ainda tributado pelo PIS e pela Cofins (UB56a, LC 214/2025, art. 408): a CBS do item sai zero. */
+  readonly indTransicao408?: '1';
+  /**
+   * CBS zero entre emitente e destinatário da mesma área incentivada (UB66a, LC 214/2025, arts. 451 e 466). Exige o
+   * `ISUFEmit` do emitente; no tipo 2 (operação industrial com processo na Suframa), também o `nProcSuframa`. A
+   * calculadora preenche a CBS que valeria fora da área.
+   */
+  readonly gALCZFMCBS?: { readonly tpALCZFMCBS: '1' | '2'; readonly nProcSuframa?: string };
+  /**
+   * Estorno de crédito (UB116), já apurado. Obrigatório na nota de débito de perda em estoque (`tpNFDebito` 07), que
+   * leva também o dia da perda (`dPerda`, `AAAA-MM-DD`).
+   */
+  readonly gEstornoCred?: {
+    readonly vIBSEstCred: DecimalInput;
+    readonly vCBSEstCred: DecimalInput;
+    readonly dPerda?: string;
+  };
 }
 
 /**

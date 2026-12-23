@@ -934,7 +934,13 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
         NonNullable<typeof it.impostos.ibsCbs>['classificacao']
       >;
       const m = itens[n] as ItemMontado;
-      const vBC = ctx.opt(c.vBC, `itens[${n}].impostos.ibsCbs.classificacao.vBC`, D1302);
+      const pc = `itens[${n}].impostos.ibsCbs.classificacao`;
+      const vBC = ctx.opt(c.vBC, `${pc}.vBC`, D1302);
+      const vRedBCIBS = ctx.opt(c.gRedBC?.vRedBCIBS, `${pc}.gRedBC.vRedBCIBS`, D1302);
+      const vRedBCCBS = ctx.opt(c.gRedBC?.vRedBCCBS, `${pc}.gRedBC.vRedBCCBS`, D1302);
+      const est = c.gEstornoCred;
+      const vEst = (k: 'vIBSEstCred' | 'vCBSEstCred'): Decimal =>
+        ctx.opt(est?.[k], `${pc}.gEstornoCred.${k}`, D1302) ?? Decimal.ZERO;
       const qTrib = Decimal.of((m.det.prod as { qTrib: string }).qTrib);
       return {
         nItem: n + 1,
@@ -943,6 +949,19 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
         ...(c.indDoacao ? { indDoacao: c.indDoacao } : {}),
         ...(c.cCredPres ? { cCredPres: c.cCredPres } : {}),
         ...(c.gTribRegular ? { gTribRegular: c.gTribRegular } : {}),
+        ...(c.gRedBC ? { gRedBC: { ...(vRedBCIBS ? { vRedBCIBS } : {}), ...(vRedBCCBS ? { vRedBCCBS } : {}) } } : {}),
+        ...(c.indTransicao408 ? { indTransicao408: c.indTransicao408 } : {}),
+        ...(c.gALCZFMCBS ? { gALCZFMCBS: c.gALCZFMCBS } : {}),
+        ...(est
+          ? {
+              gEstornoCred: {
+                vIBSEstCred: vEst('vIBSEstCred'),
+                vCBSEstCred: vEst('vCBSEstCred'),
+                ...(est.dPerda ? { dPerda: est.dPerda } : {}),
+              },
+            }
+          : {}),
+        ...(it.produto.indBemMovelUsado ? { indBemMovelUsado: it.produto.indBemMovelUsado } : {}),
         ...(vBC ? { vBC } : {}),
         NCM: (m.det.prod as { NCM: string }).NCM,
         CFOP: (m.det.prod as { CFOP: string }).CFOP,
