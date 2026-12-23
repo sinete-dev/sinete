@@ -225,11 +225,16 @@ export interface AvisoNfe {
    * `icms_st_menor_com_ibs_cbs`: com `ibsCbsNaBaseDoIcms: true`, o ICMS próprio (ou o FCP) aumentou, e o `vICMSST` (ou o
    * `vFCPST`) que o sinete calcula por diferença diminuiu. Não há fonte que diga se IBS e CBS entram na base da
    * substituição tributária. Para mudar o valor, informe `vBCST` ou `vICMSDeducaoST` (no FCP, `vBCFCPST`). Para
-   * confirmá-lo, informe o `vICMSST` e o `vFCPST` calculados, e o aviso não vem.
+   * confirmá-lo, informe o `vICMSST` e o `vFCPST` calculados, e o aviso não vem. Fora da MVA (`modBCST` diferente de 4) o
+   * sinete não sabe qual seria a base sem IBS e CBS: o `vBCST` ajustado também precisa do `vICMSST` para encerrar o aviso.
+   *
+   * `cobranca_difere_do_total`: IBS, CBS ou IS somam no `vNFTot`, e o valor da `cobranca` é outro. Pode estar certo
+   * (entrada, cobrança parcial, retenção): nenhuma regra da SEFAZ liga os dois. Confira se a cobrança deixou os tributos
+   * de fora.
    */
-  readonly code: 'icms_sem_ibs_cbs' | 'icms_st_menor_com_ibs_cbs';
+  readonly code: 'icms_sem_ibs_cbs' | 'icms_st_menor_com_ibs_cbs' | 'cobranca_difere_do_total';
   readonly mensagem: string;
-  /** Números dos itens (`nItem`). */
+  /** Números dos itens (`nItem`). Vazio quando o aviso é da nota inteira. */
   readonly itens: readonly number[];
 }
 
@@ -469,7 +474,7 @@ interface ItemMontado {
   /** O sinete calculou o `vBC` do ICMS próprio (`buildIcms`). */
   baseIcmsCalculada: boolean;
   /** Retenção da ST (ICMS e FCP) calculada sem IBS e CBS na base do ICMS próprio. */
-  stSemIbsCbs?: Decimal;
+  stSemIbsCbs?: Pick<IcmsTotais, 'vST' | 'vFCPST'>;
   /** Refaz o ICMS com o IBS e a CBS na base; ausente quando a opção não os inclui neste item. */
   readonly refazerIcms: ((ctx: Ctx, vIbsCbs: Decimal) => void) | undefined;
 }
@@ -632,7 +637,7 @@ function montarItem(
     baseIcmsCalculada: false,
   };
   let refazerIcms: ItemMontado['refazerIcms'];
-  let stSemIbsCbs: Decimal | undefined;
+  let stSemIbsCbs: ItemMontado['stSemIbsCbs'];
   if (imp.icms !== undefined) {
     const entradaIcms = imp.icms;
     const calcular = (c: Ctx, vIbsCbs: Decimal, alvo: Pick<ItemMontado, 'icms' | 'baseIcmsCalculada'>): void => {
@@ -644,8 +649,7 @@ function montarItem(
     if (icmsDepois && imp.ibsCbs !== undefined) {
       calcular(ctx.semOcorrencias(), z, icmsDoItem);
       const semIbsCbs = ctx.conferir ? semValoresDaOpcao(entradaIcms) : entradaIcms;
-      const t = buildIcms(ctx.semOcorrencias(), semIbsCbs, { vOp, vIPI: v.vIPI, vIbsCbs: z }, `${ip}.icms`).totais;
-      stSemIbsCbs = t.vST.plus(t.vFCPST);
+      stSemIbsCbs = buildIcms(ctx.semOcorrencias(), semIbsCbs, { vOp, vIPI: v.vIPI, vIbsCbs: z }, `${ip}.icms`).totais;
       refazerIcms = (c: Ctx, vIbsCbs: Decimal): void => calcular(c, vIbsCbs, montado);
     } else calcular(ctx, z, icmsDoItem);
   } else if (imp.issqn === undefined && imp.ibsCbs === undefined && !semIe) {
@@ -748,6 +752,23 @@ function montarItem(
     vProdLiq,
   };
   return montado;
+}
+
+/**
+ * Valor da cobrança que não fecha com o total da nota, ou `undefined` quando fecha. A fatura fecha pelo valor original
+ * (desconto dado sobre o total) ou pelo líquido (desconto que a nota já tem). As parcelas fecham com o líquido, como pede a
+ * Y10-10, ou com o total.
+ */
+function cobrancaDivergente(cobr: TNFe_infNFe['cobr'], total: Decimal): Decimal | undefined {
+  const { vOrig, vDesc, vLiq } = cobr?.fat ?? {};
+  const liquido = vLiq === undefined ? undefined : Decimal.of(vLiq);
+  if (liquido !== undefined) {
+    const original = vOrig === undefined ? liquido.plus(Decimal.of(vDesc ?? '0')) : Decimal.of(vOrig);
+    if (!original.eq(total) && !liquido.eq(total)) return liquido;
+  }
+  if (cobr?.dup === undefined || cobr.dup.length === 0) return undefined;
+  const parcelas = cobr.dup.reduce((soma, d) => soma.plus(Decimal.of(d.vDup)), Decimal.ZERO);
+  return parcelas.eq(total) || (liquido !== undefined && parcelas.eq(liquido)) ? undefined : parcelas;
 }
 
 /** Parte do vItem/vNF comum aos dois (MOC W16-10 com NT 2020.005 e NT 2023.004; NT 2025.002 VB01-10 e VB01-20). */
@@ -1269,7 +1290,8 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     if (!issues.empty) return { ok: false, ocorrencias: issues.classificadas };
   }
   let vNFTot = Decimal.ZERO;
-  const semIbsCbsNoIcms: number[] = [];
+  // Itens com IBS e CBS em que o sinete calculou a base do ICMS próprio: só neles a opção tem efeito.
+  const comBaseCalculada: ItemMontado[] = [];
   // vItem e vNFTot existem quando a nota tem tributo da reforma: IBS/CBS ou IS (NT 2025.002, VB01 e W60).
   const temReforma = gruposIbsCbs.length > 0 || itens.some((m) => (m.det.imposto as { IS?: unknown }).IS !== undefined);
   if (temReforma) {
@@ -1284,23 +1306,24 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       if (g !== undefined && somaTributosNoItem) {
         const vIbsCbs = ibsCbsNoTotal(g, m.faturamentoDireto) ?? Decimal.ZERO;
         vItem = vItem.plus(vIbsCbs);
-        if (m.baseIcmsCalculada && !vIbsCbs.isZero()) semIbsCbsNoIcms.push(Number(m.det.nItem));
+        if (m.baseIcmsCalculada && !vIbsCbs.isZero()) comBaseCalculada.push(m);
       }
       (m.det as Record<string, unknown>).vItem = ctx.s(vItem, D1302);
       vNFTot = vNFTot.plus(vItem);
     }
   }
+  const nItemDe = (m: ItemMontado): number => Number(m.det.nItem);
   const avisos: AvisoNfe[] = [];
-  if (opcoes.ibsCbsNaBaseDoIcms === undefined && semIbsCbsNoIcms.length > 0)
+  if (opcoes.ibsCbsNaBaseDoIcms === undefined && comBaseCalculada.length > 0)
     avisos.push({
       code: 'icms_sem_ibs_cbs',
       mensagem:
         'a base do ICMS foi calculada sem IBS e CBS; confira a regra do seu estado e informe ibsCbsNaBaseDoIcms (true ou false)',
-      itens: semIbsCbsNoIcms,
+      itens: comBaseCalculada.map(nItemDe),
     });
-  const stMenor = itens
-    .filter((m) => m.stSemIbsCbs?.gt(m.icms.vST.plus(m.icms.vFCPST)))
-    .map((m) => Number(m.det.nItem));
+  const stMenor = comBaseCalculada
+    .filter(({ stSemIbsCbs: sem, icms }) => sem?.vST.gt(icms.vST) || sem?.vFCPST.gt(icms.vFCPST))
+    .map(nItemDe);
   if (stMenor.length > 0)
     avisos.push({
       code: 'icms_st_menor_com_ibs_cbs',
@@ -1550,6 +1573,13 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   // e a YA09-10, na NFC-e em produção desde 14/12/2026. Os dois só divergem com fato gerador a partir de 2027, quando o
   // vItem passa a somar IBS, CBS e IS.
   const aPagar = temReforma ? vNFTot : vNF;
+  const cobrado = somaTributosNoItem && !aPagar.eq(vNF) ? cobrancaDivergente(cobr, aPagar) : undefined;
+  if (cobrado !== undefined)
+    avisos.push({
+      code: 'cobranca_difere_do_total',
+      mensagem: `a cobrança soma ${S(cobrado)}, e o total da nota com IBS, CBS e IS (vNFTot) é ${S(aPagar)}; confira se a diferença é esperada, como entrada, cobrança parcial ou retenção`,
+      itens: [],
+    });
   const pagIn = entrada.pagamento ?? { detPag: [{ tPag: '90' as const, vPag: '0' }] };
   const igualTotal = opcoes.pagamentoIgualTotal === true;
   if (igualTotal) {

@@ -54,7 +54,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `ClassificacaoIbsCbs`: Classificação do item para IBS/CBS (NT 2025.002): o que o `CalculadoraIbsCbs` recebe. `CST` e `cClassTrib` vêm do cadastro do item (tabela de classificação tributária); o cálculo, as alíquotas e as reduções são da calculadora. Membros: `CST`, `cClassTrib`, `vBC`, `indDoacao`, `cCredPres`, `gTribRegular`, `gRedBC`, `indTransicao408`, `gALCZFMCBS`, `gEstornoCred`.
 - `ClienteNfe`: Membros: `opcoes`, `statusServico()`, `autorizar()`, `consultarRecibo()`, `aguardarRecibo()`, `consultar()`, `cancelar()`, `cancelarPorSubstituicao()`, `cartaCorrecao()`, `manifestar()`, `inutilizar()`, `consultarCadastro()`, `distribuicaoDFe()`.
 - `ClienteNfeOpcoes`: Membros: `transporte`, `assinador`, `ambiente`, `uf`, `relogio`, `logger`, `timeoutMs`, `deslocamentoMin`, `contingencia`, `autor`, `esperar`, `endpointNfce`, `idLote`, `contribuinteExclusivoIbsCbs`.
-- `Cobranca`: Cobrança (grupo Y). `fat.vLiq` padrão `vOrig - vDesc`. Membros: `fatura`, `duplicatas`.
+- `Cobranca`: Cobrança (grupo Y). `fat.vLiq` padrão `vOrig - vDesc`. Os valores são os informados: quando IBS, CBS e IS somam no total, o que o cliente paga é o `vNFTot`, e a nota avisa se a cobrança for outra (`cobranca_difere_do_total`). Membros: `fatura`, `duplicatas`.
 - `ConsultaNfe`: Situação da NF-e na consulta protocolo. Membros: `chNFe`, `situacao`, `protocolo`, `eventos`, `digValConfere`.
 - `ConsultaReciboOpcoes` (estende `EnvioOpcoes`): Opções da consulta de um recibo. Membros: `mod`.
 - `Contingencia`: Forma de emissão (B22) fora do normal. Membros: `tpEmis`, `dhCont`, `xJust`.
