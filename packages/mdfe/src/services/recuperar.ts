@@ -20,7 +20,11 @@ export type RecuperacaoEvento =
 
 /** Opções da recuperação: qual dos eventos do tipo interessa, quando o MDF-e pode ter vários. */
 export interface RecuperarEventoOpcoes extends EnvioOpcoes {
-  /** Só o evento com este sequencial. */
+  /**
+   * Só o evento com este sequencial. O número não prova que o evento é o seu: nos tipos que se repetem (inclusão de
+   * condutor e de DF-e, pagamento da operação e alteração do pagamento), outro processo pode tê-lo usado. Compare o
+   * conteúdo de `evento.procEventoMDFe` com o que você enviou.
+   */
   readonly nSeqEvento?: number;
   /**
    * Só o evento deste autor (CNPJ ou CPF do pedido). Use na confirmação do serviço (110117): o MDF-e pode ter a de
