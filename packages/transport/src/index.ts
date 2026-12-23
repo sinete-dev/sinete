@@ -23,6 +23,7 @@ export type {
   DescricaoDadosDeEndpoints,
   DocumentoFiscal,
   EndpointResolvido,
+  InutilizacaoEncerrada,
   MdfeServico,
   NfceAutorizador,
   NfeAutorizador,
@@ -35,6 +36,7 @@ export type {
 export {
   DADOS_DE_ENDPOINTS,
   hostsDoAmbiente,
+  inutilizacaoEncerrada,
   mdfeEndpoint,
   nfceAutorizadorDaUf,
   nfceEndpoint,

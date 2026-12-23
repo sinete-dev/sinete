@@ -8,15 +8,17 @@ A tabela de serviços usada pelo sinete não contém o serviço para o autorizad
 
 Também ocorre ao pedir inutilização de numeração de NF-e (Nota Fiscal Eletrônica) à SVC (Sefaz Virtual de Contingência, usada como alternativa ao autorizador normal). A SVC não oferece esse serviço, mesmo quando o portal oficial lista uma URL para ele. O sinete considera essa restrição ao montar sua tabela.
 
+E ocorre em `inutilizar()` para emitente do Acre, da Bahia ou de São Paulo a partir de 11/11/2026, na NF-e e na NFC-e: essas UFs desligaram o serviço (Nota Técnica 2023.002 v1.02, itens 2.5 e 5.1), e a SEFAZ responderia 998 (serviço desativado) ou HTTP 404. O cliente compara a data do relógio injetado, no horário da UF, e não envia nada.
+
 A consulta de cadastro da NF-e de uma UF atendida pela SVRS (Sefaz Virtual do Rio Grande do Sul) segue para a SVRS quando se usa o autorizador normal da UF, mesmo que ela não apareça na relação específica de consulta de cadastro. Se a SVRS não atender aquela UF, a rejeição vem na resposta do serviço.
 
-`detalhes` traz `autorizador`, `servico`, `ambiente`, `uf` quando informada e `fonte`, que identifica a fonte oficial consultada. Para a inutilização na SVC, `fonte` indica a nota técnica que estabelece a restrição.
+`detalhes` traz `autorizador`, `servico`, `ambiente`, `uf` quando informada e `fonte`, que identifica a fonte oficial consultada. Na UF que desligou a inutilização, traz também `desde`, a data do desligamento, e não traz `autorizador`. Para a inutilização na SVC, `fonte` indica a nota técnica que estabelece a restrição.
 
 ## Correção
 
 Confira em `detalhes` qual serviço, autorizador e ambiente foram selecionados. Alterar os dados do documento não disponibiliza um serviço ausente. Se a operação puder continuar sem ele, trate a indisponibilidade como uma situação esperada. Quando o serviço faltante for uma consulta, peça os dados a quem preenche em vez de mostrar erro.
 
-Se o pedido for de inutilização na SVC, use o autorizador normal da UF. Se um autorizador tiver sido escolhido explicitamente, confira se ele é adequado ao serviço pedido.
+Se o pedido for de inutilização na SVC, use o autorizador normal da UF. Se for de uma UF que desligou a inutilização, não repita o pedido: a nota técnica não indica outro serviço no lugar. Guarde o registro da faixa pulada no seu sistema. Se um autorizador tiver sido escolhido explicitamente, confira se ele é adequado ao serviço pedido.
 
 Se a SEFAZ (Secretaria da Fazenda) passou a oferecer o serviço, atualize os pacotes `@sinete/*` para a versão que incorpora a tabela nova.
 

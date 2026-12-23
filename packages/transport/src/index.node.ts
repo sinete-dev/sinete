@@ -66,6 +66,7 @@ export {
   erroHttp403,
   hostsDoAmbiente,
   identidadePem,
+  inutilizacaoEncerrada,
   lerBodySoap,
   lerMotivoDaSefaz,
   lerSoapFault,

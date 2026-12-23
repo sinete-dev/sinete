@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'bun:test';
-import { ErroDeConfiguracao, ErroDeValidacao, ErroNaoSuportado, ErroRespostaInvalida } from '@sinete/core';
+import {
+  ErroDeConfiguracao,
+  ErroDeValidacao,
+  ErroNaoSuportado,
+  ErroRespostaInvalida,
+  ErroServicoNaoOferecido,
+  relogioFixo,
+  relogioManual,
+} from '@sinete/core';
 import { assinarXml, conferirAssinatura, lerXml } from '@sinete/core/xml';
 import { nfceEndpoint, nfeEndpoint } from '@sinete/transport';
 import { descomprimirGzipBase64, documentoAssinado, recortarElemento } from '../../src/services/index.ts';
@@ -154,6 +162,42 @@ describe('inutilizar', () => {
     const { c } = await client(t, { autor: { CNPJ: CNPJ_EMIT }, uf: 'MT', contingencia: 'svc' });
     await c.inutilizar({ ano: 2026, serie: 1, nNFIni: 1, nNFFin: 1, xJust: 'Quebra de sequência na emissão' });
     expect(t.requests[0]?.url).toBe(nfeEndpoint({ ambiente: 'homologacao', servico: 'NfeInutilizacao', uf: 'MT' }).url);
+  });
+
+  test('AC, BA e SP sem inutilização desde 11/11/2026, no horário da UF, na NF-e e na NFC-e (NT 2023.002 v1.02)', async () => {
+    const base = { ano: 2026, serie: 1, nNFIni: 10, nNFFin: 12, xJust: 'Quebra de sequência na emissão' };
+    // Meia-noite de 11/11 no Acre (-05:00) e em São Paulo e na Bahia (-03:00).
+    for (const [uf, virada] of [
+      ['AC', '2026-11-11T05:00:00Z'],
+      ['BA', '2026-11-11T03:00:00Z'],
+      ['SP', '2026-11-11T03:00:00Z'],
+    ] as const) {
+      const relogio = relogioManual(virada);
+      relogio.avancar(-1000);
+      const t = fakeTransport(soap(retInut('102'), 'NFeInutilizacao4'));
+      const { c } = await client(t, { autor: { CNPJ: CNPJ_EMIT }, uf, relogio });
+      expect((await c.inutilizar(base)).tipo).toBe('autorizado');
+      relogio.ajustar(virada);
+      for (const mod of ['55', '65'] as const) {
+        const e = await c.inutilizar({ ...base, mod }).catch((x: unknown) => x);
+        expect(e).toBeInstanceOf(ErroServicoNaoOferecido);
+        expect((e as ErroServicoNaoOferecido).detalhes).toMatchObject({
+          servico: 'NfeInutilizacao',
+          uf,
+          ambiente: 'homologacao',
+          desde: '2026-11-11',
+          fonte: expect.stringContaining('NT 2023.002 v1.02'),
+        });
+      }
+      expect(t.requests).toHaveLength(1);
+    }
+    const t = fakeTransport(soap(retInut('102'), 'NFeInutilizacao4'));
+    const { c } = await client(t, {
+      autor: { CNPJ: CNPJ_EMIT },
+      uf: 'MT',
+      relogio: relogioFixo('2027-01-10T12:00:00Z'),
+    });
+    expect((await c.inutilizar(base)).tipo).toBe('autorizado');
   });
 
   test('emitente CPF e série 910 a 969 são ErroDeValidacao sem enviar (NT 2018.001, itens 6.1 e 6.2)', async () => {
