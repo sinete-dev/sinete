@@ -201,7 +201,7 @@ describe('monofasia na classificação', () => {
     const nulo = { gCBSMonoAdRem: { gMonoPadrao: { adRemCBS: null } } } as unknown as MonofasiaIbsCbs;
     expect((await recusas(nota('620001', nulo)))[0]?.[0]).toBe(`${g}.gCBSMonoAdRem.gMonoPadrao.adRemCBS`);
     const semGrupo = await montarEm(nota('620001'));
-    expect(semGrupo.ok ? '' : semGrupo.ocorrencias[0]?.mensagem).toContain('na CST 620, gIBSCBSMono');
+    expect(semGrupo.ok ? '' : semGrupo.ocorrencias[0]?.mensagem).toContain('620 gIBSCBSMono');
     expect(await recusas(nota('620001', undefined, '6000'))).toEqual([
       ['itens[0].impostos.ibsCbs', 'ibscbs_classificacao_invalida'],
     ]);

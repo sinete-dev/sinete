@@ -37,6 +37,14 @@ Cada subpath é autocontido e exporta, com o mesmo identificador, o tipo TS e o 
 | `nfe/evento-credito-presumido/PL_010d` | PL_010d_v1.03 + pasta `Evento` do PL_010i_v1.03 (e211110) | as mesmas |
 | `nfe/evento-previsao-entrega/PL_010d` | idem (e112150) | as mesmas |
 | `nfe/evento-aceite-nota-credito/PL_010d` | idem (e211128) | as mesmas |
+| `nfe/evento-importacao-nao-isenta/PL_010d` | idem (e112120) | as mesmas |
+| `nfe/evento-fornecimento-nao-realizado/PL_010d` | idem (e112140) | as mesmas |
+| `nfe/evento-credito-combustivel/PL_010d` | idem (e211140) | as mesmas |
+| `nfe/evento-credito-atividade/PL_010d` | idem (e211150) | as mesmas |
+| `nfe/evento-perda-transporte-fornecedor/PL_010d` | idem (e112130) | as mesmas |
+| `nfe/evento-perda-transporte-adquirente/PL_010d` | idem (e211124) | as mesmas |
+| `nfe/evento-sucessao-ibs/PL_010d` | idem (e212110) | as mesmas |
+| `nfe/evento-sucessao-cbs/PL_010d` | idem (e212120) | as mesmas |
 | `nfe/evento-imobilizacao/PL_010d` | idem (e211130) | as mesmas |
 | `nfe/evento-cancelamento-evento/PL_010d` | idem (e110001) | as mesmas |
 | `nfe/evento-confirmacao-operacao/PL_010d` | PL_010d_v1.03 + Evento_ManifestaDest_PL_v1.01 (e210200) | as mesmas |
