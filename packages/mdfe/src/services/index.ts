@@ -1,6 +1,7 @@
 /** Serviços do MDF-e. Veja `client.ts` para o contrato de cada operação e `resolver.ts` para a idempotência. */
 
 export type {
+  AlteracaoPagamentoPedido,
   AutorDocumento,
   AutorizarOpcoes,
   CancelamentoPedido,
