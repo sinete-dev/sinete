@@ -182,6 +182,8 @@ A B25-80 (1001, nota só de IBS e CBS com outro tributo) e a LA01-30 (1106, comb
 
 **Só com IBS e CBS.** A NT avisa que as regras dela valem para o documento que tem esses campos. Por isso a devolução sem eles, que ainda pode citar várias notas no cabeçalho, não é recusada. A complementar é, porque o limite dela já era do MOC. A nota avulsa (séries 890 a 919) fica fora da comparação do emitente, porque a chave traz o CNPJ da SEFAZ.
 
+**Números das regras.** A NT 2025.002 v1.61 traz dois números para as do item: VC01-10, VC01-20 e VC01-40 são as antigas VC02-04, VC02-05 e VC02-07, que o catálogo de rejeições ainda usa. A rejeição é a mesma.
+
 **Fora daqui:** a referência que falta (254, 321 e 1038), que entra em outra mudança, a chave do CF-e, que o `@sinete/validators` ainda não lê, e tudo o que depende da nota referenciada.
 
 ## Lote de 22/03/2027 (23/12/2026)
