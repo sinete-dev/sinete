@@ -94,6 +94,9 @@ describe('catálogo', () => {
     // P01 é o Imposto de Importação na nota, e o começo do evento na NT 2026.011.
     expect(campos('743')).toEqual(['P01']);
     expect(campos('1354')).toEqual([undefined]);
+    // O texto da 1C03-10 traz 935, mas a mensagem dela é a do 936 na tabela 4.4.2.
+    expect(campos('935')).toEqual(['W03']);
+    expect(campos('936')).toEqual(['C03']);
     // Regras do serviço, com id igual ao de um campo: B03, F03, A07 e D03.
     for (const c of ['108', '213', '282', '402', '297', '114']) {
       expect(rejeicaoPorCodigo(c)?.regras.length, c).toBeGreaterThan(0);

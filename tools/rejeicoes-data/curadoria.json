@@ -537,6 +537,14 @@
       "referencia": "NT 2025.002 v1.40, RV W35-10"
     }
   },
+  "codigoTrocado": {
+    "1C03-10": {
+      "de": "935",
+      "para": "936",
+      "mensagem": "Razão Social do emitente diverge do informado no cadastro da SEFAZ",
+      "motivo": "O texto da regra 1C03-10 traz 935, o código da W03-20 (limite da base de cálculo). Na tabela 4.4.2, a mensagem da 1C03-10 é a do 936."
+    }
+  },
   "adicionais": {
     "114": {
       "message": "SVC não ativada para a SEFAZ do Emitente",

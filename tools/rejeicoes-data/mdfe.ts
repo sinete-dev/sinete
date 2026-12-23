@@ -249,6 +249,8 @@ function categorize(message: string): Category {
   if (/assinatura|digest|signature/.test(m)) return 'assinatura';
   if (/schema|mal-formado|namespace|utf-8|tamanho da mensagem|caracteres de edição|versão informada|compacta/.test(m))
     return 'schema';
+  // Chave de acesso malformada é erro de quem montou a chave, não de cadastro.
+  if (/^chave de acesso\b.*inválid/.test(m)) return 'regra-negocio';
   if (/não cadastrad|não habilitad|não vinculad|\b(cnpj|cpf|ie)\b[^,]{0,40}inválid/.test(m)) return 'cadastro';
   return 'regra-negocio';
 }

@@ -9695,11 +9695,6 @@
           "documento": "moc70-anexo1",
           "id": "W03-20",
           "campo": "W03"
-        },
-        {
-          "documento": "moc70-anexo1",
-          "id": "1C03-10",
-          "campo": "C03"
         }
       ],
       "categoria": "regra-negocio"
@@ -9710,7 +9705,13 @@
       "mensagem": "Razão Social do emitente diverge do informado no cadastro da SEFAZ",
       "modelos": ["55", "65"],
       "fonte": "MOC 7.0 Anexo I, tabela 4.4.2",
-      "regras": [],
+      "regras": [
+        {
+          "documento": "moc70-anexo1",
+          "id": "1C03-10",
+          "campo": "C03"
+        }
+      ],
       "categoria": "regra-negocio"
     },
     {

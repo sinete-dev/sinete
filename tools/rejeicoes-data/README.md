@@ -48,6 +48,10 @@ Fora das NT com `mensagens` ou `regras` em `sources.json`, o builder não lê a 
 
 O 114 (NT 2013.007 v1.03, regra C03.2) entrou pela issue #79. O 997, que a SEFAZ de MG devolve, fica fora: não está no MOC nem em NT, e só páginas de terceiros o descrevem.
 
+## Código trocado no Anexo I (`codigoTrocado`)
+
+No Anexo I, a regra 1C03-10 (razão social do emitente diferente do cadastro) traz o 935, que é da W03-20. A tabela 4.4.2 dá a mensagem dela ao 936. A curadoria passa a regra para o código da tabela, e o builder confere as duas pontas no PDF.
+
 ## Campo da regra (`campo`)
 
 O builder lê os ids de campo das tabelas de leiaute do Anexo I e das NT e grava em `regras[].campo` o campo que a regra confere. Só entra a regra com sufixo (`C17-20`) cujo id existe no leiaute, sem a ordem na frente (`1C17-10`, `5AF15-10`). As regras dos serviços não têm sufixo (`F03`, `B03`), e as de evento usam o grupo P, que na nota é o Imposto de Importação. As duas ficam sem `campo`.

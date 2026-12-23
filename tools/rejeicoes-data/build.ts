@@ -100,6 +100,11 @@ const curadoria = (await Bun.file(path.join(here, 'curadoria.json')).json()) as 
     { message: string; doc: string; rule: string; modelos: string[]; effect: 'rejeicao' | 'denegacao' }
   >;
   /**
+   * Regras do Anexo I com o código trocado no texto da regra: a tabela 4.4.2 dá a mensagem delas a outro código. A regra
+   * passa para o código da tabela, depois de o builder conferir as duas pontas.
+   */
+  codigoTrocado?: Record<string, { de: string; para: string; mensagem: string; motivo: string }>;
+  /**
    * Códigos cujas regras a fonte removeu: ficam no catálogo, porque documento já emitido pode trazê-los (ADR 0016,
    * seção 3). `data` é a publicação da versão que removeu. `entrada` só para o código que sumiu do texto do PDF.
    */
@@ -319,6 +324,13 @@ const anexoRules = parseRules(
   /^4\. Regras de Validação dos Webservices/,
   /^4\.4\.1\. Tabela de Códigos de Resultado/,
 );
+for (const [regra, t] of Object.entries(curadoria.codigoTrocado ?? {})) {
+  const linhas = anexoRules.filter((r) => r.rule === regra && r.code === t.de);
+  if (linhas.length === 0) throw new Error(`curadoria.codigoTrocado: ${regra} com o código ${t.de} fora do Anexo I`);
+  if (!table.some((r) => r.code === t.para && r.message === t.mensagem))
+    throw new Error(`curadoria.codigoTrocado: a tabela 4.4.2 não dá a ${t.para} a mensagem de ${regra}`);
+  for (const r of linhas) r.code = t.para;
+}
 const nt = lines('nt2025002');
 const ntRules = parseRules(nt, /^7\. Regras de Validação/, /^9\. DANFE/);
 
