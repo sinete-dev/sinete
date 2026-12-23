@@ -31,6 +31,24 @@ describe('catálogo do MDF-e', () => {
     expect(REJEICOES_MDFE.length).toBeGreaterThanOrEqual(200);
   });
 
+  test('regras do PAA da NT 2024.002, com o id partido em duas linhas no PDF', () => {
+    const regras = REJEICOES_MDFE.flatMap((r) =>
+      r.regras.filter((g) => g.id.startsWith('PAA')).map((g) => [g.id, r.codigo]),
+    );
+    expect(regras.sort()).toEqual([
+      ['PAA01', '909'],
+      ['PAA02', '911'],
+      ['PAA03', '912'],
+      ['PAA04', '910'],
+      ['PAA05', '915'],
+      ['PAA06', '914'],
+    ]);
+    expect(rejeicaoMdfePorCodigo('915')?.mensagens).toEqual([
+      'CNPJ MEI inexistente na base de dados para emissão pelo PAA',
+      'Emissão por PAA deve ser assinada pelo CNPJ do Provedor de Assinatura',
+    ]);
+  });
+
   test('mensagens das regras, com marcadores reconstituídos e continuação de linha', () => {
     expect(rejeicaoMdfePorCodigo('609')?.mensagem).toBe(
       'MDFe já está encerrado na base de dados da SEFAZ [nProt:999999999999999][dhEnc: AAAA-MM-DDTHH:MM:SS TZD].',
