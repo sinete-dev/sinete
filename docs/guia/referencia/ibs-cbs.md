@@ -60,6 +60,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `AliquotaInformada`: Alíquota informada pelo usuário, com motivo obrigatório. Membros: `tributo`, `valor`, `motivo`, `vigencia`, `local`, `aplicaA`, `fonte`.
 - `AliquotasInformadas`: Alíquotas nominais informadas pelo usuário para o item, em percentual, com motivo obrigatório. Membros: `CBS`, `IBSUF`, `IBSMun`, `motivo`.
 - `AliquotasNominais`: As três alíquotas de uma operação. Membros: `CBS`, `IBSUF`, `IBSMun`.
+- `AreaIncentivada`: CBS zero na ZFM e nas ALC (`gALCZFMCBS`, UB66a; LC 214/2025, arts. 451 e 466). Membros: `tpALCZFMCBS`, `nProcSuframa`.
 - `Ativacao`: Quando a regra vale, por ambiente, pela data de emissão. Membros: `homologacao`, `producao`, `fim`, `crt`.
 - `CalcularOpcoes`: Membros: `dataset`, `aliquotas`, `tempo`, `deslocamentoMin`.
 - `Candidato`: Um cClassTrib possível para o item, com o que o usuário precisa para escolher. Membros: `cst`, `cClassTrib`, `nome`, `descricao`, `lc214`, `url`, `exigeRegular`.
@@ -83,6 +84,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `FatosDaParte`: Membros: `atores`, `uf`, `cMun`.
 - `FatosDoItem`: Membros: `n`, `ncm`, `nbs`, `descricao`, `tipo`, `referenciado`, `perfil`.
 - `FonteDaAliquota`: Membros: `id`, `titulo`, `url`, `versao`, `data`, `sha256`.
+- `GALCZFMCBS`: CBS que valeria fora da área incentivada (UB66a). Membros: `tpALCZFMCBS`, `nProcSuframa`, `pAliqEfetRegCBS`, `vTribRegCBS`.
 - `GCBS`: Membros: `pCBS`, `indTransicao408`, `gDif`, `gDevTrib`, `gRed`, `gALCZFMCBS`, `vCBS`.
 - `GCredPresIBSZFM`: Membros: `competApur`, `tpCredPresIBSZFM`, `vCredPresIBSZFM`.
 - `GCredPresOper`: Membros: `vBCCredPres`, `cCredPres`, `xDecPag`, `gIBSCredPres`, `gCBSCredPres`.
@@ -93,6 +95,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `GIBSMun`: Membros: `pIBSMun`, `gDif`, `gRed`, `vIBSMun`.
 - `GIBSUF`: Membros: `pIBSUF`, `gDif`, `gRed`, `vIBSUF`.
 - `GRed`: Membros: `pRedAliq`, `pAliqEfet`.
+- `GRedBC`: Membros: `vRedBCIBS`, `vRedBCCBS`.
 - `GTribCompraGov`: Membros: `pAliqIBSUF`, `vTribIBSUF`, `pAliqIBSMun`, `vTribIBSMun`, `pAliqCBS`, `vTribCBS`.
 - `GTribRegular`: Membros: `CSTReg`, `cClassTribReg`, `pAliqEfetRegIBSUF`, `vTribRegIBSUF`, `pAliqEfetRegIBSMun`, `vTribRegIBSMun`, `pAliqEfetRegCBS`, `vTribRegCBS`.
 - `IBSCBS`: Grupo `IBSCBS` do item. Os grupos de escolha exclusiva (UB14k) seguem os indicadores da CST. Membros: `CST`, `cClassTrib`, `gIBSCBS`, `gTransfCred`, `gAjusteCompet`, `gEstornoCred`, `gCredPresOper`, `gCredPresIBSZFM`.
@@ -108,6 +111,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `Pergunta`: Membros: `id`, `item`, `texto`, `opcoes`.
 - `Procedencia`: Membros: `por`, `nome`, `em`, `versaoDoConteudo`, `dataDeReferencia`, `fonte`, `confianca`, `evidencia`.
 - `ProvedorDeAliquotas`: Fonte de alíquotas por data. `nominal` é a alíquota "padrão" do cClassTrib; `referencia`, a nacional uniforme. Membros: `id`, `nominal()`, `referencia()`.
+- `ReducaoDaBase`: Redução da base na venda e na revenda de bens de capital usados (`gRedBC`, UB16a; LC 214/2025, arts. 406 e 407), já apurada. Ao menos um dos dois valores. Membros: `vRedBCIBS`, `vRedBCCBS`.
 - `RegistroAliquotaDeReferencia`: Membros: `tributo`, `vigencia`, `situacao`, `aliquota`, `legal`, `nota`, `fontes`.
 - `RegistroAliquotaPadrao`: Alíquota própria de um ente (lei estadual ou municipal, art. 14 da LC 214/2025). Membros: `tributo`, `ente`, `vigencia`, `aliquota`, `legal`, `fontes`.
 - `Regra` (estende `DescricaoDaRegra`): Membros: `conferir()`.
@@ -152,6 +156,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 ### Constantes
 
 - `ATOR_PRODUTOR_RURAL_NAO_CONTRIBUINTE`: Id do ator "Produtor rural não contribuinte" na tabela de atores da Calculadora (V0057). `ATOR_PRODUTOR_RURAL_NAO_CONTRIBUINTE = 14`
+- `DECLARACAO_DE_PAGAMENTO`: Declaração de Pagamento ao Fornecedor (`xDecPag`, NT 2025.002 v1.61, UB122a): a SEFAZ só aceita um destes dois textos, com e sem acentuação. São os literais do leiauteNFe do PL_010i. `DECLARACAO_DE_PAGAMENTO: { readonly comAcentos: string; readonly semAcentos: string; }`
 - `ESCALA_INTERNA`: Escala interna de todo resultado de expressão (`ArredondamentoUtils.PRECISAO_INTERNA`). `ESCALA_INTERNA = 8`
 - `NAO_IMPLEMENTADAS`: Regras da NT que este pacote ainda não confere, com o motivo. `NAO_IMPLEMENTADAS: readonly NaoImplementada[]`
 - `REDISTRIBUICAO_A_PARTIR_DE`: Primeiro dia em que a redistribuição do art. 473 vale. `REDISTRIBUICAO_A_PARTIR_DE: DataIso`

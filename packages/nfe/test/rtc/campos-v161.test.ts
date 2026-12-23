@@ -53,6 +53,19 @@ describe('campos da NT 2025.002 v1.61 na classificação', () => {
     expect(m.infNFe.total.vNFTot).toBe('1001.00');
   });
 
+  test('CBS zero na ZFM: processo na Suframa fora do tamanho é erro da entrada', async () => {
+    const n = nota({ gALCZFMCBS: { tpALCZFMCBS: '2', nProcSuframa: '12345' } });
+    const am = { ...n, emitente: { ...n.emitente, ISUFEmit: '200000008' } } as DadosNfe;
+    const r = await montarNfe(am, { ...opcoesRtc(relogioFixo(EM)), ambiente: 'producao' });
+    expect(r.ok ? [] : r.ocorrencias).toContainEqual(
+      expect.objectContaining({
+        caminho: 'itens[0].impostos.ibsCbs.classificacao.gALCZFMCBS.nProcSuframa',
+        code: 'campo_invalido',
+        origem: 'entrada',
+      }),
+    );
+  });
+
   test('CBS zero na ZFM: conta o município do destinatário, e não o da entrega', async () => {
     const n = nota({ gALCZFMCBS: { tpALCZFMCBS: '1' } });
     const am = { ...n, emitente: { ...n.emitente, ISUFEmit: '200000008' } } as DadosNfe;

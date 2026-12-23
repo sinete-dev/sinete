@@ -48,6 +48,10 @@ const CAMPOS: readonly CampoDeTexto[] = [
   ['itens[].produto.xProd', 'det.prod.xProd'],
   ['itens[].produto.uCom', 'det.prod.uCom'],
   ['itens[].produto.uTrib', 'det.prod.uTrib'],
+  [
+    'itens[].impostos.ibsCbs.classificacao.gALCZFMCBS.nProcSuframa',
+    'det.imposto.IBSCBS.gIBSCBS.gCBS.gALCZFMCBS.nProcSuframa',
+  ],
   ['itens[].produto.xPed', 'det.prod.xPed'],
   ['itens[].infAdProd', 'det.infAdProd'],
   ['transporte.transportador.xNome', 'transp.transporta.xNome'],
