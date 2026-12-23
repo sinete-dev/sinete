@@ -159,7 +159,9 @@ export async function criarEmissorCte(opcoes: EmissorCteOpcoes): Promise<Emissor
     const cancelado = consulta.tipo === 'autorizado' && consulta.valor.situacao === 'cancelado';
     if (busca.tpEvento === '110111' && cancelado) return indefinido(consulta, consulta);
     if ('erro' in falha) return { ...semResposta(), bruto: consulta } as DesfechoEventoCte;
-    return eventoRecusado(falha, consulta);
+    // Só o evento lido, com outro conteúdo, prova que o registrado não é este. A consulta que não o mostra contradiz a
+    // recusa e não decide nada.
+    return rec.registrado ? eventoRecusado(falha, consulta) : indefinido(consulta, consulta);
   }
 
   async function enviar(

@@ -37,6 +37,10 @@ interface Cenario {
   readonly guardados: string[];
   /** Serviços chamados, na ordem. */
   readonly servicos: string[];
+  /** Chamado antes de cada envio, com o nome do serviço. */
+  aoChamar?: (servico: string) => void;
+  /** Troca o texto da resposta, para o que o simulador não produz. */
+  aoResponder?: (texto: string) => string;
 }
 
 async function cenario(extra: Partial<EmissorCteOpcoes> = {}): Promise<Cenario> {
@@ -69,14 +73,20 @@ async function cenario(extra: Partial<EmissorCteOpcoes> = {}): Promise<Cenario> 
             corpo: p.corpo,
             endpoint: undefined,
           });
-          servicos.push(new URL(p.url).pathname.split('/').pop() as string);
-          return real.enviar(p);
+          const servico = new URL(p.url).pathname.split('/').pop() as string;
+          servicos.push(servico);
+          c.aoChamar?.(servico);
+          const r = await real.enviar(p);
+          if (c.aoResponder === undefined) return r;
+          const texto = c.aoResponder(r.texto());
+          return { ...r, corpo: new TextEncoder().encode(texto), texto: () => texto };
         },
       };
     },
     ...extra,
   });
-  return { relogio, sim, store, emissor, guardados, servicos };
+  const c: Cenario = { relogio, sim, store, emissor, guardados, servicos };
+  return c;
 }
 
 const resumo = (d: DesfechoCte | undefined): string =>
@@ -125,6 +135,41 @@ describe('emitir e retomar', () => {
     expect(resumo(r)).toBe('autorizado 100');
     expect(r?.tipo === 'autorizado' && r.proc).toContain(gravado?.xml as string);
     expect(c.guardados).toEqual(['cte-1 autorizado']);
+  });
+
+  test('o que a consulta mostra decide o envio sem resposta, e só a prova dos bytes autoriza', async () => {
+    const semResposta = async (na: (t: string) => string): Promise<DesfechoCte> => {
+      const c = await cenario();
+      c.sim.injetarFalha({ tipo: 'travar', fase: 'depois' }, RECEPCAO);
+      c.aoResponder = na;
+      const d = await c.emissor.emitir('cte-1', cte());
+      // Nada disso é desfecho para o integrador guardar, e os bytes ficam.
+      expect(c.guardados).toEqual([]);
+      expect((await c.store.ler('cte' as never, 'cte-1'))?.id).toBe(d.id);
+      return d;
+    };
+    const difere = await semResposta((t) => t.replace(/<digVal>[^<]+/, '<digVal>AAAAAAAAAAAAAAAAAAAAAAAAAAA='));
+    expect(difere).toMatchObject({ tipo: 'divergente', conteudo: 'difere' });
+    const semDigVal = await semResposta((t) => t.replace(/<digVal>[^<]+<\/digVal>/, ''));
+    expect(semDigVal).toMatchObject({ tipo: 'divergente', conteudo: 'sem-digval' });
+    const semProtocolo = await semResposta((t) => t.replace(/<protCTe[\s\S]*<\/protCTe>/, ''));
+    expect(semProtocolo).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida' });
+  });
+
+  test('sem resposta e com a consulta paralisada, o CT-e fica pendente', async () => {
+    const c = await cenario();
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'depois' }, RECEPCAO);
+    c.aoChamar = (servico) => {
+      if (servico === 'CTeConsultaV4') c.sim.definirParalisacao('108', 'MT');
+    };
+    expect(resumo(await c.emissor.emitir('cte-1', cte()))).toBe('pendente consulta-indefinida 108');
+  });
+
+  test('sem resposta também no reenvio, o CT-e que não consta fica pendente', async () => {
+    const c = await cenario();
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, { ...RECEPCAO, vezes: 2 });
+    expect(resumo(await c.emissor.emitir('cte-1', cte()))).toBe('pendente sem-resposta');
+    expect(c.servicos).toEqual(['CTeRecepcaoSincV4', 'CTeConsultaV4', 'CTeRecepcaoSincV4', 'CTeConsultaV4']);
   });
 
   test('número já usado por outro CT-e é divergente e não apaga os bytes', async () => {
@@ -229,7 +274,39 @@ describe('eventos', () => {
     expect(await c.emissor.cartaCorrecao(carta)).toMatchObject({ tipo: 'registrado', recuperado: true });
     const outra = { ...carta, correcoes: correcoes.slice(0, 1) };
     expect(await c.emissor.cartaCorrecao(outra)).toMatchObject({ tipo: 'recusado', cStat: '631' });
+    // A consulta que não decide não prova que a carta registrada é outra.
+    c.aoChamar = (servico) => {
+      if (/consulta/i.test(servico)) c.sim.definirParalisacao('108', 'MT');
+    };
+    expect(await c.emissor.cartaCorrecao(carta)).toMatchObject({ tipo: 'pendente' });
+    delete c.aoChamar;
+    c.sim.definirParalisacao(undefined, 'MT');
+    // Nem a que mostra o CT-e sem o evento que a recusa diz existir.
+    c.aoResponder = (t) => t.replace(/<procEventoCTe[\s\S]*<\/procEventoCTe>/, '');
+    expect(await c.emissor.cartaCorrecao(carta)).toMatchObject({ tipo: 'pendente' });
+    delete c.aoResponder;
+    expect(await c.emissor.cartaCorrecao(carta)).toMatchObject({ tipo: 'registrado', recuperado: true });
     expect(await c.emissor.cartaCorrecao({ ...outra, nSeqEvento: 2 })).toMatchObject({ recuperado: false });
+  });
+
+  test('evento sem resposta e sem consulta que decida fica pendente', async () => {
+    const c = await cenario();
+    const { id: chave, protocolo } = await autorizado(c);
+    const pedido = { chave, xJust: XJUST, nProt: protocolo.nProt as string };
+    const CONSULTA = { servico: 'CTeConsultaV4' } as const;
+    // Sem protocolo informado, a consulta vem primeiro.
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, CONSULTA);
+    expect(await c.emissor.cancelar({ chave, xJust: XJUST })).toMatchObject({ motivo: 'sem-resposta' });
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, EVENTO);
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, CONSULTA);
+    expect(await c.emissor.cancelar(pedido)).toMatchObject({ tipo: 'pendente', motivo: 'sem-resposta' });
+    // A SEFAZ não recebeu, e a consulta mostra o CT-e ainda autorizado.
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, EVENTO);
+    expect(await c.emissor.cancelar(pedido)).toMatchObject({ tipo: 'pendente', motivo: 'sem-resposta' });
+    // Cancelado, mas sem o evento na consulta.
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'depois' }, EVENTO);
+    c.aoResponder = (t) => t.replace(/<procEventoCTe[\s\S]*<\/procEventoCTe>/, '');
+    expect(await c.emissor.cancelar(pedido)).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida' });
   });
 
   test('abortado antes de sair, lança; o CT-e segue autorizado', async () => {
