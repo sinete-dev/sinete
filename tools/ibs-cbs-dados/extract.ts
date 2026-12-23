@@ -9,7 +9,9 @@
  *   2. extrai as tabelas do SQLite embarcado e, pelo segundo caminho, de um SQLite reconstruído das migrações Flyway
  *      do mesmo zip; os dois precisam dar as mesmas tabelas, byte a byte (`--skip-flyway` pula, só para desenvolvimento).
  *      Quando o código-fonte não traz as migrações (V0058 em diante, `segundoCaminho` do pin), o segundo caminho é o
- *      `.db` que o código-fonte publica, conferido contra o do rootfs;
+ *      `.db` que o código-fonte publica, conferido contra o do rootfs. Quando o `.db` distribuído tem vigências
+ *      antecipadas para teste (V0074), as tabelas saem das migrações sem o script que antecipa, e as migrações com ele
+ *      têm de dar as mesmas tabelas do distribuído;
  *   3. lê as planilhas oficiais do IT 2025.002 (cClassTrib e cCredPres) e do IT 2026.002 (alíquotas da CBS), também
  *      por hash, junta com a Calculadora e confronta as divergências com `conflicts.json`;
  *   4. grava `packages/ibs-cbs-dados/src/data/*.json` + `manifest.json` e `packages/ibs-cbs/src/aliquotas/data/rates.json`, em JSON
@@ -24,7 +26,13 @@
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import type { TabelasDoDataset } from '../../packages/ibs-cbs-dados/src/types.ts';
-import { dbFromSourceZip, layerDiffId, rebuildFromFlyway, unpackCalculadora } from './src/artifact.ts';
+import {
+  bancoComVigenciasLegais,
+  dbFromSourceZip,
+  layerDiffId,
+  rebuildFromFlyway,
+  unpackCalculadora,
+} from './src/artifact.ts';
 import type { CalcTables } from './src/calculadora.ts';
 import { extractCalculadora } from './src/calculadora.ts';
 import type { AliquotasCuradas, ItPin, RedutorCurado, Sources } from './src/curadoria.ts';
@@ -87,7 +95,8 @@ if (args['verify-layer']) {
 }
 
 // 2. dois caminhos
-const shipped = extractCalculadora(unpacked.db);
+const distribuido = extractCalculadora(unpacked.db);
+let shipped = distribuido;
 if (shipped.versao.versaoDb !== pin.versao.versaoDb) {
   fail(`SQLite embarcado é ${shipped.versao.versaoDb}, sources.json fixa ${pin.versao.versaoDb}`);
 }
@@ -98,8 +107,22 @@ const tableBytes = (t: CalcTables): Record<string, string> =>
       .map(([k, v]) => [k, tabelaCanonica(v as unknown[])]),
   );
 const segundo = pin.segundoCaminho ?? { tipo: 'flyway' };
-if (args['skip-flyway']) {
+if (args['skip-flyway'] && segundo.tipo === 'migracoes-com-antecipacao') {
+  fail('o .db distribuído tem vigências antecipadas para teste: --skip-flyway não vale para esta versão');
+} else if (args['skip-flyway']) {
   log('AVISO: segundo caminho pulado (--skip-flyway); não use para gerar o dataset versionado');
+} else if (segundo.tipo === 'migracoes-com-antecipacao') {
+  const [legal, antecipado] = await Promise.all([
+    bancoComVigenciasLegais(unpacked, pin, cacheDir),
+    rebuildFromFlyway(unpacked.sourceZip, pin.versao.versaoDb, cacheDir, { comAfterMigrate: true }),
+  ]);
+  const a = tableBytes(distribuido);
+  const b = tableBytes(extractCalculadora(antecipado));
+  const differ = Object.keys(a).filter((k) => a[k] !== b[k]);
+  if (differ.length)
+    fail(`SQLite embarcado e migrações com o afterMigrate.sql divergem em: ${differ.join(', ')}; o que mais mudou?`);
+  shipped = extractCalculadora(legal);
+  log(`migrações com o afterMigrate.sql dão o .db distribuído; o dataset sai delas sem ele (${pin.versao.versaoDb})`);
 } else if (segundo.tipo === 'db-do-codigo-fonte') {
   // Sem migrações no código-fonte (V0058 em diante): o segundo caminho é o .db que o código-fonte publica, que precisa
   // ser o mesmo arquivo do rootfs e dar as mesmas tabelas. Não é uma reconstrução independente (ver a nota do pin).
@@ -119,6 +142,11 @@ if (args['skip-flyway']) {
   const differ = Object.keys(a).filter((k) => a[k] !== b[k]);
   if (differ.length) fail(`SQLite embarcado e reconstruído das migrações divergem em: ${differ.join(', ')}`);
   log(`SQLite embarcado e reconstruído das migrações (${pin.versao.versaoDb}) dão as mesmas tabelas`);
+}
+
+if (shipped.aliquotasPadrao.length > 0) {
+  // Falhar aqui é melhor do que ignorar dado oficial em silêncio: ela teria de ir para o `@sinete/ibs-cbs/aliquotas`.
+  fail(`ALIQUOTA_PADRAO tem ${shipped.aliquotasPadrao.length} linha(s): o extrator ainda não leva alíquota por ente`);
 }
 
 // 3. IT

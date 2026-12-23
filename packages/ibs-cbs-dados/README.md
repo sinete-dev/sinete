@@ -8,7 +8,7 @@ Status: pré-alfa, API instável até a 1.0.
 import { datasetEmbarcado } from '@sinete/ibs-cbs-dados/embarcado';
 
 const ds = datasetEmbarcado();
-ds.versaoDoConteudo; // '2026.12+V0059+v1.60+v1.60+RSF-61-2026#92c5359a1f78'
+ds.versaoDoConteudo; // '2026.12+V0074+v1.71+v1.70+RSF-61-2026#4c34fbe7676c'
 const at = ds.em('2026-10-10'); // visão na data do fato gerador
 const rice = at.classTrib('200003');
 at.reducao(rice!, 'CBS'); // '100'

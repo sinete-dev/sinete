@@ -7,7 +7,7 @@
  *    oráculo, uma amostra do gerador com a semente.
  * 3. Para cada caso, compara o motor com a tabela nova ao motor com a tabela de hoje e a mesma alíquota informada no
  *    item: precisam dar o mesmo grupo (só o indicador `simulado` muda). E conta o que antes recusava e agora calcula.
- * 4. Com o oráculo, compara o motor com a tabela nova à Calculadora offline, informando a ela a alíquota (a V0059 não
+ * 4. Com o oráculo, compara o motor com a tabela nova à Calculadora offline, informando a ela a alíquota (a V0074 não
  *    conhece 2027) salvo `--calculadora-com-aliquota`; divergência fora do ledger falha.
  * 5. Com `--gravar` e tudo conferido, grava a tabela curada. A gerada sai do `tools/ibs-cbs-dados/extract.ts`.
  */
@@ -230,6 +230,7 @@ let api = args.api;
 if (comOraculo && !api && pin) {
   const oracle = await startOracle(pin, await ensureImage(pin, { cacheDir: args.cache ?? defaultCacheDir(), log }), {
     log,
+    ...(args.cache ? { cacheDir: args.cache } : {}),
   });
   api = oracle.api;
   stop = oracle.stop;

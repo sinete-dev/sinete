@@ -9,7 +9,7 @@
 import path from 'node:path';
 import { $ } from 'bun';
 import type { CalculadoraPin } from '../../ibs-cbs-dados/src/artifact.ts';
-import { unpackCalculadora } from '../../ibs-cbs-dados/src/artifact.ts';
+import { bancoComVigenciasLegais, unpackCalculadora } from '../../ibs-cbs-dados/src/artifact.ts';
 import { defaultCacheDir, ensureFile } from '../../ibs-cbs-dados/src/fetch.ts';
 
 const root = path.resolve(import.meta.dir, '../../..');
@@ -85,12 +85,24 @@ export interface Oracle {
 export async function startOracle(
   pin: CalculadoraPin,
   image: string,
-  opts: { log: (m: string) => void; timeoutMs?: number },
+  opts: { log: (m: string) => void; timeoutMs?: number; cacheDir?: string },
 ): Promise<Oracle> {
   const name = `sinete-ibs-cbs-oraculo-${process.pid}-${Math.random().toString(36).slice(2, 8)}`;
   const port = await freePort();
+  // Com vigências antecipadas para teste no `.db` distribuído, a API lê o banco reconstruído, com as datas legais.
+  const cacheDir = opts.cacheDir ?? defaultCacheDir();
+  const zip = await ensureFile({
+    url: pin.url,
+    sha256: pin.zipSha256,
+    name: 'calculadora.zip',
+    cacheDir,
+    log: opts.log,
+  });
+  const unpacked = await unpackCalculadora(zip, pin, cacheDir);
+  const banco = await bancoComVigenciasLegais(unpacked, pin, cacheDir);
+  const montagem = banco === unpacked.db ? [] : ['-v', `${path.resolve(banco)}:/${pin.db.pathInTar}:ro`];
   // VERSAO_OFFLINE_URL inválida: a única chamada de saída do offline (checagem de versão) não sai para a rede.
-  await $`docker run -d --name ${name} --platform linux/amd64 -p ${`127.0.0.1:${port}:8080`} -e VERSAO_OFFLINE_URL=http://127.0.0.1:9/ -w /calculadora ${image} bash start.sh`.quiet();
+  await $`docker run -d --name ${name} --platform linux/amd64 -p ${`127.0.0.1:${port}:8080`} ${montagem} -e VERSAO_OFFLINE_URL=http://127.0.0.1:9/ -w /calculadora ${image} bash start.sh`.quiet();
   const api = `http://127.0.0.1:${port}/api`;
   const stop = async (): Promise<void> => {
     await $`docker rm -f ${name}`.quiet().nothrow();

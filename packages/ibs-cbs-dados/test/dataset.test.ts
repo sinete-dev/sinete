@@ -44,7 +44,7 @@ describe('pacote e manifest', () => {
     expect(m.tabelas.map((t) => t.nome)).toEqual([...NOMES_DAS_TABELAS]);
     expect(m.conhecidoEm).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(ds.versaoDoConteudo).toBe(versaoDoConteudo(m));
-    expect(ds.versaoDoConteudo).toMatch(/^2026\.12\+V0059\+v1\.60\+v1\.60\+RSF-61-2026#[0-9a-f]{12}$/);
+    expect(ds.versaoDoConteudo).toMatch(/^2026\.12\+V0074\+v1\.71\+v1\.70\+RSF-61-2026#[0-9a-f]{12}$/);
   });
 
   test('datasetEmbarcado carrega uma vez', () => {

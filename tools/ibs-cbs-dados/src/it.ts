@@ -29,6 +29,7 @@ export interface ItClassTrib {
   readonly pRedCBS: string;
   readonly indicators: Readonly<Record<string, boolean>>;
   readonly tpRBSN: number;
+  readonly tpDoacao: number;
   readonly validity: Vigencia;
   readonly updatedAt: DataIso | null;
   readonly annex: string | null;
@@ -74,7 +75,6 @@ const CLASS_INDICATOR_COLUMNS = [
   'ind_gMonoPadrao',
   'ind_gMonoReten',
   'ind_gMonoRet',
-  'ind_gMonoDif',
   'ind_gpBioDiferenca',
   'ind_gEstornoCred',
 ] as const;
@@ -94,6 +94,7 @@ const CLASS_COLUMNS = [
   'pRedCBS',
   ...CLASS_INDICATOR_COLUMNS,
   'tpRBSN',
+  'tpDoacao',
   'dIniVig',
   'dFimVig',
   'DataAtualização',
@@ -170,6 +171,7 @@ export async function readItClassTrib(file: string): Promise<{ cst: ItCst[]; cla
       pRedCBS: sheetDecimal(r.pRedCBS) ?? '0',
       indicators: Object.fromEntries(CLASS_INDICATOR_COLUMNS.map((c) => [c, flag(r[c], `${where} ${c}`)])),
       tpRBSN: Number(r.tpRBSN ?? '0'),
+      tpDoacao: Number(r.tpDoacao ?? '0'),
       validity: { inicio: from, fim: excelDate(r.dFimVig) },
       updatedAt: excelDate(r.DataAtualização),
       annex: r.ANEXO ?? null,
@@ -182,13 +184,16 @@ export async function readItClassTrib(file: string): Promise<{ cst: ItCst[]; cla
   return { cst, classTrib };
 }
 
+/** Coluna `ind<DFe>` da tabela de crédito presumido para o modelo do documento. */
+const CRED_DFE_COLUMNS: Readonly<Record<string, number>> = { indNFe: 55, indNFCe: 65, indCTe: 57, indNFSe: 91 };
+
 const CRED_COLUMNS = [
   'cCredPres',
   'Descrição',
   'LC 214/2025',
   'Apropria via NF?',
   'Apropria via evento?',
-  'ind_DeduzCredPres',
+  'indDeduzCredPres',
   'ind_gCBSCredPres',
   'ind_gIBSCredPres',
   'Alíquota CBS',
@@ -196,11 +201,13 @@ const CRED_COLUMNS = [
   'pAliqCredPresCBS',
   'pAliqCredPresIBS',
   'pRedTransicaoIBS',
-  'cClass nota referenciada',
+  'cClassTrib nota referenciada',
   'dIniVigCBS',
   'dFimVigCBS',
   'dIniVigIBS',
   'dFimVigIBS',
+  'indDecPag',
+  ...Object.keys(CRED_DFE_COLUMNS),
 ];
 const CALC_COLUMNS = ['cCredPres', 'LC 214/2025', 'pAliq', 'vBC_CredPres', 'vCred Pres', 'Impedimento de CredPres'];
 
@@ -223,7 +230,8 @@ function validityOf(from: string | undefined, to: string | undefined): Vigencia 
 export async function readItCredPres(file: string, sourceId: string): Promise<RegistroCredPres[]> {
   const sheets = await readXlsx(file);
   const main = sheets.find((s) => s.name === 'cCredPres');
-  const calc = sheets.find((s) => s.name !== 'cCredPres');
+  // A planilha de cálculo não tem nome fixo ("Planilha2"), e desde a v1.70 há também a do domínio do `indDecPag`.
+  const calc = sheets.find((s) => s.name !== 'cCredPres' && s.rows.some((r) => Object.values(r)[0] === 'cCredPres'));
   if (!main || !calc) throw new Error(`${file}: planilhas cCredPres e de cálculo não encontradas`);
   const mainHeader = main.rows.find((r) => Object.values(r)[0] === 'cCredPres');
   const calcHeader = calc.rows.find((r) => Object.values(r)[0] === 'cCredPres');
@@ -247,7 +255,12 @@ export async function readItCredPres(file: string, sourceId: string): Promise<Re
         legal: r['LC 214/2025'] ?? '',
         viaDocumento: flag(r['Apropria via NF?'], `${where} via NF`),
         viaEvento: flag(r['Apropria via evento?'], `${where} via evento`),
-        deduzDoTributo: flag(r.ind_DeduzCredPres, `${where} ind_DeduzCredPres`),
+        deduzDoTributo: flag(r.indDeduzCredPres, `${where} indDeduzCredPres`),
+        exigeDeclaracaoDePagamento: flag(r.indDecPag, `${where} indDecPag`),
+        modelos: Object.entries(CRED_DFE_COLUMNS)
+          .filter(([col]) => flag(r[col], `${where} ${col}`))
+          .map(([, modelo]) => modelo)
+          .sort((a, b) => a - b),
         grupos: {
           gCBSCredPres: ind(r.ind_gCBSCredPres, `${where} ind_gCBSCredPres`),
           gIBSCredPres: ind(r.ind_gIBSCredPres, `${where} ind_gIBSCredPres`),
@@ -259,7 +272,7 @@ export async function readItCredPres(file: string, sourceId: string): Promise<Re
           pAliqCredPresIBS: numberOrText(r.pAliqCredPresIBS),
           pRedTransicaoIBS: numberOrText(r.pRedTransicaoIBS),
         },
-        classTribReferenciado: r['cClass nota referenciada'] ?? null,
+        classTribReferenciado: r['cClassTrib nota referenciada'] ?? null,
         vigencia: {
           cbs: validityOf(r.dIniVigCBS, r.dFimVigCBS),
           ibs: validityOf(r.dIniVigIBS, r.dFimVigIBS),

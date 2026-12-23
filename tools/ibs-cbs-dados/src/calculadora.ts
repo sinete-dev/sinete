@@ -57,6 +57,8 @@ export interface CalcTables {
   readonly transferenciaCbs: readonly RegistroTransferenciaCbs[];
   /** Alíquotas de referência por tributo (vão para o `@sinete/ibs-cbs/aliquotas`). */
   readonly aliquotasDeReferencia: readonly { tributo: Tributo; aliquota: string; vigencia: Vigencia }[];
+  /** Alíquota própria por ente. Vazia nas migrações até a V0074; o extrator falha se vier preenchida no dataset. */
+  readonly aliquotasPadrao: readonly Row[];
 }
 
 type Row = Record<string, unknown>;
@@ -211,6 +213,7 @@ function extract(db: Database): CalcTables {
         nomenclatura: optStr(r.CLTR_NOMENCLATURA) as Nomenclatura | null,
         anexo: optStr(r.CLTR_ANEXO),
         tpRBSN: Number(r.CLTR_TPRBSN ?? 0),
+        tpDoacao: Number(r.CLTR_TPDOACAO ?? 0),
         credito: {
           adquirenteCbs: bool(r.CLTR_IN_APROPRIACAO_CREDITOS_ADQUIRENTES_CBS),
           adquirenteIbs: bool(r.CLTR_IN_APROPRIACAO_CREDITOS_ADQUIRENTES_IBS),
@@ -415,12 +418,9 @@ function extract(db: Database): CalcTables {
     }),
     (x) => x.chave,
   );
-  const padrao = Number(q('select count(*) n from ALIQUOTA_PADRAO')[0]?.n ?? 0);
-  if (padrao > 0) {
-    // A tabela de alíquota padrão por ente estava vazia até a V0057. Quando vier preenchida, o extrator precisa
-    // levá-la para o `@sinete/ibs-cbs/aliquotas`; falhar aqui é melhor do que ignorar dado oficial em silêncio.
-    throw new Error(`ALIQUOTA_PADRAO tem ${padrao} linha(s): o extrator ainda não leva alíquota por ente`);
-  }
+  const aliquotasPadrao = q(
+    'select ALPA_ALRE_ID r, ALPA_UF_CD uf, ALPA_MUNI_CD m, ALPA_VALOR v, ALPA_INICIO_VIGENCIA f, ALPA_FIM_VIGENCIA e from ALIQUOTA_PADRAO order by 1, 2, 3, 5',
+  ).map((r) => ({ ...r }));
   const aliquotasDeReferencia = sortBy(
     q('select ALRE_TBTO_ID t, ALRE_VALOR v, ALRE_INICIO_VIGENCIA f, ALRE_FIM_VIGENCIA e from ALIQUOTA_REFERENCIA').map(
       (r) => ({ tributo: trib(r.t), aliquota: dec(r.v), vigencia: vig(r.f, r.e) }),
@@ -444,5 +444,6 @@ function extract(db: Database): CalcTables {
     redutorCompraGov,
     transferenciaCbs,
     aliquotasDeReferencia,
+    aliquotasPadrao,
   };
 }
