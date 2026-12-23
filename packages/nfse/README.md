@@ -125,7 +125,7 @@ A Sefin autoriza pelo certificado do canal TLS e exige a DPS assinada pelo emite
 ## Lacunas conhecidas
 
 - Emissão por tomador ou intermediário (`tpEmit` 2 e 3) está no modelo, mas não foi testada contra a Sefin real.
-- Os eventos do município (confirmação tácita, anulação da rejeição, cancelamento deferido ou indeferido, bloqueio e ofício) não têm montagem. `registrarEvento` aceita o pedido pronto.
+- Os eventos do município (confirmação tácita, anulação da rejeição, cancelamento deferido ou indeferido, bloqueio e ofício) não têm montagem, porque quem os assina e registra é a prefeitura. `registrarEvento` aceita o pedido pronto.
 - NFS-e municipais de leiaute próprio ficam para outra versão.
 - A distribuição do ADN não foi conferida no ambiente real (ver [NFS-e recebidas](#nfs-e-recebidas-distribuição-do-adn)).
 - A manifestação não foi conferida no ambiente real, nem se a Sefin a recebe (ver [Manifestação](#manifestação-de-quem-não-emitiu-a-nota)).
