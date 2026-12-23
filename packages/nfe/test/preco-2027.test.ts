@@ -44,9 +44,10 @@ test('preço sem IBS e CBS: o total é o que o cliente paga, na NF-e e na NFC-e'
 });
 
 test('preço já com IBS e CBS: a NF-e soma de novo e a NFC-e recusa o pagamento', async () => {
-  const nfe = await venda('55', '15.00', '11.12');
+  // A base acompanha o preço: 15,00 menos os 2,70 do ICMS.
+  const nfe = await venda('55', '15.00', '12.30');
   if (!nfe.ok) throw new Error(JSON.stringify(nfe.ocorrencias));
-  expect(nfe.valor.infNFe.total.vNFTot).toBe('16.18');
-  const nfce = await venda('65', '15.00', '11.12');
+  expect(nfe.valor.infNFe.total.vNFTot).toBe('16.30');
+  const nfce = await venda('65', '15.00', '12.30');
   expect(nfce.ok ? [] : nfce.ocorrencias.map((o) => o.code)).toEqual(['pagamento_invalido']);
 });

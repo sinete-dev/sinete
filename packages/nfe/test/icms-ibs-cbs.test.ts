@@ -125,15 +125,21 @@ describe('na data em que IBS e CBS somam no total', () => {
       (await montar(d, o)).avisos?.map((a) => [a.code, a.itens]);
     const avisa = [['icms_st_menor_com_ibs_cbs', [1]]];
     expect(await codigos(com({}))).toEqual(avisa);
-    // A base da ST informada não basta: a dedução continua maior.
+    // O valor próprio informado já é o da base com IBS e CBS: a retenção caiu do mesmo jeito.
+    expect(await codigos(com({}, { vICMS: '19.89' }))).toEqual(avisa);
+    expect(await codigos(com({ vICMSST: '5.31', pFCPST: '2' }, { pFCP: '2', vFCP: '2.21' }))).toEqual(avisa);
+    // A base da ST informada igual à de antes não muda a conta. Com IBS e CBS nela, a retenção aumenta.
     expect(await codigos(com({ vBCST: '140.00' }))).toEqual(avisa);
+    expect(await codigos(com({ vBCST: '154.70' }))).toBeUndefined();
+    // Na pauta, a base é sempre informada e não acompanha a opção.
+    expect(await codigos(com({ modBCST: '5', pMVAST: undefined, vBCST: '140.00' }))).toEqual(avisa);
     // O FCP da ST também é por diferença.
     expect(await codigos(com({ vICMSST: '5.31', pFCPST: '2' }, { pFCP: '2' }))).toEqual(avisa);
     expect(await codigos(com({ vICMSST: '5.31' }))).toBeUndefined();
     expect(await codigos(com({ vICMSDeducaoST: '18.00' }))).toBeUndefined();
     expect(await codigos(com({}, { vBC: '100.00' }))).toBeUndefined();
     // A retenção que já era zero não diminui, e a do valor próprio informado na nota complementar também não.
-    expect(await codigos(com({ vBCST: '90.00' }))).toBeUndefined();
+    expect(await codigos(com({ modBCST: '5', pMVAST: undefined, vBCST: '90.00' }))).toBeUndefined();
     const complementar = {
       ...com({}, { vICMS: '18.00' }),
       finNFe: '2',

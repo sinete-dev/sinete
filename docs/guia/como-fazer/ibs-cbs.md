@@ -87,7 +87,7 @@ const nfe = await criarEmissorNfe({
 
 | `ibsCbsNaBaseDoIcms` | Base do ICMS que o sinete calcula | Aviso |
 | --- | --- | --- |
-| `true` | valor da operação mais o IBS e a CBS do item | não |
+| `true` | valor da operação mais o IBS e a CBS do item | só com substituição tributária, veja abaixo |
 | `false` | valor da operação | não |
 | não informada | valor da operação | `icms_sem_ibs_cbs` |
 
@@ -107,7 +107,7 @@ O que a opção alcança, e o que fica fora:
 | Diferimento (CST 51 e 90) | `vICMSOp` e `vICMSDif` partem da nova base |
 | FCP da operação própria | usa a mesma base do ICMS |
 | `vBC` informado | fica como veio, e precisa chegar já reduzido |
-| Substituição tributária | fora. A base da ST por MVA continua sem IBS e CBS, e o `vICMSST` diminui, porque o ICMS próprio abatido é maior. Quando é o sinete que calcula a retenção, a nota traz o aviso `icms_st_menor_com_ibs_cbs`. Confira a regra do seu estado. Se IBS e CBS entram na base da ST, informe o `vBCST`. Se a dedução deve ser a de antes, informe o `vICMSDeducaoST`. Se o valor calculado está certo, repita-o em `vICMSST` (e em `vFCPST`), e o aviso não vem |
+| Substituição tributária | fora. A base da ST por MVA continua sem IBS e CBS, e o `vICMSST` diminui, porque o ICMS próprio abatido é maior. Quando é o sinete que calcula a retenção, a nota traz o aviso `icms_st_menor_com_ibs_cbs`. Confira a regra do seu estado. Se IBS e CBS entram na base da ST, informe o `vBCST`. Se a dedução deve ser a de antes, informe o `vICMSDeducaoST`. No FCP da ST, que não tem campo de dedução, informe o `vBCFCPST`. Se o valor calculado está certo, repita-o em `vICMSST` e em `vFCPST`, e o aviso não vem |
 | DIFAL e FCP da UF de destino (`icmsUfDest`) | fora. Todos os valores do grupo são informados por você |
 | Imposto Seletivo | fora. A Lei Kandir o inclui na base do ICMS desde 01/01/2027 (art. 13, § 1º, III, acrescentado pela LC 227/2026), e o sinete ainda não o soma. No item com IS, informe o `vBC` |
 | Simples Nacional (CSOSN), partilha (`ICMSPart`) e ICMS monofásico | fora |
