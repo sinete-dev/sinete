@@ -213,7 +213,8 @@ export const loteNaFila = (cStat: string): boolean => NA_FILA.has(cStat);
 /** Autorizado, sem o `digVal` que prova que é destes bytes. */
 const AUTORIZADO: ReadonlySet<string> = new Set(['100', '150']);
 
-const DUPLICIDADE: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
+/** O CT-e roda este emissor com um tipo que não está aqui: ele não tem `descartar`. */
+const DUPLICIDADE: Readonly<Partial<Record<TipoDocumento, ReadonlySet<string>>>> = {
   nfe: codigosDe('nfe').duplicidade,
   mdfe: codigosDe('mdfe').duplicidade,
   nfse: codigosDe('nfse').duplicidade,
@@ -225,7 +226,7 @@ const DUPLICIDADE: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
  * que também sai no envio (656, 280): quem lembra o lote é o recibo, com o 103.
  */
 export const podeEstarNaSefaz = (tipo: TipoDocumento, cStat: string): boolean =>
-  AUTORIZADO.has(cStat) || DUPLICIDADE[tipo].has(cStat) || NA_FILA.has(cStat);
+  AUTORIZADO.has(cStat) || DUPLICIDADE[tipo]?.has(cStat) === true || NA_FILA.has(cStat);
 
 /** O que uma chamada viu a SEFAZ dizer do documento, antes da consulta e do reenvio. */
 export interface VistoNaSefaz {
