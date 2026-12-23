@@ -1,0 +1,149 @@
+/**
+ * Regras do CT-e de substituição (G076 a G101) e do complementar (G160 a G177) que dependem do CT-e relacionado, no MOC
+ * CT-e 4.00 Anexo I, na ordem dele. A diferença de chave (673 e 671) fica de fora: o simulador procura pela chave.
+ */
+
+import type { ElementoXml } from '@sinete/core/xml';
+import { elementosFilhos, lerXml } from '@sinete/core/xml';
+import { lerChaveAcesso } from '@sinete/validators';
+import type { PedidoCteSim, RegistroCte, StatusSim } from './contexto.ts';
+import { associados, documento, em, eventosEmVigor, statusSim, texto } from './contexto.ts';
+
+const PRAZO_DA_SUBSTITUICAO = 60 * 86_400_000;
+const MAXIMO_DE_COMPLEMENTARES = 10;
+/** Papéis na ordem do `toma3` (0 a 3), com o endereço de cada um. */
+const PAPEIS = [
+  ['rem', 'enderReme'],
+  ['exped', 'enderExped'],
+  ['receb', 'enderReceb'],
+  ['dest', 'enderDest'],
+] as const;
+
+const filhos = (el: ElementoXml | undefined, nome: string): readonly ElementoXml[] =>
+  el === undefined ? [] : elementosFilhos(el).filter((e) => e.local === nome);
+
+const numero = (inf: ElementoXml, grupo: string): string => {
+  const d = documento(em(inf, grupo));
+  return d.CNPJ ?? d.CPF ?? '';
+};
+
+/** Chaves dos CT-e que este complementa ou substitui. */
+export function chavesRelacionadas(inf: ElementoXml): readonly string[] {
+  const substituido = texto(inf, 'infCTeNorm/infCteSub/chCte');
+  return substituido === '' ? filhos(inf, 'infCteComp').map((g) => texto(g, 'chCTe')) : [substituido];
+}
+
+/** O que tem de ser igual nos dois CT-e: como ler, e a rejeição na substituição e no complementar. */
+const IGUAIS: readonly (readonly [ler: (inf: ElementoXml) => string, sub: string, comp: string])[] = [
+  [(i: ElementoXml): string => numero(i, 'rem'), '511', '800'],
+  [(i: ElementoXml): string => numero(i, 'dest'), '512', '801'],
+  [(i: ElementoXml): string => numero(i, 'exped'), '550', '802'],
+  [(i: ElementoXml): string => numero(i, 'receb'), '551', '803'],
+  [(i: ElementoXml): string => texto(i, 'emit/IE'), '553', '805'],
+  [(i: ElementoXml): string => texto(i, 'ide/UFIni'), '559', '811'],
+  [(i: ElementoXml): string => texto(i, 'ide/UFFim'), '560', '812'],
+  [(i: ElementoXml): string => texto(i, 'ide/tpServ'), '834', '835'],
+];
+
+const difere = (inf: ElementoXml, outro: ElementoXml, coluna: 1 | 2): StatusSim | undefined => {
+  const regra = IGUAIS.find(([ler]) => ler(inf) !== ler(outro));
+  return regra === undefined ? undefined : statusSim(regra[coluna]);
+};
+
+function ufDoTomador(inf: ElementoXml): string {
+  const papel = PAPEIS[Number(texto(inf, 'ide/toma3/toma') || '4')];
+  return papel === undefined ? texto(inf, 'ide/toma4/enderToma/UF') : texto(inf, `${papel[0]}/${papel[1]}/UF`);
+}
+
+const base = (doc: string): string => (doc.length === 14 ? doc.slice(0, 8) : doc);
+
+/** G097 a G101: o tomador da substituição. */
+function conferirTomador(inf: ElementoXml, outro: ElementoXml): StatusSim | undefined {
+  const altera = texto(inf, 'infCTeNorm/infCteSub/indAlteraToma') === '1';
+  const [este, daquele] = [texto(inf, 'ide/toma3/toma'), texto(outro, 'ide/toma3/toma')];
+  if (este !== '') {
+    if (!altera) return este === daquele ? undefined : statusSim('738');
+    return este === daquele ? statusSim('742') : undefined;
+  }
+  const doc = numero(inf, 'ide/toma4');
+  if (!altera) return doc === numero(outro, 'ide/toma4') ? undefined : statusSim('552');
+  const papeis = [...PAPEIS.map(([p]) => numero(outro, p)), numero(outro, 'ide/toma4')].filter((d) => d !== '');
+  if (!papeis.map(base).includes(base(doc))) return statusSim('740');
+  return ufDoTomador(inf) === ufDoTomador(outro) ? undefined : statusSim('741');
+}
+
+const nfes = (inf: ElementoXml): string =>
+  filhos(em(inf, 'infCTeNorm/infDoc'), 'infNFe')
+    .map((n) => texto(n, 'chave'))
+    .sort()
+    .join();
+
+/** Rejeição da chave relacionada que não serve, ou o CT-e dela. */
+function procurar(
+  p: PedidoCteSim,
+  chCTe: string,
+  invalida: string,
+  inexistente: string,
+): { readonly cte: RegistroCte; readonly inf: ElementoXml } | StatusSim {
+  const c = lerChaveAcesso(chCTe);
+  if (!c.ok || c.valor.mod !== '57') {
+    return statusSim(invalida, { chCTe, Motivo: c.ok ? 'Modelo diferente de 57' : c.erro.mensagem });
+  }
+  const cte = p.estado.ctes.get(chCTe);
+  if (cte === undefined) return statusSim(inexistente);
+  return { cte, inf: em(lerXml(cte.xml).raiz, 'infCte') as ElementoXml };
+}
+
+const emitenteDe = (inf: ElementoXml): string => numero(inf, 'emit').padStart(14, '0');
+
+/** G076 a G101. */
+export function conferirSubstituicao(p: PedidoCteSim, inf: ElementoXml): StatusSim | undefined {
+  const { estado } = p;
+  if (texto(inf, 'ide/tpEmis') !== '1') return statusSim('503');
+  const [chCTe] = chavesRelacionadas(inf);
+  if (chCTe === undefined) return statusSim('505');
+  const r = procurar(p, chCTe, '847', '568');
+  if ('cStat' in r) return r;
+  if (r.cte.situacao === 'cancelado') return statusSim('569');
+  if (associados(estado, chCTe, '3').length > 0) return statusSim('570');
+  if (associados(estado, chCTe, '1').length > 0) return statusSim('659');
+  const semDesacordo = eventosEmVigor(estado, chCTe, '610110').length === 0;
+  if (semDesacordo && ufDoTomador(r.inf) !== 'EX') return statusSim('739');
+  if (r.cte.tpCTe === '1') return statusSim('571');
+  if (chCTe.slice(6, 20) !== emitenteDe(inf)) return statusSim('510');
+  const diferente = difere(inf, r.inf, 1);
+  if (diferente !== undefined) return diferente;
+  if (nfes(inf) !== nfes(r.inf)) return statusSim('734');
+  if (p.agora.getTime() - r.cte.dhRecbtoMs > PRAZO_DA_SUBSTITUICAO) return statusSim('563');
+  return conferirTomador(inf, r.inf);
+}
+
+function conferirComplementado(
+  p: PedidoCteSim,
+  inf: ElementoXml,
+  emitente: string,
+  chCTe: string,
+): StatusSim | undefined {
+  if (chCTe.slice(6, 20) !== emitente) return statusSim('269');
+  const r = procurar(p, chCTe, '849', '267');
+  if ('cStat' in r) return r;
+  if (r.cte.tpCTe === '1') return statusSim('491');
+  if (r.cte.situacao === 'cancelado') return statusSim('655');
+  if (associados(p.estado, chCTe, '3').length > 0) return statusSim('657');
+  if (associados(p.estado, chCTe, '1').length >= MAXIMO_DE_COMPLEMENTARES) return statusSim('520');
+  const diferente = difere(inf, r.inf, 2);
+  if (diferente !== undefined) return diferente;
+  const tomador = numero(inf, 'ide/toma4');
+  return tomador !== '' && tomador !== numero(r.inf, 'ide/toma4') ? statusSim('804') : undefined;
+}
+
+/** G160 a G177. */
+export function conferirComplementar(p: PedidoCteSim, inf: ElementoXml): StatusSim | undefined {
+  const chaves = chavesRelacionadas(inf);
+  if (chaves.length === 0) return statusSim('459');
+  for (const chCTe of chaves) {
+    const recusa = conferirComplementado(p, inf, emitenteDe(inf), chCTe);
+    if (recusa !== undefined) return recusa;
+  }
+  return new Set(chaves).size < chaves.length ? statusSim('907') : undefined;
+}

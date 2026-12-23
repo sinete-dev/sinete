@@ -4,16 +4,17 @@ import { lerChaveAcesso } from '@sinete/validators';
 import regras from '../data/regras.json' with { type: 'json' };
 import { D1203_OPC, D1302, D1302_OPC } from '../decimal.ts';
 import type { RegraMoc } from '../issues.ts';
-import type { DadosCte, Documentos, NfEmPapel, OutroDocumento, UnidadesDoDocumento } from '../model.ts';
+import type { DadosCteNormal, Documentos, NfEmPapel, OutroDocumento, UnidadesDoDocumento } from '../model.ts';
 import type { Ctx, Obj } from './contexto.ts';
 import { baseDoDocumento, clean, lista, numeroDoDocumento } from './contexto.ts';
 import type { Montado } from './participantes.ts';
 
-interface TipoDeChave {
+export interface TipoDeChave {
   readonly mod: string;
   readonly nome: string;
   readonly invalida: RegraMoc;
-  readonly antiga: RegraMoc;
+  /** Regra da idade máxima da chave, em meses. */
+  readonly antiga?: { readonly regra: RegraMoc; readonly meses: number };
   readonly repetida: RegraMoc;
 }
 
@@ -21,14 +22,14 @@ const NFE: TipoDeChave = {
   mod: '55',
   nome: 'NF-e',
   invalida: ['G040', '843'],
-  antiga: ['G040a', '930'],
+  antiga: { regra: ['G040a', '930'], meses: regras.chaveAntiga.meses },
   repetida: ['G039', '527'],
 };
 const CTE: TipoDeChave = {
   mod: '57',
   nome: 'CT-e anterior',
   invalida: ['G065', '844'],
-  antiga: ['G065a', '931'],
+  antiga: { regra: ['G065a', '931'], meses: regras.chaveAntiga.meses },
   repetida: ['G061', '543'],
 };
 
@@ -40,7 +41,7 @@ export interface Emissao {
 }
 
 /** Confere uma chave relacionada e a devolve normalizada, com as 14 posições do emitente dela (`000` e o CPF, ou o CNPJ). */
-function chave(
+export function conferirChave(
   ctx: Ctx,
   valor: string,
   caminho: string,
@@ -55,9 +56,9 @@ function chave(
     return { chave: valor, emitente: undefined };
   }
   const c = r.valor;
-  if (c.ano * 12 + c.mes < emissao.mes - regras.chaveAntiga.meses) {
-    const mensagem = `chave de ${tipo.nome} anterior a ${regras.chaveAntiga.meses} meses da emissão`;
-    ctx.issues.regra(caminho, 'chave_invalida', mensagem, tipo.antiga);
+  if (tipo.antiga !== undefined && c.ano * 12 + c.mes < emissao.mes - tipo.antiga.meses) {
+    const mensagem = `chave de ${tipo.nome} anterior a ${tipo.antiga.meses} meses da emissão`;
+    ctx.issues.regra(caminho, 'chave_invalida', mensagem, tipo.antiga.regra);
   }
   const anterior = vistas.get(c.chave);
   if (anterior === undefined) vistas.set(c.chave, caminho);
@@ -119,7 +120,7 @@ function outro(ctx: Ctx, d: OutroDocumento, caminho: string, interestadual: bool
 const TIPOS = ['nfe', 'nf', 'outros'] as const;
 
 /** `infDoc`: obrigatório fora do redespacho intermediário, vedado nele, com um tipo de documento só. */
-export function montarDocumentos(ctx: Ctx, entrada: DadosCte, emissao: Emissao): Obj | undefined {
+export function montarDocumentos(ctx: Ctx, entrada: DadosCteNormal, emissao: Emissao): Obj | undefined {
   const d: Documentos | undefined = entrada.documentos;
   const informados = d === undefined ? [] : TIPOS.filter((t) => (d[t]?.length ?? 0) > 0);
   if (entrada.tpServ === '3') {
@@ -160,7 +161,7 @@ export function montarDocumentos(ctx: Ctx, entrada: DadosCte, emissao: Emissao):
         infNFe: (d.nfe ?? []).map((x, n) => {
           const caminho = `documentos.nfe[${n}]`;
           return clean({
-            chave: chave(ctx, x.chave, `${caminho}.chave`, NFE, vistas, emissao).chave,
+            chave: conferirChave(ctx, x.chave, `${caminho}.chave`, NFE, vistas, emissao).chave,
             PIN: x.PIN,
             dPrev: x.dPrev === undefined ? undefined : ctx.data(x.dPrev, `${caminho}.dPrev`),
             ...unidades(ctx, x, caminho),
@@ -179,7 +180,7 @@ export function montarDocumentos(ctx: Ctx, entrada: DadosCte, emissao: Emissao):
 /** `docAnt`: obrigatório na subcontratação e no redespacho, vedado no serviço normal. */
 export function montarTransportesAnteriores(
   ctx: Ctx,
-  entrada: DadosCte,
+  entrada: DadosCteNormal,
   tomador: Montado | undefined,
   emissao: Emissao,
 ): Obj | undefined {
@@ -224,7 +225,7 @@ export function montarTransportesAnteriores(
       }
       const chaves = cte.map((c, k) => {
         const onde = `${caminho}.cte[${k}]`;
-        const lida = chave(ctx, c, onde, CTE, vistas, emissao);
+        const lida = conferirChave(ctx, c, onde, CTE, vistas, emissao);
         if (lida.emitente !== undefined && doc !== undefined && lida.emitente !== numero?.padStart(14, '0')) {
           ctx.issues.regra(onde, 'chave_invalida', 'o emitente do CT-e anterior não é o informado', ['G062', '733']);
         }

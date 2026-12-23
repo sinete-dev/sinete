@@ -1,7 +1,7 @@
 /**
  * `@sinete/cte`: CT-e modelo 57, leiaute 4.00. Pacote privado, em construção (ADR 0017).
  *
- * - `montarCte`: a entrada do domínio (`DadosCte`, tipo normal, modal rodoviário) vira o `<CTe>` canônico validado
+ * - `montarCte`: a entrada do domínio (`DadosCte`, normal, complementar ou de substituição, modal rodoviário) vira o `<CTe>` canônico validado
  *   contra o schema, com a chave de acesso e as regras do MOC conferidas antes de serializar.
  * - `assinarCte`: QR Code e assinatura, por splice.
  * - `criarClienteCte`: autorização síncrona, consulta, status e eventos sobre o `@sinete/transport`, com `resolverEnvioSemResposta`
@@ -35,7 +35,10 @@ export type {
   Cobranca,
   Complemento,
   Contingencia,
+  DadosComunsCte,
   DadosCte,
+  DadosCteComplementar,
+  DadosCteNormal,
   DataDeEntrega,
   Destinatario,
   DocumentoAnteriorEmPapel,
@@ -62,6 +65,7 @@ export type {
   Remetente,
   ResponsavelTecnico,
   Rodoviario,
+  Substituicao,
   TipoDeServico,
   Tomador,
   TransporteAnterior,

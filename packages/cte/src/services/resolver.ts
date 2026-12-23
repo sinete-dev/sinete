@@ -5,6 +5,9 @@
  * bytes é seguro: a SEFAZ autoriza ou devolve 204. Gerar outro `cCT` para o mesmo número cria outro CT-e, que cai em 539
  * se o primeiro foi autorizado. Por isso, depois de um timeout ou de um 204, consulte a chave aqui e siga a `acao`.
  *
+ * A substituição é a exceção: a regra do CT-e já substituído (G082, 570) vem antes da duplicidade, e o reenvio de uma
+ * substituição autorizada volta com 570. Depois dele, consulte a chave também: se ela não consta, a recusa é definitiva.
+ *
  * Fontes: MOC CT-e 4.00 Anexo I, regras G157 (539) e G158 (204); Visão Geral, item 4.5.5 (L04 a L06).
  */
 

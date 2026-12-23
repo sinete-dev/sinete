@@ -1,6 +1,6 @@
 /**
  * Regras de cada tipo de evento no simulador (MOC CT-e 4.00 Visão Geral, itens 6.2, 6.4 a 6.6, 6.8 e 6.9, e NT 2023.002),
- * depois das gerais. Fora do simulador: situação das NF-e, MDF-e e CT-e complementar ou de substituição associados.
+ * depois das gerais. Fora do simulador: situação das NF-e e dos MDF-e.
  */
 
 import { relogioFixo } from '@sinete/core';
@@ -9,7 +9,7 @@ import { elementosFilhos } from '@sinete/core/xml';
 import { lerChaveAcesso } from '@sinete/validators';
 import { campoVedadoNaCartaCorrecao } from '../services/eventos.ts';
 import type { PedidoCteSim, RegistroCte, StatusSim } from './contexto.ts';
-import { eventosEmVigor, statusSim, texto } from './contexto.ts';
+import { associados, eventosEmVigor, statusSim, texto } from './contexto.ts';
 
 const PRAZO_DE_CANCELAMENTO = 168 * 3_600_000;
 const PRAZO_DO_DESACORDO = 45 * 86_400_000;
@@ -80,9 +80,13 @@ export function regrasDoTipo(
   const { estado } = p;
   const idade = p.agora.getTime() - cte.dhRecbtoMs;
   const alvo = ALVOS[tpEvento];
+  const substituido = (): StatusSim | undefined =>
+    associados(estado, cte.chave, '3').length > 0 ? statusSim('664') : undefined;
   if (alvo !== undefined) {
     // O cancelamento do desacordo não leva o protocolo do CT-e.
     if (tpEvento !== '610111' && texto(det, 'nProt') !== cte.nProt) return statusSim('222');
+    const recusa = tpEvento === '610111' ? substituido() : undefined;
+    if (recusa !== undefined) return recusa;
     const nProt = texto(det, alvo[1]);
     const existe = eventosEmVigor(estado, cte.chave, alvo[0]).some((e) => e.nProt === nProt);
     return existe ? undefined : statusSim('866');
@@ -98,10 +102,15 @@ export function regrasDoTipo(
     return statusSim('218', { nProt: cancelamento.nProt, dhCanc: cancelamento.dhRegEvento });
   }
   if (tpEvento === '110180' || tpEvento === '110190') return regrasDaEntrega(p, tpEvento, det, cte);
-  if (tpEvento === '610110') return idade > PRAZO_DO_DESACORDO ? statusSim('787') : undefined;
-  if (tpEvento !== '110111') return undefined;
+  if (tpEvento === '610110') {
+    return substituido() ?? (idade > PRAZO_DO_DESACORDO ? statusSim('787') : undefined);
+  }
+  if (tpEvento !== '110111') return substituido();
   if (idade > PRAZO_DE_CANCELAMENTO) return statusSim('220');
   if (texto(det, 'nProt') !== cte.nProt) return statusSim('222');
+  if (cte.tpCTe === '3') return statusSim('574');
+  if (cte.tpCTe === '0' && associados(estado, cte.chave, '3').length > 0) return statusSim('576');
+  if (cte.tpCTe === '0' && associados(estado, cte.chave, '1').length > 0) return statusSim('660');
   if (eventosEmVigor(estado, cte.chave, '110110').length > 0) return statusSim('523');
   return eventosEmVigor(estado, cte.chave, '110180').length > 0 ? statusSim('862') : undefined;
 }

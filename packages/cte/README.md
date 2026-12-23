@@ -33,11 +33,29 @@ if (r.ok) console.log(r.valor.chave);
 else for (const o of r.ocorrencias) console.log(o.caminho, o.mensagem);
 ```
 
-**O que monta hoje:** CT-e modelo 57 normal, modal rodoviário, em emissão normal ou em contingência, nos serviços normal, subcontratação, redespacho e redespacho intermediário.
+**O que monta hoje:** CT-e modelo 57 normal, complementar e de substituição, modal rodoviário, em emissão normal ou em contingência, nos serviços normal, subcontratação, redespacho e redespacho intermediário.
 
-**O que ainda não monta:** compra governamental, CBS zero em área incentivada (ZFM e ALC), pagamento antecipado, multa e juros, outros modais, serviço vinculado a multimodal, DC-e nos documentos transportados, CT-e globalizado, complementar, de substituição, Simplificado e OS.
+**O que ainda não monta:** compra governamental, CBS zero em área incentivada (ZFM e ALC), pagamento antecipado, multa e juros, outros modais, serviço vinculado a multimodal, DC-e nos documentos transportados, CT-e globalizado, Simplificado e OS.
 
 As regras conferidas são as obrigatórias do MOC CT-e 4.00, Anexo I, com as mudanças das notas técnicas até a 2026.005, menos as que dependem do cadastro ou da base da SEFAZ. A existência do município na tabela do IBGE não é conferida, só se o código é da UF informada. O teto do valor da prestação (G046) é conferido, embora a SEFAZ possa aumentá-lo para um contribuinte.
+
+### Complementar e substituição
+
+A finalidade (`tpCTe`) vem da entrada:
+
+```ts sem-checagem
+// Complementar: só o valor ou o imposto que faltou, com os mesmos participantes. Sem carga, documentos nem modal.
+await montarCte({ ...comuns, prestacao: { vTPrest: '100.00' }, impostos, complementados: [chave] }, opcoes);
+
+// Substituição: a prestação inteira, corrigida.
+await montarCte({ ...dados, substituicao: { chave, alteraTomador: true } }, opcoes);
+```
+
+- **Complementar.** De 1 a 10 CT-e do mesmo emitente, com a chave de até 12 meses. Quem está no Simples Nacional só junta CT-e do mesmo mês (NT 2026.005). O CT-e com complementar não pode ser cancelado enquanto o complementar valer.
+- **Substituição.** O tomador registra antes a prestação em desacordo, exceto o do exterior, e o CT-e novo sai em até 60 dias da autorização do substituído. O CT-e de substituição não se cancela. O substituído não aceita mais evento nem complementar.
+- **Contingência.** A SVC só autoriza o CT-e normal. A substituição também não sai na off-line.
+
+O que depende do CT-e relacionado (participantes, UFs, tipo de serviço, NF-e, tomador e prazo) só a SEFAZ confere. O simulador confere também.
 
 ### IBS e CBS
 
@@ -99,7 +117,7 @@ if (r.tipo === 'autorizado') await gravarProc(r.valor.cteProc);
 
 - **Autorizador.** Sai da UF da chave. A chave com `tpEmis` 7 ou 8 vai à SVC da UF, na autorização e na consulta. `cteEndpoint` resolve os sete serviços publicados, inclusive os que o cliente ainda não chama.
 - **Ambiente.** O CT-e vai compactado, onde a política de hosts do transporte não vê o `tpAmb`. O `autorizar` confere antes e lança `ErroPolitica` se o documento for de outro ambiente.
-- **Envio sem resposta, 204 ou 539.** Chame `resolverEnvioSemResposta` com os mesmos bytes e siga a `acao`: `concluida`, `reenviar`, `divergente`, `sem-prova` ou `indefinida`. Nunca gere outro `cCT` para o mesmo número.
+- **Envio sem resposta, 204 ou 539, e 570 na substituição.** Chame `resolverEnvioSemResposta` com os mesmos bytes e siga a `acao`: `concluida`, `reenviar`, `divergente`, `sem-prova` ou `indefinida`. Nunca gere outro `cCT` para o mesmo número. O 570 também é a resposta ao reenvio de uma substituição já autorizada: a chave que não consta confirma a recusa, e aí não reenvie.
 - **Rejeição.** Volta como `recusado`, com `cStat` e `xMotivo`, ainda sem dica.
 
 **O que só a SEFAZ prova.** O namespace dos WSDL da versão 4.00 segue o exemplo do MOC (item 3.4.1), que traz o nome do serviço sem o `V4`, e os WSDL só abrem com certificado de cliente. O perfil TLS dos hosts do CT-e também não foi sondado.

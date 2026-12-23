@@ -8,6 +8,7 @@ import { completarIe, montarChaveAcesso } from '@sinete/validators';
 import { prestador } from '../../../mdfe/test/helpers/mdfe.ts';
 import type {
   DadosCte,
+  DadosCteNormal,
   Destinatario,
   EnderecoParticipante,
   MontarCteOpcoes,
@@ -85,7 +86,7 @@ export const outraPessoa = (extra: Partial<Participante> = {}): Participante =>
   ({ CPF: CPF_2, xNome: 'PESSOA SINTETICA', endereco: CUIABA, ...extra }) as Participante;
 
 /** Transportador do regime normal levando soja de Cuiabá a São Paulo, com o destinatário como tomador. */
-export function cte(extra: Partial<DadosCte> = {}): DadosCte {
+export function cte(extra: Partial<DadosCteNormal> = {}): DadosCteNormal {
   return {
     serie: 1,
     nCT: 10,
@@ -122,7 +123,7 @@ export function cte(extra: Partial<DadosCte> = {}): DadosCte {
 }
 
 /** Subcontratação: o tomador é a transportadora que contratou, com o CT-e dela. */
-export function subcontratacao(extra: Partial<DadosCte> = {}): DadosCte {
+export function subcontratacao(extra: Partial<DadosCteNormal> = {}): DadosCteNormal {
   return cte({
     tpServ: '1',
     emitente: { ...cte().emitente, CNPJ: CNPJ_TERCEIRO } as DadosCte['emitente'],
