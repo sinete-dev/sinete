@@ -72,8 +72,16 @@ export const CAMPOS: readonly CampoDeTexto[] = [
   ...campos('respTec', 'infRespTec', ['xContato', 'email']),
 ];
 
-/** Confere os textos da entrada; o campo que já tem ocorrência de outra conferência não ganha outra. */
-export function conferirTextosDaEntrada(entrada: DadosCte, infCte: ComplexType, issues: Issues): void {
-  const pular = new Set(issues.list.map((i) => i.caminho));
+/**
+ * Confere os textos da entrada. O campo que já tem ocorrência de outra conferência não ganha outra, e o que o montador
+ * troca por um literal (`substituidos`, os nomes em homologação) não é conferido: o texto dele não chega ao XML.
+ */
+export function conferirTextosDaEntrada(
+  entrada: DadosCte,
+  infCte: ComplexType,
+  issues: Issues,
+  substituidos: readonly string[],
+): void {
+  const pular = new Set([...issues.list.map((i) => i.caminho), ...substituidos]);
   for (const t of conferirTextos(entrada, infCte, CAMPOS, pular)) issues.add(t.caminho, 'campo_invalido', t.mensagem);
 }

@@ -362,7 +362,9 @@ export function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Resultado
     autXML: lista(montarAutorizados(ctx, entrada, participantes)),
     infRespTec: respTec === undefined ? undefined : montarRespTec(ctx, respTec),
   };
-  conferirTextosDaEntrada(entrada, InfCte as ComplexType, issues);
+  const papeis = ['remetente', 'expedidor', 'recebedor', 'destinatario'];
+  const substituidos = tpAmb === '2' ? papeis.map((p) => `${p}.xNome`) : [];
+  conferirTextosDaEntrada(entrada, InfCte as ComplexType, issues, substituidos);
   // Tudo o que é da entrada já foi conferido: a chave só se monta com os componentes certos.
   if (issues.list.length > 0) return falha();
 

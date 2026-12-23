@@ -42,15 +42,19 @@ export function opcoes(extra: Partial<MontarCteOpcoes> = {}, em: string = EMISSA
 }
 
 /** Chave sintética emitida em MT pelo CNPJ de teste. */
-export function chaveDoc(n: number, mod: '55' | '57' = '55', extra: { aamm?: string; emitente?: string } = {}): string {
+export function chaveDoc(
+  n: number,
+  mod: '55' | '57' = '55',
+  extra: { aamm?: string; emitente?: string; serie?: number; tpEmis?: string } = {},
+): string {
   return montarChaveAcesso({
     cUF: '51',
     aamm: extra.aamm ?? '2612',
     emitente: extra.emitente ?? CNPJ_EMIT,
     mod,
-    serie: 1,
+    serie: extra.serie ?? 1,
     nNF: n,
-    tpEmis: '1',
+    tpEmis: extra.tpEmis ?? '1',
     cNF: String(10_000_000 + n),
   });
 }

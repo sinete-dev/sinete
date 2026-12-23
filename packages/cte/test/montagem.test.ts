@@ -106,6 +106,10 @@ describe('montarCte: normal rodoviário', () => {
       ...Array(4).fill(XNOME_HOMOLOGACAO),
       'TRANSPORTADORA SINTETICA LTDA',
     ]);
+    // O nome trocado pela literal não é conferido; em produção, é.
+    const longo = cte({ remetente: remetente({ xNome: 'X'.repeat(61) }) });
+    expect(achados(longo)).toEqual([]);
+    expect(achados(longo, opcoes({ ambiente: 'producao' }))).toEqual(['remetente.xNome campo_invalido']);
     const producao = ok(montarCte(e, opcoes({ ambiente: 'producao' })));
     expect(nomes(producao)[0]).toBe('PRODUTOR RURAL SINTETICO');
     expect(producao.tpAmb).toBe('1');
@@ -461,8 +465,28 @@ describe('montarCte: regras do MOC', () => {
       'transportesAnteriores[0].cte[0] 733',
       'transportesAnteriores[0] 745',
     ]);
+    // CT-e anterior autorizado na SVC-SP: a chave tem tpEmis 8.
+    expect(de([chaveDoc(5, '57', { tpEmis: '8' })])).toEqual([]);
     expect(de([])).toEqual(['transportesAnteriores[0] campo_obrigatorio']);
     expect(de([chave], { IE: IE_MT })).toEqual(['transportesAnteriores[0] combinacao_invalida']);
+  });
+
+  test('CT-e anterior de transportador pessoa física: a chave leva 000 e o CPF', () => {
+    // O segundo CPF, com 000 na frente, também é um CNPJ válido, e a chave de modelo 57 não diz qual dos dois é.
+    for (const CPF of [CPF_1, '00123456797']) {
+      const pessoa = outraPessoa({ CPF, IE: IE_MT, xNome: 'TRANSPORTADOR AUTONOMO' });
+      const de = (emitente: string): string[] =>
+        achados(
+          subcontratacao({
+            tomador: { indIEToma: '1', outro: pessoa },
+            transportesAnteriores: [
+              { CPF, xNome: 'TRANSPORTADOR AUTONOMO', cte: [chaveDoc(5, '57', { emitente, serie: 920 })] },
+            ],
+          }),
+        );
+      expect(de(CPF)).not.toContain('transportesAnteriores[0].cte[0] 733');
+      expect(de(CPF_2)).toContain('transportesAnteriores[0].cte[0] 733');
+    }
   });
 
   test('redespacho intermediário: expedidor e recebedor, sem documentos (G037, G055, G056)', () => {

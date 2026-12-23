@@ -39,7 +39,7 @@ export interface Emissao {
   readonly mes: number;
 }
 
-/** Confere uma chave relacionada e a devolve normalizada, com o emitente dela. */
+/** Confere uma chave relacionada e a devolve normalizada, com as 14 posições do emitente dela (`000` e o CPF, ou o CNPJ). */
 function chave(
   ctx: Ctx,
   valor: string,
@@ -62,7 +62,7 @@ function chave(
   const anterior = vistas.get(c.chave);
   if (anterior === undefined) vistas.set(c.chave, caminho);
   else ctx.issues.regra(caminho, 'duplicado', `chave de ${tipo.nome} repetida (já em ${anterior})`, tipo.repetida);
-  return { chave: c.chave, emitente: c.cnpj };
+  return { chave: c.chave, emitente: c.emitente };
 }
 
 function unidades(ctx: Ctx, d: UnidadesDoDocumento, caminho: string): Obj {
@@ -225,7 +225,7 @@ export function montarTransportesAnteriores(
       const chaves = cte.map((c, k) => {
         const onde = `${caminho}.cte[${k}]`;
         const lida = chave(ctx, c, onde, CTE, vistas, emissao);
-        if (lida.emitente !== undefined && doc !== undefined && lida.emitente !== numero) {
+        if (lida.emitente !== undefined && doc !== undefined && lida.emitente !== numero?.padStart(14, '0')) {
           ctx.issues.regra(onde, 'chave_invalida', 'o emitente do CT-e anterior não é o informado', ['G062', '733']);
         }
         return { chCTe: lida.chave };
