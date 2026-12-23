@@ -489,6 +489,9 @@ export function perfilNfe(
           motivos: [...new Set(informadas.map((a) => a.motivo))],
         });
       }
+      for (const a of r.valor.avisos ?? []) {
+        ctx.logger?.warn(`emissor: ${a.mensagem}`, { chave: r.valor.chave, code: a.code, itens: a.itens });
+      }
       // O certificado que assina é o do emitente (MOC 7.0 Anexo I, grupo A e F): sem CNPJ nem CPF da ICP-Brasil, a
       // SEFAZ recusa com 282 (A07); com outro CNPJ-base ou outro CPF, com 213 (F03) ou 227 (F03A).
       if (ctx.titular.cnpj === undefined && ctx.titular.cpf === undefined) {
