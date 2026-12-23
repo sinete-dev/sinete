@@ -196,6 +196,24 @@ describe('IBS e CBS por prestação', () => {
     ]);
   });
 
+  test('no regime normal, IBS e CBS vão em todas as prestações ou em nenhuma', async () => {
+    const so = (n: number): ExtraSimplificado => ({
+      prestacoes: prestacoes.map((p, i) => (i === n ? { ...p, ibsCbs: ib('1000.00') } : p)),
+    });
+    expect(await achados(so(0))).toEqual(['prestacoes[1].ibsCbs campo_obrigatorio']);
+    expect(await achados(so(1))).toEqual(['prestacoes[0].ibsCbs campo_obrigatorio']);
+    const r = await montarCteSimplificado(simplificado(so(0)), opcoes());
+    expect(r.ok ? '' : r.ocorrencias[0]?.mensagem).toEndWith('(NT 2026.002, rejeição 310)');
+    // A NT 2026.002 só exige o grupo do CRT 3.
+    const simples = {
+      emitente: { ...emitente, CRT: '1' as const },
+      impostos: { icms: { CST: '90' as const, indSN: true as const } },
+    };
+    const gTribSN = { gIBSSN: { pIBSSN: '1' }, gCBSSN: { pCBSSN: '2' } };
+    const doSimples = { ...primeira, ibsCbs: { CST: '000', cClassTrib: '000001', gTribSN } };
+    expect(await achados({ ...simples, prestacoes: [doSimples, segunda] })).toEqual([]);
+  });
+
   test('o erro aponta a prestação', async () => {
     expect(await achados(daPrimeira({ ibsCbs: { CST: '999', cClassTrib: '000001' } }))).toEqual([
       'prestacoes[0].ibsCbs 002/311',
