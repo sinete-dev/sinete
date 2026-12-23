@@ -1,0 +1,404 @@
+/**
+ * Modelo de entrada do CT-e modelo 57, tipo normal, modal rodoviário: o que quem emite descreve. O `montarCte` deriva o
+ * que o leiaute permite derivar (chave, município de envio, valor a receber, valor do imposto) e confere as regras do
+ * MOC antes de serializar.
+ *
+ * Convenções, as mesmas dos outros pacotes:
+ * - Nomes de campo do leiaute onde eles existem (`xNome`, `vTPrest`, `proPred`); nomes em português para os
+ *   agrupamentos que o leiaute nomeia por sigla (`remetente`, `prestacao`, `documentos`).
+ * - Números entram como `DecimalInput`. Prefira texto.
+ * - Documentos, CEP e telefone aceitam máscara; o montador normaliza.
+ */
+
+import type { Uf } from '@sinete/core';
+import type { DecimalInput } from './decimal.ts';
+import type { TUnidadeTransp, TUnidCarga } from './schemas/4.00.ts';
+
+/** UF do leiaute: as 27 e `EX` para o exterior. */
+export type UfCte = Uf | 'EX';
+
+/** CNPJ (numérico ou alfanumérico) ou CPF, exclusivos. */
+export type DocumentoPessoa =
+  | { readonly CNPJ: string; readonly CPF?: never; readonly exterior?: never }
+  | { readonly CPF: string; readonly CNPJ?: never; readonly exterior?: never };
+
+/** Documento de um participante; `exterior: true` é a empresa sem CNPJ (o leiaute manda o CNPJ com zeros). */
+export type DocumentoParticipante =
+  | DocumentoPessoa
+  | { readonly exterior: true; readonly CNPJ?: never; readonly CPF?: never };
+
+/** Endereço do emitente (`TEndeEmi`). */
+export interface EnderecoEmitente {
+  readonly xLgr: string;
+  readonly nro: string;
+  readonly xCpl?: string;
+  readonly xBairro: string;
+  /** Código IBGE do município, 7 dígitos. */
+  readonly cMun: string;
+  readonly xMun: string;
+  readonly CEP?: string;
+  readonly UF: Uf;
+  readonly fone?: string;
+}
+
+/** Endereço de participante (`TEndereco`). No exterior, `UF: 'EX'`, `cMun: '9999999'` e `xMun: 'EXTERIOR'`. */
+export interface EnderecoParticipante {
+  readonly xLgr: string;
+  readonly nro: string;
+  readonly xCpl?: string;
+  readonly xBairro: string;
+  readonly cMun: string;
+  readonly xMun: string;
+  readonly CEP?: string;
+  readonly UF: UfCte;
+  /** Código do país no BACEN. */
+  readonly cPais?: string;
+  readonly xPais?: string;
+}
+
+/** Transportador que emite (`emit`). Pessoa física com inscrição estadual usa as séries 920 a 969. */
+export type Emitente = DocumentoPessoa & {
+  readonly IE: string;
+  /** IE do substituto tributário na UF do tomador. */
+  readonly IEST?: string;
+  readonly xNome: string;
+  readonly xFant?: string;
+  /** 1 Simples Nacional; 2 Simples com excesso de sublimite; 3 regime normal; 4 MEI. */
+  readonly CRT: '1' | '2' | '3' | '4';
+  readonly endereco: EnderecoEmitente;
+};
+
+export type Participante = DocumentoParticipante & {
+  /** Inscrição estadual, ou `ISENTO` para o contribuinte isento. Quem não é contribuinte não informa. */
+  readonly IE?: string;
+  /** Em homologação o montador troca pela literal que a SEFAZ exige (menos no tomador de fora do CT-e). */
+  readonly xNome: string;
+  readonly fone?: string;
+  readonly email?: string;
+  readonly endereco: EnderecoParticipante;
+};
+
+export type Remetente = Participante & { readonly xFant?: string };
+
+export type Destinatario = Participante & {
+  /** Inscrição na Suframa. */
+  readonly ISUF?: string;
+};
+
+/** Papel do tomador na prestação: 1 contribuinte do ICMS; 2 contribuinte isento de inscrição; 9 não contribuinte. */
+export type IndicadorIeTomador = '1' | '2' | '9';
+
+/**
+ * Tomador do serviço: um dos participantes do CT-e (`papel`) ou outra pessoa, com os dados dela (`outro`). Quem figura
+ * como não contribuinte usa `indIEToma` 9 mesmo que tenha inscrição estadual (observação da regra G064).
+ */
+export type Tomador =
+  | {
+      readonly papel: 'remetente' | 'expedidor' | 'recebedor' | 'destinatario';
+      readonly indIEToma: IndicadorIeTomador;
+      readonly outro?: never;
+    }
+  | {
+      readonly outro: Participante & { readonly xFant?: string };
+      readonly indIEToma: IndicadorIeTomador;
+      readonly papel?: never;
+    };
+
+/** Município de envio, de início ou de fim da prestação. No exterior, `9999999`, `EXTERIOR` e `EX`. */
+export interface Municipio {
+  readonly cMun: string;
+  readonly xMun: string;
+  readonly UF: UfCte;
+}
+
+/** Data de entrega programada (`Entrega`). */
+export type DataDeEntrega =
+  | { readonly tpPer: '0' }
+  | { readonly tpPer: '1' | '2' | '3'; readonly dProg: string }
+  | { readonly tpPer: '4'; readonly dIni: string; readonly dFim: string };
+
+/** Hora de entrega programada (`Entrega`), em `hh:mm:ss`. */
+export type HoraDeEntrega =
+  | { readonly tpHor: '0' }
+  | { readonly tpHor: '1' | '2' | '3'; readonly hProg: string }
+  | { readonly tpHor: '4'; readonly hIni: string; readonly hFim: string };
+
+export interface CampoDeObservacao {
+  readonly xCampo: string;
+  readonly xTexto: string;
+}
+
+/** Dados complementares (`compl`). */
+export interface Complemento {
+  readonly xCaracAd?: string;
+  readonly xCaracSer?: string;
+  /** Funcionário emissor. */
+  readonly xEmi?: string;
+  readonly fluxo?: {
+    readonly xOrig?: string;
+    /** Siglas das passagens (`pass/xPass`). */
+    readonly passagens?: readonly string[];
+    readonly xDest?: string;
+    readonly xRota?: string;
+  };
+  /** Previsão de entrega; o que não for informado sai como "sem data" ou "sem hora definida". */
+  readonly entrega?: { readonly data?: DataDeEntrega; readonly hora?: HoraDeEntrega };
+  readonly origCalc?: string;
+  readonly destCalc?: string;
+  readonly xObs?: string;
+  readonly obsCont?: readonly CampoDeObservacao[];
+  readonly obsFisco?: readonly CampoDeObservacao[];
+}
+
+/** Valores da prestação (`vPrest`). */
+export interface Prestacao {
+  /** Valor total da prestação; padrão, a soma dos componentes. */
+  readonly vTPrest?: DecimalInput;
+  /** Valor a receber; padrão, o total da prestação. */
+  readonly vRec?: DecimalInput;
+  readonly componentes?: readonly { readonly xNome: string; readonly vComp: DecimalInput }[];
+}
+
+/** Desoneração e código de benefício fiscal, que andam juntos (NT 2024.001). */
+export type BeneficioFiscal =
+  | { readonly vICMSDeson: DecimalInput; readonly cBenef: string }
+  | { readonly vICMSDeson?: never; readonly cBenef?: never };
+
+/**
+ * ICMS da prestação. O valor do imposto é opcional: sem ele, sai da base vezes a alíquota, com arredondamento comercial
+ * em duas casas. Três situações usam o CST 90 e se distinguem pelo campo próprio: `outraUF` (imposto devido à UF de
+ * início, quando não é a do emitente) e `indSN` (emitente do Simples Nacional).
+ */
+export type Icms =
+  | { readonly CST: '00'; readonly vBC: DecimalInput; readonly pICMS: DecimalInput; readonly vICMS?: DecimalInput }
+  | ({
+      readonly CST: '20';
+      readonly pRedBC: DecimalInput;
+      readonly vBC: DecimalInput;
+      readonly pICMS: DecimalInput;
+      readonly vICMS?: DecimalInput;
+    } & BeneficioFiscal)
+  | ({ readonly CST: '40' | '41' | '51' } & BeneficioFiscal)
+  | ({
+      readonly CST: '60';
+      readonly vBCSTRet: DecimalInput;
+      readonly pICMSSTRet: DecimalInput;
+      readonly vICMSSTRet?: DecimalInput;
+      readonly vCred?: DecimalInput;
+    } & BeneficioFiscal)
+  | ({
+      readonly CST: '90';
+      readonly pRedBC?: DecimalInput;
+      readonly vBC: DecimalInput;
+      readonly pICMS: DecimalInput;
+      readonly vICMS?: DecimalInput;
+      readonly vCred?: DecimalInput;
+      readonly outraUF?: false;
+      readonly indSN?: false;
+    } & BeneficioFiscal)
+  | ({
+      readonly CST: '90';
+      readonly outraUF: true;
+      readonly pRedBC?: DecimalInput;
+      readonly vBC: DecimalInput;
+      readonly pICMS: DecimalInput;
+      readonly vICMS?: DecimalInput;
+      readonly indSN?: false;
+    } & BeneficioFiscal)
+  | { readonly CST: '90'; readonly indSN: true; readonly outraUF?: false };
+
+/** Diferencial de alíquota na UF de fim, para tomador não contribuinte (`ICMSUFFim`). Os valores vão como informados. */
+export interface IcmsUfFim {
+  readonly vBCUFFim: DecimalInput;
+  readonly pFCPUFFim: DecimalInput;
+  readonly pICMSUFFim: DecimalInput;
+  readonly pICMSInter: DecimalInput;
+  readonly vFCPUFFim: DecimalInput;
+  readonly vICMSUFFim: DecimalInput;
+  readonly vICMSUFIni: DecimalInput;
+}
+
+/** Impostos (`imp`). O IBS e a CBS ainda não fazem parte do modelo. */
+export interface Impostos {
+  readonly icms: Icms;
+  readonly icmsUfFim?: IcmsUfFim;
+  /** Total aproximado dos tributos (Lei 12.741/2012). */
+  readonly vTotTrib?: DecimalInput;
+  readonly infAdFisco?: string;
+}
+
+export interface QuantidadeDeCarga {
+  /** 00 m³; 01 kg; 02 tonelada; 03 unidade; 04 litros; 05 MMBTU. */
+  readonly cUnid: '00' | '01' | '02' | '03' | '04' | '05';
+  /** Tipo da medida (`PESO BRUTO`, `CAIXAS`). */
+  readonly tpMed: string;
+  readonly qCarga: DecimalInput;
+}
+
+/** Carga (`infCarga`). */
+export interface Carga {
+  readonly vCarga: DecimalInput;
+  readonly proPred: string;
+  readonly xOutCat?: string;
+  readonly quantidades: readonly QuantidadeDeCarga[];
+  /** Valor para averbação do seguro, quando difere do valor da carga. */
+  readonly vCargaAverb?: DecimalInput;
+}
+
+/** Unidades em que o documento viaja: ou as de transporte (com as de carga dentro), ou só as de carga. */
+export type UnidadesDoDocumento =
+  | { readonly infUnidTransp?: readonly TUnidadeTransp[]; readonly infUnidCarga?: never }
+  | { readonly infUnidCarga?: readonly TUnidCarga[]; readonly infUnidTransp?: never };
+
+export type NfeTransportada = {
+  readonly chave: string;
+  readonly PIN?: string;
+  readonly dPrev?: string;
+} & UnidadesDoDocumento;
+
+/** Nota fiscal em papel, modelo 01, 1A, avulsa ou de produtor. */
+export type NfEmPapel = {
+  readonly nRoma?: string;
+  readonly nPed?: string;
+  readonly mod: '01' | '04';
+  readonly serie: string;
+  readonly nDoc: string;
+  readonly dEmi: string;
+  readonly vBC: DecimalInput;
+  readonly vICMS: DecimalInput;
+  readonly vBCST: DecimalInput;
+  readonly vST: DecimalInput;
+  readonly vProd: DecimalInput;
+  readonly vNF: DecimalInput;
+  readonly nCFOP: string;
+  readonly nPeso?: DecimalInput;
+  readonly PIN?: string;
+  readonly dPrev?: string;
+} & UnidadesDoDocumento;
+
+export type OutroDocumento = {
+  /** 00 declaração; 10 dutoviário; 59 CF-e SAT; 65 NFC-e; 99 outros. */
+  readonly tpDoc: '00' | '10' | '59' | '65' | '99';
+  readonly descOutros?: string;
+  readonly nDoc?: string;
+  readonly dEmi?: string;
+  readonly vDocFisc?: DecimalInput;
+  readonly dPrev?: string;
+} & UnidadesDoDocumento;
+
+/** Documentos transportados (`infDoc`): um tipo só por CT-e. A DC-e ainda não faz parte do modelo. */
+export type Documentos =
+  | { readonly nfe: readonly NfeTransportada[]; readonly nf?: never; readonly outros?: never }
+  | { readonly nf: readonly NfEmPapel[]; readonly nfe?: never; readonly outros?: never }
+  | { readonly outros: readonly OutroDocumento[]; readonly nfe?: never; readonly nf?: never };
+
+/** Documento de transporte anterior em papel. */
+export interface DocumentoAnteriorEmPapel {
+  readonly tpDoc: '07' | '08' | '09' | '10' | '11' | '12' | '13';
+  readonly serie: string;
+  readonly subser?: string;
+  readonly nDoc: string;
+  readonly dEmi: string;
+}
+
+/** Transportador anterior e os documentos dele (`emiDocAnt`), na subcontratação e no redespacho. */
+export type TransporteAnterior = DocumentoParticipante & {
+  readonly IE?: string;
+  readonly UF?: UfCte;
+  readonly xNome: string;
+  /** Chaves dos CT-e anteriores. */
+  readonly cte?: readonly string[];
+  readonly papel?: readonly DocumentoAnteriorEmPapel[];
+};
+
+/** Ordem de coleta associada (`occ`). */
+export interface OrdemDeColeta {
+  readonly serie?: string;
+  readonly nOcc: string;
+  readonly dEmi: string;
+  readonly emitente: {
+    readonly CNPJ: string;
+    readonly cInt?: string;
+    readonly IE: string;
+    readonly UF: UfCte;
+    readonly fone?: string;
+  };
+}
+
+/** Modal rodoviário (`rodo`). */
+export interface Rodoviario {
+  /** RNTRC do emitente, 8 dígitos, ou `ISENTO`. */
+  readonly RNTRC: string;
+  readonly ordensDeColeta?: readonly OrdemDeColeta[];
+}
+
+/** Veículo novo transportado (`veicNovos`). */
+export interface VeiculoNovo {
+  readonly chassi: string;
+  readonly cCor: string;
+  readonly xCor: string;
+  readonly cMod: string;
+  readonly vUnit: DecimalInput;
+  readonly vFrete: DecimalInput;
+}
+
+/** Cobrança (`cobr`). */
+export interface Cobranca {
+  readonly fatura?: {
+    readonly nFat?: string;
+    readonly vOrig?: DecimalInput;
+    readonly vDesc?: DecimalInput;
+    readonly vLiq?: DecimalInput;
+  };
+  readonly duplicatas?: readonly { readonly nDup?: string; readonly dVenc?: string; readonly vDup?: DecimalInput }[];
+}
+
+/** Responsável técnico (`infRespTec`). */
+export interface ResponsavelTecnico {
+  readonly CNPJ: string;
+  readonly xContato: string;
+  readonly email: string;
+  readonly fone: string;
+}
+
+/** Tipo do serviço: 0 normal; 1 subcontratação; 2 redespacho; 3 redespacho intermediário. */
+export type TipoDeServico = '0' | '1' | '2' | '3';
+
+/** CT-e modelo 57 normal, rodoviário. */
+export interface DadosCte {
+  readonly serie: number | string;
+  readonly nCT: number | string;
+  /** Código numérico da chave, 8 dígitos; sorteado quando ausente. */
+  readonly cCT?: string;
+  readonly CFOP: string;
+  readonly natOp: string;
+  /** Padrão `0`, normal. */
+  readonly tpServ?: TipoDeServico;
+  /** Formato do DACTE: 1 retrato (padrão); 2 paisagem. */
+  readonly tpImp?: '1' | '2';
+  /** De onde o CT-e é transmitido; padrão, o município do emitente. */
+  readonly envio?: Municipio;
+  readonly inicio: Municipio;
+  readonly fim: Municipio;
+  /** O recebedor retira a carga na filial, porto ou estação de destino. Padrão `false`. */
+  readonly retira?: boolean;
+  readonly xDetRetira?: string;
+  readonly tomador: Tomador;
+  readonly complemento?: Complemento;
+  readonly emitente: Emitente;
+  readonly remetente?: Remetente;
+  readonly expedidor?: Participante;
+  readonly recebedor?: Participante;
+  readonly destinatario?: Destinatario;
+  readonly prestacao: Prestacao;
+  readonly impostos: Impostos;
+  readonly carga: Carga;
+  readonly documentos?: Documentos;
+  readonly transportesAnteriores?: readonly TransporteAnterior[];
+  readonly rodoviario: Rodoviario;
+  readonly veiculosNovos?: readonly VeiculoNovo[];
+  readonly cobranca?: Cobranca;
+  /** Quem pode baixar o XML, até 10, fora os participantes. */
+  readonly autXML?: readonly DocumentoPessoa[];
+  readonly respTec?: ResponsavelTecnico;
+}

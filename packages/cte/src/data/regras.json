@@ -1,0 +1,63 @@
+{
+  "descricao": "Tabelas das regras de validação do CT-e modelo 57 que o montador confere antes de assinar: CFOP aceitos, UFs que recusam o tomador isento de IE, séries reservadas, limites e idade das chaves relacionadas.",
+  "atualizadoEm": "2026-12-23",
+  "cfop": {
+    "valores": [
+      "5351",
+      "5352",
+      "5353",
+      "5354",
+      "5355",
+      "5356",
+      "5357",
+      "5359",
+      "5360",
+      "5601",
+      "5602",
+      "5603",
+      "5605",
+      "5606",
+      "5932",
+      "5949",
+      "6351",
+      "6352",
+      "6353",
+      "6354",
+      "6355",
+      "6356",
+      "6357",
+      "6359",
+      "6360",
+      "6603",
+      "6932",
+      "6949",
+      "7358",
+      "7949"
+    ],
+    "foraDaUfDoEmitente": ["5932", "6932"],
+    "fonte": "MOC CT-e 4.00 Visão Geral, item 12 (relação de CFOP válidos); Anexo I, regras G049 (676), G051 (524) e G052 (908)"
+  },
+  "tomadorIsento": {
+    "ufsQueRecusam": ["AM", "BA", "CE", "GO", "MG", "MS", "MT", "PE", "RN", "SE", "SP", "PI", "PA", "RJ"],
+    "fonte": "CT-e NT 2025.001 v1.14b, item 15, regra G024 (617)"
+  },
+  "series": {
+    "reservadas": [890, 899],
+    "cpf": [920, 969],
+    "fonte": "MOC CT-e 4.00 Anexo I, regra G006 (670) e campo emit/CPF do leiaute (série de emitente pessoa física)"
+  },
+  "limites": {
+    "vTPrest": "9999999.99",
+    "documentos": 2000,
+    "fonte": "MOC CT-e 4.00 Anexo I, regra G046 (650), que a SEFAZ pode aumentar por contribuinte; NT 2025.001 v1.14b, regra G045a (601)"
+  },
+  "chaveAntiga": {
+    "meses": 6,
+    "fonte": "CT-e NT 2024.001 v1.04, regras G040a (930) e G065a (931): ano e mês da chave anteriores a 6 meses da autorização. O sinete confere contra a data de emissão e aceita o próprio mês limite."
+  },
+  "suframa": {
+    "ufs": ["AC", "AM", "RO", "RR"],
+    "municipios": ["1600303", "1600600"],
+    "fonte": "MOC CT-e 4.00 Anexo I, regra G131 (251): AC, AM, RO, RR e, no AP, Macapá e Santana"
+  }
+}

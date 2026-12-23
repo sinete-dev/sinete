@@ -1,0 +1,261 @@
+/** Documentos transportados e de transporte anterior (`infDoc` e `docAnt`), com as regras do Anexo I. */
+
+import { lerChaveAcesso } from '@sinete/validators';
+import regras from '../data/regras.json' with { type: 'json' };
+import { D1203_OPC, D1302, D1302_OPC } from '../decimal.ts';
+import type { RegraMoc } from '../issues.ts';
+import type { DadosCte, Documentos, NfEmPapel, OutroDocumento, UnidadesDoDocumento } from '../model.ts';
+import type { Ctx, Obj } from './contexto.ts';
+import { baseDoDocumento, clean, lista, numeroDoDocumento } from './contexto.ts';
+import type { Montado } from './participantes.ts';
+
+interface TipoDeChave {
+  readonly mod: string;
+  readonly nome: string;
+  readonly invalida: RegraMoc;
+  readonly antiga: RegraMoc;
+  readonly repetida: RegraMoc;
+}
+
+const NFE: TipoDeChave = {
+  mod: '55',
+  nome: 'NF-e',
+  invalida: ['G040', '843'],
+  antiga: ['G040a', '930'],
+  repetida: ['G039', '527'],
+};
+const CTE: TipoDeChave = {
+  mod: '57',
+  nome: 'CT-e anterior',
+  invalida: ['G065', '844'],
+  antiga: ['G065a', '931'],
+  repetida: ['G061', '543'],
+};
+
+/** Mês (em meses corridos) da emissão, para a idade das chaves. */
+export interface Emissao {
+  readonly interestadual: boolean;
+  /** `ano * 12 + mês` da emissão. */
+  readonly mes: number;
+}
+
+/** Confere uma chave relacionada e a devolve normalizada, com as 14 posições do emitente dela (`000` e o CPF, ou o CNPJ). */
+function chave(
+  ctx: Ctx,
+  valor: string,
+  caminho: string,
+  tipo: TipoDeChave,
+  vistas: Map<string, string>,
+  emissao: Emissao,
+): { readonly chave: string; readonly emitente: string | undefined } {
+  const r = lerChaveAcesso(valor, { caminho });
+  if (!r.ok || r.valor.mod !== tipo.mod) {
+    const motivo = r.ok ? `modelo ${r.valor.mod} diferente de ${tipo.mod}` : r.erro.mensagem;
+    ctx.issues.regra(caminho, 'chave_invalida', `chave de ${tipo.nome} inválida: ${motivo}`, tipo.invalida);
+    return { chave: valor, emitente: undefined };
+  }
+  const c = r.valor;
+  if (c.ano * 12 + c.mes < emissao.mes - regras.chaveAntiga.meses) {
+    const mensagem = `chave de ${tipo.nome} anterior a ${regras.chaveAntiga.meses} meses da emissão`;
+    ctx.issues.regra(caminho, 'chave_invalida', mensagem, tipo.antiga);
+  }
+  const anterior = vistas.get(c.chave);
+  if (anterior === undefined) vistas.set(c.chave, caminho);
+  else ctx.issues.regra(caminho, 'duplicado', `chave de ${tipo.nome} repetida (já em ${anterior})`, tipo.repetida);
+  return { chave: c.chave, emitente: c.emitente };
+}
+
+function unidades(ctx: Ctx, d: UnidadesDoDocumento, caminho: string): Obj {
+  const carga = lista(d.infUnidCarga);
+  const transporte = lista(d.infUnidTransp);
+  if (carga !== undefined && transporte !== undefined) {
+    ctx.issues.add(caminho, 'combinacao_invalida', 'informe infUnidTransp ou infUnidCarga, não os dois');
+  }
+  return { infUnidCarga: carga, infUnidTransp: transporte };
+}
+
+function nfEmPapel(ctx: Ctx, d: NfEmPapel, caminho: string): Obj {
+  const valor = (campo: 'vBC' | 'vICMS' | 'vBCST' | 'vST' | 'vProd' | 'vNF'): string =>
+    ctx.reqTexto(d[campo], `${caminho}.${campo}`, D1302);
+  return clean({
+    nRoma: d.nRoma,
+    nPed: d.nPed,
+    mod: d.mod,
+    serie: d.serie,
+    nDoc: d.nDoc,
+    dEmi: ctx.data(d.dEmi, `${caminho}.dEmi`),
+    vBC: valor('vBC'),
+    vICMS: valor('vICMS'),
+    vBCST: valor('vBCST'),
+    vST: valor('vST'),
+    vProd: valor('vProd'),
+    vNF: valor('vNF'),
+    nCFOP: d.nCFOP,
+    nPeso: ctx.texto(d.nPeso, `${caminho}.nPeso`, D1203_OPC),
+    PIN: d.PIN,
+    dPrev: d.dPrev === undefined ? undefined : ctx.data(d.dPrev, `${caminho}.dPrev`),
+    ...unidades(ctx, d, caminho),
+  });
+}
+
+function outro(ctx: Ctx, d: OutroDocumento, caminho: string, interestadual: boolean): Obj {
+  if (interestadual && (d.tpDoc === '59' || d.tpDoc === '65')) {
+    ctx.issues.regra(`${caminho}.tpDoc`, 'campo_invalido', 'CF-e SAT e NFC-e não acobertam prestação interestadual', [
+      'G045',
+      '813',
+    ]);
+  }
+  return clean({
+    tpDoc: d.tpDoc,
+    descOutros: d.descOutros,
+    nDoc: d.nDoc,
+    dEmi: d.dEmi === undefined ? undefined : ctx.data(d.dEmi, `${caminho}.dEmi`),
+    vDocFisc: ctx.texto(d.vDocFisc, `${caminho}.vDocFisc`, D1302_OPC),
+    dPrev: d.dPrev === undefined ? undefined : ctx.data(d.dPrev, `${caminho}.dPrev`),
+    ...unidades(ctx, d, caminho),
+  });
+}
+
+const TIPOS = ['nfe', 'nf', 'outros'] as const;
+
+/** `infDoc`: obrigatório fora do redespacho intermediário, vedado nele, com um tipo de documento só. */
+export function montarDocumentos(ctx: Ctx, entrada: DadosCte, emissao: Emissao): Obj | undefined {
+  const d: Documentos | undefined = entrada.documentos;
+  const informados = d === undefined ? [] : TIPOS.filter((t) => (d[t]?.length ?? 0) > 0);
+  if (entrada.tpServ === '3') {
+    if (informados.length > 0) {
+      ctx.issues.regra(
+        'documentos',
+        'combinacao_invalida',
+        'o redespacho intermediário não relaciona os documentos transportados',
+        ['G037', '694'],
+      );
+    }
+    return undefined;
+  }
+  const [tipo, segundo] = informados;
+  if (d === undefined || tipo === undefined) {
+    ctx.issues.regra('documentos', 'campo_obrigatorio', 'informe os documentos transportados', ['G036', '693']);
+    return undefined;
+  }
+  if (segundo !== undefined) {
+    ctx.issues.add(
+      `documentos.${segundo}`,
+      'combinacao_invalida',
+      `um tipo só de documento: ${informados.join(' ou ')}`,
+    );
+  }
+  if ((d[tipo]?.length ?? 0) > regras.limites.documentos) {
+    ctx.issues.regra(
+      `documentos.${tipo}`,
+      'campo_invalido',
+      `no máximo ${regras.limites.documentos} documentos (tem ${d[tipo]?.length})`,
+      ['G045a', '601'],
+    );
+  }
+  const vistas = new Map<string, string>();
+  switch (tipo) {
+    case 'nfe':
+      return {
+        infNFe: (d.nfe ?? []).map((x, n) => {
+          const caminho = `documentos.nfe[${n}]`;
+          return clean({
+            chave: chave(ctx, x.chave, `${caminho}.chave`, NFE, vistas, emissao).chave,
+            PIN: x.PIN,
+            dPrev: x.dPrev === undefined ? undefined : ctx.data(x.dPrev, `${caminho}.dPrev`),
+            ...unidades(ctx, x, caminho),
+          });
+        }),
+      };
+    case 'nf':
+      return { infNF: (d.nf ?? []).map((x, n) => nfEmPapel(ctx, x, `documentos.nf[${n}]`)) };
+    case 'outros':
+      return {
+        infOutros: (d.outros ?? []).map((x, n) => outro(ctx, x, `documentos.outros[${n}]`, emissao.interestadual)),
+      };
+  }
+}
+
+/** `docAnt`: obrigatório na subcontratação e no redespacho, vedado no serviço normal. */
+export function montarTransportesAnteriores(
+  ctx: Ctx,
+  entrada: DadosCte,
+  tomador: Montado | undefined,
+  emissao: Emissao,
+): Obj | undefined {
+  const anteriores = entrada.transportesAnteriores ?? [];
+  const normal = (entrada.tpServ ?? '0') === '0';
+  if (anteriores.length === 0) {
+    if (!normal) {
+      ctx.issues.regra(
+        'transportesAnteriores',
+        'campo_obrigatorio',
+        'subcontratação e redespacho exigem os documentos de transporte anterior',
+        ['G059', '521'],
+      );
+    }
+    return undefined;
+  }
+  if (normal) {
+    ctx.issues.regra(
+      'transportesAnteriores',
+      'combinacao_invalida',
+      'o serviço normal não tem documento de transporte anterior',
+      ['G060', '747'],
+    );
+  }
+  const vistas = new Map<string, string>();
+  return {
+    emiDocAnt: anteriores.map((a, n) => {
+      const caminho = `transportesAnteriores[${n}]`;
+      const doc = ctx.doc(a, caminho);
+      const numero = numeroDoDocumento(doc);
+      const cte = a.cte ?? [];
+      const papel = a.papel ?? [];
+      if (cte.length === 0 && papel.length === 0) {
+        ctx.issues.add(
+          caminho,
+          'campo_obrigatorio',
+          'informe os CT-e ou os documentos em papel do transporte anterior',
+        );
+      }
+      if ((a.IE === undefined) !== (a.UF === undefined)) {
+        ctx.issues.add(caminho, 'combinacao_invalida', 'IE e UF do transporte anterior vão juntas');
+      }
+      const chaves = cte.map((c, k) => {
+        const onde = `${caminho}.cte[${k}]`;
+        const lida = chave(ctx, c, onde, CTE, vistas, emissao);
+        if (lida.emitente !== undefined && doc !== undefined && lida.emitente !== numero?.padStart(14, '0')) {
+          ctx.issues.regra(onde, 'chave_invalida', 'o emitente do CT-e anterior não é o informado', ['G062', '733']);
+        }
+        return { chCTe: lida.chave };
+      });
+      if (cte.length > 0 && tomador?.doc !== undefined && doc !== undefined) {
+        if (baseDoDocumento(tomador.doc) !== baseDoDocumento(doc)) {
+          ctx.issues.regra(
+            caminho,
+            'tomador_invalido',
+            'o tomador tem de ser o transportador do documento anterior (mesma base do CNPJ, ou o CPF)',
+            ['G063', '745'],
+          );
+        }
+      }
+      const idDocAnt: Obj[] = [];
+      if (papel.length > 0) {
+        idDocAnt.push({
+          idDocAntPap: papel.map((p, k) =>
+            clean({
+              tpDoc: p.tpDoc,
+              serie: p.serie,
+              subser: p.subser,
+              nDoc: p.nDoc,
+              dEmi: ctx.data(p.dEmi, `${caminho}.papel[${k}].dEmi`),
+            }),
+          ),
+        });
+      }
+      if (chaves.length > 0) idDocAnt.push({ idDocAntEle: chaves });
+      return clean({ ...doc, IE: a.IE, UF: a.UF, xNome: a.xNome, idDocAnt });
+    }),
+  };
+}
