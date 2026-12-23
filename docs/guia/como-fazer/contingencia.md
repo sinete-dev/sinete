@@ -76,7 +76,7 @@ console.log(nota.tipo, nota.cStat);
 - **Número novo.** Não use o número de uma nota já transmitida com outro `tpEmis`: ela pode ter sido autorizada.
 - **Quem não pode.** Paraná e Paraíba não permitem EPEC desde 05/10/2026 (rejeição 121). A montagem recusa, e também a emissão há mais de um dia, a série fora de 0 a 889 e 920 a 969 e o emitente sem inscrição estadual.
 - **Prazo da nota.** Transmita a nota assim que a SEFAZ voltar. O prazo legal é de 168 horas da emissão (`prazoContingencia`), e a UF pode dar menos. Um EPEC sem nota há mais de 168 horas do registro (`prazoConciliacaoEpec`) bloqueia novos EPEC do emitente: rejeição 142, com as chaves em `pendentes`.
-- **468 logo depois do registro.** O Ambiente Nacional leva alguns minutos para compartilhar o EPEC com a UF. Espere e reenvie a mesma nota.
+- **468 logo depois do registro.** O Ambiente Nacional leva alguns minutos para compartilhar o EPEC com a UF. Espere e reenvie a mesma nota. Se ela foi emitida pelo emissor, os bytes continuam gravados depois do 468, e `retomar` os reenvia.
 - **Sem resposta no registro.** Reenvie o mesmo evento. O 573 diz que a chave já tem um EPEC, mas não traz o protocolo. Ele vem de `recuperarEventoRegistrado(cliente, chave, '110140')`, que consulta a UF e por isso só responde quando ela volta.
 - **Desistência.** Não existe cancelamento de EPEC: autorize a nota e cancele-a. O número também não pode ser inutilizado (rejeição 241).
 - **Impressão.** O DANFE só vale depois do registro. Passe o protocolo do evento em `epec`, como em [Documentos auxiliares](documentos-auxiliares.md), e imprima ao menos duas vias: uma acompanha a mercadoria, a outra fica com o emitente.
