@@ -29,7 +29,11 @@ export type CodigoOcorrenciaCte = (typeof CODIGOS_OCORRENCIA_CTE)[number];
 export type RegraMoc = readonly [regra: string, cStat: string];
 
 export class Issues {
-  readonly list: Ocorrencia[] = [];
+  readonly list: Ocorrencia[];
+
+  constructor() {
+    this.list = [];
+  }
 
   /** Ocorrência sobre a entrada, a não ser que `origem` diga outra coisa (ADR 0011). */
   add(caminho: string, code: CodigoOcorrenciaCte, mensagem: string, origem: OrigemOcorrencia = 'entrada'): void {

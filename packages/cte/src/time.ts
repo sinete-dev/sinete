@@ -21,8 +21,3 @@ export function deslocamentoDaUf(uf: Uf): number {
 export function formatarDh(date: Instante, offsetMinutes: number): string {
   return formatarDataHoraComFuso(date, offsetMinutes);
 }
-
-/** Data civil (`AAAA-MM-DD`) do instante no deslocamento dado. */
-export function dataDe(date: Instante, offsetMinutes: number): string {
-  return formatarDh(date, offsetMinutes).slice(0, 10);
-}
