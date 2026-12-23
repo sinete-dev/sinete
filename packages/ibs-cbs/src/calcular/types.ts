@@ -105,7 +105,8 @@ export interface CreditoPresumidoZfm {
 /**
  * O que o item monofásico informa, com os nomes do leiaute (NT 2025.002, UB84). O motor calcula os valores, a quantidade
  * de biocombustível da diferença de mistura e os totais do item. As alíquotas vêm de quem integra: a tabela por produto
- * que a NT cita ainda não foi publicada. O motor não aplica a elas o redutor da compra governamental.
+ * que a NT cita ainda não foi publicada. `aliquotaDaCbsMonofasica` traz as da CBS, das portarias do Ministério da
+ * Fazenda. O motor não aplica a elas o redutor da compra governamental.
  *
  * Cada tributo vai numa das duas formas, ad rem (valor por unidade de medida) ou ad valorem (percentual), pelo ano da
  * emissão: `formasDaMonofasia` diz qual. Os grupos dentro dela seguem o cClassTrib.

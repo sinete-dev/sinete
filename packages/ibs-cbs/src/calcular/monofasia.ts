@@ -7,6 +7,7 @@
 import type { RegimeDaVirada } from '@sinete/core';
 import { dataDoRegime } from '@sinete/core';
 import type { RegistroClassTrib } from '@sinete/ibs-cbs-dados';
+import cbsData from './data/cbs-combustiveis.json' with { type: 'json' };
 import data from './data/monofasia.json' with { type: 'json' };
 import { Decimal, sum } from './decimal.ts';
 import { checkGroup, decimalInput, fail, percentInput } from './entrada.ts';
@@ -38,6 +39,51 @@ export function formasDaMonofasia(emissao: DataIso, regimeDaVirada?: RegimeDaVir
   const forma = (tributo: 'IBS' | 'CBS'): FormaDaMonofasia =>
     formaNoDia(dataDoRegime(emissao, tributo, regimeDaVirada), tributo);
   return { IBS: forma('IBS'), CBS: forma('CBS') };
+}
+
+/** Combustíveis do anexo da Portaria MF nº 3.074/2026, na ordem dos incisos I a VIII. */
+export type CombustivelMonofasico =
+  | 'gasolina'
+  | 'etanol_anidro'
+  | 'diesel'
+  | 'biodiesel'
+  | 'glp'
+  | 'etanol_hidratado'
+  | 'querosene_de_aviacao'
+  | 'oleo_combustivel';
+
+export interface AliquotaDaCbsMonofasica {
+  /** Valor por unidade de medida, pronto para o `adRemCBS` da nota. */
+  readonly adRemCBS: string;
+  /** Unidade da base. O litro é o do volume convertido a 20 °C (art. 1º, parágrafo único). */
+  readonly unidade: 'litro' | 'kg';
+  /** Texto do anexo, com as exceções que ele traz. */
+  readonly descricao: string;
+  /** Portaria de onde vem a alíquota. */
+  readonly fonte: string;
+  /** O que muda a aplicação da tabela no período. */
+  readonly observacao?: string;
+}
+
+/**
+ * Alíquota da CBS por unidade de medida no dia do fato gerador, pela Portaria MF nº 3.074/2026 e, a partir de
+ * 01/03/2027, pelo anexo da Portaria MF nº 3.543/2026. `undefined` antes de 08/01/2027, o 91º dia da publicação. A tabela
+ * de janeiro e fevereiro traz em `observacao` o adiamento da cobrança pelo STF. As portarias não tratam do IBS.
+ */
+export function aliquotaDaCbsMonofasica(
+  combustivel: CombustivelMonofasico,
+  dia: DataIso,
+): AliquotaDaCbsMonofasica | undefined {
+  const tabela = cbsData.tabelas.find((t) => t.inicio <= dia && (t.fim === null || dia <= t.fim));
+  const linha = tabela?.aliquotas.find((a) => a.combustivel === combustivel);
+  if (tabela === undefined || linha === undefined) return undefined;
+  return {
+    adRemCBS: linha.adRemCBS,
+    unidade: linha.unidade as 'litro' | 'kg',
+    descricao: linha.descricao,
+    fonte: tabela.fonte.titulo,
+    ...(tabela.observacao !== undefined && { observacao: tabela.observacao }),
+  };
 }
 
 const GRUPOS = ['gMonoPadrao', 'gMonoReten', 'gMonoRet', 'gpBioDiferenca'] as const;
