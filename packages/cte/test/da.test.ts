@@ -4,7 +4,8 @@ import * as f from '../src/da/formato.ts';
 import type { Documento } from '../src/da/index.ts';
 import { dacte, ErroDa, gerarHtml, gerarPdf, gerarSvg } from '../src/da/index.ts';
 import { quebrar } from '../src/da/tela.ts';
-import { CNPJ_TERCEIRO, chaveDoc, cte, subcontratacao } from './helpers/cte.ts';
+import type { Destinatario, EnderecoParticipante, Remetente } from '../src/index.ts';
+import { CNPJ_TERCEIRO, chaveDoc, cte, outraPessoa, SAO_PAULO, subcontratacao } from './helpers/cte.ts';
 import { casosDacte, cteProc, deProducao, LONGO, OFFLINE, semProtocolo } from './helpers/dacte.ts';
 import { autorizado, certificado } from './helpers/sim.ts';
 
@@ -98,6 +99,63 @@ describe('conteúdo', () => {
     }
   });
 
+  test('o texto que não cabe no campo sai inteiro nas observações, e os quadros não se sobrepõem', async () => {
+    const longo = (n: string): string => `${n} ${'QUILOMETRO CEM DA MARGEM DIREITA '.repeat(7)}`.trim().slice(0, 250);
+    const endereco = (n: string, base: EnderecoParticipante): EnderecoParticipante => ({
+      ...base,
+      xLgr: longo(`RODOVIA ${n}`),
+      xCpl: 'GALPAO SETE, DOCA DOZE, FUNDOS',
+    });
+    const nome = 'WMWMWM ARMAZENS GERAIS E MOVIMENTACAO DE MERCADORIAS WMWMWM SA';
+    const c = cte();
+    const dados = cte({
+      emitente: {
+        ...c.emitente,
+        endereco: {
+          ...c.emitente.endereco,
+          xLgr: longo('RODOVIA EMITENTE').slice(0, 60).trim(),
+          xCpl: longo('GALPAO').slice(0, 60).trim(),
+          xBairro: longo('DISTRITO').slice(0, 60).trim(),
+        },
+      },
+      remetente: { ...(c.remetente as Remetente), endereco: endereco('REM', c.emitente.endereco) },
+      destinatario: { ...(c.destinatario as Destinatario), endereco: endereco('DEST', SAO_PAULO) },
+      expedidor: outraPessoa({ xNome: nome, endereco: endereco('EXPED', SAO_PAULO) }),
+      recebedor: outraPessoa({ xNome: nome, endereco: endereco('RECEB', SAO_PAULO) }),
+      complemento: { fluxo: { passagens: Array.from({ length: 30 }, (_, i) => `PATIO ${i + 1}`) } },
+      documentos: {
+        outros: Array.from({ length: 3 }, (_, i) => ({
+          tpDoc: '99' as const,
+          descOutros: `DECLARACAO ${i + 1} ${'DE TRANSPORTE DE BENS '.repeat(4)}`.trim(),
+          nDoc: String(i + 1),
+        })),
+      },
+    });
+    const xml = deProducao(await cteProc(dados));
+    const d = dacte(trocar(xml, /(<exped>.*?<xNome>)[^<]*/, `$1${nome}`));
+    expect(d.estatisticas.cortados).toBe(0);
+    const corrido = textosDe(d).join(' ');
+    // As observações são o único texto em 6,5 pt fora dos títulos, e passam para a folha seguinte.
+    const observacoes = d.paginas
+      .flatMap((p) =>
+        p.ops.flatMap((op) => (op.t === 'texto' && op.tamanho === 6.5 && op.fonte === 'Helvetica' ? [op.s] : [])),
+      )
+      .join(' ');
+    expect(observacoes).toContain(longo('DISTRITO').slice(0, 60).trim());
+    for (const n of ['REM', 'DEST', 'EXPED', 'RECEB']) expect(observacoes).toContain(longo(`RODOVIA ${n}`));
+    expect(observacoes).toContain(`EXPEDIDOR: ${nome}`);
+    expect(observacoes).toMatch(/PASSAGENS DO FLUXO: PATIO 1, .*PATIO 30/);
+    expect(corrido.split('DE TRANSPORTE DE BENS').length).toBe(1 + 12);
+    // As faixas de título ficam em ordem e separadas, e nenhuma caixa tem altura negativa.
+    for (const p of d.paginas) {
+      const caixas = p.ops.flatMap((op) => (op.t === 'retangulo' ? [op] : []));
+      for (const op of caixas) expect(op.h).toBeGreaterThan(0);
+      const faixas = caixas.filter((op) => op.preenchimento !== undefined && op.w > 190).map((op) => op.y);
+      const ordenadas = [...faixas].sort((x, y) => x - y);
+      for (const [i, y] of ordenadas.entries()) if (i > 0) expect(y - (ordenadas[i - 1] as number)).toBeGreaterThan(6);
+    }
+  });
+
   test('expedidor e recebedor só aparecem quando existem', () => {
     expect(textosDe(casos.producao as Documento)).not.toContain('EXPEDIDOR:');
     expect(textosDe(casos.longo as Documento)).toEqual(expect.arrayContaining(['EXPEDIDOR:', 'RECEBEDOR:']));
@@ -165,7 +223,12 @@ describe('conteúdo', () => {
     expect(textosDe(dacte(complementar))).toContain('CT-e COMPLEMENTADO');
   });
 
-  test('a NF-e de emitente pessoa física mostra o CPF que está na chave', () => {
+  test('a chave de emitente pessoa física mostra o CPF', () => {
+    const cteDele = chaveDoc(4, '57', { emitente: '00011144477735', serie: 920 });
+    const sub = `<infCteSub><chCte>${cteDele}</chCte></infCteSub></infCTeNorm>`;
+    expect(textosDe(dacte(trocar(simples, '</infCTeNorm>', sub)))).toEqual(
+      expect.arrayContaining(['CT-e SUBSTITUÍDO', '111.444.777-35', '920/4']),
+    );
     const chave = chaveDoc(3, '55', { emitente: '00011144477735', serie: 920 });
     const xml = trocar(simples, /<infDoc>.*<\/infDoc>/, `<infDoc><infNFe><chave>${chave}</chave></infNFe></infDoc>`);
     expect(textosDe(dacte(xml))).toEqual(expect.arrayContaining(['111.444.777-35', '920/3']));

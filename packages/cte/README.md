@@ -156,7 +156,7 @@ import { dacte, gerarPdf } from '@sinete/cte/da';
 const pdf = gerarPdf(dacte(cteProc, { logo }));
 ```
 
-- **Nada some.** Documentos originários, componentes, observações e veículos novos que não cabem na primeira folha continuam nas seguintes, com o cabeçalho repetido. O texto cortado aparece contado em `estatisticas.cortados`.
+- **Nada some.** Documentos originários, componentes, observações e veículos novos que não cabem na primeira folha continuam nas seguintes, com o cabeçalho repetido. O texto que não cabe no campo dele sai inteiro nas observações gerais, com o nome do campo.
 - **Situação.** Sem protocolo, o DACTE sai com a marca "SEM VALOR FISCAL". Na off-line, sai com "EMITIDO EM CONTINGÊNCIA OFF-LINE" (Ajuste SINIEF 09/07, cláusula décima terceira).
 - **Cancelamento.** Passe o `procEventoCTe` em `cancelado`. O evento de outro CT-e, ou não registrado, lança `ErroDa` com `evento_incompativel`. Com `true`, a marca sai sem protocolo.
 - **IBS e CBS.** O modelo oficial não tem quadro para eles. Os valores saem nas observações gerais.

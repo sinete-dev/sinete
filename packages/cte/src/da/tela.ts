@@ -1,7 +1,7 @@
 /**
  * Desenho sobre o `Documento` do `@sinete/da`, em milímetros. O texto que não cabe na linha reduz até 6 pt, depois quebra
- * onde há altura, e só então termina em reticências, com o corte contado em `estatisticas` (a regra do ADR 0006,
- * decisão 7). As primitivas do `@sinete/da` são internas: na publicação, o DACTE passa a usar as de lá.
+ * onde há altura, e só então termina em reticências (a regra do ADR 0006, decisão 7). O texto com rótulo que não coube vai
+ * inteiro para `sobras`, que o leiaute põe nas observações. O sem rótulo conta em `cortados`. As primitivas do `@sinete/da` são internas: na publicação, o DACTE passa a usar as de lá.
  */
 
 import type { NomeDaFonte, Op } from '@sinete/da';
@@ -19,6 +19,8 @@ export interface EstiloTexto {
   readonly alinhamento?: Alinhamento;
   /** Menor tamanho aceito antes de cortar. Padrão: 6 pt. */
   readonly minimo?: number;
+  /** Nome do campo nas observações, quando o texto não cabe. */
+  readonly rotulo?: string;
 }
 
 const fonteDe = (negrito: boolean | undefined): NomeDaFonte => (negrito ? 'Helvetica-Bold' : 'Helvetica');
@@ -59,12 +61,18 @@ export class Tela {
   reduzidos: number;
   quebrados: number;
   cortados: number;
+  /** Textos inteiros que não couberam no campo, com o rótulo. */
+  readonly sobras: string[];
+  /** Quadro em desenho, na frente do rótulo das sobras (`REMETENTE`). */
+  quadro: string;
 
   constructor() {
     this.ops = [];
     this.reduzidos = 0;
     this.quebrados = 0;
     this.cortados = 0;
+    this.sobras = [];
+    this.quadro = '';
   }
 
   caixa(x: number, y: number, w: number, h: number): void {
@@ -88,7 +96,7 @@ export class Tela {
     }
     if (tamanho < nominal) this.reduzidos++;
     if (medido.w > w) {
-      this.cortados++;
+      this.sobrar(s, estilo.rotulo);
       let resto = medido.s;
       while (resto !== '' && medido.w > w) {
         resto = resto.slice(0, -1);
@@ -101,6 +109,11 @@ export class Tela {
     this.ops.push({ t: 'texto', x: x + recuo, y: y + subida(nominal), fonte, tamanho, ...medido });
   }
 
+  private sobrar(s: string, rotulo: string | undefined): void {
+    if (rotulo === undefined) this.cortados++;
+    else this.sobras.push(`${[this.quadro, rotulo.replace(/:$/, '')].filter(Boolean).join(', ')}: ${s}`);
+  }
+
   /** Texto em até `maximo` linhas a partir do topo `y`. */
   bloco(s: string, x: number, y: number, w: number, maximo: number, estilo: EstiloTexto = {}): void {
     const nominal = estilo.tamanho ?? 7;
@@ -111,10 +124,30 @@ export class Tela {
     }
     const linhas = quebrar(s, w, minimo, estilo.negrito);
     this.quebrados++;
+    this.linhas(s, linhas, x, y, w, maximo, alturaDaLinha(minimo), { ...estilo, tamanho: minimo });
+  }
+
+  /** Linhas já quebradas, até `maximo`. A última leva reticências quando sobra texto. */
+  linhas(
+    inteiro: string,
+    linhas: readonly string[],
+    x: number,
+    y: number,
+    w: number,
+    maximo: number,
+    passo: number,
+    { rotulo, ...estilo }: EstiloTexto,
+  ): void {
+    const sobra = linhas.length > maximo;
+    if (sobra) this.sobrar(inteiro, rotulo);
     linhas.slice(0, maximo).forEach((l, i) => {
-      // A última linha que cabe leva o resto, para o corte terminar em reticências e ser contado.
-      const conteudo = i === maximo - 1 ? linhas.slice(i).join(' ') : l;
-      this.texto(conteudo, x, y + i * alturaDaLinha(minimo), w, { ...estilo, tamanho: minimo });
+      if (!sobra || i < maximo - 1) {
+        this.texto(l, x, y + i * passo, w, estilo);
+        return;
+      }
+      let fim = l;
+      while (medirTexto(`${fim}...`, fonteDe(estilo.negrito), estilo.tamanho ?? 7).w > w) fim = fim.slice(0, -1);
+      this.texto(`${fim}...`, x, y + i * passo, w, estilo);
     });
   }
 
@@ -124,14 +157,14 @@ export class Tela {
     this.texto(rotulo, x + 0.7, y + 0.5, w - 1.4, { tamanho: 5.5, minimo: 4 });
     const topo = y + 3.1;
     const maximo = Math.max(1, Math.floor((y + h - topo) / alturaDaLinha(MINIMO)));
-    this.bloco(valor, x + 0.7, topo, w - 1.4, maximo, { tamanho: 8, ...estilo });
+    this.bloco(valor, x + 0.7, topo, w - 1.4, maximo, { tamanho: 8, rotulo, ...estilo });
   }
 
   /** `RÓTULO: valor` na mesma linha. */
   par(rotulo: string, valor: string, x: number, y: number, w: number): void {
     const largura = medirTexto(rotulo, 'Helvetica', 6).w + 1;
     this.texto(rotulo, x, y + 0.25, largura, { tamanho: 6 });
-    this.texto(valor, x + largura, y, w - largura);
+    this.texto(valor, x + largura, y, w - largura, { rotulo });
   }
 
   /** Título de quadro, com a faixa cinza do modelo. */

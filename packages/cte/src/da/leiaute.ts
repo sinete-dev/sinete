@@ -46,15 +46,17 @@ function identificacao(t: Tela, v: VistaCte, logo: ImagemDoDocumento | undefined
   }
   const w = X + COL.esquerda - 1 - x;
   const centro = { alinhamento: 'centro' } as const;
-  t.bloco(e.nome, x, y + 1, w, 2, { ...centro, negrito: true, tamanho: 8 });
-  t.texto(`CNPJ/CPF ${f.documento(e.doc)}`, x, y + 6.6, w, centro);
-  t.texto(`IE ${e.IE}`, x, y + 9.7, w, centro);
-  t.bloco(e.endereco, x, y + 12.8, w, 2, centro);
-  t.texto(`${e.municipio} - ${e.UF}`, x, y + 18.2, w, centro);
+  t.quadro = 'EMITENTE';
+  t.bloco(e.nome, x, y + 1, w, 2, { ...centro, negrito: true, tamanho: 8, rotulo: 'NOME' });
+  t.texto(`CNPJ/CPF ${f.documento(e.doc)}`, x, y + 6.3, w, centro);
+  t.texto(`IE ${e.IE}`, x, y + 9, w, centro);
+  t.bloco(e.endereco, x, y + 11.7, w, 3, { ...centro, rotulo: 'ENDEREÇO' });
+  t.texto(`${e.municipio} - ${e.UF}`, x, y + 19.2, w, { ...centro, rotulo: 'MUNICÍPIO' });
+  t.quadro = '';
   t.texto(
     [e.CEP && `CEP ${f.cep(e.CEP)}`, e.fone && `FONE ${f.fone(e.fone)}`].filter(Boolean).join('  '),
     x,
-    y + 21.3,
+    y + 21.9,
     w,
     centro,
   );
@@ -132,17 +134,31 @@ function canhoto(t: Tela, v: VistaCte): number {
 }
 
 const LINHA = 3.2;
-/** O endereço pode ter mais de 400 caracteres: o quadro cresce com ele. */
-const linhasDoEndereco = (p: PessoaDacte | undefined, w: number): string[] => quebrar(p?.endereco ?? '', w - 17, 7);
+/**
+ * Linhas do endereço. O leiaute deixa passar de 400 caracteres: o quadro cresce até três linhas, para a primeira folha
+ * ter sempre lugar para os documentos, e o endereço maior vai inteiro para as observações.
+ */
+const LINHAS_DO_ENDERECO = 3;
+const alturaExtra = (linhas: number): number => (Math.min(LINHAS_DO_ENDERECO, Math.max(1, linhas)) - 1) * LINHA;
+const RECUO_DO_ENDERECO = 15;
+/** Largura do endereço nos quadros de meia folha e no do tomador. */
+const ENDERECO = { meio: W / 2 - 2 - RECUO_DO_ENDERECO, inteiro: W - 60 } as const;
+
+const linhasDoEndereco = (p: PessoaDacte | undefined, w: number): string[] => quebrar(p?.endereco ?? '', w, 7);
+
+function endereco(t: Tela, p: PessoaDacte | undefined, x: number, y: number, w: number): void {
+  t.texto('ENDEREÇO:', x, y + 0.25, RECUO_DO_ENDERECO, { tamanho: 6 });
+  t.linhas(p?.endereco ?? '', linhasDoEndereco(p, w), x + RECUO_DO_ENDERECO, y, w, LINHAS_DO_ENDERECO, LINHA, {
+    rotulo: 'ENDEREÇO',
+  });
+}
 
 /** Quadro de um participante. `extra` é a altura a mais do endereço, a mesma nos dois lados. */
 function participante(t: Tela, rotulo: string, p: PessoaDacte | undefined, x: number, y: number, extra: number): void {
   const w = W / 2 - 2;
   t.par(`${rotulo}:`, p?.nome ?? '', x, y, w);
-  t.texto('ENDEREÇO:', x, y + LINHA + 0.25, 16, { tamanho: 6 });
-  linhasDoEndereco(p, w).forEach((l, i) => {
-    t.texto(l, x + 15, y + LINHA * (1 + i), w - 15);
-  });
+  t.quadro = rotulo;
+  endereco(t, p, x, y + LINHA, ENDERECO.meio);
   const b = y + extra;
   t.par('MUNICÍPIO:', p?.municipio ?? '', x, b + LINHA * 2, 68);
   t.par('CEP:', f.cep(p?.CEP ?? ''), x + 70, b + LINHA * 2, w - 70);
@@ -151,6 +167,7 @@ function participante(t: Tela, rotulo: string, p: PessoaDacte | undefined, x: nu
   t.par('UF:', p?.UF ?? '', x, b + LINHA * 4, 14);
   t.par('PAÍS:', p?.pais ?? '', x + 15, b + LINHA * 4, 50);
   t.par('FONE:', f.fone(p?.fone ?? ''), x + 66, b + LINHA * 4, w - 66);
+  t.quadro = '';
 }
 
 function dupla(
@@ -159,9 +176,7 @@ function dupla(
   a: readonly [string, PessoaDacte | undefined],
   b: readonly [string, PessoaDacte | undefined],
 ): number {
-  const w = W / 2 - 2;
-  const linhas = Math.max(1, linhasDoEndereco(a[1], w).length, linhasDoEndereco(b[1], w).length);
-  const extra = (linhas - 1) * LINHA;
+  const extra = alturaExtra(Math.max(...[a[1], b[1]].map((p) => linhasDoEndereco(p, ENDERECO.meio).length)));
   const h = LINHA * 5 + extra + 1;
   t.caixa(X, y, W / 2, h);
   t.caixa(X + W / 2, y, W / 2, h);
@@ -172,25 +187,23 @@ function dupla(
 
 function tomador(t: Tela, v: VistaCte, y: number): number {
   const p = v.tomador;
-  const linhas = quebrar(p?.endereco ?? '', W - 60, 7);
-  const extra = Math.max(0, linhas.length - 1) * LINHA;
+  const extra = alturaExtra(linhasDoEndereco(p, ENDERECO.inteiro).length);
   const h = LINHA * 3 + extra + 1;
   t.caixa(X, y, W, h);
   const x = X + 1;
   const l = y + 0.7;
   t.par('TOMADOR DO SERVIÇO:', p?.nome ?? '', x, l, 108);
+  t.quadro = 'TOMADOR';
   t.par('MUNICÍPIO:', p?.municipio ?? '', x + 110, l, 54);
   t.par('CEP:', f.cep(p?.CEP ?? ''), x + 166, l, 28);
-  t.texto('ENDEREÇO:', x, l + LINHA + 0.25, 16, { tamanho: 6 });
-  linhas.forEach((s, i) => {
-    t.texto(s, x + 15, l + LINHA * (1 + i), W - 60);
-  });
+  endereco(t, p, x, l + LINHA, ENDERECO.inteiro);
   t.par('UF:', p?.UF ?? '', x + 154, l + LINHA, 12);
   t.par('PAÍS:', p?.pais ?? '', x + 166, l + LINHA, 28);
   const b = l + LINHA * 2 + extra;
   t.par('CNPJ/CPF:', f.documento(p?.doc ?? ''), x, b, 60);
   t.par('IE:', p?.IE ?? '', x + 62, b, 46);
   t.par('FONE:', f.fone(p?.fone ?? ''), x + 110, b, 54);
+  t.quadro = '';
   return y + h;
 }
 
@@ -256,8 +269,12 @@ function imposto(t: Tela, v: VistaCte, y: number): number {
   return y + TITULO + 8;
 }
 
+const LARGURA_DO_TIPO = 30;
+/** O tipo do documento quebra: o de `outros` é texto livre de até 100 caracteres. */
+const linhasDoTipo = (d: DocumentoDacte): string[] => quebrar(d.tipo, LARGURA_DO_TIPO, 7);
+
 const alturaDoDocumento = (d: DocumentoDacte | undefined): number =>
-  d === undefined ? 0 : d.chave === undefined ? ALTURA_DOC : ALTURA_DOC * 2;
+  d === undefined ? 0 : ALTURA_DOC * (Math.max(1, linhasDoTipo(d).length) + (d.chave === undefined ? 0 : 1));
 
 /** Altura de uma linha da tabela, que tem dois documentos lado a lado. */
 const alturaDoPar = (docs: readonly DocumentoDacte[], i: number): number =>
@@ -291,10 +308,14 @@ function documentos(t: Tela, docs: readonly DocumentoDacte[], y: number, h: numb
     [docs[i], docs[i + 1]].forEach((d, lado) => {
       if (d === undefined) return;
       const x = X + lado * metade;
-      t.texto(d.tipo, x + 1, l, 30, { minimo: 5 });
+      const tipo = linhasDoTipo(d);
+      tipo.forEach((s, k) => {
+        t.texto(s, x + 1, l + k * ALTURA_DOC, LARGURA_DO_TIPO);
+      });
       t.texto(f.documento(d.emitente), x + 32, l, 32);
       t.texto(d.numero, x + 65, l, 32);
-      if (d.chave !== undefined) t.texto(f.chave(d.chave), x + 1, l + ALTURA_DOC, metade - 2);
+      if (d.chave !== undefined)
+        t.texto(f.chave(d.chave), x + 1, l + Math.max(1, tipo.length) * ALTURA_DOC, metade - 2);
     });
     l += alturaDoPar(docs, i);
     if (i + 2 < docs.length) t.linha(X, l - 0.7, X + W, l - 0.7, 0.5);
@@ -305,9 +326,15 @@ function fluxo(t: Tela, v: VistaCte, y: number): number {
   t.titulo('PREVISÃO DO FLUXO DA CARGA', X, y, W);
   const w = W / 3;
   const { origem, passagem, destino } = v.fluxo;
-  t.campo(X, y + TITULO, w, 7.5, 'SIGLA OU CÓD. INT. DA FILIAL/PORTO/ESTAÇÃO/AEROPORTO DE ORIGEM', origem);
-  t.campo(X + w, y + TITULO, w, 7.5, 'SIGLA OU CÓD. INT. DA FILIAL/PORTO/ESTAÇÃO/AEROPORTO DE PASSAGEM', passagem);
-  t.campo(X + 2 * w, y + TITULO, w, 7.5, 'SIGLA OU CÓD. INT. DA FILIAL/PORTO/ESTAÇÃO/AEROPORTO DE DESTINO', destino);
+  t.campo(X, y + TITULO, w, 7.5, 'SIGLA OU CÓD. INT. DA FILIAL/PORTO/ESTAÇÃO/AEROPORTO DE ORIGEM', origem, {
+    rotulo: 'ORIGEM DO FLUXO',
+  });
+  t.campo(X + w, y + TITULO, w, 7.5, 'SIGLA OU CÓD. INT. DA FILIAL/PORTO/ESTAÇÃO/AEROPORTO DE PASSAGEM', passagem, {
+    rotulo: 'PASSAGENS DO FLUXO',
+  });
+  t.campo(X + 2 * w, y + TITULO, w, 7.5, 'SIGLA OU CÓD. INT. DA FILIAL/PORTO/ESTAÇÃO/AEROPORTO DE DESTINO', destino, {
+    rotulo: 'DESTINO DO FLUXO',
+  });
   return y + TITULO + 7.5;
 }
 
@@ -371,7 +398,7 @@ class Continuacao {
   documentos(docs: readonly DocumentoDacte[]): void {
     let resto = docs;
     while (resto.length > 0) {
-      const { t, livre } = this.espaco(CABECALHO_DOCS + ALTURA_DOC * 2 + 1);
+      const { t, livre } = this.espaco(CABECALHO_DOCS + alturaDoPar(resto, 0) + 0.1);
       const { n, usada } = cabem(resto, livre - CABECALHO_DOCS);
       const h = CABECALHO_DOCS + usada;
       documentos(t, resto.slice(0, n), this.y, h);
@@ -470,6 +497,12 @@ export function leiauteDacte(v: VistaCte, opcoes: LeiauteOpcoes): Documento {
   }
   y = imposto(t, v, prestacao(t, v, carga(t, v, tomador(t, v, y))));
 
+  // O texto que não coube no campo dele sai inteiro nas observações. O cabeçalho e o fluxo só são desenhados depois, com a
+  // paginação pronta: um rascunho deles diz antes o que não cabe.
+  const rascunho = new Tela();
+  cabecalho(rascunho, v, logo, y0, '');
+  fluxo(rascunho, v, 0);
+
   // Documentos e observações dividem o que sobra da folha. O que não couber continua nas seguintes.
   // A off-line leva no corpo a expressão do Ajuste SINIEF 09/07, também em homologação, onde o aviso toma o campo do
   // protocolo.
@@ -478,6 +511,8 @@ export function leiauteDacte(v: VistaCte, opcoes: LeiauteOpcoes): Documento {
       ...(v.situacao.tipo === 'offline' ? [`${textos.offline}.`] : []),
       ...(v.ide.tpAmb === '2' ? [`${textos.homologacao}.`] : []),
       ...v.observacoes,
+      ...rascunho.sobras,
+      ...t.sobras,
     ],
     W - 2,
   );

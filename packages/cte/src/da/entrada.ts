@@ -113,8 +113,8 @@ const NOME_DO_MODELO: Readonly<Record<string, string>> = { '55': 'NF-e', '57': '
 /** Emitente, série e número de um documento eletrônico, tirados da chave. */
 function daChave(chave: string, tipo?: string): DocumentoDacte {
   const serie = chave.slice(22, 25);
-  // Séries 920 a 969 da NF-e são do emitente pessoa física: o CPF vem com três zeros na frente (MOC 7.0, Anexo I, B07).
-  const cpf = chave.slice(20, 22) === '55' && serie >= '920' && serie <= '969';
+  // Séries 920 a 969 da NF-e e do CT-e são do emitente pessoa física: o CPF vem com três zeros na frente.
+  const cpf = ['55', '57'].includes(chave.slice(20, 22)) && serie >= '920' && serie <= '969';
   return {
     tipo: tipo ?? rotulo(NOME_DO_MODELO, chave.slice(20, 22)),
     emitente: cpf ? chave.slice(9, 20) : chave.slice(6, 20),
