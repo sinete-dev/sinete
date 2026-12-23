@@ -179,6 +179,8 @@ A entrada que não passa na montagem lança `ErroDeValidacao`, com as [mesmas oc
 
 Para retomar tudo o que ficou parado, agende o `retomarPendentes` do `@sinete/emissor`, como em [retomar documentos pendentes](../../../docs/guia/como-fazer/retomada.md). Ele só pega o que foi gravado há até 3 dias, prazo que muda em `politica.idadeMaximaMs`. Os registros do CT-e têm o `tipo` `cte`, que as páginas gerais ainda não listam e o tipo TypeScript `TipoDocumento` ainda não inclui.
 
+**A recusa no reenvio conta como `resolvida`, sem aviso.** Se a SEFAZ recusa o CT-e e os bytes saem do store, o `retomarPendentes` não chama `aoDecidir` nem `aoAlertar`. Não leia `resolvida` como autorizado: o autorizado é o que passou por `aoDecidir`.
+
 ## Armadilhas
 
 - **Gerar outro número para "destravar".** Se o primeiro CT-e foi autorizado, a carga fica com dois.

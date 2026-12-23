@@ -37,7 +37,7 @@ O `procEventoCTe`, em `entrega.valor`, é o documento a guardar.
 
 ## Trocar ou desfazer
 
-Só um comprovante vale por vez. Para corrigir, cancele o que está registrado, pelo protocolo dele, e envie outro com o `nSeqEvento` seguinte. O cancelamento tem a sua própria contagem: o segundo do mesmo CT-e também leva `2`. Repetir o `1` volta com 631, de duplicidade, e o comprovante continua valendo. Enquanto ele valer, a SEFAZ recusa cancelar o CT-e (862):
+Só um comprovante vale por vez. Para corrigir, cancele o que está registrado, pelo protocolo dele, e envie outro com o `nSeqEvento` seguinte. O cancelamento tem a sua própria contagem: o segundo do mesmo CT-e também leva `2`. Se o segundo repetir o `1`, ele volta com 631, de duplicidade, e o comprovante continua valendo. Enquanto ele valer, a SEFAZ recusa cancelar o CT-e (862):
 
 ```ts exemplos/comprovante-entrega.ts
 const cancelar = () => cliente.cancelar({ chave, nProt, xJust: 'Carga devolvida pelo destinatario' });
@@ -104,7 +104,7 @@ Só um insucesso vale por vez (920). Antes de registrar o da tentativa seguinte,
 
 ## Sem resposta
 
-Se a conexão cair, o evento pode ter sido registrado. Não mande outro com o número seguinte. Pergunte à SEFAZ com `recuperarEventoRegistrado(cliente, chave, { tpEvento: '110180', nSeqEvento: 1 })`, de `@sinete/cte`. O `tpEvento` do insucesso é `'110190'`.
+Se a conexão cair, o evento pode ter sido registrado. Não mande outro com o número seguinte. Pergunte à SEFAZ com `recuperarEventoRegistrado(cliente, chave, { tpEvento: '110180', nSeqEvento: 1 })`, de `@sinete/cte`. O `tpEvento` do insucesso é `'110190'`. O do cancelamento do comprovante é `'110181'`, e o do cancelamento do insucesso, `'110191'`.
 
 - **`registrado: true`**: `evento` traz o `procEventoCTe` a guardar e o `nProt`, que o cancelamento pede. Confira nele que o conteúdo é o que você enviou.
 - **`registrado: false`**: a consulta não mostrou o evento, ou não decidiu. Envie de novo com o mesmo `nSeqEvento`. A SEFAZ não registra dois.
