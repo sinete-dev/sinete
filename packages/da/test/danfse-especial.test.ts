@@ -112,6 +112,16 @@ test('o pior caso cabe numa página: saem os endereços e depois registros, nunc
   expect(tem(danfse(fx('locacao')), 'AVENIDA DAS FIXTURES')).toBe(true);
 });
 
+test('falta de espaço: o "(...)" não toma a linha de um registro só', () => {
+  const n = { unidades: 5, bensMoveis: 7, cobrancas: 5, descontos: 5 };
+  const d = danfse(fx('listas-no-limite', n));
+  expect(d.paginas).toHaveLength(1);
+  // Só os bens móveis perdem registros. O quinto imóvel caberia na linha do "(...)", então aparece.
+  expect(tem(d, 'MAQUINA FICTICIA DE TESTE NUMERO 7')).toBe(false);
+  expect(tem(d, '12345675')).toBe(true);
+  expect(vezes(d, '(...)')).toBe(3);
+});
+
 test('produção restrita: a frase em vermelho também sai no Especial', () => {
   expect(tem(danfse(fx('bens-moveis')), 'NFS-e SEM VALIDADE JURÍDICA')).toBe(true);
 });
