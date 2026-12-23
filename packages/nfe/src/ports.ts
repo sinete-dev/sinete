@@ -7,7 +7,7 @@
 import type { Ambiente, Ocorrencia, RegimeDaVirada, Uf } from '@sinete/core';
 import type { TTribNFe } from '@sinete/schemas/nfe/PL_010i';
 import type { Decimal } from './decimal.ts';
-import type { MonofasiaIbsCbs } from './model.ts';
+import type { CreditoPresumidoIbsCbs, MonofasiaIbsCbs } from './model.ts';
 import type { Instante } from './time.ts';
 
 /** Um item classificado, com os valores que a calculadora pode precisar para a base do IBS/CBS. */
@@ -20,6 +20,8 @@ export interface PedidoIbsCbsItem {
   readonly cClassTrib: string;
   readonly indDoacao?: '1';
   readonly cCredPres?: string;
+  /** Crédito presumido da operação (UB120). Uma calculadora própria precisa devolvê-lo no grupo. */
+  readonly gCredPresOper?: CreditoPresumidoIbsCbs<Decimal>;
   /**
    * Tributação regular (`gTribRegular`, UB68): o CST e o cClassTrib que valeriam sem a suspensão, o diferimento ou a
    * exportação do `cClassTrib` principal, quando ele exige ou permite o grupo (550001, por exemplo).

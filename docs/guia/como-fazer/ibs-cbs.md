@@ -45,7 +45,8 @@ const nfe = await criarEmissorNfe({ pfx, senha, ambiente: 'homologacao', store, 
 - **Monofasia de combustíveis (CST 620).** Informe `classificacao.gIBSCBSMono` no lugar do `vBC`. Veja a seção seguinte.
 - **Perda em estoque.** Na nota de débito 07, informe `classificacao.gEstornoCred` com os valores estornados e o dia da perda (`dPerda`).
 - **Diferimento (CST 510 e 515).** Informe em `classificacao.gDif` o percentual de cada tributo. Veja [Diferimento](#diferimento).
-- **Crédito presumido e devolução de tributos.** Para informar esses valores, use o grupo pronto. A classificação aceita `cCredPres`, mas a calculadora padrão retorna `ibscbs_nao_suportado` quando ele é informado, pois precisa dos percentuais de crédito por tributo. A classificação não tem campo para o percentual de devolução de tributos.
+- **Crédito presumido.** Informe em `classificacao.gCredPresOper` o código, a base e os percentuais. Veja [Crédito presumido](#crédito-presumido).
+- **Devolução de tributos (`gDevTrib`).** Não tem campo: a NT 2025.002 v1.61 não a permite na NF-e nem na NFC-e.
 
 As ocorrências do IBS/CBS voltam como as outras da montagem: `ErroDeValidacao` no emissor e `ocorrencias` no `montarNfe`. As ocorrências de um item apontam para `itens[n].impostos.ibsCbs` ou seus campos, com índice iniciado em zero. Alíquota desconhecida sai uma vez só, no primeiro item que precisa dela. Há também ocorrências em outros caminhos: violações das regras de totalização apontam para `total.IBSCBSTot`. A propriedade `origem` vale `entrada` quando a ocorrência aponta um valor informado na nota e `montagem` quando decorre do cálculo ou dos dados usados pelo sinete. As violações das regras da NT usam o código `ibscbs_regra_nt`, com a identificação da regra, o código de rejeição e a fonte na mensagem. Veja [como tratar as ocorrências de validação](ocorrencias-de-validacao.md).
 
@@ -72,6 +73,48 @@ const classificacao: ClassificacaoIbsCbs = {
 - **Compra governamental.** O redutor reduz a alíquota antes do diferimento. A partir de 2027, os tributos são redistribuídos entre os entes, e os três percentuais têm de ser iguais.
 - **O que é recusado.** Diferimento em CST que não o tem, com redução da base (`gRedBC`) ou com CBS zero em área incentivada (`gALCZFMCBS`). Para os dois últimos não há regra publicada.
 - **Devolução de mercadoria.** Repita o `gDif` da nota de origem.
+
+## Crédito presumido
+
+O grupo é do crédito que **quem emite a nota** aproveita. O de quem compra com nota de outra empresa se pede por evento. O sinete não diz quem tem direito nem qual percentual usar. Ele calcula os valores e confere o grupo com a tabela `cCredPres` do governo.
+
+```ts
+import type { ClassificacaoIbsCbs } from 'sinete/nfe';
+
+// Revenda de bem móvel usado, com `indBemMovelUsado: '1'` no produto. Os percentuais são só um exemplo.
+const classificacao: ClassificacaoIbsCbs = {
+  CST: '000',
+  cClassTrib: '000001',
+  vBC: '1000.00',
+  gCredPresOper: {
+    cCredPres: '04',
+    vBCCredPres: '600.00',
+    gIBSCredPres: { pCredPres: '0.10' },
+    gCBSCredPres: { pCredPres: '10.40' },
+    declaracaoDePagamento: true,
+  },
+};
+```
+
+Os códigos que podem ir na nota, todos a partir de fatos geradores de 01/01/2027:
+
+| `cCredPres` | Crédito | Tributos | Deduz do `vIBS` | Condição |
+| --- | --- | --- | --- | --- |
+| 04 | bem móvel usado comprado de pessoa física | IBS e CBS | sim | `indBemMovelUsado: '1'` e declaração de pagamento |
+| 05 e 06 | regime automotivo | CBS | não | `cClassTrib` 000003 ou 000004 |
+| 07 | importação para revenda na Zona Franca de Manaus | IBS | sim | `ISUFEmit` no emitente |
+| 10 | indústria incentivada na Zona Franca de Manaus | CBS | não | `ISUFEmit` no emitente |
+| 11 | importação para revenda em área de livre comércio | IBS | sim | `ISUFEmit` no emitente |
+| 13 | indústria em área de livre comércio | CBS | não | `ISUFEmit` no emitente |
+
+- **Códigos só por evento.** 01, 02, 03, 08, 09 e 12 são recusados na nota (UB122-12, rejeição 1368).
+- **O que o comprador paga.** A dedução diminui o `vIBS` do item, o `vItem` e o `vNFTot`. A CBS não diminui: a regra dela (UB67-10) não tem dedução de crédito. Se o crédito passa do IBS do item, a nota é recusada.
+- **Declaração de pagamento.** `declaracaoDePagamento: true` põe no XML o texto oficial em que você declara já ter pagado o fornecedor. O sinete nunca a inclui sozinho. A SEFAZ passa a recusar a falta dela em produção em 26/04/2027.
+- **Compra de bem usado.** Na nota de entrada, `condicional: true` no tributo leva o valor a `vCredPresCondSus`, o crédito que só se usa na revenda. A CBS aceita desde 2027 e o IBS só em 2033 (UB126-10). Até lá, a tabela exige o grupo do IBS e a regra não aceita a condição suspensiva nele. As fontes não dizem que percentual usar nesse caso, então confirme com a contabilidade. A nota de entrada com crédito fora da condição suspensiva traz o aviso `credito_presumido_a_conferir`.
+- **Devolução de mercadoria.** Nenhuma regra diz se a nota de devolução repete o crédito da origem, e o estorno tem evento próprio (211114, NT 2026.011). O sinete monta a nota como você informar, com o aviso `credito_presumido_a_conferir`.
+- **Base do ICMS.** Com `ibsCbsNaBaseDoIcms: true`, entra na base o IBS já deduzido, com o aviso `icms_com_ibs_deduzido`. Se no seu estado o valor deduzido também entra, informe o `vBC` do ICMS.
+- **Compra governamental.** A dedução é sobre o IBS que fica no item. Quando o comprador é da União, a partir de 2027 não sobra IBS, e o crédito que deduz é recusado.
+- **Zona Franca, saldo devedor.** O crédito do art. 450 sobre o saldo devedor do IBS (`gCredPresIBSZFM`) é outro grupo e continua só no grupo pronto.
 
 ## Monofasia de combustíveis
 
@@ -193,7 +236,7 @@ const nfe = await criarEmissorNfe({
 
 | `ibsCbsNaBaseDoIcms` | Base do ICMS que o sinete calcula | Aviso |
 | --- | --- | --- |
-| `true` | valor da operação mais o IBS e a CBS do item | só com substituição tributária ou IBS e CBS diferidos, veja abaixo |
+| `true` | valor da operação mais o IBS e a CBS do item | só com substituição tributária, com IBS e CBS diferidos ou com crédito presumido deduzido, veja abaixo |
 | `false` | valor da operação | não |
 | não informada | valor da operação | `icms_sem_ibs_cbs` |
 
@@ -212,6 +255,7 @@ O que a opção alcança, e o que fica fora:
 | Redução de base (`pRedBC`) | a redução é aplicada sobre a base já com IBS e CBS |
 | Diferimento (CST 51 e 90) | `vICMSOp` e `vICMSDif` partem da nova base |
 | IBS e CBS diferidos (CST 510 e 515) | entra na base só o que não foi diferido, com o aviso `icms_com_ibs_cbs_diferido`. Se o diferido também entra no seu estado, informe o `vBC` |
+| Crédito presumido deduzido (códigos 04, 07 e 11) | entra na base o IBS já deduzido, com o aviso `icms_com_ibs_deduzido` |
 | FCP da operação própria | usa a mesma base do ICMS |
 | `vBC` informado | fica como veio, e precisa chegar já reduzido |
 | Substituição tributária | fora. A base da ST por MVA continua sem IBS e CBS, e o `vICMSST` diminui, porque o ICMS próprio abatido é maior. Quando é o sinete que calcula a retenção, a nota traz o aviso `icms_st_menor_com_ibs_cbs`. Confira a regra do seu estado. Se IBS e CBS entram na base da ST, informe o `vBCST`. Se a dedução deve ser a de antes, informe o `vICMSDeducaoST`. No FCP da ST, que não tem campo de dedução, informe o `vBCFCPST`. Se o valor calculado está certo, repita-o em `vICMSST` e em `vFCPST`, e o aviso não vem. Fora da MVA (pauta e lista de preços, por exemplo), informe os dois também depois de ajustar o `vBCST` |
