@@ -73,6 +73,7 @@ console.log(nota.tipo, nota.cStat);
 ```
 
 - **A nota vem primeiro.** Os dados do evento saem do XML assinado, e a chave é a mesma. Grave os dois antes de enviar. Uma nota montada de novo é recusada com 467, 691 ou 692.
+- **Não emita essa nota pelo emissor.** Numa recusa como 468, 108 ou 999, ele descarta os bytes gravados, e a emissão seguinte monta outra nota, que não concilia com o EPEC. Use o cliente do `sinete/nfe` e guarde a nota até ela ser autorizada.
 - **Número novo.** Não use o número de uma nota já transmitida com outro `tpEmis`: ela pode ter sido autorizada.
 - **Quem não pode.** Paraná e Paraíba não permitem EPEC desde 05/10/2026 (rejeição 121). A montagem recusa, e também a emissão há mais de um dia, a série fora de 0 a 889 e 920 a 969 e o emitente sem inscrição estadual.
 - **Prazo da nota.** Transmita a nota assim que a SEFAZ voltar. O prazo legal é de 168 horas da emissão (`prazoContingencia`), e a UF pode dar menos. Um EPEC sem nota há mais de 168 horas do registro (`prazoConciliacaoEpec`) bloqueia novos EPEC do emitente: rejeição 142, com as chaves em `pendentes`.
