@@ -30,6 +30,7 @@ Monorepo bun de pacotes `@sinete/*` (DF-e brasileiros em TypeScript, Apache-2.0)
 - for mexer na contingência automática do emissor (SVC da NF-e, NFC-e off-line, métodos de contingência do `TransmissaoStore`): `docs/adr/0013-contingencia-automatica.md`
 - for mexer na documentação embarcada (`docs/guia/`, que vai no tarball do `sinete` e do `@sinete/emissor`), criar um código de erro ou mudar o bloco do `AGENTS.md` ou a skill `sinete`: `CONTRIBUTING.md` (seção Documentação embarcada) e `scripts/check-docs.ts`
 - for decidir se uma mudança é patch, minor ou major, mexer em `code` ou `caminho` de ocorrência, acrescentar caso numa união, tirar um PL, marcar um subpath como experimental ou declarar um pacote 1.0: `docs/adr/0016-politica-de-estabilidade.md`
+- for trabalhar no CT-e (`@sinete/cte`, privado até a decisão de publicar) ou decidir onde uma parte dele mora: `docs/adr/0017-cte.md`
 - for dar nome a qualquer coisa pública (função, tipo, propriedade, valor de união): `docs/adr/0015-nomes-em-portugues.md`
 - antes de abrir PR: `CONTRIBUTING.md`
 - índice completo: `docs/README.md`
