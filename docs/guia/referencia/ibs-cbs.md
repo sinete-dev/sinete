@@ -76,7 +76,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `DeterminarEmOpcoes`: Membros: `regras`, `resolvedores`, `respostas`, `relogio`, `signal`.
 - `DeterminarOpcoes` (estende `RestringirOpcoes, Omit<DeterminarEmOpcoes, 'relogio'>`): Membros: `relogio`.
 - `DocumentoDasRegras`: Membros: `modelo`, `crt`, `finNFe`, `tpRegimeIBSCBS`, `ISUFEmit`, `tpNFDebito`, `tpNFCredito`, `emissaoReferenciada`, `munEmitente`, `munDestinatario`, `gCompraGov`, `itens`, `IBSCBSTot`.
-- `EntradaDaOperacao`: Membros: `modelo`, `local`, `compraGovernamental`.
+- `EntradaDaOperacao`: Membros: `modelo`, `local`, `compraGovernamental`, `tpNFDebito`.
 - `EntradaDoRastro`: Uma conta do cálculo, com as entradas em precisão interna (8 casas), para auditoria. Membros: `item`, `tributo`, `campo`, `formula`, `entradas`, `resultado`.
 - `Exclusao`: Membros: `cClassTrib`, `motivo`, `detalhe`, `fonte`.
 - `FatosDaOperacao`: Membros: `modelo`, `tipo`, `fornecedor`, `adquirente`, `tpNFDebito`, `tpNFCredito`, `itens`.
@@ -357,7 +357,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 - `DeterminacaoDoItem`: Membros: `n`, `candidatos`, `exclusoes`, `regras`, `decidido`, `pendente`.
 - `DeterminarEmOpcoes`: Membros: `regras`, `resolvedores`, `respostas`, `relogio`, `signal`.
 - `DeterminarOpcoes` (estende `RestringirOpcoes, Omit<DeterminarEmOpcoes, 'relogio'>`): Membros: `relogio`.
-- `EntradaDaOperacao`: Membros: `modelo`, `local`, `compraGovernamental`.
+- `EntradaDaOperacao`: Membros: `modelo`, `local`, `compraGovernamental`, `tpNFDebito`.
 - `Exclusao`: Membros: `cClassTrib`, `motivo`, `detalhe`, `fonte`.
 - `FatosDaOperacao`: Membros: `modelo`, `tipo`, `fornecedor`, `adquirente`, `tpNFDebito`, `tpNFCredito`, `itens`.
 - `FatosDaParte`: Membros: `atores`, `uf`, `cMun`.

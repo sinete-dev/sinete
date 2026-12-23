@@ -421,6 +421,16 @@ describe('determinar: respostas e resolvedores', () => {
 });
 
 describe('paraClassificado', () => {
+  test('leva o tpNFDebito, para o motor aceitar o estorno na perda em estoque com o 410029', () => {
+    const det = { itens: [{ n: 1, decidido: { candidato: { cst: '410', cClassTrib: '410029' } } }] } as never;
+    const estornoDeCredito = { vIBSEstCred: '0.00', vCBSEstCred: '0.00' };
+    const op = paraClassificado(det, { modelo: 55, local: { uf: 'SP', cMun: '3550308' }, tpNFDebito: '07' }, () => ({
+      base: '100.00',
+      estornoDeCredito,
+    }));
+    expect(op).toMatchObject({ tpNFDebito: '07', itens: [{ cClassTrib: '410029', estornoDeCredito }] });
+  });
+
   test('monta a entrada do motor e calcula', async () => {
     const det = await determinarEm(op({ tipo: 'venda', itens: [{ n: 1, ncm: RICE }] }), content, {
       relogio: clock,
