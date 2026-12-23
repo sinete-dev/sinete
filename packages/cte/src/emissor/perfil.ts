@@ -71,6 +71,7 @@ const duplicidade: (cStat: string) => boolean = conjunto(codigos.duplicidade);
 const talvezDoProprio: (cStat: string) => boolean = conjunto(codigos.talvezDoProprio);
 const campoVolatil: (cStat: string) => boolean = conjunto(codigos.campoVolatil);
 const transitorio: (cStat: string) => boolean = conjunto(codigos.transitorio);
+const naoDoDocumento: (cStat: string) => boolean = conjunto(codigos.naoDoDocumento);
 
 /**
  * A recusa com esse `cStat` é do serviço, não do CT-e (paralisado, SVC não ativada). Faz pelo CT-e o
@@ -89,11 +90,12 @@ function recusado(xml: string, r: Recusado): DesfechoCte {
 }
 
 /**
- * O CT-e off-line (`tpEmis` 2) já foi impresso e saiu com a carga: a recusa do serviço (108, 109) não pode descartar os
- * bytes, e vira pendência. Nos outros, ninguém tem o documento, e o número pode ser emitido de novo.
+ * O CT-e off-line (`tpEmis` 2) já foi impresso e saiu com a carga: a recusa do serviço ou da
+ * transmissão (108, o certificado de quem transmite, consumo indevido) não pode descartar os bytes, e vira pendência.
+ * Nos outros, ninguém tem o documento, e o número pode ser emitido de novo.
  */
 function manterOffline(d: DesfechoCte): DesfechoCte {
-  if (d.tipo !== 'recusado' || !transitorio(d.cStat) || d.id.slice(34, 35) !== '2') return d;
+  if (d.tipo !== 'recusado' || !naoDoDocumento(d.cStat) || d.id.slice(34, 35) !== '2') return d;
   const { documento, id, cStat, xMotivo, bruto } = d;
   return { documento, id, tipo: 'pendente', motivo: 'consulta-indefinida', cStat, xMotivo, bruto };
 }

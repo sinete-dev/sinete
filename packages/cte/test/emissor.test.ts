@@ -280,21 +280,34 @@ describe('emitir e retomar', () => {
     }
   });
 
-  test('a recusa do documento descarta o off-line, e a do serviço descarta o normal, que ninguém imprimiu', async () => {
+  test('no off-line, só a recusa do documento descarta; no normal, que ninguém imprimiu, a do serviço também', async () => {
     const c = await cenario();
     c.sim.definirParalisacao('108', 'MT');
     expect(resumo(await c.emissor.emitir('normal', cte()))).toBe('recusado 108');
     expect(await c.emissor.retomar('normal')).toBeUndefined();
 
     c.sim.definirParalisacao(undefined, 'MT');
-    c.aoResponder = (t) => t.replace(/<cStat>100<\/cStat>/g, '<cStat>203</cStat>');
     const contingencia = {
       tpEmis: '2',
       dhCont: relogioManual(EMISSAO).agora(),
       xJust: 'Sem acesso à internet na filial',
     } as const;
-    expect(resumo(await c.emissor.emitir('off', cte({ contingencia })))).toBe('recusado 203');
-    expect(await c.emissor.retomar('off')).toBeUndefined();
+    let nCT = 10;
+    const recusar = (cStat: string): Promise<DesfechoCte> => {
+      c.aoResponder = (t) => t.replace(/<cStat>100<\/cStat>/g, `<cStat>${cStat}</cStat>`);
+      return c.emissor.emitir(cStat, cte({ nCT: nCT++, contingencia }));
+    };
+    const guardado = async (ref: string): Promise<boolean> => (await c.store.ler('cte' as never, ref)) !== undefined;
+    // O emitente (203) e a assinatura (294) são do CT-e.
+    for (const cStat of ['203', '294']) {
+      expect(resumo(await recusar(cStat))).toBe(`recusado ${cStat}`);
+      expect(await guardado(cStat)).toBe(false);
+    }
+    // O certificado de quem transmite (280, 286), a LCR fora (296) e o consumo indevido (678) não são.
+    for (const cStat of ['280', '286', '296', '678']) {
+      expect(resumo(await recusar(cStat))).toBe(`pendente consulta-indefinida ${cStat}`);
+      expect(await guardado(cStat)).toBe(true);
+    }
   });
 
   test('outra hora de emissão e outro cCT são o mesmo conteúdo para a barreira; outro valor não é', async () => {
