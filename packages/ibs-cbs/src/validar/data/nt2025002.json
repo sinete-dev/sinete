@@ -1,11 +1,11 @@
 {
   "fonte": {
-    "id": "nt-2025.002-v1.51",
-    "titulo": "NT 2025.002-RTC v1.51 (NF-e e NFC-e), item 7: regras de validação",
-    "versao": "v1.51",
-    "publicadaEm": "2026-07",
-    "url": "https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=04BIflQt1aY=",
-    "sha256": "a4aaaa181522b43cd90b502f8ccb9e4bdabea30fed838e2d0790be5ba77254a4"
+    "id": "nt-2025.002-v1.61",
+    "titulo": "NT 2025.002-RTC v1.61 (NF-e e NFC-e), item 7: regras de validação",
+    "versao": "v1.61",
+    "publicadaEm": "2026-12-09",
+    "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=YtdheW9Fohk=",
+    "sha256": "33ad7fa015878a9e0f1e7a84b93828e5cca39bdc1e87a26249726fa99f7b883f"
   },
   "tpNFDebito": [
     {
@@ -41,12 +41,18 @@
     {
       "codigo": "07",
       "descricao": "Perda em estoque",
-      "cClassTrib": "410030"
+      "cClassTrib": "410030",
+      "outrosClassTrib": ["410029"]
     },
     {
       "codigo": "08",
       "descricao": "Desenquadramento do SN",
       "cClassTrib": "811003"
+    },
+    {
+      "codigo": "09",
+      "descricao": "Retorno por recusa parcial na entrega",
+      "cClassTrib": null
     }
   ],
   "tpNFCredito": [

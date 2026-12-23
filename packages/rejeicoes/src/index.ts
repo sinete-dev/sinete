@@ -2,7 +2,7 @@
  * `@sinete/rejeicoes`: catálogo de rejeições e denegações da SEFAZ para NF-e e NFC-e.
  *
  * O catálogo vive em `data/rejeicoes.json`, gerado por `tools/rejeicoes-data` a partir dos PDFs oficiais (MOC 7.0
- * Anexo I e NT 2025.002, mais códigos avulsos das NT 2025.001 e 2024.003) com sha256 conferido, mais a curadoria manual de causa provável e correção. Este módulo só
+ * Anexo I, NT 2025.002 e as demais NT listadas em `TABELA_REJEICOES.fontes`) com sha256 conferido, mais a curadoria manual de causa provável e correção. Este módulo só
  * consulta a tabela e preenche o `DicaRejeicao` do `ResultadoSefaz` do `@sinete/core`.
  */
 
@@ -31,8 +31,7 @@ export const CATEGORIAS_REJEICAO: readonly CategoriaRejeicao[] = [
 
 /** Regra de validação em que o código aparece. */
 export interface RegraRejeicao {
-  /** Id do documento em `TABELA_REJEICOES.fontes` (`moc70-anexo1`, `nt2025002`, `nt2025001`, `nt2024003`, `nt2026007`,
-   * `nt2026002`). */
+  /** Id do documento em `TABELA_REJEICOES.fontes` (`moc70-anexo1`, `nt2025002`, `nt2026007`). */
   readonly documento: string;
   /** Id da regra no documento (`C17-20`, `UB13-10`). */
   readonly id: string;
@@ -64,6 +63,11 @@ export interface Rejeicao {
    * emite; falhas do sistema emissor (schema, assinatura, duplicidade por reenvio, cálculo) ficam sem ela.
    */
   readonly orientacao?: string;
+  /**
+   * A regra saiu da fonte: a SEFAZ deixou de devolver o código, que fica no catálogo para ler retornos antigos. `fonte`
+   * é a versão que removeu a regra, e `data`, a publicação dela.
+   */
+  readonly revogacao?: { readonly fonte: string; readonly data: string };
 }
 
 export interface FonteRejeicao extends FonteDeDados {

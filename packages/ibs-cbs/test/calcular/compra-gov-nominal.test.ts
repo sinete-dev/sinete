@@ -123,7 +123,7 @@ describe('redistribuição na alíquota nominal', () => {
 });
 
 describe('regras da NT', () => {
-  test('a UB56-20 acusa a CBS da compra da União sem a soma do IBS', () => {
+  test('a UB56-20, a UB18-20 e a UB37-20 acusam a compra da União sem a soma do IBS na CBS', () => {
     const roc = calcular(5, item('000001', '1000.00'));
     const ids = (tp: TpEnteGov, extra: object = {}) => {
       const doc = documentoDoRoc(roc, { modelo: 55, crt: 3, finNFe: 1, ...extra });
@@ -138,7 +138,7 @@ describe('regras da NT', () => {
       );
       return report.violacoes.map((v) => `${v.regra} ${v.cStat}`);
     };
-    expect(ids(1)).toEqual(['UB56-20 1037']);
+    expect(ids(1)).toEqual(['UB18-20 1313', 'UB37-20 1314', 'UB56-20 1037']);
     expect(ids(5)).toEqual([]);
     // Exceção 2: nota complementar e nota de débito de multa e juros ficam fora.
     expect(ids(1, { finNFe: 2 })).toEqual([]);

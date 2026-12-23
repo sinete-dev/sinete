@@ -63,7 +63,7 @@ A NT 2026.002 v1.11 dá à NF-e modelo 55 com `tpImp: '6'` o mesmo `infNFeSupl` 
 
 ## IBS e CBS
 
-O IBS/CBS é obrigatório na NF-e (CRT 3 rejeitado sem o grupo desde 03/08/2026; Simples e MEI a partir de 04/01/2027), então o cálculo vem no pacote. O item traz a classificação (`ibsCbs.classificacao`: CST, cClassTrib, vBC opcional e, nos cClassTrib que exigem ou permitem, a tributação regular em `gTribRegular: { CSTReg, cClassTribReg }`) e, sem `opcoes.ibsCbs`, o `montarNfe` calcula com o `calculadoraIbsCbs()`: o `@sinete/ibs-cbs/calcular` calcula, o `@sinete/ibs-cbs-dados` e o `@sinete/ibs-cbs/aliquotas` dão dados e alíquotas, e o `@sinete/ibs-cbs/validar` confere os grupos produzidos pelas regras da NT 2025.002 antes de a nota ser montada. Item com grupo pronto (`ibsCbs.grupo`) dispensa o cálculo.
+O IBS/CBS é obrigatório na NF-e (CRT 3 rejeitado sem o grupo desde 03/08/2026; Simples Nacional a partir de 04/01/2027; o MEI não informa o grupo, NT 2026.005), então o cálculo vem no pacote. O item traz a classificação (`ibsCbs.classificacao`: CST, cClassTrib, vBC opcional e, nos cClassTrib que exigem ou permitem, a tributação regular em `gTribRegular: { CSTReg, cClassTribReg }`) e, sem `opcoes.ibsCbs`, o `montarNfe` calcula com o `calculadoraIbsCbs()`: o `@sinete/ibs-cbs/calcular` calcula, o `@sinete/ibs-cbs-dados` e o `@sinete/ibs-cbs/aliquotas` dão dados e alíquotas, e o `@sinete/ibs-cbs/validar` confere os grupos produzidos pelas regras da NT 2025.002 antes de a nota ser montada. Item com grupo pronto (`ibsCbs.grupo`) dispensa o cálculo.
 
 ```ts
 import { montarNfe, calculadoraIbsCbs } from '@sinete/nfe';

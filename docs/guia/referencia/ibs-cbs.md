@@ -13,7 +13,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 ### Funções
 
 - `aliquotasOficiais`: Provedor da tabela oficial (a embarcada, por padrão). `aliquotasOficiais(t?: TabelaDeAliquotas): ProvedorDeAliquotas`
-- `ativa`: A regra está implantada para o documento na data de emissão e no ambiente. `ativa(regra: DescricaoDaRegra, documento: DocumentoDasRegras, ambiente: Ambiente, emissao: string): boolean`
+- `ativa`: A regra está implantada para o documento na data de emissão e no ambiente, e a NT ainda não a removeu. `ativa(regra: DescricaoDaRegra, documento: DocumentoDasRegras, ambiente: Ambiente, emissao: string): boolean`
 - `avaliar`: `avaliar(expressao: string, variaveis: Variaveis): Decimal`
 - `calcular`: Calcula IBS e CBS da operação. Lança `ErroClassificacao`, `ErroRegimeNaoSuportado` ou `ErroAliquotaDesconhecida`. `calcular(op: OperacaoClassificada, opcoes: CalcularOpcoes): Roc`
 - `calcularEm`: Variante com a data civil do fato gerador já resolvida (`AAAA-MM-DD`): para reprocessamento e para o oráculo, que trabalham com a data que a Calculadora recebe. `calcularEm(op: OperacaoClassificada, opcoes: { readonly dataset: DatasetIbsCbs; readonly aliquotas: ProvedorDeAliquotas; readonly data: DataIso; }): Roc`
@@ -60,11 +60,11 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `AliquotaInformada`: Alíquota informada pelo usuário, com motivo obrigatório. Membros: `tributo`, `valor`, `motivo`, `vigencia`, `local`, `aplicaA`, `fonte`.
 - `AliquotasInformadas`: Alíquotas nominais informadas pelo usuário para o item, em percentual, com motivo obrigatório. Membros: `CBS`, `IBSUF`, `IBSMun`, `motivo`.
 - `AliquotasNominais`: As três alíquotas de uma operação. Membros: `CBS`, `IBSUF`, `IBSMun`.
-- `Ativacao`: A partir de quando a regra vale, por ambiente, pela data de emissão. Membros: `homologacao`, `producao`, `crt`.
+- `Ativacao`: Quando a regra vale, por ambiente, pela data de emissão. Membros: `homologacao`, `producao`, `fim`, `crt`.
 - `CalcularOpcoes`: Membros: `dataset`, `aliquotas`, `tempo`, `deslocamentoMin`.
 - `Candidato`: Um cClassTrib possível para o item, com o que o usuário precisa para escolher. Membros: `cst`, `cClassTrib`, `nome`, `descricao`, `lc214`, `url`, `exigeRegular`.
 - `CompraGovernamental`: Membros: `tpEnteGov`, `tpOperGov`.
-- `ContextoDaRegra`: Contexto de uma validação. Membros: `documento`, `conteudo`, `emissao`, `aliquotas`.
+- `ContextoDaRegra`: Contexto de uma validação. Membros: `documento`, `conteudo`, `emissao`, `ambiente`, `ignorarAtivacao`, `aliquotas`.
 - `ContextoDoResolvedor`: Membros: `fatos`, `item`, `candidatos`, `conteudo`, `respostas`.
 - `ContextoRegraLegal`: Membros: `fatos`, `item`, `conteudo`.
 - `CreditoPresumido`: Crédito presumido da operação (`gCredPresOper`). Membros: `cCredPres`, `vBCCredPres`, `ibs`, `cbs`, `bemMovelUsado`.
@@ -75,7 +75,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `DeterminacaoDoItem`: Membros: `n`, `candidatos`, `exclusoes`, `regras`, `decidido`, `pendente`.
 - `DeterminarEmOpcoes`: Membros: `regras`, `resolvedores`, `respostas`, `relogio`, `signal`.
 - `DeterminarOpcoes` (estende `RestringirOpcoes, Omit<DeterminarEmOpcoes, 'relogio'>`): Membros: `relogio`.
-- `DocumentoDasRegras`: Membros: `modelo`, `crt`, `finNFe`, `tpNFDebito`, `tpNFCredito`, `emissaoReferenciada`, `munEmitente`, `munDestinatario`, `gCompraGov`, `itens`, `IBSCBSTot`.
+- `DocumentoDasRegras`: Membros: `modelo`, `crt`, `finNFe`, `tpRegimeIBSCBS`, `ISUFEmit`, `tpNFDebito`, `tpNFCredito`, `emissaoReferenciada`, `munEmitente`, `munDestinatario`, `gCompraGov`, `itens`, `IBSCBSTot`.
 - `EntradaDaOperacao`: Membros: `modelo`, `local`, `compraGovernamental`.
 - `EntradaDoRastro`: Uma conta do cálculo, com as entradas em precisão interna (8 casas), para auditoria. Membros: `item`, `tributo`, `campo`, `formula`, `entradas`, `resultado`.
 - `Exclusao`: Membros: `cClassTrib`, `motivo`, `detalhe`, `fonte`.
@@ -287,22 +287,22 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 
 ## `@sinete/ibs-cbs/validar`
 
-`@sinete/ibs-cbs/validar`: regras de validação da NT 2025.002-RTC v1.51 (grupos UB e W da NF-e e da NFC-e) que dá para conferir sem o banco de dados da SEFAZ, como funções puras com id, cStat, implantação por ambiente e fonte.
+`@sinete/ibs-cbs/validar`: regras de validação da NT 2025.002-RTC v1.61 (grupos UB e W da NF-e e da NFC-e) que dá para conferir sem o banco de dados da SEFAZ, como funções puras com id, cStat, implantação por ambiente e fonte.
 
 `validar` confere um documento (o `Roc` do `@sinete/ibs-cbs/calcular` via `documentoDoRoc`, ou os grupos lidos de um XML) e devolve as violações; é o segundo oráculo do motor, para o que a Calculadora da RFB não calcula.
 
 ### Funções
 
-- `ativa`: A regra está implantada para o documento na data de emissão e no ambiente. `ativa(regra: DescricaoDaRegra, documento: DocumentoDasRegras, ambiente: Ambiente, emissao: string): boolean`
+- `ativa`: A regra está implantada para o documento na data de emissão e no ambiente, e a NT ainda não a removeu. `ativa(regra: DescricaoDaRegra, documento: DocumentoDasRegras, ambiente: Ambiente, emissao: string): boolean`
 - `documentoDoRoc`: Documento para `validar` a partir do `Roc` do motor, com os campos de identificação que o `Roc` não tem. `documentoDoRoc(roc: Roc, identificacao: Omit<DocumentoDasRegras, 'itens' | 'IBSCBSTot' | 'gCompraGov'> & { readonly itens?: readonly Omit<DocumentoDasRegras['itens'][number], 'IBSCBS'>[]; }): DocumentoDasRegras`
 - `validar`: `validar(documento: DocumentoDasRegras, opcoes: ValidarOpcoes): RelatorioDeValidacao`
 
 ### Interfaces
 
-- `Ativacao`: A partir de quando a regra vale, por ambiente, pela data de emissão. Membros: `homologacao`, `producao`, `crt`.
-- `ContextoDaRegra`: Contexto de uma validação. Membros: `documento`, `conteudo`, `emissao`, `aliquotas`.
+- `Ativacao`: Quando a regra vale, por ambiente, pela data de emissão. Membros: `homologacao`, `producao`, `fim`, `crt`.
+- `ContextoDaRegra`: Contexto de uma validação. Membros: `documento`, `conteudo`, `emissao`, `ambiente`, `ignorarAtivacao`, `aliquotas`.
 - `DescricaoDaRegra`: Membros: `id`, `cStat`, `titulo`, `modelos`, `ativacao`, `fonte`, `nota`.
-- `DocumentoDasRegras`: Membros: `modelo`, `crt`, `finNFe`, `tpNFDebito`, `tpNFCredito`, `emissaoReferenciada`, `munEmitente`, `munDestinatario`, `gCompraGov`, `itens`, `IBSCBSTot`.
+- `DocumentoDasRegras`: Membros: `modelo`, `crt`, `finNFe`, `tpRegimeIBSCBS`, `ISUFEmit`, `tpNFDebito`, `tpNFCredito`, `emissaoReferenciada`, `munEmitente`, `munDestinatario`, `gCompraGov`, `itens`, `IBSCBSTot`.
 - `ItemDasRegras`: Membros: `nItem`, `IBSCBS`, `ncm`, `vProd`, `combustivelMonofasico`, `bemMovelUsado`.
 - `NaoImplementada`: Regra da NT que este pacote não confere, com o motivo. Membros: `id`, `motivo`.
 - `Regra` (estende `DescricaoDaRegra`): Membros: `conferir()`.

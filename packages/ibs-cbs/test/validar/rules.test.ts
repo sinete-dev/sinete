@@ -81,7 +81,7 @@ describe('catálogo de regras', () => {
         rej?.regras.some((x) => x.id === r.id),
         `${r.id} não está na regra do cStat ${r.cStat}`,
       ).toBe(true);
-      expect(r.fonte).toBe(`NT 2025.002 v1.52, ${r.id}`);
+      expect(r.fonte).toBe(`NT 2025.002 v1.61, ${r.id}`);
       for (const a of r.ativacao) expect(a.homologacao <= a.producao).toBe(true);
       for (const m of r.modelos) expect(rej?.modelos).toContain(String(m) as '55');
     }
@@ -101,7 +101,8 @@ describe('catálogo de regras', () => {
     expect(ativa(ub12, doc, 'homologacao', '2026-07-01')).toBe(true);
     expect(ativa(ub12, { ...doc, crt: 1 }, 'producao', '2026-12-31')).toBe(false);
     expect(ativa(ub12, { ...doc, crt: 1 }, 'producao', '2027-01-04')).toBe(true);
-    expect(ativa(ub62, doc, 'producao', '2027-01-01')).toBe(false);
+    expect(ativa(ub12, { ...doc, crt: 4 }, 'producao', '2027-01-04')).toBe(false);
+    expect(ativa(ub62, doc, 'producao', '2026-08-02')).toBe(false);
     expect(ativa(ub18, doc, 'producao', '2026-10-04')).toBe(false);
     expect(ativa(ub18, doc, 'producao', '2026-10-05')).toBe(true);
     const r = validar(doc, { dataset, tempo: time('2026-09-01'), ambiente: 'producao' });
@@ -415,7 +416,7 @@ describe('violações', () => {
       if (!g) return ib;
       return { ...ib, gIBSCBS: { ...g, gCBS: { ...g.gCBS, gRed: { pRedAliq: '5.00', pAliqEfet: '0.8550' } } } };
     });
-    expect(run(govBad)).toEqual(expect.arrayContaining(['UB64-10', 'UB65-10']));
+    expect(run(govBad)).toEqual(expect.arrayContaining(['UB65-10']));
   });
 
   test('compra governamental: a fórmula da NT fecha em 2027 e não tem a redistribuição do art. 473 em 2029', () => {
@@ -438,7 +439,14 @@ describe('violações', () => {
           }
         : ib,
     );
-    expect(run(badDev)).toEqual(expect.arrayContaining(['UB62a-10', 'UB63-10']));
+    // A v1.61 removeu a UB62a-10 e a UB63-10 e passou a vedar o grupo também na NF-e.
+    const em = (date: string): string[] => run(badDev, date, { ignorarAtivacao: false });
+    expect(em('2026-12-08')).toEqual(expect.arrayContaining(['UB62a-10', 'UB63-10']));
+    expect(em('2026-12-08')).not.toContain('UB62-10');
+    expect(em('2026-12-09')).toContain('UB62-10');
+    expect(em('2026-12-09')).not.toContain('UB63-10');
+    expect(run(badDev)).toContain('UB62-10');
+    expect(run(badDev)).not.toContain('UB62a-10');
     const ibsDev = patch(doc, (ib) => {
       const g = ib.gIBSCBS;
       if (!g) return ib;
@@ -634,8 +642,9 @@ describe('violações', () => {
         gEstornoCred: { vIBSEstCred: '1.00', vCBSEstCred: '1.00' },
       },
     };
+    expect(run(wrong, '2026-12-13', { ignorarAtivacao: false })).toContain('W35-10');
+    expect(run(wrong, '2026-12-14', { ignorarAtivacao: false })).not.toContain('W35-10');
     expect(run(wrong)).toEqual([
-      'W35-10',
       'W38-10',
       'W39-10',
       'W41-10',
@@ -651,5 +660,128 @@ describe('violações', () => {
       'W59f-10',
       'W59g-10',
     ]);
+  });
+});
+
+describe('NT 2025.002 v1.60 e v1.61', () => {
+  const doc = docOf([full]);
+  const em = (d: DocumentoDasRegras, date: string, ambiente: 'producao' | 'homologacao' = 'producao'): string[] =>
+    run(d, date, { ignorarAtivacao: false, ambiente });
+  const semGrupo = patch(doc, ({ gIBSCBS: _g, ...rest }) => rest);
+
+  test('UB13-30: as exceções novas só valem a partir da v1.60', () => {
+    for (const ident of [
+      { finNFe: 4 },
+      { finNFe: 5, tpNFCredito: '03' },
+      { finNFe: 5, tpNFCredito: '06' },
+      { finNFe: 6, tpNFDebito: '09' },
+      { crt: 1 },
+    ] as const) {
+      expect(em({ ...semGrupo, ...ident }, '2026-12-13')).toContain('UB13-30');
+      expect(em({ ...semGrupo, ...ident }, '2026-12-14')).not.toContain('UB13-30');
+    }
+    expect(em(semGrupo, '2026-12-14')).toContain('UB13-30');
+    expect(em({ ...semGrupo, crt: 1, tpRegimeIBSCBS: '1' }, '2026-12-14')).toContain('UB13-30');
+  });
+
+  test('UB14-70: perda em estoque aceita 410029', () => {
+    const perda = {
+      ...patch(doc, (ib) => ({ ...ib, CST: '410', cClassTrib: '410029' })),
+      finNFe: 6,
+      tpNFDebito: '07',
+    } as const;
+    expect(em(perda, '2026-12-13')).toContain('UB14-70');
+    expect(em(perda, '2026-12-14')).not.toContain('UB14-70');
+  });
+
+  test('B25.1-30: tipos de nota de débito bloqueados', () => {
+    const nota = { ...doc, finNFe: 6, tpNFDebito: '03' } as const;
+    expect(em(nota, '2026-12-13')).not.toContain('B25.1-30');
+    expect(em(nota, '2026-12-14')).toContain('B25.1-30');
+    expect(em({ ...nota, tpNFDebito: '04' }, '2026-12-14')).not.toContain('B25.1-30');
+  });
+
+  test('homologação de 2026 aceita as alíquotas de 2027, produção não', () => {
+    const de2027 = patch(doc, (ib) => {
+      const g = ib.gIBSCBS;
+      if (!g) return ib;
+      return {
+        ...ib,
+        gIBSCBS: {
+          ...g,
+          gIBSUF: { ...g.gIBSUF, pIBSUF: '0.05', vIBSUF: '0.50' },
+          gIBSMun: { ...g.gIBSMun, pIBSMun: '0.05', vIBSMun: '0.50' },
+          gCBS: { ...g.gCBS, pCBS: '10.4', vCBS: '104.00' },
+        },
+      };
+    });
+    const aliquota = (r: string[]): string[] => r.filter((id) => ['UB18-10', 'UB37-10', 'UB56-10'].includes(id));
+    const homologacao = { ignorarAtivacao: false, ambiente: 'homologacao', aliquotas: rates } as const;
+    expect(aliquota(run(de2027, '2026-12-07', homologacao))).toEqual([]);
+    expect(aliquota(run(de2027, '2026-12-06', homologacao))).toEqual(['UB18-10', 'UB37-10', 'UB56-10']);
+    expect(aliquota(em(de2027, '2026-12-22'))).toEqual(['UB18-10', 'UB37-10', 'UB56-10']);
+    expect(aliquota(run(doc, '2026-12-07', homologacao))).toEqual([]);
+  });
+
+  test('CRT 2 fora do regime regular não tem a alíquota da CBS conferida', () => {
+    const zerada = patch(doc, (ib) =>
+      ib.gIBSCBS ? { ...ib, gIBSCBS: { ...ib.gIBSCBS, gCBS: { ...ib.gIBSCBS.gCBS, pCBS: '0', vCBS: '0.00' } } } : ib,
+    );
+    expect(em({ ...zerada, crt: 2 }, '2026-12-14')).not.toContain('UB56-10');
+    expect(em({ ...zerada, crt: 2, tpRegimeIBSCBS: '1' }, '2026-12-14')).toContain('UB56-10');
+    expect(run({ ...zerada, crt: 2 }, '2027-02-02', { aliquotas: rates })).not.toContain('UB56-20');
+    expect(run({ ...zerada, crt: 3 }, '2027-02-02', { aliquotas: rates })).toContain('UB56-20');
+  });
+
+  test('UB18-20 e UB37-20: o IBS da compra governamental vai para o contratante', () => {
+    for (const gov of [1, 2, 4] as const) {
+      const certo = docOf([full], { date: '2027-05-03', gov });
+      expect(run(certo, '2027-05-03')).toEqual([]);
+      const repartido = patch(certo, (ib) => {
+        const g = ib.gIBSCBS;
+        if (!g) return ib;
+        return {
+          ...ib,
+          gIBSCBS: { ...g, gIBSUF: { ...g.gIBSUF, pIBSUF: '0.05' }, gIBSMun: { ...g.gIBSMun, pIBSMun: '0.05' } },
+        };
+      });
+      expect(em(repartido, '2027-05-03')).toEqual(expect.arrayContaining(['UB18-20', 'UB37-20']));
+      expect(em(repartido, '2027-04-25')).not.toContain('UB18-20');
+      expect(em({ ...repartido, finNFe: 4 }, '2027-05-03')).not.toContain('UB18-20');
+    }
+  });
+
+  test('transferência de crédito em nota de crédito 05', () => {
+    const nota = {
+      ...docOf([
+        { n: 1, cst: '800', cClassTrib: '800001', base: '0', transferenciaDeCredito: { vIBS: '1.00', vCBS: '1.00' } },
+      ]),
+      finNFe: 5,
+      tpNFCredito: '05',
+    } as const;
+    expect(em(nota, '2026-12-13')).toEqual(expect.arrayContaining(['UB106-30', 'UB106-31']));
+    expect(em(nota, '2026-12-14')).toEqual([]);
+  });
+
+  test('crédito presumido: Suframa, apropriação pela nota, resíduos e bem usado', () => {
+    const com = (cCredPres: number, cClassTrib = '000001', it: Partial<ItemDasRegras> = {}): DocumentoDasRegras => ({
+      ...doc,
+      itens: doc.itens.map((i) =>
+        i.IBSCBS
+          ? { ...i, ...it, IBSCBS: { ...i.IBSCBS, cClassTrib, gCredPresOper: { vBCCredPres: '1.00', cCredPres } } }
+          : i,
+      ),
+    });
+    expect(run(com(7))).toContain('UB120-20');
+    expect(run({ ...com(7), ISUFEmit: '123456789' })).not.toContain('UB120-20');
+    expect(run({ ...com(5), ISUFEmit: '123456789' })).toContain('UB120-20');
+    expect(run(com(2))).toContain('UB122-12');
+    expect(run(com(7))).not.toContain('UB122-12');
+    expect(run(com(3))).toContain('UB122-20');
+    expect(run(com(3, '410016'))).not.toContain('UB122-20');
+    expect(run(com(7, '410016'))).toContain('UB122-30');
+    expect(run(com(4, '000001', { bemMovelUsado: false }))).toContain('UB122-40');
+    expect(run(com(4, '000001', { bemMovelUsado: true }))).not.toContain('UB122-40');
+    expect(run(com(4))).not.toContain('UB122-40');
   });
 });

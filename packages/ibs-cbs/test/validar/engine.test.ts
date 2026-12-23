@@ -28,6 +28,10 @@ const OUT_OF_SCOPE: Readonly<Record<string, string>> = {
   'UB131-50': 'tipo de nota de crédito',
   'UB132-10': 'o gerador sorteia a competência sem olhar a data de emissão',
   'UB133-10': 'vínculo entre itens do documento, não do cálculo de cada item',
+  'UB62-10': 'a NT v1.61 não aceita mais a devolução da CBS na nota; a Calculadora ainda calcula',
+  'UB122-12': 'o gerador sorteia o cCredPres sem olhar se ele se apropria pela nota',
+  'UB122-20': 'idem, sem olhar o cClassTrib',
+  'UB122-30': 'idem',
   'UB120-10':
     'o motor não restringe grupos por modelo além do vínculo cClassTrib x DF-e; a RV veda crédito presumido na NFC-e',
   'UB18-10': 'alíquotas simuladas a partir de 2027 diferem das da lei, de propósito',

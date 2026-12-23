@@ -976,7 +976,13 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
         ...(entrada.tpNFCredito ? { tpNFCredito: entrada.tpNFCredito } : {}),
         indFinal,
         indPres,
-        emitente: { UF: emitUf, cMun: e.endereco.cMun, CRT: e.CRT },
+        emitente: {
+          UF: emitUf,
+          cMun: e.endereco.cMun,
+          CRT: e.CRT,
+          ...(e.tpRegimeIBSCBS === undefined ? {} : { tpRegimeIBSCBS: e.tpRegimeIBSCBS }),
+          ...(e.ISUFEmit === undefined ? {} : { ISUFEmit: e.ISUFEmit }),
+        },
         ...(destino ? { destino } : {}),
         ...(entrada.cMunFGIBS ? { cMunFGIBS: entrada.cMunFGIBS } : {}),
         ...(compra && pRedutorGov

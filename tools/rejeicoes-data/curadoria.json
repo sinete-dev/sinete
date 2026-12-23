@@ -465,65 +465,65 @@
     "1001": {
       "causaProvavel": "NF-e de crédito ou débito (finNFe=5 ou 6), ou com tpOperGov=2, trazendo grupos de ICMS, ISSQN, IPI, II, PIS, COFINS, ICMSUFDest ou impostoDevol, fora das exceções listadas na regra.",
       "comoCorrigir": "Nas notas de crédito e débito informe só IBS e CBS (e IS quando houver); retire os demais grupos de tributos.",
-      "referencia": "NT 2025.002 v1.40, RV B25-80"
+      "referencia": "NT 2025.002 v1.61, RV B25-80"
     },
     "1002": {
       "causaProvavel": "NF-e com finalidade diferente de crédito e débito sem o grupo ICMS nem o ISSQN no item.",
       "comoCorrigir": "Mantenha o grupo ICMS (ou ISSQN) dos itens; o IBS e a CBS entram além deles, não no lugar.",
-      "referencia": "NT 2025.002 v1.40, RV B25-90"
+      "referencia": "NT 2025.002 v1.61, RV B25-90"
     },
     "1020": {
       "causaProvavel": "CST do IBS/CBS que não existe na tabela de CST do IBS e da CBS.",
       "comoCorrigir": "Use um CST da tabela vigente publicada no Portal da NF-e.",
-      "referencia": "NT 2025.002 v1.40, RV UB13-10",
+      "referencia": "NT 2025.002 v1.61, RV UB13-10",
       "orientacao": "Escolha um CST do IBS/CBS que exista na tabela vigente. Faça o ajuste na configuração tributária do produto ou da operação."
     },
     "1021": {
       "causaProvavel": "Grupo gIBSCBS informado com um CST cujo indicador não permite IBS/CBS (ind_gIBSCBS=0).",
       "comoCorrigir": "Confira na tabela de indicadores de CST se o CST exige o grupo; com ind_gIBSCBS=0 retire o gIBSCBS.",
-      "referencia": "NT 2025.002 v1.40, RV UB13-20"
+      "referencia": "NT 2025.002 v1.61, RV UB13-20"
     },
     "1022": {
       "causaProvavel": "CST cujo indicador exige IBS/CBS (ind_gIBSCBS=1) sem o grupo gIBSCBS no item.",
-      "comoCorrigir": "Informe o grupo gIBSCBS com base, alíquotas e valores do IBS UF, IBS Municipal e CBS.",
-      "referencia": "NT 2025.002 v1.40, RV UB13-30"
+      "comoCorrigir": "Fora das exceções da regra (devolução, retorno por recusa, perda em estoque e Simples Nacional fora do regime regular), informe o grupo gIBSCBS com base, alíquotas e valores do IBS UF, IBS Municipal e CBS.",
+      "referencia": "NT 2025.002 v1.61, RV UB13-30"
     },
     "1023": {
       "causaProvavel": "cClassTrib que não existe na tabela de classificação tributária do IBS e da CBS.",
       "comoCorrigir": "Use um cClassTrib da tabela vigente publicada no Portal da NF-e; a tabela muda com frequência na transição.",
-      "referencia": "NT 2025.002 v1.40, RV UB14-10",
+      "referencia": "NT 2025.002 v1.61, RV UB14-10",
       "orientacao": "Escolha para o item uma classificação tributária do IBS/CBS que conste na tabela vigente. Consulte a versão atual, pois a tabela muda com frequência durante a transição."
     },
     "1024": {
       "causaProvavel": "O cClassTrib informado não pertence ao CST informado.",
       "comoCorrigir": "Os 3 primeiros dígitos do cClassTrib correspondem ao CST na tabela; escolha o par CST e cClassTrib da mesma linha da tabela.",
-      "referencia": "NT 2025.002 v1.40, RV UB14-20",
+      "referencia": "NT 2025.002 v1.61, RV UB14-20",
       "orientacao": "Escolha o CST e a classificação tributária do IBS/CBS na mesma linha da tabela. Confira se os três primeiros dígitos da classificação correspondem ao CST informado."
     },
     "1026": {
       "causaProvavel": "pIBSUF diferente da alíquota do ano da emissão: 0,1% em 2025 e 2026, 0,05% em 2027 e 2028.",
-      "comoCorrigir": "Use a alíquota de teste do ano da data de emissão (Art. 343 e 344 da LC 214/2025).",
-      "referencia": "NT 2025.002 v1.40, RV UB18-10"
+      "comoCorrigir": "Use a alíquota de teste do ano da data de emissão (Art. 343 e 344 da LC 214/2025). Na compra governamental de 2027 e 2028, com tpEnteGov de 1 a 4, a regra não se aplica: o IBS dos dois entes vai para o contratante (UB18-20 e UB37-20).",
+      "referencia": "NT 2025.002 v1.61, RV UB18-10"
     },
     "1036": {
       "causaProvavel": "pIBSMun diferente da alíquota do ano da emissão: 0% em 2025 e 2026, 0,05% em 2027 e 2028.",
-      "comoCorrigir": "Use a alíquota do ano da data de emissão (Art. 343 e 344 da LC 214/2025).",
-      "referencia": "NT 2025.002 v1.40, RV UB37-10"
+      "comoCorrigir": "Use a alíquota do ano da data de emissão (Art. 343 e 344 da LC 214/2025). Na compra governamental de 2027 e 2028, com tpEnteGov de 1 a 4, a regra não se aplica: o IBS dos dois entes vai para o contratante (UB18-20 e UB37-20).",
+      "referencia": "NT 2025.002 v1.61, RV UB37-10"
     },
     "1037": {
       "causaProvavel": "pCBS diferente de 0,9% em documento emitido em 2025 ou 2026, fora das exceções (tributação regular, tpNFCredito=04, ZFM/ALC).",
-      "comoCorrigir": "Use pCBS de 0,9% em 2026 (Art. 346 da LC 214/2025) ou zero nas exceções da regra; a partir de 2027 vale a alíquota vigente.",
-      "referencia": "NT 2025.002 v1.40, RV UB56-10 e UB56-20"
+      "comoCorrigir": "Use pCBS de 0,9% em 2026 (Art. 346 da LC 214/2025) ou zero nas exceções da regra; a partir de 2027 vale a alíquota vigente, somada à do IBS na compra governamental da União em 2027 e 2028.",
+      "referencia": "NT 2025.002 v1.61, RV UB56-10 e UB56-20"
     },
     "1041": {
       "causaProvavel": "vIBSUF diferente de vBC x pIBSUF / 100 menos diferimento e devolução, fora da tolerância de 0,01; com redução, a alíquota é a efetiva.",
-      "comoCorrigir": "Calcule vIBSUF = vBC x (pIBSUF ou pAliqEfet) / 100 - vDif - vDevTrib, arredondado em 2 casas.",
-      "referencia": "NT 2025.002 v1.40, RV UB35-10"
+      "comoCorrigir": "Calcule vIBSUF = (vBC - vRedBCIBS) x (pIBSUF ou pAliqEfet) / 100 - vDif - vDevTrib, arredondado em 2 casas.",
+      "referencia": "NT 2025.002 v1.61, RV UB35-10"
     },
     "1069": {
       "causaProvavel": "vCBS diferente de vBC x pCBS / 100 menos diferimento e devolução, fora da tolerância de 0,01; com redução, a alíquota é a efetiva.",
-      "comoCorrigir": "Calcule vCBS = vBC x (pCBS ou pAliqEfet) / 100 - vDif - vDevTrib, arredondado em 2 casas.",
-      "referencia": "NT 2025.002 v1.40, RV UB67-10"
+      "comoCorrigir": "Calcule vCBS = (vBC - vRedBCCBS) x (pCBS ou pAliqEfet) / 100 - vDif - vDevTrib, arredondado em 2 casas.",
+      "referencia": "NT 2025.002 v1.61, RV UB67-10"
     },
     "1076": {
       "causaProvavel": "O total da base do IBS e da CBS difere da soma de gIBSCBS/vBC dos itens.",
@@ -552,6 +552,137 @@
       "rule": "Y09-40",
       "modelos": ["55"],
       "effect": "rejeicao"
+    }
+  },
+  "revogadas": {
+    "1008": {
+      "fonte": "NT 2025.002 v1.60",
+      "data": "2026-12-04"
+    },
+    "1057": {
+      "fonte": "NT 2025.002 v1.52",
+      "data": "2026-10-01",
+      "entrada": {
+        "message": "Finalidade da NFe informada incorretamente para esta Classificação Tributária do IBS e da CBS [nItem: 999]",
+        "modelos": ["55"],
+        "source": "NT 2025.002 v1.40, regra UB14-40",
+        "rules": [
+          {
+            "doc": "nt2025002",
+            "id": "UB14-40"
+          }
+        ]
+      }
+    },
+    "1076": {
+      "fonte": "NT 2025.002 v1.60",
+      "data": "2026-12-04"
+    },
+    "1096": {
+      "fonte": "NT 2025.002 v1.60",
+      "data": "2026-12-04",
+      "entrada": {
+        "message": "Número de item não existe na NFe",
+        "modelos": ["55", "65"],
+        "source": "NT 2025.002 v1.40, regra 2P24-10",
+        "rules": [
+          {
+            "doc": "nt2025002",
+            "id": "2P24-10"
+          }
+        ]
+      }
+    },
+    "1097": {
+      "fonte": "NT 2025.002 v1.60",
+      "data": "2026-12-04",
+      "entrada": {
+        "message": "O valor do IBS do item não pode ser maior que o valor do IBS do respectivo item na NFe.",
+        "modelos": ["55", "65"],
+        "source": "NT 2025.002 v1.40, regra 2P25-10",
+        "rules": [
+          {
+            "doc": "nt2025002",
+            "id": "2P25-10"
+          }
+        ]
+      }
+    },
+    "1098": {
+      "fonte": "NT 2025.002 v1.60",
+      "data": "2026-12-04",
+      "entrada": {
+        "message": "O valor da CBS do item não pode ser maior que o valor da CBS do respectivo item na NFe.",
+        "modelos": ["55", "65"],
+        "source": "NT 2025.002 v1.40, regra 2P26-10",
+        "rules": [
+          {
+            "doc": "nt2025002",
+            "id": "2P26-10"
+          }
+        ]
+      }
+    },
+    "1100": {
+      "fonte": "NT 2025.002 v1.60",
+      "data": "2026-12-04",
+      "entrada": {
+        "message": "A quantidade de consumo não pode ser maior que a quantidade do respectivo item na NFe (qCom)",
+        "modelos": ["55", "65"],
+        "source": "NT 2025.002 v1.40, regra 2P29-10",
+        "rules": [
+          {
+            "doc": "nt2025002",
+            "id": "2P29-10"
+          }
+        ]
+      }
+    },
+    "1101": {
+      "fonte": "NT 2025.002 v1.60",
+      "data": "2026-12-04",
+      "entrada": {
+        "message": "A quantidade do item a ser imobilizado não pode ser maior que a quantidade do respectivo item na NFe (qCom)",
+        "modelos": ["55", "65"],
+        "source": "NT 2025.002 v1.40, regra 2P28-10",
+        "rules": [
+          {
+            "doc": "nt2025002",
+            "id": "2P28-10"
+          }
+        ]
+      }
+    },
+    "1104": {
+      "fonte": "NT 2025.002 v1.60",
+      "data": "2026-12-04",
+      "entrada": {
+        "message": "Valor da Base de cálculo do IBS e CBS difere do somatório dos valores que a compõem [nItem: 999]",
+        "modelos": ["55", "65"],
+        "source": "NT 2025.002 v1.40, regra UB16-10",
+        "rules": [
+          {
+            "doc": "nt2025002",
+            "id": "UB16-10"
+          }
+        ]
+      }
+    },
+    "1140": {
+      "fonte": "NT 2025.002 v1.60",
+      "data": "2026-12-04"
+    },
+    "1152": {
+      "fonte": "NT 2025.002 v1.60",
+      "data": "2026-12-04"
+    },
+    "1188": {
+      "fonte": "NT 2025.002 v1.61",
+      "data": "2026-12-09"
+    },
+    "1189": {
+      "fonte": "NT 2025.002 v1.61",
+      "data": "2026-12-09"
     }
   }
 }

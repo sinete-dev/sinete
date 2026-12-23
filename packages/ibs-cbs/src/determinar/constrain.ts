@@ -29,7 +29,7 @@ export interface RestricoesDoItem {
   readonly exclusoes: readonly Exclusao[];
 }
 
-const NT = 'NT 2025.002 v1.51';
+const NT = 'NT 2025.002 v1.61';
 const ROMAN: readonly string[] = [
   '',
   'I',
@@ -136,13 +136,14 @@ type Check = (ct: RegistroClassTrib, item: FatosDoItem) => Excluded;
 
 function noteTypeCheck(facts: FatosDaOperacao): Check {
   if (facts.modelo !== 55 && facts.modelo !== 65) return () => undefined;
-  const debit = TABELAS_NT.tpNFDebito.find((r) => r.codigo === facts.tpNFDebito)?.cClassTrib ?? null;
+  const linha = TABELAS_NT.tpNFDebito.find((r) => r.codigo === facts.tpNFDebito);
+  const debit = linha?.cClassTrib ? [linha.cClassTrib, ...(linha.outrosClassTrib ?? [])] : null;
   const credit = TABELAS_NT.tpNFCredito.find((r) => r.codigo === facts.tpNFCredito)?.cClassTrib ?? null;
   return (ct: RegistroClassTrib): Excluded => {
-    if (debit !== null && ct.codigo !== debit) {
+    if (debit !== null && !debit.includes(ct.codigo)) {
       return {
         motivo: 'tipo-de-nota',
-        detalhe: `tpNFDebito ${facts.tpNFDebito} exige cClassTrib ${debit}`,
+        detalhe: `tpNFDebito ${facts.tpNFDebito} exige cClassTrib ${debit.join(' ou ')}`,
         fonte: `${NT}, UB14-70`,
       };
     }
