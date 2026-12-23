@@ -134,6 +134,26 @@ describe('valores comerciais', () => {
     expect(d.itens[0]).toMatchObject({ vDesc: '20.63', vProd: '104.63' });
   });
 
+  test('base do tributo maior que o valor líquido: o desconto não é multiplicado', () => {
+    // Venda quase gratuita, tributada pelo valor cheio: 0,01 líquido, com 0,05 de IBS e 10,40 de CBS sobre 100,00.
+    const item = { vUnCom: '100.00', vProd: '100.00', extras: '<vDesc>99.99</vDesc>', vIBS: '0.05', vCBS: '10.40' };
+    const c = de(xmlDe([item], { vProd: '100.00', vDesc: '99.99', vNF: '0.01' }, '10.46'));
+    expect(c.itens[0]).toMatchObject({ vUnCom: '110.45', vProd: '110.45', vDesc: '99.99' });
+  });
+
+  test('IS só por unidade, com o pIS zerado que o leiaute exige', () => {
+    // 0,150 a 40,00 a unidade, com 1,0333 de IS por litro: 0,154995, que o XML traz como 0,15.
+    const item = { qCom: '0.1500', vUnCom: '38.9667', vProd: '5.85', vIS: '0.15' };
+    const xml = xmlDe([item], { vProd: '5.85', vNF: '5.85' }, '6.00')
+      .replace('<pIS>2.5000</pIS><adRemIS>0.1500</adRemIS>', '<pIS>0.0000</pIS><adRemIS>1.0333</adRemIS>')
+      .replace('<qTrib>10.0000</qTrib>', '<qTrib>0.1500</qTrib>')
+      .replace('<pIBSUF>0.05', '<pIBSUF>0.00')
+      .replace('<pIBSMun>0.05', '<pIBSMun>0.00');
+    const comZero = de(xml).itens[0];
+    expect(comZero).toEqual(de(xml.replace('<vBCIS>5.85</vBCIS><pIS>0.0000</pIS>', '')).itens[0]);
+    expect(comZero).toMatchObject({ vUnCom: '40.00', vProd: '6.00' });
+  });
+
   test('item fora do total (indTot 0): o tributo dele soma na nota e no total dos produtos', () => {
     const xml = xmlDe(
       [

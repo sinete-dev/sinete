@@ -82,7 +82,7 @@ function estimar(it: ItemView, base: number, t: Tributo): { preco: number; folga
     ...(it.is
       ? [
           it.is.adRemIS
-            ? ([it.is.vIS, it.is.qTrib, it.is.pIS ? '' : it.is.adRemIS, true] as const)
+            ? ([it.is.vIS, it.is.qTrib, Number(it.is.pIS) > 0 ? '' : it.is.adRemIS, true] as const)
             : ([it.is.vIS, it.is.vBCIS, it.is.pIS, false] as const),
         ]
       : []),
@@ -176,12 +176,15 @@ function repartir(it: ItemView, total: bigint): NotaComercial['itens'][number] {
   const porUnidade = centavos(it.vTribPorUnidade);
   const tributo = { percentual: total - porUnidade, porUnidade };
   const base = prod + frete + seg + outro - desc;
-  const com = (v: bigint): bigint => (base > 0n ? v + dividir(v * tributo.percentual, base) : v);
+  // Tributo maior que o valor líquido: a base dele não é esse valor (venda quase gratuita, tributada pelo valor cheio), e a
+  // proporção multiplicaria o preço e o desconto. Vai todo no produto, e o unitário sai do total.
+  const proporcional = base > 0n && tributo.percentual <= base;
+  const com = (v: bigint): bigint => (proporcional ? v + dividir(v * tributo.percentual, base) : v);
   const [f, s, o, d] = [com(frete), com(seg), com(outro), com(desc)];
   const p = base + total - f - s - o + d;
   const valor = (v: bigint, xml: string): string => (xml ? decimal(v, 2) : '');
   return {
-    vUnCom: unitario(p, it, Number(base) / 100, tributo),
+    vUnCom: unitario(p, it, proporcional ? Number(base) / 100 : 0, tributo),
     vProd: decimal(p, 2),
     vFrete: valor(f, it.vFrete),
     vSeg: valor(s, it.vSeg),
