@@ -1,7 +1,7 @@
 /**
  * `@sinete/cte/rejeicoes`: catálogo de rejeições do CT-e (modelos 57, 64 e 67).
  *
- * Os códigos do CT-e colidem com os da NF-e e com os do CT-e com outro significado, então o catálogo é outro. Gerado por
+ * Os códigos do CT-e colidem com os da NF-e e com os do MDF-e com outro significado, então o catálogo é outro. Gerado por
  * `tools/rejeicoes-data/cte.ts` a partir das regras de validação do MOC CT-e 4.00 (Anexo I e Visão Geral) e das NT
  * posteriores, com o sha256 de cada PDF conferido. Na publicação do CT-e ele vai para o `@sinete/rejeicoes/cte` (ADR
  * 0017).

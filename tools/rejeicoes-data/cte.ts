@@ -123,7 +123,7 @@ const isChrome = (l: string): boolean =>
   /^\s*#?\s*Regra de Validação\s+Aplic/.test(l);
 
 /** Regra das NT: a letra e o número do MOC (`H045a`) ou só o número (`002`). */
-const REGRA_DE_NT = /^\s*((?:[A-Z]{1,2})?\d{2,3}[a-z]?)\s/;
+const REGRA_DE_NT = /^\s*((?:[A-Z]{1,3})?\d{2,3}[a-z]?)\s/;
 
 // 2. União
 const entries = new Map<string, Entry>();
@@ -149,7 +149,7 @@ for (const doc of sources.documents) {
       e = {
         code: r.code,
         message: r.message,
-        source: r.rule ? `${doc.citation}, regra ${r.rule}` : doc.citation,
+        source: r.rule ? `${doc.citation}, regra ${r.rule}` : r.item ? `${doc.citation}, item ${r.item}` : doc.citation,
         rules: [],
         category: 'regra-negocio',
       };

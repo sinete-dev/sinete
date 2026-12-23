@@ -23,6 +23,8 @@ export interface TrechoDeRegras {
 export interface LinhaDeRegra {
   readonly code: string;
   readonly rule: string;
+  /** O item do documento, com `porItem`: a referência da regra que não tem id. */
+  readonly item?: string;
   readonly message: string;
   /** Continuação da mensagem que o leitor deixou para trás: sinal de corte. */
   readonly leftover?: string;
@@ -56,7 +58,10 @@ const RULE_ID: RegExp = /^\s*([A-Z]{1,2}\d{1,3}[a-z]?)\s/;
 /** Aplicação (Obrig., Facult., Futura, com as grafias do PDF), código, efeito e o começo da mensagem. */
 const ROW =
   /\b(?:Obrig[a-z]*|Obirg|Facul[a-z]*|Futur[a-z]*)[.,]*\s+(\d{3,4})\.?\s+(?:(?:Rej|Den)[a-z]*[.,;]?|-)?\s*(Rejeição:?|Uso Denegado:?|(?=Serviço Paralisado))?\s*(.*)$/d;
-const CONTINUATION_STOP = /^(\d+\s*=|Observa[çc][ãa]o|Obs\.|Nota( \d+)?:|Exce[çc][ãa]o|Retornar\b)/;
+/** Primeira linha de uma regra numerada com o código mais abaixo (`16   Se tipo de serviço`): não é título de item. */
+const INICIO_DE_REGRA =
+  /^\s*\d{1,3}\s+(Se|Verificar|Validar|Acessar|Rejeitar|Caso|Quando|N[ãa]o|Os?|As?|Em|Para|CNPJ|CPF)\s/;
+const CONTINUATION_STOP = /^(Uso Denegado|\d+\s*=|Observa[çc][ãa]o|Obs\.|Nota( \d+)?:|Exce[çc][ãa]o|Retornar\b)/;
 
 /**
  * As regras do trecho. `isChrome` diz as linhas que não encerram a mensagem: cabeçalho e rodapé de página e cabeçalho das
@@ -78,21 +83,35 @@ export function lerRegras(
   const sufixo = (k: number, id: string): string =>
     /^\d+$/.test(id) ? (/^\s{0,8}([a-z])\s{2,}/.exec(ls[k + 1] ?? '')?.[1] ?? '') : '';
   const ITEM =
-    doc.porItem === 'todas' ? /^\s*(\d{1,2}(?:\.\d{1,2})+)\.? +[A-Z][^.]*$/ : /^\s*(\d{1,2}) {1,8}[A-Z][^.]*$/;
+    doc.porItem === 'todas' ? /^\s*(\d{1,2}(?:\.\d{1,2})+)\.? +[A-Z][^.]*$/ : /^\s*([1-9]\d?) {1,8}[A-Z][^.]*$/;
+  /** O item do documento em que a linha está, quando a numeração das regras recomeça a cada item. */
+  const itemDe = (k: number): string | undefined => {
+    if (!doc.porItem) return undefined;
+    for (let q = k - 1; q >= 0; q--) {
+      const l = ls[q] ?? '';
+      const item = ITEM.exec(l);
+      if (item && !ROW.test(l) && !INICIO_DE_REGRA.test(l)) return item[1];
+    }
+    return undefined;
+  };
   const comItem = (id: string, k: number): string => {
     if (!doc.porItem || (doc.porItem === 'numerica' && !/^\d/.test(id))) return id;
-    for (let q = k; q >= 0; q--) {
-      const item = ITEM.exec(ls[q] ?? '');
-      if (item && !ROW.test(ls[q] ?? '')) return `${item[1]}.${id}`;
-    }
-    return id;
+    const item = itemDe(k);
+    return item === undefined ? id : `${item}.${id}`;
   };
   const ruleAt = (i: number): string => {
+    // Id partido em duas linhas: `PAA` e `01`.
+    const letras = /^\s*([A-Z]{3})\s/.exec(ls[i] ?? '')?.[1];
+    const numero = /^\s*(\d{2})\s/.exec(ls[i + 1] ?? '')?.[1];
+    if (letras && numero) return letras + numero;
     for (let k = i; k >= Math.max(start, i - 4); k--) {
       const l = ls[k] ?? '';
       if (k < i && ROW.test(l)) break;
-      const id = (doc.idDaRegra ?? RULE_ID).exec(l);
-      if (id) return comItem(`${id[1] ?? ''}${sufixo(k, id[1] ?? '')}`, k);
+      const id = (doc.idDaRegra ?? RULE_ID).exec(l)?.[1];
+      if (id === undefined) continue;
+      // Número acima da linha do código que não abre uma regra é o título do item.
+      if (k < i && /^\d/.test(id) && !INICIO_DE_REGRA.test(l)) break;
+      return comItem(`${id}${sufixo(k, id)}`, k);
     }
     return '';
   };
@@ -174,9 +193,12 @@ export function lerRegras(
         break;
       }
     }
+    const rule = ruleAt(i);
+    const item = rule === '' ? itemDe(i) : undefined;
     rows.push({
       code: m[1] ?? '',
-      rule: ruleAt(i),
+      rule,
+      ...(item === undefined ? {} : { item }),
       message: clean(message),
       ...(leftover === undefined ? {} : { leftover }),
     });

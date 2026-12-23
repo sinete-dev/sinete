@@ -31,7 +31,7 @@
     "204": {
       "category": "duplicidade",
       "causaProvavel": "Já existe CT-e autorizado com a mesma chave. Caso típico: reenvio depois de um envio sem resposta.",
-      "comoCorrigir": "Consulte a chave e recupere o protocolo em vez de reenviar. O cliente e o emissor fazem isso sozinhos e só devolvem 204 quando o CT-e autorizado não é o que foi enviado.",
+      "comoCorrigir": "Consulte a chave e recupere o protocolo em vez de reenviar. No cliente, use `resolverEnvioSemResposta`. O emissor já faz essa consulta.",
       "referencia": "MOC CT-e 4.00 Anexo I, regra G158"
     },
     "212": {
@@ -242,6 +242,10 @@
     "991": {
       "mensagem": "Dados do CTe de substituição não são permitidos na versão 3.00",
       "motivo": "A mensagem fica centralizada na célula, metade acima da linha do código."
+    },
+    "902": {
+      "mensagem": "Grupo de informações do pedido de emissão da NFF deve ser preenchido apenas para forma de emissão NFF",
+      "motivo": "Na NT 2024.002 um número solto ('527') sai colado no fim da mensagem."
     }
   }
 }

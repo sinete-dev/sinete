@@ -273,7 +273,7 @@
       ],
       "categoria": "duplicidade",
       "causaProvavel": "Já existe CT-e autorizado com a mesma chave. Caso típico: reenvio depois de um envio sem resposta.",
-      "comoCorrigir": "Consulte a chave e recupere o protocolo em vez de reenviar. O cliente e o emissor fazem isso sozinhos e só devolvem 204 quando o CT-e autorizado não é o que foi enviado.",
+      "comoCorrigir": "Consulte a chave e recupere o protocolo em vez de reenviar. No cliente, use `resolverEnvioSemResposta`. O emissor já faz essa consulta.",
       "referencia": "MOC CT-e 4.00 Anexo I, regra G158"
     },
     {
@@ -4048,7 +4048,7 @@
       "mensagem": "CTe a ser substituído deve estar com a situação autorizada (não pode estar cancelado)",
       "mensagens": [
         "CTe a ser substituído deve estar com a situação autorizada (não pode estar cancelado)",
-        "CT-e a ser substituído deve estar com a situação autorizada (não pode estar cancelado ou denegado) Uso Denegado: Irregularidade fiscal do emitente 5"
+        "CT-e a ser substituído deve estar com a situação autorizada (não pode estar cancelado ou denegado)"
       ],
       "fonte": "MOC CT-e 4.00 Anexo I, regra G081",
       "regras": [
@@ -6314,13 +6314,8 @@
       "codigo": "759",
       "efeito": "rejeicao",
       "mensagem": "O CST deve ser 00 para CTe Aquaviário de cabotagem com CFOP 5352 ou 6352, quando CNPJ do Emitente ou Remetente ou Tomador for igual ao CNPJ do Destinatário",
-      "fonte": "CT-e NT 2025.001 v1.14b, regra 16.16",
-      "regras": [
-        {
-          "documento": "cte-nt2025001",
-          "id": "16.16"
-        }
-      ],
+      "fonte": "CT-e NT 2025.001 v1.14b, item 16",
+      "regras": [],
       "categoria": "regra-negocio"
     },
     {
@@ -7633,10 +7628,6 @@
       "codigo": "902",
       "efeito": "rejeicao",
       "mensagem": "Grupo de informações do pedido de emissão da NFF deve ser preenchido apenas para forma de emissão NFF",
-      "mensagens": [
-        "Grupo de informações do pedido de emissão da NFF deve ser preenchido apenas para forma de emissão NFF",
-        "Grupo de informações do pedido de emissão da NFF deve ser preenchido apenas para forma de emissão NFF527"
-      ],
       "fonte": "MOC CT-e 4.00 Anexo I, regra G218",
       "regras": [
         {
@@ -7743,8 +7734,8 @@
           "id": "4.1.11.E05"
         },
         {
-          "documento": "cte-nt2026005",
-          "id": "10.10"
+          "documento": "cte-nt2024002",
+          "id": "PAA01"
         }
       ],
       "categoria": "cadastro"
@@ -7766,7 +7757,7 @@
         },
         {
           "documento": "cte-nt2024002",
-          "id": "03.03"
+          "id": "PAA04"
         }
       ],
       "categoria": "assinatura"
@@ -7787,7 +7778,7 @@
         },
         {
           "documento": "cte-nt2024002",
-          "id": "01.01"
+          "id": "PAA02"
         }
       ],
       "categoria": "assinatura"
@@ -7805,7 +7796,7 @@
         },
         {
           "documento": "cte-nt2024002",
-          "id": "02.02"
+          "id": "PAA03"
         }
       ],
       "categoria": "regra-negocio"
@@ -7840,7 +7831,11 @@
         },
         {
           "documento": "cte-nt2024002",
-          "id": "05.05"
+          "id": "PAA06"
+        },
+        {
+          "documento": "cte-nt2024003",
+          "id": "PAA01"
         }
       ],
       "categoria": "assinatura"
@@ -7858,6 +7853,10 @@
         {
           "documento": "moc400-anexo1",
           "id": "G111a"
+        },
+        {
+          "documento": "cte-nt2024003",
+          "id": "PAA02"
         }
       ],
       "categoria": "regra-negocio"
@@ -7876,6 +7875,14 @@
         {
           "documento": "moc400-anexo1",
           "id": "G111b"
+        },
+        {
+          "documento": "cte-nt2024002",
+          "id": "PAA00"
+        },
+        {
+          "documento": "cte-nt2024003",
+          "id": "PAA03"
         }
       ],
       "categoria": "cadastro"
@@ -7893,6 +7900,10 @@
         {
           "documento": "moc400-anexo1",
           "id": "G111c"
+        },
+        {
+          "documento": "cte-nt2024003",
+          "id": "PAA04"
         }
       ],
       "categoria": "regra-negocio"
@@ -8242,7 +8253,7 @@
       "codigo": "943",
       "efeito": "rejeicao",
       "mensagem": "Chave de acesso da NFe transportada muito antiga [chNFe: 99999999999999999999999999999999999999999999] {nItem:999]",
-      "fonte": "CT-e NT 2024.002 v1.05",
+      "fonte": "CT-e NT 2024.002 v1.05, item 2",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -8432,15 +8443,20 @@
       "codigo": "959",
       "efeito": "rejeicao",
       "mensagem": "Assinatura RSA inválida",
-      "fonte": "CT-e NT 2024.003 v1.01",
-      "regras": [],
+      "fonte": "CT-e NT 2024.003 v1.01, regra PAA05",
+      "regras": [
+        {
+          "documento": "cte-nt2024003",
+          "id": "PAA05"
+        }
+      ],
       "categoria": "assinatura"
     },
     {
       "codigo": "990",
       "efeito": "rejeicao",
       "mensagem": "Vedado a utilização do CTe de anulação ou substituição na versão 3.00",
-      "fonte": "CT-e NT 2023.001 v1.03",
+      "fonte": "CT-e NT 2023.001 v1.03, item 3",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -8448,7 +8464,7 @@
       "codigo": "991",
       "efeito": "rejeicao",
       "mensagem": "Dados do CTe de substituição não são permitidos na versão 3.00",
-      "fonte": "CT-e NT 2023.001 v1.03",
+      "fonte": "CT-e NT 2023.001 v1.03, item 3",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -8897,7 +8913,7 @@
       "codigo": "1051",
       "efeito": "rejeicao",
       "mensagem": "Grupo do ICMS Previsto no Pagamento Antecipado informado indevidamente",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -8905,7 +8921,7 @@
       "codigo": "1052",
       "efeito": "rejeicao",
       "mensagem": "Grupo do ICMS Previsto no Pagamento Antecipado informado indevidamente",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -8913,7 +8929,7 @@
       "codigo": "1053",
       "efeito": "rejeicao",
       "mensagem": "Grupo do ICMS Previsto no Pagamento Antecipado DEVE SER informado",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -8921,7 +8937,7 @@
       "codigo": "1054",
       "efeito": "rejeicao",
       "mensagem": "Total Líquido da prestação sem tributos difere do somatório dos itens",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -8929,7 +8945,7 @@
       "codigo": "1055",
       "efeito": "rejeicao",
       "mensagem": "Doação com CNPJ/CPF do emitente igual do tomador do serviço",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 3",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -8937,7 +8953,7 @@
       "codigo": "1056",
       "efeito": "rejeicao",
       "mensagem": "O cClassTrib é incompatível com o campo de indicador de doação preenchido",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 3",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -8945,7 +8961,7 @@
       "codigo": "1057",
       "efeito": "rejeicao",
       "mensagem": "O cClassTrib informado necessita que o indicador de doação seja preenchido",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 3",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -9109,7 +9125,7 @@
       "codigo": "1072",
       "efeito": "rejeicao",
       "mensagem": "CTe de multa e juros não pode ser tributado pelo ICMS",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -9117,7 +9133,7 @@
       "codigo": "1073",
       "efeito": "rejeicao",
       "mensagem": "Chave de acesso do CTe referenciado em Multa e Juros inválida",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -9125,7 +9141,7 @@
       "codigo": "1074",
       "efeito": "rejeicao",
       "mensagem": "CTe referenciado em Multa e Juros inexistente na base de dados da SEFAZ [chCTe: 99999999999999999999999999999999999999999999]",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -9133,7 +9149,7 @@
       "codigo": "1075",
       "efeito": "rejeicao",
       "mensagem": "CTe referenciado em Multa e Juros existe com diferença de chave de acesso [chCTe: 99999999999999999999999999999999999999999999] [nProt:999999999999999][dhAut: AAAA-MM-DDTHH:MM:SS TZD]",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -9141,7 +9157,7 @@
       "codigo": "1076",
       "efeito": "rejeicao",
       "mensagem": "CTe referenciado em Multa e juros não pode estar cancelado",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -9149,7 +9165,7 @@
       "codigo": "1077",
       "efeito": "rejeicao",
       "mensagem": "CTe referenciado em Multa e juros não pode estar substituído",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -9157,7 +9173,7 @@
       "codigo": "1078",
       "efeito": "rejeicao",
       "mensagem": "O emitente do CTe referenciado deve ser o mesmo do CTe de Multa e Juros",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -9165,7 +9181,7 @@
       "codigo": "1079",
       "efeito": "rejeicao",
       "mensagem": "O tomador do CTe referenciado deve ser o mesmo do CTe de Multa e Juros",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -9173,7 +9189,7 @@
       "codigo": "1080",
       "efeito": "rejeicao",
       "mensagem": "Início e fim de prestação do CTe referenciado em Multa e Juros deve ser o mesmo do CTe de Multa e Juros",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -9181,7 +9197,7 @@
       "codigo": "1081",
       "efeito": "rejeicao",
       "mensagem": "Classificação tributária do CTe referenciado deve ser a mesma do CTe de Multa e Juros",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -9189,7 +9205,7 @@
       "codigo": "1082",
       "efeito": "rejeicao",
       "mensagem": "Tipo de CTe do CTe referenciado deve ser o mesmo do CTe de Multa e Juros",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -9197,7 +9213,7 @@
       "codigo": "1083",
       "efeito": "rejeicao",
       "mensagem": "Tipo de Serviço do CTe referenciado deve ser o mesmo do CTe de Multa e Juros",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"
     },
@@ -9205,7 +9221,7 @@
       "codigo": "1085",
       "efeito": "rejeicao",
       "mensagem": "CTe Globalizado não pode ser utilizado",
-      "fonte": "CT-e NT 2026.004 v1.02",
+      "fonte": "CT-e NT 2026.004 v1.02, item 9",
       "regras": [],
       "categoria": "regra-negocio"
     },
