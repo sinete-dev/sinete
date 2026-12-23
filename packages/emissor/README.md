@@ -77,6 +77,8 @@ Enquanto espera a SEFAZ, renova a trava (padrão: prazo de 10 minutos, renovado 
 
 O envio espera o recibo quando a SEFAZ responde 103 (mesmo no envio síncrono), trata o envio sem resposta (timeout, conexão caída, resposta fora do leiaute, abort depois de o pedido sair), a duplicidade (204, 539; E0014 na NFS-e) e o erro não catalogado (999) pela consulta da chave com os mesmos bytes, e reenvia os mesmos bytes uma vez quando o documento não consta (menos depois do 999, que sai como `pendente`, e a retomada consulta de novo). Vai sempre ao autorizador do documento e da chave (cUF e, em SVC, o tpEmis): um emissor atende todas as UFs do certificado.
 
+Para registrar que uma NF-e passou por recibo, qualquer que seja o desfecho, leia o `logger`: o evento `nfe.autorizacao` com `cStat: '103'` traz `chNFe` (o `id` do desfecho) e `nRec`.
+
 ## Desfecho
 
 Normalizado entre os documentos, com o desfecho bruto do pacote do documento em `bruto`. `id` é a chave de acesso (na NFS-e, o Id da DPS).

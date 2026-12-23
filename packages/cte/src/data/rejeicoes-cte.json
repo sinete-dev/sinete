@@ -1487,7 +1487,11 @@
           "id": "2.001"
         }
       ],
-      "categoria": "regra-negocio"
+      "categoria": "regra-negocio",
+      "causaProvavel": "O emitente do regime normal (CRT 3) transmitiu o CT-e sem o grupo do IBS e da CBS. A exigência já vale em homologação, e em produção é implementação futura.",
+      "comoCorrigir": "Informe `impostos.ibsCbs` com a CST, o cClassTrib e a base de cálculo, monte o CT-e de novo e transmita. No Simplificado, o grupo vai em cada prestação.",
+      "referencia": "CT-e NT 2026.002 v1.01, item 2, regra 001",
+      "orientacao": "Preencha a tributação do IBS e da CBS do frete e envie de novo. Na dúvida sobre a classificação, consulte a sua contabilidade."
     },
     {
       "codigo": "311",

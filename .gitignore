@@ -33,6 +33,7 @@ smoke/.tools/
 
 # Cópias de LICENSE e NOTICE (e de docs/guia/, nos pacotes que a embarcam) feitas pelo build em cada pacote
 packages/*/docs/
+!packages/cte/docs/
 packages/*/LICENSE
 packages/*/NOTICE
 tools/*/LICENSE
