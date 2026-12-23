@@ -1,7 +1,8 @@
 /**
  * NFeRecepcaoEvento4 (MOC 7.0 Visão Geral, itens 5.8 a 5.11): cancelamento (110111), cancelamento por substituição
  * (110112), carta de correção (110110) na UF, e manifestação do destinatário (210200, 210210, 210220, 210240) no
- * Ambiente Nacional, com `cOrgao` 91. O EPEC (110140, NT 2014.001) também é do Ambiente Nacional e não tem NF-e.
+ * Ambiente Nacional, com `cOrgao` 91. A solicitação de crédito presumido (211110, NT 2026.011) é da SVRS, que aqui é o
+ * autorizador da UF. O EPEC (110140, NT 2014.001) também é do Ambiente Nacional e não tem NF-e.
  *
  * O lote é validado pelo schema genérico do envelope; cada evento, pelo schema do seu tipo (regras D04 a D06), todos
  * gerados dos XSD oficiais (o 110112 pelo e110112_v1.00.xsd do Evento_CancSubst_v1.01).
@@ -16,6 +17,7 @@ import * as cancSubst from '@sinete/schemas/nfe/evento-cancelamento-substituicao
 import * as cce from '@sinete/schemas/nfe/evento-cce/PL_010d';
 import * as ciencia from '@sinete/schemas/nfe/evento-ciencia-operacao/PL_010d';
 import * as confirmacao from '@sinete/schemas/nfe/evento-confirmacao-operacao/PL_010d';
+import * as credPres from '@sinete/schemas/nfe/evento-credito-presumido/PL_010d';
 import * as desconhecimento from '@sinete/schemas/nfe/evento-desconhecimento-operacao/PL_010d';
 import type { TRetEnvEvento, TRetEvento } from '@sinete/schemas/nfe/evento-epec/PL_010d';
 import * as epec from '@sinete/schemas/nfe/evento-epec/PL_010d';
@@ -44,6 +46,8 @@ const X_EVENTO: Readonly<Record<string, string>> = {
   '210210': 'Ciencia da Operacao registrada',
   '210220': 'Desconhecimento da Operacao registrada',
   '210240': 'Operacao nao Realizada registrada',
+  // A NT 2026.011 não dá o texto do retorno: é a descrição do evento, sem acento como as outras.
+  '211110': 'Solicitacao de Apropriacao de credito presumido',
 };
 
 const SCHEMAS: Readonly<Record<string, ElementoRaiz<unknown>>> = {
@@ -55,6 +59,7 @@ const SCHEMAS: Readonly<Record<string, ElementoRaiz<unknown>>> = {
   '210210': ciencia.envEventoElement,
   '210220': desconhecimento.envEventoElement,
   '210240': naoRealizada.envEventoElement,
+  '211110': credPres.envEventoElement,
 };
 
 /**
@@ -72,7 +77,21 @@ function factsOf(evento: ElementoXml): FatosEvento {
     det[c.local] = textoDe(c);
     if (c.local === 'dest') for (const d of elementosFilhos(c)) det[`dest/${d.local}`] = textoDe(d);
   }
+  const creditos = all(at(inf, 'detEvento') as ElementoXml, 'gCredPresOper').map((g) => {
+    const tributo = (nome: string): { pCredPres: string; vCredPres: string } | undefined => {
+      const t = at(g, nome);
+      return t === undefined ? undefined : { pCredPres: req(t, 'pCredPres'), vCredPres: req(t, 'vCredPres') };
+    };
+    const [ibs, cbs] = [tributo('gIBSCredPres'), tributo('gCBSCredPres')];
+    return {
+      nItem: atributoDe(g, 'nItem') ?? '',
+      vBCCredPres: req(g, 'vBCCredPres'),
+      ...(ibs === undefined ? {} : { ibs }),
+      ...(cbs === undefined ? {} : { cbs }),
+    };
+  });
   return {
+    ...(creditos.length === 0 ? {} : { creditos }),
     id: atributoDe(inf, 'Id') ?? '',
     cOrgao: req(inf, 'cOrgao'),
     tpAmb: req(inf, 'tpAmb'),

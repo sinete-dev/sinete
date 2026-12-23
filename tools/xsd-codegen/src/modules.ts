@@ -248,6 +248,12 @@ export const MODULES: readonly ModuleSpec[] = [
   ),
   EPEC,
   evento(
+    'credito-presumido',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e211110_v1.00.xsd',
+    'Solicitação de apropriação de crédito presumido do IBS e da CBS (tpEvento 211110, NT 2026.011).',
+  ),
+  evento(
     'confirmacao-operacao',
     'nfe/Evento_ManifestaDest_PL_v1.01',
     'e210200_v1.00.xsd',

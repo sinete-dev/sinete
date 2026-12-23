@@ -1,6 +1,6 @@
 # PL_010i_v1.03
 
-Pacote oficial, artefato público do governo, sem alterações. Os arquivos abaixo são a pasta `NFe` do zip, byte a byte (inclusive CRLF). A pasta `Evento` (NT 2026.011, produção em 18/01/2027) ficou de fora.
+Pacote oficial, artefato público do governo, sem alterações. Os arquivos abaixo são a pasta `NFe` do zip, byte a byte (inclusive CRLF). A pasta `Evento` está em `Evento_RTC_PL_010i_v1.03`.
 
 - Título na fonte: Schemas XML NF-e - Pacote de Liberação nº 010i v.1.03 - NT 2025.002 v.1.60 e NT 2026.011 v.1.00
 - Publicação: 21/12/2026
