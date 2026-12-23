@@ -58,7 +58,12 @@ describe('DIFAL ausente (694)', () => {
     const gov = (tpOperGov: '1' | '2' | '4') => ({ gCompraGov: { tpEnteGov: '4', pRedutor: '0', tpOperGov } }) as const;
     expect(await acusadas(gov('1'))).toEqual(DIFAL_DO_ITEM);
     expect(await acusadas(gov('2'))).toEqual([]);
-    expect(await acusadas(gov('4'))).toEqual([]);
+    // No pagamento antecipado, passa o item com o ICMS previsto. O de ICMS comum, a SEFAZ recusa.
+    const previsto = { grupo: 'previstoPagtoAntecip', vICMSPrevisto: '2.70' } as const;
+    const ibsCbs = { classificacao: { CST: '000', cClassTrib: '000001', vBC: '10.00' } } as const;
+    expect(await acusadas({ ...gov('4'), itens: [it('6108', { icms: previsto, ibsCbs }), it('6108')] })).toEqual([
+      'itens[1].impostos.icmsUfDest',
+    ]);
     expect(await acusadas(emitente({ CRT: '1' }))).toEqual([]);
     expect(await acusadas(emitente({ CRT: '4' }))).toEqual([]);
   });
