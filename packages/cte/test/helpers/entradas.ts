@@ -6,6 +6,7 @@ import {
   CNPJ_TERCEIRO,
   CPF_1,
   CPF_2,
+  chaveDce,
   chaveDoc,
   cte,
   destinatario,
@@ -176,6 +177,9 @@ export const ENTRADAS: Readonly<Record<string, Entrada>> = {
       ],
     },
     impostos: { icms: { CST: '90', outraUF: true, pRedBC: '1.00', vBC: '1.00', pICMS: '12.00', vICMS: '0.12' } },
+  }),
+  'dc-e': cte({
+    documentos: { dce: [{ chave: chaveDce(7) }, { chave: chaveDce(8, { emitente: CPF_1, serie: 920 }) }] },
   }),
   'documentos anteriores': subcontratacao({
     transportesAnteriores: [

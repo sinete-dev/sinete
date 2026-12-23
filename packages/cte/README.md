@@ -35,9 +35,11 @@ else for (const o of r.ocorrencias) console.log(o.caminho, o.mensagem);
 
 **O que monta hoje:** CT-e modelo 57 normal, complementar e de substituição, nos seis modais, em emissão normal ou em contingência, nos serviços normal, subcontratação, redespacho, redespacho intermediário e vinculado a multimodal.
 
+**Documentos transportados:** um tipo só por CT-e, em `documentos`: `nfe`, `dce` (Declaração de Conteúdo eletrônica), `nf` em papel ou `outros`. O Simplificado só leva NF-e e CT-e anteriores. Se a DC-e existe e não está cancelada (377 a 379), só algumas UF conferem, e a montagem não tem como saber.
+
 **Modal:** o grupo informado (`rodoviario`, `aereo`, `aquaviario`, `ferroviario`, `dutoviario` ou `multimodal`) define o `modal` do CT-e, e só um deles entra. O aéreo exige a origem e o destino em `complemento.fluxo`. Os contêineres do aquaviário só vão no redespacho intermediário e no serviço vinculado. O `tpServ` `'4'` exige `multimodais`, as chaves dos CT-e do operador, que tem de ser o tomador. As regras conferidas são G025 a G032, G055 a G058, G070 a G075 do Anexo I e, da NT 2025.001, 371 a 374 (dutoviário) e 759 (cabotagem).
 
-**O que ainda não monta:** compra governamental, DC-e nos documentos transportados e a vinculação do pagamento (`pgtoVinc`, NT 2026.001), que a NT chama de preparatória e só passa a valer com o split payment, previsto para 2027.
+**O que ainda não monta:** compra governamental e a vinculação do pagamento (`pgtoVinc`, NT 2026.001), que a NT chama de preparatória e só passa a valer com o split payment, previsto para 2027.
 
 **CT-e globalizado:** não monta nem vai montar. A NT 2026.004 (item 9) o veda, e a SEFAZ o recusa (rejeição 1085, em produção desde 14/12/2026).
 
