@@ -24,12 +24,20 @@ import * as da from '@sinete/da/nfe';
 import type { DadosNfe } from '@sinete/nfe';
 import { assinarEpec, calculadoraIbsCbs, montarEpec } from '@sinete/nfe';
 import { aliquotasOficiais, comAliquotasInformadas } from '@sinete/nfe/ibs-cbs';
-import type { CertificadoSintetico, Contribuinte, SefazSim, SefazSimOpcoes } from '@sinete/sefaz-sim';
+import type {
+  CertificadoSintetico,
+  ContextoAutorizacao,
+  Contribuinte,
+  RegraSim,
+  SefazSim,
+  SefazSimOpcoes,
+} from '@sinete/sefaz-sim';
 import {
   certificadoSintetico,
   criarSefazSim,
   iniciarServidorSefazSim,
   pfxSintetico,
+  REGRAS_PADRAO,
   redirecionarParaSim,
 } from '@sinete/sefaz-sim';
 import type { CriarTransporteOpcoes } from '@sinete/transport';
@@ -99,7 +107,7 @@ interface OpcoesCenario {
   readonly depois?: (caminho: string) => void;
   /** Roda antes de cada pedido e devolve o corpo a enviar. */
   readonly antes?: (caminho: string, corpo: string) => string;
-  readonly sim?: Pick<SefazSimOpcoes, 'respostaSincrona' | 'atrasoProcessamentoMs' | 'cadastro'>;
+  readonly sim?: Pick<SefazSimOpcoes, 'respostaSincrona' | 'atrasoProcessamentoMs' | 'cadastro' | 'regras'>;
   /** A espera do recibo avança o relógio injetado em vez de dormir. */
   readonly esperaAvancaRelogio?: boolean;
 }
@@ -568,6 +576,38 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     const evento = await assinarEpec(epec.valor, emitente.assinador);
     expect((await c.emissor.cliente.registrarEpec(evento)).tipo).toBe('autorizado');
     expect(autorizado(await c.emissor.retomar('epec')).id).toBe(gravado.id);
+  });
+
+  test('EPEC: rejeitada por erro da nota, a corrigida com o mesmo cNF e a mesma emissão autoriza na mesma chave', async () => {
+    let recusa: string | undefined;
+    const recusar: RegraSim<ContextoAutorizacao> = {
+      id: 'TESTE',
+      fonte: 'recusa forçada pelo teste',
+      conferir: () => (recusa === undefined ? undefined : { cStat: recusa }),
+    };
+    const regras = { ...REGRAS_PADRAO, autorizacao: [recusar, ...REGRAS_PADRAO.autorizacao] };
+    const c = await cenario({}, { sim: { regras } });
+    const emitidaEm = c.clock.agora();
+    const contingencia = { tpEmis: '4', dhCont: emitidaEm, xJust: 'SEFAZ DA UF FORA DO AR NO TESTE' } as const;
+    const emitir = (natOp: string, cNF?: string): Promise<DesfechoNfe> =>
+      c.emissor.emitir('epec-2', {
+        nfe: { ...n(68, { contingencia }), natOp, ...(cNF === undefined ? {} : { cNF }) },
+        montagem: { tempo: contextoDeTempo({ emissao: relogioFixo(emitidaEm) }) },
+      });
+    const primeira = await emitir('VENDA ERRADA', '31415926');
+    const gravado = await c.store.ler('nfe', 'epec-2');
+    if (gravado === undefined) throw new Error('os bytes foram descartados');
+    const epec = montarEpec(gravado.xml, { relogio: c.clock });
+    if (!epec.ok) throw new Error(JSON.stringify(epec.ocorrencias));
+    await c.emissor.cliente.registrarEpec(await assinarEpec(epec.valor, emitente.assinador));
+    recusa = '778';
+    expect(await c.emissor.retomar('epec-2')).toMatchObject({ tipo: 'recusado', cStat: '778' });
+    expect(await c.store.ler('nfe', 'epec-2')).toBeUndefined();
+    recusa = undefined;
+    c.clock.avancar(60_000);
+    // Com o cNF sorteado a chave muda, e a UF recusa pela divergência com o EPEC.
+    expect(await emitir('VENDA')).toMatchObject({ tipo: 'recusado', cStat: '691' });
+    expect(autorizado(await emitir('VENDA', '31415926')).id).toBe(primeira.id);
   });
 
   test('SVC com o serviço paralisado: recusado, sem os bytes, porque o DANFE só sai autorizado', async () => {

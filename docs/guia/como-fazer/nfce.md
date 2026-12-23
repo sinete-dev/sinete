@@ -74,8 +74,10 @@ const d = await nfce.emitir('cupom-2', {
     xJust: 'SEM CONEXAO COM A SEFAZ AUTORIZADORA',
   },
 });
-if (d.tipo === 'pendente') {
-  // A SEFAZ não respondeu: o DANFC-e sai dos bytes gravados, com "EMITIDA EM CONTINGÊNCIA".
+// Sem resposta ou com o serviço parado. Outro cStat (781, por exemplo) é uma recusa a resolver, e a nota não sai.
+const semServico = d.tipo === 'pendente' && (d.cStat === undefined || ['108', '109', '656', '999'].includes(d.cStat));
+if (semServico) {
+  // A SEFAZ não autorizou agora: o DANFC-e sai dos bytes gravados, com "EMITIDA EM CONTINGÊNCIA".
   const gravado = await store.ler('nfe', 'cupom-2');
   if (gravado !== undefined) await imprimir(gerarPdf(danfce(gravado.xml)));
 }

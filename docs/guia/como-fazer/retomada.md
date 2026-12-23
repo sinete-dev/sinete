@@ -124,14 +124,17 @@ await retomarPendentes({
 });
 ```
 
-`segurar` grava a marca e avisa quem resolve. Depois da ação, tire a marca, e a próxima execução transmite.
+`segurar` grava a marca e avisa quem resolve. Depois da ação, tire a marca e chame `emissor.retomar(ref)`. Não espere pela execução seguinte: a retomada automática ignora a gravação com mais de `idadeMaximaMs` (3 dias por padrão), e segurar o documento não renova essa idade. Ele ficaria sem autorização e sem alerta. Os bytes continuam no store, e `retomar` funciona em qualquer idade. O prazo legal de transmissão continua correndo enquanto o documento está seguro (veja `prazoContingencia`).
 
-Se o erro está no próprio documento (a chave errada de uma NF-e da carga, por exemplo), a retomada nunca vai resolver, e `emitir` ignora a entrada corrigida enquanto houver bytes gravados. Só depois de `consultar` a chave e confirmar que ela não consta (217), descarte os bytes e emita o documento corrigido, com o mesmo número:
+Se o erro está no próprio documento (a chave errada de uma NF-e da carga, por exemplo), a retomada nunca vai resolver, e `emitir` ignora a entrada corrigida enquanto houver bytes gravados. Pegue a trava, confirme com `consultar` que a chave não consta (217) e só então descarte os bytes. Com a trava na mão, nenhuma retomada envia o mesmo XML no meio. Depois, emita o documento corrigido, com o mesmo número:
 
 ```ts
 const trava = await store.travar('mdfe', ref, 60_000);
-if (trava !== undefined) {
-  await store.descartar(trava);
+if (trava === undefined) throw new Error('documento em transmissão: tente de novo');
+try {
+  const gravado = await store.ler('mdfe', ref);
+  if (gravado !== undefined && (await emissor.consultar(gravado.id)).cStat === '217') await store.descartar(trava);
+} finally {
   await store.soltar(trava);
 }
 ```

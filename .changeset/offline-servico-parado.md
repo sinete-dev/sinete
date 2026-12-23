@@ -43,7 +43,7 @@ const store: TransmissaoStore = {
   },
 };
 
-const PARADO = { nfe: ['108', '109', '656', '999'], mdfe: ['108', '109', '678'] };
+const PARADO = { nfe: ['108', '109', '656', '999'], mdfe: ['108', '109', '678', '999'] };
 const IMPRESSO = { nfe: ['2', '4', '5', '9'], mdfe: ['2'] }; // tpEmis, o 35º dígito da chave
 
 // Chame com o desfecho de todo emitir e de todo retomar.
