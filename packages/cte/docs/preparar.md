@@ -46,6 +46,8 @@ E crie um `tsconfig.json`:
 }
 ```
 
+Para conferir os tipos fora do editor, rode `/caminho/do/sinete/node_modules/.bin/tsc --noEmit -p .` na pasta do projeto.
+
 Algumas páginas apontam para o guia geral do sinete, que importa de `sinete/...`. Aqui, troque por `@sinete/...`: `sinete/emissor` vira `@sinete/emissor`.
 
 ## 2. Os dados de exemplo

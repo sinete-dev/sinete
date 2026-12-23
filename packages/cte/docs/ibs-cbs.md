@@ -64,7 +64,7 @@ vTotDFe 4250.50
 leva o gIBSCBS: false
 ```
 
-O optante do Simples recolhe o IBS e a CBS dentro do regime. Ele não informa base nem alíquota oficial: informa em `gTribSN` a alíquota efetiva da própria apuração, e o valor sai dela sobre o total da prestação (NT 2026.005). O ICMS dele também muda, para `{ CST: '90', indSN: true }`.
+O optante do Simples recolhe o IBS e a CBS dentro do regime. Ele não informa base nem alíquota oficial: informa em `gTribSN` a alíquota efetiva da própria apuração, e o valor sai dela sobre o total da prestação (NT 2026.005). Com `CRT` 1, o ICMS também muda, para `{ CST: '90', indSN: true }`. Com `CRT` 2, ele segue as [CST do regime normal](icms.md).
 
 O que cada emitente informa depende do `CRT` e do `tpRegimeIBSCBS`, em `emitente`:
 

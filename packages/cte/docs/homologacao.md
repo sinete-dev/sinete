@@ -135,8 +135,8 @@ Depois de cada etapa, guarde o `cStat`, o `xMotivo`, o XML enviado e a resposta.
 | 310 | falta o grupo do IBS e da CBS | [informe `ibsCbs`](ibs-cbs.md). Em homologação ele é exigido do regime normal (`CRT` 3) |
 | 204 | este mesmo CT-e já foi autorizado | consulte com o XML e guarde o `cteProc` |
 | 539 | o número já foi autorizado com outra chave | não reenvie. A chave autorizada vem no `xMotivo`: recupere aquele CT-e. Para outra prestação, use outro número |
-| 212 | a data de emissão está no futuro para a SEFAZ | confira o relógio da máquina e monte de novo. O CT-e off-line não se monta outra vez por isso: o mesmo XML passa quando a hora chega, e no emissor ele fica `pendente` até a retomada |
-| 228 | a emissão tem mais de 168 horas | confira o relógio da máquina e monte de novo. Não se aplica ao CT-e off-line |
+| 212 | a data de emissão está no futuro para a SEFAZ | confira o relógio da máquina e monte de novo. O CT-e off-line não se monta outra vez por isso: o mesmo XML passa quando a hora chega, e no emissor ele fica `pendente` até a retomada. A `dica` da biblioteca ainda não faz essa distinção |
+| 228 | a emissão tem mais de 168 horas | se algum envio deste CT-e ficou sem resposta, [consulte a chave antes](sem-resposta.md): a SEFAZ confere a data antes de ver se ele já foi autorizado. Se não ficou, confira o relógio da máquina e monte de novo. Não se aplica ao CT-e off-line |
 | 678 | consumo indevido: a mesma requisição se repetiu demais | pare tudo e espere uma hora. Corrija a rejeição que se repetia antes de voltar. A reincidência pode virar bloqueio permanente |
 | 108, 109 | serviço parado, por pouco tempo ou sem previsão | espere. Se durar, veja a [contingência](contingencia.md) |
 
