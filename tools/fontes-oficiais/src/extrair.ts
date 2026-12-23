@@ -173,14 +173,19 @@ function corpoDoVolto(html: string, pagina: string, lotes: readonly unknown[]): 
  * frente: o do objeto costuma ser o nome do arquivo enviado (`NT 008- SE-CGNFSe - DANFSe - 20261215.pdf`). O nome do
  * arquivo só vale quando não há outro rótulo.
  */
-function juntarRotulos(itens: readonly Item[]): Item[] {
-  const porId = new Map<string, Set<string>>();
-  for (const i of itens) porId.set(i.id, (porId.get(i.id) ?? new Set()).add(i.titulo));
-  return [...porId].map(([id, titulos]) => {
-    const rotulos = [...titulos].filter((t) => t !== id.split('/').at(-1));
-    // A pasta vem antes do corpo na lista: o primeiro título é o do objeto.
-    const [doObjeto, ...doCorpo] = rotulos.length ? rotulos : [...titulos];
-    return { id, titulo: doCorpo.length ? `${doCorpo.join(', ')} (na pasta: ${doObjeto})` : `${doObjeto}` };
+function juntarRotulos(itens: readonly (Item & { readonly noCorpo: boolean })[]): Item[] {
+  const porId = new Map<string, { pasta: Set<string>; corpo: Set<string> }>();
+  for (const { id, titulo, noCorpo } of itens) {
+    const r = porId.get(id) ?? { pasta: new Set(), corpo: new Set() };
+    r[noCorpo ? 'corpo' : 'pasta'].add(titulo);
+    porId.set(id, r);
+  }
+  return [...porId].map(([id, r]) => {
+    const arquivo = id.split('/').at(-1) ?? id;
+    const corpo = [...r.corpo].filter((t) => t !== arquivo);
+    const pasta = [...r.pasta].filter((t) => t !== arquivo && !r.corpo.has(t));
+    if (corpo.length === 0) return { id, titulo: pasta.join(', ') || arquivo };
+    return { id, titulo: `${corpo.join(', ')}${pasta.length ? ` (na pasta: ${pasta.join(', ')})` : ''}` };
   });
 }
 
@@ -213,7 +218,7 @@ export function extrairPaginaGovBr(paginaHtml: string, pagina: string, lotes: re
     referencia = pagina;
   }
   const propria = /<meta\b[^>]*property="og:url"[^>]*content="([^"]+)"/i.exec(html)?.[1];
-  const itens: Item[] = [];
+  const itens: (Item & { noCorpo: boolean })[] = [];
   // O corpo da página (`content-core` do Plone, até o `viewlet-below-content`) pode citar arquivo publicado em outra
   // pasta do mesmo site: a NT SE/CGNFS-e 010 está na página da RTC com o PDF em `/nfse/pt-br/nfs-e-via/...` (#40).
   const inicio = html.search(/id="content-core"/);
@@ -234,9 +239,9 @@ export function extrairPaginaGovBr(paginaHtml: string, pagina: string, lotes: re
     const arquivoCitado = noCorpo(m.index) && new URL(url).host === host && ARQUIVO.test(url);
     if (!abaixo && !arquivoCitado) continue;
     if (propria && url === decodificarEntidades(propria).replace(/\/+$/, '')) continue;
-    itens.push({ id: url, titulo: texto(m[2] ?? '') || url.slice(base.length + 1) });
+    itens.push({ id: url, titulo: texto(m[2] ?? '') || url.slice(base.length + 1), noCorpo: noCorpo(m.index) });
   }
-  return ordenar(volto === undefined ? itens : juntarRotulos(itens));
+  return ordenar(volto === undefined ? itens.map(({ id, titulo }) => ({ id, titulo })) : juntarRotulos(itens));
 }
 
 /** Texto sem acento, em minúsculas e com espaços simples, para casar termos de ementa escritos de qualquer jeito. */
