@@ -12,6 +12,7 @@
 export { assinarCte, comQrCode, qrCodeCte } from './assinar.ts';
 export type { CteMontado, MontarCteOpcoes, ResultadoMontagemCte } from './build/build.ts';
 export { CTE_NS, montarCte } from './build/build.ts';
+export type { IbsCbsOpcoes } from './build/ibscbs.ts';
 export { XNOME_HOMOLOGACAO } from './build/participantes.ts';
 export type { DecimalInput } from './decimal.ts';
 export { Decimal } from './decimal.ts';
@@ -43,6 +44,7 @@ export type {
   EnderecoEmitente,
   EnderecoParticipante,
   HoraDeEntrega,
+  IbsCbs,
   Icms,
   IcmsUfFim,
   Impostos,
@@ -61,6 +63,7 @@ export type {
   TipoDeServico,
   Tomador,
   TransporteAnterior,
+  TributacaoDoSimples,
   UfCte,
   UnidadesDoDocumento,
   VeiculoNovo,

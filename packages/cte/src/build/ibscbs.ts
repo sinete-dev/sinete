@@ -1,0 +1,277 @@
+/**
+ * IBS e CBS do CT-e (`imp/IBSCBS`): a cola entre a entrada e o motor do `@sinete/ibs-cbs`. O CT-e tem uma tributação só,
+ * que o motor recebe como um item. As regras são as das NT 2025.001, 2026.004 e 2026.005, com o regime do emitente em
+ * `data/ibs-cbs.json`.
+ */
+
+import type { ContextoDeTempo } from '@sinete/core';
+import type { ProvedorDeAliquotas } from '@sinete/ibs-cbs/aliquotas';
+import { aliquotasOficiais, ErroAliquotaDesconhecida } from '@sinete/ibs-cbs/aliquotas';
+import type { LocalDaOperacao, MotivoErroClassificacao, Roc } from '@sinete/ibs-cbs/calcular';
+import { calcular, ErroClassificacao, ErroRegimeNaoSuportado } from '@sinete/ibs-cbs/calcular';
+import type { DatasetIbsCbs } from '@sinete/ibs-cbs-dados';
+import tabela from '../data/ibs-cbs.json' with { type: 'json' };
+import type { DecimalInput, FormatoDecimal } from '../decimal.ts';
+import { D1302, Decimal, formatarDecimal } from '../decimal.ts';
+import type { RegraMoc } from '../issues.ts';
+import type { DadosCte, Emitente, IbsCbs, TributacaoDoSimples } from '../model.ts';
+import type { Ctx, Doc, Obj } from './contexto.ts';
+import { baseDoDocumento, clean } from './contexto.ts';
+
+/** Fontes do cálculo, para quem usa outro dataset ou alíquotas próprias. */
+export interface IbsCbsOpcoes {
+  /** Padrão: o embarcado no `@sinete/ibs-cbs-dados`, importado no primeiro CT-e com IBS e CBS. */
+  readonly dataset?: DatasetIbsCbs;
+  /** Padrão: `aliquotasOficiais()` do `@sinete/ibs-cbs/aliquotas`. */
+  readonly aliquotas?: ProvedorDeAliquotas;
+}
+
+interface Regime {
+  readonly gIBSCBS: boolean;
+  readonly cbsZerada: boolean;
+  readonly gTribSN: readonly string[];
+}
+
+/** Percentual do leiaute (`TDec_0302_04RTC`): três dígitos inteiros e até quatro casas. */
+const D0304: FormatoDecimal = { nome: 'TDec_0302_04RTC', digitosInteiros: 3, casas: 4 };
+const CENTESIMO: Decimal = Decimal.parse('0.01');
+const CAMINHO = 'impostos.ibsCbs';
+
+/** De duas a quatro casas, só as necessárias. */
+function percentualDoLeiaute(p: Decimal): string {
+  const curto = p.stripZeros();
+  return curto.scale <= 2 ? curto.toFixed(2) : curto.toString();
+}
+
+const REGRA_DO_MOTIVO: Readonly<Partial<Record<MotivoErroClassificacao, RegraMoc>>> = {
+  cst_inexistente: ['002', '311'],
+  cclasstrib_inexistente: ['003', '312'],
+  cclasstrib_fora_da_cst: ['004', '313'],
+  nao_habilitado_no_dfe: ['004a', '388'],
+};
+
+/** O regime do emitente, ou `undefined` depois de apontar a combinação que a SEFAZ recusa. */
+function regimeDoEmitente(ctx: Ctx, e: Emitente): Regime | undefined {
+  const { CRT, tpRegimeIBSCBS: tp } = e;
+  const regimes: Readonly<Record<string, Regime>> = tabela.regimes;
+  const chave = tp === undefined ? CRT : `${CRT}/${tp}`;
+  const regime = Object.hasOwn(regimes, chave) ? regimes[chave] : undefined;
+  if (regime !== undefined || tp === undefined) return regime;
+  const [mensagem, regra]: readonly [string, RegraMoc] =
+    CRT === '4'
+      ? ['o MEI não informa o regime de apuração do IBS e da CBS', ['SN 03', '1092']]
+      : CRT === '3'
+        ? ['no regime normal, o regime de apuração do IBS e da CBS é 2, 3 ou 4', ['SN 02', '1091']]
+        : ['no Simples Nacional, o regime de apuração do IBS e da CBS é 1', ['SN 01', '1090']];
+  ctx.issues.regra('emitente.tpRegimeIBSCBS', 'combinacao_invalida', mensagem, regra);
+  return undefined;
+}
+
+/** Local da operação do transporte de carga: o término da prestação (NT 2026.004, item 8). No exterior, o início. */
+function localDaPrestacao(entrada: DadosCte): LocalDaOperacao {
+  const { fim, inicio, emitente } = entrada;
+  const m = [fim, inicio].find((x) => x.UF !== 'EX') ?? emitente.endereco;
+  return { uf: m.UF, cMun: m.cMun };
+}
+
+/** Rejeição pela falta de um subgrupo do `gTribSN`, conforme o que o regime exige. */
+function regraDaFalta(regime: Regime): RegraMoc {
+  if (regime.gTribSN.length === 2) return regime.gIBSCBS ? ['SN 09', '1105'] : ['SN 03', '1101'];
+  return regime.cbsZerada ? ['SN 07', '1103'] : ['SN 10', '1106'];
+}
+
+/** Rejeição pelo `gIBSSN` que o regime não aceita. */
+function regraDoIbsSobrando(regime: Regime): RegraMoc {
+  if (regime.gTribSN.length === 0) return ['SN 04', '1102'];
+  return regime.cbsZerada ? ['SN 08', '1104'] : ['SN 10', '1106'];
+}
+
+function montarSimples(
+  ctx: Ctx,
+  g: TributacaoDoSimples | undefined,
+  regime: Regime,
+  vTPrest: Decimal,
+): Obj | undefined {
+  /** O subgrupo é exigido e veio, ou `false` depois de apontar a falta ou a sobra. */
+  const confere = (nome: 'gIBSSN' | 'gCBSSN', sobra: RegraMoc): boolean => {
+    const caminho = `${CAMINHO}.gTribSN.${nome}`;
+    const [exige, veio] = [regime.gTribSN.includes(nome), g?.[nome] !== undefined];
+    if (exige && !veio) {
+      ctx.issues.regra(caminho, 'campo_obrigatorio', `o regime do emitente exige ${nome}`, regraDaFalta(regime));
+    }
+    if (!exige && veio) {
+      ctx.issues.regra(caminho, 'combinacao_invalida', `o regime do emitente não aceita ${nome}`, sobra);
+    }
+    return exige && veio;
+  };
+  const parcela = (p: DecimalInput, v: DecimalInput | undefined, tributo: 'IBSSN' | 'CBSSN'): Obj => {
+    const caminho = `${CAMINHO}.gTribSN.g${tributo}`;
+    const aliquota = ctx.req(p, `${caminho}.p${tributo}`, D0304);
+    const calculado = vTPrest.mul(aliquota).mul(CENTESIMO).setScale(2, 'HALF_UP');
+    const valor = ctx.num(v, `${caminho}.v${tributo}`, D1302) ?? calculado;
+    return { [`p${tributo}`]: percentualDoLeiaute(aliquota), [`v${tributo}`]: formatarDecimal(valor, D1302) };
+  };
+  const comIbs = confere('gIBSSN', regraDoIbsSobrando(regime));
+  const comCbs = confere('gCBSSN', ['SN 04', '1102']);
+  const [ibs, cbs] = [g?.gIBSSN, g?.gCBSSN];
+  const gTribSN = clean({
+    gIBSSN: comIbs && ibs !== undefined ? parcela(ibs.pIBSSN, ibs.vIBSSN, 'IBSSN') : undefined,
+    gCBSSN: comCbs && cbs !== undefined ? parcela(cbs.pCBSSN, cbs.vCBSSN, 'CBSSN') : undefined,
+  });
+  return Object.keys(gTribSN).length === 0 ? undefined : gTribSN;
+}
+
+/** `tpDoacao` do cClassTrib: 0 veda a indicação, 1 exige, 2 aceita. */
+function conferirDoacao(
+  ctx: Ctx,
+  ib: IbsCbs,
+  tpDoacao: number | undefined,
+  { emitente, tomador }: Pick<PedidoIbsCbs, 'emitente' | 'tomador'>,
+): void {
+  const caminho = `${CAMINHO}.indDoacao`;
+  const doacao = ib.indDoacao === '1';
+  if (doacao && tpDoacao === 0) {
+    ctx.issues.regra(caminho, 'combinacao_invalida', `o cClassTrib ${ib.cClassTrib} não aceita a indicação de doação`, [
+      'NT 2026.004',
+      '1056',
+    ]);
+  }
+  if (!doacao && tpDoacao === 1) {
+    ctx.issues.regra(caminho, 'campo_obrigatorio', `o cClassTrib ${ib.cClassTrib} exige a indicação de doação`, [
+      'NT 2026.004',
+      '1057',
+    ]);
+  }
+  const [doEmitente, doTomador] = [baseDoDocumento(emitente), baseDoDocumento(tomador)];
+  if (doacao && doEmitente !== undefined && doEmitente === doTomador) {
+    ctx.issues.regra(caminho, 'combinacao_invalida', 'na doação, o tomador não pode ser o próprio emitente', [
+      'NT 2026.004',
+      '1055',
+    ]);
+  }
+}
+
+/** Roda o motor, com a tributação do CT-e como item único. O que ele recusa vira ocorrência. */
+function calcularIbsCbs(p: PedidoIbsCbs, regime: Regime, fontes: Required<IbsCbsOpcoes>): Roc | undefined {
+  const { ctx, entrada, ib } = p;
+  const vBC = ctx.num(ib.vBC, `${CAMINHO}.vBC`, D1302) ?? Decimal.ZERO;
+  const estorno = ib.gEstornoCred;
+  try {
+    return calcular(
+      {
+        modelo: 57,
+        local: localDaPrestacao(entrada),
+        itens: [
+          {
+            n: 1,
+            cst: ib.CST,
+            cClassTrib: ib.cClassTrib,
+            base: formatarDecimal(vBC, D1302),
+            ...(estorno === undefined
+              ? {}
+              : {
+                  estornoDeCredito: {
+                    vIBSEstCred: ctx.reqTexto(estorno.vIBSEstCred, `${CAMINHO}.gEstornoCred.vIBSEstCred`, D1302),
+                    vCBSEstCred: ctx.reqTexto(estorno.vCBSEstCred, `${CAMINHO}.gEstornoCred.vCBSEstCred`, D1302),
+                  },
+                }),
+            ...(regime.cbsZerada
+              ? { aliquotasInformadas: { CBS: '0', motivo: 'CRT 2 sem regime regular (NT 2026.005, item 2.2)' } }
+              : {}),
+          },
+        ],
+      },
+      { ...fontes, tempo: p.tempo, deslocamentoMin: p.deslocamentoMin },
+    );
+  } catch (e) {
+    if (e instanceof ErroClassificacao) {
+      const regra = REGRA_DO_MOTIVO[e.motivo];
+      if (regra === undefined) ctx.issues.add(CAMINHO, 'ibscbs_invalido', e.message);
+      else ctx.issues.regra(CAMINHO, 'ibscbs_invalido', e.message, regra);
+      return undefined;
+    }
+    if (e instanceof ErroRegimeNaoSuportado) {
+      ctx.issues.add(CAMINHO, 'ibscbs_invalido', e.message);
+      return undefined;
+    }
+    // Falta de dado do pacote, não da entrada.
+    if (e instanceof ErroAliquotaDesconhecida) {
+      ctx.issues.add(CAMINHO, 'aliquota_desconhecida', e.message, 'montagem');
+      return undefined;
+    }
+    throw e;
+  }
+}
+
+let embarcado: Promise<DatasetIbsCbs> | undefined;
+
+/** O dataset embarcado (~2 MB) só é importado quando há IBS e CBS a calcular. A carga que falha é tentada de novo. */
+function carregarDataset(): Promise<DatasetIbsCbs> {
+  embarcado ??= import('@sinete/ibs-cbs-dados/embarcado').then(
+    (m) => m.datasetEmbarcado(),
+    (e: unknown) => {
+      embarcado = undefined;
+      throw e;
+    },
+  );
+  return embarcado;
+}
+
+export interface PedidoIbsCbs {
+  readonly ctx: Ctx;
+  readonly entrada: DadosCte;
+  readonly ib: IbsCbs;
+  readonly vTPrest: Decimal;
+  readonly emitente: Doc | undefined;
+  readonly tomador: Doc | undefined;
+  readonly tempo: ContextoDeTempo;
+  readonly deslocamentoMin: number;
+}
+
+export interface IbsCbsMontado {
+  readonly grupo: Obj;
+  /** `vIBS` mais `vCBS`. O que é do Simples não soma no total do documento. */
+  readonly tributos: Decimal;
+}
+
+/** Confere o regime do emitente, mesmo sem IBS e CBS no CT-e, e monta o grupo quando ele veio. */
+export async function montarIbsCbs(
+  p: Omit<PedidoIbsCbs, 'ib'>,
+  opcoes: IbsCbsOpcoes,
+): Promise<IbsCbsMontado | undefined> {
+  const { ctx, entrada } = p;
+  const ib = entrada.impostos.ibsCbs;
+  const regime = regimeDoEmitente(ctx, entrada.emitente);
+  if (ib === undefined) return undefined;
+  if (entrada.emitente.CRT === '4') {
+    ctx.issues.regra(CAMINHO, 'combinacao_invalida', 'o MEI não informa IBS e CBS', ['SN 11', '1107']);
+  }
+  if (regime === undefined) return undefined;
+  const dataset = opcoes.dataset ?? (await carregarDataset());
+  const roc = calcularIbsCbs({ ...p, ib }, regime, { dataset, aliquotas: opcoes.aliquotas ?? aliquotasOficiais() });
+  const gTribSN = montarSimples(ctx, ib.gTribSN, regime, p.vTPrest);
+  const calculado = roc?.itens[0]?.IBSCBS;
+  if (roc === undefined || calculado === undefined) return undefined;
+  conferirDoacao(ctx, ib, dataset.em(roc.dataDeReferencia).classTrib(ib.cClassTrib)?.tpDoacao, p);
+
+  const vBC = `${CAMINHO}.vBC`;
+  const { gIBSCBS, gEstornoCred, CST, cClassTrib } = calculado;
+  if (gIBSCBS === undefined && ib.vBC !== undefined) {
+    ctx.issues.regra(vBC, 'combinacao_invalida', `a CST ${CST} não tem base de cálculo`, ['005', '314']);
+  } else if (!regime.gIBSCBS && ib.vBC !== undefined) {
+    ctx.issues.regra(vBC, 'combinacao_invalida', 'o optante do Simples sem regime regular só informa o gTribSN', [
+      'SN 02',
+      '1100',
+    ]);
+  } else if (gIBSCBS !== undefined && regime.gIBSCBS && ib.vBC === undefined) {
+    ctx.issues.regra(vBC, 'campo_obrigatorio', 'informe a base do IBS e da CBS: o sinete não presume uma', [
+      '006',
+      '315',
+    ]);
+  }
+  const leva = regime.gIBSCBS ? gIBSCBS : undefined;
+  return {
+    grupo: clean({ CST, cClassTrib, indDoacao: ib.indDoacao, gIBSCBS: leva, gTribSN, gEstornoCred }),
+    tributos: leva === undefined ? Decimal.ZERO : Decimal.parse(leva.vIBS).add(Decimal.parse(leva.gCBS.vCBS)),
+  };
+}

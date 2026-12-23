@@ -24,7 +24,7 @@ const codigo = (r: { readonly tipo: string; readonly cStat: string }): string =>
 async function autorizado(tpEmis: '1' | '7' = '1'): Promise<Cenario & { chave: string; nProt: string }> {
   const cen = cenario(c);
   cen.sim.definirSvc('MT', true);
-  const m = tpEmis === '1' ? montado() : comIde(montado(), { tpEmis });
+  const m = tpEmis === '1' ? await montado() : comIde(await montado(), { tpEmis });
   const r = await cen.cliente.autorizar(await assinar(m, c));
   if (r.tipo !== 'autorizado') throw new Error(JSON.stringify(r));
   return { ...cen, chave: m.chave, nProt: r.valor.nProt ?? '' };

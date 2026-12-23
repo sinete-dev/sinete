@@ -50,8 +50,8 @@ export function cenario(c: CertificadoSintetico, extra: Partial<ClienteCteOpcoes
   };
 }
 
-export function montado(e: DadosCte = cte(), o: Partial<MontarCteOpcoes> = {}): CteMontado {
-  const r = montarCte(e, opcoes(o));
+export async function montado(e: DadosCte = cte(), o: Partial<MontarCteOpcoes> = {}): Promise<CteMontado> {
+  const r = await montarCte(e, opcoes(o));
   if (!r.ok) throw new Error(JSON.stringify(r.ocorrencias));
   return r.valor;
 }

@@ -145,6 +145,7 @@ export function montarEmitente(ctx: Ctx, e: Emitente): { readonly doc: Doc | und
         fone: e.endereco.fone === undefined ? undefined : digits(e.endereco.fone),
       }),
       CRT: e.CRT,
+      tpRegimeIBSCBS: e.tpRegimeIBSCBS,
     }),
   };
 }

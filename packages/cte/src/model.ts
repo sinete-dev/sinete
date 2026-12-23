@@ -65,6 +65,11 @@ export type Emitente = DocumentoPessoa & {
   readonly xFant?: string;
   /** 1 Simples Nacional; 2 Simples com excesso de sublimite; 3 regime normal; 4 MEI. */
   readonly CRT: '1' | '2' | '3' | '4';
+  /**
+   * Regime de apuração do IBS e da CBS (NT 2026.005): 1, optante do Simples com o regime regular; 2 a 4, regime normal
+   * com a opção pelo Simples pendente (2 como CRT 1, 3 como CRT 2, 4 com o regime regular). Nos outros casos, não informe.
+   */
+  readonly tpRegimeIBSCBS?: '1' | '2' | '3' | '4';
   readonly endereco: EnderecoEmitente;
 };
 
@@ -154,7 +159,9 @@ export interface Complemento {
 export interface Prestacao {
   /** Valor total da prestação; padrão, a soma dos componentes. */
   readonly vTPrest?: DecimalInput;
-  /** Valor a receber; padrão, o total da prestação. */
+  /** Valor da prestação sem nenhum tributo (NT 2026.004). */
+  readonly vTPrestLiq?: DecimalInput;
+  /** Valor a receber; padrão, o total do documento: a prestação e, a partir de 2027, o IBS e a CBS. */
   readonly vRec?: DecimalInput;
   readonly componentes?: readonly { readonly xNome: string; readonly vComp: DecimalInput }[];
 }
@@ -218,10 +225,35 @@ export interface IcmsUfFim {
   readonly vICMSUFIni: DecimalInput;
 }
 
-/** Impostos (`imp`). O IBS e a CBS ainda não fazem parte do modelo. */
+/**
+ * IBS e CBS do Simples Nacional (`gTribSN`). A alíquota efetiva é a da apuração de quem emite. Sem o valor, ele sai do
+ * total da prestação vezes a alíquota.
+ */
+export interface TributacaoDoSimples {
+  readonly gIBSSN?: { readonly pIBSSN: DecimalInput; readonly vIBSSN?: DecimalInput };
+  readonly gCBSSN?: { readonly pCBSSN: DecimalInput; readonly vCBSSN?: DecimalInput };
+}
+
+/**
+ * IBS e CBS (`IBSCBS`): a classificação, a base e o que só quem emite sabe. As alíquotas e os valores saem do
+ * `@sinete/ibs-cbs`. Os grupos que o CT-e leva dependem do `CRT` e do `tpRegimeIBSCBS` do emitente.
+ */
+export interface IbsCbs {
+  readonly CST: string;
+  readonly cClassTrib: string;
+  /** Base de cálculo, já apurada: o sinete não presume uma. Só na CST que tem o `gIBSCBS`. */
+  readonly vBC?: DecimalInput;
+  /** A prestação é doação. */
+  readonly indDoacao?: '1';
+  readonly gEstornoCred?: { readonly vIBSEstCred: DecimalInput; readonly vCBSEstCred: DecimalInput };
+  readonly gTribSN?: TributacaoDoSimples;
+}
+
+/** Impostos (`imp`). */
 export interface Impostos {
   readonly icms: Icms;
   readonly icmsUfFim?: IcmsUfFim;
+  readonly ibsCbs?: IbsCbs;
   /** Total aproximado dos tributos (Lei 12.741/2012). */
   readonly vTotTrib?: DecimalInput;
   readonly infAdFisco?: string;
