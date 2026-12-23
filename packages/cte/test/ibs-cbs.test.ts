@@ -4,7 +4,7 @@ import { aliquotasOficiais, comAliquotasInformadas } from '@sinete/ibs-cbs/aliqu
 import { calcularEm } from '@sinete/ibs-cbs/calcular';
 import { datasetEmbarcado } from '@sinete/ibs-cbs-dados/embarcado';
 import tabela from '../src/data/ibs-cbs.json' with { type: 'json' };
-import type { DadosCte, Emitente, IbsCbs, MontarCteOpcoes } from '../src/index.ts';
+import type { DadosCte, DadosCteNormal, Emitente, IbsCbs, MontarCteOpcoes } from '../src/index.ts';
 import { montarCte, rotuloDoCaminho } from '../src/index.ts';
 import { CNPJ_EMIT, cte, destinatario, EXTERIOR, opcoes } from './helpers/cte.ts';
 import { montado } from './helpers/sim.ts';
@@ -14,7 +14,7 @@ const IBS = { pIBSSN: '1.5' };
 const CBS = { pCBSSN: '0.123', vCBSSN: '5.23' };
 
 type Regime = Pick<Emitente, 'CRT' | 'tpRegimeIBSCBS'>;
-function com(ibsCbs: IbsCbs | undefined, regime: Regime = { CRT: '3' }, extra: Partial<DadosCte> = {}): DadosCte {
+function com(ibsCbs: IbsCbs | undefined, regime: Regime = { CRT: '3' }, extra: Partial<DadosCteNormal> = {}): DadosCte {
   const b = cte();
   return cte({
     emitente: { ...b.emitente, ...regime } as Emitente,

@@ -18,6 +18,10 @@ export interface RegistroCte {
   readonly autorizador: AutorizadorCteSim;
   readonly emitente: Documento;
   readonly tomador: Documento;
+  /** 0 normal; 1 complementar; 3 substituição. */
+  readonly tpCTe: string;
+  /** Chaves dos CT-e que este complementa ou substitui. */
+  readonly relacionados: readonly string[];
   readonly tpServ: string;
   /** O CT-e relaciona NF-e (`infNFe`). */
   readonly relacionaNfe: boolean;
@@ -117,6 +121,13 @@ export function eventosEmVigor(estado: EstadoCteSim, chave: string, tpEvento: st
   const daChave = estado.eventos.filter((e) => e.chave === chave);
   const cancelados = new Set(daChave.map((e) => e.cancela));
   return daChave.filter((e) => e.tpEvento === tpEvento && !cancelados.has(e.nProt));
+}
+
+/** CT-e autorizados e não cancelados que complementam (`1`) ou substituem (`3`) o da chave. */
+export function associados(estado: EstadoCteSim, chave: string, tpCTe: '1' | '3'): readonly RegistroCte[] {
+  return [...estado.ctes.values()].filter(
+    (c) => c.tpCTe === tpCTe && c.situacao === 'autorizado' && c.relacionados.includes(chave),
+  );
 }
 
 /** CNPJ ou CPF do grupo. */

@@ -1,5 +1,5 @@
 /**
- * Montagem do CT-e modelo 57 normal, rodoviário: a entrada do domínio (`DadosCte`) vira o objeto tipado do schema 4.00,
+ * Montagem do CT-e modelo 57 rodoviário, normal, complementar ou de substituição: a entrada do domínio (`DadosCte`) vira o objeto tipado do schema 4.00,
  * com a chave de acesso, os derivados e as regras do Anexo I do MOC conferidas antes de qualquer serialização. A saída
  * é a string canônica de `<CTe>` sem `infCTeSupl` e sem assinatura, já validada contra o schema: nada mais a reserializa
  * (ADR 0003).
@@ -15,7 +15,7 @@ import ibsCbs from '../data/ibs-cbs.json' with { type: 'json' };
 import regras from '../data/regras.json' with { type: 'json' };
 import { D1104, D1302, D1302_OPC, Decimal, formatarDecimal } from '../decimal.ts';
 import { cteContingenciaDaUf, cteTpEmisDaSvc } from '../endpoints.ts';
-import type { Complemento, Contingencia, DadosCte, ResponsavelTecnico, Rodoviario } from '../model.ts';
+import type { Complemento, Contingencia, DadosCte, DadosCteNormal, ResponsavelTecnico, Rodoviario } from '../model.ts';
 import type { TCTe_infCte } from '../schemas/4.00.ts';
 import { TCTe_infCte as InfCte, schema } from '../schemas/4.00.ts';
 import type { Instante } from '../time.ts';
@@ -25,6 +25,12 @@ import type { Obj } from './contexto.ts';
 import { Ctx, clean, digits, lista, numeroDoDocumento } from './contexto.ts';
 import type { Emissao } from './documentos.ts';
 import { montarDocumentos, montarTransportesAnteriores } from './documentos.ts';
+import {
+  conferirFinalidadeNaContingencia,
+  montarComplementados,
+  montarSubstituicao,
+  tpCTeDaEntrada,
+} from './finalidade.ts';
 import type { IbsCbsOpcoes } from './ibscbs.ts';
 import { montarIbsCbs } from './ibscbs.ts';
 import { montarIcms, montarIcmsUfFim } from './icms.ts';
@@ -185,7 +191,8 @@ function lerValores(ctx: Ctx, entrada: DadosCte): Valores {
   }
   const vTPrest =
     ctx.num(p.vTPrest, 'prestacao.vTPrest', D1302) ?? componentes.reduce((soma, c) => soma.add(c.vComp), Decimal.ZERO);
-  if (vTPrest.cmp(Decimal.parse(regras.limites.vTPrest)) > 0) {
+  // O limite não vale para o complementar.
+  if (entrada.complementados === undefined && vTPrest.cmp(Decimal.parse(regras.limites.vTPrest)) > 0) {
     ctx.issues.regra('prestacao.vTPrest', 'campo_invalido', `valor acima de ${regras.limites.vTPrest}`, [
       'G046',
       '650',
@@ -282,7 +289,13 @@ function montarRodo(ctx: Ctx, r: Rodoviario): Obj {
   });
 }
 
-function montarNormal(ctx: Ctx, entrada: DadosCte, participantes: Participantes, emissao: Emissao): Obj {
+function montarNormal(
+  ctx: Ctx,
+  entrada: DadosCteNormal,
+  participantes: Participantes,
+  emitente: string | undefined,
+  emissao: Emissao,
+): Obj {
   const { carga, cobranca } = entrada;
   if (carga.quantidades.length === 0) {
     ctx.issues.add('carga.quantidades', 'campo_obrigatorio', 'informe ao menos uma quantidade da carga');
@@ -335,6 +348,7 @@ function montarNormal(ctx: Ctx, entrada: DadosCte, participantes: Participantes,
               }),
             ),
           }),
+    infCteSub: montarSubstituicao(ctx, entrada, emitente, emissao),
   });
 }
 
@@ -398,6 +412,7 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
 
   // Emitente, numeração e chave
   const emitente = montarEmitente(ctx, entrada.emitente);
+  const numeroDoEmitente = numeroDoDocumento(emitente.doc);
   const serie = inteiro(entrada.serie);
   const nCT = inteiro(entrada.nCT);
   conferirSerie(ctx, serie, emitente.doc !== undefined && 'CPF' in emitente.doc);
@@ -407,6 +422,8 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
 
   const tpEmis = entrada.contingencia?.tpEmis ?? '1';
   const offline = conferirContingencia(ctx, entrada.contingencia, uf, opcoes.tempo.emissao.agora());
+  const tpCTe = tpCTeDaEntrada(entrada);
+  conferirFinalidadeNaContingencia(ctx, tpCTe, tpEmis);
 
   const participantes = montarParticipantes(ctx, entrada, homologacao);
   const emissao: Emissao = {
@@ -450,7 +467,9 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
       IBSCBS: ib?.grupo,
       vTotDFe: ib === undefined ? undefined : formatarDecimal(vTotDFe, D1302),
     }),
-    infCTeNorm: montarNormal(ctx, entrada, participantes, emissao),
+    ...(entrada.complementados === undefined
+      ? { infCTeNorm: montarNormal(ctx, entrada, participantes, numeroDoEmitente, emissao) }
+      : { infCteComp: montarComplementados(ctx, entrada, numeroDoEmitente, emissao) }),
     autXML: lista(montarAutorizados(ctx, entrada, participantes)),
     infRespTec: respTec === undefined ? undefined : montarRespTec(ctx, respTec),
   };
@@ -465,7 +484,7 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
     chave = montarChaveAcesso({
       cUF,
       aamm: dhEmi.slice(2, 4) + dhEmi.slice(5, 7),
-      emitente: numeroDoDocumento(emitente.doc) as string,
+      emitente: numeroDoEmitente as string,
       mod: '57',
       serie,
       nNF: nCT,
@@ -500,7 +519,7 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
       tpEmis,
       cDV,
       tpAmb,
-      tpCTe: '0',
+      tpCTe,
       procEmi: '0',
       verProc: opcoes.verProc ?? formatarVerProc('sinete', VERSAO_PACOTE),
       cMunEnv: envio.cMun,

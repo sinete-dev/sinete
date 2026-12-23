@@ -406,8 +406,8 @@ export type Contingencia =
   | { readonly tpEmis: '2'; readonly dhCont: Instante; readonly xJust: string }
   | { readonly tpEmis: '7' | '8' };
 
-/** CT-e modelo 57 normal, rodoviário. */
-export interface DadosCte {
+/** O que todo CT-e modelo 57 rodoviário leva, qualquer que seja a finalidade. */
+export interface DadosComunsCte {
   readonly serie: number | string;
   readonly nCT: number | string;
   /** Código numérico da chave, 8 dígitos; sorteado quando ausente. */
@@ -434,14 +434,47 @@ export interface DadosCte {
   readonly destinatario?: Destinatario;
   readonly prestacao: Prestacao;
   readonly impostos: Impostos;
+  /** Quem pode baixar o XML, até 10, fora os participantes. */
+  readonly autXML?: readonly DocumentoPessoa[];
+  readonly respTec?: ResponsavelTecnico;
+  readonly contingencia?: Contingencia;
+}
+
+/** CT-e que este substitui (`infCteSub`). Leiaute igual ao do normal, com a prestação inteira corrigida. */
+export interface Substituicao {
+  /** Chave do CT-e substituído, do mesmo emitente. */
+  readonly chave: string;
+  /** O tomador muda em relação ao CT-e substituído (`indAlteraToma`). Padrão `false`. */
+  readonly alteraTomador?: boolean;
+}
+
+/** CT-e normal ou, com `substituicao`, de substituição. */
+export interface DadosCteNormal extends DadosComunsCte {
   readonly carga: Carga;
   readonly documentos?: Documentos;
   readonly transportesAnteriores?: readonly TransporteAnterior[];
   readonly rodoviario: Rodoviario;
   readonly veiculosNovos?: readonly VeiculoNovo[];
   readonly cobranca?: Cobranca;
-  /** Quem pode baixar o XML, até 10, fora os participantes. */
-  readonly autXML?: readonly DocumentoPessoa[];
-  readonly respTec?: ResponsavelTecnico;
-  readonly contingencia?: Contingencia;
+  readonly substituicao?: Substituicao;
+  readonly complementados?: never;
 }
+
+/**
+ * CT-e complementar, que só acrescenta valor ou imposto a CT-e já autorizados. Participantes, tipo de serviço e UFs de
+ * início e fim são os dos complementados. A carga, os documentos e o modal ficam neles.
+ */
+export interface DadosCteComplementar extends DadosComunsCte {
+  /** Chaves dos CT-e complementados, de 1 a 10, do mesmo emitente. */
+  readonly complementados: readonly string[];
+  readonly carga?: never;
+  readonly documentos?: never;
+  readonly transportesAnteriores?: never;
+  readonly rodoviario?: never;
+  readonly veiculosNovos?: never;
+  readonly cobranca?: never;
+  readonly substituicao?: never;
+}
+
+/** CT-e modelo 57 rodoviário. A finalidade (`tpCTe`) vem de `complementados` e de `substituicao`. */
+export type DadosCte = DadosCteNormal | DadosCteComplementar;

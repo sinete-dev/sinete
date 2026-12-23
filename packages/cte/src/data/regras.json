@@ -51,6 +51,11 @@
     "documentos": 2000,
     "fonte": "MOC CT-e 4.00 Anexo I, regra G046 (650), que a SEFAZ pode aumentar por contribuinte; NT 2025.001 v1.14b, regra G045a (601)"
   },
+  "complementados": {
+    "maximo": 10,
+    "meses": 12,
+    "fonte": "Leiaute do CT-e 4.00, grupo infCteComp (1 a 10); CT-e NT 2025.001 v1.14b, item 12, regra G161a (933)"
+  },
   "chaveAntiga": {
     "meses": 6,
     "fonte": "CT-e NT 2024.001 v1.04, regras G040a (930) e G065a (931): ano e mês da chave anteriores a 6 meses da autorização. O sinete confere contra a data de emissão e aceita o próprio mês limite."

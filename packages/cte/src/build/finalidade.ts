@@ -1,0 +1,117 @@
+/** Finalidade do CT-e (`tpCTe`): os grupos do complementar e da substituição, com as regras que só dependem do documento. */
+
+import regras from '../data/regras.json' with { type: 'json' };
+import type { DadosCte, DadosCteComplementar, Emitente } from '../model.ts';
+import type { Ctx, Obj } from './contexto.ts';
+import { lista } from './contexto.ts';
+import type { Emissao, TipoDeChave } from './documentos.ts';
+import { conferirChave } from './documentos.ts';
+
+/** 0 normal; 1 complementar; 3 substituição. */
+export type TpCTe = '0' | '1' | '3';
+
+const COMPLEMENTADO: TipoDeChave = {
+  mod: '57',
+  nome: 'CT-e complementado',
+  invalida: ['G161', '849'],
+  antiga: { regra: ['G161a', '933'], meses: regras.complementados.meses },
+  repetida: ['G177', '907'],
+};
+const SUBSTITUIDO: TipoDeChave = {
+  mod: '57',
+  nome: 'CT-e substituído',
+  invalida: ['G078', '847'],
+  // Só há uma chave: a regra existe para o tipo e nunca é usada.
+  repetida: ['G078', '847'],
+};
+
+/** Campos que o complementar não leva: ficam nos CT-e complementados. */
+const SO_DO_NORMAL = [
+  'carga',
+  'documentos',
+  'transportesAnteriores',
+  'rodoviario',
+  'veiculosNovos',
+  'cobranca',
+  'substituicao',
+] as const;
+
+export function tpCTeDaEntrada(entrada: DadosCte): TpCTe {
+  if (entrada.complementados !== undefined) return '1';
+  return entrada.substituicao === undefined ? '0' : '3';
+}
+
+/** O que a contingência não deixa fazer: a SVC só autoriza o normal, e a substituição só sai na emissão normal. */
+export function conferirFinalidadeNaContingencia(ctx: Ctx, tpCTe: TpCTe, tpEmis: string): void {
+  if (tpCTe !== '0' && (tpEmis === '7' || tpEmis === '8')) {
+    ctx.issues.regra('contingencia', 'combinacao_invalida', 'a SVC só autoriza o CT-e normal', ['G012', '517']);
+  } else if (tpCTe === '3' && tpEmis !== '1') {
+    ctx.issues.regra('contingencia', 'combinacao_invalida', 'a substituição só sai na emissão normal', ['G076', '503']);
+  }
+}
+
+/** O emitente do CT-e relacionado é o deste. `emitente` tem as 14 posições da chave. */
+function mesmoEmitente(lido: string | undefined, emitente: string | undefined): boolean {
+  return lido === undefined || emitente === undefined || lido === emitente.padStart(14, '0');
+}
+
+/** `infCteComp`: um grupo por CT-e complementado. */
+export function montarComplementados(
+  ctx: Ctx,
+  entrada: DadosCteComplementar,
+  emitente: string | undefined,
+  emissao: Emissao,
+): Obj[] {
+  for (const campo of SO_DO_NORMAL) {
+    if ((entrada[campo] as unknown) !== undefined) {
+      ctx.issues.add(campo, 'combinacao_invalida', 'o CT-e complementar não leva este grupo');
+    }
+  }
+  const chaves = lista(entrada.complementados) ?? [];
+  const { maximo } = regras.complementados;
+  if (chaves.length === 0) {
+    ctx.issues.regra('complementados', 'campo_obrigatorio', 'informe o CT-e complementado', ['G017', '459']);
+  } else if (chaves.length > maximo) {
+    ctx.issues.add('complementados', 'campo_invalido', `no máximo ${maximo} CT-e complementados`);
+  }
+  const vistas = new Map<string, string>();
+  const lidas = chaves.map((c, n) => {
+    const caminho = `complementados[${n}]`;
+    const lida = conferirChave(ctx, c, caminho, COMPLEMENTADO, vistas, emissao);
+    if (!mesmoEmitente(lida.emitente, emitente)) {
+      ctx.issues.regra(caminho, 'chave_invalida', 'o CT-e complementado é de outro emitente', ['G160', '269']);
+    }
+    return lida;
+  });
+  const meses = new Set(lidas.filter((l) => l.emitente !== undefined).map((l) => l.chave.slice(2, 6)));
+  if (meses.size > 1 && apuraPeloSimples(entrada.emitente)) {
+    ctx.issues.regra(
+      'complementados',
+      'combinacao_invalida',
+      'no Simples Nacional, os CT-e complementados são todos do mesmo mês',
+      ['NT 2026.005, item 10', '909'],
+    );
+  }
+  return lidas.map((l) => ({ chCTe: l.chave }));
+}
+
+/** Simples Nacional, com ou sem excesso de sublimite, MEI, e o regime normal com a opção pelo Simples pendente. */
+function apuraPeloSimples(e: Emitente): boolean {
+  return e.CRT === '1' || e.CRT === '2' || e.CRT === '4' || (e.CRT === '3' && e.tpRegimeIBSCBS === '2');
+}
+
+/** `infCteSub`, do CT-e de substituição. */
+export function montarSubstituicao(
+  ctx: Ctx,
+  { substituicao: s }: DadosCte,
+  emitente: string | undefined,
+  emissao: Emissao,
+): Obj | undefined {
+  if (s === undefined) return undefined;
+  const caminho = 'substituicao.chave';
+  const lida = conferirChave(ctx, s.chave, caminho, SUBSTITUIDO, new Map(), emissao);
+  if (!mesmoEmitente(lida.emitente, emitente)) {
+    ctx.issues.regra(caminho, 'chave_invalida', 'o CT-e substituído é de outro emitente', ['G086', '510']);
+  }
+  return s.alteraTomador === true ? { chCte: lida.chave, indAlteraToma: '1' } : { chCte: lida.chave };
+}
