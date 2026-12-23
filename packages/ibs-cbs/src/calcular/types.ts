@@ -65,6 +65,33 @@ export interface CreditoPresumido {
    * veda (NT 2025.002 v1.51, UB120-20, exceção).
    */
   readonly bemMovelUsado?: boolean;
+  /**
+   * Emitente com inscrição na Suframa (`ISUFEmit`): os créditos 7, 10, 11 e 13 valem mesmo com cClassTrib que veda o
+   * crédito presumido (NT 2025.002 v1.61, UB120-20, exceção 2).
+   */
+  readonly emitenteNaSuframa?: boolean;
+  /**
+   * Declara que a operação já foi paga ao fornecedor (`xDecPag`, UB122a), nos créditos que pedem a declaração
+   * (`exigeDeclaracaoDePagamento`). É uma declaração de quem emite: o motor nunca a presume.
+   */
+  readonly declaracaoDePagamento?: boolean;
+}
+
+/**
+ * Redução da base na venda e na revenda de bens de capital usados (`gRedBC`, UB16a; LC 214/2025, arts. 406 e 407), já
+ * apurada. Ao menos um dos dois valores.
+ */
+export interface ReducaoDaBase {
+  readonly vRedBCIBS?: Dec;
+  readonly vRedBCCBS?: Dec;
+}
+
+/** CBS zero na ZFM e nas ALC (`gALCZFMCBS`, UB66a; LC 214/2025, arts. 451 e 466). */
+export interface AreaIncentivada {
+  /** 1: sem processo industrial na Suframa. 2: operação industrial com processo aprovado para o item. */
+  readonly tpALCZFMCBS: 1 | 2;
+  /** Número do processo na Suframa, de 8 a 12 caracteres. Obrigatório no tipo 2 (UB66c-10). */
+  readonly nProcSuframa?: string;
 }
 
 /** Crédito presumido do IBS na ZFM (`gCredPresIBSZFM`), com o valor apurado sobre o saldo devedor. */
@@ -89,6 +116,14 @@ export interface ItemClassificado {
   readonly aliquotasInformadas?: AliquotasInformadas;
   /** Percentual de diferimento por tributo, sobrepondo o do tratamento tributário do cClassTrib. */
   readonly diferimento?: Partial<Record<TributoDaAliquota, Dec>>;
+  readonly reducaoDaBase?: ReducaoDaBase;
+  /** A CBS sai zero, e o grupo informa a que valeria fora da área incentivada. */
+  readonly areaIncentivada?: AreaIncentivada;
+  /**
+   * Fornecimento ainda tributado pelo PIS e pela Cofins (`indTransicao408`, UB56a; LC 214/2025, art. 408). A CBS sai
+   * zero, a menos que `aliquotasInformadas.CBS` diga outra.
+   */
+  readonly transicaoArt408?: boolean;
   /** Devolução de tributos (`gDevTrib`), só da CBS: percentual devolvido. */
   readonly devolucaoDeTributo?: { readonly pDevTrib: Dec };
   /** `gTransfCred`: valores transferidos (CST 800). */
@@ -101,7 +136,12 @@ export interface ItemClassificado {
   /** `gAjusteCompet`: ajuste de competência (CST 811). */
   readonly ajusteDeCompetencia?: { readonly competApur: string; readonly vIBS: Dec; readonly vCBS: Dec };
   /** `gEstornoCred`: estorno de crédito. */
-  readonly estornoDeCredito?: { readonly vIBSEstCred: Dec; readonly vCBSEstCred: Dec };
+  readonly estornoDeCredito?: {
+    readonly vIBSEstCred: Dec;
+    readonly vCBSEstCred: Dec;
+    /** Dia da perda, `AAAA-MM-DD` (UB118a), na nota de débito de perda em estoque (`tpNFDebito` 07). */
+    readonly dPerda?: DataIso;
+  };
   readonly creditoPresumido?: CreditoPresumido;
   readonly creditoZfm?: CreditoPresumidoZfm;
   /** Monofasia: não suportada; informar lança `ErroRegimeNaoSuportado`. */
@@ -151,11 +191,26 @@ export interface GIBSMun {
   readonly vIBSMun: Dec;
 }
 
+/** CBS que valeria fora da área incentivada (UB66a). */
+export interface GALCZFMCBS {
+  readonly tpALCZFMCBS: 1 | 2;
+  readonly nProcSuframa?: string;
+  readonly pAliqEfetRegCBS: Dec;
+  readonly vTribRegCBS: Dec;
+}
+
+export interface GRedBC {
+  readonly vRedBCIBS?: Dec;
+  readonly vRedBCCBS?: Dec;
+}
+
 export interface GCBS {
   readonly pCBS: Dec;
+  readonly indTransicao408?: '1';
   readonly gDif?: GDif;
   readonly gDevTrib?: GDevTrib;
   readonly gRed?: GRed;
+  readonly gALCZFMCBS?: GALCZFMCBS;
   readonly vCBS: Dec;
 }
 
@@ -181,6 +236,7 @@ export interface GTribCompraGov {
 
 export interface GIBSCBS {
   readonly vBC: Dec;
+  readonly gRedBC?: GRedBC;
   readonly gIBSUF: GIBSUF;
   readonly gIBSMun: GIBSMun;
   readonly vIBS: Dec;
@@ -198,6 +254,7 @@ export interface GCredPresTributo {
 export interface GCredPresOper {
   readonly vBCCredPres: Dec;
   readonly cCredPres: number;
+  readonly xDecPag?: string;
   readonly gIBSCredPres?: GCredPresTributo;
   readonly gCBSCredPres?: GCredPresTributo;
 }
@@ -215,7 +272,7 @@ export interface IBSCBS {
   readonly gIBSCBS?: GIBSCBS;
   readonly gTransfCred?: { readonly competApur?: string; readonly vIBS: Dec; readonly vCBS: Dec };
   readonly gAjusteCompet?: { readonly competApur: string; readonly vIBS: Dec; readonly vCBS: Dec };
-  readonly gEstornoCred?: { readonly vIBSEstCred: Dec; readonly vCBSEstCred: Dec };
+  readonly gEstornoCred?: { readonly vIBSEstCred: Dec; readonly vCBSEstCred: Dec; readonly dPerda?: DataIso };
   readonly gCredPresOper?: GCredPresOper;
   readonly gCredPresIBSZFM?: GCredPresIBSZFM;
 }

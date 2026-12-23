@@ -70,6 +70,9 @@ roc.total.IBSCBSTot.vBCIBSCBS; // '1000.00'
 - Saída (`Roc`) nos grupos da NT 2025.002: `gIBSCBS` com `gIBSUF`, `gIBSMun` e `gCBS` (`gDif`, `gDevTrib`, `gRed`), `gTribRegular`, `gTribCompraGov`, `gTransfCred`, `gAjusteCompet`, `gEstornoCred`, `gCredPresOper`, `gCredPresIBSZFM`, e `IBSCBSTot`. Cada item diz as alíquotas usadas e o estado delas; `simulado` marca o cálculo com alíquota informada; `rastro` guarda fórmula, entradas e resultado de cada passo.
 - Com diferimento e devolução no mesmo tributo, o valor sai do tributo menos as deduções como emitidas (2 casas), para fechar com a UB67-10; tributação regular com diferimento ou devolução é recusada.
 - Crédito presumido em bem móvel usado (`creditoPresumido.bemMovelUsado`, `indBemMovelUsado=1`) vale mesmo com cClassTrib que veda o grupo (UB120-20, exceção).
+- Bem de capital usado (`reducaoDaBase`, LC 214/2025, arts. 406 e 407): o `vBC` sai cheio, e cada tributo é calculado sobre a base menos a redução dele.
+- Área incentivada (`areaIncentivada`, arts. 451 e 466) e transição do art. 408 (`transicaoArt408`): a CBS sai zero. Na área incentivada, `gALCZFMCBS` leva a CBS que valeria fora dela. A combinação desses grupos entre si, com compra governamental, tributação regular, diferimento ou devolução é recusada, sem regra publicada.
+- Perda em estoque: `estornoDeCredito.dPerda`. Crédito presumido: `declaracaoDePagamento` põe em `xDecPag` o texto do leiaute, e só quando quem emite declara. `emitenteNaSuframa` libera os créditos 7, 10, 11 e 13 com cClassTrib que veda o grupo.
 - Os totais somam os valores de 2 casas dos itens, como exigem as regras W da NT; a Calculadora soma os valores internos. A diferença (até meio centavo por parcela) está no ledger do oráculo.
 - Alíquotas efetivas entram no cálculo com a precisão em que saem no XML (4 casas no percentual), para `v = vBC x pAliqEfet` fechar com o que foi emitido; com as alíquotas oficiais, só muda na compra governamental de 2027: com o redutor de 39,7%, os 0,05% do IBS dão 0,03015%, que sai como 0,0302%.
 - Compra governamental: redutor dos arts. 370 e 472 (39,7% em 2027, Resolução do Senado Federal 61/2026; num ano sem redutor fixado, como 2028, o cálculo é recusado com `dados_incompletos`) e, a partir de 2027, a redistribuição entre entes do art. 473 da LC 214/2025, com `gTribCompraGov` antes da redistribuição. O diferimento acompanha a redistribuição (exige o mesmo `pDif` nos três tributos); devolução de tributos com compra governamental a partir de 2027 é recusada, sem regra publicada.
@@ -111,7 +114,7 @@ report.violacoes; // [{ regra: 'UB35-10', cStat: '1041', item: 1, message: '...'
 - UB12-10 a UB133-10: presença e vedação de grupos pelos indicadores da CST, do cClassTrib e do cCredPres; cClassTrib x tipo de nota de débito e crédito; alíquotas por ano de emissão; fórmulas de `vDif`, `pAliqEfet`, valores por ente, `vIBS`, tributação regular, compra governamental, crédito presumido, ZFM e estorno, com a tolerância da NT.
 - W34-10 a W59g-10: totais do `IBSCBSTot` como soma dos itens.
 - B25.1-30: tipos de nota de débito bloqueados (03 e 08).
-- `NAO_IMPLEMENTADAS` lista o que ficou de fora e por quê (Imposto Seletivo, monofasia, `gRedBC`, `indTransicao408`, `dPerda`, `xDecPag`, `gALCZFMCBS`, `vItem`/`vNFTot`).
+- `NAO_IMPLEMENTADAS` lista o que ficou de fora e por quê (Imposto Seletivo, monofasia, `vItem`/`vNFTot`).
 - As tabelas próprias da NT (tipo de nota x cClassTrib, alíquotas por ano de emissão, municípios da ZFM e das ALC) estão em `TABELAS_NT`, com o sha256 do PDF da NT.
 
 ### Os dois relógios

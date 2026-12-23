@@ -12,6 +12,7 @@ export type { CalcularOpcoes } from './calculate.ts';
 export { calcular, calcularEm } from './calculate.ts';
 export type { RoundingMode } from './decimal.ts';
 export { Decimal, dec, sum } from './decimal.ts';
+export { DECLARACAO_DE_PAGAMENTO } from './declaracao.ts';
 export type { MotivoErroClassificacao, RegimeNaoSuportado } from './errors.ts';
 export { ErroClassificacao, ErroExpressao, ErroRegimeNaoSuportado } from './errors.ts';
 export type { Variaveis } from './expression.ts';
@@ -26,6 +27,7 @@ export {
 export type {
   AliquotaAplicada,
   AliquotasInformadas,
+  AreaIncentivada,
   CompraGovernamental,
   CreditoPresumido,
   CreditoPresumidoTributo,
@@ -33,6 +35,7 @@ export type {
   DataIso,
   Dec,
   EntradaDoRastro,
+  GALCZFMCBS,
   GCBS,
   GCredPresIBSZFM,
   GCredPresOper,
@@ -43,6 +46,7 @@ export type {
   GIBSMun,
   GIBSUF,
   GRed,
+  GRedBC,
   GTribCompraGov,
   GTribRegular,
   IBSCBS,
@@ -51,6 +55,7 @@ export type {
   LocalDaOperacao,
   OperacaoClassificada,
   OrigemDaAliquota,
+  ReducaoDaBase,
   Roc,
   RocItem,
   TpEnteGov,

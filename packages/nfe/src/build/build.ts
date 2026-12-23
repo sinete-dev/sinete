@@ -934,7 +934,12 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
         NonNullable<typeof it.impostos.ibsCbs>['classificacao']
       >;
       const m = itens[n] as ItemMontado;
-      const vBC = ctx.opt(c.vBC, `itens[${n}].impostos.ibsCbs.classificacao.vBC`, D1302);
+      const pc = `itens[${n}].impostos.ibsCbs.classificacao`;
+      const vBC = ctx.opt(c.vBC, `${pc}.vBC`, D1302);
+      const vRedBCIBS = ctx.opt(c.gRedBC?.vRedBCIBS, `${pc}.gRedBC.vRedBCIBS`, D1302);
+      const vRedBCCBS = ctx.opt(c.gRedBC?.vRedBCCBS, `${pc}.gRedBC.vRedBCCBS`, D1302);
+      const est = c.gEstornoCred;
+      const vEst = (k: 'vIBSEstCred' | 'vCBSEstCred'): Decimal => ctx.req(est?.[k], `${pc}.gEstornoCred.${k}`, D1302);
       const qTrib = Decimal.of((m.det.prod as { qTrib: string }).qTrib);
       return {
         nItem: n + 1,
@@ -943,6 +948,19 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
         ...(c.indDoacao ? { indDoacao: c.indDoacao } : {}),
         ...(c.cCredPres ? { cCredPres: c.cCredPres } : {}),
         ...(c.gTribRegular ? { gTribRegular: c.gTribRegular } : {}),
+        ...(c.gRedBC ? { gRedBC: { ...(vRedBCIBS ? { vRedBCIBS } : {}), ...(vRedBCCBS ? { vRedBCCBS } : {}) } } : {}),
+        ...(c.indTransicao408 ? { indTransicao408: c.indTransicao408 } : {}),
+        ...(c.gALCZFMCBS ? { gALCZFMCBS: c.gALCZFMCBS } : {}),
+        ...(est
+          ? {
+              gEstornoCred: {
+                vIBSEstCred: vEst('vIBSEstCred'),
+                vCBSEstCred: vEst('vCBSEstCred'),
+                ...(est.dPerda ? { dPerda: est.dPerda } : {}),
+              },
+            }
+          : {}),
+        ...(it.produto.indBemMovelUsado ? { indBemMovelUsado: it.produto.indBemMovelUsado } : {}),
         ...(vBC ? { vBC } : {}),
         NCM: (m.det.prod as { NCM: string }).NCM,
         CFOP: (m.det.prod as { CFOP: string }).CFOP,
@@ -974,6 +992,17 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
             ? { UF: 'EX' as const, cMun: '9999999' }
             : { UF: d.endereco.UF, cMun: d.endereco.cMun }
           : undefined;
+    // A área incentivada é a do destinatário (UB66a-20), e não a do local de entrega.
+    const munDestinatario =
+      d?.endereco === undefined ? undefined : isExterior(d.endereco) ? '9999999' : d.endereco.cMun;
+    if (munDestinatario === undefined)
+      for (const { it, n } of classificados)
+        if (it.impostos.ibsCbs?.classificacao?.gALCZFMCBS !== undefined)
+          issues.add(
+            `itens[${n}].impostos.ibsCbs.classificacao.gALCZFMCBS`,
+            'campo_obrigatorio',
+            'a CBS zero em área incentivada exige o endereço do destinatário, para conferir o município dele',
+          );
     const compra = entrada.gCompraGov;
     const resp = await calculadora.calcular({
       nota: {
@@ -995,6 +1024,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
           ...(e.ISUFEmit === undefined ? {} : { ISUFEmit: e.ISUFEmit }),
         },
         ...(destino ? { destino } : {}),
+        ...(munDestinatario ? { munDestinatario } : {}),
         ...(entrada.cMunFGIBS ? { cMunFGIBS: entrada.cMunFGIBS } : {}),
         ...(compra && pRedutorGov
           ? {
