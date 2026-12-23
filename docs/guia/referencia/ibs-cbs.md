@@ -12,6 +12,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 
 ### Funções
 
+- `aliquotaDaCbsMonofasica`: Alíquota da CBS por unidade de medida no dia do fato gerador, pela Portaria MF nº 3.074/2026 e, a partir de 01/03/2027, pelo anexo da Portaria MF nº 3.543/2026. `aliquotaDaCbsMonofasica(combustivel: CombustivelMonofasico, dia: DataIso): AliquotaDaCbsMonofasica | undefined`
 - `aliquotasOficiais`: Provedor da tabela oficial (a embarcada, por padrão). A tabela traz as datas da lei. De 01/01 a 28/02/2027, as alíquotas são as do `regimeDaVirada`. `aliquotasOficiais(t?: TabelaDeAliquotas): ProvedorDeAliquotas`
 - `ativa`: A regra está implantada para o documento na data de emissão e no ambiente, e a NT ainda não a removeu. `ativa(regra: DescricaoDaRegra, documento: DocumentoDasRegras, ambiente: Ambiente, emissao: string): boolean`
 - `avaliar`: `avaliar(expressao: string, variaveis: Variaveis): Decimal`
@@ -59,6 +60,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 
 - `Aliquota`: Membros: `tributo`, `situacao`, `valor`, `legal`, `fontes`, `nota`, `motivo`, `vigencia`.
 - `AliquotaAplicada`: Membros: `tributo`, `valor`, `situacao`, `origem`, `legal`, `motivo`.
+- `AliquotaDaCbsMonofasica`: Membros: `adRemCBS`, `unidade`, `descricao`, `fonte`, `observacao`.
 - `AliquotaInformada`: Alíquota informada pelo usuário, com motivo obrigatório. Membros: `tributo`, `valor`, `motivo`, `vigencia`, `local`, `aplicaA`, `fonte`.
 - `AliquotasInformadas`: Alíquotas nominais informadas pelo usuário para o item, em percentual, com motivo obrigatório. Membros: `CBS`, `IBSUF`, `IBSMun`, `motivo`.
 - `AliquotasNominais`: As três alíquotas de uma operação. Membros: `CBS`, `IBSUF`, `IBSMun`.
@@ -139,6 +141,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 ### Tipos
 
 - `Ambiente`: `type Ambiente = 'producao' | 'homologacao'`
+- `CombustivelMonofasico`: Combustíveis do anexo da Portaria MF nº 3.074/2026, na ordem dos incisos I a VIII. `type CombustivelMonofasico = 'gasolina' | 'etanol_anidro' | 'diesel' | 'biodiesel' | 'glp' | 'etanol_hidratado' | 'querosene_de_aviacao' | 'oleo_combustivel'`
 - `DataIso`: `type DataIso = string`
 - `Dec`: `type Dec = string`
 - `EntradaDoItem`: Dados do item para o cálculo que a determinação não produz (base, tributação regular, diferimento...). `type EntradaDoItem = Omit<ItemClassificado, 'n' | 'cst' | 'cClassTrib'>`
@@ -228,6 +231,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 
 ### Funções
 
+- `aliquotaDaCbsMonofasica`: Alíquota da CBS por unidade de medida no dia do fato gerador, pela Portaria MF nº 3.074/2026 e, a partir de 01/03/2027, pelo anexo da Portaria MF nº 3.543/2026. `aliquotaDaCbsMonofasica(combustivel: CombustivelMonofasico, dia: DataIso): AliquotaDaCbsMonofasica | undefined`
 - `avaliar`: `avaliar(expressao: string, variaveis: Variaveis): Decimal`
 - `calcular`: Calcula IBS e CBS da operação. Lança `ErroClassificacao`, `ErroRegimeNaoSuportado` ou `ErroAliquotaDesconhecida`. `calcular(op: OperacaoClassificada, opcoes: CalcularOpcoes): Roc`
 - `calcularEm`: Variante com a data civil do fato gerador já resolvida (`AAAA-MM-DD`): para reprocessamento e para o oráculo, que trabalham com a data que a Calculadora recebe. `calcularEm(op: OperacaoClassificada, opcoes: { readonly dataset: DatasetIbsCbs; readonly aliquotas: ProvedorDeAliquotas; readonly data: DataIso; readonly regimeDaVirada?: RegimeDaVirada; }): Roc`
@@ -252,6 +256,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 ### Interfaces
 
 - `AliquotaAplicada`: Membros: `tributo`, `valor`, `situacao`, `origem`, `legal`, `motivo`.
+- `AliquotaDaCbsMonofasica`: Membros: `adRemCBS`, `unidade`, `descricao`, `fonte`, `observacao`.
 - `AliquotasInformadas`: Alíquotas nominais informadas pelo usuário para o item, em percentual, com motivo obrigatório. Membros: `CBS`, `IBSUF`, `IBSMun`, `motivo`.
 - `AreaIncentivada`: CBS zero na ZFM e nas ALC (`gALCZFMCBS`, UB66a; LC 214/2025, arts. 451 e 466). Membros: `tpALCZFMCBS`, `nProcSuframa`.
 - `CalcularOpcoes`: Membros: `dataset`, `aliquotas`, `tempo`, `deslocamentoMin`, `regimeDaVirada`.
@@ -290,6 +295,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 
 ### Tipos
 
+- `CombustivelMonofasico`: Combustíveis do anexo da Portaria MF nº 3.074/2026, na ordem dos incisos I a VIII. `type CombustivelMonofasico = 'gasolina' | 'etanol_anidro' | 'diesel' | 'biodiesel' | 'glp' | 'etanol_hidratado' | 'querosene_de_aviacao' | 'oleo_combustivel'`
 - `DataIso`: Data civil `AAAA-MM-DD`. `type DataIso = string`
 - `Dec`: Decimal em texto (`'1000.00'`, `'0.9'`). `type Dec = string`
 - `FormaDaMonofasia`: Ad rem: valor por unidade de medida. Ad valorem: percentual sobre a base. `type FormaDaMonofasia = 'ad_rem' | 'ad_valorem'`

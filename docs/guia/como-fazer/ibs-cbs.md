@@ -62,12 +62,17 @@ const classificacao: ClassificacaoIbsCbs = {
   gIBSCBSMono: {
     gIBSMonoAdValorem: { gMonoPadrao: { vBCMono: '6000.00', pAliqMonoUF: '0.05', pAliqMonoMun: '0.05' } },
     // Sem qBCMono, vale o qTrib do item.
-    gCBSMonoAdRem: { gMonoPadrao: { adRemCBS: '0.6531' } },
+    gCBSMonoAdRem: { gMonoPadrao: { adRemCBS: '0.8404' } },
   },
 };
 ```
 
-- **As alíquotas são suas.** O sinete não traz a tabela por produto, e um engano na alíquota não é acusado. Confira-a com a contabilidade. A nota montada lista cada uma em `aliquotasInformadas`, e o emissor registra um aviso no log.
+- **As alíquotas são suas.** O sinete não escolhe a alíquota pelo produto, e um engano nela não é acusado. Confira-a com a contabilidade. A nota montada lista cada uma em `aliquotasInformadas`, e o emissor registra um aviso no log.
+- **Tabela oficial da CBS.** `aliquotaDaCbsMonofasica(combustivel, dia)`, de `sinete/ibs-cbs`, devolve o `adRemCBS`, a unidade e a portaria. A partir de 01/03/2027 vale o anexo da [Portaria MF 3.543/2026](https://normasinternet2.receita.fazenda.gov.br/#/consulta/externa/154804): 0,8404 por litro de gasolina e 0,3771 por litro de diesel, por exemplo.
+  - **Janeiro e fevereiro de 2027.** A [Portaria MF 3.074/2026](https://normasinternet2.receita.fazenda.gov.br/#/consulta/externa/154060) traz outra tabela, com efeitos a partir de 08/01/2027. O STF adiou a cobrança da CBS para 01/03/2027 (ADI 8.053, decisão sujeita ao referendo do Plenário), e a função avisa em `observacao`.
+  - **Biodiesel e GLP.** Até 28/02/2027, a tabela não vale para o biodiesel com matéria-prima da agricultura familiar nem para o GLP doméstico em recipientes de até 13 kg. A `descricao` traz a exceção. O anexo de março não repete essas exceções.
+  - **Volume.** O litro da tabela é o do volume convertido a 20 °C. A conversão é de quem emite.
+  - **IBS.** As portarias não o tratam. Informe a alíquota dele.
 - **Percentual ou valor por unidade.** Depende do ano da emissão. Na CBS há uma exceção: a devolução, o retorno e o complemento de nota emitida antes de 2027 podem repetir o percentual dela. A NT não prevê o mesmo para o IBS na passagem para 2029.
 
 | Emissão | IBS | CBS |
