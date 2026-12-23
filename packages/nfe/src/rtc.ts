@@ -322,11 +322,13 @@ function calcularCom(
       ...(options.regras?.ignorarAtivacao === undefined ? {} : { ignorarAtivacao: options.regras.ignorarAtivacao }),
     });
     for (const v of report.violacoes) {
+      // Regra da identificação (B25.1-30) aponta o campo que veio na entrada; as outras sem item são dos totais.
+      const doTipoDeDebito = v.item === undefined && v.regra.startsWith('B25.1-');
       issues.push({
-        caminho: v.item === undefined ? 'total.IBSCBSTot' : caminho(v.item),
+        caminho: doTipoDeDebito ? 'tpNFDebito' : v.item === undefined ? 'total.IBSCBSTot' : caminho(v.item),
         code: 'ibscbs_regra_nt',
         mensagem: `${v.regra} (rejeição ${v.cStat}): ${v.message} [${v.fonte}]`,
-        origem: 'montagem',
+        origem: doTipoDeDebito ? 'entrada' : 'montagem',
       });
     }
   }

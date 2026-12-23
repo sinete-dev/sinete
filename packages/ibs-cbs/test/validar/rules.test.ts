@@ -723,7 +723,7 @@ describe('NT 2025.002 v1.60 e v1.61', () => {
     expect(aliquota(run(doc, '2026-12-07', homologacao))).toEqual([]);
   });
 
-  test('CRT 2 fora do regime regular leva a CBS zerada', () => {
+  test('CRT 2 fora do regime regular não tem a alíquota da CBS conferida', () => {
     const zerada = patch(doc, (ib) =>
       ib.gIBSCBS ? { ...ib, gIBSCBS: { ...ib.gIBSCBS, gCBS: { ...ib.gIBSCBS.gCBS, pCBS: '0', vCBS: '0.00' } } } : ib,
     );

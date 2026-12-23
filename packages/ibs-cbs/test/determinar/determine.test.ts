@@ -146,6 +146,7 @@ describe('restringir: restrições oficiais com o motivo de cada exclusão', () 
     expect(reasonOf(normal, '800002')).toBe('tipo-de-nota');
     expect(normal.exclusoes.find((e) => e.cClassTrib === '800002')?.fonte).toContain('UB14-60');
     expect(codes(one(op({ tpNFDebito: '05' })))).toContain('800001');
+    expect(codes(one(op({ tpNFDebito: '07' })))).toEqual(['410029', '410030']);
     // Fora da NF-e e da NFC-e a NT não vale.
     expect(one(op({ modelo: 57 })).exclusoes.some((e) => e.motivo === 'tipo-de-nota')).toBe(false);
   });

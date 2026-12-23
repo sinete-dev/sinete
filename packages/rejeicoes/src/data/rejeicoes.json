@@ -789,7 +789,7 @@
       "codigo": "215",
       "efeito": "rejeicao",
       "mensagem": "Falha no schema XML",
-      "modelos": ["55"],
+      "modelos": ["55", "65"],
       "fonte": "MOC 7.0 Anexo I, tabela 4.4.2",
       "regras": [
         {

@@ -149,7 +149,7 @@ function rateRuleExempt(doc: DocumentoDasRegras): boolean {
   return doc.finNFe === 4 || ['03', '04', '06'].includes(doc.tpNFCredito ?? '');
 }
 
-/** CRT 2 fora do regime regular do IBS e da CBS: a CBS vai zerada (UB56-10 e UB56-20, exceção 4 da v1.60). */
+/** CRT 2 fora do regime regular do IBS e da CBS: a NT não confere a alíquota da CBS (UB56-10 e UB56-20, exceção 4 da v1.60). */
 function sublimiteSemRegimeRegular(ctx: ContextoDaRegra): boolean {
   return ctx.documento.crt === 2 && ctx.documento.tpRegimeIBSCBS === undefined && emVigor(ctx, V160);
 }
@@ -160,7 +160,9 @@ function aceitaAliquotasDe2027(ctx: ContextoDaRegra): boolean {
 }
 
 /** Exceção 2 da UB18-10, da UB37-10 e da UB56-20 na v1.61, mais larga que a da v1.52. */
-function rateRuleExempt161(doc: DocumentoDasRegras): boolean {
+function rateRuleExempt161(ctx: ContextoDaRegra): boolean {
+  const doc = ctx.documento;
+  if (!emVigor(ctx, V160)) return rateRuleExempt(doc);
   return (
     doc.finNFe === 4 ||
     doc.finNFe === 2 ||
@@ -404,7 +406,7 @@ function rateByYear(year: number): (typeof nt.aliquotasPorAnoDeEmissao)[number] 
 
 function rateRule(id: string, cStat: string, e: EnteSpec, field: 'pIBSUF' | 'pIBSMun' | 'pCBS'): Regra {
   return rule(id, cStat, `alíquota do ${e.label} pelo ano de emissão`, BOTH, (ctx, report) => {
-    if (field === 'pCBS' ? rateRuleExempt(ctx.documento) : rateRuleExempt161(ctx.documento)) return;
+    if (field === 'pCBS' ? rateRuleExempt(ctx.documento) : rateRuleExempt161(ctx)) return;
     if (field !== 'pCBS' && enteDaNominal(ctx) !== undefined) return;
     if (field === 'pCBS' && sublimiteSemRegimeRegular(ctx)) return;
     const row = rateByYear(yearOf(ctx.emissao));
@@ -434,7 +436,7 @@ function rateRule(id: string, cStat: string, e: EnteSpec, field: 'pIBSUF' | 'pIB
 function rateRuleCompraGov(id: string, cStat: string, e: EnteSpec, contratante: 'estado' | 'municipio'): Regra {
   return rule(id, cStat, `alíquota do ${e.label} na compra governamental de 2027 e 2028`, BOTH, (ctx, report) => {
     const ente = enteDaNominal(ctx);
-    if (ente === undefined || rateRuleExempt161(ctx.documento)) return;
+    if (ente === undefined || rateRuleExempt161(ctx)) return;
     const row = rateByYear(yearOf(ctx.emissao));
     const vigente = ente === contratante ? dec(row?.pIBSUF).add(dec(row?.pIBSMun)) : ZERO;
     withIbscbs(ctx, (it, ib, r) => {
@@ -630,7 +632,7 @@ export const REGRAS: readonly Regra[] = [
     'alíquota da CBS vigente a partir de 2027',
     BOTH,
     (ctx, report) => {
-      if (yearOf(ctx.emissao) < 2027 || rateRuleExempt161(ctx.documento) || !ctx.aliquotas) return;
+      if (yearOf(ctx.emissao) < 2027 || rateRuleExempt161(ctx) || !ctx.aliquotas) return;
       if (sublimiteSemRegimeRegular(ctx)) return;
       const rate = ctx.aliquotas.referencia(ctx.emissao).CBS;
       if (rate.valor === null) return;

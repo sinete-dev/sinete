@@ -354,6 +354,16 @@ describe('calculadoraIbsCbs', () => {
     expect(todas.itens).toHaveLength(1);
   });
 
+  test('tipo de nota de débito bloqueado: a ocorrência aponta o campo da entrada', async () => {
+    const em = relogioFixo('2026-12-20T12:00:00-03:00').agora();
+    const r = await calculadoraIbsCbs({ dataset }).calcular({
+      nota: nota({ fatoGerador: em, emissao: em, finNFe: '6', tpNFDebito: '03' }),
+      itens: [item()],
+    });
+    const o = r.ocorrencias?.find((x) => x.mensagem.startsWith('B25.1-30'));
+    expect([o?.caminho, o?.origem]).toEqual(['tpNFDebito', 'entrada']);
+  });
+
   test('regime do IBS e da CBS e inscrição na Suframa do emitente chegam às regras', async () => {
     const vistos: unknown[] = [];
     const espia: Regra = {

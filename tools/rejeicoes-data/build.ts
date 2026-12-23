@@ -356,7 +356,8 @@ for (const [doc, rows] of [
       entries.set(r.code, e);
     }
     if (r.rule && !e.rules.some((x) => x.doc === doc.id && x.id === r.rule)) e.rules.push({ doc: doc.id, id: r.rule });
-    for (const m of r.modelos) if (!e.modelos.includes(m)) e.modelos.push(m);
+    // Regra sem coluna de modelo (as do serviço, como a D01) vale para os dois, mesmo que outra do código cite só um.
+    for (const m of r.modelos.length > 0 ? r.modelos : ['55', '65']) if (!e.modelos.includes(m)) e.modelos.push(m);
   }
 }
 
