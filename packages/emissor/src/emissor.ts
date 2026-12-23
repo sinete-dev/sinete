@@ -26,7 +26,7 @@ import { destinoDosBytes } from './desfecho.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
 import { JANELA_RECUSA_PENDENTE_MS, resumo } from './recusa-pendente.ts';
 import type { EnvioOpcoes } from './sinal.ts';
-import { conferirSinal } from './sinal.ts';
+import { conferirSinal, falhaSemResposta } from './sinal.ts';
 import type { RegistroTransmissao, TransmissaoStore, Trava } from './store.ts';
 
 /** O que o perfil recebe do emissor: certificado aberto, relógio e o transporte do certificado. */
@@ -405,7 +405,7 @@ function comoDivergente<P, B>(d: Desfecho<P, B>): Desfecho<P, B> {
 export async function criarEmissor<Entrada, Cliente, P, B>(
   perfil: PerfilDocumento<Entrada, Cliente, P, B>,
   opcoes: EmissorOpcoes<P, B>,
-): Promise<Emissor<Entrada, Cliente, P, B>> {
+): Promise<Emissor<Entrada, Cliente, P, B> & EmissorComDescarte> {
   const { prazoMs, renovarACadaMs } = conferirOpcoes(opcoes as EmissorOpcoes<never, never>);
   const barreira = barreiraDaRecusa(opcoes as EmissorOpcoes<never, never>);
   const { store, ambiente } = opcoes;

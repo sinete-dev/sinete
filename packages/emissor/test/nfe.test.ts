@@ -43,7 +43,7 @@ import {
 import type { CriarTransporteOpcoes, RespostaTransporte } from '@sinete/transport';
 import { criarTransporte, ErroPolitica, ErroTransporte } from '@sinete/transport';
 import { conteudoNfe } from '../src/conteudo.ts';
-import type { AvisoRetomada, Desfecho, RegistroTransmissao, TransmissaoStore } from '../src/index.ts';
+import type { AvisoRetomada, Desfecho, RegistroTransmissao, TransmissaoStore, Trava } from '../src/index.ts';
 import {
   criarPoolDeEmissores,
   ErroRecusaRepetida,
@@ -521,6 +521,66 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
         expect((await c.store.ler('nfe', 'nota-999'))?.id).toBe(d.id);
       });
     }
+
+    test('emitir com a entrada corrigida enquanto o número está preso: reenvia o XML gravado e diz que ignorou a entrada', async () => {
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+      const d = await c.emissor.emitir('nota-999', n(90));
+      expect(d.entradaIgnorada).toBeUndefined();
+      const corrigida = n(90, { informacoesAdicionais: { infCpl: 'corrigida' } });
+      const e = await c.emissor.emitir('nota-999', corrigida);
+      expect(e).toMatchObject({ tipo: 'pendente', cStat: '999', id: d.id, entradaIgnorada: true });
+      expect((await c.store.ler('nfe', 'nota-999'))?.xml).not.toContain('corrigida');
+      expect((await c.emissor.retomar('nota-999'))?.entradaIgnorada).toBeUndefined();
+    });
+
+    test('descartar: a SEFAZ diz que não consta, os bytes saem, e a nota corrigida é autorizada no mesmo número', async () => {
+      let excecao = true;
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('999', () => excecao) } });
+      const d = await c.emissor.emitir('nota-999', n(91));
+      expect(await c.emissor.descartar('nota-999')).toEqual({ tipo: 'mantido', motivo: 'recente', id: d.id });
+      c.clock.avancar(6 * 60_000);
+      c.caminhos.length = 0;
+      expect(await c.emissor.descartar('nota-999')).toMatchObject({ tipo: 'descartado', registro: { id: d.id } });
+      expect(c.caminhos).toEqual(['/uf/ws/NFeConsultaProtocolo4']);
+      expect(await c.emissor.descartar('nota-999')).toBeUndefined();
+      excecao = false;
+      const e = autorizado(await c.emissor.emitir('nota-999', n(91)));
+      expect(e.entradaIgnorada).toBeUndefined();
+      expect(noSim(c, 91).map((x) => x.chave)).toEqual([e.id]);
+    });
+
+    test('descartar: a nota consta, e os bytes ficam para a retomada guardar', async () => {
+      const c = await cenario();
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'depois' }, { servico: 'NFeAutorizacao', vezes: 1 });
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'NfeConsultaProtocolo', vezes: 1 });
+      const d = await c.emissor.emitir('nota-999', n(92));
+      expect(d.tipo).toBe('pendente');
+      c.sim.limparFalhas();
+      c.clock.avancar(6 * 60_000);
+      expect(await c.emissor.descartar('nota-999')).toMatchObject({ tipo: 'mantido', motivo: 'consta', cStat: '100' });
+      expect(autorizado(await c.emissor.retomar('nota-999')).id).toBe(d.id);
+    });
+
+    test('descartar: consulta parada ou sem resposta, outra gravação e trava de outro processo não apagam', async () => {
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+      const d = await c.emissor.emitir('nota-999', n(93));
+      c.clock.avancar(6 * 60_000);
+      c.sim.definirParalisacao('108');
+      expect(await c.emissor.descartar('nota-999')).toMatchObject({
+        tipo: 'mantido',
+        motivo: 'consulta-indefinida',
+        cStat: '108',
+      });
+      c.sim.definirParalisacao(undefined);
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: 1 });
+      expect(await c.emissor.descartar('nota-999')).toMatchObject({ tipo: 'mantido', motivo: 'sem-resposta' });
+      c.sim.limparFalhas();
+      expect(await c.emissor.descartar('nota-999', { gravacao: 'outra' })).toBeUndefined();
+      const trava = (await c.store.travar('nfe', 'nota-999', 60_000)) as Trava;
+      await expect(c.emissor.descartar('nota-999')).rejects.toBeInstanceOf(ErroTransmissaoEmAndamento);
+      await c.store.soltar(trava);
+      expect((await c.store.ler('nfe', 'nota-999'))?.id).toBe(d.id);
+    });
 
     test('a nota não entrou: a retomada consulta, reenvia o mesmo XML, e ele é autorizado', async () => {
       let excecao = true;

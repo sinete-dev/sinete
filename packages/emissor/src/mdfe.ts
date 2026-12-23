@@ -43,7 +43,14 @@ import { carregadorDa } from './da.ts';
 export type { PdfMdfeOpcoes, ProtocoloDoEvento } from './da.ts';
 
 import type { Desfecho, DesfechoEvento } from './desfecho.ts';
-import type { ContextoEmissor, Emissor, EmissorOpcoes, PerfilDocumento } from './emissor.ts';
+import type {
+  ContextoEmissor,
+  Emissor,
+  EmissorComDescarte,
+  EmissorOpcoes,
+  PerfilDocumento,
+  SituacaoNaSefaz,
+} from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
 import { eventoRecusado, eventoRegistrado, statusDoRetorno } from './evento.ts';
 import type { EnvioOpcoes } from './sinal.ts';
@@ -105,6 +112,8 @@ function cMunDoEncerramento(procEventoMDFe: string): string | undefined {
 }
 
 const chaveDe = (xml: string): string => documentoAssinado(xml, 'MDFe', 'infMDFe').id.slice(4);
+/** A chave não consta na base da SEFAZ: a única resposta que deixa o `descartar` apagar. */
+const NAO_CONSTA = '217';
 
 function autorDe(ctx: ContextoEmissor): AutorDocumento | undefined {
   if (ctx.titular.cnpj !== undefined) return { CNPJ: ctx.titular.cnpj };

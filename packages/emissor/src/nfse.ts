@@ -46,7 +46,15 @@ import { carregadorDa } from './da.ts';
 export type { PdfNfseOpcoes } from './da.ts';
 
 import type { Desfecho, DesfechoEvento } from './desfecho.ts';
-import type { ContextoEmissor, Emissor, EmissorOpcoes, EmitirOpcoes, PerfilDocumento } from './emissor.ts';
+import type {
+  ContextoEmissor,
+  Emissor,
+  EmissorComDescarte,
+  EmissorOpcoes,
+  EmitirOpcoes,
+  PerfilDocumento,
+  SituacaoNaSefaz,
+} from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
 import { eventoRecusado, eventoRegistrado } from './evento.ts';
 import type { EnvioOpcoes } from './sinal.ts';

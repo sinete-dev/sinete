@@ -170,6 +170,22 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     expect(await c.store.ler('mdfe', 'mdfe-2')).toBeUndefined();
   });
 
+  test('descartar: só apaga quando a SEFAZ diz que o MDF-e não consta', async () => {
+    const c = await cenario();
+    c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+    const fora = await c.emissor.emitir('fora', cargaPropria({ nMDF: 21 }));
+    c.sim.limparFalhas();
+    c.sim.injetarFalha({ tipo: 'derrubar', fase: 'depois' }, { servico: 'MDFeRecepcaoSinc', vezes: 1 });
+    c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'MDFeConsulta', vezes: Infinity });
+    await c.emissor.emitir('dentro', cargaPropria({ nMDF: 22 }));
+    c.sim.limparFalhas();
+    c.clock.avancar(6 * 60_000);
+    expect(await c.emissor.descartar('fora')).toMatchObject({ tipo: 'descartado', registro: { id: fora.id } });
+    expect(await c.emissor.descartar('dentro')).toMatchObject({ tipo: 'mantido', motivo: 'consta' });
+    expect(await c.store.ler('mdfe', 'fora')).toBeUndefined();
+    expect(await c.store.ler('mdfe', 'dentro')).toBeDefined();
+  });
+
   test('dois cliques ao mesmo tempo: um transmite, o outro é recusado', async () => {
     const c = await cenario();
     c.sim.injetarFalha({ tipo: 'atraso', ms: 400 }, { servico: 'MDFeRecepcaoSinc', vezes: 1 });

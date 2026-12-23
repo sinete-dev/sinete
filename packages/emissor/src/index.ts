@@ -37,8 +37,10 @@ export type {
 export { destinoDosBytes, semResposta } from './desfecho.ts';
 export type {
   AoDecidir,
+  DescartarOpcoes,
   DocumentoAssinado,
   Emissor,
+  EmissorComDescarte,
   EmissorOpcoes,
   EmitirOpcoes,
   EntradaPreparada,
@@ -46,6 +48,7 @@ export type {
   JaGuardado,
   PrepararEntrada,
   RecusaRepetidaOpcoes,
+  ResultadoDescarte,
   RetomarOpcoes,
   TravaOpcoes,
 } from './emissor.ts';

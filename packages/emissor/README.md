@@ -52,7 +52,7 @@ O `Desfecho` é uma união aberta: um caso novo pode entrar numa versão minor (
 `emitir(ref, entrada)` trava o documento `ref`, lê o que estiver gravado para ele e:
 
 - **sem bytes gravados**: monta, valida (entrada inválida lança `ErroDeValidacao`, antes de gravar; na NF-e, também o emitente de outro CNPJ-base ou CPF que o certificado, rejeição 213 ou 227), assina, grava os bytes no `store` e só então envia;
-- **com bytes gravados** (uma transmissão anterior ficou sem desfecho): retoma com eles e ignora a entrada. O documento nunca é montado de novo: remontar gera outro `cNF` e outro `dhEmi`, e a SEFAZ responde 539 ou autoriza um segundo documento para o mesmo número.
+- **com bytes gravados** (uma transmissão anterior ficou sem desfecho): retoma com eles e ignora a entrada. O desfecho traz `entradaIgnorada: true`, porque a entrada desta chamada não foi usada. O documento nunca é montado de novo: remontar gera outro `cNF` e outro `dhEmi`, e a SEFAZ responde 539 ou autoriza um segundo documento para o mesmo número.
 
 `entrada` também pode ser uma função que prepara a entrada só quando for montar, já com a trava e só sem bytes gravados: é onde o integrador confere que o documento ainda pode ser emitido e lê do banco o que vai na montagem, e o `meta` que ela devolve é o que fica gravado com os bytes. Numa retomada, nada disso roda.
 

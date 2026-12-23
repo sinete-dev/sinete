@@ -31,6 +31,7 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 - `CertificadoA1`: Certificado A1 como arquivo e senha. Membros: `pfx`, `senha`.
 - `CertificadoAberto`: Certificado já aberto: o signer dos documentos, o titular e a identidade do mTLS. Membros: `assinador`, `titular`, `identidade`.
 - `ContingenciaOpcoes`: Opções da contingência automática. Desligada por padrão. Membros: `automatica`, `limiteFalhas`, `janelaMs`, `sondaMs`, `xJust`.
+- `DescartarOpcoes` (estende `EnvioOpcoes`): Membros: `gravacao`.
 - `DesfechoAutorizado` (estende `DesfechoBase`): A SEFAZ autorizou estes bytes. `proc` é o documento com o protocolo, com os bytes gravados dentro. Membros: `tipo`, `cStat`, `xMotivo`, `proc`, `protocolo`, `situacaoAtual`, `bruto`.
 - `DesfechoDenegado` (estende `DesfechoBase`): Uso denegado (só NF-e): o número fica consumido e o documento existe na SEFAZ. Membros: `tipo`, `cStat`, `xMotivo`, `conteudo`, `proc`, `protocolo`, `xml`, `bruto`.
 - `DesfechoDivergente` (estende `DesfechoBase`): A SEFAZ tem outro documento no número destes bytes: a mesma chave com outro conteúdo (o `digVal` não confere) ou outra chave (539, E0014). Membros: `tipo`, `chaveRegistrada`, `conteudo`, `cStat`, `xMotivo`, `situacaoAtual`, `proc`, `bruto`.
@@ -39,6 +40,7 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 - `DesfechoRecusado` (estende `DesfechoBase`): A SEFAZ recusou estes bytes. Se o `cStat` está entre os indefinidos do documento (a duplicidade que a consulta não resolveu, por exemplo), os bytes ficam gravados; nos outros, são descartados (`destinoDosBytes`). Membros: `tipo`, `cStat`, `xMotivo`, `dica`, `bruto`.
 - `DocumentoAssinado`: Documento montado e assinado. `id` é a chave de acesso, ou o Id da DPS na NFS-e. Membros: `id`, `xml`.
 - `Emissor`: Membros: `tipo`, `titular`, `emitir()`, `assinar()`, `retomar()`, `cliente`, `fechar()`.
+- `EmissorComDescarte`: O emissor que descarta os bytes presos. Fora de `Emissor` para não obrigar quem implementa a interface. Membros: `descartar()`.
 - `EmissorOpcoes` (estende `GuardaOpcoes<P, B>`): Membros: `pfx`, `senha`, `certificado`, `ambiente`, `store`, `trava`, `situacaoPosterior`, `recusaRepetida`, `contingencia`, `aoMudarContingencia`, `relogio`, `logger`, `timeoutMs`, `transporte`.
 - `EmissorRetomavel`: O que a retomada precisa de um emissor: só `retomar`, que não monta. Qualquer emissor do pacote serve. Membros: `retomar()`.
 - `EmitirOpcoes` (estende `GuardaOpcoes<P, B>, EnvioOpcoes`): Opções de `emitir`. Membros: `meta`, `reenviarRecusado`.
@@ -79,6 +81,7 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 - `MotivoPendencia`: Por que os bytes ficaram pendentes: `type MotivoPendencia = 'sem-resposta' | 'consulta-indefinida' | 'lote-em-processamento' | 'contingencia'`
 - `MudancaContingencia`: Aviso ao integrador: o escopo entrou em contingência, saiu dela, ou o autorizador normal está fora e a SVC não está ativada para a UF (`svc-indisponivel`: as notas seguem em emissão normal e ficam pendentes; repete a cada consulta da SVC, uma por `sondaMs`).
 - `PrepararEntrada`: Prepara a entrada só quando for montar: chamada com a trava, e só sem bytes gravados. Serve para conferir que o documento ainda pode ser emitido e para ler do banco o que vai na montagem, sem esse trabalho (ou essa recusa) numa retomada, que ignora a entrada. `type PrepararEntrada<Entrada> = () => Promise<EntradaPreparada<Entrada>>`
+- `ResultadoDescarte`: Resultado do `descartar`. Em `descartado` os bytes saíram e o número está livre; `registro` é o que saiu, para quem quer guardar uma cópia. Em `mantido` nada mudou:
 - `SituacaoPosterior`: Situação do documento autorizado que mudou fora deste fluxo. `encerrado` só existe no MDF-e. `type SituacaoPosterior = 'cancelado' | 'encerrado'`
 - `TipoDocumento`: Documentos que o emissor conhece. Cada um tem um subpath: `@sinete/emissor/nfe`, `/mdfe`, `/nfse`. `type TipoDocumento = 'nfe' | 'mdfe' | 'nfse'`
 
@@ -102,7 +105,7 @@ O envio espera o recibo quando a SEFAZ responde 103 (mesmo no envio síncrono), 
 ### Interfaces
 
 - `CancelamentoNfeEmissor`: Pedido de cancelamento do emissor. Sem `nProt`, o emissor o tira da consulta da chave. Membros: `chave`, `xJust`, `nProt`, `autor`.
-- `EmissorNfe` (estende `Emissor<EntradaNfe, ClienteNfe, ProtocoloNfe, BrutoNfe>`): Membros: `consultar()`, `cancelar()`, `cartaCorrecao()`, `pdf()`, `pdfCancelado()`.
+- `EmissorNfe` (estende `Emissor<EntradaNfe, ClienteNfe, ProtocoloNfe, BrutoNfe>, EmissorComDescarte`): Membros: `consultar()`, `cancelar()`, `cartaCorrecao()`, `pdf()`, `pdfCancelado()`.
 - `EmissorNfeOpcoes` (estende `EmissorOpcoes<ProtocoloNfe, BrutoNfe>, PerfilNfeOpcoes`): Membros: `da`.
 - `ModuloDanfe`: O que o emissor precisa do `@sinete/da`: o módulo `@sinete/da/nfe` serve como está. Membros: `danfe()`, `gerarPdf()`.
 - `NotaComMontagem`: A nota com opções de montagem só dela, por cima das do emissor: a data de emissão que o sistema do integrador já fixou, o pagamento igual ao total, uma exigência relaxada para este emitente. Membros: `nfe`, `montagem`.
@@ -136,7 +139,7 @@ Mesma política da NF-e, com as diferenças do protocolo: a recepção é síncr
 ### Interfaces
 
 - `CancelamentoMdfeEmissor`: Pedido de cancelamento do emissor. Sem `nProt`, o emissor o tira da consulta da chave. Membros: `chave`, `xJust`, `nProt`.
-- `EmissorMdfe` (estende `Emissor<EntradaMdfe, ClienteMdfe, ProtocoloMdfe, BrutoMdfe>`): Membros: `consultar()`, `cancelar()`, `encerrar()`, `pdf()`, `pdfCancelado()`.
+- `EmissorMdfe` (estende `Emissor<EntradaMdfe, ClienteMdfe, ProtocoloMdfe, BrutoMdfe>, EmissorComDescarte`): Membros: `consultar()`, `cancelar()`, `encerrar()`, `pdf()`, `pdfCancelado()`.
 - `EmissorMdfeOpcoes` (estende `EmissorOpcoes<ProtocoloMdfe, BrutoMdfe>, PerfilMdfeOpcoes`): Membros: `da`.
 - `ManifestoComMontagem`: O manifesto com opções de montagem só dele (a data de emissão que o integrador fixou), por cima das do emissor. Membros: `mdfe`, `montagem`.
 - `ModuloDamdfe`: O que o emissor precisa do `@sinete/da`: o módulo `@sinete/da/mdfe` serve como está. Membros: `damdfe()`, `gerarPdf()`.
@@ -168,7 +171,7 @@ Diferenças que vêm do protocolo: a chave da NFS-e só existe depois da geraç�
 
 ### Interfaces
 
-- `EmissorNfse` (estende `Emissor<DadosDps, ClienteNfse, NfseGerada, BrutoNfse>`): Membros: `substituir()`, `consultar()`, `cancelar()`, `pdf()`, `pdfCancelado()`, `pdfPorChave()`.
+- `EmissorNfse` (estende `Emissor<DadosDps, ClienteNfse, NfseGerada, BrutoNfse>, EmissorComDescarte`): Membros: `substituir()`, `consultar()`, `cancelar()`, `pdf()`, `pdfCancelado()`, `pdfPorChave()`.
 - `EmissorNfseOpcoes` (estende `EmissorOpcoes<NfseGerada, BrutoNfse>, PerfilNfseOpcoes`): Membros: `da`.
 - `ModuloDanfse`: O que o emissor precisa do `@sinete/da`: o módulo `@sinete/da/nfse` serve como está. Membros: `danfse()`, `gerarPdf()`.
 - `PdfNfseOpcoes`: Opções do `pdf` da NFS-e: as do `danfse` do `@sinete/da/nfse`. Membros: `cancelamento`, `substituicao`, `canhoto`, `nomeMunicipio`.
@@ -237,7 +240,7 @@ Como a raiz, este subpath não importa nenhum pacote de documento.
 
 ### Funções
 
-- `criarEmissor`: Abre o PFX (ou usa o certificado aberto) e devolve o emissor. Nada vai à rede até a primeira operação que precisa dela; o certificado fora da validade é recusado aqui (`ErroCertificado`). `criarEmissor<Entrada, Cliente, P, B>(perfil: PerfilDocumento<Entrada, Cliente, P, B>, opcoes: EmissorOpcoes<P, B>): Promise<Emissor<Entrada, Cliente, P, B>>`
+- `criarEmissor`: Abre o PFX (ou usa o certificado aberto) e devolve o emissor. Nada vai à rede até a primeira operação que precisa dela; o certificado fora da validade é recusado aqui (`ErroCertificado`). `criarEmissor<Entrada, Cliente, P, B>(perfil: PerfilDocumento<Entrada, Cliente, P, B>, opcoes: EmissorOpcoes<P, B>): Promise<Emissor<Entrada, Cliente, P, B> & EmissorComDescarte>`
 
 ### Interfaces
 
@@ -245,7 +248,8 @@ Como a raiz, este subpath não importa nenhum pacote de documento.
 - `ContingenciaAplicada`: O que entra na nota em contingência. Membros: `desde`, `xJust`.
 - `ContingenciaDoPerfil`: O que o perfil de um documento com contingência automática oferece ao emissor. Hoje, só o da NF-e (55 e 65). `C` é o contexto do emissor; o módulo não depende dele. Experimental, como o perfil (`@sinete/emissor/perfil`). Membros: `escopo()`, `dosBytes()`, `aplicar()`, `offline()`, `sondar()`, `sondarSvc()`, `falha()`, `svcDesativada()`.
 - `ContingenciaDosBytes`: O que os bytes assinados dizem da contingência (pela chave de acesso). Membros: `escopo`, `emContingencia`, `offline`.
-- `PerfilDocumento`: O que muda de um documento para outro. `enviar` nunca monta: recebe os bytes gravados, espera o recibo quando houver, resolve a duplicidade e o envio sem resposta pela consulta, e devolve o desfecho normalizado. Só lança o que não é da SEFAZ nem da rede (configuração, política do transporte, bug). Membros: `tipo`, `indefinido()`, `transitorio()`, `conteudoParaRecusa()`, `recusaPorCampoVolatil()`, `contingencia`, `criarCliente()`, `assinar()`, `enviar()`.
+- `PerfilDocumento`: O que muda de um documento para outro. `enviar` nunca monta: recebe os bytes gravados, espera o recibo quando houver, resolve a duplicidade e o envio sem resposta pela consulta, e devolve o desfecho normalizado. Só lança o que não é da SEFAZ nem da rede (configuração, política do transporte, bug). Membros: `tipo`, `indefinido()`, `transitorio()`, `conteudoParaRecusa()`, `recusaPorCampoVolatil()`, `contingencia`, `criarCliente()`, `assinar()`, `enviar()`, `situacao()`.
+- `SituacaoNaSefaz`: O que a SEFAZ diz da chave gravada, para o `descartar`. Membros: `situacao`, `cStat`, `xMotivo`.
 - `Sonda`: Resultado da consulta de status do autorizador normal: 107 é em operação; 108, 109 ou sem resposta, fora. Membros: `emOperacao`, `detalhe`.
 
 ### Tipos
