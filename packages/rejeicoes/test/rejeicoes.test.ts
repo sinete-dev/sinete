@@ -110,6 +110,22 @@ describe('catálogo', () => {
     expect(campos('626')).toEqual(['I08']);
     expect(campos('696')).toEqual(['B25a']);
     expect(campos('1305')).toEqual(['P01']);
+    // O dado que falta ou diverge, e não o que dispara a regra.
+    const acusado = {
+      478: 'G09',
+      525: 'I18',
+      530: 'C19',
+      559: 'X10',
+      597: 'O01',
+      599: 'P01',
+      771: 'E03a',
+      806: 'I05c',
+      893: 'I12',
+      946: 'I05f',
+      1110: 'F01',
+      1323: 'I17c',
+    };
+    for (const [c, campo] of Object.entries(acusado)) expect(campos(c), c).toEqual([campo]);
     // O texto da 1C03-10 traz 935, mas a mensagem dela é a do 936 na tabela 4.4.2.
     expect(campos('935')).toEqual(['W03']);
     expect(campos('936')).toEqual(['C03']);
@@ -121,7 +137,8 @@ describe('catálogo', () => {
     // Fora as da curadoria, todo `campo` é o id da própria regra, sem a ordem e o sufixo.
     const curadas = (
       '5AF17-10 5AF17-20 5BG17-10 5BG17-20 W04b-10 ' +
-      '1C17-60 1C17-70 5E17-80 C17-43 5E17-90 5E17-100 N28-10 N28-20 E16a-40 I07-30 UB66a-10'
+      '1C17-60 1C17-70 5E17-80 C17-43 5E17-90 5E17-100 N28-10 N28-20 E16a-40 I07-30 UB66a-10 ' +
+      'N23-10 N12-98 X07-10 I08-94 C18-20 U01-10 I08-110 I08-120 I08-130 9I03-40 B25d-30 UB122-40'
     ).split(' ');
     for (const r of REJEICOES)
       for (const g of r.regras)

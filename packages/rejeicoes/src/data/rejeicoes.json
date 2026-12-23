@@ -4176,7 +4176,7 @@
         {
           "documento": "moc70-anexo1",
           "id": "C18-20",
-          "campo": "C18"
+          "campo": "G09"
         }
       ],
       "categoria": "regra-negocio"
@@ -4801,7 +4801,7 @@
         {
           "documento": "moc70-anexo1",
           "id": "I08-110",
-          "campo": "I08"
+          "campo": "I18"
         }
       ],
       "categoria": "regra-negocio"
@@ -4877,7 +4877,7 @@
         {
           "documento": "moc70-anexo1",
           "id": "U01-10",
-          "campo": "U01"
+          "campo": "C19"
         }
       ],
       "categoria": "regra-negocio"
@@ -5313,7 +5313,7 @@
         {
           "documento": "moc70-anexo1",
           "id": "X07-10",
-          "campo": "X07"
+          "campo": "X10"
         }
       ],
       "categoria": "regra-negocio"
@@ -5736,7 +5736,7 @@
         {
           "documento": "moc70-anexo1",
           "id": "I08-120",
-          "campo": "I08"
+          "campo": "O01"
         }
       ],
       "categoria": "regra-negocio"
@@ -5766,7 +5766,7 @@
         {
           "documento": "moc70-anexo1",
           "id": "I08-130",
-          "campo": "I08"
+          "campo": "P01"
         }
       ],
       "categoria": "regra-negocio"
@@ -7845,7 +7845,7 @@
         {
           "documento": "moc70-anexo1",
           "id": "I08-94",
-          "campo": "I08"
+          "campo": "E03a"
         }
       ],
       "categoria": "regra-negocio"
@@ -8314,7 +8314,7 @@
         {
           "documento": "moc70-anexo1",
           "id": "N23-10",
-          "campo": "N23"
+          "campo": "I05c"
         }
       ],
       "categoria": "regra-negocio"
@@ -9155,7 +9155,7 @@
         {
           "documento": "moc70-anexo1",
           "id": "9I03-40",
-          "campo": "I03"
+          "campo": "I12"
         }
       ],
       "categoria": "regra-negocio"
@@ -9773,7 +9773,7 @@
         {
           "documento": "moc70-anexo1",
           "id": "N12-98",
-          "campo": "N12"
+          "campo": "I05f"
         }
       ],
       "categoria": "regra-negocio",
@@ -11753,7 +11753,7 @@
         {
           "documento": "nt2025002",
           "id": "B25d-30",
-          "campo": "B25d"
+          "campo": "F01"
         }
       ],
       "categoria": "reforma"
@@ -14849,7 +14849,7 @@
         {
           "documento": "nt2025002",
           "id": "UB122-40",
-          "campo": "UB122"
+          "campo": "I17c"
         }
       ],
       "categoria": "reforma"
