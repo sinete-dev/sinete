@@ -82,7 +82,7 @@ interface OracleRoc {
   total?: { tribCalc?: { IBSCBSTot?: Record<string, unknown> } };
 }
 
-/** Projeção da resposta da Calculadora. `gMono` dos totais sai: o motor não suporta monofasia. */
+/** Projeção da resposta da Calculadora. `gMono` dos totais sai: a Calculadora não calcula monofasia. */
 export function flattenOracle(body: OracleRoc): Flat {
   const out: Flat = {};
   if (body.oper?.gCompraGov) flatten('oper.gCompraGov', body.oper.gCompraGov, out);

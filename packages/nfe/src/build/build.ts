@@ -69,6 +69,7 @@ import { conferirDestinatario } from './destinatario.ts';
 import { aliquotasDeOutroRegime, decimaisInvalidos, grupoInvalido, ibsCbsNoTotal, totalIbsCbs } from './ibscbs.ts';
 import type { IcmsTotais } from './icms.ts';
 import { buildIcms, zeroIcmsTotais } from './icms.ts';
+import { monofasiaDoPedido } from './monofasia.ts';
 import type { NfceSupl, PagMontado, QrCodeNfceOpcoes } from './nfce.ts';
 import {
   assinarParametros,
@@ -790,6 +791,18 @@ function composicao(m: ItemMontado, incluirProd: boolean): Decimal {
   return total;
 }
 
+/** Mês da NF-e ou NFC-e referenciada mais antiga (cabeçalho e itens), tirado da chave, como `AAAA-MM-01`. */
+function emissaoReferenciada(entrada: DadosNfe): string | undefined {
+  const chaves = [
+    ...(entrada.referenciadas ?? []).map((r) => ('refNFe' in r ? r.refNFe : 'refNFeSig' in r ? r.refNFeSig : '')),
+    ...entrada.itens.flatMap((it) => [it.DFeReferenciado ?? []].flat().map((r: DfeReferenciado) => r.chaveAcesso)),
+  ];
+  return chaves
+    .map((c) => /^\d{2}(\d{2})(0[1-9]|1[0-2]).{14}(55|65)/.exec(c.replace(/\W/g, '')))
+    .flatMap((m) => (m ? [`20${m[1]}-${m[2]}-01`] : []))
+    .sort()[0];
+}
+
 /** Monta, calcula e valida. Nunca lança por dado do chamador: devolve as ocorrências. */
 export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Promise<ResultadoMontagemNfe> {
   const issues = new Issues();
@@ -1099,6 +1112,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
                 },
               }
             : {}),
+          ...(c.gIBSCBSMono ? { gIBSCBSMono: monofasiaDoPedido(ctx, c.gIBSCBSMono, `${pc}.gIBSCBSMono`) } : {}),
           ...(it.produto.indBemMovelUsado ? { indBemMovelUsado: it.produto.indBemMovelUsado } : {}),
           ...(vBC ? { vBC } : {}),
           NCM: (m.det.prod as { NCM: string }).NCM,
@@ -1143,6 +1157,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
             'a CBS zero em área incentivada exige o endereço do destinatário, para conferir o município dele',
           );
     const compra = entrada.gCompraGov;
+    const emissaoRef = emissaoReferenciada(entrada);
     const notaDoPedido: PedidoIbsCbsNota = {
       fatoGerador,
       emissao: agora,
@@ -1153,6 +1168,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       finNFe: finNFeIn,
       ...(entrada.tpNFDebito ? { tpNFDebito: entrada.tpNFDebito } : {}),
       ...(entrada.tpNFCredito ? { tpNFCredito: entrada.tpNFCredito } : {}),
+      ...(emissaoRef ? { emissaoReferenciada: emissaoRef } : {}),
       indFinal,
       indPres,
       emitente: {

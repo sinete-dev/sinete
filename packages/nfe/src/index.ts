@@ -94,6 +94,7 @@ export type {
   ModBC,
   ModBCST,
   ModFrete,
+  MonofasiaIbsCbs,
   Origem,
   Pagamento,
   PisCofins,

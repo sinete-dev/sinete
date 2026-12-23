@@ -126,7 +126,7 @@ describe('CBS zero em área incentivada (gALCZFMCBS)', () => {
       vCBS: '0.00',
     });
     expect(grupo(d).vIBS).toBe('1.00');
-    expect(d.IBSCBSTot?.gCBS.vCBS).toBe('0.00');
+    expect(d.IBSCBSTot?.gCBS?.vCBS).toBe('0.00');
     expect(regras(d)).toEqual([]);
   });
 

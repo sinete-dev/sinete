@@ -20,6 +20,7 @@ import type {
   IBSCBS,
   ItemClassificado,
   LocalDaOperacao,
+  Monofasia,
   OperacaoClassificada,
   Roc,
   TpEnteGov,
@@ -28,6 +29,7 @@ import { calcular, ErroClassificacao, ErroRegimeNaoSuportado } from '@sinete/ibs
 import type { Regra } from '@sinete/ibs-cbs/validar';
 import { documentoDoRoc, validar } from '@sinete/ibs-cbs/validar';
 import type { DatasetIbsCbs } from '@sinete/ibs-cbs-dados';
+import { Decimal } from './decimal.ts';
 import type {
   AliquotaIbsCbsInformada,
   CalculadoraIbsCbs,
@@ -75,6 +77,35 @@ function normalizado(v: string): string {
 }
 
 const caminho = (nItem: number): string => `itens[${nItem - 1}].impostos.ibsCbs`;
+
+/** As alíquotas da monofasia, que são sempre de quem emite: o pacote não traz a tabela oficial. */
+function aliquotasMonofasicas(nItem: number, m: PedidoIbsCbsItem['gIBSCBSMono']): AliquotaIbsCbsInformada[] {
+  const folhas = (grupo: object, caminho: string): AliquotaIbsCbsInformada[] =>
+    Object.entries(grupo).flatMap(([k, v]) => {
+      const campo = caminho === '' ? k : `${caminho}.${k}`;
+      if (!(v instanceof Decimal)) return folhas(v as object, campo);
+      if (!/^(adRem|pAliq)/.test(k)) return [];
+      const doIbs = k === 'pAliqMonoUF' ? 'IBSUF' : k === 'pAliqMonoMun' ? 'IBSMun' : 'IBS';
+      const tributo = campo.startsWith('gCBS') ? 'CBS' : doIbs;
+      return [
+        {
+          nItem,
+          tributo,
+          valor: v.toString(),
+          motivo: 'monofasia: alíquota informada na classificação do item',
+          campo,
+        },
+      ];
+    });
+  return folhas(m ?? {}, '');
+}
+
+/** Grupo com os decimais em texto, como o motor recebe. */
+function textos(grupo: object): object {
+  return Object.fromEntries(
+    Object.entries(grupo).map(([k, v]) => [k, v instanceof Decimal ? v.toString() : textos(v as object)]),
+  );
+}
 
 /** UF do município pelo código IBGE (os dois primeiros dígitos são o cUF). */
 function ufDoMunicipio(cMun: string): string | undefined {
@@ -226,12 +257,15 @@ function calcularCom(
       });
       continue;
     }
-    const base = it.vBC !== undefined ? it.vBC.toFixed(2) : options.base?.(it, nota);
+    // O item monofásico não tem gIBSCBS, e a base dele vai no próprio grupo.
+    const base =
+      it.gIBSCBSMono !== undefined ? '0.00' : it.vBC !== undefined ? it.vBC.toFixed(2) : options.base?.(it, nota);
     if (base === undefined) {
       issues.push({
         caminho: `${caminho(it.nItem)}.classificacao.vBC`,
         code: 'ibscbs_base_ausente',
-        mensagem: 'informe vBC do IBS/CBS ou CalculadoraIbsCbsOpcoes.base: o sinete não presume a base',
+        mensagem:
+          'informe vBC do IBS/CBS (na CST 620, gIBSCBSMono) ou CalculadoraIbsCbsOpcoes.base: o sinete não presume a base',
         origem: 'entrada',
       });
       continue;
@@ -273,6 +307,7 @@ function calcularCom(
               ...(it.gALCZFMCBS.nProcSuframa === undefined ? {} : { nProcSuframa: it.gALCZFMCBS.nProcSuframa }),
             },
           }),
+      ...(it.gIBSCBSMono === undefined ? {} : { monofasia: textos(it.gIBSCBSMono) as Monofasia }),
       ...(it.gEstornoCred === undefined
         ? {}
         : {
@@ -348,6 +383,7 @@ function calcularCom(
       ...(nota.emitente.ISUFEmit === undefined ? {} : { ISUFEmit: nota.emitente.ISUFEmit }),
       ...(nota.tpNFDebito === undefined ? {} : { tpNFDebito: nota.tpNFDebito }),
       ...(nota.tpNFCredito === undefined ? {} : { tpNFCredito: nota.tpNFCredito }),
+      ...(nota.emissaoReferenciada === undefined ? {} : { emissaoReferenciada: nota.emissaoReferenciada }),
       munEmitente: nota.emitente.cMun,
       ...(nota.munDestinatario === undefined ? {} : { munDestinatario: nota.munDestinatario }),
       itens: itens.map((it) => ({
@@ -387,11 +423,12 @@ function calcularCom(
   }
 
   const porItem = new Map(itens.map((it) => [it.nItem, it]));
-  const informadas: AliquotaIbsCbsInformada[] = roc.itens.flatMap((r) =>
-    r.aliquotas
+  const informadas: AliquotaIbsCbsInformada[] = roc.itens.flatMap((r) => [
+    ...r.aliquotas
       .filter((a) => a.situacao === 'informada')
       .map((a) => ({ nItem: r.nItem, tributo: a.tributo, valor: a.valor, motivo: a.motivo ?? '' })),
-  );
+    ...aliquotasMonofasicas(r.nItem, porItem.get(r.nItem)?.gIBSCBSMono),
+  ]);
   return {
     itens: roc.itens.map((r) => ({
       nItem: r.nItem,

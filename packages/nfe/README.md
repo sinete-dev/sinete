@@ -121,7 +121,7 @@ interface CalculadoraIbsCbs {
 
 ### Experimental: `@sinete/nfe/ibs-cbs`
 
-O subpath `@sinete/nfe/ibs-cbs` reexporta o `@sinete/ibs-cbs` inteiro, cuja calculadora ainda não cobre a NT 2025.002 inteira: a monofasia, por exemplo, é recusada com `ibscbs_regime_nao_suportado`. Até o `@sinete/ibs-cbs` sair 1.0, o subpath é experimental ([ADR 0016](../../docs/adr/0016-politica-de-estabilidade.md), seção 5): pode mudar em minor, sempre com changeset. A raiz do `@sinete/nfe`, inclusive a calculadora padrão usada pelo `montarNfe`, segue a política de estabilidade.
+O subpath `@sinete/nfe/ibs-cbs` reexporta o `@sinete/ibs-cbs` inteiro, cuja calculadora ainda não cobre a NT 2025.002 inteira: o Imposto Seletivo, por exemplo, não é calculado. Até o `@sinete/ibs-cbs` sair 1.0, o subpath é experimental ([ADR 0016](../../docs/adr/0016-politica-de-estabilidade.md), seção 5): pode mudar em minor, sempre com changeset. A raiz do `@sinete/nfe`, inclusive a calculadora padrão usada pelo `montarNfe`, segue a política de estabilidade.
 
 ## Serviços (`criarClienteNfe`)
 
