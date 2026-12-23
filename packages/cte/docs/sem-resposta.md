@@ -46,7 +46,10 @@ async function enviar(assinado: string, reenvios = 1): Promise<string> {
 async function retomar(assinado: string, anterior?: ResultadoAutorizacao, reenvios = 1): Promise<string> {
   const resolucao = await resolverEnvioSemResposta(cliente, assinado, anterior).catch(duvida);
   console.log('consulta:', resolucao?.acao ?? 'sem resposta');
-  if (resolucao?.acao === 'concluida') return (await guardar(resolucao.resultado)) ?? 'sem-prova';
+  if (resolucao?.acao === 'concluida') {
+    const guardado = (await guardar(resolucao.resultado)) ?? 'sem-prova';
+    return resolucao.situacao === 'cancelado' ? `${guardado}, e já cancelado` : guardado;
+  }
   if (resolucao?.acao === 'reenviar' && reenvios > 0) return enviar(resolucao.cteAssinado, reenvios - 1);
   if (resolucao === undefined || ['reenviar', 'indefinida'].includes(resolucao.acao)) return 'pendente'; // tente mais tarde
   return resolucao.acao; // divergente, recusada ou sem-prova: não se repete, veja a tabela

@@ -88,6 +88,8 @@ Para manter a data, monte com o relógio parado na hora original: `contextoDeTem
 
 Use `emissor.assinar({ ...dados, contingencia })`, que devolve `id` (a chave) e `xml` sem ir à rede. Grave o `xml` no seu banco, imprima e, quando o acesso voltar, transmita com `emissor.cliente`, pelas funções `enviar` e `retomar` de [resolver um envio sem resposta](sem-resposta.md).
 
+Para refazer um off-line recusado, passe também o relógio parado, porque sem ele vale a hora atual: `emissor.assinar({ cte: { ...dados, contingencia }, montagem: { tempo } })`, em que `tempo` é o `contextoDeTempo` da hora original.
+
 ## SVC
 
 O programa é `contingencia-svc.ts`.

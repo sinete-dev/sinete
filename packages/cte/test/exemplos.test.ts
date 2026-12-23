@@ -121,8 +121,10 @@ describe('exemplos', () => {
     const tempo = contextoDeTempo({ emissao: relogioFixo(dhEmi) });
     const refeito = await montarCte({ ...dados, contingencia }, { ...opcoes, tempo });
     if (!refeito.ok) throw new Error(JSON.stringify(refeito.ocorrencias));
+    const peloEmissor = await emissor.assinar({ cte: { ...dados, contingencia }, montagem: { tempo } });
     const data = /<dhEmi>[^<]+/.exec(xml)?.[0] as string;
     expect(refeito.valor.xml).toContain(data);
+    expect(peloEmissor.xml).toContain(data);
     expect(refeito.valor.chave.slice(0, 35)).toBe(id.slice(0, 35));
     expect((await emissor.cliente.autorizar(xml)).cStat).toBe('100');
     await emissor.fechar();

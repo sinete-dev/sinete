@@ -79,9 +79,9 @@ const assinado = await assinarCte(montagem.valor, assinador);
 console.log('sem o desacordo:', (await cliente.autorizar(assinado)).cStat);
 ```
 
-`substituicao.chave` é a do CT-e que sai. O resto é a prestação inteira, e não a diferença. O remetente, o destinatário, o expedidor, o recebedor, a inscrição do emitente, as UFs de início e de fim, o `tpServ` e as NF-e têm de ser os mesmos do original. Se o tomador também muda, informe `alteraTomador: true`: o CNPJ-base do novo tem de ser de um dos participantes do substituído, e a UF, a do tomador anterior (recusas 740 e 741).
+`substituicao.chave` é a do CT-e que sai. O resto é a prestação inteira, e não a diferença. O remetente, o destinatário, o expedidor, o recebedor, a inscrição do emitente, as UFs de início e de fim, o `tpServ` e as NF-e têm de ser os mesmos do original. Se o tomador também muda, informe `alteraTomador: true`. Quando o novo é outro participante, basta trocar o `papel`. Quando ele vem à parte, em `tomador.outro`, o CNPJ-base tem de ser de um dos participantes do substituído, e a UF, a do tomador anterior (recusas 740 e 741).
 
-A SEFAZ recusa com 739 porque falta a manifestação do tomador. **Quem a registra é ele**, com o certificado dele, em até 45 dias da autorização. O tomador do exterior é dispensado.
+A SEFAZ recusa com 739 porque falta a manifestação do tomador. **Quem a registra é ele**, com o certificado dele, em até 45 dias da autorização. No CT-e normal, o tomador do exterior é dispensado. No Simplificado e no CT-e OS, não.
 
 ```ts exemplos/substituicao.ts
 // Quem registra o desacordo é o tomador, no sistema dele e com o certificado dele.
