@@ -912,3 +912,60 @@ describe('eventos por item da NT 2026.011: 112120, 112140, 211140 e 211150', () 
     expect(s.caminhos).toEqual([]);
   });
 });
+
+describe('perda no transporte (112130 e 211124) e sucessão (212110 e 212120), NT 2026.011', () => {
+  const PERDA = { nItem: 1, vIBS: '0.1', vCBS: '0.9', qPerecimento: 2, uPerecimento: 'UN' };
+
+  test('perda: cada um informa a do transporte que contratou, e cancela', async () => {
+    const s = await cenario();
+    const { chave, xml } = await s.emitir();
+    await s.client.autorizar(xml);
+    const dest = s.cliente({ canal: c.destinatario, opcoes: { autor: { CNPJ: CNPJ_DEST } } });
+    const cif = await s.client.informarPerdaDoFornecedor({
+      chave,
+      itens: [{ ...PERDA, gEstornoCred: { vIBS: 0, vCBS: '0.45' } }],
+    });
+    if (cif.tipo !== 'autorizado') throw new Error(cif.xMotivo);
+    expect(cif.valor.procEventoNFe).toContain(
+      '<gPerecimento nItem="1"><vIBS>0.10</vIBS><vCBS>0.90</vCBS><gControleEstoque><qPerecimento>2.0000</qPerecimento>' +
+        '<uPerecimento>UN</uPerecimento><vIBS>0.00</vIBS><vCBS>0.45</vCBS></gControleEstoque></gPerecimento>',
+    );
+    // Cliente com outra UF e outro autor: o cancelamento tira os dois da chave, como o registro.
+    const outro = s.cliente({ canal: c.emitente, opcoes: { uf: 'RJ', autor: { CNPJ: CNPJ_DEST } } });
+    const doCif = cif.valor.nProt as string;
+    expect((await outro.cancelarEvento({ chave, tpEvento: '112130', nSeqEvento: 1, nProt: doCif })).cStat).toBe('135');
+    expect((await s.client.informarPerdaDoAdquirente({ chave, itens: [PERDA] })).cStat).toBe('575');
+    const fob = await dest.informarPerdaDoAdquirente({ chave, itens: [PERDA] });
+    if (fob.tipo !== 'autorizado') throw new Error(fob.xMotivo);
+    expect(fob.valor.procEventoNFe).toContain('<uPerecimento>UN</uPerecimento></gControleEstoque></gPerecimento>');
+    const nProt = fob.valor.nProt as string;
+    expect((await dest.cancelarEvento({ chave, tpEvento: '211124', nSeqEvento: 1, nProt })).cStat).toBe('135');
+    // Sem o estorno, o pedido em JavaScript não sai daqui.
+    s.caminhos.length = 0;
+    await expect(s.client.informarPerdaDoFornecedor({ chave, itens: [PERDA as never] })).rejects.toBeInstanceOf(
+      ErroDeValidacao,
+    );
+    expect(s.caminhos).toEqual([]);
+  });
+
+  test('sucessão: uma resposta por tributo, de quem não é parte da nota', async () => {
+    const s = await cenario();
+    const { chave, xml } = await s.emitir();
+    await s.client.autorizar(xml);
+    const dest = s.cliente({ canal: c.destinatario, opcoes: { autor: { CNPJ: CNPJ_DEST } } });
+    for (const [tributo, tpEvento, aceita] of [
+      ['IBS', '212110', true],
+      ['CBS', '212120', false],
+    ] as const) {
+      const r = await dest.responderTransferenciaSucessao({ chave, tributo, aceita });
+      if (r.tipo !== 'autorizado') throw new Error(r.xMotivo);
+      expect(r.valor.procEventoNFe).toContain(`<tpEvento>${tpEvento}</tpEvento>`);
+      expect(r.valor.procEventoNFe).toContain(`Crédito de ${tributo} em Operações de Sucessão</descEvento>`);
+      expect(r.valor.procEventoNFe).toContain(`<indAceitacao>${aceita ? 1 : 0}</indAceitacao>`);
+    }
+    for (const p of [{ tributo: 'IS', aceita: true }, { tributo: 'IBS' }])
+      await expect(dest.responderTransferenciaSucessao({ chave, ...p } as never)).rejects.toBeInstanceOf(
+        ErroDeValidacao,
+      );
+  });
+});

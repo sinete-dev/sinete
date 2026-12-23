@@ -89,6 +89,22 @@
       "types": "./dist/nfe/evento-credito-atividade/PL_010d.d.ts",
       "default": "./dist/nfe/evento-credito-atividade/PL_010d.js"
     },
+    "./nfe/evento-perda-transporte-fornecedor/PL_010d": {
+      "types": "./dist/nfe/evento-perda-transporte-fornecedor/PL_010d.d.ts",
+      "default": "./dist/nfe/evento-perda-transporte-fornecedor/PL_010d.js"
+    },
+    "./nfe/evento-perda-transporte-adquirente/PL_010d": {
+      "types": "./dist/nfe/evento-perda-transporte-adquirente/PL_010d.d.ts",
+      "default": "./dist/nfe/evento-perda-transporte-adquirente/PL_010d.js"
+    },
+    "./nfe/evento-sucessao-ibs/PL_010d": {
+      "types": "./dist/nfe/evento-sucessao-ibs/PL_010d.d.ts",
+      "default": "./dist/nfe/evento-sucessao-ibs/PL_010d.js"
+    },
+    "./nfe/evento-sucessao-cbs/PL_010d": {
+      "types": "./dist/nfe/evento-sucessao-cbs/PL_010d.d.ts",
+      "default": "./dist/nfe/evento-sucessao-cbs/PL_010d.js"
+    },
     "./nfe/evento-imobilizacao/PL_010d": {
       "types": "./dist/nfe/evento-imobilizacao/PL_010d.d.ts",
       "default": "./dist/nfe/evento-imobilizacao/PL_010d.js"

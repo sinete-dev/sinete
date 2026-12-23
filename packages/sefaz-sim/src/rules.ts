@@ -228,13 +228,21 @@ export const EVENTOS_RTC: ReadonlySet<string> = new Set([
   '112140',
   CREDITO_COMBUSTIVEL,
   CREDITO_ATIVIDADE,
+  '112130',
+  '211124',
+  // Sucessão: a NT não confere quem é a sucessora.
+  '212110',
+  '212120',
 ]);
+/** Eventos por item de quem emitiu a nota (2P21-05). */
+const DO_EMITENTE: ReadonlySet<string> = new Set(['112120', '112130', '112140']);
 /** Eventos por item cujo autor é o destinatário da nota (2P21-10). */
 const DO_DESTINATARIO: ReadonlySet<string> = new Set([
   ACEITE_NOTA_CREDITO,
   IMOBILIZACAO,
   CREDITO_COMBUSTIVEL,
   CREDITO_ATIVIDADE,
+  '211124',
 ]);
 const NT_EVENTOS_RTC = 'NT 2026.011 v1.00';
 const NT_EPEC = 'NT 2014.001 v1.41';
@@ -823,7 +831,7 @@ const evento: RegraSim<ContextoEvento>[] = [
   },
   {
     id: '2P21-RTC',
-    fonte: `${NT_EVENTOS_RTC}, 2.8.3 (2P21-05, 2P23-10 e 2P23-20), 2.15.3 (2P12-10 e 2P21-10) e, por item, 2.4.3, 2.7.3, 2.16.3, 2.18.3 e 2.20.3`,
+    fonte: `${NT_EVENTOS_RTC}, 2.8.3 (2P21-05, 2P23-10 e 2P23-20), 2.15.3 (2P12-10 e 2P21-10) e, por item, 2.4.3, 2.6.3, 2.7.3, 2.14.3, 2.16.3, 2.18.3 e 2.20.3`,
     conferir(ctx: ContextoEvento): RejeicaoSim | undefined {
       const { evento: e } = ctx;
       const nfe = nfeDo(ctx);
@@ -838,7 +846,7 @@ const evento: RegraSim<ContextoEvento>[] = [
       }
       if (e.tpEvento === ACEITE_NOTA_CREDITO && !/<tpNFCredito>0[14]<\/tpNFCredito>/.test(nfe.xml))
         return reject('1353');
-      if (e.tpEvento === '112120' || e.tpEvento === '112140') return mesmo(nfe.emitente) ? undefined : reject('574');
+      if (DO_EMITENTE.has(e.tpEvento)) return mesmo(nfe.emitente) ? undefined : reject('574');
       if (!DO_DESTINATARIO.has(e.tpEvento)) return undefined;
       return mesmo(nfe.destinatario) ? undefined : reject('575');
     },

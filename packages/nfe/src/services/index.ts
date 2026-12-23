@@ -37,11 +37,14 @@ export type {
   InutilizacaoPedido,
   ManifestacaoPedido,
   ManifestacaoTipo,
+  PerdaDoAdquirentePedido,
+  PerdaDoFornecedorPedido,
   PoliticaRecibo,
   PrevisaoEntregaPedido,
   ProtocoloNfe,
   RecusadoConsulta,
   RecusadoEpec,
+  RespostaSucessaoPedido,
   ResultadoAutorizacao,
   ResultadoConsulta,
   ResultadoEpec,
@@ -59,6 +62,8 @@ export type {
   ItemImobilizado,
   ItemNaoFornecido,
   ItemNaoIsento,
+  ItemPerdido,
+  ItemPerdidoPeloFornecedor,
 } from './eventos-rtc.ts';
 export { descomprimirGzipBase64 } from './gzip.ts';
 export type { DocumentoAssinado } from './proc.ts';

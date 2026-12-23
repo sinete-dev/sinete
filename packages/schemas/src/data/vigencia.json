@@ -133,6 +133,42 @@
         "fonte": "NT 2026.011 v1.00: o evento já existia na NT 2025.002 e não tem data de início própria na tabela de versões. Mudanças de campos e regras em homologação em 08/03/2027 e em produção em 05/04/2027, ainda sem XSD. O detEvento é o da pasta Evento do PL_010i_v1.03. Sem data de início registrada."
       }
     ],
+    "nfe/evento-perda-transporte-fornecedor": [
+      {
+        "modulo": "nfe/evento-perda-transporte-fornecedor/PL_010d",
+        "pl": "PL_010d_v1.03",
+        "homologacao": null,
+        "producao": null,
+        "fonte": "NT 2026.011 v1.00: o evento já existia na NT 2025.002 e não tem data de início própria na tabela de versões. Mudanças de campos e regras em homologação em 08/03/2027 e em produção em 05/04/2027, ainda sem XSD. O detEvento é o da pasta Evento do PL_010i_v1.03. Sem data de início registrada."
+      }
+    ],
+    "nfe/evento-perda-transporte-adquirente": [
+      {
+        "modulo": "nfe/evento-perda-transporte-adquirente/PL_010d",
+        "pl": "PL_010d_v1.03",
+        "homologacao": null,
+        "producao": null,
+        "fonte": "NT 2026.011 v1.00: o evento já existia na NT 2025.002 e não tem data de início própria na tabela de versões. Mudanças de campos e regras em homologação em 08/03/2027 e em produção em 05/04/2027, ainda sem XSD. O detEvento é o da pasta Evento do PL_010i_v1.03. Sem data de início registrada."
+      }
+    ],
+    "nfe/evento-sucessao-ibs": [
+      {
+        "modulo": "nfe/evento-sucessao-ibs/PL_010d",
+        "pl": "PL_010d_v1.03",
+        "homologacao": null,
+        "producao": null,
+        "fonte": "NT 2026.011 v1.00: o evento já existia na NT 2025.002 e não tem data de início própria na tabela de versões. Mudanças de campos e regras em homologação em 08/03/2027 e em produção em 05/04/2027, ainda sem XSD. O detEvento é o da pasta Evento do PL_010i_v1.03. Sem data de início registrada."
+      }
+    ],
+    "nfe/evento-sucessao-cbs": [
+      {
+        "modulo": "nfe/evento-sucessao-cbs/PL_010d",
+        "pl": "PL_010d_v1.03",
+        "homologacao": null,
+        "producao": null,
+        "fonte": "NT 2026.011 v1.00: o evento já existia na NT 2025.002 e não tem data de início própria na tabela de versões. Mudanças de campos e regras em homologação em 08/03/2027 e em produção em 05/04/2027, ainda sem XSD. O detEvento é o da pasta Evento do PL_010i_v1.03. Sem data de início registrada."
+      }
+    ],
     "nfe/evento-previsao-entrega": [
       {
         "modulo": "nfe/evento-previsao-entrega/PL_010d",

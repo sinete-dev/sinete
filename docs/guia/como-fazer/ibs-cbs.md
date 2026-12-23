@@ -261,9 +261,50 @@ const r = await criarClienteNfe(opcoes).solicitarCreditoAtividade({
 if (r.tipo !== 'autorizado') throw new Error(`${r.cStat} ${r.xMotivo}`);
 ```
 
-- **Combustível.** O `vIBS` é zero até 2028. Antes disso, a SEFAZ recusa com 1357.
+- **Combustível.** Até o fim de 2028, o `vIBS` é zero. Com valor maior, a SEFAZ recusa com 1357.
 - **Sem cancelamento.** Os estornos dos dois pedidos de crédito (211144 e 211154) ainda não têm schema publicado. Confira os valores antes de enviar.
 - **NFC-e.** O 211150 aceita a chave de uma NFC-e. O sinete a envia ao mesmo endereço da SVRS, o que não foi conferido.
+- **Descrição do evento.** A NT dá 05/04/2027 como a data dos textos novos de `descEvento` do 112120, do 112140, do 211140 e do 211150. O schema oficial de 21/12/2026 já só aceita os novos, e é ele que o sinete segue. Se a SEFAZ os aceita antes da data, não foi conferido.
+
+## Perda no transporte
+
+A mercadoria perdida, roubada, furtada ou perecida antes da entrega se informa por evento, na SVRS. Quem informa é quem contratou o transporte:
+
+| Método | Evento | Frete | Quem informa |
+| --- | --- | --- | --- |
+| `informarPerdaDoFornecedor` | 112130 | CIF, por conta de quem vende | emitente |
+| `informarPerdaDoAdquirente` | 211124 | FOB, por conta de quem compra | destinatário |
+
+```ts
+import { criarClienteNfe } from 'sinete/nfe';
+import type { ClienteNfeOpcoes } from 'sinete/nfe';
+
+declare const opcoes: ClienteNfeOpcoes; // com o certificado de quem emitiu a nota
+declare const chave: string;
+
+const r = await criarClienteNfe(opcoes).informarPerdaDoFornecedor({
+  chave,
+  itens: [
+    {
+      nItem: 1,
+      vIBS: '0.10',
+      vCBS: '0.90',
+      qPerecimento: 2,
+      uPerecimento: 'UN',
+      gEstornoCred: { vIBS: '0.05', vCBS: '0.45' }, // crédito das compras, a estornar
+    },
+  ],
+});
+if (r.tipo !== 'autorizado') throw new Error(`${r.cStat} ${r.xMotivo}`);
+```
+
+- **Valores.** `vIBS` e `vCBS` são os da nota, na parte da quantidade perdida. O `gEstornoCred` só existe no evento do fornecedor e leva o crédito que ele tomou na compra. Sem crédito, informe zero.
+- **Leiaute até abril.** Em 05/04/2027 os dois eventos passam a pedir a data da perda, e o do fornecedor também a chave da nota de compra. O schema novo ainda não foi publicado, e o sinete não tem esses campos.
+- **Cancelar.** `cancelarEvento`, como na imobilização.
+
+## Transferência de crédito na sucessão
+
+Quando uma empresa é sucedida por várias, a nota de transferência de crédito de uma sucessora depende da resposta das outras. `responderTransferenciaSucessao` registra essa resposta: `tributo: 'IBS'` (212110) ou `tributo: 'CBS'` (212120), com `aceita: true` ou `false`. Cada tributo tem a própria resposta. Uma nova substitui a anterior e leva o `nSeqEvento` seguinte. O evento não se cancela.
 
 ## Monofasia de combustíveis
 

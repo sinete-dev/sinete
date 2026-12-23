@@ -16,7 +16,11 @@ import type { TEvento_infEvento_detEvento as DetCombustivel } from '@sinete/sche
 import type { TEvento_infEvento_detEvento as DetNaoFornecido } from '@sinete/schemas/nfe/evento-fornecimento-nao-realizado/PL_010d';
 import type { TEvento_infEvento_detEvento as DetImobilizacao } from '@sinete/schemas/nfe/evento-imobilizacao/PL_010d';
 import type { TEvento_infEvento_detEvento as DetNaoIsenta } from '@sinete/schemas/nfe/evento-importacao-nao-isenta/PL_010d';
+import type { TEvento_infEvento_detEvento as DetPerdaAdquirente } from '@sinete/schemas/nfe/evento-perda-transporte-adquirente/PL_010d';
+import type { TEvento_infEvento_detEvento as DetPerdaFornecedor } from '@sinete/schemas/nfe/evento-perda-transporte-fornecedor/PL_010d';
 import type { TEvento_infEvento_detEvento as DetPrevisao } from '@sinete/schemas/nfe/evento-previsao-entrega/PL_010d';
+import type { TEvento_infEvento_detEvento as DetSucessaoCbs } from '@sinete/schemas/nfe/evento-sucessao-cbs/PL_010d';
+import type { TEvento_infEvento_detEvento as DetSucessaoIbs } from '@sinete/schemas/nfe/evento-sucessao-ibs/PL_010d';
 import type { ChaveAcesso } from '@sinete/validators';
 import type { DecimalInput } from '../decimal.ts';
 import { Decimal } from '../decimal.ts';
@@ -67,7 +71,7 @@ export interface ItemNaoFornecido {
 /** Combustível da nota de compra consumido na atividade de quem comprou (evento 211140). */
 export interface ItemDeCombustivelConsumido {
   readonly nItem: number;
-  /** IBS relativo ao consumo. Zero até 2028 (P25-10, rejeição 1357). */
+  /** IBS relativo ao consumo. Zero até o fim de 2028 (P25-10, rejeição 1357). */
   readonly vIBS: DecimalInput;
   readonly vCBS: DecimalInput;
   readonly qComb: DecimalInput;
@@ -79,6 +83,24 @@ export interface ItemDoCreditoDaAtividade {
   readonly nItem: number;
   readonly vCredIBS: DecimalInput;
   readonly vCredCBS: DecimalInput;
+}
+
+/** Item perdido, roubado, furtado ou perecido no transporte (eventos 112130 e 211124). */
+export interface ItemPerdido {
+  readonly nItem: number;
+  /** IBS da nota relativo à quantidade perdida. */
+  readonly vIBS: DecimalInput;
+  /** CBS da nota relativa à quantidade perdida. */
+  readonly vCBS: DecimalInput;
+  /** Quantidade perdida, com até 4 casas. */
+  readonly qPerecimento: DecimalInput;
+  readonly uPerecimento: string;
+}
+
+/** Item perdido no transporte contratado por quem vende (evento 112130). */
+export interface ItemPerdidoPeloFornecedor extends ItemPerdido {
+  /** Crédito das compras deste item, a estornar, relativo à quantidade perdida. Zero quando não houve crédito. */
+  readonly gEstornoCred: { readonly vIBS: DecimalInput; readonly vCBS: DecimalInput };
 }
 
 /**
@@ -124,7 +146,7 @@ function exigirModelo55(c: ChaveAcesso, tpEvento: string, issues: Issues): void 
 
 /** Valores e quantidade de um item, com o nome do campo no pedido. */
 interface LeitorDoItem {
-  valor(campo: string, v: DecimalInput): string;
+  valor(campo: string, v: DecimalInput | undefined): string;
   quantidade(campo: string, v: DecimalInput): string;
   unidade(campo: string, v: string): string;
 }
@@ -140,8 +162,8 @@ function itensDoEvento<I extends { readonly nItem: number }, G>(
   const vistos = new Set<number>();
   return itens.map((i, n) => {
     const caminho = `itens[${n}]`;
-    const decimal = (campo: string, v: DecimalInput, formato: FormatoDecimal): Decimal | undefined => {
-      const d = Decimal.tryOf(v);
+    const decimal = (campo: string, v: DecimalInput | undefined, formato: FormatoDecimal): Decimal | undefined => {
+      const d = v === undefined ? undefined : Decimal.tryOf(v);
       const problema = d === undefined ? 'número decimal inválido' : problemaDeFormato(d, formato);
       if (problema === undefined) return d;
       issues.add(`${caminho}.${campo}`, 'decimal_invalido', `${problema} (${formato.nome})`);
@@ -152,7 +174,7 @@ function itensDoEvento<I extends { readonly nItem: number }, G>(
     else if (vistos.has(i.nItem)) issues.add(`${caminho}.nItem`, 'campo_invalido', `item ${i.nItem} repetido (P24-05)`);
     vistos.add(i.nItem);
     const g = grupo(i, {
-      valor(campo: string, v: DecimalInput): string {
+      valor(campo: string, v: DecimalInput | undefined): string {
         const d = decimal(campo, v, D1302);
         return d === undefined ? '' : formatarDecimal(d, D1302);
       },
@@ -169,6 +191,12 @@ function itensDoEvento<I extends { readonly nItem: number }, G>(
     });
     return { nItem: String(i.nItem), ...g };
   });
+}
+
+interface PerdaDoItem {
+  vIBS: string;
+  vCBS: string;
+  gControleEstoque: { qPerecimento: string; uPerecimento: string };
 }
 
 interface PedidoPorItem<I> {
@@ -272,6 +300,89 @@ export function detCreditoCombustivel(
     verAplic: p.verAplic ?? verAplicPadrao(),
     gConsumoComb,
   };
+}
+
+/** Monta os itens da perda no transporte. O estorno do crédito das compras só existe no evento de quem vende. */
+function grupoDaPerda(i: ItemPerdido, ler: LeitorDoItem): PerdaDoItem {
+  return {
+    vIBS: ler.valor('vIBS', i.vIBS),
+    vCBS: ler.valor('vCBS', i.vCBS),
+    gControleEstoque: {
+      qPerecimento: ler.quantidade('qPerecimento', i.qPerecimento),
+      uPerecimento: ler.unidade('uPerecimento', i.uPerecimento),
+    },
+  };
+}
+
+export function detPerdaDoFornecedor(
+  p: PedidoPorItem<ItemPerdidoPeloFornecedor>,
+  c: ChaveAcesso,
+  cOrgaoAutor: string,
+): DetPerdaFornecedor {
+  const issues = new Issues();
+  exigirModelo55(c, '112130', issues);
+  const gPerecimento = itensDoEvento(p.itens, issues, (i, ler) => {
+    const { gControleEstoque, ...valores } = grupoDaPerda(i, ler);
+    return {
+      ...valores,
+      gControleEstoque: {
+        ...gControleEstoque,
+        vIBS: ler.valor('gEstornoCred.vIBS', i.gEstornoCred?.vIBS),
+        vCBS: ler.valor('gEstornoCred.vCBS', i.gEstornoCred?.vCBS),
+      },
+    };
+  });
+  recusar(issues, 'perda no transporte inválida');
+  return {
+    versao: '1.00',
+    descEvento: 'Perecimento, perda, roubo ou furto durante o transporte contratado pelo fornecedor',
+    cOrgaoAutor: cOrgaoAutor as DetPerdaFornecedor['cOrgaoAutor'],
+    tpAutor: '1',
+    verAplic: p.verAplic ?? verAplicPadrao(),
+    gPerecimento,
+  };
+}
+
+export function detPerdaDoAdquirente(
+  p: PedidoPorItem<ItemPerdido>,
+  c: ChaveAcesso,
+  cOrgaoAutor: string,
+): DetPerdaAdquirente {
+  const issues = new Issues();
+  exigirModelo55(c, '211124', issues);
+  const gPerecimento = itensDoEvento(p.itens, issues, grupoDaPerda);
+  recusar(issues, 'perda no transporte inválida');
+  return {
+    versao: '1.00',
+    descEvento: 'Perecimento, perda, roubo ou furto durante o transporte contratado pelo adquirente',
+    cOrgaoAutor: cOrgaoAutor as DetPerdaAdquirente['cOrgaoAutor'],
+    tpAutor: '2',
+    verAplic: p.verAplic ?? verAplicPadrao(),
+    gPerecimento,
+  };
+}
+
+/** Os dois eventos da sucessão só mudam no tributo do texto. */
+export function detRespostaDaSucessao<D extends DetSucessaoIbs | DetSucessaoCbs>(
+  p: { readonly aceita: boolean; readonly verAplic?: string },
+  c: ChaveAcesso,
+  tpEvento: '212110' | '212120',
+  cOrgaoAutor: string,
+): D {
+  const issues = new Issues();
+  exigirModelo55(c, tpEvento, issues);
+  // Sem o tipo, um valor ausente viraria recusa da transferência.
+  if (typeof p.aceita !== 'boolean')
+    issues.add('aceita', 'campo_obrigatorio', 'informe true (aceite) ou false (não aceite)');
+  recusar(issues, 'resposta à transferência de crédito inválida');
+  return {
+    versao: '1.00',
+    descEvento: `Manifestação sobre Pedido de Transferência de Crédito de ${tpEvento === '212110' ? 'IBS' : 'CBS'} em Operações de Sucessão`,
+    cOrgaoAutor,
+    tpAutor: '8',
+    verAplic: p.verAplic ?? verAplicPadrao(),
+    indAceitacao: p.aceita ? '1' : '0',
+  } as D;
 }
 
 /** Vale também para a NFC-e: a NT não tem a P12-10 neste evento. */

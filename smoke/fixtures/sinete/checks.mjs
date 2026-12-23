@@ -101,6 +101,14 @@ import * as m_u_schemas_nfe_evento_credito_combustivel_PL_010d from 'sinete/sche
 import * as m_p_schemas_nfe_evento_credito_combustivel_PL_010d from '@sinete/schemas/nfe/evento-credito-combustivel/PL_010d';
 import * as m_u_schemas_nfe_evento_credito_atividade_PL_010d from 'sinete/schemas/nfe/evento-credito-atividade/PL_010d';
 import * as m_p_schemas_nfe_evento_credito_atividade_PL_010d from '@sinete/schemas/nfe/evento-credito-atividade/PL_010d';
+import * as m_u_schemas_nfe_evento_perda_transporte_fornecedor_PL_010d from 'sinete/schemas/nfe/evento-perda-transporte-fornecedor/PL_010d';
+import * as m_p_schemas_nfe_evento_perda_transporte_fornecedor_PL_010d from '@sinete/schemas/nfe/evento-perda-transporte-fornecedor/PL_010d';
+import * as m_u_schemas_nfe_evento_perda_transporte_adquirente_PL_010d from 'sinete/schemas/nfe/evento-perda-transporte-adquirente/PL_010d';
+import * as m_p_schemas_nfe_evento_perda_transporte_adquirente_PL_010d from '@sinete/schemas/nfe/evento-perda-transporte-adquirente/PL_010d';
+import * as m_u_schemas_nfe_evento_sucessao_ibs_PL_010d from 'sinete/schemas/nfe/evento-sucessao-ibs/PL_010d';
+import * as m_p_schemas_nfe_evento_sucessao_ibs_PL_010d from '@sinete/schemas/nfe/evento-sucessao-ibs/PL_010d';
+import * as m_u_schemas_nfe_evento_sucessao_cbs_PL_010d from 'sinete/schemas/nfe/evento-sucessao-cbs/PL_010d';
+import * as m_p_schemas_nfe_evento_sucessao_cbs_PL_010d from '@sinete/schemas/nfe/evento-sucessao-cbs/PL_010d';
 import * as m_u_schemas_nfe_evento_imobilizacao_PL_010d from 'sinete/schemas/nfe/evento-imobilizacao/PL_010d';
 import * as m_p_schemas_nfe_evento_imobilizacao_PL_010d from '@sinete/schemas/nfe/evento-imobilizacao/PL_010d';
 import * as m_u_schemas_nfe_evento_cancelamento_evento_PL_010d from 'sinete/schemas/nfe/evento-cancelamento-evento/PL_010d';
@@ -185,6 +193,10 @@ const PARES = [
   ['schemas/nfe/evento-fornecimento-nao-realizado/PL_010d', m_u_schemas_nfe_evento_fornecimento_nao_realizado_PL_010d, m_p_schemas_nfe_evento_fornecimento_nao_realizado_PL_010d],
   ['schemas/nfe/evento-credito-combustivel/PL_010d', m_u_schemas_nfe_evento_credito_combustivel_PL_010d, m_p_schemas_nfe_evento_credito_combustivel_PL_010d],
   ['schemas/nfe/evento-credito-atividade/PL_010d', m_u_schemas_nfe_evento_credito_atividade_PL_010d, m_p_schemas_nfe_evento_credito_atividade_PL_010d],
+  ['schemas/nfe/evento-perda-transporte-fornecedor/PL_010d', m_u_schemas_nfe_evento_perda_transporte_fornecedor_PL_010d, m_p_schemas_nfe_evento_perda_transporte_fornecedor_PL_010d],
+  ['schemas/nfe/evento-perda-transporte-adquirente/PL_010d', m_u_schemas_nfe_evento_perda_transporte_adquirente_PL_010d, m_p_schemas_nfe_evento_perda_transporte_adquirente_PL_010d],
+  ['schemas/nfe/evento-sucessao-ibs/PL_010d', m_u_schemas_nfe_evento_sucessao_ibs_PL_010d, m_p_schemas_nfe_evento_sucessao_ibs_PL_010d],
+  ['schemas/nfe/evento-sucessao-cbs/PL_010d', m_u_schemas_nfe_evento_sucessao_cbs_PL_010d, m_p_schemas_nfe_evento_sucessao_cbs_PL_010d],
   ['schemas/nfe/evento-imobilizacao/PL_010d', m_u_schemas_nfe_evento_imobilizacao_PL_010d, m_p_schemas_nfe_evento_imobilizacao_PL_010d],
   ['schemas/nfe/evento-cancelamento-evento/PL_010d', m_u_schemas_nfe_evento_cancelamento_evento_PL_010d, m_p_schemas_nfe_evento_cancelamento_evento_PL_010d],
   ['schemas/nfe/evento-cancelamento/PL_010d', m_u_schemas_nfe_evento_cancelamento_PL_010d, m_p_schemas_nfe_evento_cancelamento_PL_010d],
