@@ -193,7 +193,13 @@ function baseDoTributo(it: ItemView, bruto: bigint, desc: bigint): 'cheio' | 'li
   const casa = (b: bigint, valor: bigint): boolean =>
     deducoes.some((x) => b - (valor - x) <= 2n && valor - x - b <= 2n);
   if (desc > 0n && bases.length > 0 && bases.every((b) => casa(b, bruto) && !casa(b, liquido))) return 'cheio';
-  return bases.some((b) => b > 2n * liquido) ? 'outro' : 'liquido';
+  // Aqui contam todas as bases, a do retido inclusive, e sem tirar o II: o que importa é não multiplicar o desconto.
+  const vIS = centavos(it.is?.vIS);
+  const todas = [
+    centavos(it.is?.vBCIS),
+    ...[it.ibscbs?.vBC, ...it.mono.filter((m) => !m.adRem).map((m) => m.base)].map((b) => centavos(b) - vIS),
+  ];
+  return todas.some((b) => b > 2n * liquido) ? 'outro' : 'liquido';
 }
 
 /**

@@ -257,6 +257,18 @@ describe('valores comerciais', () => {
     expect(s.itens[0]).toMatchObject({ vProd: '12.44', vFrete: '10.00' });
   });
 
+  test('importação ou só retenção com quase tudo de desconto: nada se multiplica', () => {
+    const item = { vUnCom: '1000.00', vProd: '1000.00', extras: '<vDesc>990.00</vDesc>', vBC: '154.00', vCBS: '16.02' };
+    const imp = xmlDe([item], { vProd: '1000.00', vDesc: '990.00', vII: '144.00', vNF: '154.00' }, '170.02');
+    const ii = '<II><vBC>1000.00</vBC><vDespAdu>0.00</vDespAdu><vII>144.00</vII><vIOF>0.00</vIOF></II>';
+    expect(de(imp.replace('</ICMS>', `</ICMS>${ii}`)).itens[0]).toMatchObject({ vProd: '1016.02', vDesc: '990.00' });
+    const mono =
+      '<gIBSCBSMono><gIBSMonoAdValorem><gMonoReten><vBCMonoReten>100.00</vBCMonoReten><pAliqMonoReten>1.5000</pAliqMonoReten><vIBSMonoReten>1.50</vIBSMonoReten></gMonoReten></gIBSMonoAdValorem><vTotIBSMonoItem>1.50</vTotIBSMonoItem></gIBSCBSMono>';
+    const so = { vUnCom: '100.00', vProd: '100.00', extras: '<vDesc>99.99</vDesc>', mono };
+    const r = de(xmlDe([so], { vProd: '100.00', vDesc: '99.99', vNF: '0.01' }, '1.51'));
+    expect(r.itens[0]).toMatchObject({ vProd: '101.50', vDesc: '99.99' });
+  });
+
   test('combustível: a base da retenção não decide, e o ICMS monofásico pode estar fora da base', () => {
     const mono = (base: string, uf: string, total: string, reten = '') =>
       `<gIBSCBSMono><gIBSMonoAdValorem><gMonoPadrao><vBCMono>${base}</vBCMono><pAliqMonoUF>0.1000</pAliqMonoUF><vIBSMonoUF>${uf}</vIBSMonoUF><pAliqMonoMun>0.0000</pAliqMonoMun><vIBSMonoMun>0.00</vIBSMonoMun><vIBSMono>${uf}</vIBSMono></gMonoPadrao>${reten}</gIBSMonoAdValorem><vTotIBSMonoItem>${total}</vTotIBSMonoItem></gIBSCBSMono>`;
