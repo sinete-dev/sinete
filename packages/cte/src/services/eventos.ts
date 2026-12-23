@@ -18,8 +18,33 @@ import { Issues } from '../issues.ts';
 import type { evCCeCTe as EvCCeCTe } from '../schemas/eventos/4.00.ts';
 import { evCancCTe, evCCeCTe } from '../schemas/eventos/4.00.ts';
 
-/** Tipos de evento que o cliente envia. */
-export type CteTipoDeEvento = keyof typeof tabela.eventos;
+/**
+ * Tipos de evento que o cliente envia, os mesmos de `data/eventos.json`. Escritos um a um, para o `.d.ts` do build não
+ * depender do JSON.
+ */
+export type CteTipoDeEvento =
+  /** Cancelamento. */
+  | '110111'
+  /** Carta de correção. */
+  | '110110'
+  /** Registro do multimodal. */
+  | '110160'
+  /** Comprovante de entrega. */
+  | '110180'
+  /** Cancelamento do comprovante. */
+  | '110181'
+  /** Insucesso na entrega. */
+  | '110190'
+  /** Cancelamento do insucesso. */
+  | '110191'
+  /** Prestação em desacordo. */
+  | '610110'
+  /** Cancelamento do desacordo. */
+  | '610111'
+  /** Apropriação de crédito presumido. */
+  | '211110'
+  /** Estorno da apropriação. */
+  | '211111';
 
 export interface CancelarCte {
   readonly chave: string;

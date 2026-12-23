@@ -89,6 +89,12 @@
       "referencia": "MOC CT-e 4.00 Anexo I, regra G109",
       "orientacao": "Confira se a inscrição estadual é a do mesmo CNPJ que está emitindo o CT-e."
     },
+    "310": {
+      "causaProvavel": "O emitente do regime normal (CRT 3) transmitiu o CT-e sem o grupo do IBS e da CBS. A exigência já vale em homologação, e em produção é implementação futura.",
+      "comoCorrigir": "Informe `impostos.ibsCbs` com a CST, o cClassTrib e a base de cálculo, monte o CT-e de novo e transmita. No Simplificado, o grupo vai em cada prestação.",
+      "referencia": "CT-e NT 2026.002 v1.01, item 2, regra 001",
+      "orientacao": "Preencha a tributação do IBS e da CBS do frete e envie de novo. Na dúvida sobre a classificação, consulte a sua contabilidade."
+    },
     "313": {
       "causaProvavel": "O cClassTrib informado não pertence ao CST do IBS e da CBS.",
       "comoCorrigir": "Use um cClassTrib do mesmo CST. Os três primeiros dígitos do cClassTrib são o CST.",
