@@ -1,5 +1,5 @@
 /**
- * `@sinete/mdfe`: MDF-e modelo 58, leiaute 3.00b, modal rodoviário.
+ * `@sinete/mdfe`: MDF-e modelo 58, leiaute 3.00b, nos modais rodoviário, aéreo, aquaviário e ferroviário.
  *
  * - `montarMdfe`: entrada do domínio (`DadosMdfe`) para o `<MDFe>` canônico validado contra o schema vigente, com a
  *   chave de acesso, os derivados em decimal exato e as regras do MOC conferidas antes de serializar.
