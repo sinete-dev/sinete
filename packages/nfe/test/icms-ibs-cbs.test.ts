@@ -145,6 +145,9 @@ describe('na data em que IBS e CBS somam no total', () => {
     // O ICMS da ST subiu e o FCP da ST caiu: um não esconde o outro.
     const fcp = com({ vBCST: '154.70', pFCPST: '2', vBCFCPST: '140.00' }, { pFCP: '2' });
     expect(await codigos(fcp)).toEqual(avisa);
+    // A dedução não mudou: a queda vem da base que quem emite informou.
+    expect(await codigos(com({ vICMSDeducaoST: '18.00', vBCST: '130.00' }))).toBeUndefined();
+    expect(await codigos(com({ vBCST: '154.70', pFCPST: '2', vBCFCPST: '130.00' }))).toBeUndefined();
     // Na pauta, o vBCST ajustado precisa do vICMSST para encerrar o aviso.
     const pauta = { modBCST: '5', pMVAST: undefined, vBCST: '154.70' };
     expect(await codigos(com(pauta))).toEqual(avisa);

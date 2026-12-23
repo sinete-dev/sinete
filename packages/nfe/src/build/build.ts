@@ -449,7 +449,7 @@ interface ItemMontado {
   /** O sinete calculou o `vBC` do ICMS próprio (`buildIcms`). */
   baseIcmsCalculada: boolean;
   /** Retenção da ST (ICMS e FCP) calculada sem IBS e CBS na base do ICMS próprio. */
-  stSemIbsCbs?: Pick<IcmsTotais, 'vST' | 'vFCPST'>;
+  stSemIbsCbs?: IcmsTotais;
   /** Refaz o ICMS com o IBS e a CBS na base; ausente quando a opção não os inclui neste item. */
   readonly refazerIcms: ((ctx: Ctx, vIbsCbs: Decimal) => void) | undefined;
 }
@@ -1274,7 +1274,13 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       itens: comBaseCalculada.map(nItemDe),
     });
   const stMenor = comBaseCalculada
-    .filter(({ stSemIbsCbs: sem, icms }) => sem?.vST.gt(icms.vST) || sem?.vFCPST.gt(icms.vFCPST))
+    .filter(
+      ({ stSemIbsCbs: sem, icms }) =>
+        // Só quando a dedução aumentou: retenção menor por outra causa (`vBCST` ou `vICMSDeducaoST` informados) é de quem emite.
+        sem !== undefined &&
+        ((icms.deducaoST.gt(sem.deducaoST) && icms.vST.lt(sem.vST)) ||
+          (icms.deducaoFCPST.gt(sem.deducaoFCPST) && icms.vFCPST.lt(sem.vFCPST))),
+    )
     .map(nItemDe);
   if (stMenor.length > 0)
     avisos.push({
