@@ -26,6 +26,10 @@ import * as desconhecimento from '@sinete/schemas/nfe/evento-desconhecimento-ope
 import type { TRetEnvEvento, TRetEvento } from '@sinete/schemas/nfe/evento-epec/PL_010d';
 import * as epec from '@sinete/schemas/nfe/evento-epec/PL_010d';
 import * as naoFornecido from '@sinete/schemas/nfe/evento-fornecimento-nao-realizado/PL_010d';
+import * as perdaForn from '@sinete/schemas/nfe/evento-perda-transporte-fornecedor/PL_010d';
+import * as perdaAdq from '@sinete/schemas/nfe/evento-perda-transporte-adquirente/PL_010d';
+import * as sucIbs from '@sinete/schemas/nfe/evento-sucessao-ibs/PL_010d';
+import * as sucCbs from '@sinete/schemas/nfe/evento-sucessao-cbs/PL_010d';
 import * as imobilizacao from '@sinete/schemas/nfe/evento-imobilizacao/PL_010d';
 import * as naoIsenta from '@sinete/schemas/nfe/evento-importacao-nao-isenta/PL_010d';
 import * as naoRealizada from '@sinete/schemas/nfe/evento-operacao-nao-realizada/PL_010d';
@@ -62,6 +66,10 @@ const X_EVENTO: Readonly<Record<string, string>> = {
   '112140': 'Fornecimento nao realizado com pagamento antecipado',
   '211140': 'Solicitacao de Apropriacao de Credito de Combustivel',
   '211150': 'Solicitacao de Apropriacao de Credito para bens e servicos que dependem de atividade do adquirente',
+  '112130': 'Perecimento, perda, roubo ou furto durante o transporte contratado pelo fornecedor',
+  '211124': 'Perecimento, perda, roubo ou furto durante o transporte contratado pelo adquirente',
+  '212110': 'Manifestacao sobre Pedido de Transferencia de Credito de IBS em Operacoes de Sucessao',
+  '212120': 'Manifestacao sobre Pedido de Transferencia de Credito de CBS em Operacoes de Sucessao',
   '211130': 'Imobilizacao de Item',
   '110001': 'Cancelamento de Evento',
 };
@@ -82,6 +90,10 @@ const SCHEMAS: Readonly<Record<string, ElementoRaiz<unknown>>> = {
   '112140': naoFornecido.envEventoElement,
   '211140': credComb.envEventoElement,
   '211150': credAtiv.envEventoElement,
+  '112130': perdaForn.envEventoElement,
+  '211124': perdaAdq.envEventoElement,
+  '212110': sucIbs.envEventoElement,
+  '212120': sucCbs.envEventoElement,
   '211130': imobilizacao.envEventoElement,
   '110001': cancEvento.envEventoElement,
 };

@@ -290,6 +290,30 @@ export const MODULES: readonly ModuleSpec[] = [
     'Pedido de crédito que depende da atividade de quem compra (tpEvento 211150, NT 2026.011).',
   ),
   evento(
+    'perda-transporte-fornecedor',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e112130_v1.00.xsd',
+    'Perda no transporte contratado por quem vende (tpEvento 112130, NT 2026.011).',
+  ),
+  evento(
+    'perda-transporte-adquirente',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e211124_v1.00.xsd',
+    'Perda no transporte contratado por quem compra (tpEvento 211124, NT 2026.011).',
+  ),
+  evento(
+    'sucessao-ibs',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e212110_v1.00.xsd',
+    'Resposta à transferência de crédito de IBS na sucessão (tpEvento 212110, NT 2026.011).',
+  ),
+  evento(
+    'sucessao-cbs',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e212120_v1.00.xsd',
+    'Resposta à transferência de crédito de CBS na sucessão (tpEvento 212120, NT 2026.011).',
+  ),
+  evento(
     'imobilizacao',
     'nfe/Evento_RTC_PL_010i_v1.03',
     'e211130_v1.00.xsd',

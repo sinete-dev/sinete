@@ -26,6 +26,10 @@ import * as credPres from '../src/nfe/evento-credito-presumido/PL_010d.ts';
 import * as desconhecimento from '../src/nfe/evento-desconhecimento-operacao/PL_010d.ts';
 import * as epec from '../src/nfe/evento-epec/PL_010d.ts';
 import * as naoFornecido from '../src/nfe/evento-fornecimento-nao-realizado/PL_010d.ts';
+import * as perdaForn from '../src/nfe/evento-perda-transporte-fornecedor/PL_010d.ts';
+import * as perdaAdq from '../src/nfe/evento-perda-transporte-adquirente/PL_010d.ts';
+import * as sucIbs from '../src/nfe/evento-sucessao-ibs/PL_010d.ts';
+import * as sucCbs from '../src/nfe/evento-sucessao-cbs/PL_010d.ts';
 import * as imobilizacao from '../src/nfe/evento-imobilizacao/PL_010d.ts';
 import * as naoIsenta from '../src/nfe/evento-importacao-nao-isenta/PL_010d.ts';
 import * as naoRealizada from '../src/nfe/evento-operacao-nao-realizada/PL_010d.ts';
@@ -61,6 +65,10 @@ const MODULES: Record<string, { schema: DescricaoModuloSchema }> = {
   'nfe/evento-fornecimento-nao-realizado/PL_010d': naoFornecido,
   'nfe/evento-credito-combustivel/PL_010d': credComb,
   'nfe/evento-credito-atividade/PL_010d': credAtiv,
+  'nfe/evento-perda-transporte-fornecedor/PL_010d': perdaForn,
+  'nfe/evento-perda-transporte-adquirente/PL_010d': perdaAdq,
+  'nfe/evento-sucessao-ibs/PL_010d': sucIbs,
+  'nfe/evento-sucessao-cbs/PL_010d': sucCbs,
   'nfe/evento-imobilizacao/PL_010d': imobilizacao,
   'nfe/evento-cancelamento-evento/PL_010d': cancEvento,
   'nfe/evento-confirmacao-operacao/PL_010d': confirmacao,

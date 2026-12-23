@@ -76,7 +76,7 @@ const nfe = await criarEmissorNfe({
 | `NFeAutorizacao` | NFeAutorizacao4 (`indSinc` 0 e 1) | `uf`, `svc` | `/uf/ws/NFeAutorizacao4` |
 | `NFeRetAutorizacao` | NFeRetAutorizacao4 | `uf`, `svc` | `/uf/ws/NFeRetAutorizacao4` |
 | `NfeConsultaProtocolo` | NFeConsultaProtocolo4 | `uf`, `svc` | `/uf/ws/NFeConsultaProtocolo4` |
-| `RecepcaoEvento` | NFeRecepcaoEvento4 (110110, 110111, 110112, 112120, 112140, 112150, 211110, 211128, 211130, 211140, 211150 e 110001; 110140 e 2102xx no AN com `cOrgao` 91) | `uf`, `svc`, `an` | `/an/ws/NFeRecepcaoEvento4` |
+| `RecepcaoEvento` | NFeRecepcaoEvento4 (110110, 110111, 110112, 112120, 112130, 112140, 112150, 211110, 211124, 211128, 211130, 211140, 211150, 212110, 212120 e 110001; 110140 e 2102xx no AN com `cOrgao` 91) | `uf`, `svc`, `an` | `/an/ws/NFeRecepcaoEvento4` |
 | `NfeInutilizacao` | NFeInutilizacao4 | `uf` | `/uf/ws/NFeInutilizacao4` |
 | `NfeConsultaCadastro` | CadConsultaCadastro4 | `uf` | `/uf/ws/CadConsultaCadastro4` |
 | `NFeDistribuicaoDFe` | NFeDistribuicaoDFe (`distNSU`, `consNSU`, `consChNFe`, `docZip` gzip em base64) | `an` | `/an/ws/NFeDistribuicaoDFe` |

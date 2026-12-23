@@ -9,6 +9,9 @@ export type {
   AutorizarOpcoes,
   Cadastro,
   CadastroPedido,
+  PerdaDoAdquirentePedido,
+  PerdaDoFornecedorPedido,
+  RespostaSucessaoPedido,
   CancelamentoDeEventoPedido,
   CancelamentoPedido,
   CancelamentoSubstituicaoPedido,
@@ -59,6 +62,8 @@ export type {
   ItemImobilizado,
   ItemNaoFornecido,
   ItemNaoIsento,
+  ItemPerdido,
+  ItemPerdidoPeloFornecedor,
 } from './eventos-rtc.ts';
 export { descomprimirGzipBase64 } from './gzip.ts';
 export type { DocumentoAssinado } from './proc.ts';
