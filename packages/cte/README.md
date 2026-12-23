@@ -273,6 +273,8 @@ A assinatura do XML não é conferida: o DACTE mostra o que está nele.
 
 `@sinete/cte/rejeicoes` é o catálogo de rejeições do CT-e, gerado das regras de validação do MOC 4.00 e das NT posteriores (`tools/rejeicoes-data/cte.ts`), com a fonte de cada código. Os mais comuns têm causa provável, correção e, quando a solução está na mão de quem emite, uma orientação sem termo técnico. O cliente e o emissor já devolvem essa `dica` no desfecho `recusado`.
 
+O `src/data/matriz-regras.json` diz, para cada regra do catálogo, quem a confere: o montador, o simulador ou ninguém, com o motivo.
+
 ```ts sem-checagem
 import { rejeicaoCtePorCodigo } from '@sinete/cte/rejeicoes';
 
