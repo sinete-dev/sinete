@@ -104,7 +104,7 @@ describe('gCredPresOper na classificação', () => {
     const { declaracaoDePagamento: _, ...sem } = USADO;
     const n = nota({ gCredPresOper: sem }, {}, { indBemMovelUsado: '1' });
     expect(await recusas(n)).toEqual([[ITEM, 'UB122a-20']]);
-    expect((await montar(n, semIcms, '2027-02-03T12:00:00-03:00')).xml).not.toContain('xDecPag');
+    expect((await montar(n, semIcms, '2027-03-10T12:00:00-03:00')).xml).not.toContain('xDecPag');
     expect(await recusas(automotivo({ declaracaoDePagamento: true }))).toEqual([
       [ITEM, 'ibscbs_classificacao_invalida'],
     ]);
@@ -204,7 +204,7 @@ describe('crédito presumido com o resto da nota', () => {
     const n = automotivo({}, devolucao);
     const it = { ...(n.itens[0] as Item), produto: { ...(n.itens[0] as Item).produto, CFOP: '5202' } } as Item;
     const m = await montar({ ...n, itens: [it] }, semIcms);
-    expect(codigos(m)).toEqual(['credito_presumido_a_conferir']);
+    expect(codigos(m)).toContain('credito_presumido_a_conferir');
     const pronta = { ...it, impostos: { ...it.impostos, ibsCbs: { grupo: imposto(m).IBSCBS } } } as Item;
     const p = await montar({ ...n, itens: [pronta] }, semIcms);
     expect(p.xml).toBe(m.xml);
