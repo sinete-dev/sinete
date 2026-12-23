@@ -216,7 +216,7 @@ Em SQLite, o mesmo desenho passa nos 23 casos da suíte, com duas conexões ao m
 
 - **Relógio.** O `now()` do banco em milissegundos é `CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER)`. Guarde as datas como inteiro.
 - **`meta`.** Vai como texto, com `JSON.stringify` e `JSON.parse`.
-- **`registrarTentativa`.** Não há `FOR UPDATE`. Marque o alerta antes, com `UPDATE ... WHERE alertado_em IS NULL RETURNING ref`: só quem recebe a linha alertou.
+- **`registrarTentativa`.** Não há `FOR UPDATE`. Use dois comandos numa só transação, aberta com `BEGIN IMMEDIATE`. Com `alertar`, o primeiro marca o alerta, por `tipo`, `ref` e `gravacao`, com `alertado_em IS NULL` e `RETURNING ref`: só quem recebe a linha alertou. O segundo conta a tentativa. Fora da transação, uma queda entre os dois perde o alerta, e a suíte não simula essa queda.
 - **Conexão.** Use `PRAGMA journal_mode=WAL` e `PRAGMA busy_timeout=5000`. O arquivo tem de estar no disco da mesma máquina.
 
 ## Lembrar recusas (opcional)
