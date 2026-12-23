@@ -71,39 +71,45 @@ for (const nDPS of ['1', '2']) {
   if (d.tipo !== 'autorizado') throw new Error(d.tipo);
 }
 
-const recebidas: string[] = [];
+const recebidas: { chave: string; versaoLeiaute: '1.01' | '1.02' }[] = [];
 await sincronizarDistribuicao(doTomador.cliente, {
   ultNSU: '0',
   interessado: { CNPJ: tomador },
   aoReceber: (lote) => {
-    for (const doc of lote.documentos) if (doc.tipo === 'nfse') recebidas.push(doc.nfse.infNFSe.Id.slice(3));
+    for (const doc of lote.documentos) {
+      if (doc.tipo !== 'nfse') continue;
+      // Quem emitiu escolheu a versão do leiaute, e o evento vai no endereço dela.
+      const versaoLeiaute = doc.nfse.versao === '1.02' ? '1.02' : '1.01';
+      recebidas.push({ chave: doc.nfse.infNFSe.Id.slice(3), versaoLeiaute });
+    }
   },
 });
 const [boa, estranha] = recebidas;
 if (boa === undefined || estranha === undefined) throw new Error('faltou nota na fila');
 
 const autor = { CNPJ: tomador };
-const confirmacao = await doTomador.cliente.manifestar({
-  chave: boa,
-  autor,
-  papel: 'tomador',
-  manifestacao: 'confirmacao',
-});
+const confirmacao = await doTomador.cliente.manifestar(
+  { chave: boa.chave, autor, papel: 'tomador', manifestacao: 'confirmacao' },
+  { versaoLeiaute: boa.versaoLeiaute },
+);
 console.log('confirmação', confirmacao.tipo);
 
-const rejeicao = await doTomador.cliente.manifestar({
-  chave: estranha,
-  autor,
-  papel: 'tomador',
-  manifestacao: 'rejeicao',
-  cMotivo: '9',
-  xMotivo: 'Serviço contratado de outra empresa',
-});
+const rejeicao = await doTomador.cliente.manifestar(
+  {
+    chave: estranha.chave,
+    autor,
+    papel: 'tomador',
+    manifestacao: 'rejeicao',
+    cMotivo: '9',
+    xMotivo: 'Serviço contratado de outra empresa',
+  },
+  { versaoLeiaute: estranha.versaoLeiaute },
+);
 console.log('rejeição', rejeicao.tipo);
 // Guarde o evento registrado como veio: `rejeicao.valor.xml`.
 
 // A nota confirmada não aceita mais o cancelamento do prestador. A rejeitada aceita.
-for (const chave of [boa, estranha]) {
+for (const { chave } of [boa, estranha]) {
   const c = await doPrestador.cliente.cancelar({
     chave,
     autor: { CNPJ: prestador },
@@ -124,6 +130,10 @@ rejeição autorizado
 cancelamento recusado E0840
 cancelamento autorizado 100
 ```
+
+## A versão da nota
+
+Quem se manifesta não escolheu o leiaute da nota. O 1.01 e o 1.02 têm endereços diferentes na produção da Sefin, e sem `versaoLeiaute` o sinete usa a versão configurada no cliente. Passe a versão da nota, que está em `nfse.versao`, no envio e na consulta, como no exemplo.
 
 ## Quem pode
 
@@ -173,7 +183,7 @@ O sinete usa a rota da Sefin, a única documentada para contribuinte. Não foi c
 
 ## Sem resposta
 
-Se a conexão cair depois do envio, não conclua que o evento falhou. Consulte antes de repetir, com `recuperarEventoRegistrado(emissor.cliente, chave, '203202')` de `sinete/nfse`, trocando o código pelo do evento enviado. Num reenvio, a recusa E1833 pode ser o seu próprio evento, já registrado: consulte do mesmo jeito. O evento também chega pela distribuição, na fila de todas as partes da nota.
+Se a conexão cair depois do envio, não conclua que o evento falhou. Consulte antes de repetir, com `recuperarEventoRegistrado(emissor.cliente, chave, '203202', 1, { versaoLeiaute })` de `sinete/nfse`, trocando o código pelo do evento enviado. Sem a versão certa, a consulta pode ir ao endereço errado e dizer que o evento não existe. Num reenvio, a recusa E1833 pode ser o seu próprio evento, já registrado: consulte do mesmo jeito. O evento também chega pela distribuição, na fila de todas as partes da nota.
 
 ## Veja também
 
