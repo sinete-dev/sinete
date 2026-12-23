@@ -180,11 +180,16 @@ function tributadoPeloCheio(it: ItemView, bruto: bigint, desc: bigint): boolean 
   };
   const ii = centavos(it.vII);
   const comIs = ii + centavos(it.is?.vIS);
-  return (
-    (Number(it.is?.pIS) > 0 && cheia(it.is?.vBCIS, ii)) ||
-    (it.ibscbs !== undefined && cheia(it.ibscbs.vBC, comIs)) ||
-    it.mono.some((m) => !m.adRem && cheia(m.base, comIs))
-  );
+  // Cada tributo cobrado no item tem de dizer o mesmo: com um deles sobre o líquido, há dúvida.
+  const respostas = [
+    ...(Number(it.is?.pIS) > 0 && centavos(it.is?.vIS) > 0n ? [cheia(it.is?.vBCIS, ii)] : []),
+    ...(it.ibscbs !== undefined &&
+    centavos(it.ibscbs.vIBSUF) + centavos(it.ibscbs.vIBSMun) + centavos(it.ibscbs.vCBS) > 0n
+      ? [cheia(it.ibscbs.vBC, comIs)]
+      : []),
+    ...it.mono.filter((m) => !m.adRem && centavos(m.valor) > 0n).map((m) => cheia(m.base, comIs)),
+  ];
+  return respostas.length > 0 && respostas.every(Boolean);
 }
 
 /**

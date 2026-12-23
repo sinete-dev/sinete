@@ -223,6 +223,26 @@ describe('valores comerciais', () => {
     expect(de(xml).itens[0]).toMatchObject({ vUnCom: '110.50', vProd: '16.58', vDesc: '9.00' });
   });
 
+  test('um tributo sobre o cheio e outro sobre o líquido: o desconto leva a parte dele', () => {
+    // IS de 1% sobre 100,00 e CBS sobre 91,00: 90,00 com o desconto abatido mais o IS.
+    const item = {
+      vUnCom: '100.00',
+      vProd: '100.00',
+      extras: '<vDesc>10.00</vDesc>',
+      vBC: '91.00',
+      vCBS: '9.46',
+      vIS: '1.00',
+    };
+    const tot = { vProd: '100.00', vDesc: '10.00', vNF: '90.00' };
+    const is = '<vBCIS>100.00</vBCIS><pIS>1.0000</pIS>';
+    const troca = (x: string) => x.replace(/<vBCIS>.*?<\/pIS>/, is).replace(/<adRemIS>.*?<\/qTrib>/, '');
+    expect(de(troca(xmlDe([item], tot, '100.46'))).itens[0]).toMatchObject({ vProd: '111.62', vDesc: '11.16' });
+    // Base cheia de IBS e CBS com os dois zerados não conta: só o IS, sobre o líquido, foi cobrado.
+    const soIs = xmlDe([{ ...item, vBC: '100.90', vCBS: '0.00', vIS: '0.90' }], tot, '90.90');
+    const c = de(troca(soIs).replace('<vBCIS>100.00', '<vBCIS>90.00'));
+    expect(c.itens[0]).toMatchObject({ vProd: '101.00', vDesc: '10.10' });
+  });
+
   test('IS dentro da base da CBS: o desconto comum leva a parte dele', () => {
     // Líquido de 80,00, IS de 2,00 e CBS de 10,40% sobre 82,00.
     const xml = xmlDe(
