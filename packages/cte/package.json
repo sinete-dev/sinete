@@ -1,0 +1,53 @@
+{
+  "name": "@sinete/cte",
+  "version": "0.0.0",
+  "private": true,
+  "description": "CT-e 4.00, modelo 57: tipos e descritores do schema oficial, com os modais, os eventos e as consultas",
+  "keywords": [
+    "cte",
+    "dfe",
+    "sefaz",
+    "conhecimento-de-transporte",
+    "transporte",
+    "brasil"
+  ],
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "exports": {
+    "./schemas/4.00": {
+      "types": "./dist/schemas/4.00.d.ts",
+      "default": "./dist/schemas/4.00.js"
+    },
+    "./schemas/eventos/4.00": {
+      "types": "./dist/schemas/eventos/4.00.d.ts",
+      "default": "./dist/schemas/eventos/4.00.js"
+    },
+    "./schemas/servicos/4.00": {
+      "types": "./dist/schemas/servicos/4.00.d.ts",
+      "default": "./dist/schemas/servicos/4.00.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "NOTICE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sinete-dev/sinete.git",
+    "directory": "packages/cte"
+  },
+  "homepage": "https://github.com/sinete-dev/sinete/tree/main/packages/cte#readme",
+  "bugs": "https://github.com/sinete-dev/sinete/issues",
+  "scripts": {
+    "build": "bun ../../scripts/build.ts ."
+  },
+  "dependencies": {
+    "@sinete/schemas": "workspace:^"
+  }
+}

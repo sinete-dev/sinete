@@ -8,7 +8,7 @@ import type { BuildOptions, RootSpec } from './xsd.ts';
 export interface ModuleSpec {
   /** Subpath do export (`nfe/PL_010f`); o módulo vai para `packages/schemas/src/<subpath>.ts`. */
   readonly subpath: string;
-  readonly documento: 'nfe' | 'mdfe' | 'nfse';
+  readonly documento: 'nfe' | 'mdfe' | 'nfse' | 'cte';
   /** Identificador do pacote de liberação que dá nome ao módulo. */
   readonly pl: string;
   /** Pastas de `xsd/` de onde vêm os arquivos (cada uma tem SOURCE.md). */
@@ -27,6 +27,8 @@ export interface ModuleSpec {
   readonly missingImports?: Readonly<Record<string, string>>;
   /** Elementos sem tipo no XSD aceitos como texto (`BuildOptions.untypedAsText`). */
   readonly untypedAsText?: readonly string[];
+  /** `BuildOptions.curingasBrutos`. */
+  readonly curingasBrutos?: readonly string[];
   /**
    * Import que o pacote traz mas o parser não lê (DTD interno), trocado por um arquivo de conteúdo equivalente de outro
    * pacote: nome do arquivo para o caminho relativo a `xsd/`, e o motivo. O SOURCE.md continua listando o original.
@@ -40,6 +42,12 @@ export interface ModuleSpec {
    */
   readonly patches?: readonly PatternPatch[];
   readonly description: string;
+  /**
+   * Onde o módulo é gravado quando não é no `@sinete/schemas`: arquivo relativo à raiz do repositório e o import do
+   * runtime. O `exports` do pacote de destino é escrito à mão. É o caso do CT-e, que fica no `@sinete/cte` enquanto o
+   * pacote é privado (ADR 0017).
+   */
+  readonly destino?: { readonly arquivo: string; readonly runtimeImport: string };
 }
 
 export interface PatternPatch {
@@ -104,6 +112,46 @@ const MDFE_EVENTOS: readonly { readonly arquivo: string; readonly elemento: stri
   { arquivo: 'evConfirmaServMDFe_v3.00.xsd', elemento: 'evConfirmaServMDFe' },
   { arquivo: 'evAlteracaoPagtoServMDFe_v3.00.xsd', elemento: 'evAlteracaoPagtoServMDFe' },
 ];
+
+const CTE_PL = 'PL_CTe_400_NT2026.005_RTC_SN_1.01';
+const CTE_400 = `cte/${CTE_PL}`;
+/** Schemas da parte específica de cada modal do modelo 57 (MOC CT-e 4.00, Visão Geral, item 3.6.2). */
+const CTE_MODAIS: readonly { readonly arquivo: string; readonly elemento: string }[] = [
+  { arquivo: 'cteModalRodoviario_v4.00.xsd', elemento: 'rodo' },
+  { arquivo: 'cteModalAereo_v4.00.xsd', elemento: 'aereo' },
+  { arquivo: 'cteModalAquaviario_v4.00.xsd', elemento: 'aquav' },
+  { arquivo: 'cteModalFerroviario_v4.00.xsd', elemento: 'ferrov' },
+  { arquivo: 'cteModalDutoviario_v4.00.xsd', elemento: 'duto' },
+  { arquivo: 'cteMultiModal_v4.00.xsd', elemento: 'multimodal' },
+];
+/**
+ * Schemas específicos dos eventos que o emitente ou o tomador registra (MOC CT-e 4.00, item 3.7.1, NT 2023.002 e NT
+ * 2026.004). Fora: EPEC (encerrado pela NT 2026.004), vinculação de pagamento e eventos do fisco (ADR 0017).
+ */
+const CTE_EVENTOS: readonly { readonly arquivo: string; readonly elemento: string }[] = [
+  { arquivo: 'evCancCTe_v4.00.xsd', elemento: 'evCancCTe' },
+  { arquivo: 'evCCeCTe_v4.00.xsd', elemento: 'evCCeCTe' },
+  { arquivo: 'evCECTe_v4.00.xsd', elemento: 'evCECTe' },
+  { arquivo: 'evCancCECTe_v4.00.xsd', elemento: 'evCancCECTe' },
+  { arquivo: 'evIECTe_v4.00.xsd', elemento: 'evIECTe' },
+  { arquivo: 'evCancIECTe_v4.00.xsd', elemento: 'evCancIECTe' },
+  { arquivo: 'evPrestDesacordo_v4.00.xsd', elemento: 'evPrestDesacordo' },
+  { arquivo: 'evCancPrestDesacordo_v4.00.xsd', elemento: 'evCancPrestDesacordo' },
+  { arquivo: 'evRegMultimodal_v4.00.xsd', elemento: 'evRegMultimodal' },
+  { arquivo: 'evGTV_v4.00.xsd', elemento: 'evGTV' },
+  { arquivo: 'evApropriaCredPres_v4.00.xsd', elemento: 'evApropriaCredPres' },
+  { arquivo: 'evEstornoApropCredPres_v4.00.xsd', elemento: 'evEstornoApropCredPres' },
+];
+
+function cte(nome: string): Pick<ModuleSpec, 'subpath' | 'documento' | 'pl' | 'pacotes' | 'destino'> {
+  return {
+    subpath: `cte/${nome}`,
+    documento: 'cte',
+    pl: CTE_PL,
+    pacotes: [CTE_400],
+    destino: { arquivo: `packages/cte/src/schemas/${nome}.ts`, runtimeImport: '@sinete/schemas' },
+  };
+}
 
 const NFE_ROOTS: readonly RootSpec[] = [
   { element: 'NFe' },
@@ -449,5 +497,48 @@ export const MODULES: readonly ModuleSpec[] = [
     ...nfse('NFSe_v1.02_20261208', '1.02'),
     description:
       'NFS-e Nacional, leiaute 1.02 (esquemas XSD de 08/12/2026, NT SE/CGNFS-e 009 v1.02, endpoints novos da Sefin Nacional e do ADN): DPS, NFSe, pedRegEvento e evento.',
+  },
+  {
+    ...cte('4.00'),
+    entries: [
+      `${CTE_400}/procCTe_v4.00.xsd`,
+      ...CTE_MODAIS.map((m) => `${CTE_400}/${m.arquivo}`),
+      `${CTE_400}/retCTe_v4.00.xsd`,
+    ],
+    roots: [{ element: 'cteProc' }, { element: 'CTe', type: 'TCTe' }, { element: 'retCTe', type: 'TRetCTe' }],
+    anyBindings: { 'TCTe.infCte.infCTeNorm.infModal': CTE_MODAIS.map((m) => m.elemento) },
+    description:
+      'CT-e 4.00, modelo 57 (NT 2026.005 v1.01): CTe, cteProc e retCTe (retorno da recepção síncrona), com o infModal (xs:any) ligado aos modais como dado.',
+  },
+  {
+    ...cte('eventos/4.00'),
+    entries: [
+      `${CTE_400}/procEventoCTe_v4.00.xsd`,
+      `${CTE_400}/eventoCTe_v4.00.xsd`,
+      `${CTE_400}/retEventoCTe_v4.00.xsd`,
+      ...CTE_EVENTOS.map((e) => `${CTE_400}/${e.arquivo}`),
+    ],
+    roots: [{ element: 'eventoCTe' }, { element: 'retEventoCTe' }, { element: 'procEventoCTe' }],
+    anyBindings: { 'TEvento.infEvento.detEvento': CTE_EVENTOS.map((e) => e.elemento) },
+    description:
+      'Eventos do CT-e 4.00: eventoCTe, retEventoCTe e procEventoCTe, com o detEvento (xs:any) ligado como dado aos schemas específicos do PL que o emitente ou o tomador registra.',
+  },
+  {
+    ...cte('servicos/4.00'),
+    entries: [
+      `${CTE_400}/consStatServCTe_v4.00.xsd`,
+      `${CTE_400}/retConsStatServCTe_v4.00.xsd`,
+      `${CTE_400}/consSitCTe_v4.00.xsd`,
+      `${CTE_400}/retConsSitCTe_v4.00.xsd`,
+    ],
+    roots: [
+      { element: 'consStatServCTe' },
+      { element: 'retConsStatServCTe' },
+      { element: 'consSitCTe' },
+      { element: 'retConsSitCTe' },
+    ],
+    curingasBrutos: ['TRetConsSitCTe.procEventoCTe'],
+    description:
+      'Consultas do CT-e 4.00: status do serviço (consStatServCTe) e situação (consSitCTe, cujo retorno traz protCTe e procEventoCTe como xs:any bruto em $any).',
   },
 ];
