@@ -14,6 +14,12 @@
       "referencia": "MOC 7.0 Anexo I, regra B03",
       "orientacao": "A SEFAZ do seu estado está temporariamente indisponível e ainda não analisou sua nota. Aguarde alguns minutos e transmita novamente, pois não é erro no preenchimento."
     },
+    "114": {
+      "causaProvavel": "A nota foi enviada à SEFAZ Virtual de Contingência (SVC), mas a SEFAZ de origem não ativou a SVC para a UF ou já a desativou. A nota não foi analisada.",
+      "comoCorrigir": "Consulte o status do serviço na SEFAZ da UF e na SVC. Com a SEFAZ da UF no ar, emita de novo em emissão normal. A SVC só recebe enquanto a consulta de status dela devolve 107.",
+      "referencia": "NT 2013.007 v1.03, regras C03.2, GB02.2 e K05.1",
+      "orientacao": "A contingência da SEFAZ não está ativa para o seu estado, e a nota não foi analisada. Transmita novamente em emissão normal, pois não é erro no preenchimento."
+    },
     "203": {
       "causaProvavel": "O emitente não está habilitado a emitir NF-e no cadastro da SEFAZ da UF (credenciamento ausente, suspenso ou ainda não processado).",
       "comoCorrigir": "Regularize o credenciamento do emitente na SEFAZ da UF. Reenviar a mesma nota antes disso repete a rejeição e conta como consumo indevido (656).",
@@ -532,6 +538,13 @@
     }
   },
   "adicionais": {
+    "114": {
+      "message": "SVC não ativada para a SEFAZ do Emitente",
+      "doc": "nt2013007",
+      "rule": "C03.2",
+      "modelos": ["55"],
+      "effect": "rejeicao"
+    },
     "672": {
       "message": "NF-e com DANFE Simplificado Tipo 2 com versão de qrCode não permitida",
       "doc": "nt2026002",

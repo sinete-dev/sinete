@@ -284,6 +284,34 @@ function parseRules(ls: string[], from: RegExp, to?: RegExp): RuleRow[] {
   return rows;
 }
 
+/**
+ * Ids de campo do leiaute, das tabelas `# | ID | Campo | Descrição | Ele | ...` do Anexo I e das NT que o mudam: o número de
+ * ordem (`162b4`, `29x.2`, `324.105a`), o id e o nome do campo, na mesma linha.
+ */
+const LINHA_DO_LEIAUTE = /^\s*\d{1,3}[a-z]?\d?(?:\.[a-z]?\d{1,3}[a-z]?)?\s+([A-Z]{1,2}\d{2,3}[a-z]?(?:\.\d)?)\s+\S/;
+/** Documentos cujas regras são do leiaute de evento: o `P26` deles não é campo da nota. */
+const DOCS_DE_EVENTO = new Set(['nt2026011']);
+const camposDoLeiaute = new Set<string>();
+for (const id of sources.documents.filter((d) => !DOCS_DE_EVENTO.has(d.id)).map((d) => d.id)) {
+  const ls = lines(id);
+  for (const l of ls) {
+    const campo = LINHA_DO_LEIAUTE.exec(l)?.[1];
+    // O grupo P da nota é o Imposto de Importação, do Anexo I. Nas NT, os ids P são do evento.
+    if (campo && (id === 'moc70-anexo1' || !campo.startsWith('P'))) camposDoLeiaute.add(campo);
+  }
+}
+/** Campo da nota que a regra confere: o id sem a ordem na frente e o sufixo da regra, se existir no leiaute. */
+function campoDaRegra(documento: string, regra: string): string | undefined {
+  // Sem o sufixo, a regra é do serviço (A01 a A07 do certificado, B03, D01, F03), e não de um campo.
+  const m = /^(\d*)([A-Z]{1,2}\d{2,3}[a-z]?(?:\.\d)?)-\d+$/.exec(regra);
+  if (!m || DOCS_DE_EVENTO.has(documento)) return undefined;
+  const [, ordem = '', id = ''] = m;
+  if (camposDoLeiaute.has(id)) return id;
+  // A ordem da NT 2026.007 tem letra: `5AF15-10` é a regra 5A do campo F15 (IE do local de retirada).
+  const semLetra = id.slice(1);
+  return ordem && camposDoLeiaute.has(semLetra) ? semLetra : undefined;
+}
+
 const anexo = lines('moc70-anexo1');
 const table = parseTables(anexo);
 const anexoRules = parseRules(
@@ -308,6 +336,8 @@ function categorize(code: string, message: string, fromNt: boolean): Category {
     )
   )
     return 'schema';
+  // Chave de acesso malformada é erro de quem montou a chave, não do cadastro do emitente (552 e 617).
+  if (/^chave de acesso\b.*inválid/.test(m)) return 'regra-negocio';
   if (
     /não cadastrad|não habilitad|irregularidade|não vinculad|não está ativa|credenciad|uso denegado|não pertence a suframa|\b(cnpj|cpf|ie|inscrição suframa)\b[^,]{0,40}inválid/.test(
       m,
@@ -495,7 +525,10 @@ const result: Rejeicao[] = [...entries.values()]
       ...(e.messages ? { mensagens: e.messages } : {}),
       modelos: modelos as Rejeicao['modelos'],
       fonte: e.source,
-      regras: e.rules.map((r) => ({ documento: r.doc, id: r.id })),
+      regras: e.rules.map((r) => {
+        const campo = campoDaRegra(r.doc, r.id);
+        return { documento: r.doc, id: r.id, ...(campo ? { campo } : {}) };
+      }),
       categoria: c.category ?? (e.effect === 'denegacao' ? 'cadastro' : categorize(e.code, e.message, fromNt)),
       ...(c.causaProvavel ? { causaProvavel: c.causaProvavel } : {}),
       ...(c.comoCorrigir ? { comoCorrigir: c.comoCorrigir } : {}),

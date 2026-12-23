@@ -126,6 +126,15 @@
       "regras": {
         "de": "^\\s*2\\.3\\.\\s+Evento: [^.]*$"
       }
+    },
+    {
+      "id": "nt2013007",
+      "title": "NT 2013.007: SEFAZ Virtual de Contingência (SVC)",
+      "versao": "1.03",
+      "citation": "NT 2013.007 v1.03",
+      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=b4h3Pi+Helo=",
+      "file": "NT2013.007_v1.03.pdf",
+      "sha256": "e8d4e4f4b31a1e8c3d6b5ad33e94a387e22a78273009cdc8bceda70458d14d83"
     }
   ]
 }
