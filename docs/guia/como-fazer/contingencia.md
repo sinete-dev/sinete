@@ -99,7 +99,7 @@ console.log(nota.tipo, nota.cStat);
 ```
 
 - **A nota vem primeiro.** Os dados do evento saem do XML assinado, e a chave é a mesma. Grave os dois antes de enviar. Uma nota montada de novo é recusada com 467, 691 ou 692.
-- **Não emita essa nota pelo emissor.** Numa recusa 468, que também sai enquanto a UF não recebeu o EPEC, ele descarta os bytes gravados, e a emissão seguinte monta outra nota, que não concilia com o EPEC. Use o cliente do `sinete/nfe` e guarde a nota até ela ser autorizada.
+- **Pelo emissor também serve.** Sem resposta da UF, ou com a recusa 468 (a UF ainda não tem o EPEC), `emitir` devolve `pendente` e a nota fica no store. Leia o XML dela com `store.ler`, registre o EPEC a partir dele, como acima, e deixe a [retomada](retomada.md) transmitir. O emissor não registra o EPEC sozinho.
 - **Número novo.** Não use o número de uma nota já transmitida com outro `tpEmis`: ela pode ter sido autorizada.
 - **Quem não pode.** Paraná e Paraíba não permitem EPEC desde 05/10/2026 (rejeição 121). A montagem recusa, e também a emissão há mais de um dia, a série fora de 0 a 889 e 920 a 969 e o emitente sem inscrição estadual.
 - **Prazo da nota.** Transmita a nota assim que a SEFAZ voltar. O prazo legal é de 168 horas da emissão (`prazoContingencia`), e a UF pode dar menos. Um EPEC sem nota há mais de 168 horas do registro (`prazoConciliacaoEpec`) bloqueia novos EPEC do emitente: rejeição 142, com as chaves em `pendentes`.
@@ -173,7 +173,7 @@ if (d.tipo === 'pendente') {
 }
 ```
 
-O emissor tenta enviar na hora. Se a SEFAZ autoriza, o MDF-e sai autorizado como qualquer outro; uma rejeição do próprio manifesto continua sendo uma recusa. Se a recusa é do serviço, como o 108 e o 109 (paralisado) ou o 678 (consumo indevido), o desfecho é `pendente`, com o `cStat`, porque o DAMDFE já pode ter saído com a carga. Se não for possível confirmar o resultado, o desfecho é `pendente`, os bytes ficam gravados no `store`, o armazenamento de transmissões, e a [retomada](retomada.md) tenta resolver depois, com os mesmos bytes.
+O emissor tenta enviar na hora. Se a SEFAZ autoriza, o MDF-e sai autorizado como qualquer outro; uma rejeição do próprio manifesto continua sendo uma recusa. Se o mesmo XML pode ser autorizado depois, o desfecho é `pendente`, com o `cStat`, porque o DAMDFE já pode ter saído com a carga. É o caso do serviço paralisado (108 e 109), do MDF-e anterior ainda aberto (611, 462, 662 e 686), que você encerra antes de retomar, e da NF-e ou do CT-e que a SEFAZ ainda não tem (675 e 671). Se não for possível confirmar o resultado, o desfecho é `pendente`, os bytes ficam gravados no `store`, o armazenamento de transmissões, e a [retomada](retomada.md) tenta resolver depois, com os mesmos bytes.
 
 Retome dentro das 168 horas, que é o prazo do MOC para a transmissão. A função `prazoContingencia`, exportada por `sinete/mdfe`, calcula o vencimento a partir de um `Date` com o instante de emissão. Use a data e hora do campo `dhEmi` do XML gravado. Não use `gravado.assinadoEm` para esse cálculo: apesar do nome, esse campo registra o instante da gravação pelo relógio do banco, que pode diferir da emissão.
 

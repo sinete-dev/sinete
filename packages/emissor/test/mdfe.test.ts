@@ -221,6 +221,17 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     });
   }
 
+  test('off-line com o MDF-e anterior da placa aberto (611): fica pendente, e autoriza depois do encerramento', async () => {
+    const c = await cenario();
+    const anterior = autorizado(await c.emissor.emitir('mdfe-8', cargaPropria({ nMDF: 8 })));
+    const offline = { mdfe: cargaPropria({ nMDF: 9 }), montagem: { tpEmis: '2' as const } };
+    const d = await c.emissor.emitir('mdfe-9', offline);
+    expect(d).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat: '611' });
+    c.clock.avancar(60_000);
+    expect((await c.emissor.encerrar(encerramento(anterior))).tipo).toBe('registrado');
+    expect(autorizado(await c.emissor.retomar('mdfe-9')).id).toBe(d.id);
+  });
+
   test('emissão normal com o serviço paralisado: recusado, e os bytes saem', async () => {
     const c = await cenario();
     c.sim.definirParalisacaoMdfe('108');

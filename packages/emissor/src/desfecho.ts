@@ -25,9 +25,10 @@ export type SituacaoPosterior = 'cancelado' | 'encerrado';
  * - `sem-resposta`: o envio (ou a consulta que o resolveria) não teve resposta; o erro vai em `causa`.
  * - `consulta-indefinida`: a SEFAZ respondeu sem decidir (serviço paralisado, consumo indevido). É a resposta da consulta
  *   da chave ou, no documento impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC), a
- *   da própria autorização.
- * - `lote-em-processamento`: a SEFAZ recebeu o lote (103) e o recibo não saiu de pendente dentro da espera; o número
- *   do recibo vai em `nRec`. Só na NF-e.
+ *   recusa da autorização que o mesmo XML pode vencer depois. O `cStat` diz se falta esperar ou agir (habilitar o
+ *   emitente, encerrar o MDF-e anterior).
+ * - `lote-em-processamento`: a SEFAZ recebeu o lote (103) e o recibo não saiu de pendente dentro da espera, ou a
+ *   consulta dele foi recusada (106, 108); o número do recibo vai em `nRec`. Só na NF-e.
  * - `contingencia`: NFC-e em contingência off-line (tpEmis 9), gravada sem envio enquanto o autorizador está fora; a
  *   retomada transmite os mesmos bytes quando ele volta (ADR 0013).
  */

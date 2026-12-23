@@ -79,10 +79,38 @@ O campo `cStat` é o código de status retornado pelo serviço autorizador. O `d
 | `autorizado`, `denegado` | o `aoDecidir` já guardou o documento; os bytes saíram do store | não reenviar. Em `autorizado`, `situacaoAtual` informa se o documento já foi cancelado ou encerrado fora deste fluxo; guarde essa situação também. Com `situacaoPosterior: 'divergente'`, esse caso vem como `divergente`. A denegação, que impede o uso do número e só ocorre na NF-e, é definitiva mesmo com o protocolo sem `digVal` (`conteudo: 'sem-digval'`) ou com outro conteúdo na chave (`conteudo: 'difere'`); nesses dois casos, não há `proc`. Com `difere`, alguém precisa ser informado de que o conteúdo registrado é outro, mas a retomada não volta à gravação |
 | `ja-guardado` | o `jaGuardado` disse que o documento destes bytes já está no seu sistema; não houve consulta nem envio ao serviço autorizador e os bytes saíram do store | nada |
 | `recusado` | o serviço autorizador recusou; os bytes foram descartados, exceto quando o `cStat` está entre os códigos indefinidos do documento | se os bytes foram descartados, mostrar a rejeição e deixar a pessoa corrigir e emitir de novo com a mesma `ref`. Se foram mantidos, continuar a retomada: uma nova chamada a `emitir` ainda ignora a entrada e usa os bytes gravados |
-| `pendente` | ainda sem decisão; os bytes ficam. Inclui a recusa do serviço, como 108 e 109, num documento impresso antes da autorização. `anterior` traz a recusa que levou à consulta quando ela não decidiu, como as duplicidades 204 e 539 na NF-e ou E0014 na NFS-e | aguardar a próxima execução; se `anterior` estiver presente, mostrar também essa recusa |
+| `pendente` | ainda sem decisão; os bytes ficam. Inclui a recusa que o mesmo XML pode vencer depois, num documento impresso antes da autorização (veja [o pendente que espera uma ação](#o-pendente-que-espera-uma-ação)). `anterior` traz a recusa que levou à consulta quando ela não decidiu, como as duplicidades 204 e 539 na NF-e ou E0014 na NFS-e | aguardar a próxima execução; se `anterior` estiver presente, mostrar também essa recusa |
 | `divergente` | o serviço autorizador tem outro documento no número desses bytes, ou a chave está autorizada e nem a resposta nem a consulta trazem o `digVal` (`conteudo: 'sem-digval'`). Também pode indicar documento já cancelado ou encerrado, com a opção `situacaoPosterior: 'divergente'` | alguém precisa analisar: o alerta sai na primeira tentativa da retomada automática, e ela ainda tenta uma vez por intervalo, até a idade máxima; veja [o que fazer com `divergente`](../explicacao/bytes-antes-do-envio.md) |
 
 No resumo, `candidatas` conta todas as gravações encontradas pela seleção, inclusive as que ficaram fora do lote. As processadas entram em `desfechos` como `resolvida` (a gravação original saiu do store ou foi substituída), `sem-desfecho` (os bytes continuam gravados e conta uma tentativa), `ocupada` (outro processo tinha ou assumiu a trava, ou outra execução já tentou a gravação; não conta tentativa), `sem-bytes` (os bytes já não estavam disponíveis quando conferidos) ou `ignorada` (o `deveRetomar` recusou). `alertas` conta os alertas emitidos. `adiadas` conta as retomadas adiadas pelo prazo da execução ou porque a NFC-e continua em contingência off-line; estas não contam tentativa nem geram alerta.
+
+## O pendente que espera uma ação
+
+No documento impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC), o `cStat` do `pendente` diz o que falta:
+
+| `cStat` | O que falta |
+|---|---|
+| 108, 109, 999, 286, 296 | esperar o serviço |
+| 656 (678 no MDF-e) | esperar o fim do bloqueio, de até uma hora |
+| 703 e 558 (212 no MDF-e) | esperar a hora de emissão, que saiu adiantada, e acertar o relógio |
+| 280 a 285 | trocar o certificado de quem transmite |
+| 410 (244 no MDF-e) | conferir o endereço configurado ou a transmissão |
+| 203, 781, 179 | regularizar o emitente na SEFAZ ou na Receita |
+| 468 | registrar o EPEC, ou esperar a UF recebê-lo |
+| 462, 611, 662, 686, 712 (MDF-e) | encerrar o MDF-e anterior, ou incluir os documentos nele |
+| 528, 655, 671, 675 (MDF-e) | autorizar antes o documento da carga, ou esperar a SEFAZ recebê-lo |
+
+Quando falta uma ação, segure o documento até ela acontecer. Mais de 30 rejeições iguais do mesmo documento podem bloquear todas as emissões do emitente por até uma hora (MOC 7.0 Anexo I, item 4.3.1; MOC MDF-e, item 8.2), e a retomada automática chega a esse número em pouco mais de um dia. O `aoAlertar` recebe o `cStat` em `ultimo`: marque a `ref` ali e devolva `false` no `deveRetomar` enquanto a marca existir. `retomar(ref)` continua disponível para depois da ação.
+
+Se o erro está no próprio documento (a chave errada de uma NF-e da carga, por exemplo), a retomada nunca vai resolver, e `emitir` ignora a entrada corrigida enquanto houver bytes gravados. Só depois de `consultar` a chave e confirmar que ela não consta (217), descarte os bytes e emita o documento corrigido, com o mesmo número:
+
+```ts
+const trava = await store.travar('mdfe', ref, 60_000);
+if (trava !== undefined) {
+  await store.descartar(trava);
+  await store.soltar(trava);
+}
+```
 
 ## Armadilhas
 

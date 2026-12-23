@@ -201,7 +201,7 @@ describe('NFC-e pelo criarEmissorNfe', () => {
     const offline = nfce(4, {
       contingencia: { tpEmis: '9', dhCont: new Date(EMISSAO), xJust: 'FALHA DE COMUNICACAO COM A SEFAZ AUTORIZADORA' },
     });
-    for (const cStat of ['108', '109', '656', '999']) {
+    for (const cStat of ['108', '109', '656', '999', '781', '703', '284']) {
       test(`${cStat} no envio direto: pendente, e a retomada autoriza os mesmos bytes`, async () => {
         const c = await cenario();
         c.recusa.cStat = cStat;
@@ -243,8 +243,8 @@ describe('NFC-e pelo criarEmissorNfe', () => {
 
     test('a recusa da própria nota segue recusado, e a NFC-e em emissão normal também', async () => {
       const c = await cenario();
-      c.recusa.cStat = '203';
-      expect(await c.emissor.emitir('cupom-6', offline)).toMatchObject({ tipo: 'recusado', cStat: '203' });
+      c.recusa.cStat = '230';
+      expect(await c.emissor.emitir('cupom-6', offline)).toMatchObject({ tipo: 'recusado', cStat: '230' });
       expect(await c.store.ler('nfe', 'cupom-6')).toBeUndefined();
       c.recusa.cStat = '108';
       expect(await c.emissor.emitir('cupom-7', nfce(7))).toMatchObject({ tipo: 'recusado', cStat: '108' });
