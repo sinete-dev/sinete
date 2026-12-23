@@ -32,7 +32,7 @@ Este projeto usa o sinete (DF-e brasileiros em TypeScript: NF-e, NFC-e, MDF-e, N
 - `sinete/nfe`: `DadosNfe`, `montarNfe`, `assinarNfe`, `criarClienteNfe` (`.autorizar()`, `.consultar()`, `.cancelar()`, `.cartaCorrecao()`, `.manifestar()`, `.inutilizar()`, `.consultarCadastro()`, `.distribuicaoDFe()`, `.statusServico()`), `resolverEnvioSemResposta`, `recuperarEventoRegistrado`, `nfeAssinadaDoProc`, `autorizadorContingencia`, `assinaturaQrCode`, `comQrCode`, `urlsNfce`, `calculadoraIbsCbs`, `carregarDatasetEmbarcado`, `rotuloDoCaminho`
 - `sinete/nfe/ibs-cbs`: motor do IBS/CBS reexportado (`determinar`, `calcular`, `validar`, `aliquotasOficiais`)
 - `sinete/mdfe`: `DadosMdfe`, `montarMdfe`, `assinarMdfe`, `criarClienteMdfe` (`.encerrar()`, `.consultarNaoEncerrados()`), `conferirPercurso`, `sugerirPercurso`, `prazoContingencia`, `rotuloDoCaminho`
-- `sinete/nfse`: `DadosDps`, `montarDps`, `assinarDps`, `criarClienteNfse` (`.consultarDps()`, `.solicitarAnaliseFiscal()`), `resolverEnvioSemResposta`, `recuperarEventoRegistrado`, `rotuloDoCaminho`
+- `sinete/nfse`: `DadosDps`, `montarDps`, `assinarDps`, `criarClienteNfse` (`.consultarDps()`, `.distribuicaoDFe()`), `sincronizarDistribuicao` (NFS-e recebidas), `resolverEnvioSemResposta`, `recuperarEventoRegistrado`, `rotuloDoCaminho`
 - `sinete/da/nfe`: `danfe`, `gerarPdf`, `gerarHtml`; `sinete/da/nfce`: `danfce`; `sinete/da/mdfe`: `damdfe`; `sinete/da/nfse`: `danfse`; `sinete/da/cce`: `dacce`; `sinete/da/evento`: `daEvento` (PDF de qualquer evento registrado)
 - `sinete/ibs-cbs`: `calcular`, `validar`, `determinar`, `aliquotasOficiais`, `comAliquotasInformadas`
 - `sinete/ibs-cbs-dados`: `carregarDataset`, `conferirDataset`; `/embarcado`: `datasetEmbarcado`
@@ -48,5 +48,5 @@ Este projeto usa o sinete (DF-e brasileiros em TypeScript: NF-e, NFC-e, MDF-e, N
 
 ### Onde ler
 
-Tutorial: `docs/tutorial/primeira-nfe.md`. Como fazer: `docs/como-fazer/` (store-sql, retomada, varios-emitentes, nfce, contingencia, cancelamento, carta-de-correcao, mdfe, nfse, ibs-cbs, browser, documentos-auxiliares, ocorrencias-de-validacao). Por quê: `docs/explicacao/`. Referência gerada dos tipos: `docs/referencia/<pacote>.md`. Erros: `docs/erros/<code>.md`.
+Tutorial: `docs/tutorial/primeira-nfe.md`. Como fazer: `docs/como-fazer/` (store-sql, retomada, varios-emitentes, nfce, contingencia, cancelamento, carta-de-correcao, mdfe, nfse, nfse-recebidas, ibs-cbs, browser, documentos-auxiliares, ocorrencias-de-validacao). Por quê: `docs/explicacao/`. Referência gerada dos tipos: `docs/referencia/<pacote>.md`. Erros: `docs/erros/<code>.md`.
 <!-- END:sinete-agent-rules -->

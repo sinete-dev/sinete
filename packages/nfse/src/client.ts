@@ -504,7 +504,7 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
     async distribuicaoEventos(chave: string, opcoes?: EnvioOpcoes): Promise<ResultadoNfse<EventosDistribuidosNfse>> {
       conferirChave(chave);
       const res = await enviar('adnContribuintes', `/NFSe/${chave}/Eventos`, undefined, opcoes, 'distribuicaoEventos');
-      return lerEventosDistribuidos(res);
+      return lerEventosDistribuidos(res, chave);
     },
 
     parametros,
