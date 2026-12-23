@@ -14,6 +14,10 @@
       "fonte": "NT 2014.001 v1.41, RV 2P10-20 (rejeição 121), e Ajuste SINIEF 25/2026"
     }
   },
+  "prazoConciliacao": {
+    "horas": 168,
+    "fonte": "NT 2014.001 v1.41, item 4.2 (EPEC pendente de conciliação há mais de 168 horas bloqueia o emitente)"
+  },
   "series": {
     "aceitas": [[0, 889], [920, 969]],
     "fonte": "NT 2014.001 v1.41, RV P12-32 (rejeição 266)"

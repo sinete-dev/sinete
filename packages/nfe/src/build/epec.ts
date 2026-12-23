@@ -3,7 +3,7 @@
  * `tpEmis` 4. Os dados do evento saem do XML da nota, e não da entrada: a SEFAZ recusa a nota que divergir do EPEC dela
  * (2AB08-30, rejeição 467), e a chave dos dois é a mesma.
  *
- * Só monta, valida e assina. Quem registra é o Ambiente Nacional.
+ * Aqui só se monta, valida e assina. Quem envia é o `registrarEpec` do cliente, e quem registra é o Ambiente Nacional.
  */
 
 import type { Assinador, Ocorrencia, Relogio } from '@sinete/core';
@@ -220,6 +220,15 @@ export function montarEpec(nfeAssinada: string, opcoes: MontarEpecOpcoes): Resul
   for (const o of validar(TEvento_infEvento, el)) issues.montagem(o.caminho, 'schema', `${o.code}: ${o.mensagem}`);
   if (!issues.empty) return recusa();
   return { ok: true, valor: { chave: c.chave, id, tpAmb, dhEvento, detEvento, xml } };
+}
+
+/**
+ * Até quando a NF-e do EPEC precisa estar autorizada, a partir do registro do evento (`dhRegEvento`): 168 horas. Depois
+ * disso, o Ambiente Nacional bloqueia novos EPEC do emitente (NT 2014.001 v1.41, item 4). A legislação da UF pode dar
+ * prazo menor.
+ */
+export function prazoConciliacaoEpec(registradoEm: Instante): Instante {
+  return relogioFixo(registradoEm.getTime() + regras.prazoConciliacao.horas * 3_600_000).agora();
 }
 
 /**

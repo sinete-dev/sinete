@@ -2,7 +2,7 @@
 
 Contingência é emitir quando o autorizador normal, o serviço que autoriza o documento fiscal, está indisponível. O sinete cobre três casos: a NF-e (Nota Fiscal eletrônica) na SVC (Sefaz Virtual de Contingência, SVC-AN ou SVC-RS, conforme o estado, identificado pela UF), o MDF-e (Manifesto Eletrônico de Documentos Fiscais) em contingência off-line e a NFC-e (Nota Fiscal de Consumidor eletrônica) em contingência off-line, descrita em [Como emitir NFC-e](nfce.md#contingência-off-line). A modalidade é escolhida na entrada ou nas opções de montagem. Na NF-e e na NFC-e, também pode ser escolhida pela [contingência automática](#contingência-automática).
 
-Para a NF-e, o sinete também monta e assina o [EPEC](#epec-só-o-evento) (Evento Prévio de Emissão em Contingência), mas ainda não o envia. O FS-DA (Formulário de Segurança para Impressão de Documento Auxiliar) ainda não é emitido. A NFC-e não tem SVC. As referências abaixo usam MOC para Manual de Orientação do Contribuinte e NT para Nota Técnica.
+Para a NF-e, o cliente também registra o [EPEC](#epec-da-nf-e) (Evento Prévio de Emissão em Contingência), que o emissor não usa sozinho. O FS-DA (Formulário de Segurança para Impressão de Documento Auxiliar) ainda não é emitido. A NFC-e não tem SVC. As referências abaixo usam MOC para Manual de Orientação do Contribuinte e NT para Nota Técnica.
 
 ## NF-e na SVC
 
@@ -39,31 +39,46 @@ Para verificar a disponibilidade antes de decidir, `nfe.cliente.statusServico()`
 
 Antes de mandar a nota à SVC, consulte o status nela, num cliente criado com `contingencia: 'svc'`: 107 indica a SVC ativada; 113, "SVC será desabilitada" na data e hora informadas em `xMotivo`, o texto que explica o status; 114, desabilitada pela SEFAZ de origem (item 04.7). Só entre com 107. A nota enviada à SVC sem ativação é recusada com 114 (item 04.1, regras C03.2 e GB02.2). Essa recusa não autoriza a nota nem consome seu número; o emissor descarta a gravação recusada.
 
-## EPEC: só o evento
+## EPEC da NF-e
 
-O EPEC registra um resumo da nota no Ambiente Nacional quando a SEFAZ da UF não responde e a SVC não foi ativada (evento 110140, NT 2014.001 v1.41). O sinete monta, valida e assina o evento. **Ele ainda não envia o EPEC nem o concilia com a nota**, e o emissor não o usa na contingência automática. Quem usa a função precisa enviar o evento ao Ambiente Nacional por conta própria.
+O EPEC registra um resumo da nota no Ambiente Nacional quando a SEFAZ da UF não responde e a SVC não foi ativada (evento 110140, NT 2014.001 v1.41). A mercadoria circula com ele, e a nota completa é transmitida depois. O fluxo é do `sinete/nfe`: o emissor não o usa na contingência automática, e a gravação dos documentos fica com a sua aplicação.
 
 ```ts
 import type { Assinador } from 'sinete/core';
 import { relogioDoSistema } from 'sinete/core';
+import type { ClienteNfe } from 'sinete/nfe';
 import { assinarEpec, montarEpec } from 'sinete/nfe';
 
-declare const nfeAssinada: string; // montada com contingencia.tpEmis '4' e já assinada
+declare const cliente: ClienteNfe;
 declare const assinador: Assinador;
+declare const nfeAssinada: string; // montada com contingencia.tpEmis '4', assinada e já gravada
+declare function gravarEpec(chave: string, xml: string): Promise<void>;
 
 const epec = montarEpec(nfeAssinada, { relogio: relogioDoSistema });
-if (epec.ok) {
-  const evento = await assinarEpec(epec.valor, assinador);
-  console.log(epec.valor.chave, evento.length);
-} else {
-  console.log(epec.ocorrencias);
+if (!epec.ok) throw new Error(JSON.stringify(epec.ocorrencias));
+const evento = await assinarEpec(epec.valor, assinador);
+await gravarEpec(epec.valor.chave, evento);
+
+const r = await cliente.registrarEpec(evento);
+if (r.tipo === 'autorizado') {
+  // 136: com o protocolo do evento, o DANFE já pode acompanhar a mercadoria.
+  console.log(r.valor.nProt, r.valor.dhRegEvento);
+} else if (r.tipo === 'recusado') {
+  console.log(r.cStat, r.xMotivo, r.pendentes);
 }
+
+// Quando a SEFAZ da UF voltar, a mesma nota, sem nenhuma mudança:
+const nota = await cliente.autorizar(nfeAssinada);
+console.log(nota.tipo, nota.cStat);
 ```
 
-- **A nota vem primeiro.** Os dados do evento saem do XML assinado, e a chave é a mesma. Guarde esses bytes: terminada a contingência, é essa nota que vai à SEFAZ. Uma nota diferente do EPEC é recusada com 467 ou 691.
-- **Número novo.** Não use o número de uma nota já transmitida com outro `tpEmis`.
+- **A nota vem primeiro.** Os dados do evento saem do XML assinado, e a chave é a mesma. Grave os dois antes de enviar. Uma nota montada de novo é recusada com 467, 691 ou 692.
+- **Número novo.** Não use o número de uma nota já transmitida com outro `tpEmis`: ela pode ter sido autorizada.
 - **Quem não pode.** Paraná e Paraíba não permitem EPEC desde 05/10/2026 (rejeição 121). A montagem recusa, e também a emissão há mais de um dia, a série fora de 0 a 889 e 920 a 969 e o emitente sem inscrição estadual.
-- **Prazo da nota.** O EPEC sem a nota correspondente há mais de 7 dias bloqueia novos EPEC do emitente. Não existe cancelamento de EPEC: para desistir da operação, autorize a nota e cancele-a.
+- **Prazo da nota.** Transmita a nota assim que a SEFAZ voltar. Um EPEC sem nota há mais de 168 horas bloqueia novos EPEC do emitente (rejeição 142, com as chaves em `pendentes`). `prazoConciliacaoEpec` calcula o limite a partir do registro. A legislação da UF pode dar prazo menor.
+- **468 logo depois do registro.** O Ambiente Nacional leva alguns minutos para compartilhar o EPEC com a UF. Espere e reenvie a mesma nota.
+- **Sem resposta no registro.** Reenvie o mesmo evento. O 573 diz que a chave já tem um EPEC, mas não traz o protocolo. Ele vem de `recuperarEventoRegistrado(cliente, chave, '110140')`, que consulta a UF e por isso só responde quando ela volta.
+- **Desistência.** Não existe cancelamento de EPEC: autorize a nota e cancele-a. O número também não pode ser inutilizado (rejeição 241).
 - **Impressão.** O DANFE só vale depois do registro. Passe o protocolo do evento em `epec`, como em [Documentos auxiliares](documentos-auxiliares.md).
 
 ## MDF-e em contingência off-line

@@ -357,6 +357,24 @@ export const det = {
   ciencia: (): string => '<descEvento>Ciencia da Operacao</descEvento>',
   confirmacao: (): string => '<descEvento>Confirmacao da Operacao</descEvento>',
   desconhecimento: (): string => '<descEvento>Desconhecimento da Operacao</descEvento>',
+  epec: (campos: Readonly<Record<string, string>> = {}): string => {
+    const v = {
+      cOrgaoAutor: '35',
+      tpAutor: '1',
+      dhEmi: INICIO,
+      tpNF: '1',
+      IE: IE_EMITENTE,
+      UF: 'SP',
+      vNF: '15.00',
+      ...campos,
+    };
+    const dest = campos.dest ?? `<CNPJ>${DESTINATARIO}</CNPJ>`;
+    return (
+      `<descEvento>EPEC</descEvento><cOrgaoAutor>${v.cOrgaoAutor}</cOrgaoAutor><tpAutor>${v.tpAutor}</tpAutor><verAplic>TESTE</verAplic>` +
+      `<dhEmi>${v.dhEmi}</dhEmi><tpNF>${v.tpNF}</tpNF><IE>${v.IE}</IE><dest><UF>${v.UF}</UF>${dest}` +
+      `<vNF>${v.vNF}</vNF><vICMS>2.70</vICMS><vST>0.00</vST></dest>`
+    );
+  },
   naoRealizada: (): string =>
     '<descEvento>Operacao nao Realizada</descEvento><xJust>MERCADORIA RECUSADA NA ENTREGA</xJust>',
 };

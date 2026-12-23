@@ -19,6 +19,10 @@ export interface ModuleSpec {
   readonly anyBindings?: BuildOptions['anyBindings'];
   /** Relativo a `xsd/`, como `entries`. */
   readonly overrides?: Readonly<Record<string, { readonly entry: string; readonly element: string }>>;
+  /** Elemento que só o leiaute específico traz, acrescentado ao tipo genérico (veja `BuildOptions.acrescimos`). */
+  readonly acrescimos?: Readonly<
+    Record<string, { readonly entry: string; readonly tipo: string; readonly element: string }>
+  >;
   /** Import que o pacote não redistribui: nome do arquivo para o caminho relativo a `xsd/`. */
   readonly missingImports?: Readonly<Record<string, string>>;
   /** Elementos sem tipo no XSD aceitos como texto (`BuildOptions.untypedAsText`). */
@@ -73,6 +77,21 @@ function evento(nome: string, pacote: string, arquivo: string, descricao: string
     description: `${descricao} Envelope genérico do evento do PL_010d_v1.03 (CNPJ alfanumérico) com o detEvento ligado ao ${arquivo}, como a SEFAZ valida: primeiro o envelope, depois o detEvento pelo schema do tipo de evento. Tipos básicos repetidos entre os dois pacotes vêm do PL_010d (o mais novo).`,
   };
 }
+
+const EVENTO_EPEC = evento(
+  'epec',
+  'nfe/Evento_EPEC_PL_v1.01',
+  'e110140_v1.00.xsd',
+  'Evento Prévio de Emissão em Contingência, EPEC (tpEvento 110140, NT 2014.001).',
+);
+const LEIAUTE_EPEC = 'nfe/Evento_EPEC_PL_v1.01/leiauteEPEC_v1.00.xsd';
+/** O retorno do EPEC traz as chaves pendentes de conciliação (`chNFePend`), que o `TRetEvento` genérico não tem. */
+const EPEC: ModuleSpec = {
+  ...EVENTO_EPEC,
+  entries: [...EVENTO_EPEC.entries, LEIAUTE_EPEC],
+  acrescimos: { 'TRetEvento.infEvento': { entry: LEIAUTE_EPEC, tipo: 'TRetEvento', element: 'chNFePend' } },
+  description: `${EVENTO_EPEC.description} O retorno acrescenta o chNFePend do leiauteEPEC_v1.00.xsd.`,
+};
 
 const MDFE_300B = 'mdfe/PL_MDFe_300b_NT012025_1.05';
 /** Schemas específicos dos eventos do MDF-e no PL (MOC 3.00b Visão Geral, item 3.7.1). */
@@ -227,12 +246,7 @@ export const MODULES: readonly ModuleSpec[] = [
     'e110112_v1.00.xsd',
     'Cancelamento por substituição da NFC-e (tpEvento 110112, NT 2018.004).',
   ),
-  evento(
-    'epec',
-    'nfe/Evento_EPEC_PL_v1.01',
-    'e110140_v1.00.xsd',
-    'Evento Prévio de Emissão em Contingência, EPEC (tpEvento 110140, NT 2014.001).',
-  ),
+  EPEC,
   evento(
     'confirmacao-operacao',
     'nfe/Evento_ManifestaDest_PL_v1.01',

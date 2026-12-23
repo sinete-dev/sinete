@@ -11,6 +11,7 @@ import {
   enviNFe,
   evento,
   harness,
+  inutNFe,
   nfe,
   TERCEIRO,
   tag,
@@ -279,5 +280,43 @@ describe('manifestação do destinatário no AN', () => {
     const e = h.sim.inspecao.eventos(chave)[0];
     const proc = `<procEventoNFe versao="1.00" xmlns="http://www.portalfiscal.inf.br/nfe">${e?.xml}${e?.retEvento}</procEventoNFe>`;
     expect(validarRaiz(canc.procEventoNFeElement, proc)).toEqual([]);
+  });
+});
+
+describe('EPEC no AN (NT 2014.001 v1.41, item 3.9)', () => {
+  const epec = async (n: Parameters<typeof nfe>[0], campos: Record<string, string> = {}, cOrgao = '91') =>
+    evento({ chave: (await nfe({ tpEmis: '4', ...n })).chave, tpEvento: '110140', cOrgao, det: det.epec(campos) });
+
+  test('136 sem NF-e, com xEvento e cOrgaoAutor; fora do AN, 250', async () => {
+    const h = await harness();
+    const xml = await epec({});
+    expect(await eventoStat(h, xml, 'uf')).toBe('250');
+    const r = await h.send('RecepcaoEvento', envEvento([xml]), { autorizador: 'an' });
+    expect(tags(r, 'cStat')).toEqual(['128', '136']);
+    expect([tag(r, 'xEvento'), tag(r, 'cOrgaoAutor')]).toEqual(['EPEC autorizado', '35']);
+  });
+
+  const exterior = '<idEstrangeiro>AB12345</idEstrangeiro>';
+  test.each<[string, Parameters<typeof nfe>[0], Record<string, string>]>([
+    ['484', { tpEmis: '1' }, {}],
+    ['266', { serie: 890 }, {}],
+    ['212', {}, { dhEmi: '2026-09-26T10:05:01-03:00' }],
+    ['577', {}, { dhEmi: '2026-09-26T10:04:00-03:00' }],
+    ['228', {}, { dhEmi: '2026-09-25T09:59:59-03:00' }],
+    ['455', {}, { cOrgaoAutor: '33' }],
+    ['229', {}, { IE: '000' }],
+    ['209', {}, { IE: '123456789' }],
+    ['720', {}, { UF: 'EX' }],
+    ['721', {}, { UF: 'RJ', dest: exterior }],
+    ['792', {}, { UF: 'EX', dest: `${exterior}<IE>111111110110</IE>` }],
+    ['628', {}, { vNF: '500000000.01' }],
+  ])('rejeição %s', async (cStat, n, campos) => {
+    expect(await eventoStat(await harness(), await epec(n, campos), 'an')).toBe(cStat);
+  });
+
+  test('número inutilizado: 662', async () => {
+    const h = await harness();
+    expect(tag(await h.send('NfeInutilizacao', await inutNFe({ ini: 7, fin: 7 })), 'cStat')).toBe('102');
+    expect(await eventoStat(h, await epec({ nNF: 7 }), 'an')).toBe('662');
   });
 });

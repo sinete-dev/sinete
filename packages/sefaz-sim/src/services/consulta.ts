@@ -84,16 +84,18 @@ export function consultaProtocolo(ctx: ContextoDoPedido): string {
   const semIe = (r: RegistroNfe | undefined): boolean => r?.mod === '55' && r.emitente.IE === undefined;
   const daSvrs = ctx.autorizador === 'uf' && simulaSvrs(ctx.rt.configuracao) && (semIe(nfe) || semIe(outra));
   if (!daSvrs && !ctx.rt.configuracao.cUFsAtendidas.includes(chNFe.slice(0, 2))) return ret(status('226'));
+  const eventos = ctx.rt.estado
+    .eventosDa(chNFe)
+    .filter((e) => EVENTOS_CONSULTA.has(e.tpEvento))
+    .map((e) => procEventoXml(e));
   if (nfe === undefined) {
+    // NT 2014.001 v1.41, item 5.6: só o EPEC.
+    if (eventos.length > 0) return ret(status('124'), {}, eventos);
     if (outra === undefined) return ret(status('217'));
     if (outra.cNF !== chNFe.slice(35, 43)) return ret(status('562', { chNFe: outra.chave }));
     if (outra.chave.slice(2, 6) !== chNFe.slice(2, 6)) return ret(status('561'));
     return ret(status('613'));
   }
-  const eventos = ctx.rt.estado
-    .eventosDa(chNFe)
-    .filter((e) => EVENTOS_CONSULTA.has(e.tpEvento))
-    .map((e) => procEventoXml(e));
   const situacao: Readonly<Record<string, string>> = { autorizada: '100', cancelada: '101', denegada: '110' };
   const protNFe = protNFeNaResposta(ctx.rt, 'consulta', nfe.prot);
   return ret(status(situacao[nfe.situacao] as string), { protNFe }, eventos);
