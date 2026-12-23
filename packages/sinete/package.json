@@ -111,6 +111,14 @@
       "types": "./dist/schemas/nfe/evento-credito-presumido/PL_010d.d.ts",
       "default": "./dist/schemas/nfe/evento-credito-presumido/PL_010d.js"
     },
+    "./schemas/nfe/evento-previsao-entrega/PL_010d": {
+      "types": "./dist/schemas/nfe/evento-previsao-entrega/PL_010d.d.ts",
+      "default": "./dist/schemas/nfe/evento-previsao-entrega/PL_010d.js"
+    },
+    "./schemas/nfe/evento-aceite-nota-credito/PL_010d": {
+      "types": "./dist/schemas/nfe/evento-aceite-nota-credito/PL_010d.d.ts",
+      "default": "./dist/schemas/nfe/evento-aceite-nota-credito/PL_010d.js"
+    },
     "./schemas/nfe/evento-imobilizacao/PL_010d": {
       "types": "./dist/schemas/nfe/evento-imobilizacao/PL_010d.d.ts",
       "default": "./dist/schemas/nfe/evento-imobilizacao/PL_010d.js"

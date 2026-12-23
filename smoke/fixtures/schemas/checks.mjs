@@ -34,6 +34,8 @@ import * as canc from '@sinete/schemas/nfe/evento-cancelamento/PL_010d';
 import * as cancSubst from '@sinete/schemas/nfe/evento-cancelamento-substituicao/PL_010d';
 import * as epec from '@sinete/schemas/nfe/evento-epec/PL_010d';
 import * as credPres from '@sinete/schemas/nfe/evento-credito-presumido/PL_010d';
+import * as previsao from '@sinete/schemas/nfe/evento-previsao-entrega/PL_010d';
+import * as aceite from '@sinete/schemas/nfe/evento-aceite-nota-credito/PL_010d';
 import * as imobilizacao from '@sinete/schemas/nfe/evento-imobilizacao/PL_010d';
 import * as cancEvento from '@sinete/schemas/nfe/evento-cancelamento-evento/PL_010d';
 import * as cce from '@sinete/schemas/nfe/evento-cce/PL_010d';
@@ -69,6 +71,8 @@ export function runChecks() {
     'nfe/evento-cancelamento-substituicao/PL_010d': [cancSubst, ['envEventoElement', 'procEventoNFeElement']],
     'nfe/evento-epec/PL_010d': [epec, ['envEventoElement', 'procEventoNFeElement']],
     'nfe/evento-credito-presumido/PL_010d': [credPres, ['envEventoElement', 'procEventoNFeElement']],
+    'nfe/evento-previsao-entrega/PL_010d': [previsao, ['envEventoElement', 'procEventoNFeElement']],
+    'nfe/evento-aceite-nota-credito/PL_010d': [aceite, ['envEventoElement', 'procEventoNFeElement']],
     'nfe/evento-imobilizacao/PL_010d': [imobilizacao, ['envEventoElement', 'procEventoNFeElement']],
     'nfe/evento-cancelamento-evento/PL_010d': [cancEvento, ['envEventoElement', 'procEventoNFeElement']],
     'nfe/evento-confirmacao-operacao/PL_010d': [confirmacao, ['envEventoElement']],
@@ -132,7 +136,7 @@ export function runChecks() {
   expect('ErroSerializacao', serr instanceof ErroSerializacao && serr.caminho === '/infNFe/ide/cUF');
 
   expect('selecionarPl', selecionarPl('nfe', 'producao', relogioFixo('2026-09-25T12:00:00-03:00')).modulo === 'nfe/PL_010e');
-  expect('VIGENCIAS', Object.keys(VIGENCIAS).length === 22 && VIGENCIAS.nfse?.length === 2 && /^\d{4}-/.test(VIGENCIAS_ATUALIZADAS_EM));
+  expect('VIGENCIAS', Object.keys(VIGENCIAS).length === 24 && VIGENCIAS.nfse?.length === 2 && /^\d{4}-/.test(VIGENCIAS_ATUALIZADAS_EM));
   let vErr;
   try {
     selecionarPl('nfe', 'producao', relogioFixo('2020-01-01T00:00:00Z'));

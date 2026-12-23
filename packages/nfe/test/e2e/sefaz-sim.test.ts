@@ -784,3 +784,67 @@ describe('imobilização de item (211130) e cancelamento de evento (110001), NT 
     expect(s.caminhos).toEqual([]);
   });
 });
+
+describe('previsão de entrega (112150) e aceite da nota de crédito (211128), NT 2026.011', () => {
+  const ocorrencias = async (p: Promise<unknown>): Promise<string[]> => {
+    try {
+      await p;
+    } catch (e) {
+      if (e instanceof ErroDeValidacao) return e.ocorrencias.map((o) => `${o.caminho} ${o.code}`);
+      throw e;
+    }
+    throw new Error('deveria recusar');
+  };
+
+  test('previsão de entrega: do dia da emissão a 3 meses depois, só pelo emitente', async () => {
+    const s = await cenario();
+    const { chave, xml } = await s.emitir();
+    expect((await s.client.autorizar(xml)).tipo).toBe('autorizado');
+    const dia = /<dhEmi>([^T]+)/.exec(xml)?.[1] as string;
+    expect(dia).toBe('2026-09-26');
+    const enviar = (dPrevEntrega: string, nSeqEvento?: number) =>
+      s.client.atualizarPrevisaoEntrega({ chave, dPrevEntrega, ...(nSeqEvento === undefined ? {} : { nSeqEvento }) });
+    expect((await enviar('2026-12-27')).cStat).toBe('1154');
+    expect((await enviar('2026-09-25')).cStat).toBe('1155');
+    const r = await enviar('2026-12-26');
+    if (r.tipo !== 'autorizado') throw new Error(r.xMotivo);
+    expect(r.valor.procEventoNFe).toContain('<tpAutor>1</tpAutor>');
+    expect(r.valor.procEventoNFe).toContain('<dPrevEntrega>2026-12-26</dPrevEntrega>');
+    expect((await enviar('2026-09-26')).cStat).toBe('573');
+    expect((await enviar('2026-09-26', 2)).cStat).toBe('135');
+    s.caminhos.length = 0;
+    // O mês da chave já prova que estas não passam.
+    for (const d of ['2026-08-31', '2027-01-01', '2026-02-30', '26/09/2026'])
+      expect(await ocorrencias(enviar(d)), d).toEqual(['dPrevEntrega campo_invalido']);
+    const terceiro = { CNPJ: CNPJ_TERCEIRO };
+    await expect(
+      s.client.atualizarPrevisaoEntrega({ chave, dPrevEntrega: '2026-10-01', autor: terceiro }),
+    ).rejects.toThrow('o autor do evento não é o emitente');
+    expect(s.caminhos).toEqual([]);
+  });
+
+  test('nota de crédito: o destinatário responde e troca a resposta; outra nota é 1353', async () => {
+    const s = await cenario();
+    const venda = await s.emitir();
+    await s.client.autorizar(venda.xml);
+    const credito = await s.emitir({
+      nNF: 2,
+      finNFe: '5',
+      tpNFCredito: '01',
+      referenciadas: [{ refNFe: venda.chave }],
+    });
+    expect((await s.client.autorizar(credito.xml)).tipo).toBe('autorizado');
+    const dest = s.cliente({ canal: c.destinatario, opcoes: { autor: { CNPJ: CNPJ_DEST } } });
+    expect((await dest.responderNotaCredito({ chave: venda.chave, aceita: true })).cStat).toBe('1353');
+    expect((await s.client.responderNotaCredito({ chave: credito.chave, aceita: true })).cStat).toBe('575');
+    const sim = await dest.responderNotaCredito({ chave: credito.chave, aceita: true });
+    const nao = await dest.responderNotaCredito({ chave: credito.chave, aceita: false, nSeqEvento: 2 });
+    if (sim.tipo !== 'autorizado' || nao.tipo !== 'autorizado') throw new Error(`${sim.xMotivo} ${nao.xMotivo}`);
+    expect(sim.valor.procEventoNFe).toContain('<indAceitacao>1</indAceitacao>');
+    expect(nao.valor.procEventoNFe).toContain('<indAceitacao>0</indAceitacao>');
+    // Fora do TypeScript, um campo esquecido não vira recusa.
+    expect(await ocorrencias(dest.responderNotaCredito({ chave: credito.chave } as never))).toEqual([
+      'aceita campo_obrigatorio',
+    ]);
+  });
+});

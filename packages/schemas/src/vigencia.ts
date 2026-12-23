@@ -35,6 +35,8 @@ export type FamiliaSchema =
   | 'nfe/evento-cancelamento-substituicao'
   | 'nfe/evento-epec'
   | 'nfe/evento-credito-presumido'
+  | 'nfe/evento-previsao-entrega'
+  | 'nfe/evento-aceite-nota-credito'
   | 'nfe/evento-imobilizacao'
   | 'nfe/evento-cancelamento-evento'
   | 'nfe/evento-confirmacao-operacao'

@@ -46,6 +46,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 
 ### Interfaces
 
+- `AceiteNotaCreditoPedido` (estende `EventoRtcOpcoes`): Membros: `chave`, `aceita`, `ufAutor`, `nSeqEvento`, `autor`.
 - `AliquotaIbsCbsInformada`: Alíquota do IBS/CBS que entrou no cálculo de um item vinda de quem integra, e não da tabela oficial do pacote: por `comAliquotasInformadas` ou, na monofasia, pela classificação do item. Membros: `nItem`, `tributo`, `valor`, `motivo`, `campo`.
 - `AutorizarOpcoes` (estende `EnvioOpcoes`): Membros: `sincrono`.
 - `AvisoNfe`: Aviso de uma nota montada. Membros: `code`, `mensagem`, `itens`.
@@ -57,7 +58,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `CancelamentoSubstituicaoPedido`: Membros: `chave`, `nProt`, `xJust`, `chNFeRef`, `cOrgaoAutor`, `tpAutor`, `verAplic`, `autor`.
 - `CartaCorrecaoPedido`: Membros: `chave`, `xCorrecao`, `nSeqEvento`, `autor`.
 - `ClassificacaoIbsCbs`: Classificação do item para IBS/CBS (NT 2025.002): o que o `CalculadoraIbsCbs` recebe. `CST` e `cClassTrib` vêm do cadastro do item (tabela de classificação tributária); o cálculo, as alíquotas e as reduções são da calculadora. Membros: `CST`, `cClassTrib`, `vBC`, `indDoacao`, `cCredPres`, `gCredPresOper`, `gTribRegular`, `gRedBC`, `gDif`, `indTransicao408`, `gALCZFMCBS`, `gEstornoCred`, `gIBSCBSMono`.
-- `ClienteNfe`: Membros: `opcoes`, `statusServico()`, `autorizar()`, `consultarRecibo()`, `aguardarRecibo()`, `consultar()`, `cancelar()`, `cancelarPorSubstituicao()`, `cartaCorrecao()`, `registrarEpec()`, `manifestar()`, `solicitarCreditoPresumido()`, `informarImobilizacao()`, `cancelarEvento()`, `inutilizar()`, `consultarCadastro()`, `distribuicaoDFe()`.
+- `ClienteNfe`: Membros: `opcoes`, `statusServico()`, `autorizar()`, `consultarRecibo()`, `aguardarRecibo()`, `consultar()`, `cancelar()`, `cancelarPorSubstituicao()`, `cartaCorrecao()`, `registrarEpec()`, `manifestar()`, `solicitarCreditoPresumido()`, `informarImobilizacao()`, `atualizarPrevisaoEntrega()`, `responderNotaCredito()`, `cancelarEvento()`, `inutilizar()`, `consultarCadastro()`, `distribuicaoDFe()`.
 - `ClienteNfeOpcoes`: Membros: `transporte`, `assinador`, `ambiente`, `uf`, `relogio`, `logger`, `timeoutMs`, `deslocamentoMin`, `contingencia`, `autor`, `esperar`, `endpointNfce`, `idLote`, `contribuinteExclusivoIbsCbs`.
 - `Cobranca`: Cobrança (grupo Y). `fat.vLiq` padrão `vOrig - vDesc`. Os valores são os informados: quando IBS, CBS e IS somam no total, o que o cliente paga é o `vNFTot`, e a nota avisa se a cobrança for outra (`cobranca_difere_do_total`). Membros: `fatura`, `duplicatas`.
 - `ConsultaNfe`: Situação da NF-e na consulta protocolo. Membros: `chNFe`, `situacao`, `protocolo`, `eventos`, `digValConfere`.
@@ -132,6 +133,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `PercentualDoCreditoPresumido`: Percentual do crédito presumido de um tributo. O valor é calculado. Membros: `pCredPres`, `condicional`.
 - `PercentualDoCreditoSolicitado`: Percentual do crédito de um tributo. O valor é calculado: `vBCCredPres` vezes o percentual. Membros: `pCredPres`.
 - `PoliticaRecibo` (estende `ConsultaReciboOpcoes`): Política de consulta do recibo (autorização assíncrona). Membros: `maxTentativas`, `esperaMinimaMs`, `multiplicador`, `esperaMaximaMs`.
+- `PrevisaoEntregaPedido` (estende `EventoRtcOpcoes`): Membros: `chave`, `dPrevEntrega`, `ufAutor`, `nSeqEvento`, `autor`.
 - `Produto`: Produto ou serviço do item (grupo I). Membros: `cProd`, `cEAN`, `cBarra`, `xProd`, `NCM`, `NVE`, `CEST`, `indEscala`, `CNPJFab`, `cBenef`, `gCred`, `tpCredPresIBSZFM`, `EXTIPI`, `nDPI`, `CFOP`, `uCom`, `qCom`, `vUnCom`, `vProd`, `vUnComLiq`, `vProdLiq`, `cEANTrib`, `cBarraTrib`, `uTrib`, `qTrib`, `vUnTrib`, `vFrete`, `vSeg`, `vDesc`, `vOutro`, `indTot`, `indBemMovelUsado`, `cAtivSN`, `DI`, `detExport`, `xPed`, `nItemPed`, `nFCI`, `rastro`, `infProdNFF`, `infProdEmb`, `especifico`.
 - `ProtocoloNfe`: Protocolo de uma NF-e (autorização ou denegação). Membros: `chNFe`, `cStat`, `xMotivo`, `nProt`, `dhRecbto`, `digVal`, `verAplic`, `protNFe`, `nfeProc`.
 - `RecusadoConsulta` (estende `Recusado`): Recusa da consulta. No 124 (a chave só tem o EPEC), `eventos` traz o `procEventoNFe` do EPEC. Membros: `eventos`.

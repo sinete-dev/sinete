@@ -143,11 +143,47 @@ else console.log(r.cStat, r.xMotivo);
 - **Quem pede.** `tpAutor: '2'` é o destinatário, na nota de saída do fornecedor. `tpAutor: '1'` é o emitente, na nota de entrada que ele mesmo emitiu, como na compra de produtor rural. Trocado, a SEFAZ recusa com 1347.
 - **Não tem cancelamento.** O estorno é outro evento (211118), que entra em produção em 05/04/2027 e o sinete ainda não tem. Confira os valores antes de enviar.
 - **Mais de um pedido na mesma nota.** Cada um leva o `nSeqEvento` seguinte e soma aos anteriores. Numere num lugar só.
-- **Sem resposta.** Guarde o evento assinado com `aoAssinar`, que o recebe antes do envio, e reenvie com o mesmo `nSeqEvento`. O 573 quer dizer que esse número já está registrado, e vem sem o protocolo. Nunca passe ao número seguinte por causa de uma resposta perdida: o crédito sairia pedido duas vezes. `recuperarEventoRegistrado` não serve aqui, porque a consulta da chave só devolve cancelamento, carta de correção e EPEC, e a NT não diz se este evento aparece nela.
+- **Sem resposta.** Guarde o evento assinado com `aoAssinar`, que o recebe antes do envio, e reenvie com o mesmo `nSeqEvento`. O reenvio assina outro evento, então guarde cada um sem trocar o anterior: o registrado pode ser o primeiro. O 573 quer dizer que esse número já está registrado, e vem sem o protocolo. Nunca passe ao número seguinte por causa de uma resposta perdida: o crédito sairia pedido duas vezes. `recuperarEventoRegistrado` não serve aqui, porque a consulta da chave só devolve cancelamento, carta de correção e EPEC, e a NT não diz se este evento aparece nela.
 - **Código 02.** É do frete do transportador autônomo. A tabela o admite no CT-e e na NFS-e, e não na NF-e.
 - **`dataset`.** Com ele, o código é conferido com a tabela `cCredPres` antes de assinar, no mês de emissão da nota. O que ainda não valia para nenhum dos dois tributos é recusado, como o 01 numa nota de 2026. Sem ele, quem confere é a SEFAZ.
 - **Declaração de pagamento.** A NT traz o `xDecPag` também neste evento, para 05/04/2027, e a partir daí a SEFAZ recusa os códigos 01 e 03 sem ela (1325). O XSD publicado ainda não tem o campo, e o sinete não o escreve.
 - **O que não foi conferido.** Nada foi enviado à SEFAZ. A NT não diz qual `cOrgao` usar neste evento. O padrão é a UF de quem pede, e `cOrgao` no pedido o troca, se a recusa for 250 ou 657.
+
+## Previsão de entrega e nota de crédito
+
+São dois eventos da NT 2026.011 que não se cancelam. Para corrigir, envie outro com o `nSeqEvento` seguinte, que substitui o anterior.
+
+O emitente muda a data de previsão de entrega (`dPrevEntrega`) de uma nota já autorizada, para tirar o débito do mês previsto antes:
+
+```ts
+import { criarClienteNfe } from 'sinete/nfe';
+import type { ClienteNfeOpcoes } from 'sinete/nfe';
+
+declare const opcoes: ClienteNfeOpcoes; // com o `autor` da nota
+declare const chave: string;
+
+const r = await criarClienteNfe(opcoes).atualizarPrevisaoEntrega({ chave, dPrevEntrega: '2027-05-20' });
+if (r.tipo !== 'autorizado') throw new Error(`${r.cStat} ${r.xMotivo}`);
+```
+
+- **Prazo.** A data vai do dia da emissão até 3 meses depois. O sinete recusa antes do envio só o que o mês da chave já prova, e o resto volta da SEFAZ com 1154 ou 1155.
+- **Mês já lançado.** A NT diz que a nova data é desconsiderada se o débito já foi lançado na apuração. O evento é registrado do mesmo jeito.
+
+O destinatário de uma nota de crédito do tipo 01 (multa e juros) ou 04 (redução de valores ou quantidades) diz se concorda com o débito lançado na apuração dele:
+
+```ts
+import { criarClienteNfe } from 'sinete/nfe';
+import type { ClienteNfeOpcoes } from 'sinete/nfe';
+
+declare const opcoes: ClienteNfeOpcoes; // com `uf` e `autor` do destinatário
+declare const chave: string; // a da nota de crédito
+
+const r = await criarClienteNfe(opcoes).responderNotaCredito({ chave, aceita: true });
+if (r.tipo !== 'autorizado') throw new Error(`${r.cStat} ${r.xMotivo}`);
+```
+
+- **Outro tipo de nota** volta com 1353.
+- **O que não foi conferido.** Nada foi enviado à SEFAZ, e vale para os dois a dúvida do `cOrgao` do crédito presumido.
 
 ## Imobilização de item
 
@@ -173,9 +209,9 @@ if (nProt !== undefined) await cliente.cancelarEvento({ chave, tpEvento: '211130
 ```
 
 - **Os valores são seus.** `vIBS` e `vCBS` são os da parte imobilizada. Nenhuma regra da NT os compara com a nota, e o sinete também não.
-- **Mais de uma vez na mesma nota.** Cada evento leva o `nSeqEvento` seguinte. Sem resposta, vale o mesmo da seção anterior: guarde o evento com `aoAssinar` e reenvie com o mesmo número.
+- **Mais de uma vez na mesma nota.** Cada evento leva o `nSeqEvento` seguinte. Sem resposta, vale o mesmo do crédito presumido: guarde o evento com `aoAssinar` e reenvie com o mesmo número.
 - **Cancelar.** Só quem registrou o evento cancela, com o número, o protocolo e a UF dele. `cancelarEvento` serve aos eventos da reforma que admitem cancelamento. A nota se cancela com `cancelar`, e a solicitação de crédito presumido não se cancela.
-- **O que não foi conferido.** Nada foi enviado à SEFAZ, e vale aqui a mesma dúvida do `cOrgao` da seção anterior.
+- **O que não foi conferido.** Nada foi enviado à SEFAZ, e vale aqui a mesma dúvida do `cOrgao` do crédito presumido.
 
 ## Monofasia de combustíveis
 

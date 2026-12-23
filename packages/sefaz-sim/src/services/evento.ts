@@ -1,7 +1,7 @@
 /**
  * NFeRecepcaoEvento4 (MOC 7.0 Visão Geral, itens 5.8 a 5.11): cancelamento (110111), cancelamento por substituição
  * (110112), carta de correção (110110) na UF, e manifestação do destinatário (210200, 210210, 210220, 210240) no
- * Ambiente Nacional, com `cOrgao` 91. Os eventos da reforma (211110, 211130 e 110001, NT 2026.011) são da SVRS, que aqui
+ * Ambiente Nacional, com `cOrgao` 91. Os eventos da reforma (`EVENTOS_RTC`, NT 2026.011) são da SVRS, que aqui
  * é o autorizador da UF. O EPEC (110140, NT 2014.001) também é do Ambiente Nacional e não tem NF-e.
  *
  * O lote é validado pelo schema genérico do envelope; cada evento, pelo schema do seu tipo (regras D04 a D06), todos
@@ -12,6 +12,7 @@ import type { DocumentoXml, ElementoXml } from '@sinete/core/xml';
 import { atributoDe, elementosFilhos, textoDe } from '@sinete/core/xml';
 import type { ElementoRaiz } from '@sinete/schemas';
 import { serializarRaiz, validarRaiz } from '@sinete/schemas';
+import * as aceite from '@sinete/schemas/nfe/evento-aceite-nota-credito/PL_010d';
 import * as canc from '@sinete/schemas/nfe/evento-cancelamento/PL_010d';
 import * as cancEvento from '@sinete/schemas/nfe/evento-cancelamento-evento/PL_010d';
 import * as cancSubst from '@sinete/schemas/nfe/evento-cancelamento-substituicao/PL_010d';
@@ -24,6 +25,7 @@ import type { TRetEnvEvento, TRetEvento } from '@sinete/schemas/nfe/evento-epec/
 import * as epec from '@sinete/schemas/nfe/evento-epec/PL_010d';
 import * as imobilizacao from '@sinete/schemas/nfe/evento-imobilizacao/PL_010d';
 import * as naoRealizada from '@sinete/schemas/nfe/evento-operacao-nao-realizada/PL_010d';
+import * as previsao from '@sinete/schemas/nfe/evento-previsao-entrega/PL_010d';
 import { conferirAssinaturaDoDocumento } from '../certs.ts';
 import type { ContextoDoPedido, Status } from '../context.ts';
 import { dh, prelude, status, tipoAutorizador, verAplic } from '../context.ts';
@@ -50,6 +52,8 @@ const X_EVENTO: Readonly<Record<string, string>> = {
   '210240': 'Operacao nao Realizada registrada',
   // A NT 2026.011 não dá o texto do retorno: é a descrição do evento, sem acento como as outras.
   '211110': 'Solicitacao de Apropriacao de credito presumido',
+  '112150': 'Atualizacao da Data de Previsao de Entrega',
+  '211128': 'Aceite de debito na apuracao por emissao de nota de credito',
   '211130': 'Imobilizacao de Item',
   '110001': 'Cancelamento de Evento',
 };
@@ -64,6 +68,8 @@ const SCHEMAS: Readonly<Record<string, ElementoRaiz<unknown>>> = {
   '210220': desconhecimento.envEventoElement,
   '210240': naoRealizada.envEventoElement,
   '211110': credPres.envEventoElement,
+  '112150': previsao.envEventoElement,
+  '211128': aceite.envEventoElement,
   '211130': imobilizacao.envEventoElement,
   '110001': cancEvento.envEventoElement,
 };

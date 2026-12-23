@@ -128,6 +128,7 @@ export { rotuloDoCaminho } from './rotulo.ts';
 export type { CalculadoraIbsCbsOpcoes, GrupoIbsCbs } from './rtc.ts';
 export { calculadoraIbsCbs, carregarDatasetEmbarcado, localDaOperacao } from './rtc.ts';
 export type {
+  AceiteNotaCreditoPedido,
   AutorDocumento,
   AutorizarOpcoes,
   Cadastro,
@@ -156,6 +157,7 @@ export type {
   ManifestacaoPedido,
   ManifestacaoTipo,
   PoliticaRecibo,
+  PrevisaoEntregaPedido,
   ProtocoloNfe,
   RecusadoConsulta,
   RecusadoEpec,
