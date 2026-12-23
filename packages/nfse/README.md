@@ -70,7 +70,7 @@ REST com JSON sobre qualquer `Transporte` do `@sinete/transport`; as bases (Sefi
 - **Substituição.** `substituir` envia a DPS com o grupo `subst`; a Sefin gera a nova NFS-e e registra sozinha o e105102 na substituída. O cliente não monta o e105102.
 - **Consulta de eventos.** `consultarEventos(chave, { tpEvento, nSeqEvento })` exige os dois: a Sefin real responde 405 a `GET .../eventos` e 404 (página HTML do IIS) a `GET .../eventos/{tipo}`, e só o caminho com a sequência devolve o evento. O cancelamento (e101101) é sempre a sequência 1. A resposta é `{"eventos":[{"chaveAcesso","tipoEvento","numeroPedidoRegistroEvento","dataHoraRecebimento","arquivoXml"}]}`, e `arquivoXml` é o base64 do texto do gzip em base64 (começa com `SDRzSUFBQUFB`, que decodifica para `H4sIAAAA`); o cliente decodifica as duas camadas e ainda lê os campos `...XmlGZipB64` do Swagger como reserva. Um 404 no caminho completo, com qualquer corpo, vira lista vazia: o corpo do 404 de evento inexistente não foi observado, e ler o 404 como ausência só deixa o cancelamento do emissor `pendente`, nunca o dá por registrado. Evento de outra NFS-e na resposta é `ErroRespostaInvalida`.
 - **Evento com resposta perdida.** Depois de um pedido de evento sem resposta, ou recusado com E0840 (algum evento já vinculado à NFS-e), `recuperarEventoRegistrado(cliente, chave, tpEvento, nSeqEvento = 1)` consulta o evento e devolve `{ registrado: true, evento }` ou `{ registrado: false }`; nunca conclua pelo código do pedido, porque a E0840 também sai com a substituição vinculada. Falha de rede e resposta fora do contrato lançam, como no `consultarEventos`, e não viram `registrado: false`. É o mesmo nome e o mesmo uso da NF-e e do MDF-e, e o emissor o usa no cancelamento.
-- **Eventos.** `cancelar` (e101101) e `solicitarAnaliseFiscal` (e101103) montam o pedido (`PRE` + chave + tipo), assinam com `opcoes.assinador` e registram. `registrarEvento` aceita um pedido já assinado. Situações de sucesso (`src/data/situacoes.json`): a NFS-e usa o cStat do documento (100 gerada, 102 de decisão judicial, 103 avulsa, 107 MEI); o evento registrado não tem cStat no leiaute, e o sinete usa 100 "Evento registrado" por convenção.
+- **Eventos.** `cancelar` (e101101), `solicitarAnaliseFiscal` (e101103) e `manifestar` montam o pedido (`PRE` + chave + tipo), assinam com `opcoes.assinador` e registram. `registrarEvento` aceita um pedido já assinado. Situações de sucesso (`src/data/situacoes.json`): a NFS-e usa o cStat do documento (100 gerada, 102 de decisão judicial, 103 avulsa, 107 MEI); o evento registrado não tem cStat no leiaute, e o sinete usa 100 "Evento registrado" por convenção.
 - **Parâmetros municipais com cache.** `client.parametros` (ou `criarParametrosMunicipais`) guarda cada resposta pela URL por 6 horas (`validadeParametrosMs`), um 404 por 30 minutos, e junta consultas simultâneas numa só. O cache em memória (`cacheEmMemoria`, 500 entradas) é trocável por qualquer `CacheParametros` assíncrono (Redis, KV); `cacheParametros: false` desliga. A resposta do convênio é normalizada (inclusive o campo `permiteAproveitametoDeCreditos`, com a grafia do ADN).
 - **DANFSe.** A API de geração do DANFSe do ADN foi suspensa em 03/08/2026 (NT SE/CGNFS-e 008/2026 v1.02, 1) e responde 404 desde então. O cliente não tem mais o `obterDanfse`: o DANFSe v2 sai do XML da NFS-e pelo `danfse` de `@sinete/da/nfse`, e o emissor de NFS-e (`@sinete/emissor/nfse`) o gera com `pdf`, `pdfCancelado` e `pdfPorChave`.
 
@@ -83,6 +83,22 @@ REST com JSON sobre qualquer `Transporte` do `@sinete/transport`; as bases (Sefi
 - **Documento que o sinete não sabe ler.** Vem com `tipo: 'outro'`, o NSU, o `motivo` e o conteúdo, sem derrubar o lote: tipo novo, versão nova, arquivo que não abre ou chave que não confere. As versões lidas são 1.00, 1.01 e 1.02.
 - **Quem pode consultar.** O titular do certificado, outro CNPJ da mesma base sem procuração, ou outra inscrição com procuração cadastrada no Portal de Serviços da Receita Federal (E2245 sem ela). Informe sempre o `interessado`: o manual o dá como opcional, mas um terceiro relatou recusa em produção sem ele.
 - **Não conferido.** Nada foi enviado ao ADN. O manual não define o tamanho do lote, o limite de consumo, a espera depois do fim da fila, o CNPJ com letras nem o que `{ NSU }` devolve, e os nomes dos campos vêm de uma cópia do Swagger, porque o oficial exige certificado.
+
+### Manifestação de quem não emitiu a nota
+
+`cliente.manifestar({ chave, autor, papel, manifestacao, ... })` monta, assina e registra a confirmação ou a rejeição da NFS-e. `montarPedidoManifestacao` só monta. O `papel` do autor na nota escolhe o evento:
+
+| `papel` | `confirmacao` | `rejeicao` |
+| --- | --- | --- |
+| `prestador` | e202201 | e202205 |
+| `tomador` | e203202 | e203206 |
+| `intermediario` | e204203 | e204207 |
+
+- **Quem pode.** A parte que está na nota naquele papel e não a emitiu (E0813 e E0816). Na nota emitida pelo prestador, são o tomador e o intermediário.
+- **Motivo da rejeição.** `cMotivo` 1 (duplicidade), 2 (já emitida pelo tomador), 3 (não ocorrência do fato gerador), 4 (responsabilidade tributária), 5 (valor, deduções, serviço ou data do fato gerador) ou 9 (outros). Com 9, `xMotivo` é obrigatório, e a falta dele é ocorrência antes do envio.
+- **Efeito.** A rejeição não cancela a nota: registra a divergência, e o cancelamento continua com o emitente ou o município. A confirmação impede o cancelamento pelo emitente (E0840) e a solicitação de análise fiscal (E0848). Nota cancelada ou substituída não recebe manifestação.
+- **Prazo.** É do município e não está nos manuais. Vencido sem manifestação, o sistema registra a confirmação tácita (e205204).
+- **Não conferido.** As fontes divergem sobre quem recebe o evento. O Anexo II (v1.01 e v1.02) diz que é o ADN, mas a API do ADN para contribuintes não publica rota de envio. O manual da API da Sefin (v1.0) aceita os não emitentes em `POST /nfse/{chave}/eventos`, que é a rota usada aqui. Também não se sabe se a Sefin aceita a manifestação de nota gerada por município com emissor próprio.
 
 ### Envio sem resposta
 
@@ -105,7 +121,7 @@ A Sefin autoriza pelo certificado do canal TLS e exige a DPS assinada pelo emite
 ## Lacunas conhecidas
 
 - Emissão por tomador ou intermediário (`tpEmit` 2 e 3) está no modelo, mas não foi testada contra a Sefin real.
-- Eventos de manifestação, bloqueio e ofício (tipos 2xx e 3xx do Anexo II) não têm montagem; `registrarEvento` aceita o pedido pronto.
+- Os eventos do município (confirmação tácita, anulação da rejeição, cancelamento deferido ou indeferido, bloqueio e ofício) não têm montagem. `registrarEvento` aceita o pedido pronto.
 - NFS-e municipais de leiaute próprio ficam para outra versão.
 - A distribuição do ADN não foi conferida no ambiente real (ver [NFS-e recebidas](#nfs-e-recebidas-distribuição-do-adn)).
-- A manifestação do tomador sobre a NFS-e recebida não tem montagem.
+- A manifestação não foi conferida no ambiente real, nem se a Sefin a recebe (ver [Manifestação](#manifestação-de-quem-não-emitiu-a-nota)).

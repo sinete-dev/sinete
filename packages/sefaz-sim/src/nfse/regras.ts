@@ -19,6 +19,10 @@ export interface NfseRegistro {
   readonly idDps: string;
   readonly xml: string;
   readonly emitente: { readonly CNPJ?: string; readonly CPF?: string };
+  /** Inscrição de cada parte da nota, para conferir o autor da manifestação. */
+  readonly partes: Readonly<
+    Partial<Record<'prestador' | 'tomador' | 'intermediario', { readonly CNPJ?: string; readonly CPF?: string }>>
+  >;
   readonly cLocEmi: string;
   readonly serie: string;
   readonly nDPS: string;
@@ -103,6 +107,9 @@ const NOMES_EVENTO: Readonly<Record<string, string>> = {
   '101101': 'Cancelamento de NFS-e',
   '105102': 'Cancelamento de NFS-e por Substituição',
   '101103': 'Solicitação de Análise Fiscal para Cancelamento de NFS-e',
+  '202201': 'Manifestação de NFS-e - Confirmação do Prestador',
+  '203202': 'Manifestação de NFS-e - Confirmação do Tomador',
+  '204203': 'Manifestação de NFS-e - Confirmação do Intermediário',
 };
 
 /**
@@ -116,19 +123,55 @@ const aderente = (v: number | boolean | undefined): boolean => v === 1 || v === 
 
 /** Eventos cujo autor tem de ser o emitente da NFS-e. */
 const DO_EMITENTE = new Set(['101101', '101103']);
-/** Eventos que só a Sefin registra: o contribuinte não é autor possível. */
-const DA_SEFIN = new Set(['105102']);
-function autorEmitente(f: EventoNfseFatos): boolean {
-  const e = f.nfse?.emitente ?? {};
+/** Eventos que só a Sefin ou o município registram: o contribuinte não é autor possível. */
+const DA_SEFIN = new Set(['105102', '205204', '205208']);
+/** Papel de quem pode registrar cada manifestação (Anexo II, "TIPO EVENTOS DE NFSe"). */
+const PAPEL_DA_MANIFESTACAO: Readonly<Record<string, 'prestador' | 'tomador' | 'intermediario'>> = {
+  '202201': 'prestador',
+  '202205': 'prestador',
+  '203202': 'tomador',
+  '203206': 'tomador',
+  '204203': 'intermediario',
+  '204207': 'intermediario',
+};
+const CONFIRMACOES = new Set(['202201', '203202', '204203']);
+
+type Inscricao = { readonly CNPJ?: string; readonly CPF?: string };
+
+function autorEh(f: EventoNfseFatos, e: Inscricao): boolean {
   const inf = f.pedido.infPedReg;
   return inf.CNPJAutor !== undefined ? inf.CNPJAutor === e.CNPJ : inf.CPFAutor === e.CPF;
 }
 
 function autorIndevido(f: EventoNfseFatos): boolean {
-  return DA_SEFIN.has(f.tpEvento) || (DO_EMITENTE.has(f.tpEvento) && f.nfse !== undefined && !autorEmitente(f));
+  if (DA_SEFIN.has(f.tpEvento)) return true;
+  if (f.nfse === undefined) return false;
+  if (DO_EMITENTE.has(f.tpEvento)) return !autorEh(f, f.nfse.emitente);
+  const papel = PAPEL_DA_MANIFESTACAO[f.tpEvento];
+  // Quem emitiu a nota não se manifesta: comentários das células X/V da aba RN EVENTOSxEVENTOS.
+  return papel !== undefined && (!autorEh(f, f.nfse.partes[papel] ?? {}) || autorEh(f, f.nfse.emitente));
 }
 
 const CANCELAMENTOS = new Set(['101101', '105102']);
+
+const primeiro = (f: EventoNfseFatos, tipos: ReadonlySet<string>): string | undefined =>
+  f.eventos.find((e) => tipos.has(e.tpEvento))?.tpEvento;
+
+/** Regra da matriz RN EVENTOSxEVENTOS: `tpEvento` é recusado se a nota já tem um dos `impedem`. */
+function impedido(codigo: string, tpEvento: string, impedem: ReadonlySet<string>): NfseSimRegra<EventoNfseFatos> {
+  return regra<EventoNfseFatos>(
+    codigo,
+    (f) => f.tpEvento === tpEvento && primeiro(f, impedem) !== undefined,
+    (f) => ({ '<nome_evento_vinculado_a_NFS-e>': NOMES_EVENTO[primeiro(f, impedem) ?? ''] ?? 'cancelamento' }),
+  );
+}
+
+/** Rejeição com o motivo 9 e sem a descrição. */
+const semDescricao = (codigo: string, tpEvento: 'e202205' | 'e203206' | 'e204207'): NfseSimRegra<EventoNfseFatos> =>
+  regra<EventoNfseFatos>(codigo, (f) => {
+    const r = f.pedido.infPedReg[tpEvento];
+    return r?.cMotivo === '9' && r.xMotivo === undefined;
+  });
 
 /** Regras padrão do simulador, na ordem de avaliação. */
 export const NFSE_REGRAS_PADRAO: NfseSimRegras = {
@@ -174,6 +217,24 @@ export const NFSE_REGRAS_PADRAO: NfseSimRegras = {
     // cancelamento por substituição (e105102) é da própria Sefin, registrado na emissão da substituta.
     regra<EventoNfseFatos>('E0813', (f) => f.pedido.infPedReg.CNPJAutor !== undefined && autorIndevido(f)),
     regra<EventoNfseFatos>('E0816', (f) => f.pedido.infPedReg.CPFAutor !== undefined && autorIndevido(f)),
+    // Leitura do simulador: a E1833 fala em "um único evento", e a matriz deixa a mesma parte confirmar depois de rejeitar
+    // e o contrário. As duas só combinam com um evento de cada tipo por parte.
+    regra<EventoNfseFatos>(
+      'E1833',
+      (f) => PAPEL_DA_MANIFESTACAO[f.tpEvento] !== undefined && f.eventos.some((e) => e.tpEvento === f.tpEvento),
+    ),
+    impedido('E0860', '202201', CANCELAMENTOS),
+    impedido('E0861', '203202', CANCELAMENTOS),
+    impedido('E0862', '204203', CANCELAMENTOS),
+    impedido('E0864', '202205', CANCELAMENTOS),
+    impedido('E0866', '203206', CANCELAMENTOS),
+    impedido('E0868', '204207', CANCELAMENTOS),
+    semDescricao('E1944', 'e202205'),
+    semDescricao('E1949', 'e203206'),
+    semDescricao('E1954', 'e204207'),
+    // A confirmação impede o cancelamento e a análise fiscal. A rejeição não impede.
+    impedido('E0840', '101101', CONFIRMACOES),
+    impedido('E0848', '101103', CONFIRMACOES),
     regra<EventoNfseFatos>(
       'E0840',
       (f) => CANCELAMENTOS.has(f.tpEvento) && f.eventos.some((e) => CANCELAMENTOS.has(e.tpEvento)),

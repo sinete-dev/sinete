@@ -191,6 +191,18 @@ function partesDa(inf: DpsFatos['inf']): InscricaoSim[] {
   return [...out.values()];
 }
 
+/** Inscrição do prestador, do tomador e do intermediário, quando a nota as traz. */
+function papeisDa(inf: DpsFatos['inf']): NfseRegistro['partes'] {
+  const doc = (p: Doc | undefined): NfseRegistro['emitente'] | undefined =>
+    p?.CNPJ !== undefined ? { CNPJ: p.CNPJ } : p?.CPF !== undefined ? { CPF: p.CPF } : undefined;
+  const [prestador, tomador, intermediario] = [doc(inf.prest), doc(inf.toma), doc(inf.interm)];
+  return {
+    ...(prestador === undefined ? {} : { prestador }),
+    ...(tomador === undefined ? {} : { tomador }),
+    ...(intermediario === undefined ? {} : { intermediario }),
+  };
+}
+
 /** Cria a NFS-e simulada. Cada instância tem estado próprio. */
 export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
   const config = resolverConfig(opcoes);
@@ -401,6 +413,7 @@ export function criarNfseSim(opcoes: NfseSimOpcoesCompletas): NfseSim {
       idDps: inf.Id,
       xml: nfseXml,
       emitente: doc14,
+      partes: papeisDa(inf),
       cLocEmi: inf.cLocEmi,
       serie: inf.serie,
       nDPS: inf.nDPS,

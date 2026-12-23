@@ -42,8 +42,13 @@ import type {
   EventosDistribuidosNfse,
 } from './distribuicao.ts';
 import { caminhoDaDistribuicao, lerDistribuicao, lerEventosDistribuidos } from './distribuicao.ts';
-import type { AnaliseFiscalPedido, CancelamentoPedido, PedidoEventoOpcoes } from './evento.ts';
-import { assinarPedidoEvento, montarPedidoAnaliseFiscal, montarPedidoCancelamento } from './evento.ts';
+import type { AnaliseFiscalPedido, CancelamentoPedido, ManifestacaoPedido, PedidoEventoOpcoes } from './evento.ts';
+import {
+  assinarPedidoEvento,
+  montarPedidoAnaliseFiscal,
+  montarPedidoCancelamento,
+  montarPedidoManifestacao,
+} from './evento.ts';
 import { comprimirGzipBase64, descomprimirGzipBase64, gunzipBase64Duplo } from './gzip.ts';
 import type { VersaoLeiauteNfse } from './leiaute.ts';
 import { NFSE_NS, versaoLeiauteDe } from './leiaute.ts';
@@ -60,7 +65,7 @@ export interface ClienteNfseOpcoes {
   readonly ambiente: Ambiente;
   /** Relógio de emissão: `dhEvento` e validade do cache de parâmetros. */
   readonly relogio: Relogio;
-  /** Assina os pedidos de evento em `cancelar` e `solicitarAnaliseFiscal`. */
+  /** Assina os pedidos de evento em `cancelar`, `solicitarAnaliseFiscal` e `manifestar`. */
   readonly assinador?: Assinador;
   readonly logger?: Logger;
   /** Prazo por requisição; padrão o do transporte. */
@@ -77,7 +82,7 @@ export interface ClienteNfseOpcoes {
   readonly versaoLeiaute?: VersaoLeiauteNfse;
   /** Sobrepõe a base de uma API (padrão: `nfseEndpoint` do `@sinete/transport`). */
   readonly endpoint?: (api: NfseApi, ambiente: Ambiente, versao: VersaoLeiauteNfse) => EndpointResolvido;
-  /** `verAplic` repassado ao `cancelar` e ao `solicitarAnaliseFiscal`; sem valor, cada um usa seu próprio padrão. */
+  /** `verAplic` repassado ao `cancelar`, ao `solicitarAnaliseFiscal` e ao `manifestar`; sem valor, cada um usa seu próprio padrão. */
   readonly verAplic?: string;
 }
 
@@ -167,6 +172,15 @@ export interface ClienteNfse {
     pedido: AnaliseFiscalPedido,
     opcoes?: OperacaoNfseOpcoes,
   ): Promise<ResultadoNfse<EventoRegistrado>>;
+  /**
+   * Monta, assina e registra a manifestação de quem não emitiu a nota: confirmação ou rejeição do prestador, do tomador
+   * ou do intermediário. A rejeição não cancela a nota.
+   *
+   * **Não conferido no ambiente real.** As fontes divergem sobre quem recebe: o Anexo II diz que é o ADN, e o manual da
+   * API da Sefin (v1.0) diz que o `POST /nfse/{chave}/eventos` aceita os não emitentes e dá a confirmação do tomador como
+   * exemplo. É essa a rota usada, porque a API do ADN para contribuintes não publica nenhuma que receba evento.
+   */
+  manifestar(pedido: ManifestacaoPedido, opcoes?: OperacaoNfseOpcoes): Promise<ResultadoNfse<EventoRegistrado>>;
   /**
    * Evento de um tipo e de uma sequência (`GET /nfse/{chave}/eventos/{tipo}/{seq}`), ou lista vazia se a Sefin
    * responder 404. A Sefin real não lista os eventos sem os dois (ver `FiltroEventos`).
@@ -448,6 +462,15 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
     ): Promise<ResultadoNfse<EventoRegistrado>> {
       const r = montarPedidoAnaliseFiscal(pedido, eventoOpts(opcoes));
       if (!r.ok) throw new ErroDeValidacao('pedido de análise fiscal inválido', r.ocorrencias);
+      return registrar(await assinarPedidoEvento(r.valor, assinante()), opcoes);
+    },
+
+    async manifestar(
+      pedido: ManifestacaoPedido,
+      opcoes?: OperacaoNfseOpcoes,
+    ): Promise<ResultadoNfse<EventoRegistrado>> {
+      const r = montarPedidoManifestacao(pedido, eventoOpts(opcoes));
+      if (!r.ok) throw new ErroDeValidacao('pedido de manifestação inválido', r.ocorrencias);
       return registrar(await assinarPedidoEvento(r.valor, assinante()), opcoes);
     },
 
