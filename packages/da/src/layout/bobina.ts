@@ -1,12 +1,14 @@
 /**
  * Documentos em bobina, página única de altura variável: DANFE NFC-e (modelo 65; Manual de Especificações Técnicas
  * do DANFE NFC-e e QR Code, Ajuste SINIEF 19/16, cláusula décima) e DANFE Simplificado Tipo 2 (NF-e modelo 55 com
- * `tpImp` = 6; NT 2026.003 v1.00 e NT 2026.002 v1.10). Os dois têm as mesmas divisões (NT 2026.003, 3.1):
+ * `tpImp` = 6; NT 2026.003 v1.00 e NT 2026.002 v1.10). Os dois têm as mesmas divisões (NT 2026.003, 3.1), menos a
+ * III-A, que na NFC-e é o bloco de tributos informativos depois das formas de pagamento (Manual 6.1, 3.1.3):
  *
  * I cabeçalho; II itens; III totais e pagamento; III-A IBS/CBS/IS quando existirem; IV consulta pela chave; V QR Code;
  * VI consumidor; VII identificação e protocolo; VIII mensagens fiscais; IX mensagens do contribuinte.
  */
 
+import { valoresComerciais } from '../comercial.ts';
 import { MEIO_PAGAMENTO } from '../data/leiaute-bobina.ts';
 import { ErroDa } from '../errors.ts';
 import * as f from '../format.ts';
@@ -127,9 +129,13 @@ export function bobina(
   const ITEM = 6.5;
   const GAP = 1.2;
   const heads = ['Qtde UN', 'Vl Unit', 'Vl Total'] as const;
-  const vals = nota.itens.map(
-    (it) => [toWinAnsi(`${f.num(it.qCom, 0, 4)} ${it.uCom}`), f.num(it.vUnCom, 2, 10), f.num(it.vProd)] as const,
-  );
+  // Na NFC-e, preços e totais com IBS, CBS e IS incluídos (Manual 6.1, 3.1.2 e 3.1.3). O Tipo 2 segue a NT 2026.003, que
+  // mostra os valores do XML e soma os tributos na divisão III-A.
+  const comercial = tipo === 'nfce' ? valoresComerciais(nota) : undefined;
+  const vals = nota.itens.map((it, i) => {
+    const v = comercial?.itens[i] ?? it;
+    return [toWinAnsi(`${f.num(it.qCom, 0, 4)} ${it.uCom}`), f.num(v.vUnCom, 2, 10), f.num(v.vProd)] as const;
+  });
   const colW = (i: 0 | 1 | 2, size: number): number =>
     Math.max(widthMm(heads[i], c.bold, size), ...vals.map((v) => widthMm(v[i], c.regular, size)));
   const descW = widthMm('Código  Descrição', c.bold, ITEM);
@@ -174,16 +180,17 @@ export function bobina(
 
   // III - totais e pagamento (NT 2026.003, 3.1.3)
   const t = nota.tot;
-  const acrescimos = f.soma2(t.vFrete, t.vSeg, t.vOutro);
+  const v = comercial?.tot ?? t;
+  const acrescimos = f.soma2(v.vFrete, v.vSeg, v.vOutro);
   const temAcrescimo = f.positivo(acrescimos);
-  const temDesconto = f.positivo(t.vDesc);
+  const temDesconto = f.positivo(v.vDesc);
   pair('Qtde. total de itens', String(nota.itens.length));
-  pair('Valor total R$', f.num(t.vProd));
+  pair('Valor total R$', f.num(v.vProd));
   if (temAcrescimo) pair('Acréscimos (frete, seguro e outras despesas) R$', f.num(acrescimos));
-  if (temDesconto) pair('Desconto R$', `-${f.num(t.vDesc)}`);
-  // III-A - IBS/CBS/IS, quando existirem (NT 2026.003, 3.1.4)
+  if (temDesconto) pair('Desconto R$', `-${f.num(v.vDesc)}`);
+  // III-A - IBS/CBS/IS do Tipo 2, quando existirem (NT 2026.003, 3.1.4)
   const ibs = nota.ibscbs;
-  if (ibs) {
+  if (ibs && tipo === 'tipo2') {
     rule(true);
     pair('(+) CBS R$', f.num(ibs.vCBS || '0'), true);
     pair('(+) IBS R$', f.num(ibs.vIBS || '0'), true);
@@ -193,7 +200,7 @@ export function bobina(
   // A Figura 4 da NT 2026.003 soma CBS, IBS e IS ao valor a pagar: com `vNFTot` informado, é ele. Sai sempre que o
   // valor a pagar difere do total dos itens (acréscimo, desconto, novos tributos, ST, IPI).
   const aPagar = ibs && f.positivo(ibs.vNFTot) ? ibs.vNFTot : t.vNF;
-  if (temAcrescimo || temDesconto || ibs || f.num(aPagar) !== f.num(t.vProd))
+  if (temAcrescimo || temDesconto || ibs || f.num(aPagar) !== f.num(v.vProd))
     pair('Valor a Pagar R$', f.num(aPagar), true);
   gap(0.8);
   pair('FORMA PAGAMENTO', 'VALOR PAGO R$');
@@ -203,6 +210,28 @@ export function bobina(
   }
   // O troco é obrigatório (3.1.3); sem vTroco no XML, sai zero.
   pair('Troco R$', f.num(nota.vTroco || '0'));
+  // Divisão III, figura E (Manual 6.1, 3.1.3): depois das formas de pagamento, só os tributos com valor. Em 2026 eles não
+  // somam no total, e a nota não diz que estão incluídos.
+  if (ibs && tipo === 'nfce') {
+    const linhas = (
+      [
+        ['CBS R$', ibs.vCBS],
+        ['IBS UF R$', ibs.vIBSUF],
+        ['IBS Mun R$', ibs.vIBSMun],
+        ['IS R$', ibs.vIS],
+        ['CBS monofásica R$', ibs.vCBSMono],
+        ['IBS monofásico R$', ibs.vIBSMono],
+        ['CBS mono. retenção R$', ibs.vCBSMonoReten],
+        ['IBS mono. retenção R$', ibs.vIBSMonoReten],
+      ] as const
+    ).filter(([, valor]) => f.positivo(valor));
+    if (linhas.length > 0) {
+      rule(true);
+      text('TRIBUTOS MERAMENTE INFORMATIVOS', { bold: true, align: 'c' });
+      if (f.num(aPagar) !== f.num(t.vNF)) text('(Já incluídos no valor a pagar)', { align: 'c' });
+      for (const [rotulo, valor] of linhas) pair(rotulo, f.num(valor));
+    }
+  }
   rule();
 
   // IV - consulta pela chave (3.1.5)

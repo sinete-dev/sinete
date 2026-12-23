@@ -9,6 +9,7 @@
  * (3.5).
  */
 
+import { valoresComerciais } from '../comercial.ts';
 import type { FormatoA4, Linha } from '../data/leiaute-a4.ts';
 import { CONSULTA_NFE, FONTES, FORMA_EMISSAO, MOD_FRETE, QUADRO_IBSCBS, REGIME } from '../data/leiaute-a4.ts';
 import * as f from '../format.ts';
@@ -119,8 +120,9 @@ interface Row {
 const NB = '\u00a0';
 
 /**
- * Linha de IBS, CBS e IS do item, só com o que o XML traz (NT 2026.010, 4.3 e 4.4): classificação tributária, base do
- * IBS/CBS, alíquota e valor do IBS UF, do IBS municipal e da CBS (a efetiva, com redução) e base, alíquota e valor do IS.
+ * Linha de IBS, CBS e IS do item, só com o que o XML traz (NT 2026.010, 4.3 a 4.5): classificação tributária, base do
+ * IBS/CBS, alíquota e valor do IBS UF, do IBS municipal e da CBS (a efetiva, com redução), as parcelas monofásicas e o
+ * IS. A alíquota por unidade de medida sai como "AD REM", com a quantidade e sem o símbolo de percentual.
  */
 function tributosDoItem(it: ItemView): string | undefined {
   const g = it.ibscbs;
@@ -128,6 +130,7 @@ function tributosDoItem(it: ItemView): string | undefined {
   if (g === undefined && is === undefined) return undefined;
   const junto = (...p: string[]): string => p.filter(Boolean).join(NB);
   const pct = (s: string): string => (s ? `${f.num(s, 2, 4)}%` : '');
+  const adRem = (s: string): string => junto('AD', 'REM', f.num(s, 2, 4));
   const trib = (rotulo: string, p: string, v: string): string =>
     p || v ? junto(rotulo, pct(p), v ? f.num(v) : '') : '';
   const partes = [
@@ -136,8 +139,19 @@ function tributosDoItem(it: ItemView): string | undefined {
     g ? trib(`IBS${NB}UF`, g.pIBSUF, g.vIBSUF) : '',
     g ? trib(`IBS${NB}MUN`, g.pIBSMun, g.vIBSMun) : '',
     g ? trib('CBS', g.pCBS, g.vCBS) : '',
-    is && (is.vBCIS || is.pIS || is.vIS)
-      ? junto('IS', is.vBCIS ? junto('BC', f.num(is.vBCIS)) : '', pct(is.pIS), is.vIS ? f.num(is.vIS) : '')
+    ...it.mono.map((m) => {
+      const base = m.base ? junto(m.adRem ? 'QTD' : 'BC', m.adRem ? f.num(m.base, 2, 4) : f.num(m.base)) : '';
+      const aliq = m.aliquota ? (m.adRem ? adRem(m.aliquota) : pct(m.aliquota)) : '';
+      return [junto(m.rotulo.replaceAll(' ', NB), base), junto(aliq, f.num(m.valor))].filter(Boolean).join(' ');
+    }),
+    is && (is.vBCIS || is.pIS || is.adRemIS || is.vIS)
+      ? is.adRemIS
+        ? [
+            junto('IS', is.vBCIS ? junto('BC', f.num(is.vBCIS)) : '', pct(is.pIS)),
+            junto('QTD', f.num(is.qTrib, 2, 4), is.uTrib),
+            junto(adRem(is.adRemIS), f.num(is.vIS)),
+          ].join(' ')
+        : junto('IS', is.vBCIS ? junto('BC', f.num(is.vBCIS)) : '', pct(is.pIS), is.vIS ? f.num(is.vIS) : '')
       : '',
   ].filter(Boolean);
   return partes.length > 0 ? partes.join(' ') : undefined;
@@ -171,7 +185,10 @@ export function danfeA4(
   // ---- itens: células já quebradas, com a regra de redução até 6 pt e depois quebra (ADR 0006, decisão 7)
   const st = options.colunasSt ?? nota.itens.some((it) => f.positivo(it.vBCST) || f.positivo(it.vICMSST));
   const cols = columns(BW, st, paisagem ? 1.15 : 1);
-  const rows: Row[] = nota.itens.map((it) => {
+  // Preços e totais com IBS, CBS e IS incluídos (NT 2026.010, 4.8 a 4.12). A linha da unidade tributável segue o XML.
+  const comercial = valoresComerciais(nota);
+  const rows: Row[] = nota.itens.map((it, i) => {
+    const impresso = { ...it, ...comercial.itens[i] };
     const sizes: number[] = [];
     const cells = cols.map((col) => {
       const w = col.w - (col.k === 'desc' ? 1.2 : 0.8);
@@ -193,7 +210,7 @@ export function danfeA4(
         return [it.xProd, ...extra].flatMap((s) => wrap(toWinAnsi(s), 'Times-Roman', size, w));
       }
       // Quatro linhas de 6 pt no máximo; o valor numérico cortado com reticências conta em `cortados`.
-      const r = fit(cellValue(it, col.k), 'Times-Roman', size, w, 4);
+      const r = fit(cellValue(impresso, col.k), 'Times-Roman', size, w, 4);
       probe.count(r);
       sizes.push(r.size);
       return r.lines;
@@ -410,7 +427,7 @@ export function danfeA4(
     const y = fmt.topo;
     const wr = 161;
     c.rect(X, y, wr, 8.5);
-    const recebemos = `RECEBEMOS DE ${nota.emit.xNome} OS PRODUTOS E/OU SERVIÇOS CONSTANTES DA NOTA FISCAL ELETRÔNICA INDICADA AO LADO. EMISSÃO: ${f.data(nota.dhEmi)} VALOR TOTAL: R$ ${f.num(nota.tot.vNF)} DESTINATÁRIO: ${nota.dest?.xNome ?? ''}`;
+    const recebemos = `RECEBEMOS DE ${nota.emit.xNome} OS PRODUTOS E/OU SERVIÇOS CONSTANTES DA NOTA FISCAL ELETRÔNICA INDICADA AO LADO. EMISSÃO: ${f.data(nota.dhEmi)} VALOR TOTAL: R$ ${f.num(comercial.total)} DESTINATÁRIO: ${nota.dest?.xNome ?? ''}`;
     c.block(recebemos, X + 0.6, y + 0.6, wr - 1.2, 7.4, { size: 6, fixo: true });
     c.field(X, y + 8.5, 41, 8.5, 'DATA DE RECEBIMENTO', '');
     c.field(X + 41, y + 8.5, wr - 41, 8.5, 'IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR', '');
@@ -438,7 +455,7 @@ export function danfeA4(
     c.rect(x + 10.2, y0, 10.1, h);
     c.line(x + 10.2, y0 + h * 0.58, x + w, y0 + h * 0.58);
     const recebemos = toWinAnsi(
-      `RECEBEMOS DE ${nota.emit.xNome} OS PRODUTOS E/OU SERVIÇOS CONSTANTES DA NOTA FISCAL ELETRÔNICA INDICADA AO LADO. EMISSÃO: ${f.data(nota.dhEmi)} VALOR TOTAL: R$ ${f.num(nota.tot.vNF)} DESTINATÁRIO: ${nota.dest?.xNome ?? ''}`,
+      `RECEBEMOS DE ${nota.emit.xNome} OS PRODUTOS E/OU SERVIÇOS CONSTANTES DA NOTA FISCAL ELETRÔNICA INDICADA AO LADO. EMISSÃO: ${f.data(nota.dhEmi)} VALOR TOTAL: R$ ${f.num(comercial.total)} DESTINATÁRIO: ${nota.dest?.xNome ?? ''}`,
     );
     const r = fit(recebemos, 'Times-Roman', 6, h - 2, 3);
     if (r.cortado) c.count({ ...r, quebrado: false });
@@ -675,11 +692,12 @@ export function danfeA4(
   function imposto(c: Canvas, y: number): number {
     frame(c, 'CÁLCULO DO IMPOSTO', y, 2 * RH);
     const t = nota.tot;
+    const co = comercial.tot;
     const yy = y + TITLE;
     const v = (s: string | undefined, bold = false): FieldValue => ({ v: f.num(s || '0'), align: 'r', bold });
     const [l1, l2] = fmt.imposto as [Linha, Linha];
-    fields(c, yy, l1, [v(t.vBC), v(t.vICMS), v(t.vBCST), v(t.vST), v(t.vProd)]);
-    fields(c, yy + RH, l2, [v(t.vFrete), v(t.vSeg), v(t.vDesc), v(t.vOutro), v(t.vIPI), v(t.vNF, true)]);
+    fields(c, yy, l1, [v(t.vBC), v(t.vICMS), v(t.vBCST), v(t.vST), v(co.vProd)]);
+    fields(c, yy + RH, l2, [v(co.vFrete), v(co.vSeg), v(co.vDesc), v(co.vOutro), v(t.vIPI), v(comercial.total, true)]);
     return yy + 2 * RH;
   }
 
@@ -768,7 +786,7 @@ export function danfeA4(
     frame(c, paisagem ? 'ISSQN' : 'CÁLCULO DO ISSQN', y, RH);
     const s = nota.issqn;
     const v = (x: string | undefined): FieldValue => ({ v: f.num(x || '0'), align: 'r' });
-    fields(c, y + TITLE, fmt.issqn, [{ v: nota.emit.IM }, v(s?.vServ), v(s?.vBC), v(s?.vISS)]);
+    fields(c, y + TITLE, fmt.issqn, [{ v: nota.emit.IM }, v(comercial.vServ), v(s?.vBC), v(s?.vISS)]);
     return y + TITLE + RH;
   }
 

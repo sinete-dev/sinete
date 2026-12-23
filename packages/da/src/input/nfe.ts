@@ -15,6 +15,7 @@ import type {
 } from '@sinete/schemas/nfe/PL_010i';
 import { NFeElement, nfeProcElement } from '@sinete/schemas/nfe/PL_010i';
 import { ErroDa } from '../errors.ts';
+import { soma2 } from '../format.ts';
 import type { Rec } from './xml.ts';
 import { choice, decodeAs, parse, str, vista } from './xml.ts';
 
@@ -73,8 +74,25 @@ export interface ItemView {
     readonly pCBS: string;
     readonly vCBS: string;
   };
-  /** Imposto Seletivo do item (`IS`), quando há. */
-  readonly is?: { readonly vBCIS: string; readonly pIS: string; readonly vIS: string };
+  /** Parcelas da tributação monofásica do item (`gIBSCBSMono`), na ordem do XML; vazio sem o grupo. */
+  readonly mono: readonly ParcelaMonoView[];
+  /** Imposto Seletivo do item (`IS`), quando há: por percentual, por unidade de medida (`adRemIS`) ou pelos dois. */
+  readonly is?: Readonly<Record<'vBCIS' | 'pIS' | 'adRemIS' | 'uTrib' | 'qTrib' | 'vIS', string>>;
+  /** IBS, CBS e IS do item que somam no `vItem` a partir de 2027 (NT 2025.002, VB01-10), monofásicos inclusive. */
+  readonly vTribPorFora: string;
+  /** Parte do `vTribPorFora` cobrada por unidade de medida (ad rem), que não depende do valor nem do desconto. */
+  readonly vTribPorUnidade: string;
+  /** Serviço (ISSQN), que soma no `vServ`, e não no `vProd` do ICMSTot. */
+  readonly servico: boolean;
+}
+
+/** Tributo monofásico: por percentual, a base é em valor; por unidade de medida (`adRem`), é uma quantidade. */
+export interface ParcelaMonoView {
+  readonly rotulo: string;
+  readonly adRem: boolean;
+  readonly base: string;
+  readonly aliquota: string;
+  readonly valor: string;
 }
 
 export interface IbsCbsTotView {
@@ -222,6 +240,7 @@ function item(d: TNFe_infNFe_det): ItemView {
     pIPI: str(ipiTrib, 'pIPI') ?? '',
     vTotTrib: str(imp, 'vTotTrib') ?? '',
     infAdProd: d.infAdProd ?? '',
+    servico: imp.ISSQN !== undefined,
     ...ibsCbsDoItem(imp),
   };
 }
@@ -232,14 +251,92 @@ function aliquota(g: Rec | undefined, vigente: string): string {
   return str(red, 'pAliqEfet') ?? str(g, vigente) ?? '';
 }
 
-function ibsCbsDoItem(imp: Rec): Pick<ItemView, 'ibscbs' | 'is'> {
+/** Parcelas de `gIBSCBSMono` (NT 2026.010, 4.4): os campos do grupo monofásico no lugar das alíquotas gerais. */
+function monofasia(m: Rec | undefined): ParcelaMonoView[] {
+  const out: ParcelaMonoView[] = [];
+  const parcela = (
+    g: Rec | undefined,
+    rotulo: string,
+    base: string,
+    aliq: string,
+    valor: string,
+    adRem: boolean,
+  ): void => {
+    if (g)
+      out.push({
+        rotulo,
+        adRem,
+        base: str(g, base) ?? '',
+        aliquota: str(g, aliq) ?? '',
+        valor: str(g, valor) ?? '',
+      });
+  };
+  for (const t of ['IBS', 'CBS'] as const) {
+    for (const [grupo, adRem] of [
+      [m?.[`g${t}MonoAdRem`] as Rec | undefined, true],
+      [m?.[`g${t}MonoAdValorem`] as Rec | undefined, false],
+    ] as const) {
+      const padrao = grupo?.gMonoPadrao as Rec | undefined;
+      const reten = grupo?.gMonoReten as Rec | undefined;
+      const b = adRem ? 'q' : 'v';
+      if (t === 'IBS' && !adRem) {
+        parcela(padrao, 'IBS MONO UF', 'vBCMono', 'pAliqMonoUF', 'vIBSMonoUF', false);
+        parcela(padrao, 'IBS MONO MUN', 'vBCMono', 'pAliqMonoMun', 'vIBSMonoMun', false);
+      } else parcela(padrao, `${t} MONO`, `${b}BCMono`, adRem ? `adRem${t}` : 'pAliqMonoCBS', `v${t}Mono`, adRem);
+      parcela(
+        reten,
+        `${t} MONO RETENÇÃO`,
+        `${b}BCMonoReten`,
+        adRem ? `adRem${t}Reten` : 'pAliqMonoReten',
+        `v${t}MonoReten`,
+        adRem,
+      );
+      parcela(grupo?.gMonoRet as Rec | undefined, `${t} MONO RETIDO ANTES`, '', '', `v${t}MonoRet`, adRem);
+      // Mistura de EAC fora do percentual obrigatório: a base é quantidade também no ad valorem (UB94a, UB104a).
+      const bio = grupo?.gpBioDiferenca as Rec | undefined;
+      parcela(bio, `${t} MONO DIF. EAC`, 'qBCBioComb', '', `v${t}Diferenca`, true);
+    }
+  }
+  return out;
+}
+
+/** Parte ad rem do que o item soma no total: a do IS e a de cada tributo monofásico. */
+function tributoPorUnidade(is: Rec | undefined, m: Rec | undefined): string {
+  const partes: string[] = [];
+  if (is?.adRemIS !== undefined) {
+    const vIS = Number(str(is, 'vIS') ?? 0);
+    const adRem = Number(str(is, 'adRemIS')) * Number(str(is, 'qTrib') ?? 0);
+    partes.push((is.pIS === undefined ? vIS : Math.min(vIS, adRem)).toFixed(2));
+  }
+  for (const t of ['IBS', 'CBS'] as const) {
+    const g = m?.[`g${t}MonoAdRem`] as Rec | undefined;
+    if (g === undefined) continue;
+    const total = str(m, `vTot${t}MonoItem`) ?? '0';
+    const v = soma2(str(g.gMonoPadrao as Rec, `v${t}Mono`), str(g.gMonoReten as Rec, `v${t}MonoReten`));
+    // Só com o grupo ad rem, o total do item é todo por unidade; com os dois, a parte dele.
+    partes.push(m?.[`g${t}MonoAdValorem`] === undefined || Number(v) > Number(total) ? total : v);
+  }
+  return soma2(...partes);
+}
+
+function ibsCbsDoItem(imp: Rec): Pick<ItemView, 'ibscbs' | 'is' | 'mono' | 'vTribPorFora' | 'vTribPorUnidade'> {
   const ib = imp.IBSCBS as Rec | undefined;
   const is = imp.IS as Rec | undefined;
   const g = ib?.gIBSCBS as Rec | undefined;
   const uf = g?.gIBSUF as Rec | undefined;
   const mun = g?.gIBSMun as Rec | undefined;
   const cbs = g?.gCBS as Rec | undefined;
+  const m = ib?.gIBSCBSMono as Rec | undefined;
   return {
+    mono: monofasia(m),
+    vTribPorUnidade: tributoPorUnidade(is, m),
+    vTribPorFora: soma2(
+      str(g, 'vIBS'),
+      str(cbs, 'vCBS'),
+      str(is, 'vIS'),
+      str(m, 'vTotIBSMonoItem'),
+      str(m, 'vTotCBSMonoItem'),
+    ),
     ...(ib
       ? {
           ibscbs: {
@@ -254,7 +351,18 @@ function ibsCbsDoItem(imp: Rec): Pick<ItemView, 'ibscbs' | 'is'> {
           },
         }
       : {}),
-    ...(is ? { is: { vBCIS: str(is, 'vBCIS') ?? '', pIS: str(is, 'pIS') ?? '', vIS: str(is, 'vIS') ?? '' } } : {}),
+    ...(is
+      ? {
+          is: {
+            vBCIS: str(is, 'vBCIS') ?? '',
+            pIS: str(is, 'pIS') ?? '',
+            adRemIS: str(is, 'adRemIS') ?? '',
+            uTrib: str(is, 'uTrib') ?? '',
+            qTrib: str(is, 'qTrib') ?? '',
+            vIS: str(is, 'vIS') ?? '',
+          },
+        }
+      : {}),
   };
 }
 

@@ -27,8 +27,9 @@
       "paginas": 1
     },
     "ibscbs-st": {
-      "sha256": "ff5433ec5413b63b8ad793d5dbdb91380bf9b1808c4abd49299f2da04d738b2a",
-      "paginas": 1
+      "sha256": "45d40fbb9a8a8e4c188d596a53780896c92c1578184d08914b2d972c8fe102ea",
+      "paginas": 1,
+      "poppler": "24.02.0"
     },
     "issqn-locais": {
       "sha256": "60a96bec720f16ca218b61959c71215c23990971e0d30edcabc128fb9ff77a67",
@@ -43,16 +44,18 @@
       "paginas": 1
     },
     "paisagem": {
-      "sha256": "cc1bf802a8bea563210013c470fd982fb398e9f0562d7e49b6ef5f3e748bbcd6",
-      "paginas": 3
+      "sha256": "06edf9b94a4bfbbf22e4562d304dfa6b58ba04d187e19308188a82b1dbfc7935",
+      "paginas": 3,
+      "poppler": "24.02.0"
     },
     "simplificado": {
       "sha256": "4731e6aa0b372ee3d31854a381dd346cc72c1c63488b20cf2e4fa656121fe408",
       "paginas": 1
     },
     "nfce": {
-      "sha256": "b39f6205e046b84b27230cc909a683cab64c66878bd12dd6e29cfd9a4156816f",
-      "paginas": 1
+      "sha256": "77fd39566871c2cd216965b44bf5a89a7952bb34031338919c7ae185a62606f6",
+      "paginas": 1,
+      "poppler": "24.02.0"
     },
     "nfce-contingencia": {
       "sha256": "ee42a0552d4a07d268faaa52d73e9389e74f52ec990c9cf1c01be5571e73aedd",

@@ -312,8 +312,8 @@ describe('formatos em bobina e simplificados', () => {
       'Consulte pela Chave de Acesso em',
       'CONSUMIDOR CPF: 111.444.777-35',
       'Protocolo de autorização: 135260000000001',
-      '(+) CBS R$',
-      '(+) IBS R$',
+      'TRIBUTOS MERAMENTE INFORMATIVOS (Já incluídos no valor a pagar) CBS R$',
+      'IBS UF R$',
       'Valor a Pagar R$',
       'Troco R$',
       'Pagamento Instantâneo (PIX) Dinâmico',
@@ -322,7 +322,9 @@ describe('formatos em bobina e simplificados', () => {
       expect(t).toContain(s);
     }
     expect(doc.paginas[0]?.ops.some((o) => o.t === 'qr')).toBe(true);
-    // Figura 4 da NT 2026.003: o valor a pagar soma CBS, IBS e IS (vNFTot), não é o vNF.
+    // Manual do DANFE NFC-e 6.1, 3.1.3: o valor a pagar é o vNFTot, com CBS, IBS e IS, e os tributos não somam de novo.
+    expect(t).not.toContain('(+)');
+    expect(t.indexOf('Troco R$')).toBeLessThan(t.indexOf('TRIBUTOS MERAMENTE'));
     expect(t).toContain('Valor a Pagar R$ 1.059,00');
     expect(t).not.toContain('Valor a Pagar R$ 1.049,00');
   });
