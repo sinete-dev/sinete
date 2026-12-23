@@ -517,7 +517,7 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
         // Com a memória, o segundo 999 já alerta. Sem ela, vale o limite de tentativas da política.
         expect(avisos.map((a) => [a.aviso?.motivo, a.tentativas])).toEqual([['999-repetido', lembra ? 1 : 3]]);
         expect(avisos[0]?.aviso?.mensagem).toContain('número está preso');
-        expect(avisos[0]?.aviso?.mensagem).toContain('217');
+        expect(avisos[0]?.aviso?.mensagem).toContain('descartar');
         expect((await c.store.ler('nfe', 'nota-999'))?.id).toBe(d.id);
       });
     }
@@ -580,6 +580,53 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       await expect(c.emissor.descartar('nota-999')).rejects.toBeInstanceOf(ErroTransmissaoEmAndamento);
       await c.store.soltar(trava);
       expect((await c.store.ler('nfe', 'nota-999'))?.id).toBe(d.id);
+    });
+
+    /** Uma execução do job, 10 minutos (ou `min`) depois. Devolve o motivo do alerta, se houve. */
+    async function job(c: Cenario, min = 10): Promise<string | undefined> {
+      c.clock.avancar(min * 60_000);
+      let motivo: string | undefined;
+      await retomarPendentes({
+        store: c.store,
+        relogio: c.clock,
+        usarEmissor: (_r, fn) => fn(c.emissor),
+        aoAlertar: (_r, _u, _t, aviso) => {
+          motivo = aviso?.motivo;
+        },
+      });
+      return motivo;
+    }
+
+    test('o alerta comum já saiu na queda: o 999 que se repete depois ainda avisa, uma vez', async () => {
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+      await c.emissor.emitir('nota-999', n(86));
+      expect([await job(c), await job(c), await job(c)]).toEqual([undefined, undefined, 'sem-desfecho']);
+      c.sim.limparFalhas();
+      expect([await job(c, 61), await job(c, 61), await job(c, 61)]).toEqual([undefined, '999-repetido', undefined]);
+    });
+
+    test('o primeiro 999 na terceira tentativa não gasta o alerta: o segundo avisa com o motivo certo', async () => {
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+      await c.emissor.emitir('nota-999', n(87));
+      expect([await job(c), await job(c)]).toEqual([undefined, undefined]);
+      c.sim.limparFalhas();
+      expect([await job(c), await job(c)]).toEqual([undefined, '999-repetido']);
+    });
+
+    test('999 na própria consulta: o alerta não diz que a nota não consta', async () => {
+      const c = await cenario(
+        {},
+        {
+          responder: (caminho, r) =>
+            caminho.endsWith('/NFeConsultaProtocolo4') ? trocarPorRecusa(r, '999', 'protNFe') : r,
+        },
+      );
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+      await c.emissor.emitir('nota-999', n(88));
+      c.sim.limparFalhas();
+      expect([await job(c), await job(c), await job(c)]).toEqual([undefined, undefined, 'sem-desfecho']);
     });
 
     test('a nota não entrou: a retomada consulta, reenvia o mesmo XML, e ele é autorizado', async () => {

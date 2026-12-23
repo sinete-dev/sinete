@@ -43,7 +43,7 @@ Códigos que podem vir em `pendente` nesta versão, somando as outras mudanças 
 - O 114 só fica pendente na mesma chamada do envio sem resposta, ou no documento impresso.
 - Quando a consulta da chave não decide, o `cStat` é o dela, e pode ser outro.
 - Em emissão normal, 108, 109 e 656 (678 no MDF-e) na primeira resposta continuam `recusado`: a SEFAZ recusa antes de processar a nota.
-- **O custo do 999: o número fica preso.** Quando o 999 vem sempre, a retomada não libera o número, e `emitir` com a mesma `ref` reenvia o XML gravado e ignora a entrada corrigida. Quem libera é uma pessoa: confirma com `consultar` que a chave não consta (217), descarta os bytes com a trava e emite a nota corrigida com o mesmo número. O exemplo está no guia da retomada.
+- **O custo do 999: o número fica preso.** Quando o 999 vem sempre, a retomada não libera o número, e `emitir` com a mesma `ref` reenvia o XML gravado e ignora a entrada corrigida. Quem libera é uma pessoa: chama `emissor.descartar(ref)` e emite a nota corrigida com o mesmo número. O exemplo está no guia da retomada.
 - **O alerta diz por quê.** `aoAlertar` recebe um quarto argumento, `aviso`, com `motivo` (`999-repetido`, `divergente` ou `sem-desfecho`) e `mensagem`. O `999-repetido` alerta na segunda vez, se o store implementa `recusaRecente`. Quem usa os três argumentos de antes não muda nada.
 
 Fontes: MOC 7.0 Anexo I, tabela 4.4.2, itens 4.3.1 e 4.3.4 e regras B03 e B04.

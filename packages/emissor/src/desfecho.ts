@@ -122,6 +122,11 @@ export interface DesfechoPendente<B = unknown> extends DesfechoBase {
    * ver, mais que o motivo da pendência.
    */
   readonly anterior?: { readonly cStat: string; readonly xMotivo: string };
+  /**
+   * A consulta respondeu que o documento não consta, e o `cStat` é a recusa do envio, que não basta para liberar o
+   * número. Sem o campo, o `cStat` pode ser da própria consulta, e o documento pode existir.
+   */
+  readonly naoConsta?: true;
   readonly bruto?: B;
 }
 

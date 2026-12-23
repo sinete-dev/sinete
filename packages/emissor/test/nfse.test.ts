@@ -342,6 +342,21 @@ describe('criarEmissorNfse contra a NFS-e simulada, HTTPS com mTLS', () => {
     expect([r.recuperado, r.cStat, r.evento.tpEvento]).toEqual([true, '100', '101101']);
   });
 
+  test('E0802 (o id do evento já existe) que a consulta ainda não mostra fica pendente', async () => {
+    const s = await cenario();
+    const d = gerada(await s.emissor.emitir('nfse-11', dps({ nDPS: '11' })));
+    const chave = d.protocolo.chaveAcesso;
+    const original = s.emissor.cliente.cancelar;
+    const recusa = { tipo: 'recusado', cStat: 'E0802', xMotivo: 'x', erros: [], statusHttp: 400 };
+    Object.assign(s.emissor.cliente, { cancelar: async () => recusa });
+    const p = { chave, cMotivo: '1', xMotivo: 'Erro na emissão da nota de teste' } as const;
+    const r = await s.emissor.cancelar(p);
+    expect(r).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat: 'E0802' });
+    // O evento aparece na consulta: o mesmo pedido volta registrado.
+    await original.call(s.emissor.cliente, { ...p, autor: { CNPJ: s.emissor.titular.cnpj as string } });
+    expect(await s.emissor.cancelar(p)).toMatchObject({ tipo: 'registrado', recuperado: true });
+  });
+
   test('resposta perdida e nova tentativa: a E0840 da segunda leva ao evento que a Sefin já tinha registrado', async () => {
     const s = await cenario({ timeoutMs: 400 });
     const d = gerada(await s.emissor.emitir('nfse-10', dps({ nDPS: '10' })));
