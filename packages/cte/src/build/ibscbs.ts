@@ -72,7 +72,8 @@ const LOCAL_PROVISORIO: LocalDaOperacao = { uf: 'DF', cMun: '5300108' };
 
 /** O primeiro dos locais que não é no exterior, ou o do emitente. */
 function localDaPrestacao({ locais, emitente }: Pick<ItemDoPedido, 'locais' | 'emitente'>): LocalDaOperacao {
-  const m = locais.find((x) => x.UF !== 'EX') ?? emitente.endereco;
+  if (locais.length > 0 && locais[0] === undefined) return LOCAL_PROVISORIO;
+  const m = locais.find((x) => x !== undefined && x.UF !== 'EX') ?? emitente.endereco;
   return ehUf(m.UF) && /^\d{7}$/.test(m.cMun) && m.cMun.startsWith(ufPorSigla(m.UF)?.cUF ?? '-')
     ? { uf: m.UF, cMun: m.cMun }
     : LOCAL_PROVISORIO;
@@ -230,8 +231,9 @@ export interface ItemIbsCbs {
   /**
    * Municípios que podem ser o local da operação, na ordem. No transporte de carga, o término e, com ele no exterior, o
    * início (NT 2026.004, item 8). No de passageiros, o início (LC 214/2025, art. 11, VI).
+   * O primeiro sem valor é o que falta na entrada e já tem ocorrência.
    */
-  readonly locais: readonly Pick<Municipio, 'cMun' | 'UF'>[];
+  readonly locais: readonly (Pick<Municipio, 'cMun' | 'UF'> | undefined)[];
 }
 
 interface Contexto {

@@ -5,12 +5,13 @@
  */
 
 import type { Ocorrencia } from '@sinete/core';
+import { ehUf } from '@sinete/core';
 import { conferirPercurso } from '@sinete/mdfe';
 import type { ComplexType, DescricaoModuloSchema } from '@sinete/schemas';
 import ibsCbs from '../data/ibs-cbs.json' with { type: 'json' };
 import regras from '../data/regras.json' with { type: 'json' };
 import doOs from '../data/regras-os.json' with { type: 'json' };
-import { D1104, D1302, D1302_OPC, Decimal, formatarDecimal } from '../decimal.ts';
+import { D1104, D1302, Decimal, formatarDecimal } from '../decimal.ts';
 import type { RegraMoc } from '../issues.ts';
 import type {
   DadosCteOs,
@@ -126,7 +127,8 @@ interface Contexto {
   readonly abertura: Abertura;
   readonly emitente: string | undefined;
   readonly emissao: Emissao;
-  readonly vTPrest: Decimal;
+  /** Sem valor quando o da entrada já tem ocorrência. */
+  readonly vTPrest: Decimal | undefined;
 }
 
 /** Uma chave relacionada, que tem de ser do emitente deste CT-e. */
@@ -145,6 +147,8 @@ function chaveDoEmitente(
   return lida.chave;
 }
 
+const ufValida = (uf: string): boolean => uf === 'EX' || ehUf(uf);
+
 /** Locais, percurso e tomador que cada tipo de serviço exige. */
 function conferirServico(ctx: Ctx, entrada: DadosCteOs, modal: ModalOs): void {
   const { tpServ, inicio, fim, percurso = [] } = entrada;
@@ -162,7 +166,8 @@ function conferirServico(ctx: Ctx, entrada: DadosCteOs, modal: ModalOs): void {
     exigir('tomador', 'o transporte de pessoas e o de valores informam o tomador', ['H022', '757']);
   }
   const validas = percurso.map((uf, n) => ctx.uf(uf, `percurso[${n}]`)).every(Boolean);
-  if (inicio === undefined || fim === undefined || !validas) return;
+  // A UF inválida já tem ocorrência própria.
+  if (inicio === undefined || fim === undefined || !validas || !(ufValida(inicio.UF) && ufValida(fim.UF))) return;
   // Em branco, só é erro no rodoviário de pessoas (H021). Preenchido, a ordem vale para todos.
   if (percurso.length === 0 && !(tpServ === PESSOAS && modal === 'rodoviario')) return;
   const trecho = conferirPercurso(inicio.UF, percurso, fim.UF);
@@ -222,7 +227,8 @@ function autorizacao(ctx: Ctx, a: { readonly TAF?: string; readonly NroRegEstadu
 
 /** A autorização que a viagem de pessoas pede: a estadual dentro da UF, e a da ANTT entre UFs. */
 function conferirAutorizacao({ ctx }: Contexto, r: RodoviarioOs, inicio: string, fim: string): void {
-  if (inicio === 'EX' || fim === 'EX') return;
+  // A do exterior não tem regra, e a inválida já tem ocorrência própria.
+  if (!(ehUf(inicio) && ehUf(fim))) return;
   const [campo, mensagem, regra]: readonly ['TAF' | 'NroRegEstadual', string, RegraMoc] =
     inicio === fim
       ? ['NroRegEstadual', 'a viagem dentro da UF informa o registro estadual', ['H023', '839']]
@@ -247,7 +253,9 @@ function montarRodoviario(c: Contexto, r: RodoviarioOs, entrada: DadosCteOsNorma
   const p = v?.proprietario;
   const onde = 'rodoviario.veiculo.proprietario';
   if (v?.UF !== undefined) ctx.uf(v.UF, 'rodoviario.veiculo.UF');
-  if (p?.UF !== undefined) ctx.uf(p.UF, `${onde}.UF`);
+  const ufDoDono = p?.UF !== undefined && ctx.uf(p.UF, `${onde}.UF`);
+  // Nenhuma regra do MOC cobre esta IE: a ocorrência sai com o código do validador.
+  const ie = p?.IE !== undefined && ufDoDono ? ctx.ie(p.IE, p.UF, `${onde}.IE`, undefined, true) : p?.IE;
   return clean({
     ...autorizacao(ctx, r, 'rodoviario'),
     veic:
@@ -263,7 +271,7 @@ function montarRodoviario(c: Contexto, r: RodoviarioOs, entrada: DadosCteOsNorma
                     ...ctx.doc(p, onde),
                     ...autorizacao(ctx, p, onde),
                     xNome: p.xNome,
-                    IE: p.IE,
+                    IE: ie,
                     UF: p.UF,
                     tpProp: p.tpProp,
                   }),
@@ -329,9 +337,10 @@ function montarGtve(c: Contexto, entrada: DadosCteOsNormal): Obj[] | undefined {
       }),
     };
   });
+  // Com erro num componente ou no valor da prestação, a comparação não quer dizer nada.
+  if (vTPrest === undefined || ctx.issues.list.length > antes) return grupos;
   const d = soma.sub(vTPrest);
-  // Com erro num componente, a soma não quer dizer nada.
-  if (ctx.issues.list.length === antes && (d.isNegative() ? d.neg() : d).cmp(TOLERANCIA_GTVE) > 0) {
+  if ((d.isNegative() ? d.neg() : d).cmp(TOLERANCIA_GTVE) > 0) {
     ctx.issues.regra(
       'gtve',
       'valor_divergente',
@@ -386,7 +395,7 @@ function montarFederais(ctx: Ctx, f: TributosFederais | undefined, exigeInss: bo
   }
   if (f === undefined) return undefined;
   const valor = (campo: keyof TributosFederais): string | undefined =>
-    ctx.texto(f[campo], `impostos.federais.${campo}`, D1302_OPC);
+    ctx.texto(f[campo], `impostos.federais.${campo}`, D1302);
   const grupo = clean({
     vPIS: valor('vPIS'),
     vCOFINS: valor('vCOFINS'),
@@ -401,13 +410,13 @@ function montarFederais(ctx: Ctx, f: TributosFederais | undefined, exigeInss: bo
  * Locais que decidem a alíquota do IBS e da CBS. No transporte de pessoas, e no excesso de bagagem que o acompanha, o início
  * (LC 214/2025, art. 11, VI). No de valores, o fim (NT 2025.001, item 14). Com `ibsCbs` e sem nenhum dos dois, falta dado.
  */
-function locaisDaOperacao(ctx: Ctx, entrada: DadosCteOs): readonly NonNullable<DadosCteOs['inicio']>[] {
+function locaisDaOperacao(ctx: Ctx, entrada: DadosCteOs): readonly DadosCteOs['inicio'][] {
   const { inicio, fim, tpServ } = entrada;
   const preferido = tpServ === VALORES ? 'fim' : 'inicio';
   if (entrada.impostos.ibsCbs !== undefined && tpServ === BAGAGEM && inicio === undefined) {
     ctx.issues.add('inicio', 'campo_obrigatorio', 'o IBS e a CBS dependem do município de início');
   }
-  return (preferido === 'fim' ? [fim, inicio] : [inicio, fim]).filter((m) => m !== undefined);
+  return preferido === 'fim' ? [fim, inicio] : [inicio, fim];
 }
 
 /** Monta o CT-e OS. Devolve as ocorrências, todas de uma vez, em vez do documento quando alguma regra falha. */
@@ -434,7 +443,9 @@ export async function montarCteOs(entrada: DadosCteOs, opcoes: MontarCteOpcoes):
 
   const tomador = entrada.tomador === undefined ? undefined : montarTomadorDoOs(ctx, entrada.tomador);
   const docDoTomador: Doc | undefined = tomador?.doc;
+  const antes = issues.list.length;
   const valores = lerValores(ctx, entrada);
+  const valoresLidos = issues.list.length === antes;
   const tributos = await montarIbsCbs(
     {
       ctx,
@@ -469,7 +480,7 @@ export async function montarCteOs(entrada: DadosCteOs, opcoes: MontarCteOpcoes):
     abertura,
     emitente: numeroDoEmitente,
     emissao,
-    vTPrest: valores.vTPrest,
+    vTPrest: valoresLidos ? valores.vTPrest : undefined,
   };
   const { icmsUfFim } = impostos;
   const grupos = {

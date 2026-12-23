@@ -275,6 +275,43 @@ describe('regras do serviço', () => {
   });
 });
 
+describe('uma ocorrência por erro', () => {
+  test('valor da prestação inválido não acusa a soma das GTV-e', async () => {
+    expect(await achados(valores({ prestacao: { vTPrest: 'abc' } }))).toEqual(['prestacao.vTPrest decimal_invalido']);
+  });
+
+  test('UF inválida não acusa o percurso nem a autorização', async () => {
+    const semUf = { ...inicio, UF: 'XX' };
+    expect(await achados(pessoas({ inicio: semUf }))).toEqual(['inicio.UF campo_invalido']);
+    expect(await achados(pessoas({ inicio: semUf, rodoviario: ESTADUAL }))).toEqual(['inicio.UF campo_invalido']);
+  });
+
+  test('sem o município da alíquota, o total não é comparado', async () => {
+    const e = pessoas({
+      inicio: undefined,
+      prestacao: { vTPrest: '3000.00', vRec: '3000.00' },
+      impostos: { ...impostos, ibsCbs: { CST: '000', cClassTrib: '000001', vBC: '3000.00' } },
+    });
+    expect(await achados(e, opcoes({}, '2027-06-01T10:00:00-04:00'))).toEqual(['inicio H019/751']);
+  });
+
+  test('IE do proprietário do veículo', async () => {
+    const com = (IE: string): DadosCteOs => {
+      const proprietario = { CNPJ: CNPJ_TERCEIRO, xNome: 'LOCADORA', TAF: RODO.TAF, IE, UF: 'SP', tpProp: '2' };
+      return pessoas({ rodoviario: { ...RODO, veiculo: { placa: 'AAA0A00', proprietario } } });
+    };
+    const { infCTeNorm } = (await osMontado(com('110.042.490.114'))).infCte;
+    expect(infCTeNorm?.infModal?.rodoOS.veic?.prop?.IE).toBe('110042490114');
+    expect(await achados(com('110042490115'))).toEqual(['rodoviario.veiculo.proprietario.IE ie_dv_invalido']);
+  });
+
+  test('tributo federal zerado', async () => {
+    const federais = { vPIS: '0', vCOFINS: '0', vIR: '0', vINSS: '0', vCSLL: '0.00' };
+    const { imp } = (await osMontado(pessoas({ impostos: { ...impostos, federais } }))).infCte;
+    expect(Object.values(imp.infTribFed ?? {})).toEqual(Array(5).fill('0.00'));
+  });
+});
+
 describe('IBS e CBS', () => {
   const ibsCbs = { CST: '000', cClassTrib: '000001', vBC: '3000.00' };
   const imposto = { ...impostos, ibsCbs };

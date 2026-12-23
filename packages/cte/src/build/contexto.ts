@@ -97,7 +97,7 @@ export class Ctx {
   }
 
   /** Inscrição estadual conferida pela UF e normalizada (`ISENTO` quando aceito). */
-  ie(valor: string, uf: string, caminho: string, regra: RegraMoc, aceitarIsento: boolean): string {
+  ie(valor: string, uf: string, caminho: string, regra: RegraMoc | undefined, aceitarIsento: boolean): string {
     if (!ehUf(uf)) {
       this.issues.add(caminho, 'ie_invalida', 'participante do exterior não tem inscrição estadual');
       return valor;
