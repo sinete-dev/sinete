@@ -306,6 +306,8 @@ if (r.tipo !== 'autorizado') throw new Error(`${r.cStat} ${r.xMotivo}`);
 
 Quando uma empresa é sucedida por várias, a nota de transferência de crédito de uma sucessora depende da resposta das outras. `responderTransferenciaSucessao` registra essa resposta: `tributo: 'IBS'` (212110) ou `tributo: 'CBS'` (212120), com `aceita: true` ou `false`. Cada tributo tem a própria resposta. Uma nova substitui a anterior e leva o `nSeqEvento` seguinte. O evento não se cancela.
 
+A numeração é da nota e do tributo, comum a todas as sucessoras, porque o autor não entra no `Id` do evento. Se duas respondem à mesma nota, a segunda usa o número 2. O 573 pode ser a resposta de outra sucessora, com o valor contrário: confira de quem é antes de dar a sua por registrada. A NT não diz se a resposta de uma sucessora substitui a da outra, então confirme com a SVRS antes de depender das duas.
+
 ## Monofasia de combustíveis
 
 Na CST 620, IBS e CBS vão em `classificacao.gIBSCBSMono`, com os nomes do leiaute. Você informa bases, quantidades e alíquotas. O sinete calcula os valores e os totais, e confere quais grupos o `cClassTrib` exige.
