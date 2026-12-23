@@ -60,6 +60,7 @@ import type {
   ComprovanteEntregaCte,
   InsucessoEntregaCte,
   PrestacaoDesacordoCte,
+  RegistroMultimodalCte,
 } from './eventos-operacao.ts';
 import {
   prepararCancelamentoDoComprovante,
@@ -68,6 +69,7 @@ import {
   prepararComprovante,
   prepararDesacordo,
   prepararInsucesso,
+  prepararRegistroMultimodal,
 } from './eventos-operacao.ts';
 import type { DocumentoAssinado } from './proc.ts';
 import { avulso, documentoAssinadoCte, embutido, envelope } from './proc.ts';
@@ -201,6 +203,11 @@ export interface ClienteCte {
    * outra com o sequencial seguinte.
    */
   cartaCorrecao(pedido: CartaCorrecaoCte, opcoes?: EnvioOpcoes): Promise<ResultadoEventoCte>;
+  /**
+   * Registro do multimodal (110160), do operador, no CT-e do modal multimodal. Os registros se somam, até 20. O serviço
+   * cujo CT-e já aponta o multimodal (`multimodais`) não precisa dele.
+   */
+  registroMultimodal(pedido: RegistroMultimodalCte, opcoes?: EnvioOpcoes): Promise<ResultadoEventoCte>;
   /** Comprovante de entrega (110180): um só por CT-e, até ser cancelado. */
   comprovanteEntrega(pedido: ComprovanteEntregaCte, opcoes?: EnvioOpcoes): Promise<ResultadoEventoCte>;
   /** Cancela o comprovante de entrega (110181). */
@@ -383,6 +390,10 @@ export function criarClienteCte(opcoesDoCliente: ClienteCteOpcoes): ClienteCte {
 
     async comprovanteEntrega(p: ComprovanteEntregaCte, opcoes: EnvioOpcoes = {}): Promise<ResultadoEventoCte> {
       return enviarEvento(p.chave, prepararComprovante(p), opcoes.signal);
+    },
+
+    async registroMultimodal(p: RegistroMultimodalCte, opcoes: EnvioOpcoes = {}): Promise<ResultadoEventoCte> {
+      return enviarEvento(p.chave, prepararRegistroMultimodal(p), opcoes.signal);
     },
 
     async cancelarComprovanteEntrega(

@@ -1,5 +1,5 @@
 /**
- * Regras de cada tipo de evento no simulador (MOC CT-e 4.00 Visão Geral, itens 6.2, 6.4 a 6.6, 6.8 e 6.9, NT 2023.002 e NT
+ * Regras de cada tipo de evento no simulador (MOC CT-e 4.00 Visão Geral, itens 6.2 a 6.6, 6.8 e 6.9, NT 2023.002 e NT
  * 2026.004), depois das gerais. Fora do simulador: situação das NF-e e dos MDF-e.
  */
 
@@ -132,6 +132,7 @@ export async function regrasDoTipo(
       .some((c) => campoVedadoNaCartaCorrecao(texto(c, 'grupoAlterado'), texto(c, 'campoAlterado')));
     if (vedada) return statusSim('681');
   }
+  if (tpEvento === '110160' && cte.modal !== '06') return statusSim('679');
   const [cancelamento] = eventosEmVigor(estado, cte.chave, '110111');
   if (cancelamento !== undefined) {
     return statusSim('218', { nProt: cancelamento.nProt, dhCanc: cancelamento.dhRegEvento });

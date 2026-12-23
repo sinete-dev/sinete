@@ -1,7 +1,7 @@
 {
   "descricao": "Eventos do CT-e que o cliente envia: elemento do detEvento, descrição, maior nSeqEvento, se a SVC aceita (a N09 só deixa o cancelamento), o autor e, quando só um autorizador recebe o evento de qualquer UF, qual é.",
   "fontes": [
-    "MOC CT-e 4.00 Visão Geral, item 5.1.5 (N09, N17 e N19) e a regra O01 dos itens 6.2 (cancelamento), 6.4 (carta de correção), 6.5 e 6.6 (desacordo), 6.8 e 6.9 (comprovante de entrega)",
+    "MOC CT-e 4.00 Visão Geral, item 5.1.5 (N09, N17 e N19) e a regra O01 dos itens 6.2 (cancelamento), 6.3 (registro multimodal), 6.4 (carta de correção), 6.5 e 6.6 (desacordo), 6.8 e 6.9 (comprovante de entrega)",
     "NT 2023.002 v1.01, itens 2 e 3, regra O01 (insucesso na entrega)",
     "NT 2026.004 v1.02, itens 10 e 11 (crédito presumido): homologação em 01/02/2027 e produção em 01/03/2027"
   ],
@@ -17,6 +17,13 @@
     "110110": {
       "elemento": "evCCeCTe",
       "descEvento": "Carta de Correcao",
+      "maxSeq": 20,
+      "svc": false,
+      "autor": "emitente"
+    },
+    "110160": {
+      "elemento": "evRegMultimodal",
+      "descEvento": "Registro Multimodal",
       "maxSeq": 20,
       "svc": false,
       "autor": "emitente"

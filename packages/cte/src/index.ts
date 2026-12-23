@@ -119,6 +119,7 @@ export type {
   ComprovanteEntregaCte,
   InsucessoEntregaCte,
   PrestacaoDesacordoCte,
+  RegistroMultimodalCte,
 } from './services/eventos-operacao.ts';
 export { hashDaEntrega } from './services/eventos-operacao.ts';
 export type { DocumentoAssinado } from './services/proc.ts';
