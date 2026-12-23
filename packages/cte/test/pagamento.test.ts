@@ -164,5 +164,26 @@ describe('simulador', () => {
     expect((await enviar(s, 4, { ...multa(chave), tomador: { papel: 'remetente', indIEToma: '1' } })).r).toBe(
       'recusado 1079',
     );
+    // A NT v1.02 riscou a igualdade do tipo do CT-e e do serviço, e pôs no lugar a do modal. O registro muda à mão.
+    const registro = s.sim.cte(chave) as { xml: string };
+    const { xml } = registro;
+    for (const [nCT, de, para, esperado] of [
+      [5, '<tpServ>0<', '<tpServ>1<', 'autorizado 100'],
+      [6, '<tpCTe>0<', '<tpCTe>3<', 'autorizado 100'],
+      [7, '<modal>01<', '<modal>05<', 'recusado 1083'],
+    ] as const) {
+      expect(xml).toContain(de);
+      registro.xml = xml.replace(de, para);
+      expect([para, (await enviar(s, nCT, multa(chave))).r]).toEqual([para, esperado]);
+    }
+    // No Simplificado a classificação está em cada prestação, e a NT manda não a conferir (1081).
+    const comIbs = {
+      ...multa(chave),
+      impostos: { icms: { CST: '41' }, ibsCbs: { CST: '000', cClassTrib: '000001', vBC: '1' } },
+    };
+    registro.xml = xml;
+    expect((await enviar(s, 8, comIbs)).r).toBe('recusado 1081');
+    registro.xml = xml.replace('<tpCTe>0<', '<tpCTe>5<');
+    expect((await enviar(s, 9, comIbs)).r).toBe('autorizado 100');
   });
 });

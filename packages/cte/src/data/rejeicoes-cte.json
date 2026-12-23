@@ -760,7 +760,7 @@
       ],
       "categoria": "regra-negocio",
       "causaProvavel": "O CT-e foi transmitido mais de 168 horas depois da data de emissão.",
-      "comoCorrigir": "Monte o CT-e com a data de emissão atual, assine e transmita. Se ele ficou preso em contingência off-line, veja o prazo da regra na UF.",
+      "comoCorrigir": "Monte o CT-e com a data de emissão atual, assine e transmita. O CT-e off-line (tpEmis 2) não entra nesta regra: fora do prazo ele volta autorizado, com o 150.",
       "referencia": "MOC CT-e 4.00 Anexo I, regra G103",
       "orientacao": "Emita o CT-e de novo com a data de hoje. A SEFAZ só aceita documentos emitidos há até 7 dias."
     },
@@ -9308,7 +9308,7 @@
     {
       "codigo": "1082",
       "efeito": "rejeicao",
-      "mensagem": "Tipo de CTe do CTe referenciado deve ser o mesmo do CTe de Multa e Juros",
+      "mensagem": "Tipo de CTe de Multa e Juros deve ser Normal",
       "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"
@@ -9316,7 +9316,7 @@
     {
       "codigo": "1083",
       "efeito": "rejeicao",
-      "mensagem": "Tipo de Serviço do CTe referenciado deve ser o mesmo do CTe de Multa e Juros",
+      "mensagem": "Modal do CTe referenciado deve ser o mesmo do CTe de Multa e Juros",
       "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"

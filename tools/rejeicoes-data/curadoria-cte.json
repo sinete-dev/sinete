@@ -4,8 +4,7 @@
     "886": "Termina em 'CTe OS'.",
     "887": "Termina em 'CTe OS'.",
     "943": "O marcador do item abre com chave no PDF oficial.",
-    "950": "O marcador do item abre com chave no PDF oficial.",
-    "1083": "A regra traz uma segunda mensagem ('Modal do CTe referenciado deve ser o mesmo do CTe de Multa e Juros') na mesma célula, para a segunda condição."
+    "950": "O marcador do item abre com chave no PDF oficial."
   },
   "mensagens": {
     "678": {
@@ -71,7 +70,7 @@
     },
     "228": {
       "causaProvavel": "O CT-e foi transmitido mais de 168 horas depois da data de emissão.",
-      "comoCorrigir": "Monte o CT-e com a data de emissão atual, assine e transmita. Se ele ficou preso em contingência off-line, veja o prazo da regra na UF.",
+      "comoCorrigir": "Monte o CT-e com a data de emissão atual, assine e transmita. O CT-e off-line (tpEmis 2) não entra nesta regra: fora do prazo ele volta autorizado, com o 150.",
       "referencia": "MOC CT-e 4.00 Anexo I, regra G103",
       "orientacao": "Emita o CT-e de novo com a data de hoje. A SEFAZ só aceita documentos emitidos há até 7 dias."
     },
@@ -233,6 +232,14 @@
     }
   },
   "correcoes": {
+    "1082": {
+      "mensagem": "Tipo de CTe de Multa e Juros deve ser Normal",
+      "motivo": "A NT 2026.004 v1.02 traz a mensagem anterior riscada na mesma célula, e o pdftotext não distingue o risco."
+    },
+    "1083": {
+      "mensagem": "Modal do CTe referenciado deve ser o mesmo do CTe de Multa e Juros",
+      "motivo": "A NT 2026.004 v1.02 traz a mensagem anterior, sobre o tipo de serviço, riscada na mesma célula."
+    },
     "539": {
       "mensagem": "Duplicidade de CTe, com diferença na Chave de Acesso [chCTe: 99999999999999999999999999999999999999999999][nProt:999999999999999][dhAut: AAAA-MM-DDTHH:MM:SS TZD]",
       "motivo": "Cada documento parte o marcador da chave num ponto diferente."

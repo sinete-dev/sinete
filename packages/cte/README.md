@@ -154,7 +154,7 @@ Nenhum desses grupos foi conferido pela SEFAZ.
 { multaJuros: { chave }, impostos: { icms: { CST: '41' }, ibsCbs } }
 ```
 
-O `vICMSPrevisto` é exigido no CT-e do pagamento a partir de 01/02/2027 em homologação e de 01/03/2027 em produção (NT 2026.004). Zero quando não haverá ICMS. O CT-e de multa e juros repete os dados do referenciado, e o IBS e a CBS são só os do acréscimo. A NT exige que os dois sejam normais (rejeição 1082): o complementar e o de substituição ficam sem esse caminho. O sinete não abate o pagamento: a base do IBS e da CBS é a que você informa.
+O `vICMSPrevisto` é exigido no CT-e do pagamento a partir de 01/02/2027 em homologação e de 01/03/2027 em produção (NT 2026.004). Zero quando não haverá ICMS. O CT-e de multa e juros repete os dados do referenciado, e o IBS e a CBS são só os do acréscimo. A NT exige que ele seja normal (rejeição 1082) e do mesmo modal do referenciado (1083). O sinete não abate o pagamento: a base do IBS e da CBS é a que você informa.
 
 ### Contingência
 
@@ -168,7 +168,7 @@ contingencia: { tpEmis: cteTpEmisDaSvc('MT') }
 - **Off-line (`tpEmis` 2).** Assine, imprima e transmita depois ao autorizador da UF, com o mesmo XML. O `assinarCte` põe o `sign` no QR Code. Depois de 168 horas da emissão a SEFAZ autoriza com o `cStat` 150, que também volta como `autorizado`. No emissor, a recusa que o mesmo XML pode vencer depois deixa o off-line `pendente`, com os bytes guardados, e o `retomar` o transmite de novo: serviço parado, certificado de quem transmite, credenciamento, inscrição não cadastrada, NF-e que ainda não está na base, código fora do catálogo. No consumo indevido (678), espere uma hora antes de retomar. A `retomarPendentes` tentaria de novo em 5 minutos, e repetir pode prolongar o bloqueio. A política vale para a execução toda, então separe os CT-e off-line pelo tipo e pelo `tpEmis` da chave. Com `const offline = (r) => String(r.tipo) === 'cte' && r.id[34] === '2'`, uma execução leva `deveRetomar: offline` e `politica: { paradaHaMs: 60 * 60_000 }`, e a outra leva `deveRetomar: (r) => !offline(r)`, com a política padrão. A recusa que só outro XML resolve volta como `recusado` e descarta os bytes. Se a pendência vem de um dado errado, descarte a gravação no store (`travar`, `descartar` e `soltar`) e emita o CT-e corrigido com o mesmo número e a mesma série, sem mudar valor, participantes nem data de emissão (MOC, item 11.5.2).
 - **SVC (`tpEmis` 7 na SVC-RS, 8 na SVC-SP).** Só autoriza enquanto a SEFAZ de origem a mantém ativa. O cliente escolhe o destino pela chave.
 
-O EPEC e o FS-DA não são montados (NT 2026.004). A NT mantém regras próprias para MG e não diz se a UF aceita a off-line: confirme com a SEFAZ-MG antes de usar lá.
+O EPEC e o FS-DA não são montados (NT 2026.004). A regra é a mesma em todas as UF: a v1.02 da NT riscou as exceções de MG, inclusive a do FS-DA, e o RICMS/MG segue o Ajuste SINIEF 09/07 (Anexo V, art. 98).
 
 ## Assinatura e transmissão
 
