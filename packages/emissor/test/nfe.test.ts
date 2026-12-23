@@ -10,7 +10,7 @@
  */
 
 import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
-import type { RelogioManual } from '@sinete/core';
+import type { Logger, RelogioManual } from '@sinete/core';
 import {
   contextoDeTempo,
   ErroDeConfiguracao,
@@ -575,6 +575,111 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       if (r === undefined) throw new Error('esperava a gravação pendente');
       expect((await c.store.registrarTentativa(r, { alertar: true })).alertou).toBe(true);
       expect([await job(c, 61), await job(c, 61)]).toEqual(['999-repetido', undefined]);
+    });
+
+    const semMemoria = (s: TransmissaoStore): TransmissaoStore => {
+      const { registrarRecusa: _r, recusaRecente: _q, ...resto } = s;
+      return resto;
+    };
+    /** Um store de terceiros com a `ref` numa coluna de 36 caracteres, que recusa a maior. */
+    const comRefCurta = (s: TransmissaoStore): TransmissaoStore => ({
+      ...s,
+      async registrarRecusa(tipo, ref, recusa, janelaMs) {
+        if (ref.length > 36) throw new Error('value too long for type character varying(36)');
+        await s.registrarRecusa?.(tipo, ref, recusa, janelaMs);
+      },
+    });
+    /** Um store que corta o `xMotivo` na largura da coluna. */
+    const comMotivoCurto = (s: TransmissaoStore): TransmissaoStore => ({
+      ...s,
+      registrarRecusa: async (tipo, ref, recusa, janelaMs) =>
+        s.registrarRecusa?.(tipo, ref, { ...recusa, xMotivo: recusa.xMotivo.slice(0, 20) }, janelaMs),
+    });
+    /** Os dois métodos existem, e a tabela deles não. */
+    const semTabela = (s: TransmissaoStore): TransmissaoStore => {
+      const falha = async (): Promise<never> => {
+        throw new Error('relation "transmissao_recusa" does not exist');
+      };
+      return { ...s, registrarRecusa: falha, recusaRecente: falha };
+    };
+    const UUID = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    const configuracoes: readonly [
+      string,
+      (s: TransmissaoStore) => TransmissaoStore,
+      Partial<EmissorNfeOpcoes>,
+      boolean,
+    ][] = [
+      ['store sem memória de recusas', semMemoria, {}, false],
+      ['store sem a tabela de recusas', semTabela, { recusaRepetida: false }, false],
+      ['recusaRepetida: false', (s) => s, { recusaRepetida: false }, true],
+      ['store com a ref em 36 caracteres', comRefCurta, {}, true],
+      ['store que corta o xMotivo', comMotivoCurto, {}, true],
+    ];
+    /**
+     * A queda gasta o alerta comum, e depois a SEFAZ devolve sempre 999. `processoNovo`: cada execução do job usa outro
+     * objeto de store. `publico` junta o que quem usa o pacote vê: os argumentos do alerta, os desfechos e o log.
+     */
+    async function quedaE999(
+      adaptar: (s: TransmissaoStore) => TransmissaoStore,
+      mais: Partial<EmissorNfeOpcoes>,
+      processoNovo: boolean,
+      execucoes: number,
+    ) {
+      const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+      const publico: unknown[] = [];
+      const anotar = (...a: unknown[]): void => {
+        publico.push(a);
+      };
+      const logger: Logger = { debug: anotar, info: anotar, warn: anotar, error: anotar, child: () => logger };
+      const doProcesso = adaptar(c.store);
+      const store = (): TransmissaoStore => (processoNovo ? adaptar({ ...c.store }) : doProcesso);
+      const emissor = await c.novoEmissor({ store: doProcesso, logger, ...mais });
+      const execucao = async (min: number): Promise<string | undefined> => {
+        c.clock.avancar(min * 60_000);
+        let motivo: string | undefined;
+        await retomarPendentes({
+          store: store(),
+          relogio: c.clock,
+          usarEmissor: (_r, fn) => fn(emissor),
+          aoAlertar: (registro, ultimo, _t, aviso) => {
+            motivo = aviso?.motivo;
+            publico.push(registro, ultimo, aviso);
+          },
+        });
+        return motivo;
+      };
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+      await emissor.emitir(UUID, n(91));
+      expect([await execucao(10), await execucao(10), await execucao(10)]).toEqual([
+        undefined,
+        undefined,
+        'sem-desfecho',
+      ]);
+      c.sim.limparFalhas();
+      const motivos: (string | undefined)[] = [];
+      for (let i = 0; i < execucoes; i++) motivos.push(await execucao(61));
+      c.clock.avancar(60_000);
+      publico.push(await emissor.retomar(UUID), await emissor.emitir(UUID, n(91)));
+      expect(await c.store.ler('nfe', UUID)).toBeDefined();
+      return { c, publico: JSON.stringify(publico), avisos: motivos.filter((m) => m !== undefined) };
+    }
+
+    for (const [nome, adaptar, mais, processoNovo] of configuracoes) {
+      test(`o alerta comum já saiu na queda, ${nome}: avisa do número preso uma vez só`, async () => {
+        const { c, publico, avisos } = await quedaE999(adaptar, mais, processoNovo, 50);
+        expect(avisos).toEqual(['999-repetido']);
+        // A marca fica no store, e não sai no alerta, no desfecho nem no log.
+        const guardada = await c.store.recusaRecente?.('nfe', UUID, 30 * 86_400_000);
+        if (processoNovo) expect(guardada?.xMotivo).toStartWith('[avisado] ');
+        expect(publico).toContain('999-repetido');
+        expect(publico).not.toContain('[avisado]');
+      });
+    }
+
+    test('store sem memória de recusas e um processo por execução: o aviso se repete, em vez de não sair', async () => {
+      const { avisos, publico } = await quedaE999(semMemoria, {}, true, 5);
+      expect(avisos).toEqual(Array(5).fill('999-repetido'));
+      expect(publico).toContain('esta pode ter sido a primeira');
     });
 
     test('o 999 que vem pelo recibo também avisa que o número está preso', async () => {
@@ -1233,6 +1338,18 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(corrigida.tipo).toBe('recusado');
       expect(autorizacoes(c)).toBe(4);
       expect((await c.store.recusaRecente?.('nfe', 'nota-40', 3_600_000))?.vezes).toBe(1);
+    });
+
+    test('o erro da barreira traz o motivo da SEFAZ sem a marca que a retomada guarda', async () => {
+      const c = await cenario({}, { sim: { cadastro: cadastro() } });
+      await recusadas(c.emissor, 'nota-40', () => fixa(40));
+      const r = await c.store.recusaRecente?.('nfe', 'nota-40', 3_600_000);
+      if (r === undefined) throw new Error('esperava a recusa');
+      const marcada = { digest: r.digest, cStat: r.cStat, xMotivo: `[avisado] ${r.xMotivo}` };
+      await c.store.registrarRecusa?.('nfe', 'nota-40', marcada, 3_600_000);
+      const e = await repetida(c.emissor.emitir('nota-40', fixa(40)));
+      expect(e.detalhes).toMatchObject({ xMotivo: r.xMotivo });
+      expect(`${e.message} ${JSON.stringify(e)}`).not.toContain('[avisado]');
     });
 
     test('quem remonta a cada tentativa (hora de agora, cNF novo) também é contado; o conteúdo corrigido vai', async () => {

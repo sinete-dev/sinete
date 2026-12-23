@@ -7,8 +7,8 @@
 
 import type { Relogio } from '@sinete/core';
 import { passaComOTempo } from './cstat.ts';
-import type { Desfecho } from './desfecho.ts';
-import type { RecusaRegistrada, RegistroTransmissao, TransmissaoStore } from './store.ts';
+import type { TipoDocumento } from './desfecho.ts';
+import type { Recusa, RecusaRegistrada, RegistroTransmissao, TransmissaoStore } from './store.ts';
 
 /** O MOC não dá janela para as 30 rejeições. Um mês cobre qualquer prazo de transmissão em contingência. */
 export const JANELA_RECUSA_PENDENTE_MS: number = 30 * 24 * 60 * 60 * 1000;
@@ -22,13 +22,46 @@ export async function resumo(xml: string): Promise<string> {
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/**
+ * A marca de que o aviso do número preso já saiu vai no começo do `xMotivo` da sequência de recusas do documento. É o
+ * único dado da gravação pendente que um store já existente aceita mudar e devolve sem coluna nova: a linha dos bytes só
+ * tem um alerta, e a `ref` é do integrador, que pode guardá-la numa coluna de tamanho fixo. No começo e curta, ela
+ * sobrevive num store que corta o texto. A sequência é dos bytes (`digest`), então outra gravação avisa de novo.
+ */
+const MARCA = '[avisado] ';
+/** Tamanho do `xMotivo` no leiaute da SEFAZ (`TMotivo`): a marca não o faz passar disso. */
+const TAMANHO_DO_MOTIVO = 255;
+
+/** O que o emissor guarda: o motivo da SEFAZ, com a marca se o aviso já saiu. */
+const paraGuardar = (xMotivo: string, avisado: boolean): string =>
+  avisado ? (MARCA + xMotivo).slice(0, TAMANHO_DO_MOTIVO) : xMotivo;
+
+/** A recusa lembrada pelo store, com o `xMotivo` da SEFAZ e a marca à parte. */
+export interface RecusaLida extends RecusaRegistrada {
+  /** O aviso do número preso já saiu para os bytes desta sequência. */
+  readonly avisado: boolean;
+}
+
+/** Única leitura de `recusaRecente` no pacote: a marca sai do texto aqui, e nenhum erro, alerta ou log a mostra. */
+export async function lerRecusa(
+  store: TransmissaoStore,
+  tipo: TipoDocumento,
+  ref: string,
+  janelaMs: number,
+): Promise<RecusaLida | undefined> {
+  const r = await store.recusaRecente?.(tipo, ref, janelaMs);
+  if (r === undefined) return undefined;
+  const avisado = r.xMotivo.startsWith(MARCA);
+  return { ...r, xMotivo: avisado ? r.xMotivo.slice(MARCA.length) : r.xMotivo, avisado };
+}
+
 /** A sequência de rejeições do documento; `undefined` quando o store não lembra ou falhou. */
 export async function sequenciaDeRecusas(
   store: TransmissaoStore,
   registro: RegistroTransmissao,
-): Promise<RecusaRegistrada | undefined> {
+): Promise<RecusaLida | undefined> {
   try {
-    return await store.recusaRecente?.(registro.tipo, registro.ref, JANELA_RECUSA_PENDENTE_MS);
+    return await lerRecusa(store, registro.tipo, registro.ref, JANELA_RECUSA_PENDENTE_MS);
   } catch {
     return undefined;
   }
@@ -42,34 +75,44 @@ export async function vezesDestesBytes(
   return r !== undefined && r.digest === (await resumo(registro.xml)) ? r.vezes : 0;
 }
 
-/**
- * A marca de que o aviso do número preso já saiu mora na memória de recusas, com esta chave no lugar da `ref`: vale nos
- * stores que já existem, sem coluna nem método novo. O resumo é o dos bytes, então outra gravação avisa de novo.
- */
-const refDoAviso = (ref: string): string => `${ref}:numero-preso`;
-
-/** O aviso do número preso já saiu para estes bytes? Se o banco falhar, não: repetir é melhor do que calar. */
-export async function jaAvisouPreso(store: TransmissaoStore, registro: RegistroTransmissao): Promise<boolean> {
-  try {
-    const m = await store.recusaRecente?.(registro.tipo, refDoAviso(registro.ref), JANELA_RECUSA_PENDENTE_MS);
-    return m !== undefined && m.digest === (await resumo(registro.xml));
-  } catch {
-    return false;
-  }
+/** A recusa a registrar: herda a marca da sequência anterior destes bytes, que o registro novo apagaria. */
+export function herdarMarca(anterior: RecusaLida | undefined, recusa: Recusa): Recusa {
+  const avisado = anterior?.avisado === true && anterior.digest === recusa.digest;
+  return { ...recusa, xMotivo: paraGuardar(recusa.xMotivo, avisado) };
 }
 
-/** Marca que o aviso saiu. A falha do banco não o segura. */
+/** Os avisos deste processo, para o store sem memória de recusas ou em que a marca não foi gravada. */
+const avisados = new WeakMap<TransmissaoStore, Set<string>>();
+const chaveDoAviso = (r: RegistroTransmissao): string => `${r.tipo}\u0000${r.ref}\u0000${r.gravacao}`;
+
+/** O aviso do número preso já saiu para estes bytes? `sequencia` é a lida do store, se houver. */
+export async function jaAvisouPreso(
+  store: TransmissaoStore,
+  registro: RegistroTransmissao,
+  sequencia: RecusaLida | undefined,
+): Promise<boolean> {
+  if (avisados.get(store)?.has(chaveDoAviso(registro)) === true) return true;
+  return sequencia?.avisado === true && sequencia.digest === (await resumo(registro.xml));
+}
+
+/**
+ * Marca que o aviso saiu. No store, registra de novo a última recusa, com a marca: a conta soma 1, para o lado seguro. A
+ * falha do banco não segura o aviso, e aí vale a marca deste processo.
+ */
 export async function marcarAvisoPreso(
   store: TransmissaoStore,
   registro: RegistroTransmissao,
-  d: Desfecho,
+  sequencia: RecusaLida | undefined,
 ): Promise<void> {
+  const deste = avisados.get(store) ?? new Set<string>();
+  avisados.set(store, deste.add(chaveDoAviso(registro)));
+  if (sequencia === undefined) return;
+  const { digest, cStat, xMotivo } = sequencia;
   try {
-    const cStat = 'cStat' in d && d.cStat !== undefined ? d.cStat : '999';
-    const recusa = { digest: await resumo(registro.xml), cStat, xMotivo: 'aviso de número preso enviado' };
-    await store.registrarRecusa?.(registro.tipo, refDoAviso(registro.ref), recusa, JANELA_RECUSA_PENDENTE_MS);
+    const recusa = { digest, cStat, xMotivo: paraGuardar(xMotivo, true) };
+    await store.registrarRecusa?.(registro.tipo, registro.ref, recusa, JANELA_RECUSA_PENDENTE_MS);
   } catch {
-    // Sem a marca, a próxima retomada avisa outra vez.
+    // Outro processo pode avisar de novo.
   }
 }
 
