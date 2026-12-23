@@ -586,21 +586,27 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(autorizado(await c.emissor.retomar('nota-203')).id).toBe(d.id);
     });
 
-    test('descartar logo depois de um retomar à mão sem resposta: recente, e só apaga 5 minutos depois', async () => {
-      const c = await cenario();
-      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
-      await c.emissor.emitir('nota-999', n(94));
-      c.clock.avancar(60 * 60_000);
-      // O envio à mão fica sem resposta. O store não conta essa tentativa, mas o emissor lembra dela.
-      const d = await c.emissor.retomar('nota-999');
-      expect(d).toMatchObject({ tipo: 'pendente', motivo: 'sem-resposta' });
-      c.sim.limparFalhas();
-      c.clock.avancar(60_000);
-      expect(await c.emissor.descartar('nota-999')).toMatchObject({ tipo: 'mantido', motivo: 'recente' });
-      expect(await c.store.ler('nfe', 'nota-999')).toBeDefined();
-      c.clock.avancar(5 * 60_000);
-      expect(await c.emissor.descartar('nota-999')).toMatchObject({ tipo: 'descartado' });
-    });
+    for (const lembra of [true, false]) {
+      test(`descartar logo depois de um retomar à mão sem resposta, store ${lembra ? 'com' : 'sem'} memória de recusas: recente, e só apaga 5 minutos depois`, async () => {
+        const c = await cenario();
+        const { registrarRecusa: _r, recusaRecente: _q, ...resto } = c.store;
+        const emissor = await c.novoEmissor({ store: lembra ? c.store : resto });
+        c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+        await emissor.emitir('nota-999', n(94));
+        c.clock.avancar(60 * 60_000);
+        // O envio à mão fica sem resposta. Ele não conta tentativa, mas pegou a trava.
+        expect(await emissor.retomar('nota-999')).toMatchObject({ tipo: 'pendente', motivo: 'sem-resposta' });
+        c.sim.limparFalhas();
+        // Quem insiste em descartar não empurra a própria espera.
+        for (let i = 0; i < 4; i++) {
+          c.clock.avancar(60_000);
+          expect(await emissor.descartar('nota-999')).toMatchObject({ tipo: 'mantido', motivo: 'recente' });
+        }
+        expect(await c.store.ler('nfe', 'nota-999')).toBeDefined();
+        c.clock.avancar(60_000);
+        expect(await emissor.descartar('nota-999')).toMatchObject({ tipo: 'descartado' });
+      });
+    }
 
     test('descartar: a nota consta, e os bytes ficam para a retomada guardar', async () => {
       const c = await cenario();
@@ -626,12 +632,21 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       });
       c.sim.definirParalisacao(undefined);
       c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: 1 });
+      // A consulta anterior pegou a trava, e a espera recomeça.
+      expect(await c.emissor.descartar('nota-999')).toMatchObject({ tipo: 'mantido', motivo: 'recente' });
+      c.clock.avancar(6 * 60_000);
       expect(await c.emissor.descartar('nota-999')).toMatchObject({ tipo: 'mantido', motivo: 'sem-resposta' });
       c.sim.limparFalhas();
       expect(await c.emissor.descartar('nota-999', { gravacao: 'outra' })).toBeUndefined();
-      const trava = (await c.store.travar('nfe', 'nota-999', 60_000)) as Trava;
-      await expect(c.emissor.descartar('nota-999')).rejects.toBeInstanceOf(ErroTransmissaoEmAndamento);
+      const trava = (await c.store.travar('nfe', 'nota-999', 60 * 60_000)) as Trava;
+      c.clock.avancar(6 * 60_000);
+      expect(await c.emissor.descartar('nota-999')).toMatchObject({ tipo: 'mantido', motivo: 'recente' });
       await c.store.soltar(trava);
+      // Outro processo pega a trava entre a conferência e o descarte.
+      c.clock.avancar(6 * 60_000);
+      const corrida: TransmissaoStore = { ...c.store, travar: async () => undefined };
+      const outro = await c.novoEmissor({ store: corrida });
+      await expect(outro.descartar('nota-999')).rejects.toBeInstanceOf(ErroTransmissaoEmAndamento);
       expect((await c.store.ler('nfe', 'nota-999'))?.id).toBe(d.id);
     });
 
@@ -689,6 +704,59 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect((await c.store.registrarTentativa(r, { alertar: true })).alertou).toBe(true);
       expect([await job(c, 61), await job(c, 61)]).toEqual(['999-repetido', undefined]);
     });
+
+    const semMemoria = (s: TransmissaoStore): TransmissaoStore => {
+      const { registrarRecusa: _r, recusaRecente: _q, ...resto } = s;
+      return resto;
+    };
+    /** Um store de terceiros com a `ref` numa coluna de 36 caracteres, que recusa a maior. */
+    const comRefCurta = (s: TransmissaoStore): TransmissaoStore => ({
+      ...s,
+      async registrarRecusa(tipo, ref, recusa, janelaMs) {
+        if (ref.length > 36) throw new Error('value too long for type character varying(36)');
+        await s.registrarRecusa?.(tipo, ref, recusa, janelaMs);
+      },
+    });
+    const UUID = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    const configuracoes: readonly [string, (s: TransmissaoStore) => TransmissaoStore, Partial<EmissorNfeOpcoes>][] = [
+      ['store sem memória de recusas', semMemoria, {}],
+      ['recusaRepetida: false', (s) => s, { recusaRepetida: false }],
+      ['store com a ref em 36 caracteres', comRefCurta, {}],
+    ];
+    for (const [nome, adaptar, mais] of configuracoes) {
+      test(`o alerta comum já saiu na queda, ${nome}: avisa do número preso uma vez só`, async () => {
+        const c = await cenario({}, { sim: { regras: regrasQueRecusam('999') } });
+        // Cada execução do job num objeto novo de store, como um processo novo, menos onde a marca é do processo.
+        const doProcesso = adaptar(c.store);
+        const store = (): TransmissaoStore => (adaptar === semMemoria ? doProcesso : adaptar({ ...c.store }));
+        const emissor = await c.novoEmissor({ store: doProcesso, ...mais });
+        const execucao = async (min: number): Promise<string | undefined> => {
+          c.clock.avancar(min * 60_000);
+          let motivo: string | undefined;
+          await retomarPendentes({
+            store: store(),
+            relogio: c.clock,
+            usarEmissor: (_r, fn) => fn(emissor),
+            aoAlertar: (_r, _u, _t, aviso) => {
+              motivo = aviso?.motivo;
+            },
+          });
+          return motivo;
+        };
+        c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+        await emissor.emitir(UUID, n(91));
+        expect([await execucao(10), await execucao(10), await execucao(10)]).toEqual([
+          undefined,
+          undefined,
+          'sem-desfecho',
+        ]);
+        c.sim.limparFalhas();
+        const motivos: (string | undefined)[] = [];
+        for (let i = 0; i < 5; i++) motivos.push(await execucao(61));
+        expect(motivos.filter((m) => m !== undefined)).toEqual(['999-repetido']);
+        expect(await c.store.ler('nfe', UUID)).toBeDefined();
+      });
+    }
 
     test('o 999 que vem pelo recibo também avisa que o número está preso', async () => {
       const c = await cenario(

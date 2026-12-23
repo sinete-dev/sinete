@@ -8,9 +8,9 @@ Só `aplicar` e `descartar`, em `emissor.ts`, chamam o store para apagar. O canc
 
 | Onde | Quando | Por que é seguro |
 | --- | --- | --- |
-| `packages/emissor/src/emissor.ts:483` | `autorizado` e `denegado`, depois do `aoDecidir`, e `ja-guardado` | a trava é renovada antes. O `aoDecidir` que falha lança, e o XML fica. **Depende de quem integra:** o `aoDecidir` só pode terminar com o documento guardado, e o `jaGuardado` só pode dizer sim quando o encontrou no banco |
-| `packages/emissor/src/emissor.ts:486` | `recusado`, pelos códigos das tabelas abaixo | quem perdeu a trava recebe `ErroTravaPerdida`, e o XML fica |
-| `packages/emissor/src/emissor.ts:608` | `emissor.descartar(ref)`, chamado por uma pessoa | consulta com a trava na mão, e só apaga com a resposta de que o documento não consta (217, ou a DPS que a Sefin não acha), 5 minutos ou mais depois da gravação e do último envio sem decisão, inclusive o feito à mão, que o emissor guarda na memória de recusas do store. Consulta recusada ou sem resposta não apaga. **Depende de quem integra:** não chamar para documento já impresso em contingência |
+| `packages/emissor/src/emissor.ts:486` | `autorizado` e `denegado`, depois do `aoDecidir`, e `ja-guardado` | a trava é renovada antes. O `aoDecidir` que falha lança, e o XML fica. **Depende de quem integra:** o `aoDecidir` só pode terminar com o documento guardado, e o `jaGuardado` só pode dizer sim quando o encontrou no banco |
+| `packages/emissor/src/emissor.ts:489` | `recusado`, pelos códigos das tabelas abaixo | quem perdeu a trava recebe `ErroTravaPerdida`, e o XML fica |
+| `packages/emissor/src/emissor.ts:612` | `emissor.descartar(ref)`, chamado por uma pessoa | consulta com a trava na mão, e só apaga com a resposta de que o documento não consta (217, ou a DPS que a Sefin não acha), com o documento parado há 5 minutos ou mais: nenhuma gravação, envio ou trava nesse tempo, inclusive do envio feito à mão, pela medida que o store já usa no `listarPendentes`. Consulta recusada ou sem resposta não apaga. **Depende de quem integra:** não chamar para documento já impresso em contingência |
 
 O desfecho `autorizado` só existe com o `digVal` do protocolo conferido contra estes bytes. O `denegado` leva o XML em `xml`, e o número não volta a ser usado.
 
@@ -131,6 +131,7 @@ O `caminhos.test.ts` confere que cada teste citado existe.
 | 999 que se repete depois de o alerta comum já ter saído: avisa mesmo assim | `packages/emissor/test/nfe.test.ts` | `o alerta comum já saiu na queda: o 999 que se repete depois ainda avisa, uma vez` |
 | Primeiro 999 na tentativa do alerta comum: não gasta o aviso | `packages/emissor/test/nfe.test.ts` | `o primeiro 999 na terceira tentativa não gasta o alerta: o segundo avisa com o motivo certo` |
 | Gravação da versão publicada, já alertada: avisa uma vez do número preso | `packages/emissor/test/nfe.test.ts` | `gravação da versão publicada, já alertada e com a conta em 5, sem a marca do aviso: avisa uma vez` |
+| O mesmo num store sem memória de recusas, com `recusaRepetida: false` e com a `ref` de tamanho fixo | `packages/emissor/test/nfe.test.ts` | `o alerta comum já saiu na queda, ${nome}: avisa do número preso uma vez só` |
 | 999 pelo recibo: fica, e avisa | `packages/emissor/test/nfe.test.ts` | `o 999 que vem pelo recibo também avisa que o número está preso` |
 | 999 repetido em cliques, fora do job: a execução seguinte avisa | `packages/emissor/test/nfe.test.ts` | `o 999 se repetiu em cliques, fora do job: a execução seguinte avisa, mesmo com o alerta comum já gasto` |
 | 114 na SVC desligada depois de um 999: nunca apaga | `packages/emissor/test/contingencia.test.ts` | `999 na SVC, e a SVC é desligada: o 114 não libera o número, nem depois de uma hora, nem na segunda vez` |
@@ -146,5 +147,4 @@ O `caminhos.test.ts` confere que cada teste citado existe.
 
 - **999 que vem da própria nota.** O número nunca sai sozinho. Uma pessoa chama `emissor.descartar`, e o alerta `999-repetido` da retomada pede isso.
 - **114 e E0046 depois de um envio sem resposta.** O número também nunca sai sozinho. O alerta `reenvio-recusado` diz o que fazer. `emissor.descartar` libera.
-- **`descartar` num store sem memória de recusas.** O envio feito à mão não fica registrado. Quem descarta segundos depois de um `retomar` sem resposta confia só na consulta.
 - **Regra nova da SEFAZ.** Um código novo que queira dizer "o documento existe" apaga até entrar no grupo E. O teste obriga a decidir quando ele entra no catálogo.

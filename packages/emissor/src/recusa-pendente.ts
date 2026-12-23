@@ -7,8 +7,7 @@
 
 import type { Relogio } from '@sinete/core';
 import { passaComOTempo } from './cstat.ts';
-import type { Desfecho } from './desfecho.ts';
-import type { Instante, RecusaRegistrada, RegistroTransmissao, TransmissaoStore } from './store.ts';
+import type { Recusa, RecusaRegistrada, RegistroTransmissao, TransmissaoStore } from './store.ts';
 
 /** O MOC não dá janela para as 30 rejeições. Um mês cobre qualquer prazo de transmissão em contingência. */
 export const JANELA_RECUSA_PENDENTE_MS: number = 30 * 24 * 60 * 60 * 1000;
@@ -43,53 +42,56 @@ export async function vezesDestesBytes(
 }
 
 /**
- * A marca de que o aviso do número preso já saiu mora na memória de recusas, com esta chave no lugar da `ref`: vale nos
- * stores que já existem, sem coluna nem método novo. O resumo é o dos bytes, então outra gravação avisa de novo.
+ * A marca de que o aviso do número preso já saiu vai no começo do `xMotivo` da sequência de recusas do documento. É o
+ * único dado da gravação pendente que um store já existente aceita mudar e devolve sem coluna nova: a linha dos bytes só
+ * tem um alerta, e a `ref` é do integrador, que pode guardá-la numa coluna de tamanho fixo. A sequência é dos bytes
+ * (`digest`), então outra gravação avisa de novo.
  */
-const refDoAviso = (ref: string): string => `${ref}:numero-preso`;
+const MARCA = '[aviso de numero preso enviado] ';
+/** Tamanho do `xMotivo` no leiaute da SEFAZ (`TMotivo`): a marca não o faz passar disso. */
+const TAMANHO_DO_MOTIVO = 255;
 
-const refDaTentativa = (ref: string): string => `${ref}:ultima-tentativa`;
+const comMarca = (xMotivo: string): string =>
+  xMotivo.startsWith(MARCA) ? xMotivo : (MARCA + xMotivo).slice(0, TAMANHO_DO_MOTIVO);
 
-/**
- * Lembra a hora de um envio que não decidiu, pelo relógio do banco. O store só conta as tentativas da retomada em lote, e
- * o `descartar` precisa saber também das feitas à mão: logo depois de um envio, a consulta ainda pode não mostrar a nota.
- */
-export async function marcarTentativa(store: TransmissaoStore, registro: RegistroTransmissao): Promise<void> {
-  const marca = { digest: await resumo(registro.xml), cStat: '0', xMotivo: 'envio sem decisão' };
-  await store.registrarRecusa?.(registro.tipo, refDaTentativa(registro.ref), marca, JANELA_RECUSA_PENDENTE_MS);
+/** A recusa a registrar: herda a marca da sequência anterior destes bytes, que o registro novo apagaria. */
+export function herdarMarca(anterior: RecusaRegistrada | undefined, recusa: Recusa): Recusa {
+  if (anterior === undefined || anterior.digest !== recusa.digest || !anterior.xMotivo.startsWith(MARCA)) return recusa;
+  return { ...recusa, xMotivo: comMarca(recusa.xMotivo) };
 }
 
-/** A hora do último envio sem decisão; `undefined` se não houve, ou se o store não lembra. */
-export async function ultimaTentativa(
+/** Os avisos deste processo, para o store sem memória de recusas ou em que a marca não foi gravada. */
+const avisados = new WeakMap<TransmissaoStore, Set<string>>();
+const chaveDoAviso = (r: RegistroTransmissao): string => `${r.tipo}\u0000${r.ref}\u0000${r.gravacao}`;
+
+/** O aviso do número preso já saiu para estes bytes? `sequencia` é a lida do store, se houver. */
+export async function jaAvisouPreso(
   store: TransmissaoStore,
   registro: RegistroTransmissao,
-): Promise<Instante | undefined> {
-  const m = await store.recusaRecente?.(registro.tipo, refDaTentativa(registro.ref), JANELA_RECUSA_PENDENTE_MS);
-  return m?.recusadaEm;
+  sequencia: RecusaRegistrada | undefined,
+): Promise<boolean> {
+  if (avisados.get(store)?.has(chaveDoAviso(registro)) === true) return true;
+  return sequencia?.xMotivo.startsWith(MARCA) === true && sequencia.digest === (await resumo(registro.xml));
 }
 
-/** O aviso do número preso já saiu para estes bytes? Se o banco falhar, não: repetir é melhor do que calar. */
-export async function jaAvisouPreso(store: TransmissaoStore, registro: RegistroTransmissao): Promise<boolean> {
-  try {
-    const m = await store.recusaRecente?.(registro.tipo, refDoAviso(registro.ref), JANELA_RECUSA_PENDENTE_MS);
-    return m !== undefined && m.digest === (await resumo(registro.xml));
-  } catch {
-    return false;
-  }
-}
-
-/** Marca que o aviso saiu. A falha do banco não o segura. */
+/**
+ * Marca que o aviso saiu. No store, registra de novo a última recusa, com a marca: a conta soma 1, para o lado seguro. A
+ * falha do banco não segura o aviso, e aí vale a marca deste processo.
+ */
 export async function marcarAvisoPreso(
   store: TransmissaoStore,
   registro: RegistroTransmissao,
-  d: Desfecho,
+  sequencia: RecusaRegistrada | undefined,
 ): Promise<void> {
+  const deste = avisados.get(store) ?? new Set<string>();
+  avisados.set(store, deste.add(chaveDoAviso(registro)));
+  if (sequencia === undefined) return;
+  const { digest, cStat, xMotivo } = sequencia;
   try {
-    const cStat = 'cStat' in d && d.cStat !== undefined ? d.cStat : '999';
-    const recusa = { digest: await resumo(registro.xml), cStat, xMotivo: 'aviso de número preso enviado' };
-    await store.registrarRecusa?.(registro.tipo, refDoAviso(registro.ref), recusa, JANELA_RECUSA_PENDENTE_MS);
+    const recusa = { digest, cStat, xMotivo: comMarca(xMotivo) };
+    await store.registrarRecusa?.(registro.tipo, registro.ref, recusa, JANELA_RECUSA_PENDENTE_MS);
   } catch {
-    // Sem a marca, a próxima retomada avisa outra vez.
+    // Outro processo pode avisar de novo.
   }
 }
 

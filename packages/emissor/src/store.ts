@@ -161,9 +161,8 @@ export interface TransmissaoStore {
    * gravação: guarde fora da linha dos bytes. A leitura e a escrita da sequência vão numa operação só (um `UPDATE` ou
    * um `INSERT ... ON CONFLICT` com a conta no banco), para dois processos não perderem uma recusa.
    *
-   * A retomada também guarda aqui a marca de que já avisou do número preso, com a `ref` seguida de `:numero-preso`, e o
-   * emissor, a hora do último envio sem decisão, com `:ultima-tentativa`: a coluna precisa aceitar esse texto, sem chave
-   * estrangeira para o documento.
+   * O `xMotivo` guardado é sempre o da última chamada, também quando ela só soma 1: a retomada marca nele que já avisou
+   * do número preso, e um store que ficasse com o primeiro a faria avisar de novo em outro processo.
    */
   registrarRecusa?(tipo: TipoDocumento, ref: string, recusa: Recusa, janelaMs: number): Promise<void>;
   /**

@@ -24,7 +24,8 @@ import { rejeicaoComBytes } from './cstat.ts';
 import type { Desfecho, DesfechoDecidido, SituacaoPosterior, TipoDocumento } from './desfecho.ts';
 import { destinoDosBytes } from './desfecho.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
-import { JANELA_RECUSA_PENDENTE_MS, marcarTentativa, resumo, ultimaTentativa } from './recusa-pendente.ts';
+import { paradoHa } from './parado.ts';
+import { herdarMarca, JANELA_RECUSA_PENDENTE_MS, resumo, sequenciaDeRecusas } from './recusa-pendente.ts';
 import type { EnvioOpcoes } from './sinal.ts';
 import { conferirSinal, falhaSemResposta } from './sinal.ts';
 import type { RegistroTransmissao, TransmissaoStore, Trava } from './store.ts';
@@ -168,8 +169,9 @@ export interface EmissorOpcoes<P = unknown, B = unknown> extends GuardaOpcoes<P,
   readonly situacaoPosterior?: 'guardar' | 'divergente';
   /**
    * Barreira contra reenviar os mesmos bytes recusados (veja `RecusaRepetidaOpcoes`). Ligada por padrão quando o
-   * `store` implementa `registrarRecusa` e `recusaRecente`; `false` desliga. Sem esses métodos no store, não há
-   * barreira (o store em memória os tem; num store SQL, são opcionais).
+   * `store` implementa `registrarRecusa` e `recusaRecente`; `false` desliga a
+   * barreira, e a conta das rejeições que deixam os bytes gravados continua, para a retomada espaçar e avisar. Sem esses
+   * métodos no store, não há barreira (o store em memória os tem; num store SQL, são opcionais).
    */
   readonly recusaRepetida?: false | RecusaRepetidaOpcoes;
   /**
@@ -252,8 +254,8 @@ export interface DescartarOpcoes extends EnvioOpcoes {
  * - `consta`: a SEFAZ tem o documento. Chame `retomar`, que guarda o que existe.
  * - `consulta-indefinida`: a resposta não diz se ele está lá (serviço parado, consumo indevido).
  * - `sem-resposta`: a consulta falhou; o erro está em `causa`.
- * - `recente`: a gravação ou o último envio sem decisão (sem `registrarRecusa` no store, só os da retomada em lote) tem menos de 5 minutos, e a consulta ainda pode não mostrar
- *   um documento recém-gravado. Tente depois.
+ * - `recente`: há um envio em curso, ou o último (feito à mão ou pela retomada), a gravação ou outro `descartar` tem
+ *   menos de 5 minutos, e a consulta ainda pode não mostrar um documento recém-gravado. Tente depois.
  *
  * `motivo` pode ganhar casos em versão minor (ADR 0016): em todos, os bytes ficaram.
  */
@@ -276,7 +278,7 @@ export interface EmissorComDescarte {
    * documento **não consta**. `undefined` se não há nada gravado. Não roda sozinho: quem decide é uma pessoa.
    *
    * Não use para um documento já impresso em contingência, que precisa ser transmitido. `ErroTransmissaoEmAndamento` se
-   * outro processo tem a trava, `ErroTravaPerdida` se ela venceu durante a consulta.
+   * outro processo pegou a trava nesse instante, `ErroTravaPerdida` se ela venceu durante a consulta.
    */
   descartar(ref: string, opcoes?: DescartarOpcoes): Promise<ResultadoDescarte | undefined>;
 }
@@ -409,7 +411,8 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
   const { prazoMs, renovarACadaMs } = conferirOpcoes(opcoes as EmissorOpcoes<never, never>);
   const barreira = barreiraDaRecusa(opcoes as EmissorOpcoes<never, never>);
   const { store, ambiente } = opcoes;
-  const recusas = barreira === undefined ? undefined : (store as StoreComRecusas);
+  // Sem a barreira (`recusaRepetida: false`), a memória continua: a retomada espaça e avisa por ela.
+  const recusas = typeof store.registrarRecusa === 'function' ? (store as StoreComRecusas) : undefined;
   const clock = opcoes.relogio ?? relogioDoSistema;
   const logger = opcoes.logger ?? loggerSilencioso;
   const contingencia = criarContingencia<Entrada, ContextoEmissor>({
@@ -518,17 +521,18 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
           });
         }
         if (recusas !== undefined) {
-          if (!(d.tipo === 'pendente' && d.motivo === 'contingencia')) {
-            await marcarTentativa(store, registro).catch((e: unknown) => {
-              logger.warn('emissor: lembrar a tentativa falhou', { tipo: perfil.tipo, erro: String(e) });
-            });
-          }
           const recusa = rejeicaoComBytes(d);
           if (recusa === undefined) return;
           // Como acima, a falha do banco aqui não muda o desfecho.
           try {
             const r = { digest: await resumo(registro.xml), ...recusa };
-            await recusas.registrarRecusa(perfil.tipo, registro.ref, r, JANELA_RECUSA_PENDENTE_MS);
+            const anterior = await sequenciaDeRecusas(store, registro);
+            await recusas.registrarRecusa(
+              perfil.tipo,
+              registro.ref,
+              herdarMarca(anterior, r),
+              JANELA_RECUSA_PENDENTE_MS,
+            );
           } catch (e) {
             logger.warn('emissor: registrar a recusa falhou', { tipo: perfil.tipo, erro: String(e) });
           }
@@ -570,6 +574,12 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
       throw new ErroDeConfiguracao(`descartar: o emissor de ${perfil.tipo} não sabe consultar o documento gravado`);
     }
     conferirSinal(o?.signal, 'descartar');
+    const gravado = await store.ler(perfil.tipo, ref);
+    if (gravado === undefined || (o?.gravacao !== undefined && gravado.gravacao !== o.gravacao)) return undefined;
+    // Antes da trava, que conta como atividade: quem insiste não pode empurrar a própria espera.
+    if (!(await paradoHa(store, gravado, ESPERA_DO_DESCARTE_MS, clock))) {
+      return { tipo: 'mantido', motivo: 'recente', id: gravado.id };
+    }
     const trava = await store.travar(perfil.tipo, ref, prazoMs);
     if (trava === undefined) {
       throw new ErroTransmissaoEmAndamento('transmissão em andamento para este documento', {
@@ -579,14 +589,8 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
     const parar = renovando(trava);
     try {
       const registro = await store.ler(perfil.tipo, ref);
-      if (registro === undefined || (o?.gravacao !== undefined && registro.gravacao !== o.gravacao)) return undefined;
+      if (registro === undefined || registro.gravacao !== gravado.gravacao) return undefined;
       const { id } = registro;
-      const ultima = Math.max(
-        registro.assinadoEm.getTime(),
-        registro.ultimaTentativaEm?.getTime() ?? 0,
-        (await ultimaTentativa(store, registro))?.getTime() ?? 0,
-      );
-      if (clock.agora().getTime() - ultima < ESPERA_DO_DESCARTE_MS) return { tipo: 'mantido', motivo: 'recente', id };
       let s: SituacaoNaSefaz;
       try {
         s = await consulta(cliente(), registro.xml, o?.signal === undefined ? undefined : { signal: o.signal });
