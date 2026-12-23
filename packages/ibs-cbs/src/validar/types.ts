@@ -44,14 +44,18 @@ export interface DocumentoDasRegras {
   readonly ISUFEmit?: string;
   readonly tpNFDebito?: string;
   readonly tpNFCredito?: string;
-  /** Data de emissão da NF-e referenciada, na devolução ou complementar (UB12-10, exceção 1). */
+  /**
+   * Data de emissão da NF-e referenciada, na devolução, no retorno ou na complementar (exceções da UB12-10, da UB95a-20 e
+   * da UB100-10). Com mais de uma, a mais antiga.
+   */
   readonly emissaoReferenciada?: DataIso;
   /** Município do emitente e do destinatário, código IBGE (UB56-10, exceção 3). */
   readonly munEmitente?: string;
   readonly munDestinatario?: string;
   readonly gCompraGov?: { readonly tpEnteGov: TpEnteGov; readonly pRedutor: Dec; readonly tpOperGov?: 1 | 2 };
   readonly itens: readonly ItemDasRegras[];
-  readonly IBSCBSTot?: IBSCBSTot;
+  /** `gIBS` e `gCBS` são opcionais no leiaute: a nota só com itens monofásicos não os traz. */
+  readonly IBSCBSTot?: Omit<IBSCBSTot, 'gIBS' | 'gCBS'> & Partial<Pick<IBSCBSTot, 'gIBS' | 'gCBS'>>;
 }
 
 /** Quando a regra vale, por ambiente, pela data de emissão. */

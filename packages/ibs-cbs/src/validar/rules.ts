@@ -51,9 +51,9 @@ const SRC = 'NT 2025.002 v1.61';
 const V130: Ativacao = { homologacao: '2025-10-29', producao: '2025-11-10' };
 const V130B: Ativacao = { homologacao: '2025-11-24', producao: '2026-02-02' };
 const V140: Ativacao = { homologacao: '2026-07-01', producao: '2026-08-03' };
-/** Leiaute reformulado da tributação monofásica. */
 /** Grupos e totais da monofasia no leiaute da v1.50. No anterior, os valores ficavam em outro lugar do item. */
 const LEIAUTE_MONOFASICO = /^(UB(8[5-9]|9\d|10[0-4])|W5(8|9[a-d]?)-)/;
+/** v1.50: leiaute reformulado da tributação monofásica. */
 const V150: Ativacao = { homologacao: '2026-09-01', producao: '2026-11-03' };
 const V151: Ativacao = { homologacao: '2026-09-01', producao: '2026-10-05' };
 const V160: Ativacao = { homologacao: '2026-12-07', producao: '2026-12-14' };
@@ -1385,84 +1385,84 @@ function totalRules(): Regra[] {
       'W38-10',
       '1077',
       'vDif do IBS da UF',
-      (t: Tot): string | undefined => t.gIBS.gIBSUF.vDif,
+      (t: Tot): string | undefined => t.gIBS?.gIBSUF.vDif,
       (ib: IBSCBS): string | undefined => ib.gIBSCBS?.gIBSUF.gDif?.vDif,
     ],
     [
       'W39-10',
       '1078',
       'vDevTrib do IBS da UF',
-      (t: Tot): string | undefined => t.gIBS.gIBSUF.vDevTrib,
+      (t: Tot): string | undefined => t.gIBS?.gIBSUF.vDevTrib,
       (): undefined => undefined,
     ],
     [
       'W41-10',
       '1080',
       'vIBSUF',
-      (t: Tot): string | undefined => t.gIBS.gIBSUF.vIBSUF,
+      (t: Tot): string | undefined => t.gIBS?.gIBSUF.vIBSUF,
       (ib: IBSCBS): string | undefined => ib.gIBSCBS?.gIBSUF.vIBSUF,
     ],
     [
       'W43-10',
       '1081',
       'vDif do IBS do Município',
-      (t: Tot): string | undefined => t.gIBS.gIBSMun.vDif,
+      (t: Tot): string | undefined => t.gIBS?.gIBSMun.vDif,
       (ib: IBSCBS): string | undefined => ib.gIBSCBS?.gIBSMun.gDif?.vDif,
     ],
     [
       'W44-10',
       '1082',
       'vDevTrib do IBS do Município',
-      (t: Tot): string | undefined => t.gIBS.gIBSMun.vDevTrib,
+      (t: Tot): string | undefined => t.gIBS?.gIBSMun.vDevTrib,
       (): undefined => undefined,
     ],
     [
       'W46-10',
       '1084',
       'vIBSMun',
-      (t: Tot): string | undefined => t.gIBS.gIBSMun.vIBSMun,
+      (t: Tot): string | undefined => t.gIBS?.gIBSMun.vIBSMun,
       (ib: IBSCBS): string | undefined => ib.gIBSCBS?.gIBSMun.vIBSMun,
     ],
     [
       'W47-10',
       '1085',
       'vIBS',
-      (t: Tot): string | undefined => t.gIBS.vIBS,
+      (t: Tot): string | undefined => t.gIBS?.vIBS,
       (ib: IBSCBS): string | undefined => ib.gIBSCBS?.vIBS,
     ],
     [
       'W48-10',
       '1086',
       'vCredPres do IBS',
-      (t: Tot): string | undefined => t.gIBS.vCredPres,
+      (t: Tot): string | undefined => t.gIBS?.vCredPres,
       (ib: IBSCBS): string | undefined => ib.gCredPresOper?.gIBSCredPres?.vCredPres,
     ],
     [
       'W53-10',
       '1088',
       'vDif da CBS',
-      (t: Tot): string | undefined => t.gCBS.vDif,
+      (t: Tot): string | undefined => t.gCBS?.vDif,
       (ib: IBSCBS): string | undefined => ib.gIBSCBS?.gCBS.gDif?.vDif,
     ],
     [
       'W54-10',
       '1089',
       'vDevTrib da CBS',
-      (t: Tot): string | undefined => t.gCBS.vDevTrib,
+      (t: Tot): string | undefined => t.gCBS?.vDevTrib,
       (ib: IBSCBS): string | undefined => ib.gIBSCBS?.gCBS.gDevTrib?.vDevTrib,
     ],
     [
       'W56-10',
       '1091',
       'vCBS',
-      (t: Tot): string | undefined => t.gCBS.vCBS,
+      (t: Tot): string | undefined => t.gCBS?.vCBS,
       (ib: IBSCBS): string | undefined => ib.gIBSCBS?.gCBS.vCBS,
     ],
     [
       'W56a-10',
       '1087',
       'vCredPres da CBS',
-      (t: Tot): string | undefined => t.gCBS.vCredPres,
+      (t: Tot): string | undefined => t.gCBS?.vCredPres,
       (ib: IBSCBS): string | undefined => ib.gCredPresOper?.gCBSCredPres?.vCredPres,
     ],
     ['W58-10', '1092', 'IBS monofásico', (t: Tot): string | undefined => t.gMono?.vIBSMono, monofasico('vIBSMono')],

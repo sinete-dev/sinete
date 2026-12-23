@@ -1,9 +1,10 @@
 /** Monofasia de combustíveis (CST 620) pela classificação do item: do `montarNfe` ao XML, com o schema do PL_010i. */
 import { describe, expect, test } from 'bun:test';
 import { relogioFixo } from '@sinete/core';
+import { montarChaveAcesso } from '@sinete/validators';
 import type { DadosNfe, Item, MonofasiaIbsCbs, NfeMontada } from '../../src/index.ts';
 import { montarNfe } from '../../src/index.ts';
-import { LOCAIS, notaRtc, opcoesRtc } from './helpers.ts';
+import { CNPJ_EMIT, LOCAIS, notaRtc, opcoesRtc } from './helpers.ts';
 
 const EM = '2027-05-03T12:00:00-03:00';
 
@@ -100,6 +101,40 @@ describe('monofasia na classificação', () => {
     expect(semAliquota.xml).toContain(
       '<gIBSCBSMono><vTotIBSMonoItem>0.00</vTotIBSMonoItem><vTotCBSMonoItem>0.00</vTotCBSMonoItem></gIBSCBSMono>',
     );
+  });
+
+  test('devolução: a CBS por percentual só vale para nota de origem anterior a 2027, no cabeçalho ou no item', async () => {
+    const chave = (aamm: string): string =>
+      montarChaveAcesso({
+        cUF: '35',
+        aamm,
+        emitente: CNPJ_EMIT,
+        mod: '55',
+        serie: 1,
+        nNF: 10,
+        tpEmis: 1,
+        cNF: '12345670',
+      });
+    const base = nota('620001', {
+      gIBSMonoAdValorem: PADRAO.gIBSMonoAdValorem as never,
+      gCBSMonoAdValorem: { gMonoPadrao: { vBCMono: '6000', pAliqMonoCBS: '0.90' } },
+    });
+    const devolver = (aamm: string): DadosNfe => ({
+      ...base,
+      finNFe: '4',
+      referenciadas: [{ refNFe: chave(aamm) }],
+      itens: base.itens.map((it) => ({ ...it, produto: { ...it.produto, CFOP: '5202' } as Item['produto'] })),
+    });
+    const daForma = async (n: DadosNfe) => (await recusas(n)).map((r) => r[1]).filter((id) => /^UB(95a|100)-/.test(id));
+    expect(await daForma(devolver('2612'))).toEqual([]);
+    expect(await daForma(devolver('2702'))).toEqual(['UB95a-20', 'UB100-10']);
+    const { referenciadas: _, ...semCabecalho } = devolver('2612');
+    const noItem = (aamm: string): DadosNfe => ({
+      ...semCabecalho,
+      itens: semCabecalho.itens.map((it) => ({ ...it, DFeReferenciado: { chaveAcesso: chave(aamm), nItem: 1 } })),
+    });
+    expect(await daForma(noItem('2612'))).toEqual([]);
+    expect(await daForma(noItem('2702'))).toEqual(['UB95a-20', 'UB100-10']);
   });
 
   test('número inválido aponta o campo; sem o grupo, a mensagem diz qual informar', async () => {

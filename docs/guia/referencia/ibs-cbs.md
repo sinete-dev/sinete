@@ -32,6 +32,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `ehSimulada`: Alguma das alíquotas não é oficial: o cálculo feito com elas é simulação. `ehSimulada(aliquotas: AliquotasNominais): boolean`
 - `enteDe`: Ente equivalente para a redistribuição. `enteDe(tp: TpEnteGov): Ente`
 - `exigirAliquota`: Valor da alíquota, ou `ErroAliquotaDesconhecida` quando ela ainda não existe. `exigirAliquota(aliquota: Aliquota, data: DataIso): string`
+- `formasDaMonofasia`: Forma de cada tributo monofásico numa nota emitida no dia (NT 2025.002, UB85a-10): em 2026 os dois são ad valorem; em 2027 e 2028 a CBS é ad rem; de 2029 em diante, os dois. `formasDaMonofasia(emissao: DataIso): FormasDaMonofasia`
 - `idDaPergunta`: Id estável da pergunta de classificação de um item. `idDaPergunta(n: number): string`
 - `paraClassificado`: Monta a entrada do `@sinete/ibs-cbs/calcular`. Falha se algum item ficou sem decisão. `paraClassificado(det: Determinacao, op: EntradaDaOperacao, item: (n: number, candidato: Candidato) => EntradaDoItem): OperacaoClassificada`
 - `paraPercentual`: Fração (`0.009`) para percentual (`0.9`), sem arredondar (`movePointRight(2)`). `paraPercentual(fracao: Decimal): Decimal`
@@ -84,6 +85,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `FatosDaParte`: Membros: `atores`, `uf`, `cMun`.
 - `FatosDoItem`: Membros: `n`, `ncm`, `nbs`, `descricao`, `tipo`, `referenciado`, `perfil`.
 - `FonteDaAliquota`: Membros: `id`, `titulo`, `url`, `versao`, `data`, `sha256`.
+- `FormasDaMonofasia`: Membros: `IBS`, `CBS`.
 - `GALCZFMCBS`: CBS que valeria fora da área incentivada (UB66a). Membros: `tpALCZFMCBS`, `nProcSuframa`, `pAliqEfetRegCBS`, `vTribRegCBS`.
 - `GCBS`: Membros: `pCBS`, `indTransicao408`, `gDif`, `gDevTrib`, `gRed`, `gALCZFMCBS`, `vCBS`.
 - `GCredPresIBSZFM`: Membros: `competApur`, `tpCredPresIBSZFM`, `vCredPresIBSZFM`.
@@ -92,8 +94,10 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `GDevTrib`: Membros: `pDevTrib`, `vDevTrib`.
 - `GDif`: Membros: `pDif`, `vDif`.
 - `GIBSCBS`: Membros: `vBC`, `gRedBC`, `gIBSUF`, `gIBSMun`, `vIBS`, `gCBS`, `gTribRegular`, `gTribCompraGov`.
+- `GIBSCBSMono`: Grupo `gIBSCBSMono` do item (UB84). Membros: `gIBSMonoAdRem`, `gIBSMonoAdValorem`, `gCBSMonoAdRem`, `gCBSMonoAdValorem`, `vTotIBSMonoItem`, `vTotCBSMonoItem`.
 - `GIBSMun`: Membros: `pIBSMun`, `gDif`, `gRed`, `vIBSMun`.
 - `GIBSUF`: Membros: `pIBSUF`, `gDif`, `gRed`, `vIBSUF`.
+- `GMono`: Totais da monofasia (`gMono`, W57). Membros: `vIBSMono`, `vCBSMono`, `vIBSMonoReten`, `vCBSMonoReten`, `vIBSMonoRet`, `vCBSMonoRet`.
 - `GRed`: Membros: `pRedAliq`, `pAliqEfet`.
 - `GRedBC`: Membros: `vRedBCIBS`, `vRedBCCBS`.
 - `GTribCompraGov`: Membros: `pAliqIBSUF`, `vTribIBSUF`, `pAliqIBSMun`, `vTribIBSMun`, `pAliqCBS`, `vTribCBS`.
@@ -104,6 +108,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `ItemDasRegras`: Membros: `nItem`, `IBSCBS`, `ncm`, `vProd`, `combustivelMonofasico`, `bemMovelUsado`, `bemDeCapital`.
 - `Local`: Local da operação para a alíquota por ente (a partir de 2029, cada UF e município fixa a sua). Membros: `uf`, `cMun`.
 - `LocalDaOperacao`: Local da operação (define as alíquotas próprias de UF e município, quando houver). Membros: `uf`, `cMun`.
+- `Monofasia`: O que o item monofásico informa, com os nomes do leiaute (NT 2025.002, UB84). Membros: `gIBSMonoAdRem`, `gIBSMonoAdValorem`, `gCBSMonoAdRem`, `gCBSMonoAdValorem`, `mistura`.
 - `NaoImplementada`: Regra da NT que este pacote não confere, com o motivo. Membros: `id`, `motivo`.
 - `OpcaoDaPergunta`: Membros: `rotulo`, `cClassTrib`.
 - `OperacaoClassificada`: Membros: `modelo`, `local`, `compraGovernamental`, `tpNFDebito`, `itens`.
@@ -136,6 +141,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `DataIso`: Tipos do `@sinete/ibs-cbs/aliquotas`. Datas são civis (`AAAA-MM-DD`) no tempo do fato gerador; decimais vêm como texto. `type DataIso = string`
 - `Dec`: `type Dec = string`
 - `EntradaDoItem`: Dados do item para o cálculo que a determinação não produz (base, tributação regular, diferimento...). `type EntradaDoItem = Omit<ItemClassificado, 'n' | 'cst' | 'cClassTrib'>`
+- `FormaDaMonofasia`: Ad rem: valor por unidade de medida. Ad valorem: percentual sobre a base. `type FormaDaMonofasia = 'ad_rem' | 'ad_valorem'`
 - `Modelo`: `type Modelo = 55 | 65`
 - `MotivoDaExclusao`: Por que um código saiu: `type MotivoDaExclusao = 'vigencia' | 'dfe' | 'tipo-de-nota' | 'nomenclatura' | 'ncm' | 'nbs' | 'atores' | 'regra-legal'`
 - `MotivoErroClassificacao`: Motivo de uma classificação recusada pelo motor, estável como o `code`.

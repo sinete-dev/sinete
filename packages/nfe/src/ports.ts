@@ -78,6 +78,11 @@ export interface PedidoIbsCbsNota {
   readonly finNFe: string;
   readonly tpNFDebito?: string;
   readonly tpNFCredito?: string;
+  /**
+   * Emissão da NF-e ou NFC-e referenciada mais antiga, no cabeçalho ou nos itens. A chave só traz o ano e o mês, então o dia
+   * é sempre 1. Decide se a devolução e o complemento seguem as regras de antes de 2027.
+   */
+  readonly emissaoReferenciada?: string;
   readonly indFinal: '0' | '1';
   readonly indPres: string;
   readonly emitente: {

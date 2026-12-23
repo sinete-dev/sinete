@@ -220,6 +220,12 @@ describe('regras da NT', () => {
     expect(regras(fora as DocumentoDasRegras)).toContain('UB13-39');
   });
 
+  test('nota só monofásica lida de um XML, sem gIBS e gCBS no total', () => {
+    const r = calcular('620001', PADRAO);
+    const { gIBS: _, gCBS: _c, ...IBSCBSTot } = r.total.IBSCBSTot;
+    expect(regras({ ...doc(r), IBSCBSTot })).toEqual([]);
+  });
+
   test('totais: só a partir do leiaute da v1.50, porque no anterior os valores do item ficavam em outro lugar', () => {
     const r = doc(calcular('620001', PADRAO));
     const antigo = comMono(r, { gMonoPadrao: { vIBSMono: '6.00' } } as unknown as GIBSCBSMono);

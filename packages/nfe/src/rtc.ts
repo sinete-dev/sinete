@@ -378,6 +378,7 @@ function calcularCom(
       ...(nota.emitente.ISUFEmit === undefined ? {} : { ISUFEmit: nota.emitente.ISUFEmit }),
       ...(nota.tpNFDebito === undefined ? {} : { tpNFDebito: nota.tpNFDebito }),
       ...(nota.tpNFCredito === undefined ? {} : { tpNFCredito: nota.tpNFCredito }),
+      ...(nota.emissaoReferenciada === undefined ? {} : { emissaoReferenciada: nota.emissaoReferenciada }),
       munEmitente: nota.emitente.cMun,
       ...(nota.munDestinatario === undefined ? {} : { munDestinatario: nota.munDestinatario }),
       itens: itens.map((it) => ({
