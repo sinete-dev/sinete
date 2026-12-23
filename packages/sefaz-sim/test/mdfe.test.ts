@@ -230,15 +230,18 @@ describe('eventos (J01 a J16 e regras de cada tipo)', () => {
     const b = await mdfe(h2.c.ecpf);
     await sendMdfe(h2, 'MDFeRecepcaoSinc', b.xml);
     const nProtB = h2.sim.inspecao.mdfe(b.chave)?.nProt as string;
-    const evB = async (det: string, tpEvento = '110111'): Promise<string | undefined> =>
+    const evB = async (det: string, tpEvento = '110111', campo = 'cStat'): Promise<string | undefined> =>
       tag(
         await sendMdfe(h2, 'MDFeRecepcaoEvento', await eventoMdfe(h2.c.ecpf, { chave: b.chave, tpEvento, det })),
-        'cStat',
+        campo,
       );
     expect(await evB(detMdfe.canc('951260000009999'))).toBe('222');
     expect(await evB(detMdfe.canc(nProtB))).toBe('135');
     expect(h2.sim.inspecao.mdfe(b.chave)?.situacao).toBe('cancelado');
     expect(await evB(detMdfe.enc(nProtB), '110112')).toBe('218');
+    // O xMotivo leva o protocolo e a data do evento de cancelamento, não os marcadores do MOC.
+    const motivo = await evB(detMdfe.enc(nProtB), '110112', 'xMotivo');
+    expect(motivo).toMatch(/\[nProt: ?\d{15}\]\s?\[dhCanc: ?2026-\d{2}-\d{2}T/);
   });
 
   test('encerramento: município (614), exterior (689), data (615); inclusão de condutor depois do encerramento (609)', async () => {
