@@ -45,6 +45,7 @@ const nfe = await criarEmissorNfe({ pfx, senha, ambiente: 'homologacao', store, 
 - **Perda em estoque.** Na nota de débito 07, informe `classificacao.gEstornoCred` com os valores estornados e o dia da perda (`dPerda`).
 - **Diferimento (CST 510 e 515).** Informe em `classificacao.gDif` o percentual de cada tributo. Veja [Diferimento](#diferimento).
 - **Crédito presumido.** Informe em `classificacao.gCredPresOper` o código, a base e os percentuais. Veja [Crédito presumido](#crédito-presumido).
+- **Transferência de crédito, ajuste de competência e saldo devedor da Zona Franca.** Veja [Grupos já apurados](#grupos-já-apurados).
 - **Devolução de tributos (`gDevTrib`).** Não tem campo: a NT 2025.002 v1.61 não a permite na NF-e nem na NFC-e.
 
 As ocorrências do IBS/CBS voltam como as outras da montagem: `ErroDeValidacao` no emissor e `ocorrencias` no `montarNfe`. As ocorrências de um item apontam para `itens[n].impostos.ibsCbs` ou seus campos, com índice iniciado em zero. Alíquota desconhecida sai uma vez só, no primeiro item que precisa dela. Há também ocorrências em outros caminhos: violações das regras de totalização apontam para `total.IBSCBSTot`. A propriedade `origem` vale `entrada` quando a ocorrência aponta um valor informado na nota e `montagem` quando decorre do cálculo ou dos dados usados pelo sinete. As violações das regras da NT usam o código `ibscbs_regra_nt`, com a identificação da regra, o código de rejeição e a fonte na mensagem. Veja [como tratar as ocorrências de validação](ocorrencias-de-validacao.md).
@@ -113,7 +114,7 @@ Os códigos que podem ir na nota, todos a partir de fatos geradores de 01/01/202
 - **Devolução de mercadoria.** Nenhuma regra diz se a nota de devolução repete o crédito da origem, e o estorno tem evento próprio (211114, NT 2026.011). O sinete monta a nota como você informar, com o aviso `credito_presumido_a_conferir`.
 - **Base do ICMS.** Com `ibsCbsNaBaseDoIcms: true`, entra na base o IBS já deduzido, com o aviso `icms_com_ibs_deduzido`. Se no seu estado o valor deduzido também entra, informe o `vBC` do ICMS.
 - **Compra governamental.** A dedução é sobre o IBS que fica no item. Quando o comprador é da União, a partir de 2027 não sobra IBS, e o crédito que deduz é recusado.
-- **Zona Franca, saldo devedor.** O crédito do art. 450 sobre o saldo devedor do IBS (`gCredPresIBSZFM`) é outro grupo e continua só no grupo pronto.
+- **Zona Franca, saldo devedor.** O crédito do art. 450 sobre o saldo devedor do IBS (`gCredPresIBSZFM`) é outro grupo. Veja [Grupos já apurados](#grupos-já-apurados).
 
 ## Crédito presumido por evento
 
@@ -148,6 +149,28 @@ else console.log(r.cStat, r.xMotivo);
 - **`dataset`.** Com ele, o código é conferido com a tabela `cCredPres` antes de assinar, no mês de emissão da nota. O que ainda não valia para nenhum dos dois tributos é recusado, como o 01 numa nota de 2026. Sem ele, quem confere é a SEFAZ.
 - **Declaração de pagamento.** A NT traz o `xDecPag` também neste evento, para 05/04/2027, e a partir daí a SEFAZ recusa os códigos 01 e 03 sem ela (1325). O XSD publicado ainda não tem o campo, e o sinete não o escreve.
 - **O que não foi conferido.** Nada foi enviado à SEFAZ. A NT não diz qual `cOrgao` usar neste evento. O padrão é a UF de quem pede, e `cOrgao` no pedido o troca, se a recusa for 250 ou 657.
+
+## Grupos já apurados
+
+Três classificações não têm base nem alíquota. O item leva só o valor que você já apurou e o período de apuração (`competApur`, `AAAA-MM`), sem `vBC`:
+
+| Campo em `classificacao` | CST | Nota | Valores |
+| --- | --- | --- | --- |
+| `gTransfCred`, transferência de crédito | 800 | 800002 na de débito 01, 800001 na de débito 05 e na de crédito 05 | `vIBS` e `vCBS` |
+| `gAjusteCompet`, ajuste de competência | 811 | 811001 na de débito 02. As de débito 03 e 08, dos outros dois códigos, seguem bloqueadas pela NT (rejeição 1289) | `vIBS` e `vCBS` |
+| `gCredPresIBSZFM`, crédito sobre o saldo devedor do IBS na Zona Franca (LC 214/2025, art. 450) | 810 | 810001 na de crédito 02 | `tpCredPresIBSZFM` e `vCredPresIBSZFM` |
+
+```ts
+import type { ClassificacaoIbsCbs } from 'sinete/nfe';
+
+export const transferencia: ClassificacaoIbsCbs = {
+  CST: '800',
+  cClassTrib: '800002',
+  gTransfCred: { competApur: '2027-04', vIBS: '1.00', vCBS: '9.00' },
+};
+```
+
+O sinete confere o grupo com a CST e o tipo da nota, e recusa a transferência e o ajuste com os dois valores zerados. Ele não apura o crédito nem diz quem tem direito.
 
 ## Previsão de entrega e nota de crédito
 

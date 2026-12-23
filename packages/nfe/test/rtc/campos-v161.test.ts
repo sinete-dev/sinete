@@ -104,4 +104,65 @@ describe('campos da NT 2025.002 v1.61 na classificação', () => {
     const m = await montar(nota({ indTransicao408: '1' }));
     expect(m.xml).toContain('<pCBS>0.00</pCBS><indTransicao408>1</indTransicao408><vCBS>0.00</vCBS>');
   });
+
+  const periodo = { competApur: '2027-04', vIBS: '1', vCBS: '9.5' };
+  const apurada = (c: Partial<ClassificacaoIbsCbs>, ide: Partial<DadosNfe>): DadosNfe => {
+    const n = nota(c);
+    const item = n.itens[0] as Item;
+    const { vBC: _, ...classificacao } = (item.impostos.ibsCbs as { classificacao: ClassificacaoIbsCbs }).classificacao;
+    return { ...n, ...ide, itens: [{ ...item, impostos: { ...item.impostos, ibsCbs: { classificacao } } }] };
+  };
+
+  test('transferência de crédito: só o que foi apurado, sem base, na nota de débito 01', async () => {
+    const c = { CST: '800', cClassTrib: '800002', gTransfCred: periodo };
+    const m = await montar(apurada(c, { finNFe: '6', tpNFDebito: '01' }));
+    expect(m.xml).toContain(
+      '<IBSCBS><CST>800</CST><cClassTrib>800002</cClassTrib><gTransfCred><competApur>2027-04</competApur>' +
+        '<vIBS>1.00</vIBS><vCBS>9.50</vCBS></gTransfCred></IBSCBS>',
+    );
+    // Fora da nota que transfere crédito, e sem o grupo.
+    expect(await recusas(apurada(c, {}))).toContainEqual(['itens[0].impostos.ibsCbs', 'UB106-30']);
+    expect(
+      await recusas(
+        apurada({ ...c, gTransfCred: { ...periodo, vIBS: 0, vCBS: 0 } }, { finNFe: '6', tpNFDebito: '01' }),
+      ),
+    ).toEqual([['itens[0].impostos.ibsCbs', 'UB106-40']]);
+  });
+
+  test('ajuste de competência na CST 811', async () => {
+    const m = await montar(
+      apurada({ CST: '811', cClassTrib: '811001', gAjusteCompet: periodo }, { finNFe: '6', tpNFDebito: '02' }),
+    );
+    expect(m.xml).toContain(
+      '<gAjusteCompet><competApur>2027-04</competApur><vIBS>1.00</vIBS><vCBS>9.50</vCBS></gAjusteCompet></IBSCBS>',
+    );
+  });
+
+  test('crédito presumido da Zona Franca na nota de crédito 02', async () => {
+    const zfm = { competApur: '2027-04', tpCredPresIBSZFM: '2', vCredPresIBSZFM: '123.4' } as const;
+    const c = { CST: '810', cClassTrib: '810001', gCredPresIBSZFM: zfm };
+    const m = await montar(apurada(c, { finNFe: '5', tpNFCredito: '02' }));
+    expect(m.xml).toContain(
+      '<cClassTrib>810001</cClassTrib><gCredPresIBSZFM><competApur>2027-04</competApur>' +
+        '<tpCredPresIBSZFM>2</tpCredPresIBSZFM><vCredPresIBSZFM>123.40</vCredPresIBSZFM></gCredPresIBSZFM></IBSCBS>',
+    );
+    const invalido = {
+      ...c,
+      gCredPresIBSZFM: { competApur: '04/2027', tpCredPresIBSZFM: '5' as '4', vCredPresIBSZFM: 'x' },
+    };
+    const p = 'itens[0].impostos.ibsCbs.classificacao.gCredPresIBSZFM';
+    const r = await recusas(apurada(invalido, { finNFe: '5', tpNFCredito: '02' }));
+    for (const [campo, code] of [
+      ['competApur', 'campo_invalido'],
+      ['tpCredPresIBSZFM', 'campo_invalido'],
+      ['vCredPresIBSZFM', 'decimal_invalido'],
+    ] as const)
+      expect(r).toContainEqual([`${p}.${campo}`, code]);
+  });
+
+  test('grupo apurado em CST que não o admite é recusado', async () => {
+    expect(await recusas(nota({ gTransfCred: periodo }))).toEqual([
+      ['itens[0].impostos.ibsCbs', 'ibscbs_classificacao_invalida'],
+    ]);
+  });
 });
