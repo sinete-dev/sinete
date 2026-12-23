@@ -58,6 +58,7 @@ import type { Instante } from '../time.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
 import { VERSAO_PACOTE } from '../versao-gerada.ts';
 import { apuradosDoPedido } from './apurados.ts';
+import { chaveDoXml } from './chaves.ts';
 import { regrasDaOperacao } from './compra-gov.ts';
 import { avisosDoCredito, creditoDoPedido } from './credito.ts';
 import { conferirDestinatario } from './destinatario.ts';
@@ -90,6 +91,8 @@ import {
   cfopDeDevolucao,
   cstComIsento,
   cstComNaoContribuinte,
+  difalAusente,
+  emitenteIsento,
   exclusivoIbsCbs,
   notaDeDebitoBloqueada,
   vencimentos,
@@ -1527,9 +1530,10 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
             tpEnteGov: entrada.gCompraGov.tpEnteGov,
             pRedutor: ctx.s(pRedutorGov ?? Decimal.ZERO, D0302A04),
             tpOperGov: entrada.gCompraGov.tpOperGov,
-            refDFeAnt: entrada.gCompraGov.refDFeAnt as string[] | undefined,
+            refDFeAnt: entrada.gCompraGov.refDFeAnt?.map(chaveDoXml),
           }),
-    gPagAntecipado: entrada.gPagAntecipado === undefined ? undefined : { refNFe: [...entrada.gPagAntecipado] },
+    gPagAntecipado:
+      entrada.gPagAntecipado === undefined ? undefined : { refNFe: entrada.gPagAntecipado.map(chaveDoXml) },
   });
 
   // Locais, autorizados, transporte, cobrança, pagamento, informações adicionais
@@ -1734,9 +1738,11 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
 
   // Regras da SEFAZ que só dependem do documento (ADR 0012).
   cstComIsento(entrada, idDest, issues);
+  emitenteIsento(entrada, issues);
   if (!nfce) {
     cfopDeDevolucao(entrada, issues);
     cstComNaoContribuinte(entrada, { idDest, uf: emitUf }, issues);
+    if (!tipo2) difalAusente(entrada, { idDest, indFinal, uf: emitUf }, issues);
   }
   vencimentos(entrada, { dhEmi, instante: agora }, issues);
 

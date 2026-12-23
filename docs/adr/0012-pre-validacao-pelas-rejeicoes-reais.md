@@ -186,6 +186,13 @@ A B25-80 (1001, nota só de IBS e CBS com outro tributo) e a LA01-30 (1106, comb
 
 **Fora daqui:** a referência que falta (254, 321 e 1038), que entra em outra mudança, a chave do CF-e, que o `@sinete/validators` ainda não lê, e tudo o que depende da nota referenciada.
 
+## DIFAL ausente e IE do emitente ISENTO (23/12/2026)
+
+- **NA01-20 (694):** venda interestadual a consumidor final não contribuinte sem `icmsUfDest`, em `itens[n].impostos.icmsUfDest`. O texto é o da NT 2025.002 v1.61, com doze exceções, todas fora da recusa: partilha do ICMS, devolução de nota anterior a 2016, CFOP de retorno ou de remessa, entrada, combustível derivado de petróleo, entrega na UF do emitente, CFOP 6552, 6922 e 6929, CST 40 e 41, finalidades 2, 3, 5 e 6, recebimento do pagamento por ente público e Simples Nacional (CRT 1 e 4). Na dúvida, não recusa: devolução sem chave legível, CFOP fora da tabela, item sem ICMS e emitente sem IE. A NF-e com DANFE Simplificado Tipo 2 também fica fora, porque nela o grupo é vedado (NA01-10, 807).
+- **C17-30 (554):** `ISENTO` na IE do emitente, em `emitente.IE`. A exceção é a nota avulsa, séries 890 a 919, que a montagem já recusa pela série.
+
+Os testes do `@sinete/nfe` montavam vendas para outra UF sem o DIFAL, que a SEFAZ recusaria. Passaram a informá-lo.
+
 ## Compra governamental, entrega e Suframa (23/12/2026)
 
 `packages/nfe/src/build/compra-gov.ts` confere, na nota com IBS e CBS:

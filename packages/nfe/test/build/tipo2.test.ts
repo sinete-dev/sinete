@@ -10,7 +10,7 @@ import { validar } from '@sinete/schemas';
 import { TNFe_infNFeSupl } from '@sinete/schemas/nfe/PL_010i';
 import type { DadosNfe, NfeMontada, ResultadoMontagemNfe } from '../../src/index.ts';
 import { assinarNfe, assinaturaQrCode, comQrCode, montarNfe, NFE_NS, urlsNfce } from '../../src/index.ts';
-import { CNPJ_EMIT, CPF, DEST_CONTRIBUINTE, IE_SP, item, nota, opcoes } from '../helpers/nota.ts';
+import { CNPJ_EMIT, CPF, DEST_CONTRIBUINTE, IE_SP, item, itemComDifal, nota, opcoes } from '../helpers/nota.ts';
 import { generateTestKeys } from '../helpers/test-keys.ts';
 
 function ok(r: ResultadoMontagemNfe): NfeMontada {
@@ -235,7 +235,7 @@ describe('NF-e Tipo 2 sob as regras da NFC-e que a NT 2026.002 v1.11 estende', (
     expect(a.xml).toContain('<indPres>1</indPres>');
     const b = ok(await montarNfe(tipo2({ destinatario: consumidorRj }), opcoes()));
     expect(b.xml).toContain('<idDest>1</idDest>');
-    const c = ok(await montarNfe(nota({ destinatario: consumidorRj }), opcoes()));
+    const c = ok(await montarNfe(nota({ destinatario: consumidorRj, itens: [itemComDifal()] }), opcoes()));
     expect(c.xml).toContain('<idDest>2</idDest>');
   });
 

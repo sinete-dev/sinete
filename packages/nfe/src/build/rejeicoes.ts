@@ -8,7 +8,7 @@
  */
 
 import type { Ambiente, Ocorrencia } from '@sinete/core';
-import { indicadoresCfop } from '@sinete/validators';
+import { indicadoresCfop, lerChaveAcesso } from '@sinete/validators';
 import reforma from '../data/reforma.json' with { type: 'json' };
 import type { Issues } from '../issues.ts';
 import type { DadosNfe } from '../model.ts';
@@ -251,8 +251,8 @@ export function cfopDeDevolucao(input: DadosNfe, issues: Issues): void {
 /** CST aceitos com destinatário não contribuinte (RV N12-70; o 61 entrou pela NT 2023.001). */
 const CST_NAO_CONTRIBUINTE: ReadonlySet<string> = new Set(['00', '20', '40', '41', '60', '61']);
 
-/** Códigos ANP que a exceção 5 da N12-70 deixa de fora (não derivados de petróleo). */
-const ANP_FORA_DA_EXCECAO_5: ReadonlySet<string> = new Set([
+/** Códigos ANP não derivados de petróleo: ficam fora da exceção 5 da N12-70 e da exceção 6 da NA01-20, com a mesma lista. */
+const ANP_NAO_DERIVADOS: ReadonlySet<string> = new Set([
   '820101001',
   '820101010',
   '810102001',
@@ -316,7 +316,7 @@ export function cstComNaoContribuinte(
     if (cst === '51' && (CFOP_CST51.has(cfop) || interna)) return;
     if ((cst === '10' || cst === '02') && interna) return;
     if (cst === '30' && interestadual) {
-      if (esp !== undefined && 'comb' in esp && !ANP_FORA_DA_EXCECAO_5.has(esp.comb.cProdANP)) return;
+      if (esp !== undefined && 'comb' in esp && !ANP_NAO_DERIVADOS.has(esp.comb.cProdANP)) return;
       if (it.produto.NCM.replace(/\D/g, '') === '27160000') return;
     }
     if (cst === '90' && contexto.uf === 'CE' && (cfop === '5403' || cfop === '5405')) return;
@@ -326,6 +326,78 @@ export function cstComNaoContribuinte(
       `CST ${cst} não se usa com destinatário não contribuinte (indIEDest 9) (N12-70, rejeição 508)`,
     );
   });
+}
+
+/** CFOP da exceção 9 da NA01-20: transferência de ativo, faturamento de entrega futura e nota de cupom fiscal. */
+const CFOP_SEM_DIFAL: ReadonlySet<string> = new Set(['6552', '6922', '6929']);
+/** CST da exceção 10 da NA01-20, isenta e não tributada. O CSOSN dela é do Simples, que a exceção 12 já tira. */
+const CST_SEM_DIFAL: ReadonlySet<string> = new Set(['40', '41']);
+
+/** A devolução cita alguma nota de 2016 em diante, e nenhuma anterior? Sem chave legível, não dá para saber. */
+function devolveNotaComDifal(input: DadosNfe): boolean {
+  const chaves = [
+    ...(input.referenciadas ?? []).flatMap((r) => ('refNFe' in r ? [r.refNFe] : [])),
+    ...input.itens.flatMap((it) => [it.DFeReferenciado ?? []].flat().map((r) => r.chaveAcesso)),
+  ].map((c) => lerChaveAcesso(c));
+  return chaves.length > 0 && chaves.every((r) => r.ok && r.valor.aamm >= '1601');
+}
+
+/**
+ * Venda interestadual a consumidor final não contribuinte sem o ICMS da UF de destino (DIFAL, `icmsUfDest`): rejeição 694
+ * (NT 2025.002 v1.61, RV NA01-20, obrigatória no modelo 55 e em produção desde 2016). Ficam de fora todas as exceções:
+ *
+ * 1. item com a partilha do ICMS (`grupo: 'Part'`); 3. devolução de nota anterior a 2016, ou sem chave que diga a data;
+ * 4 e 8. CFOP de retorno ou de remessa (Tabela CFOP), e o que não está na tabela; 5. NF-e de entrada;
+ * 6. combustível derivado de petróleo; 7. entrega na UF do emitente; 9. CFOP 6552, 6922 e 6929; 10. CST 40 e 41;
+ * 11. nota complementar, de ajuste, de crédito e de débito, e recebimento do pagamento por ente público;
+ * 12. emitente do Simples Nacional (CRT 1 e 4).
+ *
+ * Quem chama deixa de fora a NF-e com DANFE Simplificado Tipo 2, em que o grupo é vedado (NA01-10, 807).
+ *
+ * O item de serviço (ISSQN) não tem DIFAL. O sem ICMS e a nota de emitente sem IE também não são recusados aqui: nela o
+ * grupo é vedado (N01-10), e é outra regra que confere a falta do ICMS. A exceção 2 (emissão antes de 01/07/2016) não
+ * alcança nota montada agora.
+ */
+export function difalAusente(
+  input: DadosNfe,
+  contexto: { readonly idDest: string; readonly indFinal: string; readonly uf: string },
+  issues: Issues,
+): void {
+  const { emitente, destinatario, entrega } = input;
+  if (contexto.idDest !== '2' || contexto.indFinal !== '1' || destinatario?.indIEDest !== '9') return;
+  if (input.tpNF === '0' || entrega?.UF === contexto.uf || input.gCompraGov?.tpOperGov === '2') return;
+  if (emitente.CRT === '1' || emitente.CRT === '4' || emitente.IE === undefined) return;
+  const fin = input.finNFe ?? '1';
+  if (fin !== '1' && !(fin === '4' && devolveNotaComDifal(input))) return;
+  input.itens.forEach((it, n) => {
+    const { icms, icmsUfDest, issqn } = it.impostos;
+    if (icmsUfDest !== undefined || issqn !== undefined || icms === undefined) return;
+    if ('grupo' in icms && icms.grupo === 'Part') return;
+    if ('CST' in icms && CST_SEM_DIFAL.has(icms.CST)) return;
+    const cfop = it.produto.CFOP.replace(/\D/g, '');
+    const ind = indicadoresCfop(cfop);
+    if (ind === undefined || ind.indRetor || ind.indRemes || CFOP_SEM_DIFAL.has(cfop)) return;
+    const esp = it.produto.especifico;
+    if (esp !== undefined && 'comb' in esp && !ANP_NAO_DERIVADOS.has(esp.comb.cProdANP)) return;
+    issues.add(
+      `itens[${n}].impostos.icmsUfDest`,
+      'campo_obrigatorio',
+      'a venda interestadual a consumidor final não contribuinte informa o ICMS da UF de destino, o DIFAL (NA01-20, rejeição 694)',
+    );
+  });
+}
+
+/**
+ * IE do emitente `ISENTO`: rejeição 554 (MOC 7.0 Anexo I, RV C17-30). A regra só a aceita na nota avulsa, séries 890 a
+ * 919, que é da SEFAZ e a montagem já recusa pela série.
+ */
+export function emitenteIsento(input: DadosNfe, issues: Issues): void {
+  if (input.emitente.IE?.trim().toUpperCase() !== 'ISENTO') return;
+  issues.add(
+    'emitente.IE',
+    'combinacao_invalida',
+    'o emitente informa a IE, e não ISENTO, que é só da nota avulsa (C17-30, rejeição 554)',
+  );
 }
 
 /** Nota de débito de tipo bloqueado, rejeição 1289 (RV B25.1-30), pela data de emissão (`data/reforma.json`). */

@@ -51,6 +51,14 @@ describe('nota anterior da compra governamental (BB05)', () => {
     expect(await gov('2', chave(), chave({ nNF: 8 }))).toEqual(['gCompraGov.refDFeAnt 1197']);
   });
 
+  test('a chave copiada do DANFE, em blocos de quatro, vai limpa para o XML', async () => {
+    const emBlocos = (chave().match(/.{4}/g) as string[]).join(' ');
+    const gCompraGov = { tpEnteGov: '4', pRedutor: '0', tpOperGov: '2', refDFeAnt: [emBlocos] } as const;
+    const entrada = nota({ destinatario: DEST_CONTRIBUINTE, itens: [comum()], gCompraGov });
+    const r = await montarNfe(entrada, opcoes({ ambiente: 'producao', ibsCbs: calculadoraFixa }, DEZEMBRO));
+    expect(r.ok ? r.valor.xml : r.ocorrencias).toContain(`<refDFeAnt>${chave()}</refDFeAnt>`);
+  });
+
   test('chave inválida, de outro modelo, repetida ou de outro emitente', async () => {
     const boa = chave();
     const dvErrado = boa.slice(0, 43) + ((Number(boa[43]) + 1) % 10);
