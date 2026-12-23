@@ -175,9 +175,8 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
   const { icms, icmsUfFim, vTotTrib, infAdFisco } = entrada.impostos;
   const respTec = entrada.respTec ?? opcoes.respTec;
   const valores = lerValores(ctx, entrada);
-  const antes = issues.list.length;
   const { inicio, fim } = entrada;
-  const [ib] = await montarIbsCbs(
+  const tributos = await montarIbsCbs(
     {
       ctx,
       emitente: entrada.emitente,
@@ -188,10 +187,11 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
     },
     opcoes.ibsCbs ?? {},
   );
+  const [ib] = tributos.itens;
   const somaTributos = dhEmi.slice(0, 4) > ibsCbs.totalSemIbsCbsAte;
   const soma = ib !== undefined && somaTributos ? ib.tributos : Decimal.ZERO;
   // Com o IBS e a CBS errados, o total que os soma é desconhecido.
-  const totalConhecido = !somaTributos || issues.list.length === antes;
+  const totalConhecido = !somaTributos || tributos.conhecidos;
   const vTotDFe = valores.vTPrest.add(soma);
   const grupos = {
     compl: entrada.complemento === undefined ? undefined : montarComplemento(ctx, entrada.complemento),
