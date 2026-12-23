@@ -61,6 +61,11 @@ export function cteContingenciaDaUf(uf: Uf): CteSvc {
   return achado[0] as CteSvc;
 }
 
+/** `tpEmis` do CT-e emitido para a SVC da UF: 7 na SVC-RS, 8 na SVC-SP. */
+export function cteTpEmisDaSvc(uf: Uf): '7' | '8' {
+  return dados.contingencia[cteContingenciaDaUf(uf)].tpEmis as '7' | '8';
+}
+
 /** O `tpEmis` é o de uma SVC (7 na SVC-RS, 8 na SVC-SP): o CT-e foi autorizado nela. */
 export function emitidoNaSvc(tpEmis: string): boolean {
   return SVC.some(([, s]) => s.tpEmis === tpEmis);

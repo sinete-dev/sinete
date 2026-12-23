@@ -5,7 +5,7 @@
  * (ADR 0003).
  */
 
-import type { Ambiente, ContextoDeTempo, Ocorrencia } from '@sinete/core';
+import type { Ambiente, ContextoDeTempo, Ocorrencia, Uf } from '@sinete/core';
 import { ErroDeValidacao, ehUf, formatarVerProc, tpAmbDoAmbiente, ufPorSigla } from '@sinete/core';
 import { lerXml, primeiroFilho } from '@sinete/core/xml';
 import type { ComplexType, DescricaoModuloSchema } from '@sinete/schemas';
@@ -14,7 +14,8 @@ import { lerChaveAcesso, lerCnpj, montarChaveAcesso } from '@sinete/validators';
 import ibsCbs from '../data/ibs-cbs.json' with { type: 'json' };
 import regras from '../data/regras.json' with { type: 'json' };
 import { D1104, D1302, D1302_OPC, Decimal, formatarDecimal } from '../decimal.ts';
-import type { Complemento, DadosCte, ResponsavelTecnico, Rodoviario } from '../model.ts';
+import { cteContingenciaDaUf, cteTpEmisDaSvc } from '../endpoints.ts';
+import type { Complemento, Contingencia, DadosCte, ResponsavelTecnico, Rodoviario } from '../model.ts';
 import type { TCTe_infCte } from '../schemas/4.00.ts';
 import { TCTe_infCte as InfCte, schema } from '../schemas/4.00.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
@@ -56,7 +57,7 @@ export interface CteMontado {
   readonly id: string;
   readonly cCT: string;
   readonly cDV: string;
-  readonly tpEmis: '1';
+  readonly tpEmis: '1' | '2' | '7' | '8';
   readonly tpAmb: '1' | '2';
   readonly dhEmi: string;
   readonly schema: DescricaoModuloSchema;
@@ -190,6 +191,40 @@ function lerValores(ctx: Ctx, entrada: DadosCte): Valores {
     ]);
   }
   return { vTPrest, componentes };
+}
+
+type ContingenciaOffline = Extract<Contingencia, { readonly tpEmis: '2' }>;
+
+/** Devolve a contingência off-line, a única que leva `dhCont` e `xJust`. */
+function conferirContingencia({ issues }: Ctx, c: Contingencia | undefined, uf: Uf): ContingenciaOffline | undefined {
+  if (c === undefined) return undefined;
+  const add = (campo: string, mensagem: string): void =>
+    issues.add(`contingencia.${campo}`, 'contingencia_invalida', mensagem);
+  if (c.tpEmis === '2') {
+    if (c.dhCont === undefined) {
+      issues.regra('contingencia.dhCont', 'campo_obrigatorio', 'informe a entrada em contingência', ['G009', '587']);
+    }
+    if (c.xJust === undefined) {
+      issues.regra('contingencia.xJust', 'campo_obrigatorio', 'informe o motivo da contingência', ['G009', '587']);
+    } else if (c.xJust.length < 15 || c.xJust.length > 256) {
+      add('xJust', 'justificativa de 15 a 256 caracteres');
+    }
+    return c.dhCont === undefined ? undefined : c;
+  }
+  if (c.tpEmis !== '7' && c.tpEmis !== '8') {
+    add('tpEmis', 'contingência de tpEmis 2 (off-line), 7 (SVC-RS) ou 8 (SVC-SP)');
+  } else if (c.tpEmis !== cteTpEmisDaSvc(uf)) {
+    add('tpEmis', `a SVC que atende ${uf} é a ${cteContingenciaDaUf(uf)}, tpEmis ${cteTpEmisDaSvc(uf)}`);
+  }
+  for (const campo of ['dhCont', 'xJust'] as const) {
+    if ((c as { readonly dhCont?: unknown; readonly xJust?: unknown })[campo] !== undefined) {
+      issues.regra(`contingencia.${campo}`, 'combinacao_invalida', 'só a contingência off-line leva este campo', [
+        'G008',
+        '586',
+      ]);
+    }
+  }
+  return undefined;
 }
 
 /** `vTotDFe` é o total da prestação e, a partir de 2027, o IBS e a CBS (NT 2026.004, item 4). */
@@ -362,6 +397,9 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
   const cCT = gerarCct(entrada.cCT, nCT, opcoes.aleatorio ?? randomBytes);
   if (!/^\d{8}$/.test(cCT)) issues.add('cCT', 'campo_invalido', 'cCT tem 8 algarismos');
 
+  const tpEmis = entrada.contingencia?.tpEmis ?? '1';
+  const offline = conferirContingencia(ctx, entrada.contingencia, uf);
+
   const participantes = montarParticipantes(ctx, entrada, homologacao);
   const emissao: Emissao = {
     interestadual: entrada.inicio.UF !== entrada.fim.UF,
@@ -423,7 +461,7 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
       mod: '57',
       serie,
       nNF: nCT,
-      tpEmis: '1',
+      tpEmis,
       cNF: cCT,
     });
   } catch (err) {
@@ -451,7 +489,7 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
       nCT: String(nCT),
       dhEmi,
       tpImp: entrada.tpImp ?? '1',
-      tpEmis: '1',
+      tpEmis,
       cDV,
       tpAmb,
       tpCTe: '0',
@@ -473,6 +511,8 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
       xDetRetira: entrada.xDetRetira,
       indIEToma: entrada.tomador.indIEToma,
       ...participantes.grupoTomador,
+      dhCont: offline === undefined ? undefined : formatarDh(offline.dhCont, deslocamentoMin),
+      xJust: offline?.xJust,
     }),
     ...grupos,
   }) as unknown as TCTe_infCte;
@@ -491,5 +531,5 @@ export async function montarCte(entrada: DadosCte, opcoes: MontarCteOpcoes): Pro
     issues.add(i.caminho, 'schema', `${i.code}: ${i.mensagem}`, 'montagem');
   }
   if (issues.list.length > 0) return falha();
-  return { ok: true, valor: { chave, id: `CTe${chave}`, cCT, cDV, tpEmis: '1', tpAmb, dhEmi, schema, infCte, xml } };
+  return { ok: true, valor: { chave, id: `CTe${chave}`, cCT, cDV, tpEmis, tpAmb, dhEmi, schema, infCte, xml } };
 }

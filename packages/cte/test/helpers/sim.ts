@@ -56,7 +56,7 @@ export async function montado(e: DadosCte = cte(), o: Partial<MontarCteOpcoes> =
   return r.valor;
 }
 
-/** O CT-e com outros campos do `ide` e a chave refeita: o `montarCte` ainda não emite na SVC. */
+/** O CT-e com outros campos do `ide` e a chave refeita. */
 export function comIde(c: CteMontado, campos: Readonly<Record<string, string>>): CteMontado {
   const lida = lerChaveAcesso(c.chave);
   if (!lida.ok) throw new Error(lida.erro.mensagem);
