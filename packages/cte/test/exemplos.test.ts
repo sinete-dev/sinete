@@ -40,7 +40,6 @@ const PROGRAMAS: Readonly<Record<string, () => Promise<unknown>>> = {
   icms: () => import('../exemplos/icms.ts'),
   'insucesso-entrega': () => import('../exemplos/insucesso-entrega.ts'),
   'ibs-cbs': () => import('../exemplos/ibs-cbs.ts'),
-  'retomar-pendentes': () => import('../exemplos/retomar-pendentes.ts'),
   recusas: () => import('../exemplos/recusas.ts'),
   'sem-resposta': () => import('../exemplos/sem-resposta.ts'),
   simplificado: () => import('../exemplos/simplificado.ts'),
