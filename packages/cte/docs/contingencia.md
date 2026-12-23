@@ -1,0 +1,177 @@
+# Como emitir em contingência
+
+Duas saídas para quando o CT-e não pode ser autorizado do jeito normal:
+
+| | Off-line (`tpEmis` 2) | SVC (`tpEmis` 7 ou 8) |
+|---|---|---|
+| Quando | você está sem acesso à SEFAZ | a SEFAZ da UF parou e ligou a SEFAZ Virtual de Contingência (SVC) |
+| Autorização | depois, na SEFAZ da UF, com os mesmos bytes | na hora, na SVC |
+| A carga sai com | o DACTE de contingência, sem protocolo | o DACTE normal |
+| Não serve para | o CT-e de substituição | o complementar e o de substituição |
+
+**O número é sempre novo.** O CT-e que já foi enviado como normal pode ter sido autorizado, mesmo sem resposta, e o número dele não se reaproveita em contingência. [Consulte a chave dele](sem-resposta.md) quando a SEFAZ voltar.
+
+## Off-line
+
+O programa é `contingencia-offline.ts`.
+
+```ts exemplos/contingencia-offline.ts
+import { writeFile } from 'node:fs/promises';
+import type { DadosCte } from '@sinete/cte';
+import { assinarCte, montarCte } from '@sinete/cte';
+import { dacte, gerarPdf } from '@sinete/cte/da';
+import { dados } from './dados.ts';
+import { prepararSimulador } from './simulador.ts';
+
+const { assinador, cliente, opcoes, relogio } = await prepararSimulador();
+
+/** Emite sem falar com a SEFAZ: assina, guarda os bytes e imprime. */
+async function emitirOffline(nCT: number): Promise<string> {
+  const entrada: DadosCte = {
+    ...dados,
+    nCT, // número novo, que nunca saiu como normal
+    contingencia: { tpEmis: '2', dhCont: relogio.agora(), xJust: 'Sem acesso à internet na filial' },
+  };
+  const montagem = await montarCte(entrada, opcoes);
+  if (!montagem.ok) throw new Error(JSON.stringify(montagem.ocorrencias));
+  const assinado = await assinarCte(montagem.valor, assinador);
+  await writeFile(`cte-${nCT}.xml`, assinado);
+  await writeFile(`dacte-${nCT}.pdf`, gerarPdf(dacte(assinado)));
+  console.log(`CT-e ${nCT}: tpEmis`, montagem.valor.chave.slice(34, 35));
+  return assinado;
+}
+```
+
+`dhCont` é a hora em que a contingência começou e `xJust`, o motivo, com pelo menos 15 caracteres. A chave leva o `2` na posição 35. O DACTE feito do CT-e assinado, ainda sem protocolo, sai com o texto "EMITIDO EM CONTINGÊNCIA OFF-LINE", e é ele que acompanha a carga.
+
+Quando o acesso voltar, transmita os bytes gravados:
+
+```ts exemplos/contingencia-offline.ts
+const noPrazo = await emitirOffline(20);
+const atrasado = await emitirOffline(21);
+
+relogio.avancar(3 * 3_600_000); // a internet voltou
+console.log('dentro das 168 horas:', (await cliente.autorizar(noPrazo)).cStat);
+relogio.avancar(168 * 3_600_000);
+console.log('depois das 168 horas:', (await cliente.autorizar(atrasado)).cStat);
+```
+
+```text saída de contingencia-offline.ts
+CT-e 20: tpEmis 2
+CT-e 21: tpEmis 2
+dentro das 168 horas: 100
+depois das 168 horas: 150
+```
+
+O 100 e o 150 são autorizações, e os dois voltam como `autorizado`. O 150 diz que a transmissão passou de 168 horas da emissão (NT 2026.004). Não conte com ele: transmita assim que puder. As regras de MG são próprias, e a NT não diz se a UF aceita a off-line. Confirme com a SEFAZ-MG.
+
+## SVC
+
+O programa é `contingencia-svc.ts`.
+
+```ts exemplos/contingencia-svc.ts
+import { assinarCte, cteTpEmisDaSvc, montarCte } from '@sinete/cte';
+import { dados } from './dados.ts';
+import { prepararSimulador } from './simulador.ts';
+
+const { assinador, cliente, opcoes, sim } = await prepararSimulador();
+
+const tpEmis = cteTpEmisDaSvc('MT');
+console.log('tpEmis da SVC de MT:', tpEmis, '| de RS:', cteTpEmisDaSvc('RS'));
+
+const montagem = await montarCte({ ...dados, nCT: 30, contingencia: { tpEmis } }, opcoes);
+if (!montagem.ok) throw new Error(JSON.stringify(montagem.ocorrencias));
+const assinado = await assinarCte(montagem.valor, assinador);
+```
+
+`cteTpEmisDaSvc` dá o `tpEmis` da SVC de cada UF: `7` para quem usa a SVC-RS e `8` para quem usa a SVC-SP. O cliente escolhe o endereço pela chave, na autorização e na consulta.
+
+```ts exemplos/contingencia-svc.ts
+console.log('SVC desligada:', (await cliente.autorizar(assinado)).cStat);
+
+sim.definirSvc('MT', true); // na vida real, quem liga é a SEFAZ da UF
+const status = await cliente.statusServico({ contingencia: 'svc' });
+console.log('status da SVC:', status.cStat);
+console.log('SVC ligada:', (await cliente.autorizar(assinado)).cStat);
+```
+
+```text saída de contingencia-svc.ts
+tpEmis da SVC de MT: 7 | de RS: 8
+SVC desligada: 114
+status da SVC: 107
+SVC ligada: 100
+```
+
+O 114 diz que a SEFAZ da UF não ligou a SVC. Confira com `statusServico({ contingencia: 'svc' })` antes de emitir: 107 ou 113 é a SVC em operação. Quem liga e desliga é a SEFAZ da UF, nunca você.
+
+## SVC automática, pelo emissor
+
+O [emissor](sem-resposta.md) pode entrar na SVC e sair dela sozinho. O programa é `contingencia-automatica.ts`.
+
+```ts exemplos/contingencia-automatica.ts
+import { criarEmissorCte } from '@sinete/cte/emissor';
+import { criarMemoriaStore } from '@sinete/emissor/memoria';
+import { dados } from './dados.ts';
+import { prepararSimulador } from './simulador.ts';
+
+const { gerarPfx, relogio, sim } = await prepararSimulador();
+const { pfx, senha, transporte } = await gerarPfx();
+
+const emissor = await criarEmissorCte({
+  pfx,
+  senha,
+  ambiente: 'homologacao',
+  uf: 'MT',
+  store: criarMemoriaStore({ relogio }), // em produção, um TransmissaoStore sobre o seu banco
+  aoDecidir: async (registro, desfecho) => console.log('guardar', registro.ref, desfecho.tipo),
+  contingencia: { automatica: true },
+  aoMudarContingencia: (mudanca) => console.log('contingência:', mudanca.tipo, mudanca.escopo.uf),
+  relogio, // só no simulador
+  transporte, // só no simulador
+});
+```
+
+Com `automatica: true`, depois de 3 falhas da SEFAZ da UF em 5 minutos o emissor pergunta à SVC. Se ela está ligada, o CT-e novo sai por lá, até a SEFAZ voltar. O programa simula a parada e a volta:
+
+```ts exemplos/contingencia-automatica.ts
+sim.definirParalisacao('108', 'MT'); // a SEFAZ-MT parou
+sim.definirSvc('MT', true); // e ligou a SVC
+
+let nCT = 40;
+const emitir = async (ref: string) => {
+  const d = await emissor.emitir(ref, { ...dados, nCT });
+  nCT += 1; // o número que saiu como normal não volta na SVC
+  console.log(ref, d.tipo, 'cStat' in d ? d.cStat : '', 'tpEmis', d.id.slice(34, 35));
+};
+
+for (const ref of ['viagem-1', 'viagem-2', 'viagem-3']) await emitir(ref);
+await emitir('viagem-1');
+
+sim.definirParalisacao(undefined, 'MT'); // a SEFAZ-MT voltou
+relogio.avancar(5 * 60_000);
+await emitir('viagem-2');
+await emissor.fechar();
+```
+
+```text saída de contingencia-automatica.ts
+viagem-1 recusado 108 tpEmis 1
+viagem-2 recusado 108 tpEmis 1
+contingência: entrou MT
+viagem-3 recusado 108 tpEmis 1
+guardar viagem-1 autorizado
+viagem-1 autorizado 100 tpEmis 7
+contingência: saiu MT
+guardar viagem-2 autorizado
+viagem-2 autorizado 100 tpEmis 1
+```
+
+O emissor muda o `tpEmis`, mas **não troca o número**. A cada nova emissão depois de um 108 ou 109, passe outro `nCT`, como o exemplo faz. A off-line nunca entra sozinha.
+
+## Armadilhas
+
+- **Trocar o `tpEmis` de um CT-e pronto.** Ele está na chave e na assinatura. Contingência é um CT-e novo.
+- **Eventos na SVC.** Ela só aceita o cancelamento (recusa 530 nos outros). A carta de correção de um CT-e autorizado na SVC vai à SEFAZ da UF, e o cliente já manda para lá.
+
+## Veja também
+
+- [Resolver um envio sem resposta](sem-resposta.md).
