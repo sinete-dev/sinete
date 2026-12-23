@@ -253,7 +253,7 @@ A barreira só olha a emissão nova. Desde o ADR 0010, ajustes 9 e 10, há recus
 
 - **Sem API nova.** Vale para o store que já tem os dois métodos opcionais. Sem eles, ou com `recusaRepetida: false`, nada muda, e o guia ensina a segurar o documento.
 - **Não para de vez.** Parar deixaria o papel sem autorização e sem aviso. O documento da carga que ainda não chegou à SEFAZ se resolve sozinho, por exemplo.
-- **Qual conta.** A maior entre as rejeições iguais seguidas e as tentativas da gravação (`tentativas`). Um 999 no meio recomeça a primeira, e a limpeza da tabela de recusas a apaga. O guia mandava limpar com um dia, e quem segue assim continua protegido na política padrão. A limpeza recomendada passou a 30 dias.
+- **Qual conta.** A maior entre as rejeições iguais seguidas e as tentativas da gravação (`tentativas`). Um 999 no meio recomeça a primeira, e a limpeza da tabela de recusas a apaga. O guia mandava limpar com um dia, e quem segue assim continua protegido na política padrão. A limpeza recomendada passou a 30 dias. As tentativas incluem as de uma queda, então a rejeição que passa sozinha em até uma hora (656, 703, 999) usa só a primeira conta: um 999 na volta do serviço não segura a nota.
 - **O que não conta.** O serviço paralisado (108 e 109): a retomada precisa voltar logo que ele volta. A falta de resposta também não.
 - **O que não espera.** `emitir` e `retomar(ref)` são pedidos de alguém, quase sempre depois da ação, e enviam na hora. Os cliques somam na conta da SEFAZ, e a folga para eles é a da política padrão de 3 dias, que fica perto de 20 envios.
 - **O limite é preferencial.** O MOC deixa a UF ajustar as 30. Os números daqui ficam no código, em `recusa-pendente.ts`.

@@ -111,3 +111,13 @@ export function rejeicaoComBytes<P, B>(d: Desfecho<P, B>): { cStat: string; xMot
   if (d.cStat === undefined || NAO_CONTAM.has(d.cStat)) return undefined;
   return { cStat: d.cStat, xMotivo: d.xMotivo ?? '' };
 }
+
+const PASSA_COM_O_TEMPO: Readonly<Partial<Record<TipoDocumento, ReadonlySet<string>>>> = {
+  nfe: new Set(tabela.nfe.passaComOTempo),
+  mdfe: new Set(tabela.mdfe.passaComOTempo),
+};
+
+/** A rejeição passa sozinha em até uma hora (656, 703, 999): uma só não justifica espaçar a retomada. */
+export function passaComOTempo(tipo: TipoDocumento, cStat: string): boolean {
+  return PASSA_COM_O_TEMPO[tipo]?.has(cStat) === true;
+}

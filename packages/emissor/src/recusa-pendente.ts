@@ -6,7 +6,8 @@
  */
 
 import type { Relogio } from '@sinete/core';
-import type { RegistroTransmissao, TransmissaoStore } from './store.ts';
+import { passaComOTempo } from './cstat.ts';
+import type { RecusaRegistrada, RegistroTransmissao, TransmissaoStore } from './store.ts';
 
 /** O MOC não dá janela para as 30 rejeições. Um mês cobre qualquer prazo de transmissão em contingência. */
 export const JANELA_RECUSA_PENDENTE_MS: number = 30 * 24 * 60 * 60 * 1000;
@@ -23,15 +24,24 @@ export async function resumo(xml: string): Promise<string> {
 /**
  * Os bytes voltaram rejeitados vezes demais, e a última rejeição foi há pouco: a retomada espera. A conta é a maior entre
  * as rejeições iguais seguidas e as tentativas da gravação: um 999 no meio recomeça a primeira, e a limpeza da tabela de
- * recusas a apaga, mas as tentativas ficam com os bytes.
+ * recusas a apaga, mas as tentativas ficam com os bytes. As tentativas incluem as de uma queda, então não valem para a
+ * rejeição que passa com o tempo: um 999 na volta do serviço não segura o documento. A conta é só proteção: se o banco
+ * falhar nela, a retomada segue.
  */
 export async function esperaPelaRecusa(
   store: TransmissaoStore,
   registro: RegistroTransmissao,
   relogio: Relogio,
 ): Promise<boolean> {
-  const r = await store.recusaRecente?.(registro.tipo, registro.ref, JANELA_RECUSA_PENDENTE_MS);
-  if (r === undefined || Math.max(r.vezes, registro.tentativas) < RECUSAS_ANTES_DE_ESPACAR) return false;
+  let r: RecusaRegistrada | undefined;
+  try {
+    r = await store.recusaRecente?.(registro.tipo, registro.ref, JANELA_RECUSA_PENDENTE_MS);
+  } catch {
+    return false;
+  }
+  if (r === undefined) return false;
+  const vezes = passaComOTempo(registro.tipo, r.cStat) ? r.vezes : Math.max(r.vezes, registro.tentativas);
+  if (vezes < RECUSAS_ANTES_DE_ESPACAR) return false;
   if (relogio.agora().getTime() - r.recusadaEm.getTime() >= ESPACO_MS) return false;
   return r.digest === (await resumo(registro.xml));
 }
