@@ -6,6 +6,7 @@ export type {
   CancelamentoPedido,
   ClienteMdfe,
   ClienteMdfeOpcoes,
+  ConfirmacaoServicoPedido,
   ConsultaMdfe,
   EncerramentoPedido,
   EnvioOpcoes,
@@ -26,7 +27,7 @@ export type { CStatClasse } from './outcome.ts';
 export { cstatEm } from './outcome.ts';
 export type { DocumentoAssinado } from './proc.ts';
 export { documentoAssinado, MDFE_NS, mdfeAssinadoDoProc, recortarElemento } from './proc.ts';
-export type { RecuperacaoEvento } from './recuperar.ts';
+export type { RecuperacaoEvento, RecuperarEventoOpcoes } from './recuperar.ts';
 export { recuperarEventoRegistrado } from './recuperar.ts';
 export type { ResolucaoEnvio } from './resolver.ts';
 export { chaveDaDuplicidade, resolverEnvioSemResposta } from './resolver.ts';

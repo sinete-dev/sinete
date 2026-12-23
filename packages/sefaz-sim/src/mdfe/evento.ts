@@ -1,7 +1,7 @@
 /**
  * MDFeRecepcaoEvento (MOC MDF-e 3.00b Visão Geral, item 5.1, regras J01 a J16, e item 6, regras K de cada evento):
- * cancelamento (110111), encerramento (110112), inclusão de condutor (110114), inclusão de DF-e (110115) e pagamento
- * da operação de transporte (110116). O evento vem sozinho (sem lote) e o retorno é o `retEventoMDFe`.
+ * cancelamento (110111), encerramento (110112), inclusão de condutor (110114), inclusão de DF-e (110115), pagamento
+ * da operação de transporte (110116) e confirmação do serviço de transporte pelo contratante (110117). O evento vem sozinho (sem lote) e o retorno é o `retEventoMDFe`.
  *
  * Os efeitos no estado: o cancelamento e o encerramento mudam a situação do MDF-e (101 e 132 na consulta, e o MDF-e
  * sai da lista de não encerrados); a inclusão de DF-e guarda as NF-e incluídas (K14 e as regras do cancelamento e do
@@ -16,7 +16,7 @@ import { eventoMDFeElement, TRetEvento as RetEvento, retEventoMDFeElement } from
 import { cnpjValido, cpfValido, lerChaveAcesso } from '@sinete/validators';
 import { conferirAssinaturaDoDocumento } from '../certs.ts';
 import type { ContextoDoPedido } from '../context.ts';
-import type { RegistroEventoMdfe, RegistroMdfe } from '../state.ts';
+import type { Documento, RegistroEventoMdfe, RegistroMdfe } from '../state.ts';
 import { parseDateTime, yearOf } from '../time.ts';
 import { all, at, documento, req, text } from '../xmlutil.ts';
 import {
@@ -41,6 +41,7 @@ const TIPOS: Readonly<Record<string, { readonly det: string; readonly xEvento: s
   '110114': { det: 'evIncCondutorMDFe', xEvento: 'Inclusao Condutor', maxSeq: 99 },
   '110115': { det: 'evIncDFeMDFe', xEvento: 'Inclusao DF-e', maxSeq: 99 },
   '110116': { det: 'evPagtoOperMDFe', xEvento: 'Pagamento Operacao MDF-e', maxSeq: 1 },
+  '110117': { det: 'evConfirmaServMDFe', xEvento: 'Confirmacao Servico Transporte', maxSeq: 99 },
 };
 
 const TOLERANCIA = 1n;
@@ -95,6 +96,7 @@ function regrasDoTipo(
   m: RegistroMdfe,
   eventos: readonly RegistroEventoMdfe[],
   dhEvento: string,
+  autor: Documento,
 ): { readonly cStat: string; readonly params?: Readonly<Record<string, string>> } | undefined {
   const cancelado = eventos.find((e) => e.tpEvento === '110111');
   const encerrado = eventos.find((e) => e.tpEvento === '110112');
@@ -164,6 +166,13 @@ function regrasDoTipo(
       if (ativa(ctx, 'K06') && m.tpProp !== '0') return { cStat: '723' };
       const pag = regraPagamento(ctx, det, dhEvento.slice(0, 10));
       return pag === undefined ? undefined : { cStat: pag };
+    }
+    case '110117': {
+      if (ativa(ctx, 'K02') && nProt !== m.nProt) return { cStat: '222' };
+      if (ativa(ctx, 'K03') && r218) return r218;
+      if (ativa(ctx, 'K04') && m.modal !== '1') return { cStat: '747' };
+      if (ativa(ctx, 'K05') && !m.contratantes.some((d) => mesmoDocumento(autor, d))) return { cStat: '748' };
+      return undefined;
     }
     default:
       return undefined;
@@ -239,9 +248,11 @@ export async function recepcaoEventoMdfe(ctx: ContextoDoPedido): Promise<string>
     return rejeitado('631', { nProt: duplicado.nProt, dhRegEvento: duplicado.dhRegEvento });
   }
   // J09 com a redação da NT 2024.001: no encerramento pelo transportador terceiro (indEncPorTerceiro), o autor é o
-  // proprietário do veículo de tração, conferido depois de achar o MDF-e; nos demais, o emitente da chave.
+  // proprietário do veículo de tração, conferido depois de achar o MDF-e; nos demais eventos do emissor, o emitente
+  // da chave. A confirmação do serviço (110117) é do contratante, conferido na K05.
   const porTerceiro = tp === '110112' && text(detEv, 'indEncPorTerceiro') === '1';
-  if (ativa(ctx, 'J09') && !porTerceiro && !mesmoDocumento(autor, emitenteDaChave(ch))) return rejeitado('632');
+  const doEmissor = !porTerceiro && tp !== '110117';
+  if (ativa(ctx, 'J09') && doEmissor && !mesmoDocumento(autor, emitenteDaChave(ch))) return rejeitado('632');
   // J12 e J13: o MDF-e existe com esta chave.
   const m = ctx.rt.estado.mdfes.get(ch);
   if (m === undefined) {
@@ -265,7 +276,7 @@ export async function recepcaoEventoMdfe(ctx: ContextoDoPedido): Promise<string>
   if (ativa(ctx, 'J16') && dhEventoMs > ctx.agora + CINCO_MINUTOS) return rejeitado('635');
   // K01: sequencial.
   if (ativa(ctx, 'K01') && tipo !== undefined && nSeq > tipo.maxSeq) return rejeitado('636');
-  const r = regrasDoTipo(ctx, tp, detEv, m, eventos, dhEvento);
+  const r = regrasDoTipo(ctx, tp, detEv, m, eventos, dhEvento, autor);
   if (r !== undefined) return rejeitado(r.cStat, r.params);
 
   const nProt = ctx.rt.estado.nextProtocolo('9', m.cUF, yearOf(ctx.agora, ctx.rt.configuracao.deslocamentoMin));
