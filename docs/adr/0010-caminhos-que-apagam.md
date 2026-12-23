@@ -120,6 +120,31 @@ O CT-e (`@sinete/cte`, privado) usa o mesmo `criarEmissor` com um perfil própri
 | Store próprio | **depende de quem integra:** a suíte de `@sinete/emissor/contrato` confere que `soltar` não apaga XML e que só o dono da trava descarta. Uma limpeza por idade na tabela do store apaga documento pendente |
 | Descarte à mão, com o documento errado | **depende de quem integra:** o guia de retomada manda pegar a trava e confirmar o 217 antes |
 
+## O teste de cada caminho
+
+O `caminhos.test.ts` confere que cada teste citado existe.
+
+| Caminho | Arquivo | Teste |
+| --- | --- | --- |
+| Todo código do catálogo, em toda linha da tabela por documento, forma de emissão e fase | `packages/emissor/test/caminhos.test.ts` | `a página cobre todo modelo, forma de emissão e fase, uma vez` |
+| `autorizado` só apaga depois do `aoDecidir` | `packages/emissor/test/emissor.test.ts` | `autorizado: grava antes de enviar` |
+| `aoDecidir` que falha não apaga | `packages/emissor/test/emissor.test.ts` | `aoDecidir que falha: os bytes ficam e a retomada decide de novo` |
+| `ja-guardado` apaga sem ir à SEFAZ | `packages/emissor/test/emissor.test.ts` | `jaGuardado com bytes gravados: conclui sem ir à SEFAZ e sem aoDecidir` |
+| Trava perdida não apaga | `packages/emissor/test/emissor.test.ts` | `trava perdida antes de guardar: não chama o aoDecidir e os bytes ficam para quem assumiu` |
+| Rede que cai, em sequência, em todos os documentos | `packages/emissor/test/matriz.test.ts` | `falhas de rede em sequência` |
+| Processo que cai em cada operação do store | `packages/emissor/test/matriz.test.ts` | `a queda do processo em cada operação do store` |
+| 999 que se repete: fica, no `retomar` e no lote | `packages/emissor/test/nfe.test.ts` | `a nota não consta: pendente, na emissão e na retomada, e os bytes ficam até alguém descartar` |
+| 999 que se repete depois de o alerta comum já ter saído: avisa mesmo assim | `packages/emissor/test/nfe.test.ts` | `o alerta comum já saiu na queda: o 999 que se repete depois ainda avisa, uma vez` |
+| Primeiro 999 na tentativa do alerta comum: não gasta o aviso | `packages/emissor/test/nfe.test.ts` | `o primeiro 999 na terceira tentativa não gasta o alerta: o segundo avisa com o motivo certo` |
+| 114 na SVC desligada depois de um 999: nunca apaga | `packages/emissor/test/contingencia.test.ts` | `999 na SVC, e a SVC é desligada: o 114 não libera o número, nem depois de uma hora, nem na segunda vez` |
+| 114 na SVC sem 999: segura na primeira hora e depois apaga | `packages/emissor/test/contingencia.test.ts` | `nota presa na SVC sem resposta: a sonda imediata volta à UF, e a retomada recebe 114, segura na primeira hora e depois descarta os bytes` |
+| Recusa do lote na retomada em lote: apaga, e é a da nota | `packages/emissor/test/retomada.test.ts` | `recusa que descarta os bytes conta como resolvida` |
+| Idade máxima da retomada em lote: não apaga | `packages/emissor/test/retomada.test.ts` | `só as gravadas há até 3 dias` |
+| NFS-e: E0014 da DPS que já gerou nota | `packages/emissor/test/nfse.test.ts` | `E0014 da DPS que já gerou NFS-e: a consulta conclui; outra DPS no número é divergente` |
+| NFS-e: envio processado sem resposta | `packages/emissor/test/nfse.test.ts` | `processou e não respondeu` |
+| MDF-e: 999 depois de a SEFAZ autorizar | `packages/emissor/test/mdfe.test.ts` | `999 depois de a SEFAZ autorizar: a consulta acha o MDF-e` |
+| Store próprio: só apaga quem tem a trava, e `soltar` não apaga XML | `packages/emissor/src/contrato.ts` | `trava vencida é assumida, e o dono antigo não grava nem solta a trava nova` |
+
 ## Limites
 
 - **999 que vem da própria nota.** O número nunca sai sozinho. Uma pessoa confirma o 217 e descarta, e o alerta `999-repetido` da retomada pede isso.

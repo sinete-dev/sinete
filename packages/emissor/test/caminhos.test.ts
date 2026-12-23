@@ -191,6 +191,14 @@ describe('chamadas que apagam', () => {
     expect(achar(/\.(descartar|concluir)\b/)).toEqual(naPagina('As chamadas que apagam'));
   });
 
+  test('cada caminho da página aponta para um teste que existe', () => {
+    const corpo = PAGINA.split(/^## /m).find((s) => s.startsWith('O teste de cada caminho')) ?? '';
+    const citados = [...corpo.matchAll(/\| `([^`]+\.ts)` \| `([^`]+)` \|$/gm)];
+    expect(citados.length).toBeGreaterThan(15);
+    for (const [, arquivo, nome] of citados)
+      expect(readFileSync(join(RAIZ, arquivo as string), 'utf8')).toContain(nome as string);
+  });
+
   test('desfecho recusado de documento só nasce no recusado() de cada perfil', () => {
     const literais = achar(/tipo: 'recusado',/).map((l) => l.replace(/:\d+$/, ''));
     // `evento.ts` monta o desfecho de evento, que não passa pelo store.
