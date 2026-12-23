@@ -8,7 +8,15 @@ import { aliquotasOficiais, comAliquotasInformadas } from '../../src/aliquotas/i
 import type { IBSCBS, ItemClassificado } from '../../src/calcular/index.ts';
 import { calcularEm } from '../../src/calcular/index.ts';
 import type { DocumentoDasRegras, ItemDasRegras } from '../../src/validar/index.ts';
-import { ativa, documentoDoRoc, NAO_IMPLEMENTADAS, REGRAS, TABELAS_NT, validar } from '../../src/validar/index.ts';
+import {
+  ativa,
+  documentoDoRoc,
+  misturaObrigatoria,
+  NAO_IMPLEMENTADAS,
+  REGRAS,
+  TABELAS_NT,
+  validar,
+} from '../../src/validar/index.ts';
 
 // Redutor hipotético em 2029, ainda sem resolução do Senado: sem ele, o cálculo da compra governamental é recusado.
 const dataset = carregarDataset({
@@ -244,6 +252,61 @@ describe('violações', () => {
     // O MEI não informa o grupo (NT 2026.005 v1.01, 2.3), nem adiantando o cronograma com ignorarAtivacao.
     expect(run({ ...missing, crt: 4 })).not.toContain('UB12-10');
     expect(run({ ...missing, crt: 1 })).toContain('UB12-10');
+  });
+
+  test('misturaObrigatoria: índices e vigências da IT 2025.004 v1.20', () => {
+    const comum = ['2015-03-15', '2015-03-16', '2025-07-31', '2025-08-01', '2026-07-31', '2026-08-01', '2027-03-22'];
+    expect(comum.map((d) => misturaObrigatoria('320102001', d))).toEqual([
+      undefined,
+      '27',
+      '27',
+      '30',
+      '30',
+      '32',
+      '32',
+    ]);
+    expect(comum.map((d) => misturaObrigatoria('320102003', d))).toEqual([
+      undefined,
+      '25',
+      '25',
+      '25',
+      '25',
+      '25',
+      '25',
+    ]);
+    expect(misturaObrigatoria('820101034', '2027-03-22')).toBeUndefined();
+  });
+
+  test('mistura de biocombustível: sentido pelo cClassTrib e quantidade nas quatro formas', () => {
+    const FORMAS = [
+      ['gIBSMonoAdRem', 'UB89a-10'],
+      ['gIBSMonoAdValorem', 'UB94a-10'],
+      ['gCBSMonoAdRem', 'UB99a-10'],
+      ['gCBSMonoAdValorem', 'UB104a-10'],
+    ] as const;
+    const DA_MISTURA = ['UB14-30', 'UB14-50', ...FORMAS.map(([, id]) => id)] as string[];
+    const caso = (cClassTrib: string, pBio: string | undefined, q: string, extra: object = {}): string[] => {
+      const grupo = Object.fromEntries(FORMAS.map(([f]) => [f, { gpBioDiferenca: { qBCBioComb: q } }]));
+      const item = {
+        nItem: 1,
+        qTrib: '1000',
+        combustivel: { cProdANP: '320102001', ...(pBio === undefined ? {} : { pBio }) },
+        IBSCBS: { CST: '620', cClassTrib, gIBSCBSMono: grupo } as unknown as IBSCBS,
+      };
+      return run({ ...doc, itens: [item], ...extra }, '2026-10-10').filter((id) => DA_MISTURA.includes(id));
+    };
+    const quantidades = FORMAS.map(([, id]) => id) as string[];
+    // 1000 x 2% / (1 - 32%) = 29,4118.
+    expect(caso('620004', '34', '29.4118')).toEqual([]);
+    expect(caso('620005', '30', '29.4118')).toEqual([]);
+    expect(caso('620004', '34', '29.4200')).toEqual([]);
+    expect(caso('620004', '34', '29.4300').sort()).toEqual([...quantidades].sort());
+    // Igual ao obrigatório não é acima nem abaixo.
+    expect(caso('620004', '32', '0.0000')).toEqual(['UB14-30']);
+    expect(caso('620005', '32', '0.0000')).toEqual(['UB14-50']);
+    // A UB14-30 e a UB14-50 são só do modelo 55.
+    expect(caso('620004', '32', '0.0000', { modelo: 65 })).toEqual([]);
+    expect(caso('620004', undefined, '1.0000')).toEqual([]);
   });
 
   test('CST, cClassTrib e modelo', () => {

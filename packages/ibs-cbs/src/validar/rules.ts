@@ -9,10 +9,12 @@
  */
 import type { ConteudoTributario, RegistroClassTrib, RegistroCst, RegistroTratamento } from '@sinete/ibs-cbs-dados';
 import type { ProvedorDeAliquotas } from '../aliquotas/index.ts';
+import monofasiaData from '../calcular/data/monofasia.json' with { type: 'json' };
 import { REDISTRIBUICAO_NA_NOMINAL } from '../calcular/govpurchase.ts';
 import type { DataIso, GCBS, GIBSCBSMono, GIBSMun, GIBSUF, GRed, IBSCBS } from '../calcular/index.ts';
 import { DECLARACAO_DE_PAGAMENTO, Decimal, enteDe, formasDaMonofasia } from '../calcular/index.ts';
 import { valorMonofasico } from '../calcular/monofasia.ts';
+import misturaData from './data/mistura.json' with { type: 'json' };
 import ntData from './data/nt2025002.json' with { type: 'json' };
 import type {
   Ambiente,
@@ -106,6 +108,7 @@ const ACTIVATION: Readonly<Record<string, Ativacao>> = {
   ...Object.fromEntries(
     ['UB16a-20', 'UB16a-30', 'UB16b-10', 'UB16c-10', 'UB56a-10', 'UB56a-20', 'UB118a-20', 'UB118a-30', 'UB118a-40']
       .concat(['UB91c-10', 'UB91e-10', 'UB92c-10', 'UB101c-10', 'UB102c-10', 'UB122a-10'])
+      .concat(['UB89a-10', 'UB94a-10', 'UB99a-10', 'UB104a-10'])
       .map((id) => [id, V160_LOTE2]),
   ),
   ...Object.fromEntries(
@@ -628,6 +631,73 @@ function repeteFormaDe2026({ documento: d }: ContextoDaRegra): boolean {
   return segue && (d.emissaoReferenciada === undefined || d.emissaoReferenciada < '2027-01-01');
 }
 
+/**
+ * Percentual obrigatório de etanol anidro do produto no dia, pela tabela da IT 2025.004 (`pBioObrig`). `undefined` para
+ * o produto que não está na tabela, que só tem gasolinas, e para dia anterior a ela.
+ */
+export function misturaObrigatoria(cProdANP: string, dia: DataIso): string | undefined {
+  return misturaData.produtos
+    .find((p) => p.cProdANP === cProdANP)
+    ?.indices.find((i) => i.inicio <= dia && (i.fim === null || dia <= i.fim))?.pBioObrig;
+}
+
+/** Mistura do produto e a obrigatória no fato gerador. Sem `cProdANP`, `pBio` ou produto na tabela, não há o que conferir. */
+function misturaDoItem(
+  ctx: ContextoDaRegra,
+  { combustivel }: ItemDasRegras,
+): { readonly pBio: Decimal; readonly pBioObrig: Decimal } | undefined {
+  if (combustivel?.pBio === undefined) return undefined;
+  const obrig = misturaObrigatoria(combustivel.cProdANP, ctx.conteudo.dataDeReferencia);
+  return obrig === undefined ? undefined : { pBio: dec(combustivel.pBio), pBioObrig: dec(obrig) };
+}
+
+/** De que lado da obrigatória fica a mistura do cClassTrib: 620004 acima, 620005 abaixo. */
+function sentidoDaMistura(cClassTrib: string): string | undefined {
+  return monofasiaData.diferencaDeMistura.find((d) => d.cClassTrib === cClassTrib)?.sentido;
+}
+
+/** UB14-30 e UB14-50: o cClassTrib da diferença de mistura contra o índice obrigatório do produto. */
+function regraDoSentidoDaMistura(id: string, cStat: string, cClassTrib: string): Regra {
+  const sentido = sentidoDaMistura(cClassTrib);
+  return rule(id, cStat, `mistura ${sentido} da obrigatória no cClassTrib ${cClassTrib}`, NFE, (ctx, report) =>
+    withIbscbs(ctx, (it, ib) => {
+      const m = ib.cClassTrib === cClassTrib ? misturaDoItem(ctx, it) : undefined;
+      if (m === undefined) return;
+      if (!(sentido === 'acima' ? m.pBio.cmp(m.pBioObrig) > 0 : m.pBio.cmp(m.pBioObrig) < 0))
+        report(
+          it.nItem,
+          `cClassTrib ${cClassTrib} é para mistura ${sentido} da obrigatória: pBio ${m.pBio}, obrigatório ${m.pBioObrig} para o produto ${it.combustivel?.cProdANP}`,
+        );
+    }),
+  );
+}
+
+/** UB89a-10, UB94a-10, UB99a-10 e UB104a-10: a quantidade de biocombustível da diferença, em cada forma. */
+function regraDaDiferencaDeMistura([id, cStat, forma]: readonly [string, string, FormaMono]): Regra {
+  return rule(id, cStat, `qBCBioComb de ${forma} pela diferença de mistura`, BOTH, (ctx, report) =>
+    comMonofasia(ctx, (it, mono) => {
+      const informada = mono[forma]?.gpBioDiferenca?.qBCBioComb;
+      const sentido = sentidoDaMistura(it.IBSCBS?.cClassTrib ?? '');
+      const m = misturaDoItem(ctx, it);
+      if (informada === undefined || sentido === undefined || m === undefined || it.qTrib === undefined) return;
+      const dif = sentido === 'acima' ? m.pBio.sub(m.pBioObrig) : m.pBioObrig.sub(m.pBio);
+      const esperada = dec(it.qTrib).mul(dif).div(HUNDRED.sub(m.pBioObrig));
+      if (!near(dec(informada), esperada, '0.01'))
+        report(
+          it.nItem,
+          `qBCBioComb ${informada}, calculada ${esperada.toFixed(4)} com pBio ${m.pBio} e obrigatório ${m.pBioObrig}`,
+        );
+    }),
+  );
+}
+
+const DIFERENCAS_DE_MISTURA: readonly (readonly [string, string, FormaMono])[] = [
+  ['UB89a-10', '1226', 'gIBSMonoAdRem'],
+  ['UB94a-10', '1243', 'gIBSMonoAdValorem'],
+  ['UB99a-10', '1256', 'gCBSMonoAdRem'],
+  ['UB104a-10', '1271', 'gCBSMonoAdValorem'],
+];
+
 function regrasDaMonofasia(): Regra[] {
   const forma = (
     id: string,
@@ -703,6 +773,7 @@ function regrasDaMonofasia(): Regra[] {
         ),
       ),
     ]),
+    ...DIFERENCAS_DE_MISTURA.map(regraDaDiferencaDeMistura),
     rule('UB91f-10', '1234', 'vIBSMono = vIBSMonoUF + vIBSMonoMun', BOTH, (ctx, report) =>
       comMonofasia(ctx, (it, mono) => {
         const x = mono.gIBSMonoAdValorem?.gMonoPadrao;
@@ -810,6 +881,8 @@ export const REGRAS: readonly Regra[] = [
       }
     }),
   ),
+  regraDoSentidoDaMistura('UB14-30', '1043', '620004'),
+  regraDoSentidoDaMistura('UB14-50', '1059', '620005'),
   rule('UB14-60', '1202', 'cClassTrib compatível com o tipo de nota de débito ou crédito', NFE, (ctx, report) =>
     withIbscbs(ctx, (it, ib) => {
       const row = nt.classTribPorTipoDeNota.find((x) => x.cClassTrib === ib.cClassTrib);
@@ -1530,20 +1603,8 @@ export const NAO_IMPLEMENTADAS: readonly NaoImplementada[] = [
   { id: 'UB116-40', motivo: 'Depende do grupo ICMS do item, fora do documento validado.' },
   { id: 'UB13-40', motivo: 'Falta do gIBSCBSMono: implementação futura na NT. O motor já exige o grupo.' },
   {
-    id: 'UB14-30',
-    motivo: 'Depende da tabela de índice de mistura do biocombustível por código ANP, fora do dataset.',
-  },
-  {
-    id: 'UB14-50',
-    motivo: 'Depende da tabela de índice de mistura do biocombustível por código ANP, fora do dataset.',
-  },
-  {
     id: 'UB88a-10, UB93a-10, UB98a-10, UB103a-10',
     motivo: 'Valor retido anteriormente: implementação futura na NT, com tabela de alíquotas por publicar.',
-  },
-  {
-    id: 'UB89a-10, UB94a-10, UB99a-10, UB104a-10',
-    motivo: 'Dependem da tabela de índice de mistura do biocombustível por código ANP, fora do dataset.',
   },
   {
     id: 'UB89b-10, UB94b-10, UB99b-10, UB104b-10',

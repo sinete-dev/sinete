@@ -20,6 +20,10 @@ export interface ItemDasRegras {
   readonly vProd?: Dec;
   /** Combustível da tabela de tributação monofásica (UB12-10, exceção 2). */
   readonly combustivelMonofasico?: boolean;
+  /** `qTrib` do produto (UB89a-10, UB94a-10, UB99a-10 e UB104a-10). */
+  readonly qTrib?: Dec;
+  /** Do grupo `comb`: o produto da ANP e o percentual de biocombustível (UB14-30, UB14-50 e as regras da diferença de mistura). */
+  readonly combustivel?: { readonly cProdANP: string; readonly pBio?: Dec };
   /**
    * `indBemMovelUsado=1` (UB120-20, exceção 1, e UB122-40). Informe `false` quando souber que não é: sem o campo, a
    * UB122-40 não é conferida.

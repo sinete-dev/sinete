@@ -75,7 +75,7 @@ const classificacao: ClassificacaoIbsCbs = {
 | 2027 e 2028 | percentual (`gIBSMonoAdValorem`) | por unidade (`gCBSMonoAdRem`) |
 | a partir de 2029 | por unidade (`gIBSMonoAdRem`) | por unidade (`gCBSMonoAdRem`) |
 
-- **Mistura de biocombustível (620004 e 620005).** Informe `mistura` com o percentual do produto (`pBio`) e o obrigatório (`pBioObrig`). O sinete calcula a quantidade da diferença a partir do `qTrib`.
+- **Mistura de biocombustível (620004 e 620005).** Informe `mistura` com o percentual do produto (`pBio`) e o obrigatório (`pBioObrig`). O sinete calcula a quantidade da diferença a partir do `qTrib`. Com o grupo `comb` no item, ele confere o `pBio` e a quantidade contra a tabela oficial (IT 2025.004): desde 01/08/2026, 32% na gasolina comum e 25% na premium. `misturaObrigatoria(cProdANP, dia)`, de `sinete/ibs-cbs`, devolve o percentual.
 - **`cClassTrib` sem grupo monofásico (620007).** Mande `gIBSCBSMono: {}`.
 - **Compra governamental.** O redutor não é aplicado às alíquotas da monofasia. Informe-as já reduzidas, se for o caso.
 - **Diferimento (620003).** O leiaute não tem grupo para ele, e o sinete recusa com [`ibscbs_regime_nao_suportado`](../erros/ibscbs_regime_nao_suportado.md).
