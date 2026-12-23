@@ -57,6 +57,10 @@
       "types": "./dist/nfe/evento-cancelamento-substituicao/PL_010d.d.ts",
       "default": "./dist/nfe/evento-cancelamento-substituicao/PL_010d.js"
     },
+    "./nfe/evento-epec/PL_010d": {
+      "types": "./dist/nfe/evento-epec/PL_010d.d.ts",
+      "default": "./dist/nfe/evento-epec/PL_010d.js"
+    },
     "./nfe/evento-confirmacao-operacao/PL_010d": {
       "types": "./dist/nfe/evento-confirmacao-operacao/PL_010d.d.ts",
       "default": "./dist/nfe/evento-confirmacao-operacao/PL_010d.js"

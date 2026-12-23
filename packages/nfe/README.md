@@ -146,7 +146,7 @@ Quem guardou só o `nfeProc` tira dele a NF-e assinada com `nfeAssinadaDoProc(xm
 ## Lacunas conhecidas
 
 - Exigência de infRespTec e CSRT por UF só tem PR com fonte; as demais UFs estão no padrão opcional (`opcoes.exigencias` sobrepõe).
-- EPEC e FS-DA ficam para outra versão; o modelo já tem os campos.
+- EPEC: `montarEpec` e `assinarEpec` produzem o evento a partir da NF-e assinada com `tpEmis` 4. O envio ao Ambiente Nacional e a conciliação com a nota ainda não estão no pacote. FS-DA fica para outra versão, e o modelo já tem os campos.
 - NFC-e: as listas de CFOP e CST aceitas (I08-150, N12-30, N12-40) têm exceções por UF que mudam a cada versão da NT 2023.003 e ficam com a SEFAZ; também ficam com ela as regras opcionais por UF (limite de valor da W16-30, endereço na W16-60, bandeira do cartão da YA06-10, tabelas de NCM e unidade). O QR Code versão 100 não é montado.
 
 ## Ponta a ponta contra a SEFAZ simulada
