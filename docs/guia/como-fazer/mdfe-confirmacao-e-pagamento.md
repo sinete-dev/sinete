@@ -191,7 +191,7 @@ O pagamento da operação do transportador autônomo agregado é outro evento, o
 
 ## Sem resposta
 
-Se a conexão cair depois do envio, consulte antes de repetir. O MDF-e pode ter vários eventos do mesmo tipo, então diga qual é o seu:
+Se a conexão cair depois do envio, o método lança `ErroTransporte`, e o evento pode ter sido registrado. Consulte antes de repetir. O MDF-e pode ter vários eventos do mesmo tipo, então diga qual é o seu:
 
 ```ts
 import { recuperarEventoRegistrado } from 'sinete/mdfe';

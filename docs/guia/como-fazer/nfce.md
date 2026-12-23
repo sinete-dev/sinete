@@ -13,7 +13,7 @@ import { criarEmissorNfe } from 'sinete/emissor/nfe';
 const nfce = await criarEmissorNfe({ pfx, senha, ambiente: 'homologacao', store, aoDecidir });
 
 const d = await nfce.emitir('cupom-1', {
-  ...venda, // emitente e itens, como na NF-e; sem destinatário na venda de balcão
+  ...venda, // natOp, tpNF, emitente e itens, como na NF-e; sem destinatário na venda de balcão
   modelo: '65',
   serie: 1,
   nNF: 1,
@@ -65,6 +65,9 @@ import { danfce, gerarPdf } from 'sinete/da/nfce';
 const d = await nfce.emitir('cupom-2', {
   ...venda,
   modelo: '65',
+  serie: 1,
+  nNF: 2,
+  pagamento: { detPag: [{ tPag: '01', vPag: '20.00' }] },
   contingencia: {
     tpEmis: '9',
     dhCont: new Date('2026-09-26T09:55:00-03:00'), // quando a contingência começou, com fuso
@@ -82,7 +85,7 @@ Ao informar a contingência manualmente, como no exemplo, o emissor tenta enviar
 
 Com a [contingência automática](contingencia.md#contingência-automática), depois das falhas previstas na política e da consulta ao status do autorizador, o emissor pode colocar as novas NFC-e em `tpEmis` 9. Enquanto esse modo estiver ativo, grava as notas sem tentar enviá-las naquele momento. A contingência off-line é decisão do emitente e não depende de ativação pela SEFAZ.
 
-A NFC-e não usa a SVC (SEFAZ Virtual de Contingência), autorizador alternativo da NF-e que depende de ativação pela SEFAZ de origem. Informar `tpEmis` 6 ou 7 no modelo 65 é recusado na montagem (RV B22-70, rejeição 783). Informar `tpEmis` 9 no modelo 55 também é recusado (RV B22-10, rejeição 711).
+A NFC-e não usa a SVC (SEFAZ Virtual de Contingência), autorizador alternativo da NF-e que depende de ativação pela SEFAZ de origem. Informar `tpEmis` 6 ou 7 no modelo 65 é recusado na montagem (RV B22-70, rejeição 783). Informar `tpEmis` 9 no modelo 55 também é recusado, menos na NF-e com DANFE Simplificado Tipo 2, `tpImp` 6 (RV B22-10, rejeição 711).
 
 ## Armadilhas
 
