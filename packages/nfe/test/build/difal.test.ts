@@ -55,9 +55,10 @@ describe('DIFAL ausente (694)', () => {
     expect(await acusadas({ entrega })).toEqual([]);
     expect(await acusadas({ entrega: { ...entrega, cMun: '3304557', xMun: 'RIO', UF: 'RJ' } })).toEqual(DIFAL_DO_ITEM);
     for (const finNFe of ['2', '3', '5', '6'] as const) expect(await acusadas({ finNFe }), finNFe).toEqual([]);
-    const gov = (tpOperGov: '1' | '2') => ({ gCompraGov: { tpEnteGov: '4', pRedutor: '0', tpOperGov } }) as const;
+    const gov = (tpOperGov: '1' | '2' | '4') => ({ gCompraGov: { tpEnteGov: '4', pRedutor: '0', tpOperGov } }) as const;
     expect(await acusadas(gov('1'))).toEqual(DIFAL_DO_ITEM);
     expect(await acusadas(gov('2'))).toEqual([]);
+    expect(await acusadas(gov('4'))).toEqual([]);
     expect(await acusadas(emitente({ CRT: '1' }))).toEqual([]);
     expect(await acusadas(emitente({ CRT: '4' }))).toEqual([]);
   });

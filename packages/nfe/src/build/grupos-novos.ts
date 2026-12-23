@@ -7,7 +7,7 @@ import type { Ambiente } from '@sinete/core';
 import { lerChaveAcesso, lerCnpj, lerCpf } from '@sinete/validators';
 import reforma from '../data/reforma.json' with { type: 'json' };
 import type { Issues } from '../issues.ts';
-import type { DadosNfe, DfeReferenciado, IdentificacaoAdicional } from '../model.ts';
+import type { DadosNfe, DfeReferenciado, IdentificacaoAdicional, Item } from '../model.ts';
 import { emitenteDaChave, raiz, soAlfanumerico } from './chaves.ts';
 
 /** DV do número da DPI: módulo 11 com pesos de 2 a 9 da direita para a esquerda, como na chave de acesso (I07-20). */
@@ -93,6 +93,42 @@ function contranota(input: DadosNfe, contexto: ContextoDosGruposNovos, issues: I
   });
 }
 
+/** `indRefPerda` fora da nota de débito 07 ou sem o tributo que ele estorna (VC04-10 a VC04-40). */
+function indicadorDaPerda(it: Item, n: number, perda: boolean, issues: Issues): void {
+  const p = `itens[${n}]`;
+  const caminho = `${p}.DFeReferenciado`;
+  const refs = [it.DFeReferenciado ?? []].flat() as DfeReferenciado[];
+  const { ibsCbs, icms } = it.impostos;
+  for (const { indRefPerda } of refs) {
+    if (indRefPerda === undefined) continue;
+    if (!perda) {
+      issues.add(caminho, 'grupo_vedado', 'indRefPerda só vai na nota de débito 07 (VC04-10, rejeição 1331)');
+      continue;
+    }
+    if (indRefPerda !== '2') {
+      const classe = ibsCbs?.classificacao?.cClassTrib ?? ibsCbs?.grupo?.cClassTrib;
+      if (ibsCbs === undefined)
+        issues.add(
+          `${p}.impostos.ibsCbs`,
+          'campo_obrigatorio',
+          `indRefPerda ${indRefPerda} estorna IBS e CBS e exige o grupo deles (VC04-30, rejeição 1333)`,
+        );
+      else if (classe === '410029')
+        issues.add(
+          caminho,
+          'combinacao_invalida',
+          `indRefPerda ${indRefPerda} não vale com o cClassTrib 410029, só de ICMS (VC04-32, rejeição 1334)`,
+        );
+    }
+    if (indRefPerda !== '1' && icms === undefined)
+      issues.add(
+        `${p}.impostos.icms`,
+        'campo_obrigatorio',
+        `indRefPerda ${indRefPerda} estorna ICMS e exige o grupo dele (VC04-40, rejeição 1335)`,
+      );
+  }
+}
+
 /**
  * Segundo documento igual ao primeiro tipo ou inválido, 1291 a 1294 e 1299 a 1302 (C24, C25, E22 e E23). Contranota de
  * produtor, 1295 a 1298 (C26 e C27). DPI na NFC-e, com DV errado ou sem o Imposto de Importação, 1303 a 1305 (I07).
@@ -107,9 +143,12 @@ export function gruposNovos(input: DadosNfe, contexto: ContextoDosGruposNovos, i
   const { nfce, finNFe, ambiente, dias } = contexto;
   const inicio = reforma.gruposNovosConferidos[ambiente === 'producao' ? 'producao' : 'homologacao'];
   if (!dias.every((dia) => dia >= inicio)) return;
-  // A nota de débito por perda passa mesmo sem o grupo, porque a falta dele é uma das regras (VC04-30).
   const perda = finNFe === '6' && input.tpNFDebito === '07';
-  if (!perda && !input.itens.some((it) => it.impostos.ibsCbs !== undefined)) return;
+  if (!input.itens.some((it) => it.impostos.ibsCbs !== undefined)) {
+    // A falta do grupo na nota de débito por perda é uma das regras (VC04-30). As outras não se aplicam a ela.
+    if (perda) for (const [n, it] of input.itens.entries()) indicadorDaPerda(it, n, perda, issues);
+    return;
+  }
   const emit = {
     cpf: ['C24-10, rejeição 1291', 'C24-20, rejeição 1292'],
     cnpj: ['C25-10, rejeição 1293', 'C25-20, rejeição 1294'],
@@ -197,34 +236,6 @@ export function gruposNovos(input: DadosNfe, contexto: ContextoDosGruposNovos, i
             'as notas devolvidas são todas do mesmo emitente (VC02-60, rejeição 1193)',
           );
       }
-    const { ibsCbs, icms } = it.impostos;
-    for (const { indRefPerda } of refs) {
-      if (indRefPerda === undefined) continue;
-      if (!perda) {
-        issues.add(caminho, 'grupo_vedado', 'indRefPerda só vai na nota de débito 07 (VC04-10, rejeição 1331)');
-        continue;
-      }
-      if (indRefPerda !== '2') {
-        const classe = ibsCbs?.classificacao?.cClassTrib ?? ibsCbs?.grupo?.cClassTrib;
-        if (ibsCbs === undefined)
-          issues.add(
-            `${p}.impostos.ibsCbs`,
-            'campo_obrigatorio',
-            `indRefPerda ${indRefPerda} estorna IBS e CBS e exige o grupo deles (VC04-30, rejeição 1333)`,
-          );
-        else if (classe === '410029')
-          issues.add(
-            caminho,
-            'combinacao_invalida',
-            `indRefPerda ${indRefPerda} não vale com o cClassTrib 410029, só de ICMS (VC04-32, rejeição 1334)`,
-          );
-      }
-      if (indRefPerda !== '1' && icms === undefined)
-        issues.add(
-          `${p}.impostos.icms`,
-          'campo_obrigatorio',
-          `indRefPerda ${indRefPerda} estorna ICMS e exige o grupo dele (VC04-40, rejeição 1335)`,
-        );
-    }
+    indicadorDaPerda(it, n, perda, issues);
   });
 }

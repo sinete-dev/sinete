@@ -63,6 +63,9 @@ describe('nota anterior da compra governamental (BB05)', () => {
     const boa = chave();
     const dvErrado = boa.slice(0, 43) + ((Number(boa[43]) + 1) % 10);
     expect(await gov('3', boa, dvErrado)).toEqual(['gCompraGov.refDFeAnt[1] 1204']);
+    // Sem IBS e CBS, as regras da NT não valem, mas a chave errada é recusada do mesmo jeito.
+    const gCompraGov = { tpEnteGov: '4', pRedutor: '0', tpOperGov: '3', refDFeAnt: [dvErrado] } as const;
+    expect(await recusas({ gCompraGov, itens: [base] })).toEqual(['gCompraGov.refDFeAnt[0] chave_dv_invalido']);
     expect(await gov('3', boa.slice(1))).toEqual(['gCompraGov.refDFeAnt[0] 1203']);
     expect(await gov('3', chave({ mod: '65' }))).toEqual(['gCompraGov.refDFeAnt[0] 1209']);
     expect(await gov('3', boa, boa)).toEqual(['gCompraGov.refDFeAnt[1] 1211']);

@@ -365,7 +365,9 @@ export function difalAusente(
 ): void {
   const { emitente, destinatario, entrega } = input;
   if (contexto.idDest !== '2' || contexto.indFinal !== '1' || destinatario?.indIEDest !== '9') return;
-  if (input.tpNF === '0' || entrega?.UF === contexto.uf || input.gCompraGov?.tpOperGov === '2') return;
+  if (input.tpNF === '0' || entrega?.UF === contexto.uf) return;
+  // A regra tira o recebimento do pagamento já fornecido (2). O antecipado (4) também só registra o pagamento.
+  if (input.gCompraGov?.tpOperGov === '2' || input.gCompraGov?.tpOperGov === '4') return;
   if (emitente.CRT === '1' || emitente.CRT === '4' || emitente.IE === undefined) return;
   const fin = input.finNFe ?? '1';
   if (fin !== '1' && !(fin === '4' && devolveNotaComDifal(input))) return;

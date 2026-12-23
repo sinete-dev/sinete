@@ -1530,10 +1530,12 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
             tpEnteGov: entrada.gCompraGov.tpEnteGov,
             pRedutor: ctx.s(pRedutorGov ?? Decimal.ZERO, D0302A04),
             tpOperGov: entrada.gCompraGov.tpOperGov,
-            refDFeAnt: entrada.gCompraGov.refDFeAnt?.map(chaveDoXml),
+            refDFeAnt: entrada.gCompraGov.refDFeAnt?.map((c, i) => chaveDoXml(c, `gCompraGov.refDFeAnt[${i}]`, issues)),
           }),
     gPagAntecipado:
-      entrada.gPagAntecipado === undefined ? undefined : { refNFe: entrada.gPagAntecipado.map(chaveDoXml) },
+      entrada.gPagAntecipado === undefined
+        ? undefined
+        : { refNFe: entrada.gPagAntecipado.map((c, i) => chaveDoXml(c, `gPagAntecipado[${i}]`, issues)) },
   });
 
   // Locais, autorizados, transporte, cobrança, pagamento, informações adicionais
