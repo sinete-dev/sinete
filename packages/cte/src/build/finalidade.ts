@@ -9,6 +9,8 @@ import { conferirChave } from './documentos.ts';
 
 /** 0 normal; 1 complementar; 3 substituição. */
 export type TpCTe = '0' | '1' | '3';
+/** 5 Simplificado; 6 substituição do Simplificado. */
+export type TpCTeSimplificado = '5' | '6';
 
 const COMPLEMENTADO: TipoDeChave = {
   mod: '57',
@@ -47,10 +49,11 @@ export function tpCTeDaEntrada(entrada: DadosCte): TpCTe {
 }
 
 /** O que a contingência não deixa fazer: a SVC só autoriza o normal, e a substituição só sai na emissão normal. */
-export function conferirFinalidadeNaContingencia(ctx: Ctx, tpCTe: TpCTe, tpEmis: string): void {
-  if (tpCTe !== '0' && (tpEmis === '7' || tpEmis === '8')) {
-    ctx.issues.regra('contingencia', 'combinacao_invalida', 'a SVC só autoriza o CT-e normal', ['G012', '517']);
-  } else if (tpCTe === '3' && tpEmis !== '1') {
+export function conferirFinalidadeNaContingencia(ctx: Ctx, tpCTe: TpCTe | TpCTeSimplificado, tpEmis: string): void {
+  if (tpCTe !== '0' && tpCTe !== '5' && (tpEmis === '7' || tpEmis === '8')) {
+    const motivo = 'a SVC não autoriza o CT-e complementar nem o de substituição';
+    ctx.issues.regra('contingencia', 'combinacao_invalida', motivo, ['G012', '517']);
+  } else if ((tpCTe === '3' || tpCTe === '6') && tpEmis !== '1') {
     ctx.issues.regra('contingencia', 'combinacao_invalida', 'a substituição só sai na emissão normal', ['G076', '503']);
   }
 }
@@ -112,7 +115,7 @@ function apuraPeloSimples(e: Emitente): boolean {
 /** `infCteSub`, do CT-e de substituição. */
 export function montarSubstituicao(
   ctx: Ctx,
-  { substituicao: s }: DadosCte,
+  { substituicao: s }: Pick<DadosCte, 'substituicao'>,
   emitente: string | undefined,
   emissao: Emissao,
 ): Obj | undefined {

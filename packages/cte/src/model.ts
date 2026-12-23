@@ -13,6 +13,7 @@
 import type { Uf } from '@sinete/core';
 import type { DecimalInput } from './decimal.ts';
 import type { TUnidadeTransp, TUnidCarga } from './schemas/4.00.ts';
+import type { TCTeSimp_infCte_infCarga_infQ } from './schemas/simplificado/4.00.ts';
 import type { Instante } from './time.ts';
 
 /** UF do leiaute: as 27 e `EX` para o exterior. */
@@ -630,3 +631,81 @@ export interface DadosCteComplementar extends DadosComunsCte, SemModal {
 
 /** CT-e modelo 57. A finalidade (`tpCTe`) vem de `complementados` e de `substituicao`. */
 export type DadosCte = DadosCteNormal | DadosCteComplementar;
+
+/** Tomador do CT-e Simplificado, com os dados dele. `papel` é o que ele tem na prestação; `terceiro` é nenhum dos quatro. */
+export type TomadorDoSimplificado = Destinatario & {
+  readonly papel: 'remetente' | 'expedidor' | 'recebedor' | 'destinatario' | 'terceiro';
+  readonly indIEToma: IndicadorIeTomador;
+};
+
+/** CT-e anterior de uma prestação, na subcontratação e no redespacho. */
+export interface CteAnterior {
+  readonly chave: string;
+  /** Na prestação parcial (`tpPrest` 2), as chaves das NF-e transportadas. Sem elas, a prestação é total. */
+  readonly nfeParciais?: readonly string[];
+}
+
+/** Documentos de uma prestação do Simplificado: as NF-e no serviço normal, os CT-e anteriores nos outros. */
+export type DocumentosDaPrestacao =
+  | { readonly nfe: readonly NfeTransportada[]; readonly cteAnteriores?: never }
+  | { readonly cteAnteriores: readonly CteAnterior[]; readonly nfe?: never };
+
+/** Uma prestação do CT-e Simplificado (`det`). As UFs são as do CT-e. */
+export type PrestacaoDoSimplificado = {
+  readonly inicio: Omit<Municipio, 'UF'>;
+  readonly fim: Omit<Municipio, 'UF'>;
+  /** Valor da prestação; padrão, a soma dos componentes. */
+  readonly vPrest?: DecimalInput;
+  /** Valor da prestação sem nenhum tributo (NT 2026.004). */
+  readonly vPrestLiq?: DecimalInput;
+  /** Valor a receber; padrão, o da prestação e, a partir de 2027, o IBS e a CBS dela. */
+  readonly vRec?: DecimalInput;
+  readonly componentes?: Prestacao['componentes'];
+  /** IBS e CBS desta prestação, com o local no fim dela (NT 2026.004, item 8). */
+  readonly ibsCbs?: IbsCbs;
+} & DocumentosDaPrestacao;
+
+type ModalDoSimplificado = Extract<
+  ModalCte,
+  { readonly rodoviario: unknown } | { readonly aereo: unknown } | { readonly aquaviario: unknown }
+>;
+
+/**
+ * CT-e Simplificado (NT 2024.002): várias prestações para um tomador só, com uma UF de início e uma de fim. Os totais saem
+ * das prestações. Com `substituicao`, substitui outro Simplificado (`tpCTe` 6).
+ */
+export type DadosCteSimplificado = Omit<
+  DadosComunsCte,
+  | 'inicio'
+  | 'fim'
+  | 'tpServ'
+  | 'tomador'
+  | 'complemento'
+  | 'remetente'
+  | 'expedidor'
+  | 'recebedor'
+  | 'destinatario'
+  | 'prestacao'
+  | 'impostos'
+> & {
+  /** 0 normal (padrão); 1 subcontratação; 2 redespacho. */
+  readonly tpServ?: '0' | '1' | '2';
+  readonly ufInicio: UfCte;
+  readonly ufFim: UfCte;
+  readonly tomador: TomadorDoSimplificado;
+  readonly complemento?: Omit<Complemento, 'xEmi' | 'entrega' | 'origCalc' | 'destCalc'>;
+  readonly carga: Omit<Carga, 'vCarga' | 'quantidades'> & {
+    readonly vCarga: DecimalInput;
+    /** Quantidades, com o tipo da medida pela tabela do leiaute (`01` cubagem aferida, `03` peso bruto aferido). */
+    readonly quantidades: readonly (Omit<QuantidadeDeCarga, 'tpMed'> & { readonly tpMed: TipoDeMedida })[];
+  };
+  /** De 1 a 990, o limite do `nItem`. */
+  readonly prestacoes: readonly PrestacaoDoSimplificado[];
+  readonly cobranca?: Cobranca;
+  readonly substituicao?: Substituicao;
+  /** O IBS e a CBS vão em cada prestação. */
+  readonly impostos: Omit<Impostos, 'ibsCbs'>;
+} & ModalDoSimplificado;
+
+/** Tipo da medida da carga no CT-e Simplificado (`infQ/tpMed`). */
+export type TipoDeMedida = TCTeSimp_infCte_infCarga_infQ['tpMed'];

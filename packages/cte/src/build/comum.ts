@@ -399,10 +399,13 @@ export function fecharMontagem<T>(ctx: Ctx, a: Abertura, f: Fecho): Fechado<T> |
   const cDV = chave.slice(-1);
   const id = `CTe${chave}`;
   const contingencia =
-    a.offline === undefined
-      ? {}
-      : { dhCont: formatarDh(a.offline.dhCont, a.deslocamentoMin), xJust: a.offline.xJust };
-  const infCte = clean({ versao: VERSAO, Id: id, ide: clean({ ...a.ide, cDV, ...contingencia, ...f.ide }), ...f.grupos });
+    a.offline === undefined ? {} : { dhCont: formatarDh(a.offline.dhCont, a.deslocamentoMin), xJust: a.offline.xJust };
+  const infCte = clean({
+    versao: VERSAO,
+    Id: id,
+    ide: clean({ ...a.ide, cDV, ...contingencia, ...f.ide }),
+    ...f.grupos,
+  });
 
   // Serialização canônica e validação estrita contra o schema, antes de qualquer assinatura.
   let xml: string;

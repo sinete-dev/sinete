@@ -1,8 +1,17 @@
 /** Emitente, remetente, expedidor, recebedor, destinatário e tomador, com as regras de cadastro do Anexo I. */
 
 import regras from '../data/regras.json' with { type: 'json' };
+import doSimplificado from '../data/regras-simplificado.json' with { type: 'json' };
 import type { RegraMoc } from '../issues.ts';
-import type { DadosCte, Destinatario, Emitente, EnderecoParticipante, Participante, Remetente } from '../model.ts';
+import type {
+  DadosCte,
+  Destinatario,
+  Emitente,
+  EnderecoParticipante,
+  Participante,
+  Remetente,
+  TomadorDoSimplificado,
+} from '../model.ts';
 import type { Ctx, Doc, Obj } from './contexto.ts';
 import { clean, digits, numeroDoDocumento } from './contexto.ts';
 import { semDocumentos } from './documentos.ts';
@@ -226,7 +235,32 @@ export function montarParticipantes(ctx: Ctx, entrada: DadosCte, homologacao: bo
   return { atores, tomador, grupoTomador };
 }
 
-function conferirIndicador(ctx: Ctx, indicador: string, tomador: Montado): void {
+const TOMA: Readonly<Record<TomadorDoSimplificado['papel'], string>> = {
+  remetente: '0',
+  expedidor: '1',
+  recebedor: '2',
+  destinatario: '3',
+  terceiro: '4',
+};
+
+/** Grupo `toma` do CT-e Simplificado: o único participante além do emitente, com o nome literal em homologação. */
+export function montarTomadorDoSimplificado(ctx: Ctx, t: TomadorDoSimplificado, homologacao: boolean): Montado {
+  const tomador = participante(ctx, t, 'tomador', 'tomador', homologacao);
+  if (!Object.hasOwn(TOMA, t.papel)) {
+    ctx.issues.add('tomador.papel', 'campo_invalido', `um de: ${Object.keys(TOMA).join(', ')}`);
+  }
+  conferirIndicador(ctx, t.indIEToma, tomador, doSimplificado.tomadorIsento.ufsQueRecusam);
+  const { grupo } = tomador;
+  const nome = homologacao ? { xNome: XNOME_HOMOLOGACAO } : {};
+  return { ...tomador, grupo: { toma: TOMA[t.papel], indIEToma: t.indIEToma, ...grupo, ...nome } };
+}
+
+function conferirIndicador(
+  ctx: Ctx,
+  indicador: string,
+  tomador: Montado,
+  ufsQueRecusam: readonly string[] = regras.tomadorIsento.ufsQueRecusam,
+): void {
   if (indicador === '1' && (tomador.ie === undefined || tomador.ie === 'ISENTO')) {
     ctx.issues.regra(`${tomador.caminho}.IE`, 'tomador_invalido', 'o tomador contribuinte precisa da IE', [
       'G022',
@@ -240,7 +274,7 @@ function conferirIndicador(ctx: Ctx, indicador: string, tomador: Montado): void 
         '482',
       ]);
     }
-    if (regras.tomadorIsento.ufsQueRecusam.includes(tomador.uf)) {
+    if (ufsQueRecusam.includes(tomador.uf)) {
       ctx.issues.regra(
         'tomador.indIEToma',
         'tomador_invalido',

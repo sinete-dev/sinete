@@ -4,7 +4,7 @@ import { ehUf, ufPorSigla } from '@sinete/core';
 import { lerCnpj, lerCpf, lerIe } from '@sinete/validators';
 import type { DecimalInput, FormatoDecimal } from '../decimal.ts';
 import { Decimal, formatarDecimal, lerDecimal, problemaDeFormato } from '../decimal.ts';
-import type { RegraMoc } from '../issues.ts';
+import type { RegraMoc, TrocaDeRegras } from '../issues.ts';
 import { Issues } from '../issues.ts';
 import type { DocumentoParticipante, Municipio } from '../model.ts';
 
@@ -36,7 +36,11 @@ export const baseDoDocumento = (d: Doc | undefined): string | undefined =>
   d === undefined ? undefined : 'CNPJ' in d ? d.CNPJ.slice(0, 8) : d.CPF;
 
 export class Ctx {
-  readonly issues: Issues = new Issues();
+  readonly issues: Issues;
+
+  constructor(troca?: TrocaDeRegras) {
+    this.issues = new Issues(troca);
+  }
 
   /** Número conferido contra o formato do campo. */
   num(valor: DecimalInput | undefined, caminho: string, formato: FormatoDecimal): Decimal | undefined {
