@@ -85,15 +85,26 @@ function valoresEm(raiz: unknown, caminho: string): [string, unknown][] {
   return atuais;
 }
 
-function falta(issues: Issues, caminho: string): void {
+export function falta(issues: Issues, caminho: string): void {
   issues.add(caminho, 'campo_obrigatorio', 'campo obrigatório');
+}
+
+/** Os itens vazios das listas: ao contrário do campo nulo, não dá para tratar como ausente sem mudar o que foi pedido. */
+function itensVazios(v: unknown, caminho = ''): string[] {
+  if (typeof v !== 'object' || v === null) return [];
+  if (Array.isArray(v))
+    return v.flatMap((x, n) =>
+      x === null || x === undefined ? [`${caminho}[${n}]`] : itensVazios(x, `${caminho}[${n}]`),
+    );
+  return Object.entries(v).flatMap(([k, x]) => itensVazios(x, caminho === '' ? k : `${caminho}.${k}`));
 }
 
 /** Confere o que a montagem lê. Falso quando falta alguma coisa, e então não há o que montar. */
 export function conferirOQueSeLe(entrada: unknown, issues: Issues, lidos: readonly string[]): boolean {
-  const faltam = lidos.flatMap((c) => valoresEm(entrada, c)).filter(([, v]) => v === undefined || v === null);
-  for (const [caminho] of faltam) falta(issues, caminho);
-  return faltam.length === 0;
+  const faltam = new Set(itensVazios(entrada));
+  for (const [caminho, v] of lidos.flatMap((c) => valoresEm(entrada, c))) if (v === undefined) faltam.add(caminho);
+  for (const caminho of faltam) falta(issues, caminho);
+  return faltam.size === 0;
 }
 
 /** Os elementos que o grupo sempre leva: fora de escolha e de sequência opcional. */
@@ -122,6 +133,28 @@ function noSchema(raiz: ComplexType, caminho: string): { obrigatorio: boolean; t
     obrigatorio: obrigatorios(pai?.c).some((e) => e.e === nome),
     ...(t !== undefined && ehComplexType(t) ? { tipo: t } : {}),
   };
+}
+
+/**
+ * A entrada sem os campos `null`, que valem o mesmo que não informar: é como o JSON e o GraphQL mandam o campo vazio.
+ * Devolve o mesmo objeto quando não há nenhum, e a cópia mantém o protótipo.
+ */
+export function semNulos<T>(v: T): T {
+  if (v === null || typeof v !== 'object') return v;
+  if (Array.isArray(v)) {
+    const itens = v.map(semNulos);
+    return itens.some((x, i) => x !== v[i]) ? (itens as T) : v;
+  }
+  const pares = Object.entries(v).map(([k, x]) => [k, x, x === null ? undefined : semNulos(x)] as const);
+  const mudou = pares.filter(([, antes, depois]) => antes !== depois);
+  if (mudou.length === 0) return v;
+  const novos = mudou.map(
+    ([k, , value]) => [k, { value, enumerable: true, configurable: true, writable: true }] as const,
+  );
+  return Object.create(Object.getPrototypeOf(v), {
+    ...Object.getOwnPropertyDescriptors(v),
+    ...Object.fromEntries(novos),
+  });
 }
 
 /** Os campos que faltam num grupo da entrada que é o próprio tipo do schema. */
@@ -153,7 +186,7 @@ export function conferirFaltas(
     const { obrigatorio, tipo } = noSchema(raiz, xml);
     if (!obrigatorio && tipo === undefined) continue;
     for (const [caminho, v] of valoresEm(entrada, campo)) {
-      const faltam = v === undefined || v === null ? (obrigatorio ? [caminho] : []) : [];
+      const faltam = v === undefined && obrigatorio ? [caminho] : [];
       if (tipo !== undefined) faltam.push(...faltamNoGrupo(v, tipo, caminho));
       for (const f of faltam) if (!pular.has(f)) falta(issues, f);
     }

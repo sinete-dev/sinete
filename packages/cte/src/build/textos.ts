@@ -200,7 +200,7 @@ const COM_REGRA_PROPRIA: readonly string[] = [
 /** O campo da opção que não foi escolhida, que a montagem deixa de lado: a hora fora do `tpHor` e o `cBenef` do ICMS sem benefício. */
 function foraDaOpcao({ complemento, impostos }: DadosCte | DadosCteSimplificado | DadosCteOs): string[] {
   const { hora } = (complemento as DadosCte['complemento'])?.entrega ?? {};
-  const usadas = hora == null || hora.tpHor === '0' ? [] : hora.tpHor === '4' ? ['hIni', 'hFim'] : ['hProg'];
+  const usadas = hora === undefined || hora.tpHor === '0' ? [] : hora.tpHor === '4' ? ['hIni', 'hFim'] : ['hProg'];
   const horas = ['hProg', 'hIni', 'hFim']
     .filter((h) => !usadas.includes(h))
     .map((h) => `complemento.entrega.hora.${h}`);

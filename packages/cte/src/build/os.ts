@@ -52,7 +52,7 @@ import {
 import { montarIbsCbs } from './ibscbs.ts';
 import { montarIcms, montarIcmsUfFim } from './icms.ts';
 import { MODAIS } from './modal.ts';
-import { conferirOQueSeLe, LIDOS_NO_OS, LIDOS_NO_OS_COMPLEMENTAR } from './obrigatorios.ts';
+import { conferirOQueSeLe, falta, LIDOS_NO_OS, LIDOS_NO_OS_COMPLEMENTAR, semNulos } from './obrigatorios.ts';
 import { montarPagamento } from './pagamento.ts';
 import { montarTomadorDoOs } from './participantes.ts';
 import { CAMPOS_DO_OS, conferirTextosDaEntrada } from './textos.ts';
@@ -432,7 +432,8 @@ function locaisDaOperacao(ctx: Ctx, entrada: DadosCteOs): readonly DadosCteOs['i
 }
 
 /** Monta o CT-e OS. Devolve as ocorrências, todas de uma vez, em vez do documento quando alguma regra falha. */
-export async function montarCteOs(entrada: DadosCteOs, opcoes: MontarCteOpcoes): Promise<ResultadoMontagemCteOs> {
+export async function montarCteOs(dados: DadosCteOs, opcoes: MontarCteOpcoes): Promise<ResultadoMontagemCteOs> {
+  const entrada = semNulos(dados);
   const ctx = new Ctx(regraDoOs);
   const { issues } = ctx;
   const falha = (): ResultadoMontagemCteOs => ({ ok: false, ocorrencias: issues.list });
@@ -446,6 +447,9 @@ export async function montarCteOs(entrada: DadosCteOs, opcoes: MontarCteOpcoes):
   if (issues.list.length > 0) return falha();
   if (inicio !== undefined) ctx.municipio(inicio, 'inicio', ['G180', '456']);
   if (fim !== undefined) ctx.municipio(fim, 'fim', ['G182', '414']);
+  // No leiaute do OS o nome do município é opcional por si só, e o grupo sairia só com o código.
+  if (inicio !== undefined && inicio.xMun === undefined) falta(issues, 'inicio.xMun');
+  if (fim !== undefined && fim.xMun === undefined) falta(issues, 'fim.xMun');
   conferirCfopDeTransporte(ctx, entrada.CFOP);
   conferirServico(ctx, entrada, modal);
   const abertura = abrirMontagem(ctx, entrada, opcoes, '67');

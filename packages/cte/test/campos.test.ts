@@ -325,6 +325,39 @@ describe('campo que falta', () => {
   }
 });
 
+describe('campo nulo, de um JSON, vale o mesmo que o ausente', () => {
+  const limpo = (o: readonly Ocorrencia[]): string[] => o.map((x) => `${x.caminho} ${x.code}`);
+  for (const [nome, entrada] of Object.entries(ENTRADAS)) {
+    test(nome, async () => {
+      const errados: string[] = [];
+      for (const caminho of campos(entrada)) {
+        const nulo = await montar(trocar(entrada, caminho, null as never), entrada);
+        const esperado = limpo(await montar(trocar(entrada, caminho, undefined), entrada));
+        if (JSON.stringify(limpo(nulo)) !== JSON.stringify(esperado)) errados.push(caminho.join('.'));
+      }
+      expect(errados).toEqual([]);
+    }, 60_000);
+  }
+});
+
+test('item vazio de uma lista é apontado', async () => {
+  const original = ENTRADAS.rodoviario as Entrada;
+  for (const vazio of [null, undefined]) {
+    const e = trocar(original, ['documentos', 'nfe', '0'], vazio as undefined);
+    expect((await montar(e, original)).map((o) => `${o.caminho} ${o.code}`)).toEqual([
+      'documentos.nfe[0] campo_obrigatorio',
+    ]);
+  }
+});
+
+test('CT-e OS sem o nome do município de início ou de fim', async () => {
+  const original = ENTRADAS['os de pessoas'] as Entrada;
+  for (const local of ['inicio', 'fim']) {
+    const e = trocar(original, [local, 'xMun'], undefined);
+    expect((await montar(e, original)).map((o) => o.caminho)).toEqual([`${local}.xMun`]);
+  }
+});
+
 describe('o que a montagem aceita não vira campo inválido', () => {
   const montado = async (e: Entrada, original: Entrada = e): Promise<string[]> =>
     (await montar(e, original)).map((o) => `${o.caminho} ${o.code}`);
@@ -357,11 +390,6 @@ describe('o que a montagem aceita não vira campo inválido', () => {
     });
   }
 
-  test('chave da ferrovia de origem nula, de um JSON, não vira exceção', async () => {
-    const original = ENTRADAS.ferroviario as Entrada;
-    const e = trocar(original, ['ferroviario', 'trafegoMutuo', 'chCTeFerroOrigem'], null as never);
-    expect((await montar(e, original)).every((o) => o.caminho.includes('chCTeFerroOrigem'))).toBe(true);
-  });
   test('contêiner com nota sem a chave no Simplificado, que não o aceita', async () => {
     const original = ENTRADAS.simplificado as Entrada;
     const { aquaviario } = ENTRADAS.conteineres as DadosCte;
