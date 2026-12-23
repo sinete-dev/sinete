@@ -66,7 +66,7 @@ const classificacao: ClassificacaoIbsCbs = {
 };
 ```
 
-- **As alíquotas são suas.** O sinete não traz a tabela por produto, e um engano na alíquota não é acusado. Confira-a com a contabilidade.
+- **As alíquotas são suas.** O sinete não traz a tabela por produto, e um engano na alíquota não é acusado. Confira-a com a contabilidade. A nota montada lista cada uma em `aliquotasInformadas`, e o emissor registra um aviso no log.
 - **Percentual ou valor por unidade.** Depende do ano da emissão. A devolução e o complemento seguem o ano da nota de origem.
 
 | Emissão | IBS | CBS |

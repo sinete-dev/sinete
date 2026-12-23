@@ -42,7 +42,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 
 ### Interfaces
 
-- `AliquotaIbsCbsInformada`: Alíquota do IBS/CBS que entrou no cálculo de um item vinda de quem integra (`comAliquotasInformadas`), e não da tabela oficial do pacote. Membros: `nItem`, `tributo`, `valor`, `motivo`.
+- `AliquotaIbsCbsInformada`: Alíquota do IBS/CBS que entrou no cálculo de um item vinda de quem integra, e não da tabela oficial do pacote: por `comAliquotasInformadas` ou, na monofasia, pela classificação do item. Membros: `nItem`, `tributo`, `valor`, `motivo`, `campo`.
 - `AutorizarOpcoes` (estende `EnvioOpcoes`): Membros: `sincrono`.
 - `AvisoNfe`: Aviso de uma nota montada. Membros: `code`, `mensagem`, `itens`.
 - `Cadastro`: Membros: `UF`, `dhCons`, `infCad`.

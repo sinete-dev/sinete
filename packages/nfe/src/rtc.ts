@@ -77,6 +77,28 @@ function normalizado(v: string): string {
 
 const caminho = (nItem: number): string => `itens[${nItem - 1}].impostos.ibsCbs`;
 
+/** As alíquotas da monofasia, que são sempre de quem emite: o pacote não traz a tabela oficial. */
+function aliquotasMonofasicas(nItem: number, m: PedidoIbsCbsItem['gIBSCBSMono']): AliquotaIbsCbsInformada[] {
+  const folhas = (grupo: object, caminho: string): AliquotaIbsCbsInformada[] =>
+    Object.entries(grupo).flatMap(([k, v]) => {
+      const campo = caminho === '' ? k : `${caminho}.${k}`;
+      if (!(v instanceof Decimal)) return folhas(v as object, campo);
+      if (!/^(adRem|pAliq)/.test(k)) return [];
+      const doIbs = k === 'pAliqMonoUF' ? 'IBSUF' : k === 'pAliqMonoMun' ? 'IBSMun' : 'IBS';
+      const tributo = campo.startsWith('gCBS') ? 'CBS' : doIbs;
+      return [
+        {
+          nItem,
+          tributo,
+          valor: v.toString(),
+          motivo: 'monofasia: alíquota informada na classificação do item',
+          campo,
+        },
+      ];
+    });
+  return folhas(m ?? {}, '');
+}
+
 /** Grupo com os decimais em texto, como o motor recebe. */
 function textos(grupo: object): object {
   return Object.fromEntries(
@@ -388,11 +410,12 @@ function calcularCom(
   }
 
   const porItem = new Map(itens.map((it) => [it.nItem, it]));
-  const informadas: AliquotaIbsCbsInformada[] = roc.itens.flatMap((r) =>
-    r.aliquotas
+  const informadas: AliquotaIbsCbsInformada[] = roc.itens.flatMap((r) => [
+    ...r.aliquotas
       .filter((a) => a.situacao === 'informada')
       .map((a) => ({ nItem: r.nItem, tributo: a.tributo, valor: a.valor, motivo: a.motivo ?? '' })),
-  );
+    ...aliquotasMonofasicas(r.nItem, porItem.get(r.nItem)?.gIBSCBSMono),
+  ]);
   return {
     itens: roc.itens.map((r) => ({
       nItem: r.nItem,

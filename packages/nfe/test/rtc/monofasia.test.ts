@@ -57,6 +57,12 @@ describe('monofasia na classificação', () => {
     );
     expect(m.xml).toContain('<gMono><vIBSMono>6.00</vIBSMono><vCBSMono>653.10</vCBSMono>');
     expect(m.infNFe.total.vNFTot).toBe('6659.10');
+    // A alíquota é sempre de quem emite, e a nota montada diz isso.
+    expect(m.aliquotasInformadas?.map((a) => [a.nItem, a.tributo, a.campo, Number(a.valor)])).toEqual([
+      [1, 'IBSUF', 'gIBSMonoAdValorem.gMonoPadrao.pAliqMonoUF', 0.05],
+      [1, 'IBSMun', 'gIBSMonoAdValorem.gMonoPadrao.pAliqMonoMun', 0.05],
+      [1, 'CBS', 'gCBSMonoAdRem.gMonoPadrao.adRemCBS', 0.6531],
+    ]);
   });
 
   test('em 2026 a CBS vai por percentual, e não muda o total; a forma de 2027 é recusada', async () => {
@@ -88,7 +94,10 @@ describe('monofasia na classificação', () => {
     );
     expect(m.xml).toContain('<qBCBioComb>28.5714</qBCBioComb>');
     expect(m.infNFe.total.vNFTot).toBe('6000.00');
-    expect((await montar(nota('620007', {}))).xml).toContain(
+    expect(m.aliquotasInformadas?.map((a) => a.tributo)).toEqual(['IBS', 'CBS']);
+    const semAliquota = await montar(nota('620007', {}));
+    expect(semAliquota.aliquotasInformadas).toBeUndefined();
+    expect(semAliquota.xml).toContain(
       '<gIBSCBSMono><vTotIBSMonoItem>0.00</vTotIBSMonoItem><vTotCBSMonoItem>0.00</vTotCBSMonoItem></gIBSCBSMono>',
     );
   });

@@ -97,17 +97,20 @@ export interface PedidoIbsCbsNota {
 }
 
 /**
- * Alíquota do IBS/CBS que entrou no cálculo de um item vinda de quem integra (`comAliquotasInformadas`), e não da tabela
- * oficial do pacote.
+ * Alíquota do IBS/CBS que entrou no cálculo de um item vinda de quem integra, e não da tabela oficial do pacote: por
+ * `comAliquotasInformadas` ou, na monofasia, pela classificação do item.
  */
 export interface AliquotaIbsCbsInformada {
   /** Número do item na nota (1 a 990). */
   readonly nItem: number;
-  readonly tributo: 'CBS' | 'IBSUF' | 'IBSMun';
-  /** Percentual nominal informado (`'8.7'` = 8,7%). */
+  /** `IBS`: alíquota monofásica única, sem a divisão entre UF e município. */
+  readonly tributo: 'CBS' | 'IBS' | 'IBSUF' | 'IBSMun';
+  /** Percentual nominal informado (`'8.7'` = 8,7%). Se o `campo` for `adRem*`, é o valor em reais por unidade. */
   readonly valor: string;
-  /** O motivo declarado em `comAliquotasInformadas`. */
+  /** O motivo declarado em `comAliquotasInformadas`; na monofasia, um texto fixo. */
   readonly motivo: string;
+  /** Só na monofasia: o campo dentro do `gIBSCBSMono`, como `gCBSMonoAdRem.gMonoPadrao.adRemCBS`. */
+  readonly campo?: string;
 }
 
 /** Resultado da calculadora: o grupo `IBSCBS` de cada item pedido, já na forma lexical do leiaute. */
