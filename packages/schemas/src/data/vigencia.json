@@ -79,6 +79,15 @@
         "fonte": "NT 2026.004 v1.01 (CNPJ alfanumérico), cronograma do envelope do evento: teste até 15/06/2026, produção 01/07/2026. O detEvento é o do Evento_CancSubst_v1.01 (NT 2018.004)."
       }
     ],
+    "nfe/evento-epec": [
+      {
+        "modulo": "nfe/evento-epec/PL_010d",
+        "pl": "PL_010d_v1.03",
+        "homologacao": "2026-06-15",
+        "producao": "2026-07-01",
+        "fonte": "NT 2026.004 v1.01 (CNPJ alfanumérico), cronograma do envelope do evento: teste até 15/06/2026, produção 01/07/2026. O detEvento é o do Evento_EPEC_PL_v1.01 (NT 2014.001)."
+      }
+    ],
     "nfe/evento-confirmacao-operacao": [
       {
         "modulo": "nfe/evento-confirmacao-operacao/PL_010d",

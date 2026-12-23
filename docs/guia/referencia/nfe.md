@@ -8,6 +8,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 
 ### Funções
 
+- `assinarEpec`: Assina o EPEC montado e devolve a string final, que vai ao Ambiente Nacional e ao banco sem nenhuma mudança. O certificado é o do emitente da nota. `assinarEpec(epec: EpecMontado, assinador: Assinador): Promise<string>`
 - `assinarNfe`: Assina a NF-e montada: na NFC-e, insere antes o `infNFeSupl` (`comQrCode`, com a assinatura do QR Code quando a contingência off-line pede); depois, a `Signature` como último filho de `NFe`, tudo por splice, e devolve a string final. `assinarNfe(nota: NfeMontada, assinador: Assinador): Promise<string>`
 - `assinaturaQrCode`: Assinatura dos parâmetros do QR Code da NFC-e em contingência off-line com a versão 3 (RSA-SHA1 em Base64, com o certificado que assina a nota; Manual do DANFE NFC-e 6.0, 4.4.2). `assinaturaQrCode(nota: NfeMontada, assinador: Assinador): Promise<string | undefined>`
 - `autorizadorContingencia`: Autorizador SVC da UF e o `tpEmis` que a NF-e emitida nele leva (6 SVC-AN, 7 SVC-RS; MOC 7.0, B22). `autorizadorContingencia(uf: Uf, ambiente: Ambiente): { readonly autorizador: 'SVC-AN' | 'SVC-RS'; readonly tpEmis: '6' | '7'; }`
@@ -26,6 +27,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `formatarDh`: `TDateTimeUTC` do instante no deslocamento dado. `formatarDh(data: Instante, deslocamentoMin: number): string`
 - `hashCsrt`: `hashCSRT`: Base64(SHA-1(CSRT + chave de acesso)) (NT 2018.005, campo ZD09). `hashCsrt(csrt: string, chave: string): Promise<string>`
 - `localDaOperacao`: Local da operação para as alíquotas próprias de UF e município: o `cMunFGIBS` informado (campo B12a da NT 2025.002, município de ocorrência do fato gerador do IBS/CBS), senão o destino da mercadoria (entrega ou destinatário, pela LC 214/2025, art. 11, o local da entrega), senão o emitente. `localDaOperacao(nota: PedidoIbsCbsNota): LocalDaOperacao`
+- `montarEpec`: Monta o EPEC da NF-e assinada com `contingencia.tpEmis: '4'`. Guarde a nota: depois da contingência, é ela que vai à SEFAZ, sem nenhuma mudança. `montarEpec(nfeAssinada: string, opcoes: MontarEpecOpcoes): ResultadoMontagemEpec`
 - `montarNfe`: Monta, calcula e valida. Nunca lança por dado do chamador: devolve as ocorrências. `montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Promise<ResultadoMontagemNfe>`
 - `nfeAssinadaDoProc`: NF-e assinada de dentro de um `nfeProc` (ou a própria NF-e assinada), como fatia do texto e sem a declaração XML, pronta para `consultar`, `resolverEnvioSemResposta` e a retomada, que recusam raiz sem `xmlns` próprio. `nfeAssinadaDoProc(xml: string): string`
 - `problemaDeFormato`: Por que o valor não cabe no formato, ou `undefined` se cabe sem perder dígitos. `problemaDeFormato(valor: Decimal, formato: FormatoDecimal): string | undefined`
@@ -70,6 +72,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `Endereco`: Endereço no Brasil (`TEnderEmi`, `TEndereco`, `TLocal`). Membros: `xLgr`, `nro`, `xCpl`, `xBairro`, `cMun`, `xMun`, `UF`, `CEP`, `fone`.
 - `EnderecoExterior`: Endereço de destinatário no exterior: o leiaute usa `cMun` 9999999, `xMun` EXTERIOR e `UF` EX. Membros: `exterior`, `xLgr`, `nro`, `xCpl`, `xBairro`, `cPais`, `xPais`, `fone`.
 - `EnvioOpcoes`: Opções de toda chamada que vai à rede. Membros: `signal`.
+- `EpecMontado`: EPEC montado e validado contra o schema, ainda sem assinatura. Membros: `chave`, `id`, `tpAmb`, `dhEvento`, `detEvento`, `xml`.
 - `EventoRegistrado`: Evento registrado (cStat 135, 136 ou 155). Membros: `chNFe`, `tpEvento`, `nSeqEvento`, `nProt`, `dhRegEvento`, `retEvento`, `procEventoNFe`.
 - `FormatoDecimal`: Membros: `nome`, `min`, `max`, `minimoAbaixoDeUm`, `naoNulo`, `digitosInteiros`.
 - `Icms00` (estende `IcmsBase, IcmsProprio`): Membros: `CST`, `pFCP`, `vFCP`.
@@ -110,6 +113,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `Item`: Item da nota (grupo H). Membros: `produto`, `impostos`, `impostoDevol`, `infAdProd`, `obsItem`, `DFeReferenciado`, `gPagAntecipado`.
 - `ManifestacaoPedido`: Membros: `chave`, `tipo`, `xJust`, `autor`.
 - `MonofasiaIbsCbs`: Monofasia de combustíveis (`gIBSCBSMono`, CST 620; NT 2025.002, UB84): o que quem emite informa, com os nomes do leiaute. Membros: `gIBSMonoAdRem`, `gIBSMonoAdValorem`, `gCBSMonoAdRem`, `gCBSMonoAdValorem`, `mistura`.
+- `MontarEpecOpcoes`: Membros: `relogio`, `verAplic`.
 - `MontarNfeOpcoes`: Membros: `ambiente`, `tempo`, `ibsCbs`, `ibsCbsNaBaseDoIcms`, `deslocamentoMin`, `verProc`, `arredondamento`, `respTec`, `exigencias`, `aleatorio`, `pagamentoIgualTotal`, `qrCode`, `urlQrCode`, `urlChave`.
 - `NfceSupl`: O que a montagem deixa pronto para o `infNFeSupl` da NFC-e. Membros: `versao`, `urlChave`, `base`, `parametros`, `assinar`.
 - `NfeMontada`: Membros: `chave`, `id`, `cNF`, `cDV`, `mod`, `tpEmis`, `dhEmi`, `nfce`, `pl`, `infNFe`, `xml`, `aliquotasInformadas`, `avisos`.
@@ -171,6 +175,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `ResultadoConsulta`: `type ResultadoConsulta = ResultadoSefaz<ConsultaNfe, ConsultaNfe>`
 - `ResultadoEvento`: `type ResultadoEvento = ResultadoSefaz<EventoRegistrado, never>`
 - `ResultadoInutilizacao`: `type ResultadoInutilizacao = Exclude<ResultadoSefaz<Inutilizacao, never>, Recusado> | RecusadoInutilizacao`
+- `ResultadoMontagemEpec`: `type ResultadoMontagemEpec = { readonly ok: true; readonly valor: EpecMontado; } | { readonly ok: false; readonly ocorrencias: readonly Ocorrencia[]; }`
 - `ResultadoMontagemNfe`: `type ResultadoMontagemNfe = { readonly ok: true; readonly valor: NfeMontada; } | { readonly ok: false; readonly ocorrencias: readonly Ocorrencia[]; }`
 - `RoundingMode`: Decimal exato para os valores da NF-e. Nada de `number` nas contas: um valor é `coef × 10^-scale` com `coef` em `bigint`, então soma, subtração e multiplicação são exatas e só o arredondamento, feito de propósito e com o modo escolhido, descarta dígitos. `type RoundingMode = 'HALF_EVEN' | 'HALF_UP' | 'DOWN'`
 - `TCIBS_NFe`: reexportado de `@sinete/schemas/nfe/PL_010i` (veja a referência dele).

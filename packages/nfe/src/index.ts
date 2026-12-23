@@ -24,6 +24,8 @@ export {
   XNOME_HOMOLOGACAO,
   XPROD_HOMOLOGACAO_NFCE,
 } from './build/build.ts';
+export type { EpecMontado, MontarEpecOpcoes, ResultadoMontagemEpec } from './build/epec.ts';
+export { assinarEpec, montarEpec } from './build/epec.ts';
 export type { NfceSupl, QrCodeNfceOpcoes } from './build/nfce.ts';
 export { NFCE_LIMITE_SEM_DESTINATARIO, urlsNfce } from './build/nfce.ts';
 export { conferirEmitenteDoCertificado } from './build/rejeicoes.ts';

@@ -228,6 +228,12 @@ export const MODULES: readonly ModuleSpec[] = [
     'Cancelamento por substituição da NFC-e (tpEvento 110112, NT 2018.004).',
   ),
   evento(
+    'epec',
+    'nfe/Evento_EPEC_PL_v1.01',
+    'e110140_v1.00.xsd',
+    'Evento Prévio de Emissão em Contingência, EPEC (tpEvento 110140, NT 2014.001).',
+  ),
+  evento(
     'confirmacao-operacao',
     'nfe/Evento_ManifestaDest_PL_v1.01',
     'e210200_v1.00.xsd',

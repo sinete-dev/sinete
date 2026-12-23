@@ -73,7 +73,7 @@ Esse contrato inclui a gravação idempotente do resultado em `aoDecidir`. Leia 
 
 | Documento ou área | O que faz | O que ainda não faz |
 |---|---|---|
-| NF-e (55) | Montagem tipada, totais em decimal exato, autorização síncrona e assíncrona, consultas, cancelamento, CC-e, manifestação do destinatário, inutilização, consulta cadastro, SVC e Distribuição DF-e | EPEC e FS-DA |
+| NF-e (55) | Montagem tipada, totais em decimal exato, autorização síncrona e assíncrona, consultas, cancelamento, CC-e, manifestação do destinatário, inutilização, consulta cadastro, SVC e Distribuição DF-e | Envio do EPEC (o evento já é montado e assinado) e FS-DA |
 | NFC-e (65) | Autorização, cancelamento, QR Code v2 e v3, contingência off-line e DANFC-e | Regras específicas de cada UF, como listas de CFOP e CST aceitos |
 | MDF-e (58, leiaute 3.00b) | Rodoviário para carga própria, produtor rural com e-CPF e prestador de transporte; QR Code, contingência off-line, encerramento, cancelamento e consulta de não encerrados | Outros modais |
 | NFS-e Nacional (leiautes 1.01 e 1.02) | DPS tipada, emissão síncrona na Sefin Nacional, substituição, consultas, eventos e cancelamento com recuperação de evento já registrado | NFS-e municipais com leiaute próprio |

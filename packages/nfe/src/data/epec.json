@@ -1,0 +1,21 @@
+{
+  "descricao": "Regras do EPEC (evento 110140) que variam por UF ou no tempo. ufsSemEpec: UFs do emitente em que o Ambiente Nacional não autoriza EPEC, com o início em cada ambiente (AAAA-MM-DD, 00:00 de Brasília). series: faixas de série aceitas na chave.",
+  "atualizadoEm": "2026-12-23",
+  "fonte": "NT 2014.001 v1.41 (agosto de 2026), itens 3.8 e 3.9",
+  "ufsSemEpec": {
+    "PB": {
+      "homologacao": "2026-09-09",
+      "producao": "2026-10-05",
+      "fonte": "NT 2014.001 v1.41, RV 2P10-20 (rejeição 121), e Ajuste SINIEF 25/2026"
+    },
+    "PR": {
+      "homologacao": "2026-09-09",
+      "producao": "2026-10-05",
+      "fonte": "NT 2014.001 v1.41, RV 2P10-20 (rejeição 121), e Ajuste SINIEF 25/2026"
+    }
+  },
+  "series": {
+    "aceitas": [[0, 889], [920, 969]],
+    "fonte": "NT 2014.001 v1.41, RV P12-32 (rejeição 266)"
+  }
+}

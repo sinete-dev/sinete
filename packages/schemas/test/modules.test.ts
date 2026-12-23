@@ -19,6 +19,7 @@ import * as cce from '../src/nfe/evento-cce/PL_010d.ts';
 import * as ciencia from '../src/nfe/evento-ciencia-operacao/PL_010d.ts';
 import * as confirmacao from '../src/nfe/evento-confirmacao-operacao/PL_010d.ts';
 import * as desconhecimento from '../src/nfe/evento-desconhecimento-operacao/PL_010d.ts';
+import * as epec from '../src/nfe/evento-epec/PL_010d.ts';
 import * as naoRealizada from '../src/nfe/evento-operacao-nao-realizada/PL_010d.ts';
 import * as inut from '../src/nfe/inutilizacao/PL_010d.ts';
 import * as nfe010e from '../src/nfe/PL_010e.ts';
@@ -43,6 +44,7 @@ const MODULES: Record<string, { schema: DescricaoModuloSchema }> = {
   'nfe/evento-cancelamento/PL_010d': canc,
   'nfe/evento-cce/PL_010d': cce,
   'nfe/evento-cancelamento-substituicao/PL_010d': cancSubst,
+  'nfe/evento-epec/PL_010d': epec,
   'nfe/evento-confirmacao-operacao/PL_010d': confirmacao,
   'nfe/evento-ciencia-operacao/PL_010d': ciencia,
   'nfe/evento-desconhecimento-operacao/PL_010d': desconhecimento,
