@@ -367,8 +367,11 @@ export interface IcmsSt {
   readonly pFCPST?: DecimalInput;
   readonly vFCPST?: DecimalInput;
   /**
-   * ICMS próprio a abater do ST quando o grupo não tem ICMS próprio destacado (CST 30, CSOSN 201, 202, 203, 900).
-   * Ausente, nada é abatido. Não vai para o XML.
+   * ICMS da operação própria a abater do ST quando o grupo não o destaca. Não vai para o XML.
+   *
+   * Nos CSOSN 201, 202, 203 e no 900 sem ICMS próprio, é a alíquota interna ou interestadual sobre o valor da operação
+   * própria (Resolução CGSN 140/2018, art. 28, §§ 2º e 3º). Informe-o, com `'0'` se não há o que abater, ou informe o
+   * `vICMSST`: sem os dois, a montagem recusa com `campo_obrigatorio`. No CST 30, ausente, nada é abatido.
    */
   readonly vICMSDeducaoST?: DecimalInput;
 }

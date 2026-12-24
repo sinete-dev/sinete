@@ -40,6 +40,7 @@ O que conferir no seu código ao passar do `sinete` 0.9.1 para o 0.10. A lista c
 | `NfeMontada.infNFe`, em `det[]` | `DFeReferenciado?.chaveAcesso` | `DFeReferenciado?.[0]?.chaveAcesso` |
 | Grupo `IBSCBS` pronto com `gTransfCred` | `{ vIBS, vCBS }` | `{ competApur: '2026-12', vIBS, vCBS }` |
 | `switch` exaustivo na união `Icms` | sem o caso novo | acrescente `grupo: 'previstoPagtoAntecip'` |
+| ICMS-ST calculado nos CSOSN 201, 202, 203 e 900 sem ICMS próprio | saía sem a dedução da operação própria, maior do que o devido | informe `st.vICMSDeducaoST` (`'0'` se não há o que abater) ou o `st.vICMSST`: sem os dois, a montagem recusa com `campo_obrigatorio` |
 | `NfseGerada.nfse` e `NfseConsultada.nfse` | a forma do leiaute 1.01 | a união do 1.01 com o 1.02: teste a presença do campo |
 
 ## NFS-e no leiaute 1.02

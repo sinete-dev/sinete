@@ -188,14 +188,23 @@ export function buildIcms(
     } else {
       vBCST = ctx.req(i.vBCST, `${sp}.vBCST`, M);
     }
+    const semDeducao = ctx.round(vBCST.percent(pICMSST), M, 'icms');
     const deducao = ctx.opt(i.vICMSDeducaoST, `${sp}.vICMSDeducaoST`, M) ?? vICMSProprio;
-    const vICMSST = ctx.calc(
-      i.vICMSST,
-      nonNeg(ctx.round(vBCST.percent(pICMSST), M, 'icms').minus(deducao)),
-      `${sp}.vICMSST`,
-      M,
-      'icms',
-    );
+    // O optante substituto abate o ICMS da operação própria mesmo sem destacá-lo, e a alíquota dela não está na entrada
+    // (Resolução CGSN 140/2018, art. 28, §§ 2º e 3º). Sem a dedução, o valor informado só tem teto.
+    const faltaDeducao =
+      'CSOSN' in input && i.vICMSDeducaoST === undefined && vICMSProprio.isZero() && !semDeducao.isZero();
+    if (faltaDeducao && i.vICMSST === undefined) {
+      ctx.issues.add(
+        `${sp}.vICMSDeducaoST`,
+        'campo_obrigatorio',
+        "no Simples, a ST calculada abate o ICMS da operação própria (Resolução CGSN 140/2018, art. 28): informe vICMSDeducaoST ('0' se não há o que abater) ou o vICMSST",
+      );
+    }
+    const informado = faltaDeducao && i.vICMSST !== undefined ? Decimal.tryOf(i.vICMSST) : undefined;
+    const esperado =
+      informado !== undefined && !informado.gt(semDeducao) ? informado : nonNeg(semDeducao.minus(deducao));
+    const vICMSST = ctx.calc(i.vICMSST, esperado, `${sp}.vICMSST`, M, 'icms');
     t.vBCST = t.vBCST.plus(vBCST);
     t.vST = t.vST.plus(vICMSST);
     t.deducaoST = t.deducaoST.plus(deducao);
