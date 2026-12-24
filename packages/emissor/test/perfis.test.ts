@@ -3,7 +3,6 @@
  * como duplicidade ou sem resposta (não há um terceiro envio), o protocolo sem digVal, a consulta indecisa e os erros
  * que não são de rede (sobem como estão). Os bytes são assinados de verdade, pelo `assinar` de cada emissor.
  */
-
 import { beforeAll, describe, expect, test } from 'bun:test';
 import {
   contextoDeTempo,
@@ -18,7 +17,6 @@ import type { ClienteNfe } from '@sinete/nfe';
 import type { ClienteNfse } from '@sinete/nfse';
 import { certificadoSintetico, pfxSintetico } from '@sinete/sefaz-sim';
 import { ErroTransporte } from '@sinete/transport';
-import { respostaALembrar } from '../src/cstat.ts';
 import type { Desfecho, DocumentoAssinado, EmissorOpcoes } from '../src/index.ts';
 import { criarEmissorMdfe, perfilMdfe } from '../src/mdfe.ts';
 import { criarMemoriaStore } from '../src/memoria.ts';
@@ -159,73 +157,6 @@ describe('perfil da NF-e', () => {
   });
 });
 
-describe('a resposta de que a SEFAZ tem o documento acompanha o pendente até o fim da chamada', () => {
-  const abortado = new AbortController();
-  const envia = (doc: 'nfe' | 'mdfe', c: Record<string, unknown[]>): Promise<Desfecho> =>
-    doc === 'nfe'
-      ? perfilNfe().enviar(cliente<ClienteNfe>(c), nfe.xml, 'primeiro')
-      : perfilMdfe().enviar(cliente<ClienteMdfe>(c), mdfe.xml, 'primeiro');
-  const recusa = (cStat: string) => ({ tipo: 'recusado', cStat, xMotivo: `Rejeição ${cStat}` });
-
-  for (const doc of ['nfe', 'mdfe'] as const) {
-    test(`${doc}: 204, a consulta diz que não consta, e o reenvio cai ou volta com outra rejeição`, async () => {
-      for (const reenvio of [timeout(), recusa('999'), recusa('280')]) {
-        const d = await envia(doc, { autorizar: [duplicidade, reenvio], consultar: [naoConsta, naoConsta] });
-        expect(d).toMatchObject({ tipo: 'pendente', podeConstar: { cStat: '204' } });
-        expect(respostaALembrar(doc, d)?.evidencia).toBe('204');
-      }
-    });
-
-    test(`${doc}: sem duplicidade nem lote, nada diz que a SEFAZ tem o documento`, async () => {
-      for (const cStat of ['280', '999']) {
-        const d = await envia(doc, { autorizar: [timeout(), recusa(cStat)], consultar: [naoConsta, naoConsta] });
-        expect(d).toMatchObject({ tipo: 'pendente', cStat });
-        expect(d.tipo === 'pendente' && d.podeConstar).toBeUndefined();
-        expect(respostaALembrar(doc, d)).toMatchObject({ cStat });
-        expect(respostaALembrar(doc, d)?.evidencia).toBeUndefined();
-      }
-    });
-  }
-
-  test('nfe: o lote recebido vale mais que a recusa do reenvio e a da consulta do recibo', async () => {
-    const lote = { tipo: 'pendente', cStat: '103', xMotivo: 'Lote recebido', referencia: '350000000000001' };
-    const casos: Record<string, unknown[]>[] = [
-      ...['203', '280', '999'].map((c) => ({
-        autorizar: [lote, recusa(c)],
-        aguardarRecibo: [timeout()],
-        consultar: [naoConsta, naoConsta],
-      })),
-      ...['114', '656', '999'].map((c) => ({ autorizar: [lote], aguardarRecibo: [recusa(c)] })),
-    ];
-    for (const c of casos) {
-      const d = await envia('nfe', c);
-      expect(d).toMatchObject({ tipo: 'pendente', podeConstar: { cStat: '103' } });
-      // A rejeição é a de verdade, para a retomada espaçar por ela, e o lote vai à parte.
-      expect(respostaALembrar('nfe', d)).toMatchObject({
-        cStat: d.tipo === 'pendente' ? d.cStat : '',
-        evidencia: '103',
-      });
-    }
-    // O protocolo da nota com o 999: o lote já foi julgado, e nada mais está na fila.
-    const julgado = { ...recusa('999'), loteProcessado: true };
-    const d = await envia('nfe', { autorizar: [lote], aguardarRecibo: [julgado] });
-    expect(d).toMatchObject({ tipo: 'pendente', cStat: '999', motivo: 'lote-em-processamento' });
-    expect(d.tipo === 'pendente' && d.podeConstar).toBeUndefined();
-  });
-
-  test('nfe: o abort durante a consulta não perde o 204', async () => {
-    const cli = cliente<ClienteNfe>({ autorizar: [duplicidade] });
-    const consultar = async () => {
-      abortado.abort();
-      return naoConsta;
-    };
-    const d = await perfilNfe().enviar({ ...cli, consultar } as unknown as ClienteNfe, nfe.xml, 'primeiro', {
-      signal: abortado.signal,
-    });
-    expect(d).toMatchObject({ tipo: 'pendente', motivo: 'sem-resposta', podeConstar: { cStat: '204' } });
-  });
-});
-
 describe('perfil do MDF-e', () => {
   const enviar = (c: Partial<Record<string, unknown[]>>, modo: 'primeiro' | 'retomada' = 'primeiro') =>
     perfilMdfe().enviar(cliente<ClienteMdfe>(c as Record<string, unknown[]>), mdfe.xml, modo);
@@ -306,9 +237,6 @@ describe('perfil da NFS-e', () => {
       'E0014',
     ]);
     expect(autorizar).toHaveLength(1);
-    // O `descartar` lembra essa resposta: a Sefin tem a NFS-e desta DPS.
-    const lembrada = respostaALembrar('nfse', dup);
-    expect(lembrada).toMatchObject({ cStat: 'E0014', evidencia: 'E0014' });
     expect(tipo(await enviar({ autorizar: [timeout(), timeout()], ...cli }))).toBe('pendente/sem-resposta');
     expect(tipo(await enviar({ consultarDps: [timeout()] }, 'retomada'))).toBe('pendente/sem-resposta');
     await expect(enviar({ autorizar: [new ErroDeConfiguracao('x')] })).rejects.toBeInstanceOf(ErroDeConfiguracao);

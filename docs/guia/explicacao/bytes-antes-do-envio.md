@@ -39,7 +39,7 @@ A recusa que pede correção continua descartando. O Ajuste SINIEF manda gerar o
 
 Em emissão normal e na SVC, ninguém tem o papel antes da autorização. A mesma resposta sai como `recusado`, os bytes são descartados e o número pode ser emitido de novo. Há duas exceções, porque a SEFAZ pode ter autorizado a nota:
 
-- **999 (erro não catalogado).** O emissor consulta a chave na hora. Se ela consta, o desfecho é o dela. Se não consta, ou se a consulta não decide, o desfecho é `pendente` e os bytes ficam: a consulta pode não ver uma autorização recém-gravada, e a retomada consulta de novo depois. Se o 999 se repete porque o erro está na nota, descarte os bytes como em [o pendente que espera uma ação](../como-fazer/retomada.md#o-pendente-que-espera-uma-ação) e emita a nota corrigida.
+- **999 (erro não catalogado).** O emissor consulta a chave na hora. Se ela consta, o desfecho é o dela. Se não consta, ou se a consulta não decide, o desfecho é `pendente` e os bytes ficam: a consulta pode não ver uma autorização recém-gravada, e a retomada consulta de novo depois. Se o 999 se repete porque o erro está na nota, o número fica preso, e o caso vai para o atendimento, como em [o pendente que espera uma ação](../como-fazer/retomada.md#o-pendente-que-espera-uma-ação).
 - **Reenvio depois de um envio sem resposta.** Se o segundo envio volta com 108, 656 ou outra recusa que não é da nota, o desfecho é `pendente`, e a retomada consulta de novo.
 
 ## `pendente` não é erro

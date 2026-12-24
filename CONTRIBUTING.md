@@ -34,16 +34,6 @@ bun run ci             # check + smoke dos tarballs em Node, Bun, Deno e Chromiu
 
 Comandos avulsos: `bun run build`, `bun run typecheck`, `bun test`, `bun run lint`, `bun run format`, `bun run smoke`.
 
-### Teste com PostgreSQL
-
-`packages/emissor/test/descartar-postgres.test.ts` prova a trava do `descartar` com dois processos do sistema e um PostgreSQL de verdade, usando o adaptador tirado do guia `store-sql.md`. Na CI ele roda no job `check`, que sobe um PostgreSQL. Na sua máquina, sem a variável abaixo, ele é pulado com aviso:
-
-```sh
-SINETE_TESTE_PG_URL=postgres://postgres@127.0.0.1:5432/postgres bun test packages/emissor/test/descartar-postgres.test.ts
-```
-
-O usuário precisa poder criar bancos: o teste cria um com nome próprio e o apaga no fim, sem tocar nos outros.
-
 ## Fluxo de trabalho
 
 - Uma issue pequena por PR, em branch própria.
