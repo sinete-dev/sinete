@@ -204,8 +204,11 @@ describe('inutilizar', () => {
     }
   });
 
-  test('SP depois de março de 2027: o 998 da SEFAZ é recusa, e não erro', async () => {
-    const t = fakeTransport(soap(retInut('998'), 'NFeInutilizacao4'));
+  test('SP depois de março de 2027: o 998 da SEFAZ é recusa, e o HTTP 404 é resposta_invalida', async () => {
+    const t = fakeTransport(soap(retInut('998'), 'NFeInutilizacao4'), {
+      status: 404,
+      body: '<html><body>404 - File or directory not found.</body></html>',
+    });
     const { c } = await client(t, {
       autor: { CNPJ: CNPJ_EMIT },
       uf: 'SP',
@@ -213,6 +216,7 @@ describe('inutilizar', () => {
     });
     const pedido = { ano: 2027, serie: 1, nNFIni: 10, nNFFin: 12, xJust: 'Quebra de sequência na emissão' };
     expect(await c.inutilizar(pedido)).toMatchObject({ tipo: 'recusado', cStat: '998' });
+    await expect(c.inutilizar(pedido)).rejects.toMatchObject({ code: 'resposta_invalida', detalhes: { status: 404 } });
   });
 
   test('emitente CPF e série 910 a 969 são ErroDeValidacao sem enviar (NT 2018.001, itens 6.1 e 6.2)', async () => {
