@@ -197,6 +197,18 @@ describe('consultas e eventos fora do contrato', () => {
     expect(t.pedidos).toHaveLength(6);
   });
 
+  test('consultar DPS: com ausenciaConfirmada, só o 404 vazio ou em JSON é ausência', async () => {
+    const idDps = `DPS${'1'.repeat(42)}`;
+    const html = { status: 404, body: '<!DOCTYPE html><html><title>404 - File or directory not found.</title></html>' };
+    const c = cliente(falso([html, { status: 404 }, { status: 404, body: '{}' }, html, html]));
+    expect(await c.consultarDps(idDps)).toBeUndefined();
+    expect(await c.consultarDps(idDps, { ausenciaConfirmada: true })).toBeUndefined();
+    expect(await c.consultarDps(idDps, { ausenciaConfirmada: true })).toBeUndefined();
+    await expect(c.consultarDps(idDps, { ausenciaConfirmada: true })).rejects.toThrow('HTTP 404 inesperado');
+    const r = resolverEnvioSemResposta(c, assinada, undefined, { ausenciaConfirmada: true });
+    await expect(r).rejects.toBeInstanceOf(ErroRespostaInvalida);
+  });
+
   test('resolver envio sem resposta: o signal vai às consultas', async () => {
     const t = falso([{ status: 200, body: json({ chaveAcesso: CHAVE }) }, { status: 404 }]);
     const ctrl = new AbortController();

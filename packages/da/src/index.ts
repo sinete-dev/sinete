@@ -30,5 +30,8 @@ export type {
   Pagina,
 } from './model.ts';
 export { gerarHtml, gerarSvg } from './render/html.ts';
+export { lerImagem } from './render/image.ts';
 export type { PdfOpcoes } from './render/pdf.ts';
 export { gerarPdf } from './render/pdf.ts';
+export type { TextoMedido } from './render/text.ts';
+export { medirTexto } from './render/text.ts';

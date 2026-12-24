@@ -152,13 +152,17 @@ export interface TransmissaoStore {
     opcoes: { readonly alertar: boolean },
   ): Promise<{ readonly registrada: boolean; readonly alertou: boolean }>;
   /**
-   * Opcional, junto com `recusaRecente`: conta as recusas definitivas do documento (uma sequência por `tipo` e `ref`).
+   * Opcional, junto com `recusaRecente`: conta as recusas do documento (uma sequência por `tipo` e `ref`).
    * A mesma recusa (mesmo `digest` e mesmo `cStat`) com a primeira da sequência há no máximo `janelaMs`, pelo relógio do
    * banco, soma 1 em `vezes`; outra recusa, ou depois da janela, recomeça a sequência em 1, com `primeiraEm` agora. O
-   * emissor chama depois de descartar os bytes recusados, para não reenviar a mesma nota até o bloqueio por consumo
-   * indevido (MOC 7.0 Anexo I, item 4.3, rejeição 656). Precisa sobreviver ao `soltar` e ao `descartar`, que apagam a
+   * emissor chama na recusa definitiva, depois de descartar os bytes, e na rejeição que deixa os bytes gravados, com
+   * janela de 30 dias, para o mesmo documento não ir de novo até o bloqueio por consumo indevido (MOC 7.0 Anexo I, item
+   * 4.3, rejeição 656). A `retomarPendentes` lê a conta para espaçar as tentativas. Precisa sobreviver ao `soltar` e ao `descartar`, que apagam a
    * gravação: guarde fora da linha dos bytes. A leitura e a escrita da sequência vão numa operação só (um `UPDATE` ou
    * um `INSERT ... ON CONFLICT` com a conta no banco), para dois processos não perderem uma recusa.
+   *
+   * O `xMotivo` guardado é sempre o da última chamada, também quando ela só soma 1: a retomada marca nele que já avisou
+   * do número preso, e um store que ficasse com o primeiro a faria avisar de novo em outro processo.
    */
   registrarRecusa?(tipo: TipoDocumento, ref: string, recusa: Recusa, janelaMs: number): Promise<void>;
   /**

@@ -132,7 +132,7 @@ A NT 2026.007 v1.10 (produção em 03/11/2026) cria a NF-e sem IE do emitente, a
 | C17-42: NFC-e sem IE, até o fim de 2032 | 156 | a | novo: `campo_obrigatorio` em `emitente.IE`; recusa só quando a data da emissão e a do fato gerador, no fuso local, em Brasília e em UTC, caem todas antes de 2033 |
 | C17-43: NF-e sem IE e sem CNPJ do emitente | 157 | a | novo: `campo_obrigatorio` em `emitente.CNPJ` |
 | C18-50: NF-e sem IE com IEST | 158 | a | novo: `combinacao_invalida` em `emitente.IEST` |
-| N01-10: ICMS ou ICMSUFDest no item da NF-e sem IE, fora da devolução e do tpNFCredito 03 | 161 | a | novo: `grupo_vedado` em `itens[n].impostos.icms` ou `icmsUfDest` |
+| N01-10: ICMS ou ICMSUFDest no item da NF-e sem IE, fora da devolução e do tpNFCredito 03 | 161 | a | novo: `grupo_vedado` em `itens[n].impostos.icms` ou `icmsUfDest`; a v1.12 (23/12/2026) libera o ICMS na importação (CFOP iniciado por 3), e a montagem segue a data de cada ambiente: 11/01/2027 em homologação e 18/01/2027 em produção |
 | UB12-11: item sem IBSCBS na NF-e sem IE | 162 | a | novo: `campo_obrigatorio` em `itens[n].impostos.ibsCbs` para o item sem o grupo pronto e sem a classificação (o item classificado cujo cálculo falhou fica só com a ocorrência da calculadora, de montagem); a falta de ICMS e ISSQN, que a exceção 2 da B25-90 libera nessa nota, deixa de ser ocorrência |
 | I08-191: CFOP fora da tabela do Portal (coluna indExcIBSCBS) | 159 | b | fora: depende da tabela de CFOP |
 | 1C17-02, 1C17-04 | 163, 164 | b | fora: CCC |
@@ -149,6 +149,70 @@ A Tabela de CFOP do Portal da NF-e (Documentos, Diversos; IT 2023.002 v2.10, pub
 - **N12-70 (508):** destinatário não contribuinte (`indIEDest` 9) com CST fora de 00, 20, 40, 41, 60 e 61, em `itens[n].impostos.icms.CST`. O texto vigente é o da NT 2023.001 v1.60 e da NT 2023.003 v1.40, com nove exceções e uma observação do CE; todas ficam de fora: entrada, veículo novo em algum item, CST 50 e 51 na devolução, CST 50 com CFOP de retorno ou remessa (`indRetor`, `indRemes`) ou 5949 e 6949, CST 30 interestadual com combustível derivado de petróleo ou com energia elétrica (NCM 27160000), CST 51 com 5123, 5922, 6123 e 6922, e as de critério da UF (CST 10 e 02 internos, CST 90 com 5403 e 5405 no CE). A exceção 7 tem duas redações: a NT 2023.001 libera o CST 51 em qualquer operação interna, a NT 2023.003 só no retorno de depósito (5906 e 5907); pelo critério 4, a conferência não recusa o CST 51 interno. O CSOSN fica fora, porque a regra fala só do CST.
 
 CFOP fora da tabela versionada nunca é recusado: não é devolução para a 328 e, com o CST 50, não se sabe se é retorno ou remessa. Os testes de grupos do ICMS do `@sinete/nfe` montavam CST 10, 30, 50, 70 e 90 para o consumidor final não contribuinte, que a SEFAZ recusaria com 508; passaram a usar um destinatário contribuinte.
+
+## Tipo da nota de crédito e de débito (23/12/2026)
+
+A leitura da NT 2025.002 v1.61 regra por regra, sem esperar a rejeição aparecer num integrador, mostrou que o `montarNfe` aceitava a nota de crédito e a de débito com o tipo errado. As seis regras abaixo cumprem as quatro condições do critério, são só do modelo 55 e moram em `packages/nfe/src/build/finalidade.ts`:
+
+- crédito informa o tipo (B25.2-20, 1164); débito é de saída (B25-120, 1162) e informa o tipo (B25.1-20, 1009);
+- `tpNFCredito` só no crédito (B25.2-10, 1163) e `tpNFDebito` só no débito (B25.1-10, 1139);
+- crédito 02 só a partir de 2029 (B25.2-30, 1145). O ano é lido em UTC, o primeiro fuso a chegar a 2029.
+
+A I08-144 (328) ganhou na v1.60 a exceção 2, da nota de débito 09, que a conferência de 06/10 não tinha: ela recusava uma nota válida.
+
+A B25-110 (1161, crédito é de entrada) cumpre o critério e ainda não é conferida: entra em outra mudança.
+
+## Grupos do item contra a finalidade (23/12/2026)
+
+Da mesma leitura, quatro regras em `packages/nfe/src/build/grupos.ts`:
+
+- **B25-90 (1002):** item sem ICMS e sem ISSQN. O montador já recusava o item sem nenhum imposto, e deixava passar o que só tinha IBS e CBS. Ficam de fora a nota de crédito, a de débito, o recebimento do pagamento por ente público (`tpOperGov` 2) e a NF-e sem IE (NT 2026.007).
+- **UA01-10 (354):** `impostoDevol` fora da devolução, com as exceções da nota de crédito 03, 04 e 06 e da de débito 07 e 09. A complementar não é recusada: a regra não diz como trata o complemento de uma devolução.
+- **NB01-10 e NB01-20 (1280):** ICMS previsto fora da nota de débito 06 e do recebimento antes do fornecimento (`tpOperGov` 4).
+- **NB01-30 (1281):** a falta do ICMS previsto nesses dois casos, em produção a partir de 01/03/2027. A data está em `data/reforma.json`.
+
+A B25-80 (1001, nota só de IBS e CBS com outro tributo) e a LA01-30 (1106, combustível sem o grupo `comb`) cumprem o critério e ainda não são conferidas: entram em outra mudança.
+
+## Documentos referenciados (23/12/2026)
+
+`packages/nfe/src/build/referencias.ts` confere o que dá para saber com o documento e a chave, sem consultar a nota referenciada:
+
+- **No cabeçalho:** mais de um documento onde só cabe um (B25-40, 255), emitente ou UF diferente na complementar, no retorno e na redução (B25-50 e B25-60, 269 e 678), modelo diferente de 55 na nota de crédito (B25-100, 1003) e documento na nota de crédito 02 (B25-65, 1027).
+- **No item:** referência também no cabeçalho (VC01-20, 1010), na NFC-e e na Tipo 2 (VC01-10, 708), na nota de crédito que não é a 06 (VC01-40, 1042), mais de um documento no mesmo item (VC02-30, 1130) e NFC-e na saída (VC02-40, 679).
+
+**Só com IBS e CBS.** A NT avisa que as regras dela valem para o documento que tem esses campos. Por isso a devolução sem eles, que ainda pode citar várias notas no cabeçalho, não é recusada. A complementar é, porque o limite dela já era do MOC. A nota avulsa (séries 890 a 919) fica fora da comparação do emitente, porque a chave traz o CNPJ da SEFAZ.
+
+**Números das regras.** A NT 2025.002 v1.61 traz dois números para as do item: VC01-10, VC01-20 e VC01-40 são as antigas VC02-04, VC02-05 e VC02-07, que o catálogo de rejeições ainda usa. A rejeição é a mesma.
+
+**Fora daqui:** a referência que falta (254, 321 e 1038), que entra em outra mudança, a chave do CF-e, que o `@sinete/validators` ainda não lê, e tudo o que depende da nota referenciada.
+
+## DIFAL ausente e IE do emitente ISENTO (23/12/2026)
+
+- **NA01-20 (694):** venda interestadual a consumidor final não contribuinte sem `icmsUfDest`, em `itens[n].impostos.icmsUfDest`. O texto é o da NT 2025.002 v1.61, com doze exceções, todas fora da recusa: partilha do ICMS, devolução de nota anterior a 2016, CFOP de retorno ou de remessa, entrada, combustível derivado de petróleo, entrega na UF do emitente, CFOP 6552, 6922 e 6929, CST 40 e 41, finalidades 2, 3, 5 e 6, recebimento do pagamento por ente público e Simples Nacional (CRT 1 e 4). Passa também o item só com o ICMS previsto do pagamento antecipado (`previstoPagtoAntecip`), que a NT não cita. Na dúvida, não recusa: devolução sem chave legível, CFOP fora da tabela, item sem ICMS e emitente sem IE. A NF-e com DANFE Simplificado Tipo 2 também fica fora, porque nela o grupo é vedado (NA01-10, 807).
+- **C17-30 (554):** `ISENTO` na IE do emitente, em `emitente.IE`. A exceção é a nota avulsa, séries 890 a 919, que a montagem já recusa pela série.
+
+Os testes do `@sinete/nfe` montavam vendas para outra UF sem o DIFAL, que a SEFAZ recusaria. Passaram a informá-lo.
+
+## Compra governamental, entrega e Suframa (23/12/2026)
+
+`packages/nfe/src/build/compra-gov.ts` confere, na nota com IBS e CBS:
+
+- **Nota anterior da compra governamental (BB05-10 a BB05-160 e BB05-180, 1195 a 1213 e 1215):** ausente ou presente conforme o `tpOperGov`, chave válida de modelo 55, sem repetição e do mesmo emitente. A chave igual à da própria nota (BB05-150), a existência e a situação dela ficam para a SEFAZ.
+- **Previsão de entrega (B10a-20 a B10a-50, 1154 a 1157):** do dia da saída até três meses depois, só na nota normal e na devolução e com frete de quem emite. Quando o dia não existe no mês de chegada (30/11 mais três meses), vale a leitura que recusa menos.
+- **Suframa:** inscrição do emitente fora dos municípios da área (C22-10, 1185) e subapuração do IBS fora dela (I05k-20, 1166). Os municípios estão em `data/suframa.json`. O dígito da inscrição (C22-20) não é conferido, porque a NT não traz o cálculo.
+- **Nota de débito 03 com `nItem` (VC03-10, 1039).**
+
+## Lote de 22/03/2027 (23/12/2026)
+
+O segundo lote da NT 2025.002 v1.60 passa a conferir os grupos que o PL_010i trouxe. `packages/nfe/src/build/grupos-novos.ts` confere o que sai do documento, e só a partir da data da NT em cada ambiente, que está em `data/reforma.json` (22/02/2027 em homologação e 22/03/2027 em produção):
+
+- **Segundo documento (C24, C25, E22 e E23, 1291 a 1294 e 1299 a 1302):** do mesmo tipo do primeiro, ou inválido.
+- **Contranota de produtor (C26 e C27, 1295 a 1298):** NF-e normal de entrada, com a nota do destinatário quando o `cIndOpCN` é 1, 2 ou 3. Se a referenciada é de saída, só a SEFAZ sabe.
+- **DPI (I07, 1303 a 1305):** fora da NFC-e, com o dígito certo e com o Imposto de Importação.
+- **`DFeReferenciado` (VC01-60, VC02-60 e VC04, 1326, 1193 e 1331 e 1333 a 1335):** mais de um no item só na nota de débito 07, notas devolvidas do mesmo emitente, e `indRefPerda` com o tributo que ele estorna. A falta do `indRefPerda` (VC04-20, 1332) fica de fora, porque só vale em 26/04/2027.
+- **Pagamento antecipado no item (VD01 e VD03, 1146, 1338, 1339 e 1341).**
+
+A data exige todas as leituras de fuso: a nota emitida na virada só é recusada quando seria recusada em qualquer uma.
 
 ## A barreira da recusa repetida (656)
 
@@ -178,6 +242,21 @@ A memória precisa valer entre processos (o job de retomada e o clique da pessoa
 3. **Métodos opcionais, juntos (escolhida).** `registrarRecusa` e `recusaRecente` entram no `TransmissaoStore` como opcionais. Com os dois, a barreira liga por padrão; sem nenhum, o emissor funciona como antes; com um só, `createEmissor` lança `ConfigError`. O adaptador em memória implementa os dois. A suíte de contrato ganhou quatro casos (outro processo vê a recusa e a janela vence pelo relógio do banco; a mesma recusa conta, inclusive de dois processos ao mesmo tempo; outro conteúdo, outro `cStat` ou a janela vencida recomeçam a conta; a recusa sobrevive a `soltar` e `descartar`), incluídos por padrão: quem roda a suíte num adaptador sem os métodos vê o motivo na falha e passa `recusas: false` para pular. A janela é uma duração comparada com o relógio do banco, como os prazos da trava, e vai como parâmetro nos dois métodos; a conta é feita pelo banco numa instrução só, para dois processos que registram juntos não perderem uma recusa. O guia `store-sql.md` traz a tabela e os dois métodos para o PostgreSQL, conferidos com os 18 casos no PGlite.
 
 A falha ao registrar a recusa (o banco fora do ar logo depois do descarte) só gera um aviso no log: o desfecho vale, e a SEFAZ continua a juíza.
+
+## A recusa que fica pendente (23/12/2026)
+
+A barreira só olha a emissão nova. Desde o ADR 0010, ajustes 9 e 10, há recusa que mantém os bytes, e quem a repete é a retomada automática.
+
+**A conta.** O MOC permite o bloqueio com mais de 30 rejeições iguais da mesma nota e não dá janela de tempo (Anexo I, item 4.3.1, e item 8.2 da Visão Geral do MDF-e). Com a política padrão, são 3 tentativas até o alerta e uma por hora depois: cerca de 75 em 3 dias. Com a idade máxima de 7 dias, o prazo da contingência, o teste contra o simulador deu 171. O bloqueio é do emitente inteiro.
+
+**A decisão.** O emissor registra no mesmo `registrarRecusa`, com o resumo dos bytes, toda rejeição que deixou os bytes gravados: a pendente, a divergente (539, 562) e a duplicidade que a consulta não resolveu. Depois de 10, o `retomarPendentes` só tenta o documento 8 horas depois da última. São até 30 envios em 168 horas.
+
+- **Sem API nova.** Vale para o store que já tem os dois métodos opcionais. Sem eles, nada muda. Com `recusaRepetida: false` a barreira do `emitir` fica desligada, e a conta destas rejeições continua desde 23/12/2026. O guia manda implementar os dois, e não tirar o documento da retomada: um envio anterior ainda pode ser autorizado.
+- **Não para de vez.** Parar deixaria o papel sem autorização e sem aviso. O documento da carga que ainda não chegou à SEFAZ se resolve sozinho, por exemplo.
+- **Qual conta.** A maior entre as rejeições iguais seguidas e as tentativas da gravação (`tentativas`). Um 999 no meio recomeça a primeira, e a limpeza da tabela de recusas a apaga. O guia mandava limpar com um dia, e quem segue assim continua protegido na política padrão. A limpeza recomendada passou a 30 dias. As tentativas incluem as de uma queda, então a rejeição que passa sozinha em até uma hora (656, 703, 999) usa só a primeira conta: um 999 na volta do serviço não segura a nota.
+- **O que não conta.** O serviço paralisado (108 e 109): a retomada precisa voltar logo que ele volta. A falta de resposta também não.
+- **O que não espera.** `emitir` e `retomar(ref)` são pedidos de alguém, quase sempre depois da ação, e enviam na hora. Os cliques somam na conta da SEFAZ, e a folga para eles é a da política padrão de 3 dias, que fica perto de 20 envios.
+- **O limite é preferencial.** O MOC deixa a UF ajustar as 30. Os números daqui ficam no código, em `recusa-pendente.ts`.
 
 ## Consequências
 

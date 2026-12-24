@@ -23,9 +23,13 @@ export type SituacaoPosterior = 'cancelado' | 'encerrado';
  * Por que os bytes ficaram pendentes:
  *
  * - `sem-resposta`: o envio (ou a consulta que o resolveria) não teve resposta; o erro vai em `causa`.
- * - `consulta-indefinida`: a consulta da chave respondeu sem decidir (serviço paralisado, consumo indevido).
- * - `lote-em-processamento`: a SEFAZ recebeu o lote (103) e o recibo não saiu de pendente dentro da espera; o número
- *   do recibo vai em `nRec`. Só na NF-e.
+ * - `consulta-indefinida`: a SEFAZ respondeu sem decidir (serviço paralisado, consumo indevido). É a resposta da consulta
+ *   da chave ou, no documento impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC), a
+ *   recusa da autorização que o mesmo XML pode vencer depois. Também a recusa do serviço num reenvio, depois de um envio
+ *   sem resposta. O `cStat` diz se falta esperar ou agir (habilitar o
+ *   emitente, encerrar o MDF-e anterior).
+ * - `lote-em-processamento`: a SEFAZ recebeu o lote (103) e o recibo não saiu de pendente dentro da espera, ou a
+ *   consulta dele foi recusada (106, 108); o número do recibo vai em `nRec`. Só na NF-e.
  * - `contingencia`: NFC-e em contingência off-line (tpEmis 9), gravada sem envio enquanto o autorizador está fora; a
  *   retomada transmite os mesmos bytes quando ele volta (ADR 0013).
  */
@@ -35,6 +39,12 @@ interface DesfechoBase {
   readonly documento: TipoDocumento;
   /** Identidade dos bytes: a chave de acesso na NF-e e no MDF-e, o Id da DPS na NFS-e. */
   readonly id: string;
+  /**
+   * Só no `emitir`: já havia bytes gravados para a `ref`, e o desfecho é o deles. **A entrada passada agora não foi
+   * usada nem conferida.** Se ela tem uma correção, resolva primeiro os
+   * gravados (`retomar`) e emita de novo depois de a SEFAZ decidir.
+   */
+  readonly entradaIgnorada?: true;
 }
 
 /** A SEFAZ autorizou estes bytes. `proc` é o documento com o protocolo, com os bytes gravados dentro. */
@@ -103,15 +113,20 @@ export interface DesfechoPendente<B = unknown> extends DesfechoBase {
   /** Status da última resposta, quando houve uma (a consulta indecisa, o recibo pendente). */
   readonly cStat?: string;
   readonly xMotivo?: string;
-  /** Número do recibo do lote, com `motivo: 'lote-em-processamento'`. */
+  /** Número do recibo do lote, quando a SEFAZ o recebeu e o resultado não veio. */
   readonly nRec?: string;
   /** Erro do envio ou da consulta, com `motivo: 'sem-resposta'`. */
   readonly causa?: unknown;
   /**
-   * A recusa que levou à consulta (a duplicidade, 204 ou 539), quando a consulta não decidiu: é o que o emitente precisa
-   * ver, mais que o motivo da pendência.
+   * A recusa que levou à consulta (a duplicidade, 204 ou 539, o erro não catalogado, 999, ou a autorização sem o
+   * `digVal`), quando a consulta não decidiu: é o que o emitente precisa ver, mais que o motivo da pendência.
    */
   readonly anterior?: { readonly cStat: string; readonly xMotivo: string };
+  /**
+   * A consulta respondeu que o documento não consta, e o `cStat` é a recusa do envio, que não basta para liberar o
+   * número. Sem o campo, o `cStat` pode ser da própria consulta, e o documento pode existir.
+   */
+  readonly naoConsta?: true;
   readonly bruto?: B;
 }
 

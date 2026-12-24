@@ -31,7 +31,7 @@ Entrada do domínio (`DadosDps`), montagem validada no XSD vigente (`montarDps`,
 - `montarPedidoCancelamento`: Pedido de cancelamento da NFS-e (e101101). `montarPedidoCancelamento(p: CancelamentoPedido, opcoes: PedidoEventoOpcoes): ResultadoPedidoEvento`
 - `montarPedidoManifestacao`: Pedido de manifestação da NFS-e por quem não a emitiu: a confirmação ou a rejeição, com o código do evento escolhido pelo papel do autor. Só monta e valida: quem emitiu a nota e o que já foi registrado nela a Sefin confere. `montarPedidoManifestacao(p: ManifestacaoPedido, opcoes: PedidoEventoOpcoes): ResultadoPedidoEvento`
 - `recuperarEventoRegistrado`: Consulta os eventos da chave e devolve o evento `tpEvento`, na sequência `nSeqEvento` (o cancelamento, e101101, é sempre a 1), que a Sefin registrou para ela. `recuperarEventoRegistrado(cliente: ClienteNfse, chave: string, tpEvento: string, nSeqEvento?: number, opcoes?: OperacaoNfseOpcoes): Promise<RecuperacaoEvento>`
-- `resolverEnvioSemResposta`: Depois de um envio sem resposta (timeout, conexão caída) ou recusado com E0014, descobre se a DPS gerou NFS-e: consulta pelo Id da DPS e, achando a chave, lê a NFS-e. `resolverEnvioSemResposta(cliente: ClienteNfse, dpsAssinada: string, anterior?: ResultadoNfse<NfseGerada>, opcoes?: EnvioOpcoes): Promise<ResolucaoEnvio>`
+- `resolverEnvioSemResposta`: Depois de um envio sem resposta (timeout, conexão caída) ou recusado com E0014, descobre se a DPS gerou NFS-e: consulta pelo Id da DPS e, achando a chave, lê a NFS-e. `resolverEnvioSemResposta(cliente: ClienteNfse, dpsAssinada: string, anterior?: ResultadoNfse<NfseGerada>, opcoes?: Pick<ConsultaDpsOpcoes, 'signal' | 'ausenciaConfirmada'>): Promise<ResolucaoEnvio>`
 - `rotuloDoCaminho`: Rótulo em português do caminho de uma ocorrência da DPS: `Grupo, Campo` quando os dois são conhecidos (`Tomador, CNPJ`), só um deles quando falta o outro, e `Dados da DPS` quando nenhum é. `rotuloDoCaminho(caminho: string): string`
 - `sincronizarDistribuicao`: Percorre a fila do ADN a partir do `ultNSU` que `aoReceber` grava. Nada rodou contra o ADN: os nomes dos campos vêm de uma cópia do Swagger publicada por terceiro, a oficial exige certificado, e a leitura pode falhar. Confira no primeiro lote se veio `outro` sem `arquivoXml`: o cursor passa por ele. `sincronizarDistribuicao(cliente: Pick<ClienteNfse, 'distribuicaoDFe'>, opcoes: SincronizacaoNfseOpcoes): Promise<SincronizacaoNfse>`
 
@@ -39,6 +39,7 @@ Entrada do domínio (`DadosDps`), montagem validada no XSD vigente (`montarDps`,
 
 - `AliquotaServico`: Uma alíquota vigente ou do histórico de um código de serviço. Membros: `incidencia`, `aliquota`, `inicio`, `fim`.
 - `AnaliseFiscalPedido`: Solicitação de análise fiscal para cancelamento (e101103), quando o prazo de cancelamento do município passou. Membros: `chave`, `autor`, `cMotivo`, `xMotivo`.
+- `AvisoDps`: Aviso de uma DPS montada. Membros: `code`, `caminho`, `mensagem`.
 - `CacheParametros`: Cache das consultas de parametrização. O padrão é `cacheEmMemoria()`; troque por um compartilhado entre processos. Membros: `obter()`, `gravar()`, `limpar()`.
 - `CancelamentoPedido`: Cancelamento (e101101): 1 erro na emissão, 2 serviço não prestado, 9 outros; motivo com 15 a 255 caracteres. Membros: `chave`, `autor`, `cMotivo`, `xMotivo`.
 - `ChaveNfse`: Partes da chave de acesso da NFS-e. Membros: `chave`, `cMun`, `ambGer`, `tpInsc`, `inscricao`, `nNFSe`, `anoMes`, `cNum`, `dv`.
@@ -46,11 +47,12 @@ Entrada do domínio (`DadosDps`), montagem validada no XSD vigente (`montarDps`,
 - `ClienteNfse`: Membros: `opcoes`, `ambiente`, `autorizar()`, `substituir()`, `consultar()`, `consultarDps()`, `registrarEvento()`, `cancelar()`, `solicitarAnaliseFiscal()`, `manifestar()`, `consultarEventos()`, `distribuicaoDFe()`, `distribuicaoEventos()`, `parametros`.
 - `ClienteNfseOpcoes`: Membros: `transporte`, `ambiente`, `relogio`, `assinador`, `logger`, `timeoutMs`, `cacheParametros`, `validadeParametrosMs`, `versaoLeiaute`, `endpoint`, `verAplic`.
 - `ConfirmacaoPedido` (estende `ManifestacaoBase`): Confirmação da NFS-e por quem não a emitiu (e202201, e203202 ou e204203, pelo papel). Membros: `manifestacao`.
+- `ConsultaDpsOpcoes` (estende `OperacaoNfseOpcoes`): Opções da consulta da DPS. Membros: `ausenciaConfirmada`.
 - `ConvenioMunicipal`: Convênio do município com o Sistema Nacional NFS-e. Membros: `aderenteAmbienteNacional`, `aderenteEmissorNacional`, `situacaoEmissaoPadraoContribuintesRFB`, `aderenteMAN`, `permiteAproveitamentoDeCreditos`, `bruto`.
 - `DadosDps`: Membros: `serie`, `nDPS`, `dCompet`, `tpEmit`, `cMotivoEmisTI`, `chNFSeRej`, `cLocEmi`, `substituicao`, `prestador`, `tomador`, `intermediario`, `indDest`, `destinatario`, `servico`, `valores`, `tributacao`, `ibsCbs`.
 - `DistribuicaoNfse` (estende `EventosDistribuidosNfse`): Lote da distribuição. Só o lote vazio é fim da fila, não um lote pequeno. Nada rodou contra o ADN: os nomes dos campos vêm de uma cópia do Swagger publicada por terceiro, a oficial exige certificado, e a leitura pode falhar ou devolver `outro` se o serviço responder diferente. Membros: `ultNSU`, `tipoConsulta`.
 - `DistribuicaoNfseOpcoes` (estende `EnvioOpcoes`): Membros: `interessado`.
-- `DpsMontada`: DPS montada e validada, pronta para assinar. Membros: `xml`, `id`, `ambiente`, `modulo`, `versaoLeiaute`, `dhEmi`, `dCompet`.
+- `DpsMontada`: DPS montada e validada, pronta para assinar. Membros: `xml`, `id`, `ambiente`, `modulo`, `versaoLeiaute`, `dhEmi`, `dCompet`, `avisos`.
 - `EntradaCache`: Resposta crua guardada no cache. Membros: `status`, `corpo`, `expiraEm`.
 - `EnvioOpcoes`: Membros: `signal`.
 - `EventoRegistrado`: Evento registrado (`evento` do Anexo II), com o XML como veio. Membros: `xml`, `id`, `chaveAcesso`, `tpEvento`, `nSeqEvento`, `dhProc`.

@@ -90,15 +90,16 @@ describe('resolução de NF-e', () => {
     }
   });
 
-  test('AC, BA e SP desligaram a inutilização em 11/11/2026 (NT 2023.002 v1.02); as outras UFs seguem', () => {
+  test('AC e BA desligaram a inutilização em 11/11/2026 (NT 2023.002 v1.02); SP segue até março de 2027, e as outras também', () => {
     for (const ambiente of ['producao', 'homologacao'] as const) {
-      for (const uf of ['AC', 'BA', 'SP'] as const) {
+      for (const uf of ['AC', 'BA'] as const) {
         expect(inutilizacaoEncerrada(uf, ambiente)).toEqual({
           desde: '2026-11-11',
           fonte: endpointsData.nfe.inutilizacaoEncerrada.fonte,
         });
       }
-      for (const uf of ['MT', 'RS', 'MA', 'RN'] as const) expect(inutilizacaoEncerrada(uf, ambiente)).toBeUndefined();
+      for (const uf of ['SP', 'MT', 'RS', 'MA', 'RN'] as const)
+        expect(inutilizacaoEncerrada(uf, ambiente)).toBeUndefined();
     }
   });
 

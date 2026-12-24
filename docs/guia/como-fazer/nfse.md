@@ -34,7 +34,7 @@ else if (d.tipo === 'recusado') console.log(d.cStat, d.xMotivo); // código E da
 ```
 
 - **Identidade dos bytes.** Na NFS-e, o `id` do desfecho é o identificador da DPS, formado pelo município, tipo e número da inscrição federal do emitente, série e número da DPS. Esse identificador existe antes da resposta; a chave da NFS-e só vem depois, em `protocolo.chaveAcesso`. O XML da NFS-e fica em `proc`.
-- **Rejeição.** A Sefin responde com códigos `E` seguidos de quatro dígitos, que vão em `cStat`. Quando o catálogo de rejeições do sinete tem uma orientação para o código do Anexo I do leiaute, ela vem em `dica`. E0312 indica que o código de tributação nacional não está administrado pelo município de incidência do ISSQN (Imposto Sobre Serviços de Qualquer Natureza) na data de competência informada na DPS. É uma regra de nível 3, dependente da parametrização municipal.
+- **Rejeição.** A Sefin responde com códigos `E` seguidos de quatro dígitos, que vão em `cStat`. Quando o catálogo de rejeições do sinete tem uma orientação para o código do Anexo I do leiaute, ela vem em `dica`. O catálogo segue a versão do leiaute do documento enviado, porque vários códigos mudaram de sentido no 1.02. **O texto que vale é o `xMotivo`,** que vem da Sefin. Na produção restrita, a planilha do 1.01 já usa os sentidos novos, e o `catalogo` do 1.01 segue a da produção. E0312 indica que o código de tributação nacional não está administrado pelo município de incidência do ISSQN (Imposto Sobre Serviços de Qualquer Natureza) na data de competência informada na DPS. É uma regra de nível 3, dependente da parametrização municipal.
 - **Resposta perdida.** O emissor consulta a DPS pelo identificador e, se encontrar a chave, consulta a NFS-e. Compara o `DigestValue`, o resumo criptográfico do conteúdo assinado, quando ele está presente nas duas DPS. Se os valores diferirem, o desfecho é `divergente`; se coincidirem, é `autorizado`. Na ausência de um dos resumos, a confirmação usa o identificador da DPS. Se a consulta indicar que a DPS não gerou NFS-e, o emissor reenvia os mesmos bytes uma vez. A duplicidade E0014 também leva à consulta. Se a comunicação continuar sem resposta, o desfecho pode ficar `pendente`.
 - **Declaração XML.** A DPS sai com `<?xml version="1.0" encoding="UTF-8"?>`; sem ela, a Sefin recusa com E1229 antes de validar o esquema XML. Não retire a declaração ao guardar ou reenviar.
 - **Total aproximado dos tributos.** O Anexo I vincula o grupo `totTrib` ao regime do emitente no Simples Nacional (E0710, E0712, E0713). Quando o prestador é o emitente, o sinete confere esse regime e uma combinação proibida gera a ocorrência `campo_proibido` antes do envio. Se o emitente for o tomador ou o intermediário, o grupo continua obrigatório, mas essa conferência local não é feita porque a DPS não informa o regime dele.
@@ -63,13 +63,26 @@ const d = await emissor.substituir('servico-9-v2', {
 
 ## Cancelar e consultar
 
-`emissor.cancelar({ chave, cMotivo, xMotivo })` registra o evento de cancelamento e101101. Se a resposta se perder ou vier E0840, indicando um evento já vinculado à NFS-e, o emissor consulta o cancelamento de tipo `101101`, sequência `1`. Se encontrá-lo, devolve o evento registrado com `recuperado: true`. O código E0840 sozinho não confirma o cancelamento; sem o evento na consulta, a recusa permanece. Veja [cancelamento](cancelamento.md).
+`emissor.cancelar({ chave, cMotivo, xMotivo })` registra o evento de cancelamento e101101. Se a resposta se perder ou vier E0840, indicando um evento já vinculado à NFS-e, ou E0802, indicando que o id do evento já existe, o emissor consulta o cancelamento de tipo `101101`, sequência `1`. Se encontrá-lo, devolve o evento registrado com `recuperado: true`. O código E0840 sozinho não confirma o cancelamento; sem o evento na consulta, a recusa permanece. Veja [cancelamento](cancelamento.md).
 
 `emissor.consultar(chave)` devolve a NFS-e ou `undefined` quando a Sefin não a conhece. A consulta é REST e não retorna `cStat`. Os outros serviços, como consulta de eventos por tipo e sequência, solicitação de análise fiscal e parâmetros municipais com cache, estão em `emissor.cliente`. A consulta de eventos exige tanto o tipo quanto a sequência, porque a Sefin não lista os eventos de uma NFS-e sem esses dados. Para todos os eventos de uma chave, o ADN tem outra rota, em `emissor.cliente.distribuicaoEventos(chave)`. Veja [NFS-e recebidas](nfse-recebidas.md).
 
 ## IBS e CBS
 
 A DPS leva a classificação do IBS (Imposto sobre Bens e Serviços) e da CBS (Contribuição sobre Bens e Serviços) no grupo `ibsCbs`. Os valores dos tributos são calculados pela Sefin e vêm na NFS-e, conforme a Nota Técnica SE/CGNFS-e 004. Veja [IBS e CBS](ibs-cbs.md).
+
+**A DPS sem o grupo pode ser recusada.** A regra E0855 do Anexo I exige o grupo na competência (`dCompet`) a partir de 01/10/2026. Ela está na planilha do leiaute 1.02 e, no 1.01, só na da produção restrita. Quando a regra se aplica e `ibsCbs` falta, a montagem não recusa: `avisos` traz `ibs_cbs_ausente`, e o emissor o escreve no log.
+
+**A regra e a lei não têm as mesmas datas:**
+
+| Quem emite | Obrigação (Ato Conjunto RFB/CGIBS nº 4/2026, alterado pelos nº 7 e nº 27) | E0855 |
+| --- | --- | --- |
+| Regime normal, serviço da lista do ISS em geral | 01/10/2026 | 01/10/2026 |
+| Regime normal, plataformas digitais, subitens 1.03, 1.05, 1.09 e 16.01, bens imateriais, condomínios e locações | 01/03/2027 | 01/10/2026, sem exceção |
+| Regime normal, outros serviços fora dessas hipóteses | 01/01/2027 | 01/10/2026, sem exceção |
+| Simples Nacional que não optou pelo regime regular | 01/03/2027 | 01/10/2026, sem exceção |
+
+O sinete não sabe qual das duas a Sefin aplica a quem ainda não é obrigado, porque a planilha não traz a exceção. Teste a sua situação na produção restrita antes de ligar o 1.02 em produção. Se vier E0855, preencha o grupo: a competência já o permite.
 
 ## O DANFSe
 

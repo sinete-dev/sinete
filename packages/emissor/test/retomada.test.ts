@@ -7,11 +7,13 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type { RelogioManual } from '@sinete/core';
 import { relogioManual } from '@sinete/core';
+import { ErroTransporte } from '@sinete/transport';
 import type { Desfecho, RegistroTransmissao, RetomadaOpcoes, TipoDocumento, TransmissaoStore } from '../src/index.ts';
 import {
   ErroTransmissaoEmAndamento,
   ErroTravaPerdida,
   POLITICA_RETOMADA_PADRAO,
+  resumoParcial,
   retomarPendentes,
 } from '../src/index.ts';
 import { criarMemoriaStore } from '../src/memoria.ts';
@@ -75,7 +77,7 @@ function opcoes(extra: Partial<RetomadaOpcoes> = {}): RetomadaOpcoes {
             }
             if (c === 'descarta') {
               await store.descartar(t);
-              return { documento: 'nfe', tipo: 'recusado', id: 'x', cStat: '999', xMotivo: 'recusada', bruto: {} };
+              return { documento: 'nfe', tipo: 'recusado', id: 'x', cStat: '228', xMotivo: 'recusada', bruto: {} };
             }
             if (c === 'divergente') return divergente;
             if (c === 'pendente') return pendente;
@@ -108,7 +110,14 @@ describe('retomarPendentes', () => {
     comportamento.set('boa', 'resolve');
     const r = await retomarPendentes(opcoes());
     expect(chamadas).toEqual(['boa']);
-    expect(r).toEqual({ candidatas: 1, desfechos: { resolvida: 1 }, alertas: 0, adiadas: 0 });
+    expect(r).toEqual({
+      candidatas: 1,
+      desfechos: { resolvida: 1 },
+      recusadas: [],
+      encerradas: 1,
+      alertas: 0,
+      adiadas: 0,
+    });
     expect(await store.ler('nfe', 'boa')).toBeUndefined();
     expect(await store.ler('nfe', 'velha')).toBeDefined();
     expect(await store.ler('nfe', 'recente')).toBeDefined();
@@ -148,7 +157,14 @@ describe('retomarPendentes', () => {
     comportamento.set('vez', 'resolve');
     const r = await retomarPendentes(opcoes({ deveRetomar: (reg) => reg.ref === 'vez' }));
     expect(chamadas).toEqual(['vez']);
-    expect(r).toEqual({ candidatas: 1002, desfechos: { ignorada: 1001, resolvida: 1 }, alertas: 0, adiadas: 0 });
+    expect(r).toEqual({
+      candidatas: 1002,
+      desfechos: { ignorada: 1001, resolvida: 1 },
+      recusadas: [],
+      encerradas: 1,
+      alertas: 0,
+      adiadas: 0,
+    });
   });
 
   test('conta as tentativas sem desfecho e alerta uma vez, na terceira; depois, uma por hora', async () => {
@@ -217,7 +233,14 @@ describe('retomarPendentes', () => {
         politica: { alertarDepoisDe: 1 },
       }),
     );
-    expect(r).toEqual({ candidatas: 1, desfechos: { ocupada: 1 }, alertas: 0, adiadas: 0 });
+    expect(r).toEqual({
+      candidatas: 1,
+      desfechos: { ocupada: 1 },
+      recusadas: [],
+      encerradas: 0,
+      alertas: 0,
+      adiadas: 0,
+    });
     expect((await store.ler('nfe', 'a'))?.tentativas).toBe(0);
   });
 
@@ -234,7 +257,7 @@ describe('retomarPendentes', () => {
       }),
     );
     expect(chamadas).toEqual([]);
-    expect(r).toEqual({ candidatas: 1, desfechos: {}, alertas: 0, adiadas: 1 });
+    expect(r).toEqual({ candidatas: 1, desfechos: {}, recusadas: [], encerradas: 0, alertas: 0, adiadas: 1 });
   });
 
   test('a gravação mudou entre a seleção e a retomada: não retoma com a seleção velha', async () => {
@@ -262,13 +285,77 @@ describe('retomarPendentes', () => {
     expect((await store.ler('nfe', 'tentada'))?.tentativas).toBe(1);
   });
 
-  test('recusa que descarta os bytes conta como resolvida', async () => {
+  test('recusa que descarta os bytes conta à parte e vem na lista, com a chave, o código e o motivo', async () => {
+    await gravada('ok');
     await gravada('doc');
+    comportamento.set('ok', 'resolve');
     clock.avancar(10 * MIN);
     comportamento.set('doc', 'descarta');
     const r = await retomarPendentes(opcoes());
-    expect(r.desfechos).toEqual({ resolvida: 1 });
+    expect(r.desfechos).toEqual({ resolvida: 1, recusada: 1 });
+    expect(r.encerradas).toBe(2);
+    expect(r.recusadas).toEqual([
+      { tipo: 'nfe', ref: 'doc', id: '5'.repeat(44), meta: {}, cStat: '228', xMotivo: 'recusada' },
+    ]);
+    expect(r.alertas).toBe(0);
     expect(await store.ler('nfe', 'doc')).toBeUndefined();
+  });
+
+  test('o lote lança depois de uma recusa: o resumo parcial sai do erro, com a recusada', async () => {
+    await gravada('recusada');
+    clock.avancar(MIN);
+    await gravada('divergente');
+    clock.avancar(10 * MIN);
+    comportamento.set('recusada', 'descarta');
+    comportamento.set('divergente', 'divergente');
+    const fila = new Error('fila de alertas fora');
+    const erro = await retomarPendentes(
+      opcoes({
+        aoAlertar: () => {
+          throw fila;
+        },
+      }),
+    ).catch((e: unknown) => e);
+    expect(erro).toBe(fila);
+    expect(resumoParcial(erro)?.recusadas.map((r) => [r.ref, r.cStat])).toEqual([['recusada', '228']]);
+    // A gravação que fez a execução lançar também conta.
+    expect(resumoParcial(erro)).toMatchObject({
+      desfechos: { recusada: 1, 'sem-desfecho': 1 },
+      encerradas: 1,
+      alertas: 1,
+    });
+    expect(resumoParcial(new Error('outro'))).toBeUndefined();
+  });
+
+  test('o usarEmissor lança na limpeza: a recusa não vira resolvida', async () => {
+    await gravada('a');
+    clock.avancar(10 * MIN);
+    comportamento.set('a', 'descarta');
+    const base = opcoes();
+    const r = await retomarPendentes({
+      ...base,
+      usarEmissor: async (reg, fn) => {
+        await base.usarEmissor(reg, fn);
+        throw new Error('fechar falhou');
+      },
+    });
+    expect([r.desfechos, r.recusadas.map((x) => x.ref)]).toEqual([{ recusada: 1 }, ['a']]);
+
+    // Abortada na limpeza: o desfecho já chegou, então não é adiada.
+    await gravada('b');
+    clock.avancar(10 * MIN);
+    comportamento.set('b', 'descarta');
+    const c = new AbortController();
+    const s = await retomarPendentes({
+      ...base,
+      signal: c.signal,
+      usarEmissor: async (reg, fn) => {
+        await base.usarEmissor(reg, fn);
+        c.abort();
+        throw new ErroTransporte('cancelado', 'fechar abortado');
+      },
+    });
+    expect(s.recusadas.map((x) => x.ref)).toEqual(['b']);
   });
 
   test('para de começar retomadas depois do prazo da execução', async () => {
@@ -314,7 +401,7 @@ describe('retomarPendentes', () => {
     );
     expect(chamadas).toEqual(['a1']);
     expect(recebidos).toEqual([ctrl.signal]);
-    expect(r).toEqual({ candidatas: 2, desfechos: {}, alertas: 0, adiadas: 2 });
+    expect(r).toEqual({ candidatas: 2, desfechos: {}, recusadas: [], encerradas: 0, alertas: 0, adiadas: 2 });
     expect((await store.ler('nfe', 'a1'))?.tentativas).toBe(0);
     expect((await store.ler('nfe', 'a2'))?.tentativas).toBe(0);
   });
@@ -350,5 +437,47 @@ describe('retomarPendentes', () => {
     );
     expect(recebidas).toHaveLength(1);
     expect(recebidas[0]).toMatchObject({ aoDecidir, jaGuardado });
+  });
+});
+
+describe('a mesma rejeição repetida espaça a retomada', () => {
+  const politica = { alertarDepoisDe: 1, intervaloDepoisDoAlertaMs: 0, idadeMaximaMs: 7 * DIA };
+  /** Doze tentativas sem resposta, como numa queda longa, e então `vezes` rejeições com o `cStat`. */
+  async function depoisDaQueda(cStat: string, vezes: number): Promise<void> {
+    await gravada('n');
+    for (let i = 0; i < 12; i++) {
+      clock.avancar(HORA);
+      await retomarPendentes(opcoes({ politica }));
+    }
+    const digest = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('<NFe/>'))).toString(
+      'hex',
+    );
+    for (let i = 0; i < vezes; i++) await store.registrarRecusa?.('nfe', 'n', { digest, cStat, xMotivo: 'x' }, DIA);
+    chamadas = [];
+    clock.avancar(HORA);
+  }
+
+  test('um 999 na volta do serviço não segura o documento', async () => {
+    await depoisDaQueda('999', 1);
+    expect((await retomarPendentes(opcoes({ politica }))).adiadas).toBe(0);
+    expect(chamadas).toEqual(['n']);
+  });
+
+  test.each([
+    ['999', 10],
+    ['781', 1],
+  ])('%s espaça em 8 horas (%i na sequência)', async (cStat, vezes) => {
+    await depoisDaQueda(cStat, vezes);
+    expect(await retomarPendentes(opcoes({ politica }))).toMatchObject({ adiadas: 1, desfechos: {} });
+    clock.avancar(7 * HORA);
+    expect((await retomarPendentes(opcoes({ politica }))).adiadas).toBe(0);
+    expect(chamadas).toEqual(['n']);
+  });
+
+  test('a falha do store na conta não para o job', async () => {
+    await depoisDaQueda('781', 1);
+    const semTabela: TransmissaoStore = { ...store, recusaRecente: () => Promise.reject(new Error('sem a tabela')) };
+    await retomarPendentes(opcoes({ politica, store: semTabela }));
+    expect(chamadas).toEqual(['n']);
   });
 });
