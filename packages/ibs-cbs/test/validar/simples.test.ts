@@ -1,6 +1,11 @@
 import { expect, test } from 'bun:test';
 import { datasetEmbarcado } from '@sinete/ibs-cbs-dados/embarcado';
-import { gruposDoRegime, itemTributado, SIMPLES_OBRIGATORIO_DESDE } from '../../src/validar/index.ts';
+import {
+  gruposDoRegime,
+  itemTributado,
+  SIMPLES_OBRIGATORIO_DESDE,
+  uniaoSomaIbsNaCbsDoSimples,
+} from '../../src/validar/index.ts';
 
 /** NT 2026.005 v1.01, item 2.3 (página 6), linha a linha; o MEI, na página 7. */
 const TABELA: readonly [string, string | undefined, string][] = [
@@ -38,6 +43,11 @@ test('as combinações que a NT não prevê não têm linha', () => {
     for (const tp of [undefined, '1', '2', '3', '4'])
       expect([crt, tp, gruposDoRegime(crt, tp) !== undefined]).toEqual([crt, tp, previstas.has(`${crt}/${tp}`)]);
   expect(gruposDoRegime('toString', undefined)).toBeUndefined();
+});
+
+test('compra da União: a soma do IBS à CBS vale em 2027 e 2028 (UB115c e UB115f)', () => {
+  const dias = ['2026-12-31', '2027-01-01', '2028-12-31', '2029-01-01'];
+  expect(dias.map(uniaoSomaIbsNaCbsDoSimples)).toEqual([false, true, true, false]);
 });
 
 test('IBSCBS e cAtivSN: o MEI não informa nenhum dos dois', () => {
