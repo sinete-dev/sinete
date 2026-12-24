@@ -1,5 +1,5 @@
 {
-  "retrievedAt": "2026-12-22",
+  "retrievedAt": "2026-12-24",
   "documents": [
     {
       "id": "moc70-anexo1",
@@ -125,6 +125,21 @@
       "sha256": "d74a49a2a8260f776ff45bc1f1e0bd2663b76a92f81d1fb8d2c448420e545196",
       "regras": {
         "de": "^\\s*2\\.3\\.\\s+Evento: [^.]*$"
+      }
+    },
+    {
+      "id": "nt2026012",
+      "title": "NT 2026.012: Valor Final do Produto (Preço de Gôndola)",
+      "versao": "1.00",
+      "citation": "NT 2026.012 v1.00",
+      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=90Ia5C7KrH0=",
+      "file": "NT2026.012_v1.00.pdf",
+      "sha256": "83b4270a7ae82beead97a007e74f691dcb236a9ae9b8461cf79d135fed48ae98",
+      "mensagens": {
+        "tabela": "^\\s*7 Tabela de Rejeições\\s*$",
+        "regrasDe": "^6 Detalhamento das Regras de Validação",
+        "regrasAte": "^\\s*7 Tabela de Rejeições\\s*$",
+        "item": "7"
       }
     },
     {
