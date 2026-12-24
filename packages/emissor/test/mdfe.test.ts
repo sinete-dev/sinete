@@ -489,11 +489,18 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     expect(await c.emissor.incluirCondutor(pedido)).toMatchObject({ tipo: 'recusado', cStat: '609' });
   });
 
-  test('inclusão de condutor registrada antes do encerramento: sem evento legível na consulta, fica pendente', async () => {
+  test.each([
+    ['sem evento nenhum na consulta', /<procEventoMDFe[ >].*<\/procEventoMDFe>/gs],
+    // O retorno traz um procEventoMDFe dentro de outro, e a troca tira o par inteiro.
+    [
+      'com o encerramento e sem a inclusão',
+      /<procEventoMDFe[^>]*><procEventoMDFe(?:(?!<\/procEventoMDFe>).)*<tpEvento>110114<.*?<\/procEventoMDFe><\/procEventoMDFe>/gs,
+    ],
+  ])('inclusão de condutor registrada antes do encerramento, %s: 631 fica pendente', async (_, escondido) => {
     let esconder = true;
     const c = await cenario({ timeoutMs: 400 }, undefined, (caminho, r) => {
       if (!esconder || !/Consulta/i.test(caminho)) return r;
-      const texto = r.texto().replaceAll(/<procEventoMDFe[ >].*<\/procEventoMDFe>/gs, '');
+      const texto = r.texto().replaceAll(escondido, '');
       return { ...r, corpo: new TextEncoder().encode(texto), texto: () => texto };
     });
     const d = autorizado(await c.emissor.emitir('mdfe-18', cargaPropria({ nMDF: 18 })));
@@ -503,6 +510,7 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     expect((await c.emissor.incluirCondutor(pedido)).tipo).toBe('pendente');
     expect((await c.emissor.encerrar(encerramento(d))).tipo).toBe('registrado');
     // A SEFAZ já tem o evento (631), e a consulta diz só "encerrado": nada prova de quem é o sequencial.
+    expect(await c.emissor.consultar(d.id)).toMatchObject({ tipo: 'autorizado', valor: { situacao: 'encerrado' } });
     expect(await c.emissor.incluirCondutor(pedido)).toMatchObject({ tipo: 'pendente', cStat: '631' });
     esconder = false;
     expect(await c.emissor.incluirCondutor(pedido)).toMatchObject({ tipo: 'registrado', recuperado: true });

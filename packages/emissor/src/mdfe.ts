@@ -412,7 +412,7 @@ export interface EmissorMdfe extends Emissor<EntradaMdfe, ClienteMdfe, Protocolo
    * Inclusão de condutor (110114) com a mesma recuperação do `encerrar`: sem resposta, ou com duplicidade de evento
    * (631) ou erro não catalogado (999), confirma pela consulta se a SEFAZ registrou este `nSeqEvento` com este condutor
    * (`recuperado: true`). O sequencial já usado com outro condutor é `recusado`: repita com o próximo.
-   * Encerrado ou cancelado sem nenhum evento legível na consulta, nada prova se a inclusão existe: `pendente`.
+   * Com o 631, sem este `nSeqEvento` na consulta, é `pendente`, mesmo com o MDF-e encerrado ou cancelado.
    */
   incluirCondutor(pedido: InclusaoCondutorPedido, opcoes?: EnvioOpcoes): Promise<DesfechoInclusaoCondutorMdfe>;
   /** PDF do DAMDFE a partir do `mdfeProc` (`opcoes` são as do `damdfe` do `@sinete/da/mdfe`). */
@@ -456,8 +456,10 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
     if (c.tipo !== 'autorizado') return { leitura: 'nada', bruto: c };
     const nProt = c.valor.protocolo?.nProt;
     if (c.valor.situacao === 'autorizado') return { leitura: 'livre', nProt, bruto: c };
-    // A inclusão de condutor pode ser anterior ao encerramento: sem evento nenhum legível, a consulta não diz se ela existe.
-    if (busca.situacao === undefined && c.valor.eventos.length === 0) return { leitura: 'nada', bruto: c };
+    // A inclusão de condutor pode ser anterior ao encerramento. Sem evento nenhum legível, a consulta não diz se ela existe.
+    // Com outros eventos e sem ela, o 609 é a recusa, e o 631, que diz que o sequencial existe, espera a consulta mostrá-lo.
+    if (busca.situacao === undefined)
+      return { leitura: c.valor.eventos.length === 0 ? 'nada' : 'livre', nProt, bruto: c };
     return { leitura: c.valor.situacao === busca.situacao ? 'feito' : 'impedido', nProt, bruto: c };
   }
 
