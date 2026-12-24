@@ -25,6 +25,14 @@ const devolucao = {
   pagamento: { detPag: [{ tPag: '90', vPag: '0' }] },
 } as unknown as Partial<DadosNfe>;
 
+const CHAVE_FORNECEDOR = '35260111444777000161550010000001231123456784';
+/** Compra devolvida: a nota de origem é do CNPJ do fornecedor. */
+const deFora = {
+  ...devolucao,
+  tpNF: '1',
+  referenciadas: [{ refNFe: CHAVE_FORNECEDOR }],
+} as unknown as Partial<DadosNfe>;
+
 const compra = (tpEnteGov: string, pRedutor = '39.70'): Partial<DadosNfe> =>
   ({ gCompraGov: { tpEnteGov, pRedutor, tpOperGov: '1' } }) as unknown as Partial<DadosNfe>;
 
@@ -68,6 +76,9 @@ function xmlDe(r: ResultadoMontagemNfe): string {
 const campo = (xml: string, nome: string): string | undefined => new RegExp(`<${nome}>([^<]*)`).exec(xml)?.[1];
 const campos = (xml: string, ...nomes: string[]): (string | undefined)[] => nomes.map((n) => campo(xml, n));
 const recusas = (r: ResultadoMontagemNfe): string[] => (r.ok ? [] : r.ocorrencias.map((o) => `${o.caminho} ${o.code}`));
+/** Os avisos do regime, sem os do ICMS. */
+const codigos = (r: ResultadoMontagemNfe): string[] =>
+  r.ok ? (r.valor.avisos ?? []).map((a) => a.code).filter((code) => !code.startsWith('icms_')) : ['recusada'];
 const SN = ['pIBSSN', 'vIBSSN', 'pCBSSN', 'vCBSSN'] as const;
 
 describe('os grupos de cada regime, pela classificação', () => {
@@ -221,6 +232,31 @@ describe('compra governamental', () => {
     expect(campos(xml, ...SN, 'vNFTot')).toEqual(['0.00', '0.00', '1.623', '16.23', '1000.00']);
   });
 
+  test('na venda à União, os valores informados passam junto com as alíquotas', async () => {
+    const valores: Simples = {
+      gIBSSN: { pIBSSN: '1.50', vIBSSN: '15.00' },
+      gCBSSN: { pCBSSN: '0.123', vCBSSN: '1.23' },
+    };
+    for (const gTribSN of [valores, { ...valores, receitaBruta: '1000.00' }]) {
+      const xml = xmlDe(await montar({ CRT: '1' }, { gTribSN }, { dados: compra('1') }));
+      expect(campos(xml, ...SN)).toEqual(['0.00', '0.00', '1.623', '16.23']);
+    }
+    // Já somado por quem emite: nada a passar.
+    const somado: Simples = { gIBSSN: { pIBSSN: '0' }, gCBSSN: { pCBSSN: '1.623', vCBSSN: '16.23' } };
+    const r = await montar({ CRT: '1' }, { gTribSN: { ...somado, receitaBruta: '1000.00' } }, { dados: compra('1') });
+    expect(campos(xmlDe(r), ...SN)).toEqual(['0.00', '0.00', '1.623', '16.23']);
+  });
+
+  test('na venda à União, um valor informado sem o outro não dá para somar', async () => {
+    for (const gTribSN of [
+      { ...AMBOS, gCBSSN: { pCBSSN: '0.123', vCBSSN: '1.23' } },
+      { ...AMBOS, gIBSSN: { pIBSSN: '1.50', vIBSSN: '15.00' } },
+    ])
+      expect(recusas(await montar({ CRT: '1' }, { gTribSN }, { dados: compra('1') }))).toEqual([
+        `${CL}.gTribSN combinacao_invalida`,
+      ]);
+  });
+
   test('na venda ao Estado, as alíquotas ficam como informadas', async () => {
     const xml = xmlDe(await montar({ CRT: '1' }, { gTribSN: AMBOS }, { dados: compra('2') }));
     expect(campos(xml, ...SN)).toEqual(['1.50', '15.00', '0.123', '1.23']);
@@ -246,6 +282,35 @@ describe('devolução repete a nota de origem', () => {
     const xml = xmlDe(await montar({ CRT: '3' }, { gTribSN: AMBOS }, { dados: devolucao }));
     expect(xml).not.toContain('<gIBSCBS>');
     expect(campos(xml, 'vIBSSN', 'vCBSSN', 'vNFTot')).toEqual(['15.00', '1.23', '1000.00']);
+  });
+
+  test('sem o vBC, o gIBSCBS que falta não passa calado, nem com a opção base', async () => {
+    const x = { dados: deFora, opcoes: { ibsCbs: calculadoraIbsCbs({ base: () => '820.00' }) } };
+    const r = await montar({ CRT: '3' }, { gTribSN: AMBOS }, x);
+    expect(campo(xmlDe(r), 'vNFTot')).toBe('1000.00');
+    const aviso = r.ok ? r.valor.avisos?.find((a) => a.code === 'devolucao_a_conferir') : undefined;
+    expect([aviso?.itens, aviso?.mensagem.includes('vBC')]).toEqual([[1], true]);
+    const comBase = await montar({ CRT: '3' }, { vBC: '820.00', gTribSN: AMBOS }, x);
+    expect(campo(xmlDe(comBase), 'vNFTot')).toBe('1086.10');
+    expect(codigos(comBase)).toEqual([]);
+  });
+
+  test('só o gCBSSN num item tributado, sem o vBC: nenhum regime sai assim', async () => {
+    expect(recusas(await montar({ CRT: '3' }, { gTribSN: SO_CBS }, { dados: deFora }))).toEqual([
+      `${CL}.gTribSN combinacao_invalida`,
+    ]);
+  });
+
+  test('a devolução da própria venda segue o regime do emitente', async () => {
+    const venda = { vBC: '820.00', gTribSN: SO_CBS };
+    const crt2 = await montar({ CRT: '2' }, venda, { dados: devolucao });
+    expect(campos(xmlDe(crt2), 'vIBS', 'vCBS', 'vCBSSN')).toEqual(['0.82', '0.00', '8.00']);
+    const pendente = await montar({ CRT: '3', tpRegimeIBSCBS: '3' }, venda, { dados: devolucao });
+    expect(campos(xmlDe(pendente), 'vIBS', 'vCBS', 'vCBSSN')).toEqual(['0.82', '85.28', '8.00']);
+    expect([codigos(crt2), codigos(pendente)]).toEqual([[], []]);
+    // A base do gIBSCBS falta, e o regime diz que ele sai.
+    const semBase = await montar({ CRT: '2' }, { gTribSN: SO_CBS }, { dados: devolucao });
+    expect(semBase.ok).toBe(false);
   });
 
   test('S12: CRT 1 devolve a fornecedor do regime normal só com o vBC', async () => {

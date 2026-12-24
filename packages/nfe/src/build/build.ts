@@ -281,8 +281,8 @@ export interface AvisoNfe {
    * traz o `gTribSN` ou vem sem a tributação regular.
    *
    * `devolucao_a_conferir`: devolução ou retorno que não é de venda do próprio emitente, de 01/03/2027 em diante, com o IBS e
-   * a CBS calculados pela tributação regular. Os grupos da origem não estão na nota: confira o XML dela. O grupo pronto e a
-   * classificação com `gTribSN` não avisam.
+   * a CBS calculados pela tributação regular. Os grupos da origem não estão na nota: confira o XML dela. O grupo pronto não
+   * avisa. A classificação com `gTribSN` só avisa sem o `vBC`, em qualquer data, porque a origem pode ter também o `gIBSCBS`.
    *
    * `simples_sem_grupo`: a partir de 01/03/2027, item sem tributação e sem o `gTribSN` que a tabela do regime pede. Nenhuma
    * regra da SEFAZ confere essa falta.
@@ -1196,7 +1196,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
             : {}),
           ...apuradosDoPedido(ctx, c, pc),
           ...(c.gIBSCBSMono ? { gIBSCBSMono: monofasiaDoPedido(ctx, c.gIBSCBSMono, `${pc}.gIBSCBSMono`) } : {}),
-          ...simplesDoPedido(ctx, entrada, { c, path: pc, diaDoFato }),
+          ...simplesDoPedido(ctx, entrada, { c, path: pc, diaDoFato, n }),
           ...(comb ? { comb: { cProdANP: comb.cProdANP, ...(comb.pBio ? { pBio: comb.pBio } : {}) } } : {}),
           ...(it.produto.indBemMovelUsado ? { indBemMovelUsado: it.produto.indBemMovelUsado } : {}),
           ...(vBC ? { vBC } : {}),

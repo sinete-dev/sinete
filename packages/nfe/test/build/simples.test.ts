@@ -342,7 +342,7 @@ describe('fora da tabela 2.3', () => {
       }
     });
 
-    test('com o gTribSN da origem na classificação, não avisa', async () => {
+    test('com o gTribSN da origem na classificação, só avisa sem o vBC', async () => {
       const gTribSN = {
         gIBSSN: { pIBSSN: '1.50', vIBSSN: '15.00' },
         gCBSSN: { pCBSSN: '0.80', vCBSSN: '8.00' },
@@ -350,7 +350,8 @@ describe('fora da tabela 2.3', () => {
       for (const vBC of [undefined, '820.00']) {
         const ibsCbs: IbsCbsItem = { classificacao: { ...c, gTribSN, ...(vBC === undefined ? {} : { vBC }) } };
         const r = await montar({ CRT: '3' }, ibsCbs, MARCO, deFora);
-        expect(avisos(r)).toEqual([]);
+        // Sem o vBC, nada nesta nota diz se a origem tinha também o gIBSCBS.
+        expect(avisos(r)).toEqual(vBC === undefined ? ['devolucao_a_conferir'] : []);
         expect(campo(montada(r).xml, 'vNFTot')).toBe(vBC === undefined ? '1000.00' : '1086.10');
       }
     });

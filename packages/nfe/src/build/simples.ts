@@ -42,33 +42,53 @@ const zeroExplicado = (g: NonNullable<TTribNFe['gIBSCBS']>): boolean =>
 export function simplesDoPedido(
   ctx: Ctx,
   entrada: DadosNfe,
-  { c, path, diaDoFato }: { readonly c: ClassificacaoIbsCbs; readonly path: string; readonly diaDoFato: string },
+  {
+    c,
+    path,
+    diaDoFato,
+    n,
+  }: { readonly c: ClassificacaoIbsCbs; readonly path: string; readonly diaDoFato: string; readonly n: number },
 ): Pick<PedidoIbsCbsItem, 'gTribSN' | 'tributacaoRegular'> {
   if (c.gTribSN === undefined) return {};
   const p = `${path}.gTribSN`;
   const recusa = (caminho: string, mensagem: string): void => ctx.issues.add(caminho, 'combinacao_invalida', mensagem);
   // O gCBSSN é obrigatório no leiaute, mas quem usa JavaScript pode não o informar.
   const { receitaBruta, gIBSSN, gCBSSN }: Partial<TributacaoDoSimples> = c.gTribSN;
-  const vIBSSN = ctx.opt(gIBSSN?.vIBSSN, `${p}.gIBSSN.vIBSSN`, D1302);
-  const vCBSSN = ctx.opt(gCBSSN?.vCBSSN, `${p}.gCBSSN.vCBSSN`, D1302);
+  let vIBSSN = ctx.opt(gIBSSN?.vIBSSN, `${p}.gIBSSN.vIBSSN`, D1302);
+  let vCBSSN = ctx.opt(gCBSSN?.vCBSSN, `${p}.gCBSSN.vCBSSN`, D1302);
   const receita = receitaBruta === undefined ? undefined : ctx.req(receitaBruta, `${p}.receitaBruta`, D1302);
   let pIBSSN = gIBSSN && ctx.req(gIBSSN.pIBSSN, `${p}.gIBSSN.pIBSSN`, D0302A04);
   let pCBSSN = ctx.req(gCBSSN?.pCBSSN, `${p}.gCBSSN.pCBSSN`, D0302A04);
 
   let tributacaoRegular: PedidoIbsCbsItem['tributacaoRegular'];
+  const regime = gruposDoRegime(entrada.emitente.CRT, entrada.emitente.tpRegimeIBSCBS);
+  const doRegime = (r: GruposDoRegime): PedidoIbsCbsItem['tributacaoRegular'] =>
+    !r.gIBSCBS ? 'sem_grupo' : r.cbsZerada ? 'cbs_zerada' : undefined;
   if (devolveOperacao(entrada)) {
-    // Repete a nota de origem (item 2.4), e o regime de quem a emitiu não está nesta nota: quem o mostra são os grupos.
-    if (c.vBC === undefined) tributacaoRegular = 'sem_grupo';
-    else if (gIBSSN === undefined)
+    // Repete a nota de origem (item 2.4). Na venda própria com os subgrupos do regime do emitente, a origem é a dele. No
+    // resto, o regime de quem emitiu a origem não está nesta nota: quem o mostra são os grupos.
+    const daVenda =
+      regime !== undefined &&
+      regime.gTribSN.length > 0 &&
+      regime.gTribSN.includes('gIBSSN') === (gIBSSN !== undefined) &&
+      (regime.gIBSCBS || c.vBC === undefined) &&
+      desfazVendaPropria(entrada, n);
+    if (daVenda) tributacaoRegular = doRegime(regime);
+    else if (c.vBC === undefined) {
+      tributacaoRegular = 'sem_grupo';
+      if (gIBSSN === undefined && itemTributado(c.CST, entrada.tpNFDebito))
+        recusa(
+          p,
+          'só com o gCBSSN, a nota de origem tem também o gIBSCBS: informe em ibsCbs.grupo os grupos dela (NT 2026.005, item 2.4)',
+        );
+    } else if (gIBSSN === undefined)
       recusa(
         p,
         'com vBC e só o gCBSSN, a nota de origem pode ter a CBS do gIBSCBS zerada (CRT 2) ou cheia (CRT 3): informe em ibsCbs.grupo o grupo dela (NT 2026.005, item 2.4)',
       );
   } else {
-    const regime = gruposDoRegime(entrada.emitente.CRT, entrada.emitente.tpRegimeIBSCBS);
     if (regime !== undefined && regime.gTribSN.length > 0) {
-      if (!regime.gIBSCBS) tributacaoRegular = 'sem_grupo';
-      else if (regime.cbsZerada) tributacaoRegular = 'cbs_zerada';
+      tributacaoRegular = doRegime(regime);
       if (tributacaoRegular === 'sem_grupo' && c.vBC !== undefined)
         recusa(
           `${path}.vBC`,
@@ -80,9 +100,20 @@ export function simplesDoPedido(
             p,
             'na compra da União, a NT 2026.005 pede no pCBSSN a soma das alíquotas efetivas de IBS e CBS, e neste regime o IBS não é pago pelo Simples Nacional: não há regra publicada para o caso. Com a orientação da contabilidade, informe o grupo em ibsCbs.grupo',
           );
-        else if (pIBSSN !== undefined) {
-          pCBSSN = pCBSSN.plus(pIBSSN);
-          pIBSSN = Decimal.ZERO;
+        else if (pIBSSN !== undefined && !pIBSSN.isZero()) {
+          if ((vIBSSN === undefined) !== (vCBSSN === undefined))
+            recusa(
+              p,
+              'na compra da União, o IBS passa para a CBS, e com um valor só não dá para somar: informe o vIBSSN e o vCBSSN, ou nenhum dos dois e a receitaBruta (NT 2026.005, UB115c e UB115f)',
+            );
+          else {
+            pCBSSN = pCBSSN.plus(pIBSSN);
+            pIBSSN = Decimal.ZERO;
+            if (vIBSSN !== undefined && vCBSSN !== undefined) {
+              vCBSSN = vCBSSN.plus(vIBSSN);
+              vIBSSN = Decimal.ZERO;
+            }
+          }
         }
       }
     }
@@ -255,6 +286,7 @@ export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: Context
   const daOrigem: Problema[] = [];
   const daEntrada: Problema[] = [];
   const deOutroEmitente: number[] = [];
+  const semBase: number[] = [];
   const itensSemGrupo: number[] = [];
   if (regime === undefined) {
     const aceito =
@@ -276,6 +308,9 @@ export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: Context
       if (devolve && !desfazVendaPropria(entrada, n)) {
         // No grupo pronto, ou com o gTribSN na classificação, quem integra já escolheu os grupos da origem.
         if (!pronto && g.gIBSCBS !== undefined && g.gTribSN === undefined) deOutroEmitente.push(n + 1);
+        // Sem o vBC, o gIBSCBS fica de fora, e a origem pode ter os dois grupos (CRT 3 com opção pendente).
+        if (!pronto && g.gIBSCBS === undefined && g.gTribSN !== undefined && itemTributado(g.CST, entrada.tpNFDebito))
+          semBase.push(n + 1);
         return;
       }
       const tributado = itemTributado(g.CST, entrada.tpNFDebito);
@@ -287,12 +322,25 @@ export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: Context
       if (!devolve && !importado && !tributado && semGrupo(g, regime)) itensSemGrupo.push(n + 1);
     });
   }
+  // Em qualquer data: só existe com o gTribSN na classificação, e a falta do gIBSCBS tira tributo do total.
+  const daBase: AvisoNfe[] =
+    semBase.length === 0
+      ? []
+      : [
+          {
+            code: 'devolucao_a_conferir',
+            mensagem:
+              'item só com o gTribSN, porque a classificação não traz o vBC: confira o XML da origem (NT 2026.005, item 2.4). Se ela tem também o gIBSCBS, informe o vBC no próprio item, porque a opção base da calculadora não é consultada aqui',
+            itens: semBase,
+          },
+        ];
   if (obrigatorio) {
     for (const p of problemas) issues.add(p.caminho, p.code, p.mensagem);
     const semAtividade = regime?.cAtivSN
       ? entrada.itens.flatMap((it, n) => (it.produto.cAtivSN === undefined && !importa(entrada, n) ? [n + 1] : []))
       : [];
     return [
+      ...daBase,
       ...avisosPorMensagem(
         daOrigem,
         'simples_origem_divergente',
@@ -334,9 +382,12 @@ export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: Context
           ]),
     ];
   }
-  return avisosPorMensagem(
-    problemas,
-    'regime_ibs_cbs_divergente',
-    'Com fato gerador a partir de 01/03/2027, a montagem recusa a nota',
-  );
+  return [
+    ...daBase,
+    ...avisosPorMensagem(
+      problemas,
+      'regime_ibs_cbs_divergente',
+      'Com fato gerador a partir de 01/03/2027, a montagem recusa a nota',
+    ),
+  ];
 }
