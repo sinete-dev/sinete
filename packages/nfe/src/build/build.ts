@@ -272,6 +272,10 @@ export interface AvisoNfe {
    * `regime_ibs_cbs_divergente`: os grupos de IBS e CBS, ou a combinação de `CRT` e `tpRegimeIBSCBS`, não são os do regime
    * do emitente (NT 2026.005, itens 2.1 e 2.3). Com fato gerador a partir de 01/03/2027, a montagem recusa a nota.
    *
+   * `simples_origem_divergente`: devolução ou retorno de uma venda do próprio emitente, de 01/03/2027 em diante, com grupos
+   * que não são os do regime dele. A nota repete os grupos da venda (NT 2026.005, item 2.4), e com a classificação comum
+   * ela creditaria ao comprador um tributo que a venda não cobrou.
+   *
    * `simples_sem_grupo`: a partir de 01/03/2027, item sem tributação e sem o `gTribSN` que a tabela do regime pede. Nenhuma
    * regra da SEFAZ confere essa falta.
    *
@@ -287,6 +291,7 @@ export interface AvisoNfe {
     | 'cobranca_difere_do_total'
     | 'devolucao_sem_origem'
     | 'regime_ibs_cbs_divergente'
+    | 'simples_origem_divergente'
     | 'simples_sem_grupo'
     | 'simples_sem_atividade';
   readonly mensagem: string;

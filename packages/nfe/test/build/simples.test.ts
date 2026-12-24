@@ -14,6 +14,7 @@ type Emitente = Pick<DadosNfe['emitente'], 'CRT' | 'tpRegimeIBSCBS'>;
 const FEV = '2027-02-28T10:00:00-03:00';
 const MARCO = '2027-03-01T10:00:00-03:00';
 const CHAVE_REF = '35261211222333000181550010000001231123456780';
+const CHAVE_FORNECEDOR = '35260111444777000161550010000001231123456784';
 const c = { CST: '000', cClassTrib: '000001' } as const;
 const SN = { CSOSN: '102', orig: '0' } as const;
 const ICMS18 = { CST: '00', orig: '0', pICMS: '18' } as const;
@@ -293,8 +294,48 @@ describe('fora da tabela 2.3', () => {
   } as unknown as Partial<DadosNfe>;
 
   test('S12: CRT 1 que devolve a fornecedor do regime normal repete o gIBSCBS', async () => {
-    const { xml } = montada(await montar({ CRT: '1' }, classificacao, MARCO, devolucao));
+    const aoFornecedor = { ...devolucao, tpNF: '1', referenciadas: [{ refNFe: CHAVE_FORNECEDOR }] } as const;
+    const { xml } = montada(await montar({ CRT: '1' }, classificacao, MARCO, aoFornecedor));
     expect([campo(xml, 'vNFTot'), xml.includes('<gTribSN>')]).toEqual(['1086.10', false]);
+  });
+
+  describe('a nota que desfaz a venda do próprio emitente', () => {
+    const recusa: Partial<DadosNfe> = {
+      ...devolucao,
+      finNFe: '5',
+      tpNFCredito: '03',
+    } as Partial<DadosNfe>;
+    const daVenda = (dia: string): Partial<DadosNfe> => ({
+      ...recusa,
+      origemIbsCbs: { fatoGerador: dia, regime: '2027' },
+    });
+
+    test('CRT 1 com o gIBSCBS cheio que a venda não levou: avisa, e a nota sai', async () => {
+      for (const extra of [devolucao, recusa]) {
+        const r = await montar({ CRT: '1' }, classificacao, MARCO, extra);
+        expect(avisos(r)).toEqual(['simples_origem_divergente']);
+        expect(montada(r).avisos?.find((a) => a.code === 'simples_origem_divergente')?.itens).toEqual([1]);
+      }
+    });
+
+    test('a referência no item também mostra que a venda é própria', async () => {
+      const it = { ...it1000({ CRT: '1' }, classificacao), DFeReferenciado: { chaveAcesso: CHAVE_REF } };
+      const { referenciadas: _, ...semCabecalho } = devolucao;
+      const r = await montarNfe(dados({ CRT: '1' }, [it], semCabecalho), opcoes({ ambiente: 'producao' }, MARCO));
+      expect(avisos(r)).toEqual(['simples_origem_divergente']);
+    });
+
+    test('com os grupos da venda, ou com a venda de antes de março, não avisa', async () => {
+      const sn: IbsCbsItem = { grupo: { ...c, gTribSN: { ...IBS_SN, ...CBS_SN } } };
+      expect(avisos(await montar({ CRT: '1' }, sn, MARCO, recusa))).toEqual([]);
+      expect(avisos(await montar({ CRT: '1' }, classificacao, MARCO, daVenda('2027-02-10')))).toEqual([]);
+      expect(avisos(await montar({ CRT: '3' }, classificacao, MARCO, recusa))).toEqual([]);
+    });
+
+    test('nota de outro emitente: o regime dele não está na nota, e não há aviso', async () => {
+      const deFora = { ...devolucao, referenciadas: [{ refNFe: CHAVE_FORNECEDOR }] };
+      expect(avisos(await montar({ CRT: '1' }, classificacao, MARCO, deFora))).toEqual([]);
+    });
   });
 
   test('S13: CRT 3 que devolve a fornecedor do Simples repete o gTribSN', async () => {
@@ -308,8 +349,8 @@ describe('fora da tabela 2.3', () => {
     expect(avisos(await montar({ CRT: '1' }, { classificacao: mono }))).toEqual([]);
     const vazio = { vTotIBSMonoItem: '0.00', vTotCBSMonoItem: '0.00' };
     const pronto = { ...mono, gIBSCBSMono: vazio, gTribSN: { ...IBS_SN, ...CBS_SN } } as Grupo;
-    expect(recusas(await montar({ CRT: '1' }, { grupo: pronto }))).toEqual([
-      `${ITEM}.grupo.gTribSN combinacao_invalida`,
-    ]);
+    const { gIBSCBSMono: _, ...semMono } = pronto;
+    for (const grupo of [pronto, semMono as Grupo])
+      expect(recusas(await montar({ CRT: '1' }, { grupo }))).toEqual([`${ITEM}.grupo.gTribSN combinacao_invalida`]);
   });
 });

@@ -8,8 +8,9 @@ import { gruposDoRegime, itemTributado, SIMPLES_OBRIGATORIO_DESDE } from '@sinet
 import type { TTribNFe } from '@sinete/schemas/nfe/PL_010i';
 import { Decimal } from '../decimal.ts';
 import type { CodigoOcorrenciaNfe, Issues } from '../issues.ts';
-import type { DadosNfe } from '../model.ts';
+import type { DadosNfe, DfeReferenciado } from '../model.ts';
 import type { AvisoNfe } from './build.ts';
+import { emitenteDaChave, lerSigilosa, raiz, serieAvulsa } from './chaves.ts';
 import { devolveOperacao } from './origem.ts';
 
 const FONTE = 'NT 2026.005, item 2.3';
@@ -24,6 +25,9 @@ interface Problema {
 
 const cbsNaoZero = (g: NonNullable<TTribNFe['gIBSCBS']>): boolean =>
   [g.gCBS.pCBS, g.gCBS.vCBS].some((v) => !Decimal.of(v).isZero());
+
+/** Pela CST, e não só pelo grupo: o grupo pronto pode vir sem o `gIBSCBSMono`. */
+const monofasica = (g: TTribNFe): boolean => g.CST === '620' || g.gIBSCBSMono !== undefined;
 
 /** O que o grupo do item tem a mais ou a menos para o regime. */
 function problemasDoItem(
@@ -47,8 +51,7 @@ function problemasDoItem(
     return [
       { caminho: ib, code: 'combinacao_invalida', mensagem: `o MEI (CRT 4) não informa o grupo IBSCBS (${FONTE})` },
     ];
-  if (g.gIBSCBSMono !== undefined)
-    return g.gTribSN === undefined ? [] : [sobra('gTribSN', 'a CST 620 não leva o gTribSN')];
+  if (monofasica(g)) return g.gTribSN === undefined ? [] : [sobra('gTribSN', 'a CST 620 não leva o gTribSN')];
   if (regime.gTribSN.length === 0)
     return g.gTribSN === undefined ? [] : [sobra('gTribSN', 'o regime do emitente não leva o gTribSN')];
 
@@ -95,9 +98,31 @@ function problemasDoItem(
 /** A CST sem tributação não leva grupo de valor nenhum: a tabela 2.3 pede o gTribSN mesmo nela. */
 const semGrupo = (g: TTribNFe, regime: GruposDoRegime): boolean =>
   regime.gTribSN.length > 0 &&
-  [g.gTribSN, g.gIBSCBS, g.gIBSCBSMono, g.gTransfCred, g.gAjusteCompet, g.gCredPresIBSZFM].every(
-    (x) => x === undefined,
-  );
+  !monofasica(g) &&
+  [g.gTribSN, g.gIBSCBS, g.gTransfCred, g.gAjusteCompet, g.gCredPresIBSZFM].every((x) => x === undefined);
+
+/** O item referencia, nele ou no cabeçalho, uma nota do próprio emitente: a devolução desfaz a venda dele. */
+function desfazVendaPropria(entrada: DadosNfe, n: number): boolean {
+  const proprio = raiz(entrada.emitente.CNPJ ?? entrada.emitente.CPF ?? '');
+  const doItem = [entrada.itens[n]?.DFeReferenciado ?? []].flat() as DfeReferenciado[];
+  const emitentes = [
+    ...doItem.map((r) => emitenteDaChave(r.chaveAcesso)),
+    ...(entrada.referenciadas ?? []).map((r) => {
+      if ('refNFe' in r) return emitenteDaChave(r.refNFe);
+      const sigilosa = 'refNFeSig' in r ? lerSigilosa(r.refNFeSig) : undefined;
+      return sigilosa && !serieAvulsa(sigilosa.serie) ? raiz(sigilosa.chave.slice(6, 20)) : undefined;
+    }),
+  ];
+  return emitentes.includes(proprio);
+}
+
+/** Um aviso por mensagem, com todos os itens dela. */
+function avisosPorMensagem(problemas: readonly Problema[], code: AvisoNfe['code'], final: string): AvisoNfe[] {
+  const itens = new Map<string, number[]>();
+  for (const { mensagem, nItem } of problemas)
+    itens.set(mensagem, [...(itens.get(mensagem) ?? []), ...(nItem === undefined ? [] : [nItem])]);
+  return [...itens].map(([mensagem, nItens]) => ({ code, mensagem: `${mensagem}. ${final}`, itens: nItens }));
+}
 
 export interface ContextoDoRegime {
   /** O grupo `IBSCBS` de cada item, na ordem da nota. */
@@ -109,13 +134,15 @@ export interface ContextoDoRegime {
 /**
  * Confere a combinação de `CRT` e `tpRegimeIBSCBS` e os grupos de cada item. A partir de 01/03/2027, o que não cabe no
  * regime vira ocorrência; antes, aviso. Na devolução e no retorno por recusa, os grupos repetem os da nota referenciada
- * (item 2.4) e não são conferidos pelo regime de quem emite.
+ * (item 2.4) e não são recusados pelo regime de quem emite. Se ela é do próprio emitente, a diferença vira aviso. Se é de
+ * outro, o regime não está na nota, e quem o confere é quem integra.
  */
 export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: ContextoDoRegime, issues: Issues): AvisoNfe[] {
   const { CRT, tpRegimeIBSCBS } = entrada.emitente;
   const regime = gruposDoRegime(CRT, tpRegimeIBSCBS);
   const obrigatorio = diaDoFato >= SIMPLES_OBRIGATORIO_DESDE;
   const problemas: Problema[] = [];
+  const daOrigem: Problema[] = [];
   const itensSemGrupo: number[] = [];
   if (regime === undefined) {
     const aceito =
@@ -127,14 +154,15 @@ export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: Context
       code: 'combinacao_invalida',
       mensagem: `${aceito} (NT 2026.005, item 2.1)`,
     });
-  } else if (!devolveOperacao(entrada)) {
+  } else {
+    const devolve = devolveOperacao(entrada);
     grupos.forEach((g, n) => {
-      if (g === undefined) return;
+      if (g === undefined || (devolve && !desfazVendaPropria(entrada, n))) return;
       const pronto = entrada.itens[n]?.impostos.ibsCbs?.grupo !== undefined;
       const tributado = itemTributado(g.CST, entrada.tpNFDebito);
       for (const p of problemasDoItem(g, regime, { ib: `itens[${n}].impostos.ibsCbs`, pronto, tributado }))
-        problemas.push({ ...p, nItem: n + 1 });
-      if (!tributado && semGrupo(g, regime)) itensSemGrupo.push(n + 1);
+        (devolve ? daOrigem : problemas).push({ ...p, nItem: n + 1 });
+      if (!devolve && !tributado && semGrupo(g, regime)) itensSemGrupo.push(n + 1);
     });
   }
   if (obrigatorio) {
@@ -143,6 +171,11 @@ export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: Context
       ? entrada.itens.flatMap((it, n) => (it.produto.cAtivSN === undefined ? [n + 1] : []))
       : [];
     return [
+      ...avisosPorMensagem(
+        daOrigem,
+        'simples_origem_divergente',
+        'A nota desfaz uma venda do próprio emitente e tem de repetir os grupos dela (item 2.4): confira se a venda saiu no regime informado aqui',
+      ),
       ...(itensSemGrupo.length === 0
         ? []
         : [
@@ -164,13 +197,9 @@ export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: Context
           ]),
     ];
   }
-  // Um aviso por mensagem, com todos os itens dela.
-  const porMensagem = new Map<string, number[]>();
-  for (const { mensagem, nItem } of problemas)
-    porMensagem.set(mensagem, [...(porMensagem.get(mensagem) ?? []), ...(nItem === undefined ? [] : [nItem])]);
-  return [...porMensagem].map(([mensagem, itens]) => ({
-    code: 'regime_ibs_cbs_divergente',
-    mensagem: `${mensagem}. Com fato gerador a partir de 01/03/2027, a montagem recusa a nota`,
-    itens,
-  }));
+  return avisosPorMensagem(
+    problemas,
+    'regime_ibs_cbs_divergente',
+    'Com fato gerador a partir de 01/03/2027, a montagem recusa a nota',
+  );
 }
