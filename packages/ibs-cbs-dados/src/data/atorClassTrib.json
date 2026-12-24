@@ -293,6 +293,30 @@
     "chave": "019:Adquirente:CBS_IBS:200015:2026-01-01:2026-01-01",
     "chaveClassTrib": "CBS_IBS:200015:2026-01-01",
     "papel": "Adquirente",
+    "vigencia": { "fim": "2027-01-04", "inicio": "2026-01-01" }
+  },
+  {
+    "ator": 19,
+    "cClassTrib": "200057",
+    "chave": "019:Adquirente:CBS_IBS:200057:2026-01-01:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:200057:2026-01-01",
+    "papel": "Adquirente",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "ator": 19,
+    "cClassTrib": "200058",
+    "chave": "019:Adquirente:CBS_IBS:200058:2026-01-01:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:200058:2026-01-01",
+    "papel": "Adquirente",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "ator": 19,
+    "cClassTrib": "200059",
+    "chave": "019:Adquirente:CBS_IBS:200059:2026-01-01:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:200059:2026-01-01",
+    "papel": "Adquirente",
     "vigencia": { "fim": null, "inicio": "2026-01-01" }
   },
   {
