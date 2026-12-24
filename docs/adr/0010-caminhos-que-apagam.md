@@ -17,10 +17,10 @@ O desfecho `autorizado` só existe com o `digVal` do protocolo conferido contra 
 
 | Onde | Quando | Por que é seguro |
 | --- | --- | --- |
-| `packages/emissor/src/nfe.ts:259` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
-| `packages/emissor/src/nfe.ts:387` | o 999, quando a consulta não acha a chave, e a duplicidade depois do reenvio | não apaga: `manterIndefinido` segura os dois |
-| `packages/emissor/src/mdfe.ts:159` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
-| `packages/emissor/src/mdfe.ts:292` | o mesmo da NF-e | a consulta diz que não consta. **Limite:** ela pode não ver uma autorização recém-gravada |
+| `packages/emissor/src/nfe.ts:254` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
+| `packages/emissor/src/nfe.ts:382` | o 999, quando a consulta não acha a chave, e a duplicidade depois do reenvio | não apaga: `manterIndefinido` segura os dois |
+| `packages/emissor/src/mdfe.ts:155` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
+| `packages/emissor/src/mdfe.ts:288` | o mesmo da NF-e | a consulta diz que não consta. **Limite:** ela pode não ver uma autorização recém-gravada |
 | `packages/emissor/src/nfse.ts:181` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
 | `packages/emissor/src/nfse.ts:248` | a E0014 depois do reenvio, que o grupo E segura | não apaga |
 

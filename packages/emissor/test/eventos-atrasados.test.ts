@@ -78,6 +78,35 @@ describe.each([...CASOS])('$nome', ({ doc, antes, repetido, evento, pedir }) => 
     expect(m.eventos(d.id)).toEqual([evento]);
   });
 
+  test('o pedido registrado, e a consulta que falha por certificado: pendente com a causa, e nunca uma exceção', async () => {
+    const m = mundo(doc, certs);
+    const p = await m.processo();
+    const d = await p.emitir();
+    const nProt = d.tipo === 'autorizado' ? ((d.protocolo as { nProt?: string }).nProt ?? '') : '';
+    m.clock.avancar(60_000);
+    const consultas: Falha[] = Array<Falha>(antes).fill('ok');
+    m.falhas = [...consultas, 'sem-resposta', 'http-403'];
+    expect(await pedir(p, d.id, nProt)).toMatchObject({
+      tipo: 'pendente',
+      motivo: 'sem-resposta',
+      causa: { code: 'tempo_esgotado' },
+    });
+    expect(m.eventos(d.id)).toEqual([evento]);
+    // Com a recusa em mãos, a causa é a da consulta, e o código da SEFAZ aparece.
+    m.falhas = antes === 0 ? ['ok', 'http-403'] : [];
+    expect(await pedir(p, d.id, nProt)).toMatchObject(
+      antes === 0
+        ? { tipo: 'pendente', cStat: repetido, causa: { code: 'certificado_ausente_ou_recusado' } }
+        : { tipo: 'registrado', recuperado: true },
+    );
+    // Antes de o pedido sair, o erro continua sendo lançado: nada foi enviado.
+    m.falhas = ['http-403'];
+    await expect(pedir(p, d.id, nProt)).rejects.toMatchObject({ code: 'certificado_ausente_ou_recusado' });
+    m.falhas = [];
+    expect(await pedir(p, d.id, nProt)).toMatchObject({ tipo: 'registrado', recuperado: true });
+    expect(m.eventos(d.id)).toEqual([evento]);
+  });
+
   test('999 depois de registrar, e a consulta não mostra nem o documento (217): pendente', async () => {
     const m = mundo(doc, certs);
     const p = await m.processo();
@@ -124,9 +153,14 @@ describe.each([...CASOS])('$nome', ({ doc, antes, repetido, evento, pedir }) => 
       expect((await pedir(p, d.id, nProt)).tipo).toBe('pendente');
       m.falhas = [...consultas, `recusa ${codigo}`];
       expect((await pedir(p, d.id, nProt)).tipo).toBe(codigo === '501' ? 'registrado' : 'pendente');
+      // A consulta recusada, com qualquer código, não decide, com nenhuma recusa do pedido.
+      for (const daConsulta of ['217', '526']) {
+        m.falhas = [...consultas, 'recusa 501', `recusa ${daConsulta}`];
+        expect(await pedir(p, d.id, nProt)).toMatchObject({ tipo: 'pendente', cStat: '501' });
+      }
       // Sem resposta da consulta, a recusa também não decide.
       m.falhas = [...consultas, 'recusa 501', 'sem-resposta'];
-      expect((await pedir(p, d.id, nProt)).tipo).toBe('pendente');
+      expect(await pedir(p, d.id, nProt)).toMatchObject({ tipo: 'pendente', motivo: 'sem-resposta', cStat: '501' });
       m.falhas = [];
       expect(await pedir(p, d.id, nProt)).toMatchObject({ tipo: 'registrado', recuperado: true });
       expect(m.eventos(d.id)).toEqual([evento]);
@@ -179,8 +213,50 @@ test('cancelamento da NFS-e: a repetição recusada com outro código procura o 
   expect(await p.cancelar(chave)).toMatchObject({ tipo: 'recusado', cStat: 'E0822' });
   m.falhas = ['sem-resposta', 'evento-atrasado'];
   expect((await p.cancelar(chave)).tipo).toBe('pendente');
+  m.falhas = ['sem-resposta', 'http-403'];
+  expect(await p.cancelar(chave)).toMatchObject({ tipo: 'pendente', causa: { code: 'tempo_esgotado' } });
+  m.falhas = ['ok', 'http-403'];
+  expect(await p.cancelar(chave)).toMatchObject({
+    tipo: 'pendente',
+    cStat: 'E0840',
+    bruto: { cStat: 'E0840' },
+    causa: { code: 'certificado_ausente_ou_recusado' },
+  });
+  // A consulta recusada não diz nada do evento: a página de erro com 404, ou a nota que a Sefin não acha.
+  for (const consulta of [
+    ['http-404'],
+    ['evento-atrasado', 'evento-atrasado'],
+    ['evento-atrasado', 'http-503'],
+  ] as const)
+    for (const recusa of ['recusa E0822', 'recusa E9999'] as const) {
+      m.falhas = [recusa, ...consulta];
+      expect(await p.cancelar(chave)).toMatchObject({ tipo: 'pendente', cStat: recusa.slice('recusa '.length) });
+      expect(m.falhas).toEqual([]);
+    }
   m.falhas = ['recusa E1206'];
   expect(await p.cancelar(chave)).toMatchObject({ tipo: 'pendente', cStat: 'E1206' });
   m.falhas = ['recusa E0822'];
   expect(await p.cancelar(chave)).toMatchObject({ tipo: 'registrado', recuperado: true });
+});
+
+test('encerramento do MDF-e com 609: pendente se a consulta está atrasada, recusado se ele está encerrado sem o evento', async () => {
+  const m = mundo('mdfe', certs);
+  const p = await m.processo();
+  const d = await p.emitir();
+  const nProt = d.tipo === 'autorizado' ? ((d.protocolo as { nProt?: string }).nProt ?? '') : '';
+  m.clock.avancar(60_000);
+  m.falhas = ['999-depois', 'evento-atrasado'];
+  expect((await encerrar(p, d.id, nProt)).tipo).toBe('pendente');
+  m.falhas = ['recusa 609', 'evento-atrasado'];
+  expect(await encerrar(p, d.id, nProt)).toMatchObject({ tipo: 'pendente', cStat: '609' });
+  m.falhas = ['recusa 609', 'sem-evento'];
+  // Encerrado sem o evento legível é final, e quem diz isso é a situação da consulta (132).
+  expect(await encerrar(p, d.id, nProt)).toMatchObject({ tipo: 'recusado', cStat: '132' });
+  // Sem resposta ou com 999, este pedido pode ter encerrado: a repetição decide.
+  for (const pedido of ['sem-resposta', '999-depois'] as const) {
+    m.falhas = [pedido, 'sem-evento'];
+    expect((await encerrar(p, d.id, nProt)).tipo).toBe('pendente');
+  }
+  m.falhas = ['recusa 609'];
+  expect(await encerrar(p, d.id, nProt)).toMatchObject({ tipo: 'registrado', recuperado: true });
 });

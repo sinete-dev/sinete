@@ -40,12 +40,12 @@ import {
 } from '@sinete/nfse';
 import { conteudoDps } from './conteudo.ts';
 import {
+  classeDaRecusa,
   codigosDe,
   eventoNfseExiste,
   eventoRegistradoNfse,
   impedemCancelamentoNfse,
   manterReenviado,
-  recusaDoServico,
 } from './cstat.ts';
 import type { PdfNfseOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
@@ -55,7 +55,7 @@ export type { PdfNfseOpcoes } from './da.ts';
 import type { Desfecho, DesfechoEvento } from './desfecho.ts';
 import type { ContextoEmissor, Emissor, EmissorOpcoes, EmitirOpcoes, PerfilDocumento } from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
-import { eventoRecusado, eventoRegistrado } from './evento.ts';
+import { decidirEvento, eventoRecusado, eventoRegistrado } from './evento.ts';
 import type { EnvioOpcoes } from './sinal.ts';
 import { abortado, causaDaPendencia, conferirSinal, falhaSemResposta } from './sinal.ts';
 
@@ -386,47 +386,60 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
     env: OperacaoNfseOpcoes | undefined,
   ): Promise<DesfechoCancelamentoNfse> {
     const bruto = 'erro' in falha ? undefined : falha;
-    if (abortado(env?.signal)) {
-      const causa = causaDaPendencia(env.signal);
-      return { tipo: 'pendente', motivo: 'sem-resposta', causa, bruto };
-    }
+    // A recusa do pedido aparece também sem a consulta: o emitente precisa ver o que a Sefin respondeu.
+    const status = bruto === undefined ? {} : { cStat: bruto.cStat, xMotivo: bruto.xMotivo };
+    const semResposta = (causa: unknown): DesfechoCancelamentoNfse => ({
+      tipo: 'pendente',
+      motivo: 'sem-resposta',
+      causa,
+      ...status,
+      bruto,
+    });
+    if (abortado(env?.signal)) return semResposta(causaDaPendencia(env.signal));
+    // A página de erro com 404 não diz que o evento não existe.
+    const confirmada = { ...env, ausenciaConfirmada: true };
     let rec: RecuperacaoEvento;
     try {
-      rec = await recuperarEventoRegistrado(base.cliente, chave, CANCELAMENTO, 1, env);
+      rec = await recuperarEventoRegistrado(base.cliente, chave, CANCELAMENTO, 1, confirmada);
     } catch (e) {
-      const f = falhaSemResposta(e, env?.signal);
-      if (f === undefined) throw e;
-      return {
-        tipo: 'pendente',
-        motivo: 'sem-resposta',
-        causa: causaDaPendencia(env?.signal, 'erro' in falha ? falha.erro : undefined, f),
-        bruto,
-      };
+      // O pedido já saiu: nenhum erro da consulta diz o que houve com ele, nem o de TLS ou de certificado (HTTP 403).
+      const f = falhaSemResposta(e, env?.signal) ?? e;
+      return semResposta(causaDaPendencia(env?.signal, 'erro' in falha ? falha.erro : undefined, f));
     }
     if (rec.registrado) return eventoRegistrado(rec.evento, rec.evento.xml, eventoRegistradoNfse, true, bruto);
     if ('erro' in falha)
       return { tipo: 'pendente', motivo: 'sem-resposta', causa: causaDaPendencia(env?.signal, falha.erro) };
+    const indefinida: DesfechoCancelamentoNfse = { tipo: 'pendente', motivo: 'consulta-indefinida', ...status, bruto };
     // A E0802 é do próprio evento pedido: ele existe, e a consulta ainda não o mostra.
-    if (eventoNfseExiste.has(falha.cStat))
-      return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto };
-    // Recusa que não fala de evento registrado: a consulta também não achou o cancelamento, e ela vale.
-    if (!CODIGOS.eventoJaRegistrado.has(falha.cStat))
+    if (eventoNfseExiste.has(falha.cStat)) return indefinida;
+    // A mesma regra dos outros documentos (`decidirEvento`): a consulta respondeu sem o cancelamento, e a recusa só vale
+    // se é do próprio pedido. O 404 do evento serve também para a nota que a Sefin não acha, e aí ele não diz nada (o 217
+    // da NF-e): antes de recusar, a consulta da nota.
+    const classe = classeDaRecusa('nfse', falha.cStat, CODIGOS.eventoJaRegistrado);
+    if (decidirEvento(classe, 'livre') === 'recusado') {
+      let nota: NfseConsultada | undefined;
+      try {
+        nota = await base.cliente.consultar(chave, env);
+      } catch (e) {
+        return semResposta(causaDaPendencia(env?.signal, falhaSemResposta(e, env?.signal) ?? e));
+      }
+      if (decidirEvento(classe, nota === undefined ? 'nada' : 'livre') !== 'recusado') return indefinida;
       return eventoRecusado<EventoRegistrado, ResultadoNfse<EventoRegistrado>>(falha, falha);
+    }
     // A E0840 diz que algum evento já está na nota. Se a consulta mostra outro que impede o cancelamento, é ele. Se não
     // mostra nenhum, ela pode estar atrasada, e o evento pode ser o próprio cancelamento.
     const outros = await Promise.allSettled(
-      impedemCancelamentoNfse.map((tp) => recuperarEventoRegistrado(base.cliente, chave, tp, 1, env)),
+      impedemCancelamentoNfse.map((tp) => recuperarEventoRegistrado(base.cliente, chave, tp, 1, confirmada)),
     );
     // Um evento achado decide, mesmo que a consulta de outro tenha falhado.
     if (outros.some((o) => o.status === 'fulfilled' && o.value.registrado))
       return eventoRecusado<EventoRegistrado, ResultadoNfse<EventoRegistrado>>(falha, falha);
     for (const o of outros) {
       if (o.status === 'fulfilled') continue;
-      const f = falhaSemResposta(o.reason, env?.signal);
-      if (f === undefined) throw o.reason;
-      return { tipo: 'pendente', motivo: 'sem-resposta', causa: causaDaPendencia(env?.signal, f), bruto };
+      const f = falhaSemResposta(o.reason, env?.signal) ?? o.reason;
+      return semResposta(causaDaPendencia(env?.signal, f));
     }
-    return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto };
+    return indefinida;
   }
 
   async function cancelar(p: CancelamentoNfseEmissor, env?: OperacaoNfseOpcoes): Promise<DesfechoCancelamentoNfse> {
@@ -447,7 +460,9 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
     const ja = daLista(o, eventoNfseExiste) ?? daLista(o, CODIGOS.eventoJaRegistrado);
     if (ja !== undefined) return recuperar(p.chave, ja, env);
     // O serviço recusou sem olhar o evento: não diz nada de um pedido anterior.
-    const doServico = [o.cStat, ...o.erros.map((e) => e.codigo)].some((codigo) => recusaDoServico('nfse', codigo));
+    const doServico = [o.cStat, ...o.erros.map((e) => e.codigo)].some(
+      (codigo) => classeDaRecusa('nfse', codigo, CODIGOS.eventoJaRegistrado) === 'servico',
+    );
     if (doServico)
       return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: o.cStat, xMotivo: o.xMotivo, bruto: o };
     // O emissor não sabe se já houve um pedido antes deste: a consulta responde.

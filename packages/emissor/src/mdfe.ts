@@ -37,13 +37,12 @@ import {
 } from '@sinete/mdfe';
 import { conteudoMdfe } from './conteudo.ts';
 import {
+  classeDaRecusa,
   codigosDe,
-  consultaSemResposta,
+  eventoMdfeExiste,
   manterImpresso,
   manterIndefinido,
   manterReenviado,
-  naoConsta,
-  recusaDoServico,
 } from './cstat.ts';
 import type { PdfMdfeOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
@@ -53,7 +52,8 @@ export type { PdfMdfeOpcoes, ProtocoloDoEvento } from './da.ts';
 import type { Desfecho, DesfechoEvento } from './desfecho.ts';
 import type { ContextoEmissor, Emissor, EmissorOpcoes, PerfilDocumento } from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
-import { eventoRecusado, eventoRegistrado, statusDoRetorno } from './evento.ts';
+import type { ClasseDaRecusa, ConsultaDoEvento } from './evento.ts';
+import { eventoRegistrado, pedirEvento, statusDoRetorno } from './evento.ts';
 import type { EnvioOpcoes } from './sinal.ts';
 import { abortado, causaDaPendencia, conferirSinal, falhaSemResposta } from './sinal.ts';
 
@@ -89,10 +89,6 @@ export interface PerfilMdfeOpcoes {
 }
 
 const CODIGOS = codigosDe('mdfe');
-/** Recusas do pedido de evento que a consulta confere: já registrado, ou exceção que pode ter vindo depois do registro. */
-const EVENTO_A_CONFERIR: ReadonlySet<string> = new Set([...CODIGOS.eventoJaRegistrado, ...CODIGOS.semVeredito]);
-/** O serviço recusou o pedido sem olhar o evento: nem a consulta resolve agora. */
-const recusaSemVeredito = (r: Recusado): boolean => recusaDoServico('mdfe', r.cStat) && !EVENTO_A_CONFERIR.has(r.cStat);
 
 /** Cancelamento (MOC MDF-e 3.00b, evento 110111). */
 const CANCELAMENTO = '110111';
@@ -386,7 +382,8 @@ export interface EmissorMdfe extends Emissor<EntradaMdfe, ClienteMdfe, Protocolo
    * Encerramento na chegada (110112) com a mesma recuperação do `cancelar`: sem resposta, ou com duplicidade de evento
    * (631) ou erro não catalogado (999), confirma pela consulta se a SEFAZ registrou o encerramento neste município (`recuperado: true`). Já
    * encerrado em outro município, a SEFAZ recusa o pedido e o desfecho é `recusado`; encerrado sem o evento legível na
-   * consulta, `pendente`.
+   * consulta, também, com o 132 dela. Se o pedido ficou sem resposta ou voltou 999, ele pode ter encerrado agora, e o
+   * desfecho é `pendente` até a repetição.
    */
   encerrar(pedido: EncerramentoPedido, opcoes?: EnvioOpcoes): Promise<DesfechoEncerramentoMdfe>;
   /** PDF do DAMDFE a partir do `mdfeProc` (`opcoes` são as do `damdfe` do `@sinete/da/mdfe`). */
@@ -414,142 +411,57 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
   const registrado = (e: EventoRegistrado, recuperado: boolean, bruto: Bruto): DesfechoCancelamentoMdfe =>
     eventoRegistrado(e, e.procEventoMDFe, statusDoRetorno(e.retEventoMDFe), recuperado, bruto);
 
-  /** Recusa que não decide: o mesmo pedido, depois, recupera o evento ou o registra. */
-  const indefinido = (r: Recusado, bruto: Bruto): DesfechoCancelamentoMdfe => ({
-    tipo: 'pendente',
-    motivo: 'consulta-indefinida',
-    cStat: r.cStat,
-    xMotivo: r.xMotivo,
-    bruto,
-  });
-
-  /**
-   * Depois de um pedido sem resposta ou recusado, por qualquer código: a consulta diz se a SEFAZ já registrou o
-   * evento (o cancelamento, ou o encerramento neste município). Nunca conclui pelo `cStat` do pedido.
-   */
-  async function recuperar(
+  /** O que a consulta diz do evento procurado (`LeituraDoEvento`). */
+  async function consultarEvento(
     chave: string,
-    falha: { readonly erro: unknown } | Recusado,
     busca: BuscaDoEvento,
     env: EnvioOpcoes | undefined,
-  ): Promise<DesfechoCancelamentoMdfe> {
-    if (abortado(env?.signal)) {
-      const causa = causaDaPendencia(env.signal);
-      return { tipo: 'pendente', motivo: 'sem-resposta', causa };
-    }
-    let rec: RecuperacaoEvento;
-    try {
-      rec = await recuperarEventoRegistrado(base.cliente, chave, busca.tpEvento, env);
-    } catch (e) {
-      const f = falhaSemResposta(e, env?.signal);
-      if (f === undefined) throw e;
-      return {
-        tipo: 'pendente',
-        motivo: 'sem-resposta',
-        causa: causaDaPendencia(env?.signal, 'erro' in falha ? falha.erro : undefined, f),
-      };
-    }
-    if (rec.registrado && (busca.confere?.(rec.evento) ?? true)) return registrado(rec.evento, true, rec.consulta);
+  ): Promise<ConsultaDoEvento<EventoRegistrado, Bruto>> {
+    const rec = await recuperarEventoRegistrado(base.cliente, chave, busca.tpEvento, env);
     const c = rec.consulta;
-    // A consulta diz que o evento existe, mas sem o evento legível (ou nenhum da busca): não decidiu.
-    if (
-      !rec.registrado &&
-      busca.situacao !== undefined &&
-      c.tipo === 'autorizado' &&
-      c.valor.situacao === busca.situacao
-    ) {
-      return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
-    }
-    if ('erro' in falha)
-      return { tipo: 'pendente', motivo: 'sem-resposta', causa: causaDaPendencia(env?.signal, falha.erro), bruto: c };
-    // O pedido diz que o evento pode existir (631 ou 999). A consulta que mostra o MDF-e autorizado sem ele pode
-    // estar atrasada, e a recusada, com qualquer código, não diz nada do evento. O mesmo pedido, depois, recupera o
-    // evento ou o registra.
-    const emDuvida = EVENTO_A_CONFERIR.has(falha.cStat);
-    if (
-      emDuvida &&
-      !rec.registrado &&
-      (c.tipo === 'recusado' || (c.tipo === 'autorizado' && c.valor.situacao === 'autorizado'))
-    )
-      return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto: c };
-    // Outra recusa: o emissor não sabe se já houve um pedido antes deste, então a consulta também tem de responder.
-    if (consultaSemResposta('mdfe', c)) return indefinido(falha, c);
-    return eventoRecusado(falha, emDuvida ? c : falha);
+    if (rec.registrado)
+      return { leitura: (busca.confere?.(rec.evento) ?? true) ? 'este' : 'outro', evento: rec.evento, bruto: c };
+    if (c.tipo !== 'autorizado') return { leitura: 'nada', bruto: c };
+    const nProt = c.valor.protocolo?.nProt;
+    if (c.valor.situacao === 'autorizado') return { leitura: 'livre', nProt, bruto: c };
+    return { leitura: c.valor.situacao === busca.situacao ? 'feito' : 'impedido', nProt, bruto: c };
   }
 
-  async function cancelar(p: CancelamentoMdfeEmissor, env?: EnvioOpcoes): Promise<DesfechoCancelamentoMdfe> {
-    conferirSinal(env?.signal, 'cancelar');
-    const busca: BuscaDoEvento = { tpEvento: CANCELAMENTO, situacao: 'cancelado' };
-    let nProt = p.nProt;
-    if (nProt === undefined) {
-      let rec: RecuperacaoEvento;
-      try {
-        rec = await recuperarEventoRegistrado(base.cliente, p.chave, CANCELAMENTO, env);
-      } catch (e) {
-        const f = falhaSemResposta(e, env?.signal);
-        if (f === undefined) throw e;
-        // Abortado antes de o pedido sair: nada foi enviado.
-        if (abortado(env?.signal)) throw f;
-        return { tipo: 'pendente', motivo: 'sem-resposta', causa: f };
-      }
-      if (rec.registrado) return registrado(rec.evento, true, rec.consulta);
-      const c = rec.consulta;
-      const achado = c.tipo === 'autorizado' && c.valor.situacao !== 'cancelado' ? c.valor.protocolo?.nProt : undefined;
-      if (achado === undefined) {
-        // Chave recusada: não há o que cancelar. Se o MDF-e não consta, ou está cancelado sem o evento legível ou sem
-        // protocolo, ou se o serviço recusou a consulta, ela não decidiu: pode estar atrasada, e um pedido anterior pode
-        // ter cancelado. Com o `nProt`, o pedido sai, e quem decide é a SEFAZ, que também recusa o encerrado (609).
-        if (c.tipo === 'recusado' && !consultaSemResposta('mdfe', c) && !naoConsta('mdfe', c))
-          return eventoRecusado(c, c);
-        return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
-      }
-      nProt = achado;
-    }
-    // A consulta do nProt levou tempo: abortado nela ou logo depois, o pedido não sai.
-    conferirSinal(env?.signal, 'cancelar');
-    let o: ResultadoEvento;
-    try {
-      o = await base.cliente.cancelar({ chave: p.chave, nProt, xJust: p.xJust }, env);
-    } catch (e) {
-      const f = falhaSemResposta(e, env?.signal);
-      if (f === undefined) throw e;
-      return recuperar(p.chave, { erro: f }, busca, env);
-    }
-    switch (o.tipo) {
-      case 'autorizado':
-        return registrado(o.valor, false, o);
-      case 'recusado':
-        return recusaSemVeredito(o) ? indefinido(o, o) : recuperar(p.chave, o, busca, env);
-      default:
-        return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: o.cStat, xMotivo: o.xMotivo, bruto: o };
-    }
-  }
+  const eventoDe = (r: ResultadoEvento): EventoRegistrado | undefined =>
+    r.tipo === 'autorizado' ? r.valor : undefined;
 
-  async function encerrar(p: EncerramentoPedido, env?: EnvioOpcoes): Promise<DesfechoEncerramentoMdfe> {
-    conferirSinal(env?.signal, 'encerrar');
+  const cancelar = (p: CancelamentoMdfeEmissor, env?: EnvioOpcoes): Promise<DesfechoCancelamentoMdfe> =>
+    pedirEvento<EventoRegistrado, Bruto, ResultadoEvento>({
+      operacao: 'cancelar',
+      sinal: env?.signal,
+      consultar: () => consultarEvento(p.chave, { tpEvento: CANCELAMENTO, situacao: 'cancelado' }, env),
+      nProt: p.nProt,
+      enviar: (nProt: string): Promise<ResultadoEvento> =>
+        base.cliente.cancelar({ chave: p.chave, nProt, xJust: p.xJust }, env),
+      eventoDe,
+      classe: (cStat: string): ClasseDaRecusa => classeDaRecusa('mdfe', cStat, eventoMdfeExiste(CANCELAMENTO)),
+      registrado,
+    });
+
+  const encerrar = (p: EncerramentoPedido, env?: EnvioOpcoes): Promise<DesfechoEncerramentoMdfe> => {
     // O MDF-e se encerra uma vez só: o encerramento registrado é o deste pedido quando é do mesmo município.
     const busca: BuscaDoEvento = {
       tpEvento: ENCERRAMENTO,
       confere: (e: EventoRegistrado): boolean => cMunDoEncerramento(e.procEventoMDFe) === p.cMun,
       situacao: 'encerrado',
     };
-    let o: ResultadoEvento;
-    try {
-      o = await base.cliente.encerrar(p, env);
-    } catch (e) {
-      const f = falhaSemResposta(e, env?.signal);
-      if (f === undefined) throw e;
-      return recuperar(p.chave, { erro: f }, busca, env);
-    }
-    switch (o.tipo) {
-      case 'autorizado':
-        return registrado(o.valor, false, o);
-      case 'recusado':
-        return recusaSemVeredito(o) ? indefinido(o, o) : recuperar(p.chave, o, busca, env);
-      default:
-        return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: o.cStat, xMotivo: o.xMotivo, bruto: o };
-    }
-  }
+    return pedirEvento<EventoRegistrado, Bruto, ResultadoEvento>({
+      operacao: 'encerrar',
+      sinal: env?.signal,
+      consultar: () => consultarEvento(p.chave, busca, env),
+      nProt: null,
+      enviar: () => base.cliente.encerrar(p, env),
+      eventoDe,
+      classe: (cStat: string): ClasseDaRecusa => classeDaRecusa('mdfe', cStat, eventoMdfeExiste(ENCERRAMENTO)),
+      registrado,
+      feitoEncerra: true,
+    });
+  };
 
   return {
     tipo: base.tipo,

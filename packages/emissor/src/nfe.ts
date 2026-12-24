@@ -49,15 +49,13 @@ import type {
   SondaSvc,
 } from './contingencia.ts';
 import {
+  classeDaRecusa,
   codigosDe,
   codigosSvc,
-  consultaSemResposta,
   manterImpresso,
   manterIndefinido,
   manterReenviado,
-  naoConsta,
   recusaDoRecibo,
-  recusaDoServico,
 } from './cstat.ts';
 import type { PdfNfeOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
@@ -67,7 +65,8 @@ export type { FormatoPdfNfe, PdfNfeOpcoes, ProtocoloDoEvento } from './da.ts';
 import type { ConteudoRegistrado, Desfecho, DesfechoEvento } from './desfecho.ts';
 import type { ContextoEmissor, Emissor, EmissorOpcoes, PerfilDocumento } from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
-import { eventoRecusado, eventoRegistrado, statusDoRetorno } from './evento.ts';
+import type { ClasseDaRecusa, ConsultaDoEvento } from './evento.ts';
+import { eventoRegistrado, pedirEvento, statusDoRetorno } from './evento.ts';
 import type { EnvioOpcoes } from './sinal.ts';
 import { abortado, causaDaPendencia, conferirSinal, falhaSemResposta } from './sinal.ts';
 import { fimDaSvcPeloMotivo } from './svc.ts';
@@ -123,10 +122,6 @@ export interface PerfilNfeOpcoes {
 }
 
 const CODIGOS = codigosDe('nfe');
-/** Recusas do pedido de evento que a consulta confere: já registrado, ou exceção que pode ter vindo depois do registro. */
-const EVENTO_A_CONFERIR: ReadonlySet<string> = new Set([...CODIGOS.eventoJaRegistrado, ...CODIGOS.semVeredito]);
-/** O serviço recusou o pedido sem olhar o evento: nem a consulta resolve agora. */
-const recusaSemVeredito = (r: Recusado): boolean => recusaDoServico('nfe', r.cStat) && !EVENTO_A_CONFERIR.has(r.cStat);
 
 /** Cancelamento (MOC 7.0, Anexo II, evento 110111). */
 const CANCELAMENTO = '110111';
@@ -634,161 +629,63 @@ export async function criarEmissorNfe(opcoes: EmissorNfeOpcoes): Promise<Emissor
   const registrado = (e: EventoRegistrado, recuperado: boolean, bruto: Bruto): DesfechoCancelamentoNfe =>
     eventoRegistrado(e, e.procEventoNFe, statusDoRetorno(e.retEvento), recuperado, bruto);
 
-  /** Recusa que não decide: o mesmo pedido, depois, recupera o evento ou o registra. */
-  const indefinido = (r: Recusado, bruto: Bruto): DesfechoCancelamentoNfe => ({
-    tipo: 'pendente',
-    motivo: 'consulta-indefinida',
-    cStat: r.cStat,
-    xMotivo: r.xMotivo,
-    bruto,
-  });
-
-  /**
-   * Depois de um pedido sem resposta ou recusado, por qualquer código: a consulta diz se a SEFAZ já registrou o
-   * evento (o cancelamento, ou a CC-e da sequência pedida e com o mesmo texto). Nunca conclui pelo `cStat` do pedido.
-   */
-  async function recuperar(
+  /** O que a consulta diz do evento procurado: a CC-e e o cancelamento leem a mesma resposta (`LeituraDoEvento`). */
+  async function consultarEvento(
     chave: string,
-    falha: { readonly erro: unknown } | Recusado,
     busca: BuscaDoEvento,
     o: EnvioOpcoes | undefined,
-  ): Promise<DesfechoCancelamentoNfe> {
-    if (abortado(o?.signal)) {
-      return {
-        tipo: 'pendente',
-        motivo: 'sem-resposta',
-        causa: causaDaPendencia(o.signal),
-      };
-    }
-    let rec: RecuperacaoEvento;
-    try {
-      rec = await recuperarEventoRegistrado(base.cliente, chave, busca.tpEvento, busca.nSeqEvento, o);
-    } catch (e) {
-      const f = falhaSemResposta(e, o?.signal);
-      if (f === undefined) throw e;
-      return {
-        tipo: 'pendente',
-        motivo: 'sem-resposta',
-        causa: causaDaPendencia(o?.signal, 'erro' in falha ? falha.erro : undefined, f),
-      };
-    }
-    if (rec.registrado && (busca.confere?.(rec.evento) ?? true)) return registrado(rec.evento, true, rec.consulta);
-    if ('erro' in falha)
-      return {
-        tipo: 'pendente',
-        motivo: 'sem-resposta',
-        causa: causaDaPendencia(o?.signal, falha.erro),
-        bruto: rec.consulta,
-      };
+  ): Promise<ConsultaDoEvento<EventoRegistrado, Bruto>> {
+    const rec = await recuperarEventoRegistrado(base.cliente, chave, busca.tpEvento, busca.nSeqEvento, o);
     const c = rec.consulta;
-    // Cancelada sem o evento legível: não decidiu.
-    const semEvento =
-      !rec.registrado &&
-      busca.situacao !== undefined &&
-      c.tipo === 'autorizado' &&
-      c.valor.situacao === busca.situacao &&
-      !porSubstituicao(c);
-    if (semEvento)
-      return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
-    // O pedido diz que o evento pode existir (573, 580 ou 999). A consulta que mostra a nota autorizada sem ele pode
-    // estar atrasada, e a recusada, com qualquer código, não diz nada do evento. O mesmo pedido, depois, recupera o
-    // evento ou o registra.
-    const emDuvida = EVENTO_A_CONFERIR.has(falha.cStat);
-    if (
-      emDuvida &&
-      !rec.registrado &&
-      (c.tipo === 'recusado' || (c.tipo === 'autorizado' && c.valor.situacao === 'autorizada'))
-    )
-      return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto: c };
-    // Outra recusa: o emissor não sabe se já houve um pedido antes deste, então a consulta também tem de responder.
-    if (consultaSemResposta('nfe', c)) return indefinido(falha, c);
-    return eventoRecusado(falha, emDuvida ? c : falha);
+    if (rec.registrado)
+      return { leitura: (busca.confere?.(rec.evento) ?? true) ? 'este' : 'outro', evento: rec.evento, bruto: c };
+    if (c.tipo === 'denegado') return { leitura: 'impedido', bruto: c };
+    if (c.tipo !== 'autorizado') return { leitura: 'nada', bruto: c };
+    if (c.valor.situacao === 'autorizada') return { leitura: 'livre', nProt: c.valor.protocolo?.nProt, bruto: c };
+    const feito = c.valor.situacao === busca.situacao && !porSubstituicao(c);
+    // A CC-e pode ser anterior ao cancelamento: sem evento nenhum legível, a consulta não diz se ela existe.
+    if (busca.situacao === undefined && (c.valor.eventos ?? []).length === 0) return { leitura: 'nada', bruto: c };
+    return { leitura: feito ? 'feito' : 'impedido', bruto: c };
   }
 
-  async function cancelar(p: CancelamentoNfeEmissor, o?: EnvioOpcoes): Promise<DesfechoCancelamentoNfe> {
-    conferirSinal(o?.signal, 'cancelar');
-    const busca: BuscaDoEvento = { tpEvento: CANCELAMENTO, situacao: 'cancelada' };
-    let nProt = p.nProt;
-    if (nProt === undefined) {
-      let rec: RecuperacaoEvento;
-      try {
-        rec = await recuperarEventoRegistrado(base.cliente, p.chave, CANCELAMENTO, undefined, o);
-      } catch (e) {
-        const f = falhaSemResposta(e, o?.signal);
-        if (f === undefined) throw e;
-        // Abortado antes de o pedido sair: nada foi enviado.
-        if (abortado(o?.signal)) throw f;
-        return { tipo: 'pendente', motivo: 'sem-resposta', causa: f };
-      }
-      // Já cancelada (a resposta de um pedido anterior se perdeu): o evento vem da consulta.
-      if (rec.registrado) return registrado(rec.evento, true, rec.consulta);
-      const c = rec.consulta;
-      const achado =
-        c.tipo === 'autorizado' && c.valor.situacao === 'autorizada' ? c.valor.protocolo?.nProt : undefined;
-      if (achado === undefined) {
-        // Chave recusada ou nota denegada: não há o que cancelar. Se a nota não consta, ou está cancelada sem o evento
-        // legível ou autorizada sem protocolo, ou se o serviço recusou a consulta, ela não decidiu: pode estar atrasada,
-        // e um pedido anterior pode ter cancelado. Com o `nProt`, o pedido sai, e quem decide é a SEFAZ.
-        const indefinida = consultaSemResposta('nfe', c) || naoConsta('nfe', c);
-        if ((c.tipo === 'recusado' && !indefinida) || c.tipo === 'denegado' || porSubstituicao(c))
-          return eventoRecusado(c, c);
-        return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
-      }
-      nProt = achado;
-    }
-    // A consulta do nProt levou tempo: abortado nela ou logo depois, o pedido não sai.
-    conferirSinal(o?.signal, 'cancelar');
-    let r: ResultadoEvento;
-    try {
-      r = await base.cliente.cancelar(
-        {
-          chave: p.chave,
-          nProt,
-          xJust: p.xJust,
-          ...(p.autor === undefined ? {} : { autor: p.autor }),
-        },
-        o,
-      );
-    } catch (e) {
-      const f = falhaSemResposta(e, o?.signal);
-      if (f === undefined) throw e;
-      return recuperar(p.chave, { erro: f }, busca, o);
-    }
-    switch (r.tipo) {
-      case 'autorizado':
-        return registrado(r.valor, false, r);
-      case 'recusado':
-        return recusaSemVeredito(r) ? indefinido(r, r) : recuperar(p.chave, r, busca, o);
-      default:
-        return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: r.cStat, xMotivo: r.xMotivo, bruto: r };
-    }
-  }
+  const classe = (cStat: string): ClasseDaRecusa => classeDaRecusa('nfe', cStat, CODIGOS.eventoJaRegistrado);
+  const eventoDe = (r: ResultadoEvento): EventoRegistrado | undefined =>
+    r.tipo === 'autorizado' ? r.valor : undefined;
 
-  async function cartaCorrecao(p: CartaCorrecaoPedido, o?: EnvioOpcoes): Promise<DesfechoCartaCorrecaoNfe> {
-    conferirSinal(o?.signal, 'cartaCorrecao');
+  const cancelar = (p: CancelamentoNfeEmissor, o?: EnvioOpcoes): Promise<DesfechoCancelamentoNfe> =>
+    pedirEvento<EventoRegistrado, Bruto, ResultadoEvento>({
+      operacao: 'cancelar',
+      sinal: o?.signal,
+      consultar: () => consultarEvento(p.chave, { tpEvento: CANCELAMENTO, situacao: 'cancelada' }, o),
+      nProt: p.nProt,
+      enviar: (nProt: string): Promise<ResultadoEvento> =>
+        base.cliente.cancelar(
+          { chave: p.chave, nProt, xJust: p.xJust, ...(p.autor === undefined ? {} : { autor: p.autor }) },
+          o,
+        ),
+      eventoDe,
+      classe,
+      registrado,
+    });
+
+  const cartaCorrecao = (p: CartaCorrecaoPedido, o?: EnvioOpcoes): Promise<DesfechoCartaCorrecaoNfe> => {
     // A sequência pode já ter outra correção registrada: só é a nossa com o mesmo texto.
     const busca: BuscaDoEvento = {
       tpEvento: CARTA_CORRECAO,
       nSeqEvento: p.nSeqEvento,
       confere: (e: EventoRegistrado): boolean => xCorrecaoDe(e.procEventoNFe) === p.xCorrecao,
     };
-    let r: ResultadoEvento;
-    try {
-      r = await base.cliente.cartaCorrecao(p, o);
-    } catch (e) {
-      const f = falhaSemResposta(e, o?.signal);
-      if (f === undefined) throw e;
-      return recuperar(p.chave, { erro: f }, busca, o);
-    }
-    switch (r.tipo) {
-      case 'autorizado':
-        return registrado(r.valor, false, r);
-      case 'recusado':
-        return recusaSemVeredito(r) ? indefinido(r, r) : recuperar(p.chave, r, busca, o);
-      default:
-        return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: r.cStat, xMotivo: r.xMotivo, bruto: r };
-    }
-  }
+    return pedirEvento<EventoRegistrado, Bruto, ResultadoEvento>({
+      operacao: 'cartaCorrecao',
+      sinal: o?.signal,
+      consultar: () => consultarEvento(p.chave, busca, o),
+      nProt: null,
+      enviar: () => base.cliente.cartaCorrecao(p, o),
+      eventoDe,
+      classe,
+      registrado,
+    });
+  };
 
   return {
     tipo: base.tipo,
