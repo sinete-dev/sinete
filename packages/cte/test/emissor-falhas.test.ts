@@ -191,9 +191,9 @@ describe('envio sem veredito: o 217 e a recusa que não julga o CT-e não libera
   // A recusa do conteúdo vale para os dois envios, que levam os mesmos bytes.
   const JULGA = ['519', '676'];
   // O que não diz nada do envio anterior: queda, exceção, duplicidade, serviço, SVC desligada, consumo, cadastro e base.
-  const NAO_JULGA = ['perde-ida', '999', '204', '218', '539', '108', '109', '114', '678', '203', '230', '661'];
+  const NAO_JULGA = ['perde-ida', '999', '204', '205', '218', '539', '108', '109', '114', '678', '203', '230', '661'];
   // Escritos aqui também, para a matriz falhar se um deles sair da tabela.
-  const TABELADOS = ['570', '228', '291', '563', '930', '520', '569', '652', '659'];
+  const TABELADOS = ['570', '228', '291', '563', '930', '520', '569', '652', '659', '231', '719'];
   // A do próprio CT-e já autorizado, a que depende do momento e a que depende de outro documento, inteiras.
   const MUDOU = [...tabela.talvezDoProprio, ...tabela.mudaComOMomento, ...tabela.mudaComOutroDocumento];
   const SEGUNDOS = [...JULGA, ...NAO_JULGA, ...TABELADOS, ...MUDOU] as Acao[];

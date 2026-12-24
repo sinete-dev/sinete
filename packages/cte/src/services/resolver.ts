@@ -67,7 +67,7 @@ function divergente(motivo: Recusado, consulta?: ResultadoConsulta): ResolucaoEn
 }
 
 /**
- * Resolve uma autorização sem resposta, ou respondida com 204, 539 ou 570, consultando a chave do CT-e assinado. `anterior` é
+ * Resolve uma autorização sem resposta, ou respondida com 204, 218, 539, 570 ou 999, consultando a chave do CT-e assinado. `anterior` é
  * o desfecho do envio, quando houve um.
  */
 export async function resolverEnvioSemResposta(

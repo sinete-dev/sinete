@@ -8,6 +8,7 @@ import type { CertificadoSintetico } from '@sinete/sefaz-sim';
 import { certificadoSintetico, pfxSintetico, transporteSim, URL_BASE_SIM } from '@sinete/sefaz-sim';
 import type { PedidoTransporte, PoliticaDeHosts } from '@sinete/transport';
 import tabela from '../src/data/emissor.json' with { type: 'json' };
+import matriz from '../src/data/matriz-regras.json' with { type: 'json' };
 import type { DesfechoCte, EmissorCte, EmissorCteOpcoes } from '../src/emissor/index.ts';
 import { criarEmissorCte, ehTransitorioCte, perfilCte } from '../src/emissor/index.ts';
 import type { DadosCte, DadosCteOs, DadosCteSimplificado } from '../src/index.ts';
@@ -336,6 +337,29 @@ describe('emitir e retomar', () => {
     const todos = listas.flat();
     expect(todos.filter((c) => rejeicaoCtePorCodigo(c) === undefined)).toEqual(['999']);
     expect(new Set(todos).size).toBe(todos.length);
+  });
+
+  test('a recusa que depende do cadastro ou da base só libera o número quando os dois envios a recebem', () => {
+    const destinos = [
+      ...tabela.duplicidade,
+      ...tabela.mudaComOMomento,
+      ...tabela.mudaComOutroDocumento,
+      ...tabela.mesmoXmlPodePassar,
+      ...tabela.mesmoXmlTalvezPasse,
+    ];
+    const naoSegura = new Set<string>();
+    for (const regras of Object.values(matriz.regras as Record<string, Record<string, string>>)) {
+      for (const [regra, situacao] of Object.entries(regras)) {
+        const cStat = regra.split('/').pop() as string;
+        // As regras 5.x e 6.x da Visão Geral, e as O e Q das NT, são de evento, que não passa pelo store.
+        if (situacao === 'cadastro' && !/^(5\.1\.\d|6\.\d\.1|[OQ]\d)/.test(regra) && !destinos.includes(cStat))
+          naoSegura.add(cStat);
+      }
+    }
+    // Chave referenciada que difere da registrada: antes de o outro documento existir, a recusa era a de inexistente.
+    const chaveDiferente = ['662', '671', '673', '691', '710', '749', '825', '884', '893', '952', '1032', '1075'];
+    // 832: compara com os municípios de um CT-e que já existe, e eles não mudam.
+    expect([...naoSegura].sort()).toEqual([...chaveDiferente, '832'].sort());
   });
 
   test('outra hora de emissão e outro cCT são o mesmo conteúdo para a barreira; outro valor não é', async () => {
