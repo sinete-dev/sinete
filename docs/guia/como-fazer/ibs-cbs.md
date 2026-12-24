@@ -561,7 +561,7 @@ const nota: DadosNfe = {
 - **O total segue a origem.** Se IBS e CBS somaram no total da nota original, somam no da devolução, para que o valor devolvido seja o cobrado. É interpretação do sinete: o artigo só fala da alíquota, e a regra da NT que confere a soma (VB01-10) ainda não tem data.
 - **Onde vale.** Devolução (`finNFe` 4), complementar (`finNFe` 2), notas de crédito 01, 03, 04 e 06 e notas de débito 04 e 09. São as que a NT 2025.002 v1.61 deixa fora da conferência de alíquota (exceção 2 da UB18-10, da UB37-10 e da UB56-20), então ela não as recusa por repetir a origem.
 - **Sem a origem.** Qualquer nota da lista acima emitida a partir de 01/01/2027 é calculada pela data e pelo regime de quem emite, e traz o aviso `devolucao_sem_origem`. O complemento, em março, de uma venda de janeiro sairia com IBS e CBS somados no total, embora a venda não os tenha cobrado, e a SEFAZ não recusa. A devolução, em janeiro, de uma compra de dezembro sairia com CBS de 10,4%, e a compra teve 0,9%. Com grupo pronto, as alíquotas são as que você informou, mas os tributos somam ou não no total pela data e pelo regime de quem emite, e o aviso vem do mesmo jeito.
-- **Venda à União.** A soma na CBS depende do mês de emissão da venda, que o sinete lê na chave de `referenciadas`. Sem a chave, vale o `fatoGerador`.
+- **Venda à União.** A soma na CBS depende do mês de emissão da venda, que o sinete lê na chave de `referenciadas`. Sem a chave, vale o `fatoGerador`. Vendas emitidas até 28/02/2027 e depois não cabem na mesma nota, e a montagem recusa a mistura com `combinacao_invalida`.
 - **Uma origem por nota.** Itens de notas com regimes diferentes vão em devoluções separadas.
 
 ## IBS e CBS na base do ICMS

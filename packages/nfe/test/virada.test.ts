@@ -183,6 +183,20 @@ describe('compra governamental da União', () => {
     // Vale a emissão da venda, que a chave traz, e não o fato gerador dela.
     expect(await p(devolucao('2702', '2027-03-05'))).toEqual([10.4, 0.05, 0.05]);
     expect(await p(devolucao('2703', '2027-02-20', PADRAO))).toEqual([10.5, 0, 0]);
+
+    // Vendas dos dois lados da data, uma por item, não cabem na mesma nota.
+    const porItem = (...meses: string[]): DadosNfe => {
+      const { referenciadas: _, ...d } = devolucao('2702', '2027-03-05');
+      const [i] = d.itens;
+      if (!i) throw new Error('sem item');
+      return { ...d, itens: meses.map((m) => ({ ...i, DFeReferenciado: { chaveAcesso: chaveDe(m) } })) } as DadosNfe;
+    };
+    await expect(p(porItem('2702', '2703'))).rejects.toThrow(/combinacao_invalida.*uma nota para cada período/);
+    expect(await p(porItem('2701', '2702'))).toEqual([10.4, 0.05, 0.05]);
+    expect(await p(porItem('2703', '2704'))).toEqual([10.5, 0, 0]);
+    // A outro ente a data não muda a alíquota, e a mistura passa.
+    const mista = porItem('2702', '2703');
+    await p({ ...mista, gCompraGov: { ...mista.gCompraGov, tpEnteGov: '2' } } as DadosNfe);
   });
 
   test('a partir de 01/03, os quatro regimes dão a redistribuição de 2027', async () => {
