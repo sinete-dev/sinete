@@ -23,11 +23,7 @@ async function emitirSemResposta(nCT: number, fase: 'antes' | 'depois', montagem
   console.log(nCT, (await emissor.emitir(`viagem-${nCT}`, { cte: { ...dados, nCT }, montagem })).tipo);
 }
 
-/** No seu sistema, grave a chave e avise alguém. */
-async function conferirDepois(ref: string, chave: string, cStat: string) {
-  const { cStat: consulta } = await emissor.cliente.consultar(chave);
-  console.log('conferir:', ref, 'recusado', cStat, '| a consulta da chave agora:', consulta);
-}
+const paraConferir = new Map<string, { chave: string; cStat: string }>(); // em produção, uma tabela do seu banco
 
 /** O que o agendador chama a cada 10 minutos. */
 async function job() {
@@ -41,8 +37,8 @@ async function job() {
     },
   });
   console.log('job:', JSON.stringify(r.desfechos));
-  // Os bytes destes já saíram do store, e nenhum outro gancho avisa.
-  for (const { ref, id, cStat } of r.recusadas) await conferirDepois(ref, id, cStat);
+  // Os bytes destes já saíram do store, e nenhum outro gancho avisa. Grave todas antes de qualquer chamada à rede.
+  for (const { ref, id, cStat } of r.recusadas) paraConferir.set(ref, { chave: id, cStat });
 }
 
 await emitirSemResposta(71, 'depois'); // a SEFAZ autorizou
@@ -61,4 +57,5 @@ await job();
 const tempo = contextoDeTempo({ emissao: relogioFixo(new Date(relogio.agora().getTime() - 167.9 * 3_600_000)) });
 await emitirSemResposta(74, 'antes', { tempo });
 await job();
+for (const [ref, { cStat }] of paraConferir) console.log('para conferir:', ref, cStat);
 await emissor.fechar();
