@@ -68,18 +68,19 @@ Monte a nota uma vez só para ler o total, com `pagamentoIgualTotal: true`. Nada
 
 ```ts
 import { contextoDeTempo, relogioDoSistema } from 'sinete/core';
-import { type DadosNfe, type MontarNfeOpcoes, montarNfe } from 'sinete/nfe';
+import type { MontagemNfe } from 'sinete/emissor/nfe';
+import { type DadosNfe, montarNfe } from 'sinete/nfe';
 
 declare const venda: DadosNfe;
-// As mesmas opções que o emissor recebe em `montagem`: regimeDaVirada, ibsCbsNaBaseDoIcms.
-declare const montagem: Pick<MontarNfeOpcoes, 'regimeDaVirada' | 'ibsCbsNaBaseDoIcms'>;
+// O mesmo objeto que você passa em `montagem` ao criar o emissor, inteiro.
+declare const montagem: MontagemNfe;
 
 const previa = await montarNfe(
   { ...venda, pagamento: { detPag: [{ tPag: '01', vPag: '0.00' }] } },
   {
+    tempo: contextoDeTempo({ emissao: relogioDoSistema }),
     ...montagem,
     ambiente: 'producao',
-    tempo: contextoDeTempo({ emissao: relogioDoSistema }),
     pagamentoIgualTotal: true,
   },
 );
@@ -87,6 +88,8 @@ if (!previa.ok) throw new Error(previa.ocorrencias.map((o) => o.mensagem).join('
 const { ICMSTot, vNFTot } = previa.valor.infNFe.total;
 const aCobrar = vNFTot ?? ICMSTot.vNF; // sem IBS, CBS nem IS, a nota não tem vNFTot
 ```
+
+Com opções diferentes das do emissor, a prévia pode dar outro total ou ser recusada: no Paraná, por exemplo, ela exige o `respTec`. Se a nota leva `montagem` própria no `emitir`, some-a também.
 
 Depois de receber, emita com os pagamentos de verdade. Se a data virar entre a prévia e a emissão, o total pode mudar, e a NFC-e paga a menos é recusada na montagem.
 
@@ -116,7 +119,7 @@ Depois de receber, emita com os pagamentos de verdade. Se a data virar entre a p
 
 O padrão continua o 1.01. Para ligar o 1.02, atualize primeiro o pacote em todos os processos que usam o mesmo store, inclusive os de retomada. Só depois, em outro deploy, passe `versaoLeiaute: '1.02'`. Um processo antigo poderia descartar uma nota que a Sefin aceitou.
 
-**No 1.01 também há um aviso novo.** A DPS com competência a partir de 01/10/2026 e sem `ibsCbs` escreve `ibs_cbs_ausente` no log a cada emissão. A nota sai igual. Veja [quem já precisa informar o grupo](nfse.md#ibs-e-cbs).
+**A DPS sem `ibsCbs` pode trazer um aviso novo.** Com competência a partir de 01/10/2026, o emissor escreve `ibs_cbs_ausente` no log a cada emissão: no 1.01, só em homologação, e no 1.02, também em produção. A montagem não recusa, mas a Sefin pode recusar com a E0855. No 1.01 em produção não há aviso, e a falta dele não diz que o grupo é dispensado. Veja [quem já precisa informar o grupo](nfse.md#ibs-e-cbs).
 
 ## ICMS-ST do Simples Nacional
 
