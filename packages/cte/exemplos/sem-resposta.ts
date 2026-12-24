@@ -24,8 +24,8 @@ async function enviar(assinado: string, reenvio = false): Promise<string> {
   const r = await cliente.autorizar(assinado).catch(duvida);
   const guardado = await guardar(r);
   if (guardado !== undefined) return guardado;
-  // 204, 539 e 570 falam de um CT-e que já existe, e o 999 pode vir depois da autorização: a consulta decide.
-  if (r?.tipo === 'recusado' && !['204', '539', '570', '999'].includes(r.cStat)) {
+  // Estes falam de um CT-e que já existe, e o 999 pode vir depois da autorização: a consulta decide.
+  if (r?.tipo === 'recusado' && !['204', '205', '218', '539', '570', '999'].includes(r.cStat)) {
     return reenvio ? `pendente, com o reenvio recusado: ${r.cStat}` : `recusado ${r.cStat}`;
   }
   return retomar(assinado, r, !reenvio);
