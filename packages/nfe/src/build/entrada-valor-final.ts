@@ -89,10 +89,13 @@ export function entradaDoValorFinal(det: TNFe_infNFe_det, contexto: ContextoDoVa
     monofasico: ibsCbs.minus(regular),
   });
 
-  const icms = [
+  // O PIS e a Cofins ainda saem em 2027 no fornecimento de antes da transição (`indTransicao408`). A ST deles soma por fora.
+  const noPreco = [
     ...['vICMS', 'vICMSMono', 'vFCP'].map((k) => somaCampo(imposto.ICMS, k)),
     ...['vICMSUFDest', 'vFCPUFDest'].map((k) => decimal(imposto.ICMSUFDest as Grupo, k)),
     decimal(imposto.ISSQN as Grupo, 'vISSQN'),
+    somaCampo(imposto.PIS, 'vPIS'),
+    somaCampo(imposto.COFINS, 'vCOFINS'),
   ];
   const noSimples = contexto.CRT === '1' || contexto.CRT === '2';
   const sn = noSimples ? [somaCampo(grupo?.gTribSN, 'vIBSSN'), somaCampo(grupo?.gTribSN, 'vCBSSN')] : [];
@@ -111,7 +114,7 @@ export function entradaDoValorFinal(det: TNFe_infNFe_det, contexto: ContextoDoVa
     ...(regular.isZero() ? [] : [semIs(baseIbsCbs)]),
     ...mono.devido.filter((m) => !m.valor.isZero()).map((m) => semIs(m.base)),
   ].map((b) => b.minus(vII));
-  const deducoes = somasDe(icms);
+  const deducoes = somasDe(noPreco);
   /** A base é o valor do item, com ou sem os tributos que não entram nela. */
   const casa = (base: Decimal, valor: Decimal): boolean =>
     deducoes.some((d) => !base.minus(valor.minus(d)).abs().gt(FOLGA));
@@ -133,7 +136,7 @@ export function entradaDoValorFinal(det: TNFe_infNFe_det, contexto: ContextoDoVa
     tributos,
     // Num grupo pronto com a base menor que o IS, a proporção passaria do próprio tributo.
     noProduto: noProduto.gt(tributos) ? tributos : noProduto,
-    dentroDoPreco: sum([...icms, ...sn]),
+    dentroDoPreco: sum([...noPreco, ...sn]),
     vProdLiq: parcela('vProdLiq'),
     vUnComFinal: contexto.vUnComFinal,
     descontoForaDaBase,

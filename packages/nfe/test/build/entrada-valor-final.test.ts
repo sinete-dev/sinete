@@ -375,6 +375,24 @@ describe('leitura do item', () => {
     expect(ler(det({}, { ICMS: { ICMS15: { vICMSMono: '6.00', vICMSMonoReten: '9.00' } } })).dentro).toBe('6.00');
   });
 
+  test('PIS e Cofins do item saem do líquido e contam na comparação da base, e a ST deles não', () => {
+    // 120,00 com ICMS de 21,60, PIS de 1,62 e Cofins de 7,48: o frete de 20,00 sem tributo é 20 × (1 − 30,70 ÷ 120).
+    const imposto = {
+      ICMS: { ICMS00: { vICMS: '21.60' } },
+      PIS: { PISAliq: { vPIS: '1.62' } },
+      COFINS: { COFINSAliq: { vCOFINS: '7.48' } },
+      PISST: { vPIS: '3.00' },
+      COFINSST: { vCOFINS: '4.00' },
+    };
+    const e = entradaDoValorFinal(det({ vFrete: '20.00' }, imposto), CTX);
+    expect(e.dentroDoPreco.toFixed(2)).toBe('30.70');
+    expect(valoresFinais(e).vFrete?.liquido.toFixed(2)).toBe('14.88');
+    // Base de 120,00 − 30,70 = 89,30, sem abater o desconto.
+    const g = { ...REGULAR, gIBSCBS: gIBSCBS('89.30', '0.04', '0.08', '10.40', '9.29') };
+    const d = det({ vFrete: '20.00', vDesc: '10.00' }, { ...imposto, IBSCBS: g });
+    expect(ler(d).fora).toBe(true);
+  });
+
   test('a parte por unidade não passa do IS do item', () => {
     // 1,00 × 9 daria 9,00, mais que os 5,00 do item.
     const d = det({}, { IBSCBS: REG, IS: { ...IS, qTrib: '9' } });
