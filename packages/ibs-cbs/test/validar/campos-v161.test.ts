@@ -185,7 +185,7 @@ describe('transição do art. 408 (indTransicao408)', () => {
 });
 
 describe('data da perda (dPerda)', () => {
-  const perda = { cst: '410', cClassTrib: '410029', base: '1000.00' };
+  const perda = { cst: '410', cClassTrib: '410030', base: '1000.00' };
   const estorno = { vIBSEstCred: '1.00', vCBSEstCred: '104.00' };
   const de07 = { op: { tpNFDebito: '07' }, doc: { finNFe: 6 as const, tpNFDebito: '07' } };
 
