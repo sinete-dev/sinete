@@ -12,4 +12,4 @@ Passe os bytes do arquivo original (`await readFile('empresa.pfx')`, com `readFi
 
 ## Armadilha
 
-Ler o arquivo como texto (`readFile(caminho, 'utf8')`) corrompe o binário: passe sempre o PFX como bytes. Um PFX legível de outro titular não causa este erro apenas por pertencer a outra pessoa ou empresa. Depois de abrir o arquivo com `abrirPfx` de `@sinete/cert`, confira `identity.cnpj` ou `identity.cpf` no objeto retornado. Esses campos podem ser `undefined` quando o documento não é identificado no certificado.
+Ler o arquivo como texto (`readFile(caminho, 'utf8')`) corrompe o binário: passe sempre o PFX como bytes. Um PFX legível de outro titular não causa este erro apenas por pertencer a outra pessoa ou empresa. Depois de abrir o arquivo com `abrirPfx` de `@sinete/cert`, confira `identidade.cnpj` ou `identidade.cpf` no objeto retornado. Esses campos podem ser `undefined` quando o documento não é identificado no certificado.

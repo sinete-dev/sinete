@@ -9,7 +9,7 @@ O `@sinete/da` gera documentos auxiliares a partir do XML, em PDF ou em HTML com
 | DAMDFE, documento auxiliar do Manifesto Eletrônico de Documentos Fiscais (MDF-e) | `damdfe` de `sinete/da/mdfe` | `mdfeProc`, XML do manifesto com o protocolo, ou `MDFe` assinado em contingência |
 | DACCe, documento auxiliar da Carta de Correção Eletrônica (CC-e) | `dacce` de `sinete/da/cce` | `procEventoNFe` da CC-e, XML do evento com o retorno do registro; a nota é opcional |
 | Documento auxiliar de qualquer evento registrado: CC-e, cancelamento (110111) e cancelamento por substituição (110112) da NF-e e da NFC-e; cancelamento (110111), encerramento (110112) e inclusão de condutor (110114) do MDF-e | `daEvento` de `sinete/da/evento` | `procEventoNFe` ou `procEventoMDFe` com o retorno do registro; a nota ou o manifesto são opcionais |
-| DANFSe v2, documento auxiliar da Nota Fiscal de Serviço Eletrônica (NFS-e) Nacional | `danfse` de `sinete/da/nfse` | `NFSe` autorizado pela Secretaria de Finanças Nacional (Sefin Nacional), com a Declaração de Prestação de Serviços (DPS) dentro |
+| DANFSe v2.1, documento auxiliar da Nota Fiscal de Serviço Eletrônica (NFS-e) Nacional | `danfse` de `sinete/da/nfse` | `NFSe` autorizado pela Secretaria de Finanças Nacional (Sefin Nacional), com a Declaração de Prestação de Serviços (DPS) dentro |
 
 ## Pelo emissor
 
@@ -56,7 +56,7 @@ const danfsePdf = gerarPdf(danfse(nfseXml));
 
 ## DANFSe
 
-Conforme a NT SE/CGNFS-e 008/2026, item 1, adotada pela implementação, a API de geração do DANFSe do Ambiente de Dados Nacional (ADN) foi suspensa em 03/08/2026. O DANFSe v2 é gerado localmente pelo `@sinete/da/nfse`, a partir do `NFSe` que a Sefin Nacional devolve na emissão ou na consulta.
+Conforme a NT SE/CGNFS-e 008/2026, item 1, adotada pela implementação, a API de geração do DANFSe do Ambiente de Dados Nacional (ADN) foi suspensa em 03/08/2026. O DANFSe v2.1 é gerado localmente pelo `@sinete/da/nfse`, a partir do `NFSe` que a Sefin Nacional devolve na emissão ou na consulta.
 
 ```ts
 import { danfse, gerarPdf } from 'sinete/da/nfse';

@@ -5,7 +5,7 @@
  *
  * Diferenças que vêm do protocolo: a chave da NFS-e só existe depois da geração, então o `id` dos bytes gravados é o
  * Id da DPS; a Sefin não tem pendência de lote nem denegação (o desfecho é gerada, recusada, pendente por falta de
- * resposta ou divergente); a duplicidade é a E0014, conferida pela consulta da DPS. O PDF é o DANFSe v2 gerado aqui
+ * resposta ou divergente); a duplicidade é a E0014, conferida pela consulta da DPS. O PDF é o DANFSe v2.1 gerado aqui
  * pelo `@sinete/da/nfse` (NT SE/CGNFS-e 008/2026), porque a API de geração do ADN foi suspensa em 03/08/2026. A
  * substituição é uma DPS com o grupo `substituicao`, enviada pelo mesmo caminho: a Sefin gera a nova NFS-e e registra
  * sozinha o cancelamento por substituição da anterior.
@@ -325,7 +325,7 @@ export interface EmissorNfse extends Emissor<DadosDps, ClienteNfse, NfseGerada, 
    */
   cancelar(pedido: CancelamentoNfseEmissor, opcoes?: OperacaoNfseOpcoes): Promise<DesfechoCancelamentoNfse>;
   /**
-   * PDF do DANFSe v2 a partir do XML da NFS-e: o `proc` do desfecho autorizado, o que o `aoDecidir` guardou (`opcoes`
+   * PDF do DANFSe v2.1 a partir do XML da NFS-e: o `proc` do desfecho autorizado, o que o `aoDecidir` guardou (`opcoes`
    * são as do `danfse` do `@sinete/da/nfse`). Nada vai à rede.
    */
   pdf(nfse: string, opcoes?: PdfNfseOpcoes): Promise<Uint8Array>;
