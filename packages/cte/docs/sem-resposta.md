@@ -58,7 +58,7 @@ async function retomar(assinado: string, anterior?: ResultadoAutorizacao, reenvi
 }
 ```
 
-`enviar` e `retomar` são separados de propósito. A recusa só é definitiva no primeiro envio daqueles bytes. Depois de um envio sem resposta ela não prova nada, nem logo depois de a consulta responder 217 (não consta): o primeiro envio ainda pode ser autorizado, e a SEFAZ responde 108 (serviço parado) ou 678 (consumo indevido) antes de olhar o CT-e. Por isso, o reenvio recusado fica `pendente`, e quem volta a um CT-e sem decisão chama `retomar`, nunca `enviar`.
+`enviar` e `retomar` são separados de propósito. Depois de um envio sem resposta, a recusa do reenvio pode não dizer nada do primeiro, nem logo depois de a consulta responder 217 (não consta): ele ainda pode ser autorizado, e a SEFAZ responde 108 (serviço parado) ou 678 (consumo indevido) antes de olhar o CT-e. [Só a recusa do conteúdo](#sem-o-emissor) vale para os dois. O programa não separa as duas: todo reenvio recusado fica `pendente`, e quem volta a um CT-e sem decisão chama `retomar`, nunca `enviar`.
 
 Se o reenvio continua recusado, veja [se a dúvida não acaba](#se-a-dúvida-não-acaba).
 
@@ -315,14 +315,14 @@ Um envio ficou sem resposta, a consulta responde 217 e o reenvio volta com uma r
 
 ### Sem o emissor
 
-Só a recusa do conteúdo, como a do CFOP (676), vale para os dois envios. A do serviço, do prazo, do cadastro ou de outro documento pode ter vindo depois de o primeiro ser autorizado. O emissor separa as duas. O `sem-resposta.ts`, mais simples, deixa toda recusa do reenvio como `pendente`.
+A recusa do conteúdo, como a do CFOP (676), encerra a dúvida e libera o número: os bytes são os mesmos, então ela vale para todos os envios. A do serviço, do prazo, do cadastro ou de outro documento pode ter vindo depois de o primeiro ser autorizado. O emissor separa as duas. O `sem-resposta.ts`, mais simples, deixa toda recusa do reenvio como `pendente`.
 
 Para saber se algum envio ficou sem resposta, anote cada um **antes** de ele sair:
 
 - **Feche a anotação**, com o `cStat` recebido, só quando o corpo da resposta é o retorno da recepção, legível e com esse código.
 - **Deixe aberta** em todo o resto: queda, erro HTTP, falha SOAP, corpo ilegível ou cortado, e o processo que morreu no meio do envio.
 
-Há dúvida quando uma anotação ficou aberta ou não existe, mesmo que um envio posterior tenha sido respondido. Também há quando algum envio, não só o último, voltou com 204, 205, 218, 539, 570 ou 999: a SEFAZ pode ter o CT-e.
+Sem uma recusa do conteúdo, há dúvida quando uma anotação ficou aberta ou não existe, mesmo que um envio posterior tenha sido respondido. Também há quando algum envio, não só o último, voltou com 204, 205, 218, 539, 570 ou 999: a SEFAZ pode ter o CT-e.
 
 ## Armadilhas
 
