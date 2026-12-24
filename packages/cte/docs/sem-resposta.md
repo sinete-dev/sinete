@@ -195,29 +195,34 @@ import { prepararSimulador } from './simulador.ts';
 
 const { gerarPfx, relogio, sim } = await prepararSimulador();
 const store = criarMemoriaStore({ relogio }); // em produção, um TransmissaoStore sobre o seu banco
+const viagens = new Map<string, { chave: string; estado: string }>(); // em produção, a tabela do seu sistema
 const emissor = await criarEmissorCte({
   ...(await gerarPfx()),
   relogio, // só no simulador
   uf: 'MT',
   ambiente: 'homologacao',
   store,
-  aoDecidir: (registro, desfecho) => console.log('guardar', registro.ref, desfecho.tipo),
+  aoDecidir: ({ ref, id }, desfecho) => {
+    viagens.set(ref, { chave: id, estado: desfecho.tipo });
+    console.log('guardar', ref, desfecho.tipo);
+  },
 });
 
 async function emitirSemResposta(nCT: number, fase: 'antes' | 'depois', entrada = dados) {
   sim.injetarFalha({ tipo: 'derrubar', fase }, { servico: 'CTeRecepcaoSincV4' });
   sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'CTeConsultaV4' });
-  console.log(nCT, (await emissor.emitir(`viagem-${nCT}`, { ...entrada, nCT })).tipo);
+  const d = await emissor.emitir(`viagem-${nCT}`, { ...entrada, nCT });
+  viagens.set(`viagem-${nCT}`, { chave: d.id, estado: d.tipo });
+  console.log(nCT, d.tipo);
 }
-
-// Em produção, duas marcas no seu banco.
-const paraCorrigir = new Map<string, { chave: string; cStat: string }>();
-const paraConferir = new Map<string, { chave: string; cStat: string }>();
 
 /** Os bytes das recusadas já saíram do store, e nenhum outro gancho avisa. Na `incerta`, o descarte falhou. */
 function registrar(resumo?: ResumoRetomada) {
   for (const { ref, id, cStat, incerta } of resumo?.recusadas ?? []) {
-    (incerta ? paraConferir : paraCorrigir).set(ref, { chave: id, cStat });
+    const viagem = viagens.get(ref);
+    // Enquanto o lote rodava, alguém pode ter emitido o corrigido com a mesma ref: aí a chave é outra.
+    if (viagem?.chave !== id || !['pendente', 'conferir'].includes(viagem.estado)) continue;
+    viagens.set(ref, { chave: id, estado: incerta ? 'conferir' : `recusado ${cStat}` });
   }
 }
 
@@ -258,7 +263,7 @@ const { IE, xNome, CRT, endereco } = dados.emitente;
 const outraEmpresa = { CNPJ: '11444777000161', IE, xNome, CRT, endereco };
 await emitirSemResposta(74, 'antes', { ...dados, emitente: outraEmpresa });
 await job();
-for (const [ref, { cStat }] of paraCorrigir) console.log('para corrigir:', ref, cStat);
+for (const [ref, { estado }] of viagens) console.log(ref, estado);
 await emissor.fechar();
 ```
 
@@ -278,12 +283,15 @@ guardar viagem-73 autorizado
 job: {"resolvida":1}
 74 pendente
 job: {"recusada":1}
-para corrigir: viagem-74 213
+viagem-71 autorizado
+viagem-72 autorizado
+viagem-73 autorizado
+viagem-74 recusado 213
 ```
 
 - **`usarEmissor`** entrega o emissor de cada registro. Com um certificado só, é sempre o mesmo. Com vários emitentes, escolha pelo registro, como em [retomar documentos pendentes](../../../docs/guia/como-fazer/retomada.md).
 - **O intervalo** precisa ser maior que 7 minutos. Depois desse tempo a execução não começa outra retomada, mas termina a que está em curso, então duas execuções ainda podem se encontrar. A trava do store impede o envio duplo. O job pega até 5 CT-e por vez, parados há pelo menos 5 minutos.
-- **`recusadas`** lista os CT-e que a SEFAZ recusou de vez, com `ref`, `id` (a chave), `meta`, `cStat` e `xMotivo`. Grave a lista inteira no seu sistema antes de qualquer outra chamada. Nem `aoDecidir` nem `aoAlertar` são chamados para eles. No programa, é o 74. O job só reenvia o que já tinha ficado sem decisão, e o emissor só devolve `recusado` nesse caso quando a recusa é do conteúdo, que vale também para o primeiro envio, porque os bytes são os mesmos. O número está livre: corrija e emita de novo com a mesma `ref`, ou, se for um off-line que já saiu com a carga, [com a mesma chave](contingencia.md#se-o-off-line-for-recusado). A recusa que não diz nada do primeiro envio, como a 228 (prazo), fica em `sem-desfecho`, com os bytes no store. Com `incerta: true`, o banco falhou no descarte, e os bytes podem continuar lá: não libere o número por ela, consulte a chave antes. Se `retomarPendentes` lançar, `resumoParcial(erro)` devolve a lista até ali. Se o processo morrer antes de você ler a lista, ela se perde: trate como dúvida o CT-e que o seu sistema tem como pendente e que não está mais no store.
+- **`recusadas`** lista os CT-e que a SEFAZ recusou de vez, com `ref`, `id` (a chave), `meta`, `cStat` e `xMotivo`. Grave a lista inteira no seu sistema antes de qualquer outra chamada, e só marque o CT-e que ainda está pendente com a mesma chave: o corrigido pode ter saído com aquela `ref` enquanto o lote rodava. Nem `aoDecidir` nem `aoAlertar` são chamados para eles. No programa, é o 74. O job só reenvia o que já tinha ficado sem decisão, e o emissor só devolve `recusado` nesse caso quando a recusa é do conteúdo, que vale também para o primeiro envio, porque os bytes são os mesmos. O número está livre: corrija e emita de novo com a mesma `ref`, ou, se for um off-line que já saiu com a carga, [com a mesma chave](contingencia.md#se-o-off-line-for-recusado). A recusa que não diz nada do primeiro envio, como a 228 (prazo), fica em `sem-desfecho`, com os bytes no store. Com `incerta: true`, o banco falhou no descarte, e os bytes podem continuar lá: não libere o número por ela, consulte a chave antes. Se `retomarPendentes` lançar, `resumoParcial(erro)` devolve a lista até ali. Se o processo morrer antes de você ler a lista, ela se perde: trate como dúvida o CT-e que o seu sistema tem como pendente e que não está mais no store.
 - **`desfechos`** conta o resultado de cada retomada. Em `resolvida`, o CT-e foi guardado, ou a gravação já tinha saído. Em `recusada`, a SEFAZ recusou. Em `sem-desfecho`, os bytes continuam no store: o CT-e está `pendente` ou `divergente`, ou a retomada lançou erro.
 - **`aoAlertar`** é chamado na terceira tentativa sem desfecho e, para o `divergente`, já na primeira, porque tentar de novo não resolve. Depois dele, o job tenta aquele CT-e uma vez por hora. **Ele vem uma vez só por gravação:** se o motivo mudar depois, não há outro alerta, então mostre também os parados na sua tela. O quarto argumento traz um `motivo` e uma `mensagem`, mas no CT-e eles não dizem que o número está preso. Decida pelo segundo argumento:
 
