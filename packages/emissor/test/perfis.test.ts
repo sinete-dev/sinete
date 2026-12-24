@@ -219,10 +219,10 @@ describe('perfil da NFS-e', () => {
     });
     const dup = await enviar({ autorizar: [lista('E0046', 'E0014')], consultarDps: [undefined] });
     expect(dup).toMatchObject({ tipo: 'pendente', anterior: { cStat: 'E0014' } });
-    const lcr = await enviar({ autorizar: [timeout(), lista('E0080', 'E1206')], consultarDps: [undefined] });
+    const lcr = await enviar({ autorizar: [timeout(), lista('E0096', 'E1206')], consultarDps: [undefined] });
     expect(lcr).toMatchObject({ tipo: 'pendente', cStat: 'E1206' });
     // Na primeira resposta, a recusa é a da Sefin, com o primeiro código.
-    expect(await enviar({ autorizar: [lista('E0080', 'E1206')] })).toMatchObject({ tipo: 'recusado', cStat: 'E0080' });
+    expect(await enviar({ autorizar: [lista('E0096', 'E1206')] })).toMatchObject({ tipo: 'recusado', cStat: 'E0096' });
   });
 
   test('recusa comum; duplicidade no reenvio; reenvio sem resposta', async () => {

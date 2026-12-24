@@ -7,16 +7,16 @@
 
 | O reenvio volta com | Exemplos | Desfecho |
 | --- | --- | --- |
-| Recusa do conteúdo, que compara só campos do próprio documento | 532 (total do ICMS), 208 (CNPJ do destinatário inválido), E0431 (desconto maior que o serviço) | `recusado`, com o número livre |
-| Qualquer outra | 305, 778, 225, 1041, 673 no MDF-e, E0240 na NFS-e, código novo | `pendente`, com o XML guardado |
+| Recusa do conteúdo, que compara só campos do próprio documento | 483 (desconto maior que o produto), 237 (CPF do destinatário inválido), E0431 (desconto maior que o serviço) | `recusado`, com o número livre |
+| Qualquer outra | 305, 778, 225, 532, 1041, 673 no MDF-e, E0240 na NFS-e, código novo | `pendente`, com o XML guardado |
 
 **Na primeira resposta ao envio nada muda:** toda rejeição que era `recusado` continua, com o número livre.
 
-**O custo: o número preso fica mais comum depois de uma queda.** Antes, um erro de NCM ou de IBS e CBS no reenvio liberava o número para a nota corrigida. Agora `emitir` com a mesma `ref` reenvia o XML gravado, ignora a correção e diz isso em `entradaIgnorada`. O que fazer:
+**O custo: o número preso fica mais comum depois de uma queda.** Antes, um erro de NCM, de conta de imposto ou de IBS e CBS no reenvio liberava o número para a nota corrigida. Agora `emitir` com a mesma `ref` reenvia o XML gravado, ignora a correção e diz isso em `entradaIgnorada`. O que fazer:
 
 - **Trate `reenvio-recusado` no `aoAlertar`.** O aviso agora sai para todos esses códigos, inclusive os desconhecidos, na segunda recusa.
 - **Leve o caso ao atendimento.** Não apague o XML para liberar o número: a consulta que não acha a chave não prova que o envio se perdeu. O guia da retomada tem o passo a passo, com o que conferir no portal e o que levar ao suporte da SEFAZ e ao contador.
 - **NFC-e: ligue a contingência off-line.** Com `contingencia: { automatica: true }` no `criarEmissorNfe`, a venda feita durante a queda sai com `tpEmis` 9, é impressa na hora e não fica à espera da resposta de um envio. Sem ela, toda nota da queda corre o risco.
-- **Valide antes de emitir.** A NFC-e que a contingência automática gravou sem enviar é transmitida pela retomada, e o store não diz se algum envio saiu antes. Se essa transmissão for rejeitada por NCM, cadastro ou IBS e CBS, o número também fica preso. O mesmo vale para o EPEC e o formulário de segurança transmitidos por `retomar`. As `ocorrencias` da montagem pegam boa parte desses erros antes da venda.
+- **Valide antes de emitir.** A NFC-e que a contingência automática gravou sem enviar é transmitida pela retomada, e o store não diz se algum envio saiu antes. Se essa transmissão for rejeitada por NCM, cadastro, conta de imposto ou IBS e CBS, o número também fica preso. O mesmo vale para o EPEC e o formulário de segurança transmitidos por `retomar`. As `ocorrencias` da montagem pegam boa parte desses erros antes da venda.
 
 Nada muda no store: nenhum método, coluna ou migration.

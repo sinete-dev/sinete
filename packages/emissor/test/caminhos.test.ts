@@ -204,6 +204,12 @@ describe('recusas do conteúdo', () => {
     },
   );
 
+  test('os descartados na classificação não voltam para a lista (o catálogo não traz a coluna Obrig./Facul.)', () => {
+    for (const [motivo, porTipo] of Object.entries(tabela.foraDoConteudo))
+      for (const [tipo, codigos] of Object.entries(porTipo as Record<Tipo, string[]>))
+        expect([motivo, codigos.filter((c) => Object.hasOwn(cstat[tipo as Tipo].doConteudo, c))]).toEqual([motivo, []]);
+  });
+
   test.each(['nfe', 'mdfe', 'nfse'] as const)('%s: nenhum está também entre os que seguram', (tipo) => {
     const c = cstat[tipo];
     const seguram = new Set<string>([
@@ -222,13 +228,13 @@ describe('recusas do conteúdo', () => {
       documento: 'nfse',
       tipo: 'recusado',
       id: '1',
-      cStat: 'E0080',
+      cStat: 'E0096',
       xMotivo: 'x',
       bruto: undefined,
     };
     const erro = (codigo: string) => ({ codigo, descricao: codigo });
-    expect(manterReenviado('nfse', d, [erro('E0080'), erro('E0431')]).tipo).toBe('recusado');
-    expect(manterReenviado('nfse', d, [erro('E0080'), erro('E7777')])).toMatchObject({
+    expect(manterReenviado('nfse', d, [erro('E0096'), erro('E0431')]).tipo).toBe('recusado');
+    expect(manterReenviado('nfse', d, [erro('E0096'), erro('E7777')])).toMatchObject({
       tipo: 'pendente',
       cStat: 'E7777',
     });
