@@ -842,7 +842,8 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   // Um instante de fato gerador por montagem: o mesmo vai para a calculadora e para a regra de composição do vItem.
   const fatoGerador = opcoes.tempo.fatoGerador.agora();
   // O ponto único de quando IBS e CBS são cobrados na nota: decide o vItem, o vNFTot e a base do ICMS.
-  const somaTributosNoItem = diaBrasilia(fatoGerador) >= reforma.vItemSomaTributosDesde;
+  // O dia é o do fuso do dhEmi, o mesmo que a calculadora recebe: o total e a alíquota não podem ler dias diferentes.
+  const somaTributosNoItem = formatarDh(fatoGerador, offset).slice(0, 10) >= reforma.vItemSomaTributosDesde;
   const ibsCbsNoIcms = somaTributosNoItem && opcoes.ibsCbsNaBaseDoIcms === true;
   const dhEmi = formatarDh(agora, offset);
   const aamm = dhEmi.slice(2, 4) + dhEmi.slice(5, 7);
@@ -1080,7 +1081,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   let aliquotasInformadas: readonly AliquotaIbsCbsInformada[] = [];
   // Com item classificado, a B25.1-30 é da calculadora, com as regras das opções dela. Sem nenhum, ela não roda.
   if (classificados.length === 0 && !nfce) {
-    notaDeDebitoBloqueada(entrada, finNFeIn, { ambiente: opcoes.ambiente, emissao: diaBrasilia(agora) }, issues);
+    notaDeDebitoBloqueada(entrada, finNFeIn, { ambiente: opcoes.ambiente, emissao: dhEmi.slice(0, 10) }, issues);
   }
   if (classificados.length > 0) {
     const calculadora = opcoes.ibsCbs ?? calculadoraPadrao();
@@ -1174,6 +1175,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     const notaDoPedido: PedidoIbsCbsNota = {
       fatoGerador,
       emissao: agora,
+      deslocamentoMin: offset,
       ambiente: opcoes.ambiente,
       mod,
       tpNF: entrada.tpNF,
@@ -1401,7 +1403,14 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     (m) => m.v.vProd,
     (m) => m.indTot && m.issqn,
   );
-  const vNF = itens.reduce((acc, m) => acc.plus(composicao(m, m.indTot && !m.issqn)), Decimal.ZERO).plus(vServ);
+  // Internação da Zona Franca: com nDPI em qualquer item, o vII total é zero (NT 2025.002 v1.61, W11-10, rejeição 601), e
+  // o vNF soma esse total (W16-10, 610). O II continua no item e no vItem, que a VB01-10 soma sem exceção.
+  const comDpi = entrada.itens.some((it) => it.produto.nDPI !== undefined);
+  const vIITot = comDpi ? Decimal.ZERO : soma((m) => m.v.vII);
+  const vNF = itens
+    .reduce((acc, m) => acc.plus(composicao(m, m.indTot && !m.issqn)).minus(m.v.vII), Decimal.ZERO)
+    .plus(vIITot)
+    .plus(vServ);
   const S = (x: Decimal): string => ctx.s(x, D1302);
   const mono = itens.some((m) => m.icms.mono);
   const ufDest = itens.some((m) => m.temUfDest);
@@ -1427,7 +1436,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     vFrete: S(soma((m) => m.v.vFrete)),
     vSeg: S(soma((m) => m.v.vSeg)),
     vDesc: S(soma((m) => m.v.vDesc)),
-    vII: S(soma((m) => m.v.vII)),
+    vII: S(vIITot),
     vIPI: S(soma((m) => m.v.vIPI)),
     vIPIDevol: S(soma((m) => m.v.vIPIDevol)),
     vPIS: S(soma((m) => m.v.vPIS, icmsItens)),

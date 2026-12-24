@@ -65,7 +65,10 @@ export interface CalculadoraIbsCbsOpcoes {
    * de emissão e no ambiente. `false` desliga; `{ rules }` troca a lista.
    */
   readonly regras?: false | { readonly regras?: readonly Regra[]; readonly ignorarAtivacao?: boolean };
-  /** Fuso do local da operação para a data civil do fato gerador, em minutos. Padrão: Brasília (-180). */
+  /**
+   * Fuso em que a calculadora lê o dia do fato gerador e o da emissão, em minutos, para o pedido que não o traz. O do
+   * `montarNfe` sempre traz o do `dhEmi`, que prevalece: o total da nota segue o mesmo dia. Sem os dois, Brasília (-180).
+   */
   readonly deslocamentoMin?: number;
 }
 
@@ -387,12 +390,14 @@ function calcularCom(
     itens: classificados,
   };
   const time = contextoDeTempo({ emissao: relogioFixo(nota.emissao), fatoGerador: relogioFixo(nota.fatoGerador) });
+  const deslocamentoMin = nota.deslocamentoMin ?? options.deslocamentoMin;
+  const fuso = deslocamentoMin === undefined ? {} : { deslocamentoMin };
   const calc = (o: OperacaoClassificada): Roc =>
     calcular(o, {
       dataset,
       aliquotas: rates,
       tempo: time,
-      ...(options.deslocamentoMin === undefined ? {} : { deslocamentoMin: options.deslocamentoMin }),
+      ...fuso,
     });
   let roc: Roc;
   try {
@@ -446,7 +451,7 @@ function calcularCom(
       tempo: time,
       ambiente: nota.ambiente,
       aliquotas: rates,
-      ...(options.deslocamentoMin === undefined ? {} : { deslocamentoMin: options.deslocamentoMin }),
+      ...fuso,
       ...(options.regras?.regras === undefined ? {} : { regras: options.regras.regras }),
       ...(options.regras?.ignorarAtivacao === undefined ? {} : { ignorarAtivacao: options.regras.ignorarAtivacao }),
     });
