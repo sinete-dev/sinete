@@ -91,7 +91,7 @@ else agendarNovaTentativa(chave, r.motivo);
 ```
 
 - `nSeqEvento` começa em 1 e cresce a cada condutor incluído no mesmo MDF-e. Guarde o número usado: a repetição de um pedido `pendente` vai com o mesmo número e o mesmo condutor.
-- **Resposta perdida.** A recuperação é a do encerramento. O evento volta como `registrado` com `recuperado: true` quando a consulta mostra este `nSeqEvento` com este nome e CPF. Se o número já foi usado com outro condutor, o desfecho é `recusado` com o 631: repita com o próximo.
+- **Resposta perdida.** A recuperação é a do encerramento. O evento volta como `registrado` com `recuperado: true` quando a consulta mostra este `nSeqEvento` com este nome e CPF. Se o número já foi usado com outro condutor, o desfecho é `recusado` com o 631: repita com o próximo. Se o MDF-e já está encerrado ou cancelado e a consulta não traz nenhum evento, sai `pendente`: nada prova se a inclusão foi registrada.
 
 ## Contingência off-line
 
