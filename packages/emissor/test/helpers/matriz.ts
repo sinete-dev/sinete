@@ -67,6 +67,8 @@ export type Falha =
   | 'sem-evento'
   /** A SEFAZ responde a consulta como antes do evento: ela ainda não o mostra. */
   | 'evento-atrasado'
+  /** A SEFAZ responde a consulta com os outros eventos da NF-e, e a carta de correção ainda não aparece. */
+  | 'carta-atrasada'
   /** A SEFAZ recusa com este código, sem processar. */
   | `recusa ${string}`;
 
@@ -316,6 +318,15 @@ export function mundo(doc: Doc, certs: Certs): Mundo {
           if (doc === 'nfse') return { ...troca(PAGINA, '{}'), status: 404 };
           const semEvento = r.texto().replaceAll(/<(procEvento(?:NFe|MDFe))[ >].*<\/\1>/gs, '');
           return troca(r, semEvento.replace(/<cStat>(?:101|132)</, '<cStat>100<'));
+        }
+        case 'carta-atrasada': {
+          const r = await sefaz.transporte.enviar(pedido);
+          const semCarta = r
+            .texto()
+            .replaceAll(/<procEventoNFe[ >].*?<\/procEventoNFe>/gs, (x) =>
+              x.includes('<tpEvento>110110</tpEvento>') ? '' : x,
+            );
+          return troca(r, semCarta);
         }
         case '999-depois':
           await sefaz.transporte.enviar(pedido);

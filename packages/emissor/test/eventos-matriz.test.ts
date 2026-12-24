@@ -25,6 +25,17 @@ describe('decidirEvento, a tabela inteira', () => {
     impedido: ['recusado', 'pendente', 'pendente', 'pendente', 'recusado', 'recusado'],
     nada: ['pendente', 'pendente', 'pendente', 'pendente', 'pendente', 'pendente'],
   };
+  test('573 da CC-e: só a própria sequência na consulta decide', () => {
+    const leituras: readonly LeituraDoEvento[] = ['este', 'outro', 'livre', 'feito', 'impedido', 'nada'];
+    expect(leituras.map((l) => decidirEvento('repetido', l))).toEqual([
+      'registrado',
+      'recusado',
+      'pendente',
+      'pendente',
+      'pendente',
+      'pendente',
+    ]);
+  });
   test.each(Object.entries(tabela))('consulta: %s', (leitura, esperado) => {
     expect(PEDIDOS.map((p) => decidirEvento(p, leitura as LeituraDoEvento))).toEqual([...esperado] as never);
   });
