@@ -10,16 +10,17 @@ O documento impresso antes da autorização (NFC-e e MDF-e off-line, NF-e em for
 
 Nesses casos o desfecho passa de `recusado` para `pendente`, com `motivo: 'consulta-indefinida'` e o `cStat`. Alguns esperam uma ação, e o guia da retomada diz qual e como avisar quem resolve. A recusa que pede correção continua `recusado`. Esta mudança não alcança a emissão normal nem a SVC, que mudam em outra nota desta versão, a do 999.
 
-**Quem emite NFC-e ou MDF-e off-line precisa mudar o código que imprime.** O guia da 0.9.1 imprimia em todo `pendente`. O mesmo código compila nesta versão e passa a entregar o DANFC-e, ou a liberar a viagem, do documento que a SEFAZ acabou de recusar com um dos códigos acima. Imprima só no primeiro `emitir` daquela `ref`, quando a SEFAZ não respondeu ou não processou:
+**Quem emite NFC-e ou MDF-e off-line precisa mudar o código que imprime.** O guia da 0.9.1 imprimia em todo `pendente`. O mesmo código compila nesta versão e passa a entregar o DANFC-e, ou a liberar a viagem, do documento que a SEFAZ acabou de recusar com um dos códigos acima. Imprima só quando a SEFAZ não respondeu ou não processou, e nenhuma tentativa anterior foi recusada:
 
 ```ts
 // Consumo indevido: 656 na NFC-e, 678 no MDF-e
-const codigos = ['108', '109', '999', modelo === 'MDF-e' ? '678' : '656'];
-const recusa = d.tipo === 'pendente' ? (d.anterior?.cStat ?? d.cStat) : undefined;
-const semServico = d.tipo === 'pendente' && !d.entradaIgnorada && (recusa === undefined || codigos.includes(recusa));
+const semServico = ['108', '109', '999', modelo === 'MDF-e' ? '678' : '656'];
+const cStat = d.tipo === 'pendente' ? (d.anterior?.cStat ?? d.cStat) : undefined;
+if (cStat !== undefined && !semServico.includes(cStat)) await guardarRecusa(tipo, ref, cStat); // no seu banco
+const podeImprimir = d.tipo === 'pendente' && (await lerRecusa(tipo, ref)) === undefined;
 ```
 
-Com `entradaIgnorada`, já houve um envio antes, e a recusa dele pode não aparecer no desfecho: sem rede, o `cStat` vem vazio. Se você precisa imprimir numa segunda tentativa, guarde o `cStat` de cada desfecho e confira o último.
+Guarde a recusa de toda tentativa, a do `emitir`, a do `retomar` e a do job de retomada. Numa nova tentativa sem rede, ou com 108, o desfecho não conta a recusa anterior. Apague a marca quando o desfecho deixar de ser `pendente`.
 
 Nos outros códigos, resolva a causa e chame `retomar` antes de entregar a nota ou liberar a viagem.
 

@@ -62,6 +62,10 @@ O QR Code muda nesse modo. Na versão 3, além da chave, da versão e do ambient
 ```ts
 import { danfce, gerarPdf } from 'sinete/da/nfce';
 
+// No seu banco, por tipo e `ref`: a recusa que ainda não foi resolvida.
+declare function guardarRecusa(tipo: string, ref: string, cStat: string): Promise<void>;
+declare function lerRecusa(tipo: string, ref: string): Promise<string | undefined>;
+
 const d = await nfce.emitir('cupom-2', {
   ...venda,
   modelo: '65',
@@ -74,17 +78,19 @@ const d = await nfce.emitir('cupom-2', {
     xJust: 'SEM CONEXAO COM A SEFAZ AUTORIZADORA',
   },
 });
-// Sem resposta ou com o serviço parado. Outro cStat (781, por exemplo) é uma recusa a resolver, e a nota não sai.
-// Com `entradaIgnorada`, já houve um envio antes, e a recusa dele pode não aparecer aqui: não imprima por este desfecho.
-const recusa = d.tipo === 'pendente' ? (d.anterior?.cStat ?? d.cStat) : undefined;
-const semServico =
-  d.tipo === 'pendente' && !d.entradaIgnorada && (recusa === undefined || ['108', '109', '656', '999'].includes(recusa));
-if (semServico) {
+// Os códigos em que a SEFAZ não processou (656 é o consumo indevido). Outro cStat (781, por exemplo) é uma recusa a resolver.
+const semServico = ['108', '109', '656', '999'];
+const cStat = d.tipo === 'pendente' ? (d.anterior?.cStat ?? d.cStat) : undefined;
+if (cStat !== undefined && !semServico.includes(cStat)) await guardarRecusa('nfe', 'cupom-2', cStat);
+// Vale a recusa guardada, e não só este desfecho: numa nova tentativa sem rede, ele não conta a recusa anterior.
+if (d.tipo === 'pendente' && (await lerRecusa('nfe', 'cupom-2')) === undefined) {
   // A SEFAZ não autorizou agora: o DANFC-e sai dos bytes gravados, com "EMITIDA EM CONTINGÊNCIA".
   const gravado = await store.ler('nfe', 'cupom-2');
   if (gravado !== undefined) await imprimir(gerarPdf(danfce(gravado.xml)));
 }
 ```
+
+**Guarde a recusa de toda tentativa,** a do `emitir`, a do `retomar` e a do job de [retomada](retomada.md), antes de imprimir. Enquanto ela estiver guardada, o documento não sai, mesmo que a tentativa seguinte volte sem `cStat` ou com 108. Apague a marca quando o desfecho deixar de ser `pendente`. Sem recusa guardada, você pode imprimir de novo, por exemplo depois de uma falha da impressora.
 
 Ao informar a contingência manualmente, como no exemplo, o emissor tenta enviar a nota na hora. Se a SEFAZ autorizar, o desfecho será `autorizado`; uma resposta também pode indicar rejeição da nota. Se o mesmo XML pode ser autorizado depois, o desfecho é `pendente`, com o `cStat`, porque a nota já pode estar com o consumidor. É o caso do serviço paralisado (108 e 109), do consumo indevido (656), do relógio adiantado (703) e do emitente ainda não habilitado (781). **Quando o desfecho é `recusado`,** corrija e emita de novo com o mesmo número, sem mudar o valor do imposto, o emitente, o destinatário nem a data de emissão, e entregue o novo DANFC-e (Ajuste SINIEF 19/16, cláusula décima primeira, § 1º, III). Se a nota ficou `pendente` e a recusa veio no `retomar`, só a do conteúdo da nota volta como `recusado`. As outras (NCM, cadastro, conta de imposto) continuam `pendente`: o número fica preso, e o `emitir` reenvia o XML antigo sem ler a correção. Veja [o pendente que espera uma ação](retomada.md#o-pendente-que-espera-uma-ação). Se o envio e as consultas posteriores não resolverem a situação, o desfecho será `pendente`. Os bytes ficam gravados para a [retomada](retomada.md).
 
