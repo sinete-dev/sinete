@@ -274,7 +274,8 @@ export interface AvisoNfe {
    * reconhece o produtor rural com CNPJ, que é dispensado.
    *
    * `is_valor_divergente`: o `vIS` informado não fecha com `vBCIS`, `pIS`, `qTrib` e `adRemIS`. A SEFAZ não confere. No
-   * item com redução ou suspensão, só o valor acima da conta cheia é apontado.
+   * item com redução ou suspensão, só o valor acima da conta cheia é apontado. Também vem quando há `adRemIS` sem `qTrib`.
+   * A nota complementar e a de ajuste não são conferidas.
    */
   readonly code:
     | 'icms_sem_ibs_cbs'
@@ -1472,7 +1473,10 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       ambiente: opcoes.ambiente,
       dia: dhEmi.slice(0, 10),
     }),
-    ...avisosDoValorSeletivo(itens.map((m) => ({ nItem: nItemDe(m), IS: (m.det.imposto as { IS?: unknown }).IS }))),
+    ...avisosDoValorSeletivo(
+      itens.map((m) => ({ nItem: nItemDe(m), IS: (m.det.imposto as { IS?: unknown }).IS })),
+      finNFeIn,
+    ),
   );
   const stMenor = comBaseCalculada
     .filter(

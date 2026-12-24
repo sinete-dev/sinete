@@ -535,7 +535,7 @@ A partir de 15/03/2027 a SEFAZ recusa a NF-e modelo 55 que tem um NCM sujeito ao
 - **Revenda.** Quem revende bem já tributado usa `CSTIS: '410'` e `cClassTribIS: '410003'`, sem valores. Confirme o código com a contabilidade.
 - **Quem não precisa.** A NFC-e, o MEI, a entrada de importação (CFOP 3xxx) e as notas de crédito e de débito que a regra dispensa não geram o aviso. A devolução e o complemento de nota emitida antes de fevereiro de 2027 também não.
 - **Produtor rural.** Ele é dispensado pelo cadastro na SEFAZ, que o sinete não vê. Quem emite com CPF não recebe o aviso. O produtor com CNPJ recebe, e pode desconsiderá-lo.
-- **Valor informado.** O `vIS` é comparado com `vBCIS` × `pIS` mais `qTrib` × `adRemIS`, com um centavo de tolerância. A diferença gera o aviso `is_valor_divergente`. A SEFAZ não confere essa conta, e a nota errada é autorizada. Com redução ou suspensão (`CSTIS` 200 e 550), só o valor acima da conta cheia gera o aviso.
+- **Valor informado.** O `vIS` é comparado com `vBCIS` × `pIS` mais `qTrib` × `adRemIS`, com um centavo de tolerância. A diferença gera o aviso `is_valor_divergente`. A SEFAZ não confere essa conta, e a nota errada é autorizada. Com redução ou suspensão (`CSTIS` 200 e 550), só o valor acima da conta cheia gera o aviso. O `adRemIS` sem `qTrib` também o gera. A nota complementar e a de ajuste não são conferidas.
 
 Os avisos vêm em `avisos` na nota montada e não impedem a emissão. A lista de NCM é a da tabela NCMIS do Informe Técnico 2026.004 v1.00. Nela, fumo e minérios têm vigência só até 31/12/2027.
 

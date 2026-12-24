@@ -69,11 +69,26 @@ export function avisoFaltaSeletivo(input: DadosNfe, contexto: ContextoDoSeletivo
   ];
 }
 
-/** `vIS` que não fecha com `vBCIS` × `pIS` mais `qTrib` × `adRemIS`, com a tolerância de um centavo. */
-export function avisosDoValorSeletivo(itens: readonly { readonly nItem: number; readonly IS: unknown }[]): AvisoNfe[] {
+/**
+ * `vIS` que não fecha com `vBCIS` × `pIS` mais `qTrib` × `adRemIS`, com a tolerância de um centavo. A complementar e a de
+ * ajuste ficam fora, como nos outros tributos: o valor delas completa o de outra nota.
+ */
+export function avisosDoValorSeletivo(
+  itens: readonly { readonly nItem: number; readonly IS: unknown }[],
+  finNFe: string,
+): AvisoNfe[] {
+  if (finNFe === '2' || finNFe === '3') return [];
   return itens.flatMap(({ nItem, IS }) => {
     const is = IS as Item['impostos']['is'];
     if (is?.vIS === undefined || is.vBCIS === undefined || is.pIS === undefined) return [];
+    if (is.adRemIS !== undefined && !dec(is.adRemIS).isZero() && is.qTrib === undefined)
+      return [
+        {
+          code: 'is_valor_divergente' as const,
+          mensagem: `alíquota por unidade (adRemIS ${is.adRemIS}) sem a quantidade: informe uTrib e qTrib, e confira se o vIS ${is.vIS} já traz essa parcela`,
+          itens: [nItem],
+        },
+      ];
     const porUnidade =
       is.adRemIS === undefined || is.qTrib === undefined ? Decimal.ZERO : dec(is.qTrib).times(is.adRemIS);
     const calculado = dec(is.vBCIS).percent(is.pIS).plus(porUnidade).round(2, 'HALF_UP');

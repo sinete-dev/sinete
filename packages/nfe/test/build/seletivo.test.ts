@@ -1,6 +1,7 @@
 /** Imposto Seletivo (NT 2026.013 v1.00): aviso da falta do grupo, que a 1013 exige, e conferência do vIS informado. */
 import { describe, expect, test } from 'bun:test';
 import { montarChaveAcesso } from '@sinete/validators';
+import { avisosDoValorSeletivo } from '../../src/build/seletivo.ts';
 import tabela from '../../src/data/imposto-seletivo.json' with { type: 'json' };
 import type { AvisoNfe, DadosNfe, Item } from '../../src/index.ts';
 import { montarNfe } from '../../src/index.ts';
@@ -157,6 +158,24 @@ describe('vIS informado contra a base e a alíquota', () => {
     expect(await conferir({ ...reduzido, vIS: '4.80' })).toEqual([]);
     expect(await conferir({ ...reduzido, vIS: '8.02' })).toEqual(['is_valor_divergente 1 8.00']);
     expect(await conferir({ CSTIS: '550', cClassTribIS: '550001', vIS: '0.00' })).toEqual([]);
+  });
+
+  test('alíquota por unidade sem a quantidade: o aviso aponta a falta, e não uma conta parcial', async () => {
+    const semQtd = { vBCIS: '30.00', pIS: '66.70', adRemIS: '3.50' };
+    for (const vIS of ['90.01', '20.01']) {
+      const is = { CSTIS: '000', cClassTribIS: '000001', ...semQtd, vIS };
+      const [aviso, ...resto] = await avisos({ itens: [cerveja(is)] });
+      expect([aviso?.code, aviso?.itens, resto]).toEqual(['is_valor_divergente', [1], []]);
+      expect(aviso?.mensagem).toContain('qTrib');
+      expect(aviso?.mensagem).not.toContain('a conta dá');
+    }
+    expect(await conferir({ adRemIS: '0.0000' })).toEqual([]);
+  });
+
+  test('nota complementar e de ajuste ficam fora: o valor delas completa o de outra nota', () => {
+    const IS = { CSTIS: '000', cClassTribIS: '000001', vBCIS: '0.00', pIS: '4.20', vIS: '1.60' };
+    const quais = (finNFe: string) => avisosDoValorSeletivo([{ nItem: 1, IS }], finNFe).map((a) => a.code);
+    expect([quais('1'), quais('2'), quais('3')]).toEqual([['is_valor_divergente'], [], []]);
   });
 
   test('sem os valores não há o que conferir', async () => {
