@@ -204,8 +204,17 @@ export function buildIcms(
     const deducao = ctx.opt(i.vICMSDeducaoST, `${sp}.vICMSDeducaoST`, M) ?? vICMSProprio;
     // O optante substituto abate o ICMS da operação própria mesmo sem destacá-lo, e a alíquota dela não está na entrada
     // (Resolução CGSN 140/2018, art. 28, §§ 2º e 3º). Sem a dedução, o valor informado só tem teto.
+    // Com o pICMS do 900 malformado, a dedução sai do ICMS próprio assim que ele for corrigido: só o formato é acusado.
+    const pICMSInvalido =
+      'pICMS' in input &&
+      input.pICMS !== undefined &&
+      ctx.semOcorrencias().opt(input.pICMS, `${path}.pICMS`, P) === undefined;
     const faltaDeducao =
-      'CSOSN' in input && i.vICMSDeducaoST === undefined && vICMSProprio.isZero() && !semDeducao.isZero();
+      'CSOSN' in input &&
+      i.vICMSDeducaoST === undefined &&
+      vICMSProprio.isZero() &&
+      !semDeducao.isZero() &&
+      !pICMSInvalido;
     if (faltaDeducao && i.vICMSST === undefined) {
       ctx.issues.add(
         `${sp}.vICMSDeducaoST`,

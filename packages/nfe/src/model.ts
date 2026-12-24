@@ -332,9 +332,11 @@ export interface DesoneracaoSt {
 
 /**
  * Parte própria do ICMS. Informe o `vBC` na importação e na venda a consumidor final com IPI: sem ele, o valor sai errado.
- * Nos outros casos, sem o `vBC`, vale o valor da operação (vProd + vFrete + vSeg + vOutro - vDesc) já reduzido por `pRedBC`,
- * com IBS e CBS quando `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` os inclui. O `vBC` informado fica como veio. O `vBCST` da
- * substituição tributária não segue a opção.
+ * Sem `vBC`, usa-se o valor da operação, já reduzido por `pRedBC`. O `vBC` informado fica como veio e já precisa trazer
+ * IBS e CBS, quando entram na base.
+ *
+ * Valor da operação: vProd + vFrete + vSeg + vOutro - vDesc, com IBS e CBS quando `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` os
+ * inclui. O `vBCST` da substituição tributária não segue a opção.
  */
 export interface IcmsProprio {
   /** Padrão `'3'` (valor da operação). */

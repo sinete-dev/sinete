@@ -99,6 +99,15 @@ describe('ICMS-ST do Simples', () => {
     }
   });
 
+  test('900 com pICMS malformado acusa só o formato', async () => {
+    for (const pICMS of ['18,0', '18.12345']) {
+      const r = await montar({ CSOSN: '900', orig: '0', pICMS, st: MVA });
+      expect(r.ok ? [] : r.ocorrencias.map((o) => [o.caminho, o.code])).toEqual([
+        ['itens[0].impostos.icms.pICMS', 'decimal_invalido'],
+      ]);
+    }
+  });
+
   test('o crédito do 201 não é a dedução', async () => {
     const icms: Icms = { CSOSN: '201', orig: '0', pCredSN: '1', st: { ...MVA, vICMSDeducaoST: '2.70' } };
     expect(lido(await ok(icms))).toMatchObject({ vCredICMSSN: '0.15', vICMSST: '1.08' });
