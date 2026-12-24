@@ -50,6 +50,17 @@ const nfe = await criarEmissorNfe({ pfx, senha, ambiente: 'homologacao', store, 
 
 As ocorrências do IBS/CBS voltam como as outras da montagem: `ErroDeValidacao` no emissor e `ocorrencias` no `montarNfe`. As ocorrências de um item apontam para `itens[n].impostos.ibsCbs` ou seus campos, com índice iniciado em zero. Alíquota desconhecida sai uma vez só, no primeiro item que precisa dela. Há também ocorrências em outros caminhos: violações das regras de totalização apontam para `total.IBSCBSTot`. As violações das regras da NT usam o código `ibscbs_regra_nt`, com a identificação da regra, o código de rejeição e a fonte na mensagem. Elas saem com `origem: 'montagem'`, porque a conferência é sobre o grupo já calculado, mesmo quando a causa é um valor que você informou, como um `cClassTrib` que não cabe na nota. A exceção é o tipo da nota de débito (`tpNFDebito`), que sai com `entrada`. Se a sua tela filtra por `entrada`, inclua também esse código. Veja [como tratar as ocorrências de validação](ocorrencias-de-validacao.md).
 
+## Simples Nacional: quando informar o grupo
+
+A obrigação e a rejeição são coisas diferentes:
+
+- **A obrigação** vem dos Atos Conjuntos RFB/CGIBS. A empresa do Simples Nacional que **não** optou pelo regime regular do IBS e da CBS passa a informar o grupo em **01/03/2027** (Ato nº 27, de 22/12/2026, § 1º). A que optou não tem esse prazo: informa desde 01/01/2027, quando a opção começa a valer. O MEI (CRT 4) não informa o grupo.
+- **A rejeição** pela falta do grupo (UB12-10, 1115) está na NT 2025.002 v1.61 como implementação futura em produção, sem data. A data antiga do Simples, 04/01/2027, foi riscada na v1.51. O Ato nº 27 não muda a NT, e a SEFAZ pode publicar uma data para a rejeição. Acompanhe a NT.
+
+**O CRT não diz qual é o seu caso.** Ele é 1 ou 2 nos dois. Quem optou pelo regime regular informa `emitente.tpRegimeIBSCBS: '1'` (NT 2026.005). Sem esse campo, o sinete trata a empresa como não optante e não cobra o grupo antes de 01/03/2027. Se você é optante e esquece o campo, não há aviso. Confira a opção com o contador.
+
+Antes da data, informar o grupo continua permitido.
+
 ## Diferimento
 
 As CST 510 e 515 exigem o grupo de diferimento nos três tributos. O percentual é seu:
