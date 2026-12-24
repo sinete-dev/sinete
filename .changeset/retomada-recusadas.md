@@ -7,7 +7,7 @@
 
 - **`resumo.recusadas`** é novo: a lista com `tipo`, `ref`, `id` (a chave), `meta`, `cStat` e `xMotivo` de cada recusada.
 - **`resumo.desfechos.recusada`** é novo na união `DesfechoRetomada`, e **`resolvida` deixa de contar essas recusas**. Antes, um autorizado e um recusado davam `{ resolvida: 2 }`. Agora dão `{ resolvida: 1, recusada: 1 }`.
-- **`resumo.encerradas`** é novo: `resolvida` mais `recusada`, o número que `resolvida` dava antes.
+- **`resumo.encerradas`** é novo: `resolvida` mais `recusada`, o número que `resolvida` dava antes. As duas contagens incluem a recusada `incerta`, explicada abaixo.
 
 **Quem precisa mexer:** quem usa `resolvida` como total do que saiu do store passa a ler `encerradas`, e quem faz `switch` exaustivo em `DesfechoRetomada` acrescenta o caso `recusada`.
 

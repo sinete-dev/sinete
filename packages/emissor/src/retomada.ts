@@ -73,7 +73,11 @@ export interface EmissorRetomavel {
 export type DesfechoRetomada =
   /** A gravação saiu com o documento guardado, ou outra execução já a tinha resolvido. */
   | 'resolvida'
-  /** A SEFAZ recusou, e os bytes saíram: o documento não existe, e o número está livre. Está em `recusadas`. */
+  /**
+   * A SEFAZ recusou, e os bytes saíram: o documento não existe, e o número está livre, salvo na 206 da NF-e, em que ele
+   * está inutilizado. Está em `recusadas`. Conta também a `incerta`, em que não se sabe se os bytes saíram: para saber
+   * quantas são certas, filtre a lista.
+   */
   | 'recusada'
   /** Os bytes continuam gravados: conta uma tentativa. */
   | 'sem-desfecho'
@@ -148,7 +152,10 @@ export interface ResumoRetomada {
    * se o processo cair, ela se perde.
    */
   readonly recusadas: readonly RecusadaNaRetomada[];
-  /** `resolvida` mais `recusada`: o total que `resolvida` contava antes de a recusa ganhar contagem própria. */
+  /**
+   * `resolvida` mais `recusada`: o total que `resolvida` contava antes de a recusa ganhar contagem própria. Inclui a
+   * `incerta`, que pode ainda estar no store.
+   */
   readonly encerradas: number;
   readonly alertas: number;
   /** Paradas pelo prazo da execução, ou à espera por causa da mesma rejeição repetida; ficam para uma próxima. */

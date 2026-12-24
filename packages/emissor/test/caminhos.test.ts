@@ -9,6 +9,8 @@ import { ErroDeTempoEsgotado } from '@sinete/core';
 import nfseCatalogo from '../../rejeicoes/src/data/nfse-erros.json' with { type: 'json' };
 import nfeCatalogo from '../../rejeicoes/src/data/rejeicoes.json' with { type: 'json' };
 import mdfeCatalogo from '../../rejeicoes/src/data/rejeicoes-mdfe.json' with { type: 'json' };
+import { manterReenviado, numeroPreso } from '../src/cstat.ts';
+import cstat from '../src/data/cstat.json' with { type: 'json' };
 import type { Desfecho } from '../src/index.ts';
 import { destinoDosBytes } from '../src/index.ts';
 import { perfilMdfe } from '../src/mdfe.ts';
@@ -160,6 +162,29 @@ describe('códigos que apagam', () => {
     const avaliados = new Set<string>(tabela.avaliados[tipo]);
     expect(CATALOGO[tipo].filter((c) => !avaliados.has(c))).toEqual([]);
   });
+});
+
+describe('número preso', () => {
+  test.each(['nfe', 'mdfe', 'nfse'] as const)(
+    '%s: a recusa que esperar não resolve segura o reenvio e avisa',
+    (tipo) => {
+      const { mesmoXmlPodePassar, mudaComOMomento, naoPassaSozinha } = cstat[tipo];
+      const seguram = new Set<string>([...mesmoXmlPodePassar, ...mudaComOMomento]);
+      expect(seguram.size).toBe(mesmoXmlPodePassar.length + mudaComOMomento.length);
+      for (const cStat of naoPassaSozinha) {
+        expect([cStat, seguram.has(cStat)]).toEqual([cStat, true]);
+        const d: Desfecho = {
+          documento: tipo,
+          tipo: 'recusado',
+          id: '1',
+          cStat,
+          xMotivo: 'x',
+          bruto: undefined,
+        };
+        expect([cStat, numeroPreso(tipo, manterReenviado(tipo, d))]).toEqual([cStat, 'reenvio-recusado']);
+      }
+    },
+  );
 });
 
 describe('chamadas que apagam', () => {

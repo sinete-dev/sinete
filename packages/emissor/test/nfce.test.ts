@@ -183,6 +183,30 @@ describe('NFC-e pelo criarEmissorNfe', () => {
     expect(d.proc).not.toContain(CSC_DE_TESTE);
   });
 
+  test('emissão normal que se perdeu e volta atrasada (704): o XML fica, e a retomada avisa do número preso', async () => {
+    const c = await cenario();
+    c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+    expect(await c.emissor.emitir('cupom-tarde', nfce(3))).toMatchObject({ tipo: 'pendente' });
+    c.sim.limparFalhas();
+    c.recusa.cStat = '704';
+    const avisos: (string | undefined)[] = [];
+    for (let i = 0; i < 3; i++) {
+      c.clock.avancar(10 * 60_000);
+      const r = await retomarPendentes({
+        store: c.store,
+        relogio: c.clock,
+        usarEmissor: (_r, fn) => fn(c.emissor),
+        aoAlertar: (_r, ultimo, _n, aviso) => {
+          expect(ultimo).toMatchObject({ tipo: 'pendente', cStat: '704', naoConsta: true });
+          avisos.push(aviso?.motivo);
+        },
+      });
+      expect(r.recusadas).toEqual([]);
+    }
+    expect(avisos).toEqual(['reenvio-recusado']);
+    expect(await c.store.ler('nfe', 'cupom-tarde')).toBeDefined();
+  });
+
   test('contingência off-line: gravada e impressa sem a SEFAZ, transmitida depois pela retomada com os mesmos bytes', async () => {
     const c = await cenario();
     c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'NFeAutorizacao', vezes: Infinity });
