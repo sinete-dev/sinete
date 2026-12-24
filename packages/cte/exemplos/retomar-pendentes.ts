@@ -1,5 +1,6 @@
 import { criarEmissorCte } from '@sinete/cte/emissor';
-import { retomarPendentes } from '@sinete/emissor';
+import type { ResumoRetomada } from '@sinete/emissor';
+import { resumoParcial, retomarPendentes } from '@sinete/emissor';
 import { criarMemoriaStore } from '@sinete/emissor/memoria';
 import { dados } from './dados.ts';
 import { prepararSimulador } from './simulador.ts';
@@ -21,22 +22,35 @@ async function emitirSemResposta(nCT: number, fase: 'antes' | 'depois', entrada 
   console.log(nCT, (await emissor.emitir(`viagem-${nCT}`, { ...entrada, nCT })).tipo);
 }
 
-const paraCorrigir = new Map<string, { chave: string; cStat: string }>(); // em produção, uma tabela do seu banco
+// Em produção, duas marcas no seu banco.
+const paraCorrigir = new Map<string, { chave: string; cStat: string }>();
+const paraConferir = new Map<string, { chave: string; cStat: string }>();
+
+/** Os bytes das recusadas já saíram do store, e nenhum outro gancho avisa. Na `incerta`, o descarte falhou. */
+function registrar(resumo?: ResumoRetomada) {
+  for (const { ref, id, cStat, incerta } of resumo?.recusadas ?? []) {
+    (incerta ? paraConferir : paraCorrigir).set(ref, { chave: id, cStat });
+  }
+}
 
 /** O que o agendador chama a cada 10 minutos. */
 async function job() {
   relogio.avancar(10 * 60_000); // só no simulador
-  const r = await retomarPendentes({
-    store,
-    usarEmissor: (_registro, retomar) => retomar(emissor),
-    aoAlertar: ({ ref }, ultimo) => {
-      if ('erro' in ultimo) console.log('avisar:', ref, 'a retomada lançou', String(ultimo.erro));
-      else console.log('avisar:', ref, ultimo.tipo, 'cStat' in ultimo ? ultimo.cStat : '');
-    },
-  });
-  console.log('job:', JSON.stringify(r.desfechos));
-  // Os bytes destes já saíram do store, e nenhum outro gancho avisa. Grave todas antes de qualquer chamada à rede.
-  for (const { ref, id, cStat } of r.recusadas) paraCorrigir.set(ref, { chave: id, cStat });
+  try {
+    const r = await retomarPendentes({
+      store,
+      usarEmissor: (_registro, retomar) => retomar(emissor),
+      aoAlertar: ({ ref }, ultimo, _tentativas, aviso) => {
+        if ('erro' in ultimo) console.log('avisar:', ref, 'a retomada lançou', String(ultimo.erro));
+        else console.log('avisar:', ref, aviso?.motivo, ultimo.tipo, 'cStat' in ultimo ? ultimo.cStat : '');
+      },
+    });
+    registrar(r);
+    console.log('job:', JSON.stringify(r.desfechos));
+  } catch (erro) {
+    registrar(resumoParcial(erro)); // o banco ou o seu aoAlertar falhou no meio: guarde o que já saiu
+    throw erro;
+  }
 }
 
 await emitirSemResposta(71, 'depois'); // a SEFAZ autorizou

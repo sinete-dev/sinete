@@ -147,12 +147,10 @@ O job só pega o que foi gravado há até 3 dias. Se a falta de acesso puder dur
 
 ### Se o off-line for recusado
 
-A carga já saiu com o DACTE dele, então não troque o número. **Só refaça o CT-e quando as duas condições valem:**
+A carga já saiu com o DACTE dele, então não troque o número. **Só refaça o CT-e quando a recusa é do conteúdo**, como um dado errado:
 
-- a recusa é do próprio documento, como um dado errado, e não do serviço;
-- nenhum envio desse XML, nem os anteriores, ficou sem resposta ou voltou com 204, 539, 570 ou 999.
-
-O `recusado` do emissor não prova a segunda: numa chamada só, ele pode ter perdido a resposta do primeiro envio, consultado e recebido a recusa no reenvio. O store também não guarda esse histórico. Para saber, [anote cada envio antes de ele sair](sem-resposta.md#se-a-dúvida-não-acaba). Envio sem anotação, anotado sem resposta ou com um desses quatro códigos é dúvida: siga [o off-line preso](#o-off-line-preso).
+- **com o emissor**, é o desfecho `recusado`. O `pendente` não libera o número: veja [o off-line preso](#o-off-line-preso);
+- **com o cliente**, é a recusa do conteúdo num CT-e sem [dúvida sobre nenhum envio](sem-resposta.md#sem-o-emissor).
 
 O MOC (Visão Geral, item 11.5.2) manda gerar o CT-e de novo com a mesma série e o mesmo número, corrigir o erro e pedir a autorização. Não podem mudar o valor, o imposto, o emitente, o tomador, o remetente, o destinatário nem a data de emissão. Passe também o código numérico da chave original, em `cCT: chave.slice(35, 43)`. Sem ele, o sinete sorteia outro, a chave muda e o DACTE que acompanha a carga deixa de valer. Com a mesma chave, imprima e entregue de novo só se a correção mudar o que está impresso.
 
@@ -168,8 +166,6 @@ Se o erro está no próprio CT-e, como a chave errada de uma NF-e, e o desfecho 
 2. Confira a chave no portal do CT-e, em mais de um momento.
 3. Se ela aparece, chame `retomar(ref)`: o emissor guarda o CT-e que existe. Não emita outro.
 4. Se ela não aparece, mantenha o XML e fale com o suporte da SEFAZ, com a chave, e com o contador. São eles que dizem o que fazer com o número e com a carga. Emitir a mesma prestação com outro número antes disso pode deixar dois CT-e para ela.
-
-Se o desfecho foi `recusado`, os bytes já saíram do store, e `retomar(ref)` devolve `undefined`. Use a sua cópia: não chame `emitir` com essa `ref`, que montaria outro CT-e, e no passo 3 chame `resolverEnvioSemResposta(emissor.cliente, copia)`. Com `concluida`, guarde o `cteProc` que vem no resultado. Com `reenviar`, não reenvie: a chave ainda não apareceu.
 
 ## SVC
 
