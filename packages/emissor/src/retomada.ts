@@ -114,9 +114,10 @@ export interface AvisoRetomada {
   /**
    * - `999-repetido`: a SEFAZ devolve sempre o 999 (erro não catalogado) e a consulta não mostra o documento. O número
    *   está preso: a retomada não o libera sozinha, e uma pessoa precisa decidir.
-   * - `reenvio-recusado`: um envio ficou sem resposta, e o reenvio é recusado por algo que esperar não resolve (228 e
-   *   704, emissão atrasada; 291, certificado da assinatura vencido; 114, a SVC foi desligada; E0046 na NFS-e, a nota
-   *   substituída já está cancelada). O número está preso do mesmo jeito.
+   * - `reenvio-recusado`: um envio anterior pode ter saído sem resposta, e a recusa do reenvio não prova que ele também
+   *   seria recusado: emissão atrasada (228, 704), destinatário irregular, documento referenciado cancelado, tabela da
+   *   SEFAZ, código que o pacote não conhece. O número está preso do mesmo jeito. Se a causa for uma data que ainda não
+   *   chegou (504, 1160), espere por ela e retome.
    * - `divergente`: a SEFAZ tem outro documento no número.
    * - `sem-desfecho`: as tentativas da política acabaram sem decisão.
    *
@@ -131,7 +132,7 @@ const MENSAGENS: Readonly<Record<AvisoRetomada['motivo'], string>> = {
   '999-repetido':
     'a SEFAZ respondeu 999 (erro não catalogado) de novo, e a consulta não mostra o documento: o número está preso, e a retomada não o libera sozinha. Não apague o XML: a consulta que não acha a chave não prova que o envio se perdeu. Confira a chave no portal da SEFAZ e leve o caso ao atendimento. Até lá, emitir com a mesma ref reenvia o XML gravado e ignora a entrada nova',
   'reenvio-recusado':
-    'um envio anterior pode ter saído sem resposta, a consulta não mostra o documento, e a SEFAZ recusa os bytes por algo que esperar não resolve (o cStat diz o quê: emissão atrasada, certificado da assinatura vencido, SVC desligada, nota substituída já cancelada): o número está preso, e a retomada não o libera sozinha. Não apague o XML: a consulta que não acha a chave não prova que o envio se perdeu. Confira a chave no portal da SEFAZ e leve o caso ao atendimento. Até lá, emitir com a mesma ref reenvia o XML gravado e ignora a entrada nova',
+    'um envio anterior pode ter saído sem resposta, a consulta não mostra o documento, e a recusa do reenvio não prova que o primeiro envio também seria recusado (o cStat e o xMotivo dizem a causa: emissão atrasada, certificado vencido, situação do destinatário ou de um documento referenciado, tabela da SEFAZ, regra nova): o número está preso, e a retomada não o libera sozinha. Se a causa for uma data que ainda não chegou, espere por ela e chame retomar. Nos outros casos, não apague o XML: a consulta que não acha a chave não prova que o envio se perdeu. Confira a chave no portal da SEFAZ e leve o caso ao atendimento. Até lá, emitir com a mesma ref reenvia o XML gravado e ignora a entrada nova',
   divergente:
     'a SEFAZ tem outro documento neste número: confira o que está registrado antes de prosseguir, porque tentar de novo não resolve',
   'sem-desfecho':

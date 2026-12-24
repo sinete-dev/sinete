@@ -148,6 +148,52 @@ test('a contingência automática entra: NF-e na SVC, NFC-e off-line', async () 
   }
 });
 
+/**
+ * O reenvio volta recusado, e a SEFAZ autoriza o primeiro envio, que estava a caminho: um código que o catálogo não tem,
+ * um que depende de outra pessoa ou de outro documento e um que depende de uma tabela da SEFAZ (ADR 0010, ajuste 16).
+ */
+const RECUSAS: Readonly<Record<'nfe' | 'mdfe' | 'nfse', readonly string[]>> = {
+  nfe: ['7777', '305', '233', '267', '778'],
+  mdfe: ['7777', '677', '673', '657', '683'],
+  nfse: ['E7777', 'E0204', 'E0035', 'E0240'],
+};
+
+test.each([...DOCS])('%s: a recusa do reenvio que não é do conteúdo não apaga o XML', async (doc) => {
+  const defeitos: string[] = [];
+  for (const codigo of RECUSAS[TIPO(doc)]) {
+    const m = mundo(doc, certs);
+    // A NFC-e da contingência automática é gravada sem envio, e o primeiro envio já é o da retomada.
+    m.falhas = ['atrasada', 'ok', `recusa ${codigo}`];
+    const d = await (await m.processo()).emitir();
+    const x = await conferir(m, doc, d, d.id);
+    if (x !== undefined) defeitos.push(`${codigo}: ${x}`);
+  }
+  expect(defeitos).toEqual([]);
+});
+
+test.each([...DOCS])('%s: a recusa que prende o número avisa quem integra, e a do conteúdo libera', async (doc) => {
+  const DO_CONTEUDO = { nfe: '483', mdfe: '612', nfse: 'E0431' } as const;
+  // Cada chamada consulta a chave, que não consta, e reenvia. A NFC-e da contingência automática sai sem o primeiro envio.
+  const primeira: Falha[] = ['nao-chegou', 'ok'];
+  const defeitos: string[] = [];
+  for (const codigo of [...RECUSAS[TIPO(doc)], DO_CONTEUDO[TIPO(doc)]]) {
+    const m = mundo(doc, certs);
+    const p = await m.processo();
+    m.falhas = [...primeira, `recusa ${codigo}`];
+    await p.emitir();
+    for (let i = 0; i < 6 && m.avisos.length === 0; i++) {
+      m.clock.avancar(24 * 60 * 60_000);
+      m.falhas = ['ok', `recusa ${codigo}`];
+      await p.retomarPendentes();
+    }
+    const gravado = await m.store.ler(TIPO(doc), REF);
+    const veio = gravado === undefined ? 'liberou' : m.avisos.join(', ');
+    if (veio !== (codigo === DO_CONTEUDO[TIPO(doc)] ? 'liberou' : 'reenvio-recusado'))
+      defeitos.push(`${codigo}: ${veio}`);
+  }
+  expect(defeitos).toEqual([]);
+});
+
 // O cancelamento não depende de como a nota foi emitida: um de cada documento.
 describe.each(['nfe', 'mdfe', 'nfse'] as const)('eventos: %s', (doc) => {
   test('cancelamento: nunca diz recusado com o evento registrado, nem registrado sem ele', async () => {
