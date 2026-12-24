@@ -60,7 +60,9 @@ export type Falha =
   /** A SEFAZ processa, e a exceção vem depois. */
   | '999-depois'
   /** A SEFAZ responde a consulta sem os eventos: só a situação diz que o documento foi cancelado. */
-  | 'sem-evento';
+  | 'sem-evento'
+  /** A SEFAZ recusa com este código, sem processar. */
+  | `recusa ${string}`;
 
 export const FALHAS_SOAP: readonly Falha[] = [
   'ok',
@@ -99,6 +101,8 @@ export interface Mundo {
   readonly store: TransmissaoStore;
   /** Ids guardados pelo `aoDecidir`. */
   readonly guardados: string[];
+  /** Motivo de cada alerta da retomada em lote. */
+  readonly avisos: string[];
   /** Operações do store na ordem, para saber onde derrubar. */
   readonly operacoes: string[];
   /** Falhas das próximas chamadas à rede; acabou a lista, tudo responde. */
@@ -175,6 +179,12 @@ const PAGINA: RespostaTransporte = {
   texto: () => HTML,
 };
 
+const recusaDaSefin = (codigo: string): RespostaTransporte => ({
+  ...troca(PAGINA, JSON.stringify({ erros: [{ Codigo: codigo, Descricao: 'recusa' }] })),
+  status: 400,
+  cabecalhos: { 'content-type': 'application/json' },
+});
+
 /** Contas da SEFAZ em um mundo: o simulador, o que ele autorizou e como paralisá-lo. */
 interface Sefaz {
   readonly transporte: Transporte;
@@ -236,6 +246,7 @@ export function mundo(doc: Doc, certs: Certs): Mundo {
     throw new ErroDeTempoEsgotado('sem resposta', 1);
   };
   const recusar = async (p: PedidoTransporte, cStat: string): Promise<RespostaTransporte> => {
+    if (doc === 'nfse') return recusaDaSefin(cStat);
     sefaz.parar(true);
     const r = await sefaz.transporte.enviar(p);
     sefaz.parar(false);
@@ -281,6 +292,8 @@ export function mundo(doc: Doc, certs: Certs): Mundo {
         case '999-depois':
           await sefaz.transporte.enviar(pedido);
           return await recusar(pedido, '999');
+        default:
+          return await recusar(pedido, falha.slice('recusa '.length));
       }
     } finally {
       for (const x of antes) await sefaz.transporte.enviar(x).catch(() => undefined);
@@ -317,6 +330,7 @@ export function mundo(doc: Doc, certs: Certs): Mundo {
     banco,
     store: criarMemoriaStore({ relogio: clock, banco }),
     guardados: [],
+    avisos: [],
     operacoes: [],
     falhas: [],
     queda: undefined,
@@ -327,7 +341,12 @@ export function mundo(doc: Doc, certs: Certs): Mundo {
     async processo(): Promise<Processo> {
       const store = comQueda(criarMemoriaStore({ relogio: clock, banco }));
       const emLote = (e: EmissorRetomavel) => (): Promise<ResumoRetomada> =>
-        retomarPendentes({ store, relogio: clock, usarEmissor: (_r, fn) => fn(e), aoAlertar: () => {} });
+        retomarPendentes({
+          store,
+          relogio: clock,
+          usarEmissor: (_r, fn) => fn(e),
+          aoAlertar: (_r, _u, _n, aviso) => void m.avisos.push(aviso?.motivo ?? 'nenhum'),
+        });
       const comum = {
         ambiente: 'homologacao' as const,
         relogio: clock,

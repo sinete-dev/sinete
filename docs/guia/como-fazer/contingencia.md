@@ -111,7 +111,12 @@ console.log(nota.tipo, nota.cStat);
 
 ### Nota rejeitada depois do EPEC
 
-O EPEC só confere o resumo, então a nota completa ainda pode ser recusada (uma regra de item, por exemplo), e nessa recusa o emissor descarta os bytes. A nota corrigida precisa ter a **mesma chave** e a mesma data, senão volta com 691 ou 467. Sem `cNF` na entrada, a montagem sorteia outro. Por isso, fixe o `cNF` e a emissão antes do primeiro `emitir` e guarde os dois com a venda:
+O EPEC só confere o resumo, então a nota completa ainda pode ser recusada. O que acontece depende do código, porque a nota já é um reenvio para o emissor:
+
+- **Recusa do conteúdo da nota** (o desconto maior que o produto, 483, por exemplo): o desfecho é `recusado`, e o emissor descarta os bytes. Corrija como abaixo.
+- **Qualquer outra** (NCM fora da tabela, conta de imposto, cadastro, IBS e CBS): o desfecho é `pendente`, e o XML fica no store. Chamar `emitir` com os dados corrigidos reenvia o XML antigo e devolve a diferença em `entradaIgnorada`. Leve o caso ao atendimento logo, como em [o pendente que espera uma ação](retomada.md#o-pendente-que-espera-uma-ação), porque o prazo de 168 horas do EPEC continua correndo.
+
+Por isso, confira as `ocorrencias` da montagem antes de registrar o EPEC. A nota corrigida precisa ter a **mesma chave** e a mesma data, senão volta com 691 ou 467. Sem `cNF` na entrada, a montagem sorteia outro. Por isso, fixe o `cNF` e a emissão antes do primeiro `emitir` e guarde os dois com a venda:
 
 ```ts
 import { contextoDeTempo, relogioFixo } from 'sinete/core';
@@ -119,7 +124,7 @@ import { contextoDeTempo, relogioFixo } from 'sinete/core';
 // cNF: 8 algarismos sorteados uma vez. emitidaEm: o instante da primeira emissão. Os dois ficam gravados na venda.
 const montagem = { tempo: contextoDeTempo({ emissao: relogioFixo(venda.emitidaEm) }) };
 const d = await nfe.emitir('venda-9', { nfe: { ...dados, cNF: venda.cNF }, montagem });
-// Recusada: corrija `dados` e chame de novo, com a mesma ref, o mesmo cNF e a mesma emissão.
+// `recusado`: corrija `dados` e chame de novo, com a mesma ref, o mesmo cNF e a mesma emissão.
 ```
 
 Não mude o que o EPEC registrou: destinatário, UF, inscrições, tipo da nota e os valores total, do ICMS e do ICMS-ST (MOC 7.0 Anexo I, regra 2AB08-30).
@@ -225,7 +230,7 @@ const nfe = await criarEmissorNfe({
 - **O que nunca muda.** A nota com bytes gravados em emissão normal, pendente porque a UF não respondeu, é retomada com os mesmos bytes, pela consulta da chave no autorizador normal, mesmo com a contingência ativa. O número transmitido em emissão normal não pode ser reutilizado em contingência (Ajuste SINIEF 07/05, cláusula décima primeira, § 14; para a NFC-e, Ajuste SINIEF 19/16, cláusula décima primeira, § 2º; NT 2013.007, item 05.1). O autorizador normal pode ter autorizado a nota.
 - **Quando volta.** Após cada intervalo de `sondaMs`, uma emissão nova ou a retomada de uma NFC-e off-line pode provocar uma consulta ao autorizador normal. Com 107, a contingência acaba. Não há uma consulta periódica independente dessas chamadas. Na NF-e, se o autorizador normal não está em operação, a mesma verificação consulta a SVC: 114 encerra a contingência imediatamente; 113 registra a data e hora de desativação informadas em `xMotivo`. A partir desse instante, a nota nova volta à emissão normal sem esperar outra consulta. Sem data e hora legíveis, ou com o instante já passado, a contingência acaba imediatamente. Se uma consulta posterior retorna 107 na SVC antes do encerramento, o horário de desativação registrado é apagado. A nota enviada à SVC que recebe 114 é recusada, sua gravação é descartada e a contingência acaba imediatamente. Se o 114 veio no reenvio, logo depois de um envio sem resposta, a nota fica `pendente` e a retomada consulta a chave. Outra falha de envio à SVC, por falta de resposta ou pelos códigos 108 e 109, provoca uma verificação imediata. Quando a contingência acaba, `aoMudarContingencia` recebe `saiu` com o motivo.
 - **Entre processos.** Com os métodos de contingência no store ([store SQL](store-sql.md#contingência-automática-entre-processos-opcional)), as réplicas somam as falhas, veem o mesmo estado de contingência e compartilham o intervalo entre consultas à SVC. Só a réplica que efetiva a mudança de estado ou reserva a consulta emite o aviso correspondente. Sem esses métodos, o estado fica na memória de cada emissor.
-- **NFC-e off-line depois da volta.** Com a contingência automática habilitada, a retomada (`retomar`, `retomarPendentes`) não envia a NFC-e off-line enquanto a contingência do escopo estiver ativa. O adiamento não conta como tentativa na retomada automática. Depois da volta, a nota é transmitida. O prazo é "até o primeiro dia útil subsequente contado a partir de sua emissão" (Ajuste SINIEF 19/16, cláusula décima primeira, § 1º, II, a); depois de 24 horas, a autorização recebe o código 150, "autorização fora de prazo" (MOC 7.0 Anexo I, B09-40). Execute o job de retomada com frequência.
+- **NFC-e off-line depois da volta.** Com a contingência automática habilitada, a retomada (`retomar`, `retomarPendentes`) não envia a NFC-e off-line enquanto a contingência do escopo estiver ativa. O adiamento não conta como tentativa na retomada automática. Depois da volta, a nota é transmitida. O prazo é "até o primeiro dia útil subsequente contado a partir de sua emissão" (Ajuste SINIEF 19/16, cláusula décima primeira, § 1º, II, a); depois de 24 horas, a autorização recebe o código 150, "autorização fora de prazo" (MOC 7.0 Anexo I, B09-40). Execute o job de retomada com frequência. Se essa transmissão for rejeitada por algo que não seja só o conteúdo da nota (NCM fora da tabela, conta de imposto, IBS e CBS, cadastro), a nota fica `pendente` e o número fica preso: o store não diz se algum envio saiu antes. Veja [o pendente que espera uma ação](retomada.md#o-pendente-que-espera-uma-ação).
 
 ## Armadilhas
 
