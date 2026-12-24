@@ -58,6 +58,7 @@ export type {
   GRedBC,
   GTribCompraGov,
   GTribRegular,
+  GTribSN,
   IBSCBS,
   IBSCBSTot,
   ItemClassificado,
@@ -68,6 +69,8 @@ export type {
   ReducaoDaBase,
   Roc,
   RocItem,
+  SimplesNacional,
   TpEnteGov,
   TributacaoRegular,
+  TributacaoRegularNoSimples,
 } from './types.ts';

@@ -17,9 +17,11 @@
     "fonte": "CST com o indicador do gIBSCBS obrigatório na tabela do governo (UB13-30 da NT 2025.002 v1.61, rejeição 1022), menos a perda em estoque (tpNFDebito 07), exceção da mesma regra"
   },
   "obrigatorioDesde": "2027-03-01",
+  "compraDaUniao": { "de": "2027-01-01", "ate": "2028-12-31" },
   "atualizadoEm": "2026-12-24",
   "fontes": [
     "NF-e NT 2026.005 v1.01, itens 2.1 a 2.4 (páginas 5 a 7), em produção desde 14/12/2026",
+    "Mesma NT, campos UB115c e UB115f (página 9): nas compras da União de 2027 e 2028, o pIBSSN é zero e o pCBSSN é a soma das duas alíquotas efetivas",
     "Ato Conjunto RFB/CGIBS nº 4/2026, art. 1º, § 1º, na redação do nº 27, de 22/12/2026: optante do Simples Nacional fora do regime regular, a partir de 01/03/2027"
   ]
 }

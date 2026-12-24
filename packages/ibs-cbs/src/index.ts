@@ -183,5 +183,6 @@ export {
   REGRAS,
   SIMPLES_OBRIGATORIO_DESDE,
   TABELAS_NT,
+  uniaoSomaIbsNaCbsDoSimples,
   validar,
 } from './validar/index.ts';

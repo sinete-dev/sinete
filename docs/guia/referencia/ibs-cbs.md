@@ -46,6 +46,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `restringir`: Restrições oficiais na data do fato gerador de `opcoes.tempo`. `restringir(fatos: FatosDaOperacao, opcoes: RestringirOpcoes): readonly RestricoesDoItem[]`
 - `restringirEm`: Restrições oficiais numa visão já fixada numa data. `restringirEm(fatos: FatosDaOperacao, conteudo: ConteudoTributario): readonly RestricoesDoItem[]`
 - `sum`: Soma de uma lista (zero para lista vazia). `sum(valores: readonly Decimal[]): Decimal`
+- `uniaoSomaIbsNaCbsDoSimples`: No dia do fato gerador (`AAAA-MM-DD`), a compra da União (`tpEnteGov` 1) leva o IBS do Simples Nacional somado à CBS: `pIBSSN` zero e `pCBSSN` com as duas alíquotas efetivas (UB115c e UB115f). `uniaoSomaIbsNaCbsDoSimples(dia: string): boolean`
 - `validar`: `validar(documento: DocumentoDasRegras, opcoes: ValidarOpcoes): RelatorioDeValidacao`
 
 ### Classes
@@ -108,9 +109,9 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `GruposDoRegime`: O que o item da NF-e ou da NFC-e leva no regime do emitente. Fontes em `data/simples.json`. Membros: `IBSCBS`, `cAtivSN`, `gIBSCBS`, `cbsZerada`, `gTribSN`.
 - `GTribCompraGov`: Membros: `pAliqIBSUF`, `vTribIBSUF`, `pAliqIBSMun`, `vTribIBSMun`, `pAliqCBS`, `vTribCBS`.
 - `GTribRegular`: Membros: `CSTReg`, `cClassTribReg`, `pAliqEfetRegIBSUF`, `vTribRegIBSUF`, `pAliqEfetRegIBSMun`, `vTribRegIBSMun`, `pAliqEfetRegCBS`, `vTribRegCBS`.
-- `IBSCBS`: Grupo `IBSCBS` do item. Os grupos de escolha exclusiva (UB14k) seguem os indicadores da CST. Membros: `CST`, `cClassTrib`, `gIBSCBS`, `gIBSCBSMono`, `gTransfCred`, `gAjusteCompet`, `gEstornoCred`, `gCredPresOper`, `gCredPresIBSZFM`.
-- `IBSCBSTot`: Membros: `vBCIBSCBS`, `gIBS`, `gCBS`, `gMono`, `gEstornoCred`.
-- `ItemClassificado`: Item classificado: tudo o que o cálculo precisa, sem fato de negócio (CFOP, cliente, descrição). Membros: `n`, `cst`, `cClassTrib`, `base`, `quantidade`, `unidade`, `regular`, `aliquotasInformadas`, `diferimento`, `reducaoDaBase`, `areaIncentivada`, `transicaoArt408`, `devolucaoDeTributo`, `transferenciaDeCredito`, `ajusteDeCompetencia`, `estornoDeCredito`, `creditoPresumido`, `creditoZfm`, `monofasia`, `impostoSeletivo`.
+- `IBSCBS`: Grupo `IBSCBS` do item. Os grupos de escolha exclusiva (UB14k) seguem os indicadores da CST. Membros: `CST`, `cClassTrib`, `gIBSCBS`, `gIBSCBSMono`, `gTransfCred`, `gAjusteCompet`, `gTribSN`, `gEstornoCred`, `gCredPresOper`, `gCredPresIBSZFM`.
+- `IBSCBSTot`: Membros: `vBCIBSCBS`, `gIBS`, `gCBS`, `gMono`, `gEstornoCred`, `gTribSN`.
+- `ItemClassificado`: Item classificado: tudo o que o cálculo precisa, sem fato de negócio (CFOP, cliente, descrição). Membros: `n`, `cst`, `cClassTrib`, `base`, `quantidade`, `unidade`, `regular`, `aliquotasInformadas`, `diferimento`, `reducaoDaBase`, `areaIncentivada`, `transicaoArt408`, `devolucaoDeTributo`, `transferenciaDeCredito`, `ajusteDeCompetencia`, `estornoDeCredito`, `creditoPresumido`, `creditoZfm`, `monofasia`, `simplesNacional`, `impostoSeletivo`.
 - `ItemDasRegras`: Membros: `nItem`, `IBSCBS`, `ncm`, `vProd`, `combustivelMonofasico`, `qTrib`, `combustivel`, `bemMovelUsado`, `bemDeCapital`.
 - `Local`: Local da operação para a alíquota por ente (a partir de 2029, cada UF e município fixa a sua). Membros: `uf`, `cMun`.
 - `LocalDaOperacao`: Local da operação (define as alíquotas próprias de UF e município, quando houver). Membros: `uf`, `cMun`.
@@ -286,15 +287,17 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 - `GRedBC`: Membros: `vRedBCIBS`, `vRedBCCBS`.
 - `GTribCompraGov`: Membros: `pAliqIBSUF`, `vTribIBSUF`, `pAliqIBSMun`, `vTribIBSMun`, `pAliqCBS`, `vTribCBS`.
 - `GTribRegular`: Membros: `CSTReg`, `cClassTribReg`, `pAliqEfetRegIBSUF`, `vTribRegIBSUF`, `pAliqEfetRegIBSMun`, `vTribRegIBSMun`, `pAliqEfetRegCBS`, `vTribRegCBS`.
-- `IBSCBS`: Grupo `IBSCBS` do item. Os grupos de escolha exclusiva (UB14k) seguem os indicadores da CST. Membros: `CST`, `cClassTrib`, `gIBSCBS`, `gIBSCBSMono`, `gTransfCred`, `gAjusteCompet`, `gEstornoCred`, `gCredPresOper`, `gCredPresIBSZFM`.
-- `IBSCBSTot`: Membros: `vBCIBSCBS`, `gIBS`, `gCBS`, `gMono`, `gEstornoCred`.
-- `ItemClassificado`: Item classificado: tudo o que o cálculo precisa, sem fato de negócio (CFOP, cliente, descrição). Membros: `n`, `cst`, `cClassTrib`, `base`, `quantidade`, `unidade`, `regular`, `aliquotasInformadas`, `diferimento`, `reducaoDaBase`, `areaIncentivada`, `transicaoArt408`, `devolucaoDeTributo`, `transferenciaDeCredito`, `ajusteDeCompetencia`, `estornoDeCredito`, `creditoPresumido`, `creditoZfm`, `monofasia`, `impostoSeletivo`.
+- `GTribSN`: `gTribSN` do item: alíquotas efetivas do Simples Nacional e os valores (NT 2026.005). Membros: `gIBSSN`, `gCBSSN`.
+- `IBSCBS`: Grupo `IBSCBS` do item. Os grupos de escolha exclusiva (UB14k) seguem os indicadores da CST. Membros: `CST`, `cClassTrib`, `gIBSCBS`, `gIBSCBSMono`, `gTransfCred`, `gAjusteCompet`, `gTribSN`, `gEstornoCred`, `gCredPresOper`, `gCredPresIBSZFM`.
+- `IBSCBSTot`: Membros: `vBCIBSCBS`, `gIBS`, `gCBS`, `gMono`, `gEstornoCred`, `gTribSN`.
+- `ItemClassificado`: Item classificado: tudo o que o cálculo precisa, sem fato de negócio (CFOP, cliente, descrição). Membros: `n`, `cst`, `cClassTrib`, `base`, `quantidade`, `unidade`, `regular`, `aliquotasInformadas`, `diferimento`, `reducaoDaBase`, `areaIncentivada`, `transicaoArt408`, `devolucaoDeTributo`, `transferenciaDeCredito`, `ajusteDeCompetencia`, `estornoDeCredito`, `creditoPresumido`, `creditoZfm`, `monofasia`, `simplesNacional`, `impostoSeletivo`.
 - `LocalDaOperacao`: Local da operação (define as alíquotas próprias de UF e município, quando houver). Membros: `uf`, `cMun`.
 - `Monofasia`: O que o item monofásico informa, com os nomes do leiaute (NT 2025.002, UB84). Membros: `gIBSMonoAdRem`, `gIBSMonoAdValorem`, `gCBSMonoAdRem`, `gCBSMonoAdValorem`, `mistura`.
 - `OperacaoClassificada`: Membros: `modelo`, `local`, `compraGovernamental`, `tpNFDebito`, `itens`.
 - `ReducaoDaBase`: Redução da base na venda e na revenda de bens de capital usados (`gRedBC`, UB16a; LC 214/2025, arts. 406 e 407), já apurada. Ao menos um dos dois valores. Membros: `vRedBCIBS`, `vRedBCCBS`.
 - `Roc`: Membros: `dataDeReferencia`, `oper`, `itens`, `total`, `simulado`, `versaoDoConteudo`, `idDasAliquotas`, `rastro`.
 - `RocItem`: Membros: `nItem`, `IBSCBS`, `aliquotas`, `simulado`.
+- `SimplesNacional` (estende `GTribSN`): Membros: `tributacaoRegular`.
 - `TributacaoRegular`: Grupo de tributação regular (`gTribRegular`), exigido pelos cClassTrib de suspensão e afins. Membros: `cst`, `cClassTrib`.
 
 ### Tipos
@@ -308,6 +311,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 - `RegimeNaoSuportado`: Regime que o motor ainda não calcula. Nunca sai um valor preenchido com zero no lugar. `type RegimeNaoSuportado = 'monofasia' | 'imposto-seletivo' | 'aliquotas-combinadas' | 'ajuste'`
 - `RoundingMode`: Decimal exato em ponto fixo sobre `BigInt`, com as regras de arredondamento da Calculadora da RFB. `type RoundingMode = 'HALF_EVEN' | 'HALF_UP' | 'DOWN'`
 - `TpEnteGov`: Tipo de ente governamental comprador (`tpEnteGov`): 1 União, 2 Estado, 3 Distrito Federal, 4 Município. A Calculadora aceita ainda 5 (consórcio público) e 6 (Comitê Gestor do IBS), tratados como Município. `type TpEnteGov = 1 | 2 | 3 | 4 | 5 | 6`
+- `TributacaoRegularNoSimples`: O que acontece com o `gIBSCBS` do item pago pelo Simples Nacional: `sem_grupo` (`CRT` 1 fora do regime regular), que dispensa a `base`, ou `cbs_zerada` (`CRT` 2 fora do regime regular). Ausente, ele sai cheio, como no `CRT` 3 com a opção pendente. `type TributacaoRegularNoSimples = 'sem_grupo' | 'cbs_zerada'`
 - `ValoresCompraGov`: Alíquota efetiva (em percentual) e valor devido por tributo. `type ValoresCompraGov = Readonly<Record<TributoDaAliquota, { readonly pAliq: Decimal; readonly vTrib: Decimal; }>>`
 - `Variaveis`: `type Variaveis = Readonly<Record<string, Decimal | undefined>>`
 
@@ -331,6 +335,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 - `gruposDoRegime`: Os grupos do regime, pelo `CRT` e pelo `tpRegimeIBSCBS` do emitente. `undefined` quando a NT não prevê a combinação. Não vale para a CST 620 nem para a devolução e o retorno por recusa, que repetem o item da nota referenciada. `gruposDoRegime(CRT: string, tpRegimeIBSCBS?: string): GruposDoRegime | undefined`
 - `itemTributado`: O item tem tributação a informar: a CST exige o `gIBSCBS`, e a nota não é de perda em estoque (`tpNFDebito` 07). No regime sem o `gIBSCBS`, é o item que não pode ficar sem o `gTribSN`. `itemTributado(CST: string, tpNFDebito?: string): boolean`
 - `misturaObrigatoria`: Percentual obrigatório de etanol anidro do produto no dia, pela tabela da IT 2025.004 (`pBioObrig`). `undefined` para o produto que não está na tabela, que só tem gasolinas, e para dia anterior a ela. `misturaObrigatoria(cProdANP: string, dia: DataIso): string | undefined`
+- `uniaoSomaIbsNaCbsDoSimples`: No dia do fato gerador (`AAAA-MM-DD`), a compra da União (`tpEnteGov` 1) leva o IBS do Simples Nacional somado à CBS: `pIBSSN` zero e `pCBSSN` com as duas alíquotas efetivas (UB115c e UB115f). `uniaoSomaIbsNaCbsDoSimples(dia: string): boolean`
 - `validar`: `validar(documento: DocumentoDasRegras, opcoes: ValidarOpcoes): RelatorioDeValidacao`
 
 ### Interfaces

@@ -857,6 +857,21 @@ export interface CreditoPresumidoZfmIbs<N = DecimalInput> {
   readonly vCredPresIBSZFM: N;
 }
 
+/**
+ * Parcela de IBS e CBS paga pelo Simples Nacional (`gTribSN`, UB115a). A alíquota efetiva é de quem emite: depende da
+ * receita dos últimos 12 meses, do anexo e das atividades. Os valores não somam no total da nota.
+ */
+export interface TributacaoDoSimples<N = DecimalInput> {
+  /**
+   * Receita bruta do item, base dos dois valores (`receitaBruta x alíquota / 100`). A NT não diz qual é, e o sinete não a
+   * presume. Dispensada quando os valores vêm informados ou com `CalculadoraIbsCbsOpcoes.receitaBruta`.
+   */
+  readonly receitaBruta?: N;
+  /** IBS. Só no `CRT` 1 e no `CRT` 3 com `tpRegimeIBSCBS` 2. */
+  readonly gIBSSN?: { readonly pIBSSN: N; readonly vIBSSN?: N };
+  readonly gCBSSN: { readonly pCBSSN: N; readonly vCBSSN?: N };
+}
+
 /** Percentual do crédito presumido de um tributo. O valor é calculado. */
 export interface PercentualDoCreditoPresumido<N = DecimalInput> {
   readonly pCredPres: N;
@@ -931,6 +946,13 @@ export interface ClassificacaoIbsCbs {
    * monofásico, como o 620007.
    */
   readonly gIBSCBSMono?: MonofasiaIbsCbs;
+  /**
+   * Parcela paga pelo Simples Nacional, nos regimes que a informam (NT 2026.005, item 2.3). Com ela, o `CRT` 1 fora do
+   * regime regular sai sem o `gIBSCBS` e não leva `vBC`, e o `CRT` 2 sai com a CBS do `gIBSCBS` zerada. Na compra da União de
+   * 2027 e 2028, informe as duas alíquotas normalmente: o IBS vai somado à CBS. Na devolução, repita a nota de origem: só
+   * `gTribSN`, só `vBC`, ou os dois quando ela tem os dois grupos completos. Na devolução da própria venda à União, a soma também é feita.
+   */
+  readonly gTribSN?: TributacaoDoSimples;
 }
 
 /**

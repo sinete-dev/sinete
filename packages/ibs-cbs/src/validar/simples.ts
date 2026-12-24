@@ -21,6 +21,14 @@ const REGIMES = dados.regimes as Readonly<Record<string, GruposDoRegime>>;
 export const SIMPLES_OBRIGATORIO_DESDE: string = dados.obrigatorioDesde;
 
 /**
+ * No dia do fato gerador (`AAAA-MM-DD`), a compra da União (`tpEnteGov` 1) leva o IBS do Simples Nacional somado à CBS:
+ * `pIBSSN` zero e `pCBSSN` com as duas alíquotas efetivas (UB115c e UB115f).
+ */
+export function uniaoSomaIbsNaCbsDoSimples(dia: string): boolean {
+  return dia >= dados.compraDaUniao.de && dia <= dados.compraDaUniao.ate;
+}
+
+/**
  * O item tem tributação a informar: a CST exige o `gIBSCBS`, e a nota não é de perda em estoque (`tpNFDebito` 07). No
  * regime sem o `gIBSCBS`, é o item que não pode ficar sem o `gTribSN`.
  */

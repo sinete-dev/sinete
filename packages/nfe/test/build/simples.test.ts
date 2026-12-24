@@ -123,20 +123,20 @@ describe('o que a tabela não aceita: aviso até 28/02/2027, recusa a partir de 
       'R1 e R2: CRT 1 com a tributação regular',
       { CRT: '1' },
       classificacao,
-      [`${ITEM}.classificacao campo_obrigatorio`],
+      [`${ITEM}.classificacao.gTribSN campo_obrigatorio`],
     ],
-    ['CRT 2 com a CBS cheia', { CRT: '2' }, classificacao, [`${ITEM}.classificacao campo_obrigatorio`]],
+    ['CRT 2 com a CBS cheia', { CRT: '2' }, classificacao, [`${ITEM}.classificacao.gTribSN campo_obrigatorio`]],
     [
       'CRT 3 com 2 sem gTribSN',
       { CRT: '3', tpRegimeIBSCBS: '2' },
       classificacao,
-      [`${ITEM}.classificacao campo_obrigatorio`],
+      [`${ITEM}.classificacao.gTribSN campo_obrigatorio`],
     ],
     [
       'CRT 3 com 3 sem gTribSN',
       { CRT: '3', tpRegimeIBSCBS: '3' },
       classificacao,
-      [`${ITEM}.classificacao campo_obrigatorio`],
+      [`${ITEM}.classificacao.gTribSN campo_obrigatorio`],
     ],
     [
       'R3: CRT 1 com o gIBSCBS pronto',
@@ -236,7 +236,7 @@ describe('o que a tabela não aceita: aviso até 28/02/2027, recusa a partir de 
       ...emFevereiro,
       tempo: { emissao: emFevereiro.tempo.emissao, fatoGerador: tempo.fatoGerador },
     });
-    expect(recusas(r)).toEqual([`${ITEM}.classificacao campo_obrigatorio`]);
+    expect(recusas(r)).toEqual([`${ITEM}.classificacao.gTribSN campo_obrigatorio`]);
   });
 
   test('antes do PL_010i não há aviso: o gTribSN ainda não existe', async () => {
@@ -252,7 +252,7 @@ describe('o que a tabela não aceita: aviso até 28/02/2027, recusa a partir de 
       { ...n, pagamento: { detPag: [{ tPag: '01', vPag: '1086.10' }] } } as DadosNfe,
       opcoes({ ambiente: 'producao' }, MARCO),
     );
-    expect(recusas(r)).toContain(`${ITEM}.classificacao campo_obrigatorio`);
+    expect(recusas(r)).toContain(`${ITEM}.classificacao.gTribSN campo_obrigatorio`);
   });
 });
 
@@ -342,6 +342,20 @@ describe('fora da tabela 2.3', () => {
       }
     });
 
+    test('com o gTribSN da origem na classificação, só avisa sem o vBC', async () => {
+      const gTribSN = {
+        gIBSSN: { pIBSSN: '1.50', vIBSSN: '15.00' },
+        gCBSSN: { pCBSSN: '0.80', vCBSSN: '8.00' },
+      };
+      for (const vBC of [undefined, '820.00']) {
+        const ibsCbs: IbsCbsItem = { classificacao: { ...c, gTribSN, ...(vBC === undefined ? {} : { vBC }) } };
+        const r = await montar({ CRT: '3' }, ibsCbs, MARCO, deFora);
+        // Sem o vBC, nada nesta nota diz se a origem tinha também o gIBSCBS.
+        expect(avisos(r)).toEqual(vBC === undefined ? ['devolucao_a_conferir'] : []);
+        expect(campo(montada(r).xml, 'vNFTot')).toBe(vBC === undefined ? '1000.00' : '1086.10');
+      }
+    });
+
     test('com o grupo pronto, ou com a origem de antes de março, não avisa', async () => {
       const fevereiro = { ...deFora, origemIbsCbs: { fatoGerador: '2027-02-10', regime: '2027' } } as Partial<DadosNfe>;
       expect(avisos(await montar({ CRT: '3' }, { grupo: { ...c, gIBSCBS: CHEIO } }, MARCO, deFora))).toEqual([]);
@@ -384,6 +398,42 @@ describe('fora da tabela 2.3', () => {
       ]);
     });
 
+    test('importação do CRT 2 com a CBS zero que a suspensão explica: não avisa', async () => {
+      const suspensa: IbsCbsItem = {
+        grupo: {
+          CST: '550',
+          cClassTrib: '550003',
+          gIBSCBS: {
+            ...CBS_ZERO,
+            gTribRegular: {
+              CSTReg: '000',
+              cClassTribReg: '000001',
+              pAliqEfetRegIBSUF: '0.05',
+              vTribRegIBSUF: '0.41',
+              pAliqEfetRegIBSMun: '0.05',
+              vTribRegIBSMun: '0.41',
+              pAliqEfetRegCBS: '10.40',
+              vTribRegCBS: '85.28',
+            },
+          },
+        } as Grupo,
+      };
+      expect(avisos(await entrada('3102', { CRT: '2' }, suspensa))).toEqual([]);
+      expect(avisos(await entrada('3102', { CRT: '2' }, { grupo: { ...c, gIBSCBS: CBS_ZERO } }))).toEqual([
+        'simples_entrada_a_conferir',
+      ]);
+    });
+
+    test('devolução da própria importação não é a de uma venda própria', async () => {
+      const it = it1000({ CRT: '1' }, classificacao);
+      const itens = [{ ...it, produto: { ...it.produto, CFOP: '7202' } }];
+      const saida = { ...devolucao, tpNF: '1' } as Partial<DadosNfe>;
+      const r = await montarNfe(dados({ CRT: '1' }, itens, saida), opcoes({ ambiente: 'producao' }, MARCO));
+      const codigos = r.ok ? avisos(r) : recusas(r);
+      expect(codigos).not.toContain('simples_origem_divergente');
+      expect(codigos).toContain('devolucao_a_conferir');
+    });
+
     test('importação não pede a atividade do Simples', async () => {
       const it = it1000({ CRT: '1' }, classificacao, false);
       const itens = [{ ...it, produto: { ...it.produto, CFOP: '3102' } }];
@@ -414,7 +464,7 @@ describe('fora da tabela 2.3', () => {
         referenciadas: [{ refNFe: CHAVE_REF }],
       } as unknown as Partial<DadosNfe>;
       expect(recusas(await montar({ CRT: '1' }, classificacao, MARCO, credito))).toContain(
-        `${ITEM}.classificacao campo_obrigatorio`,
+        `${ITEM}.classificacao.gTribSN campo_obrigatorio`,
       );
     });
 
@@ -436,7 +486,7 @@ describe('fora da tabela 2.3', () => {
       const it = it1000({ CRT: '1' }, classificacao);
       const itens = [{ ...it, produto: { ...it.produto, CFOP: '3102' } }];
       const r = await montarNfe(dados({ CRT: '1' }, itens), opcoes({ ambiente: 'producao' }, MARCO));
-      expect(recusas(r)).toContain(`${ITEM}.classificacao campo_obrigatorio`);
+      expect(recusas(r)).toContain(`${ITEM}.classificacao.gTribSN campo_obrigatorio`);
     });
   });
 
