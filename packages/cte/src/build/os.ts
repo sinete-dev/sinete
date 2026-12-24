@@ -511,7 +511,10 @@ export async function montarCteOs(dados: DadosCteOs, opcoes: MontarCteOpcoes): P
     compl: entrada.complemento === undefined ? undefined : montarComplemento(ctx, entrada.complemento),
     emit: emitente.grupo,
     toma: tomador?.grupo,
-    vPrest: montarPrestacao(ctx, entrada, valores, vTotDFe, !somaTributos || tributos.conhecidos),
+    vPrest: montarPrestacao(ctx, entrada, valores, vTotDFe, {
+      dhEmi,
+      totalConhecido: !somaTributos || tributos.conhecidos,
+    }),
     imp: clean({
       ICMS: montarIcms(ctx, impostos.icms, 'impostos.icms'),
       vTotTrib: ctx.texto(impostos.vTotTrib, 'impostos.vTotTrib', D1302),

@@ -138,7 +138,7 @@ As alíquotas e os valores saem do `@sinete/ibs-cbs`, pelo município de fim da 
 
 - **Área incentivada.** `areaIncentivada: true` zera a CBS na ZFM ou numa ALC e informa a que valeria fora dela (NT 2026.002). Exige `emitente.ISUFEmit`, e a prestação, o emitente e o tomador pessoa jurídica na mesma área. No CT-e OS, só os dois últimos.
 - **Sem `ibsCbs`** o CT-e é montado do mesmo jeito. A SEFAZ recusa em homologação o de quem está obrigado (rejeição 310). Em produção essa exigência ainda não tem data. No Simplificado de emitente do regime normal, informe em todas as prestações ou em nenhuma: o montador recusa o parcial, que sairia com o total de só uma parte.
-- **Total do documento (`vTotDFe`).** Em 2026 é o valor da prestação. A partir de 2027 soma o IBS e a CBS, e o valor a receber, quando não informado, também.
+- **Total do documento (`vTotDFe`).** Em 2026 é o valor da prestação. A partir de 01/01/2027 soma o IBS e a CBS. O valor a receber, quando não informado, só soma os dois a partir de 01/03/2027: até 28/02 eles são só destaque, e ele fica no valor da prestação.
 - **Simples Nacional.** O `CRT` e o `tpRegimeIBSCBS` do emitente decidem quais grupos vão no CT-e (NT 2026.005). O `gTribSN` leva a alíquota efetiva da apuração de quem emite. O MEI não informa IBS nem CBS.
 
 Nenhum desses grupos foi conferido pela SEFAZ.

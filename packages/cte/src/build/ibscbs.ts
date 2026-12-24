@@ -5,7 +5,7 @@
  */
 
 import type { ContextoDeTempo } from '@sinete/core';
-import { ehUf, ufPorSigla } from '@sinete/core';
+import { ehUf, regimeNaData, ufPorSigla } from '@sinete/core';
 import type { ProvedorDeAliquotas } from '@sinete/ibs-cbs/aliquotas';
 import { aliquotasOficiais, ErroAliquotaDesconhecida } from '@sinete/ibs-cbs/aliquotas';
 import type { AliquotasInformadas, LocalDaOperacao, MotivoErroClassificacao, Roc } from '@sinete/ibs-cbs/calcular';
@@ -195,6 +195,11 @@ function conferirInscricaoNaSuframa(ctx: Ctx, e: Emitente, itens: readonly ItemI
   if (areaDe([e.endereco.cMun]) !== undefined) return;
   const mensagem = 'o município do emitente não é de área incentivada';
   ctx.issues.regra('emitente.ISUFEmit', 'combinacao_invalida', mensagem, ['NT 2026.002', '1015']);
+}
+
+/** Até o fim do período da virada, o IBS e a CBS são só destaque: entram no `vTotDFe` (365), e não no valor a receber. */
+export function tributosCobrados(dhEmi: string): boolean {
+  return regimeNaData(dhEmi.slice(0, 10))?.somaNoTotal ?? true;
 }
 
 /** O que o regime não leva sai zerado, sem depender de alíquota que o documento não informa. */

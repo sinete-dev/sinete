@@ -156,6 +156,16 @@ describe('IBS e CBS por prestação', () => {
     });
   });
 
+  test('até 28/02/2027 o total leva o IBS e a CBS, e o valor a receber fica no preço do serviço', async () => {
+    const totais = async (em: string, aamm: string): Promise<(string | undefined)[]> => {
+      const nfe = [{ chave: chaveDoc(1, '55', { aamm }) }];
+      const { det, total } = (await montado(daPrimeira({ nfe, ibsCbs: ib('1000.00') }), {}, em)).infCte;
+      return [det[0]?.vRec, total.vTRec, total.vTotDFe];
+    };
+    expect(await totais('2027-02-28T23:59:59-04:00', '2702')).toEqual(['4000.00', '4000.00', '4105.00']);
+    expect(await totais('2027-03-01T00:00:00-04:00', '2702')).toEqual(['4105.00', '4105.00', '4105.00']);
+  });
+
   test('a partir de 2027 o total e o valor a receber levam o IBS e a CBS', async () => {
     const em = '2029-03-10T10:00:00-04:00';
     const aliquotas = comAliquotasInformadas(aliquotasOficiais(), [
