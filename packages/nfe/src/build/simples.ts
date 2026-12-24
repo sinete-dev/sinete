@@ -38,6 +38,12 @@ const cbsNaoZero = (g: NonNullable<TTribNFe['gIBSCBS']>): boolean =>
 const zeroExplicado = (g: NonNullable<TTribNFe['gIBSCBS']>): boolean =>
   g.gTribRegular !== undefined || g.gCBS.gALCZFMCBS !== undefined || g.gCBS.indTransicao408 !== undefined;
 
+/** A classificação da venda desfeita tem os subgrupos do regime do emitente, que decide o `gIBSCBS` da devolução. */
+const cabeNoRegime = (c: ClassificacaoIbsCbs, regime: GruposDoRegime): boolean =>
+  regime.gTribSN.length > 0 &&
+  regime.gTribSN.includes('gIBSSN') === (c.gTribSN?.gIBSSN !== undefined) &&
+  (regime.gIBSCBS || c.vBC === undefined);
+
 /** O `gTribSN` da classificação para o pedido da calculadora, com o que o regime do emitente faz com o `gIBSCBS`. */
 export function simplesDoPedido(
   ctx: Ctx,
@@ -64,16 +70,31 @@ export function simplesDoPedido(
   const regime = gruposDoRegime(entrada.emitente.CRT, entrada.emitente.tpRegimeIBSCBS);
   const doRegime = (r: GruposDoRegime): PedidoIbsCbsItem['tributacaoRegular'] =>
     !r.gIBSCBS ? 'sem_grupo' : r.cbsZerada ? 'cbs_zerada' : undefined;
+  const vendaUniao = entrada.gCompraGov?.tpEnteGov === '1' && uniaoSomaIbsNaCbsDoSimples(diaDoFato);
+  /** Quem já somou informa o `pIBSSN` zero, e nada muda. */
+  const passarParaCbs = (): void => {
+    if (pIBSSN === undefined || pIBSSN.isZero()) return;
+    if ((vIBSSN === undefined) !== (vCBSSN === undefined)) {
+      recusa(
+        p,
+        'na compra da União, o IBS passa para a CBS, e com um valor só não dá para somar: informe o vIBSSN e o vCBSSN, ou nenhum dos dois e a receitaBruta (NT 2026.005, UB115c e UB115f)',
+      );
+      return;
+    }
+    pCBSSN = pCBSSN.plus(pIBSSN);
+    pIBSSN = Decimal.ZERO;
+    if (vIBSSN !== undefined && vCBSSN !== undefined) {
+      vCBSSN = vCBSSN.plus(vIBSSN);
+      vIBSSN = Decimal.ZERO;
+    }
+  };
   if (devolveOperacao(entrada)) {
     // Repete a nota de origem (item 2.4). Na venda própria com os subgrupos do regime do emitente, a origem é a dele. No
     // resto, o regime de quem emitiu a origem não está nesta nota: quem o mostra são os grupos.
-    const daVenda =
-      regime !== undefined &&
-      regime.gTribSN.length > 0 &&
-      regime.gTribSN.includes('gIBSSN') === (gIBSSN !== undefined) &&
-      (regime.gIBSCBS || c.vBC === undefined) &&
-      desfazVendaPropria(entrada, n);
-    if (daVenda) tributacaoRegular = doRegime(regime);
+    const propria = desfazVendaPropria(entrada, n);
+    // Quem emite repete a classificação da venda: a soma da União, que a venda fez, vale aqui também.
+    if (propria && vendaUniao) passarParaCbs();
+    if (propria && regime !== undefined && cabeNoRegime(c, regime)) tributacaoRegular = doRegime(regime);
     else if (c.vBC === undefined) {
       tributacaoRegular = 'sem_grupo';
       if (gIBSSN === undefined && itemTributado(c.CST, entrada.tpNFDebito))
@@ -86,37 +107,20 @@ export function simplesDoPedido(
         p,
         'com vBC e só o gCBSSN, a nota de origem pode ter a CBS do gIBSCBS zerada (CRT 2) ou cheia (CRT 3): informe em ibsCbs.grupo o grupo dela (NT 2026.005, item 2.4)',
       );
-  } else {
-    if (regime !== undefined && regime.gTribSN.length > 0) {
-      tributacaoRegular = doRegime(regime);
-      if (tributacaoRegular === 'sem_grupo' && c.vBC !== undefined)
-        recusa(
-          `${path}.vBC`,
-          `o Simples Nacional sem o regime regular (CRT 1) não leva o gIBSCBS, e o vBC é a base dele; a base do gTribSN é a receitaBruta (${FONTE})`,
-        );
-      if (entrada.gCompraGov?.tpEnteGov === '1' && uniaoSomaIbsNaCbsDoSimples(diaDoFato)) {
-        if (!regime.gTribSN.includes('gIBSSN'))
-          recusa(
-            p,
-            'na compra da União, a NT 2026.005 pede no pCBSSN a soma das alíquotas efetivas de IBS e CBS, e neste regime o IBS não é pago pelo Simples Nacional: não há regra publicada para o caso. Com a orientação da contabilidade, informe o grupo em ibsCbs.grupo',
-          );
-        else if (pIBSSN !== undefined && !pIBSSN.isZero()) {
-          if ((vIBSSN === undefined) !== (vCBSSN === undefined))
-            recusa(
-              p,
-              'na compra da União, o IBS passa para a CBS, e com um valor só não dá para somar: informe o vIBSSN e o vCBSSN, ou nenhum dos dois e a receitaBruta (NT 2026.005, UB115c e UB115f)',
-            );
-          else {
-            pCBSSN = pCBSSN.plus(pIBSSN);
-            pIBSSN = Decimal.ZERO;
-            if (vIBSSN !== undefined && vCBSSN !== undefined) {
-              vCBSSN = vCBSSN.plus(vIBSSN);
-              vIBSSN = Decimal.ZERO;
-            }
-          }
-        }
-      }
-    }
+  } else if (regime !== undefined && regime.gTribSN.length > 0 && !importa(entrada, n)) {
+    // A importação fica fora do Simples Nacional: a tributação regular dela sai cheia, e a conferência aponta o gTribSN.
+    tributacaoRegular = doRegime(regime);
+    if (tributacaoRegular === 'sem_grupo' && c.vBC !== undefined)
+      recusa(
+        `${path}.vBC`,
+        `o Simples Nacional sem o regime regular (CRT 1) não leva o gIBSCBS, e o vBC é a base dele; a base do gTribSN é a receitaBruta (${FONTE})`,
+      );
+    if (vendaUniao && !regime.gTribSN.includes('gIBSSN'))
+      recusa(
+        p,
+        'na compra da União, a NT 2026.005 pede no pCBSSN a soma das alíquotas efetivas de IBS e CBS, e neste regime o IBS não é pago pelo Simples Nacional: não há regra publicada para o caso. Com a orientação da contabilidade, informe o grupo em ibsCbs.grupo',
+      );
+    else if (vendaUniao) passarParaCbs();
   }
   return {
     gTribSN: {
@@ -319,7 +323,7 @@ export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: Context
       const cl = entrada.itens[n]?.impostos.ibsCbs?.classificacao;
       // O que a classificação não diz saiu do regime de hoje, e a venda pode ter saído em outro.
       const incompleta = cl?.gTribSN !== undefined && (cl.vBC === undefined || cl.gTribSN.gIBSSN === undefined);
-      if (devolve && !pronto && tributado && incompleta) peloRegime.push(n + 1);
+      if (devolve && !pronto && tributado && incompleta) (cabeNoRegime(cl, regime) ? peloRegime : semBase).push(n + 1);
       const aConferir = naEntrada && !monofasica(g);
       const importado = aConferir && importa(entrada, n);
       const doItem = importado ? problemasDaImportacao(g, regime, item) : problemasDoItem(g, regime, item);

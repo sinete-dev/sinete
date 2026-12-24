@@ -950,7 +950,7 @@ export interface ClassificacaoIbsCbs {
    * Parcela paga pelo Simples Nacional, nos regimes que a informam (NT 2026.005, item 2.3). Com ela, o `CRT` 1 fora do
    * regime regular sai sem o `gIBSCBS` e não leva `vBC`, e o `CRT` 2 sai com a CBS do `gIBSCBS` zerada. Na compra da União de
    * 2027 e 2028, informe as duas alíquotas normalmente: o IBS vai somado à CBS. Na devolução, repita a nota de origem: só
-   * `gTribSN`, só `vBC`, ou os dois quando ela tem os dois grupos completos.
+   * `gTribSN`, só `vBC`, ou os dois quando ela tem os dois grupos completos. Na devolução da própria venda à União, a soma também é feita.
    */
   readonly gTribSN?: TributacaoDoSimples;
 }

@@ -289,6 +289,19 @@ describe('compra governamental', () => {
   });
 });
 
+test('na importação, o regime do optante não tira nem zera a tributação regular', async () => {
+  for (const [CRT, gTribSN] of [
+    ['1', AMBOS],
+    ['2', SO_CBS],
+  ] as const) {
+    const it = itemDe({ CRT }, { vBC: '820.00', gTribSN });
+    const itens = [{ ...it, produto: { ...it.produto, CFOP: '3102' } }];
+    const r = await montarItens({ CRT }, itens, { dados: { tpNF: '0' } });
+    expect(campos(xmlDe(r), 'vCBS')).toEqual(['85.28']);
+    expect(codigos(r)).toEqual(['simples_entrada_a_conferir']);
+  }
+});
+
 describe('devolução repete a nota de origem', () => {
   test('S13: CRT 3 devolve a fornecedor do Simples só com o gTribSN', async () => {
     const xml = xmlDe(await montar({ CRT: '3' }, { gTribSN: AMBOS }, { dados: devolucao }));
@@ -311,6 +324,38 @@ describe('devolução repete a nota de origem', () => {
     expect(recusas(await montar({ CRT: '3' }, { gTribSN: SO_CBS }, { dados: deFora }))).toEqual([
       `${CL}.gTribSN combinacao_invalida`,
     ]);
+  });
+
+  test('a devolução da própria venda à União passa o IBS para a CBS, como a venda', async () => {
+    const daUniao = { ...devolucao, ...compra('1') };
+    const somado = ['0.00', '0.00', '1.623', '16.23'];
+    const valores: Simples = {
+      gIBSSN: { pIBSSN: '1.50', vIBSSN: '15.00' },
+      gCBSSN: { pCBSSN: '0.123', vCBSSN: '1.23' },
+    };
+    // Repetindo a classificação da venda, ou o que saiu no XML dela.
+    const doXml: Simples = {
+      gIBSSN: { pIBSSN: '0.00', vIBSSN: '0.00' },
+      gCBSSN: { pCBSSN: '1.623', vCBSSN: '16.23' },
+    };
+    for (const gTribSN of [AMBOS, valores, doXml])
+      for (const [e, vBC] of [
+        [{ CRT: '1' }, undefined],
+        [{ CRT: '3', tpRegimeIBSCBS: '2' }, '820.00'],
+        [{ CRT: '3' }, '820.00'],
+      ] as const) {
+        const xml = xmlDe(await montar(e, { gTribSN, ...(vBC && { vBC }) }, { dados: daUniao }));
+        expect(campos(xml, ...SN)).toEqual(somado);
+      }
+    // A nota de outro emitente é repetida como veio.
+    const outra = await montar({ CRT: '3' }, { gTribSN: AMBOS }, { dados: { ...deFora, ...compra('1') } });
+    expect(campos(xmlDe(outra), ...SN)).toEqual(['1.50', '15.00', '0.123', '1.23']);
+  });
+
+  test('na própria venda em outro regime, o aviso diz que faltou o vBC', async () => {
+    const r = await montar({ CRT: '3' }, { gTribSN: AMBOS }, { dados: devolucao });
+    const aviso = r.ok ? r.valor.avisos?.find((a) => a.code === 'devolucao_a_conferir') : undefined;
+    expect(aviso?.mensagem).toContain('não traz o vBC');
   });
 
   test('a devolução da própria venda segue o regime do emitente', async () => {
