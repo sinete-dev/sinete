@@ -1104,7 +1104,7 @@ export type TipoPagamento = (typeof TipoPagamento)[keyof typeof TipoPagamento];
 export interface DetalhePagamento {
   readonly indPag?: '0' | '1';
   readonly tPag: TipoPagamento;
-  /** Descrição do meio de pagamento; recomendada com `tPag` 99. */
+  /** Descrição do meio de pagamento, obrigatória com `tPag` 99 (NT 2020.006, YA02a-10, rejeição 441). */
   readonly xPag?: string;
   readonly vPag: DecimalInput;
   /** `AAAA-MM-DD`. */

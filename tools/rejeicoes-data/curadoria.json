@@ -636,6 +636,21 @@
     }
   },
   "adicionais": {
+    "436": {
+      "message": "Código do meio de pagamento inexistente.",
+      "doc": "nt2020006",
+      "rule": "YA02-60",
+      "modelos": ["55", "65"],
+      "effect": "rejeicao",
+      "substitui": true
+    },
+    "441": {
+      "message": "Descrição do pagamento obrigatória para meio de pagamento 99-outros",
+      "doc": "nt2020006",
+      "rule": "YA02a-10",
+      "modelos": ["55", "65"],
+      "effect": "rejeicao"
+    },
     "964": {
       "message": "Valor do ICMS com retenção difere do calculado. [nItem:999]",
       "doc": "nt2023001",
@@ -675,6 +690,8 @@
     }
   },
   "revogadas": {
+    "754": { "fonte": "NT 2023.004 v1.00", "data": "2023-12-11" },
+    "786": { "fonte": "NT 2023.004 v1.00", "data": "2023-12-11" },
     "1008": {
       "fonte": "NT 2025.002 v1.60",
       "data": "2026-12-04"

@@ -171,11 +171,10 @@ const CFOP_ISSQN = '5933';
 /** Valor da NFC-e acima do qual o destinatário tem de ser identificado (MOC 7.0 Anexo I, RV W16-40, rejeição 750). */
 export const NFCE_LIMITE_SEM_DESTINATARIO = '10000.00';
 
-/** Meios de pagamento que a NFC-e não aceita: 14 duplicata mercantil (YA02-10), 90 sem pagamento (YA02-40), 99 outros (YA02-50). */
+/** Meios de pagamento que a NFC-e não aceita: 14 duplicata mercantil (YA02-10) e 90 sem pagamento (YA02-40). O 99 é aceito desde que a NT 2020.006 v1.20 eliminou a YA02-50. */
 const TPAG_VEDADOS: Readonly<Record<string, string>> = {
   '14': 'duplicata mercantil não é meio de pagamento da NFC-e (YA02-10, rejeição 857)',
   '90': 'a NFC-e sempre tem pagamento: tPag 90 (sem pagamento) é recusado (YA02-40, rejeição 899)',
-  '99': 'tPag 99 (outros) não é aceito na NFC-e (YA02-50, rejeição 436, NT 2020.006)',
 };
 
 /** Identificação já resolvida pelo montador (com os padrões aplicados). */
@@ -323,21 +322,12 @@ export function conferirNfce(input: DadosNfe, ide: IdeNfce, issues: Issues): voi
     if (it.impostoDevol !== undefined) vedado(`${p}.impostoDevol`, 'sem devolução de tributos (UA01-20, rejeição 390)');
   });
 
-  // X. Transporte: só na entrega a domicílio
+  // X. Transporte: frete só na entrega a domicílio. O transportador é livre: a NT 2023.004 (item 2.3.2) desabilitou a
+  // X03-10 (rejeição 754) e a X03-20 (786), em produção desde 01/04/2024.
   const tr = input.transporte;
   const entrega = ide.indPres === '4';
   if (tr !== undefined && tr.modFrete !== '9' && !entrega) {
     invalido('transporte.modFrete', 'sem frete fora da entrega a domicílio: modFrete 9 (X02-10, rejeição 753)');
-  }
-  if (soNfce && tr?.transportador !== undefined && !entrega) {
-    vedado('transporte.transportador', 'só tem transportador na entrega a domicílio (X03-10, rejeição 754)');
-  }
-  if (soNfce && entrega && tr?.transportador === undefined) {
-    issues.add(
-      'transporte.transportador',
-      'campo_obrigatorio',
-      'NFC-e com entrega a domicílio identifica o transportador (X03-20, rejeição 786)',
-    );
   }
   if (tr?.retTransp !== undefined)
     vedado('transporte.retTransp', 'sem retenção do ICMS no transporte (X11-10, rejeição 755)');
@@ -367,6 +357,13 @@ function conferirPagamentoNfce(input: DadosNfe, issues: Issues): void {
     input.pagamento.detPag.forEach((p, n) => {
       const motivo = TPAG_VEDADOS[p.tPag];
       if (motivo !== undefined) issues.add(`pagamento.detPag[${n}].tPag`, 'pagamento_invalido', motivo);
+      if (p.tPag === '99' && (p.xPag ?? '').trim() === '') {
+        issues.add(
+          `pagamento.detPag[${n}].xPag`,
+          'campo_obrigatorio',
+          'pagamento com tPag 99 (outros) descreve o meio em xPag (NT 2020.006, YA02a-10, rejeição 441)',
+        );
+      }
       // Cartão e PIX pedem o grupo do cartão (NT 2025.001, YA04-10, rejeição 391; obrigatória no modelo 65).
       if (['03', '04', '17'].includes(p.tPag) && p.card === undefined) {
         issues.add(

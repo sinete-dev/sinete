@@ -103,6 +103,8 @@ const curadoria = (await Bun.file(path.join(here, 'curadoria.json')).json()) as 
       rule: string;
       modelos: string[];
       effect: 'rejeicao' | 'denegacao';
+      /** O código já está no Anexo I com uma regra que a NT eliminou e trocou por esta: a entrada nova fica no lugar. */
+      substitui?: boolean;
       /** Outras regras do mesmo documento com o código, e a mensagem delas quando é outra. */
       outras?: { rule: string; message?: string }[];
     }
@@ -433,7 +435,10 @@ for (const [code, a] of Object.entries(curadoria.adicionais ?? {})) {
       throw new Error(`curadoria.adicionais: regra ${regra} com o código ${code} não encontrada em ${doc.citation}`);
   }
   const mensagens = [...new Set([a.message, ...outras.map((o) => o.message ?? a.message)])];
-  if (entries.has(code)) throw new Error(`curadoria.adicionais: ${code} já está no catálogo; tire de adicionais`);
+  if (entries.has(code) && !a.substitui)
+    throw new Error(`curadoria.adicionais: ${code} já está no catálogo; tire de adicionais`);
+  if (a.substitui && !entries.has(code))
+    throw new Error(`curadoria.adicionais: ${code} não está no catálogo; tire o \`substitui\``);
   entries.set(code, {
     code,
     effect: a.effect,

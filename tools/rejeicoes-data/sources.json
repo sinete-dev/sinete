@@ -144,6 +144,15 @@
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=FZn7+YawPY4=",
       "file": "NT2023.001_v1.60.pdf",
       "sha256": "2b18d99fdb4989a12044cd491c176a2199ab19bb2462406a6ac03376b7701fe5"
+    },
+    {
+      "id": "nt2020006",
+      "title": "NT 2020.006: Intermediador da operação e meios de pagamento",
+      "versao": "1.31",
+      "citation": "NT 2020.006 v1.31",
+      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=/RFndRUpZJw=",
+      "file": "NT2020.006_v1.31.pdf",
+      "sha256": "449c1816a67555082891be24f509c57b8e71096f3f8efaf9a71fcb79c2640600"
     }
   ]
 }
