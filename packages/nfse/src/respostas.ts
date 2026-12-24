@@ -10,14 +10,18 @@
 import type { Autorizado, DicaRejeicao, Recusado } from '@sinete/core';
 import { ErroRespostaInvalida } from '@sinete/core';
 import type { NfseErro } from '@sinete/rejeicoes/nfse';
-import { dicaRejeicaoNfse, nfseErroPorCodigo } from '@sinete/rejeicoes/nfse';
+import { catalogoErrosNfse } from '@sinete/rejeicoes/nfse';
+import type { VersaoLeiauteNfse } from './leiaute.ts';
 
 /** Uma mensagem de erro ou alerta da Sefin, com a entrada do catálogo quando o código é conhecido. */
 export interface MensagemNfse {
   readonly codigo: string;
   readonly descricao: string;
   readonly complemento?: string;
-  /** Entrada do catálogo do Anexo I ou II (`@sinete/rejeicoes/nfse`): nível, regra, categoria. */
+  /**
+   * Entrada do catálogo do Anexo I ou II (`@sinete/rejeicoes/nfse`): nível, regra, categoria. É a da versão do leiaute do
+   * documento enviado, porque vários códigos mudaram de sentido no 1.02.
+   */
   readonly catalogo?: NfseErro;
 }
 
@@ -60,7 +64,8 @@ export function lerJson(texto: string): Json | undefined {
 }
 
 /** Mensagens da lista `erros` (ou `erro`) ou `alertas` (ou `alerta`), em qualquer das grafias. */
-export function mensagens(json: Json, tipo: 'erros' | 'alertas'): MensagemNfse[] {
+export function mensagens(json: Json, tipo: 'erros' | 'alertas', versao: VersaoLeiauteNfse = '1.01'): MensagemNfse[] {
+  const { erroPorCodigo } = catalogoErrosNfse(versao);
   const singular = tipo.slice(0, -1);
   const bruto = campo(json, tipo) ?? campo(json, singular);
   const lista: unknown[] = Array.isArray(bruto) ? bruto : bruto === undefined || bruto === null ? [] : [bruto];
@@ -72,7 +77,7 @@ export function mensagens(json: Json, tipo: 'erros' | 'alertas'): MensagemNfse[]
     if (codigo === undefined || codigo === '') continue;
     const descricao = comoTexto(campo(o, 'descricao')) ?? comoTexto(campo(o, 'mensagem')) ?? '';
     const complemento = comoTexto(campo(o, 'complemento'));
-    const catalogo = nfseErroPorCodigo(codigo);
+    const catalogo = erroPorCodigo(codigo);
     out.push({
       codigo,
       descricao,
@@ -94,16 +99,16 @@ export function rejeicao(
   json: Json | undefined,
   httpStatus: number,
   operacao: string,
-  formato: RegExp = CODIGO,
+  { formato = CODIGO, versao = '1.01' }: { formato?: RegExp; versao?: VersaoLeiauteNfse } = {},
 ): RejeicaoNfse {
-  const erros = json === undefined ? [] : mensagens(json, 'erros');
+  const erros = json === undefined ? [] : mensagens(json, 'erros', versao);
   const primeiro = erros.find((e) => formato.test(e.codigo));
   if (primeiro === undefined) {
     throw new ErroRespostaInvalida(`${operacao}: HTTP ${httpStatus} sem erro no formato do Anexo I`, {
       detalhes: { operacao, statusHttp: httpStatus, codigos: erros.map((e) => e.codigo) },
     });
   }
-  const hint: DicaRejeicao | undefined = dicaRejeicaoNfse(primeiro.codigo);
+  const hint: DicaRejeicao | undefined = catalogoErrosNfse(versao).dica(primeiro.codigo);
   return {
     tipo: 'recusado',
     cStat: primeiro.codigo,

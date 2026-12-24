@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { criarRecusado, ehCStat } from '@sinete/core';
 import {
+  catalogoErrosNfse,
   completarRecusadoNfse,
   dicaRejeicaoNfse,
   NFSE_ERRO_CATEGORIAS,
@@ -105,5 +106,50 @@ describe('dicas', () => {
     const hint = { causaProvavel: 'a', comoCorrigir: 'b', fonte: 'c' };
     const com = criarRecusado({ cStat: 'E0312', xMotivo: 'x' }, hint);
     expect(completarRecusadoNfse(com)).toBe(com);
+  });
+});
+
+describe('catálogo por versão do leiaute', () => {
+  const v101 = catalogoErrosNfse('1.01');
+  const v102 = catalogoErrosNfse('1.02');
+
+  test('as funções soltas continuam no 1.01', () => {
+    expect(v101.erros).toBe(NFSE_ERROS);
+    expect(v101.tabela).toBe(TABELA_ERROS_NFSE);
+    expect(nfseErroPorCodigo('E0855')).toBe(v101.erroPorCodigo('E0855'));
+  });
+
+  test('códigos que mudaram de sentido', () => {
+    expect(v101.erroPorCodigo('E0855')?.mensagem).toContain('EVENTO DE CANCELAMENTO');
+    expect(v102.erroPorCodigo('E0855')?.mensagem).toContain('obrigatório declarar informações de IBS/CBS');
+    expect(v101.erroPorCodigo('E0425')?.mensagem).toContain('valor recebido');
+    expect(v102.erroPorCodigo('E0425')?.mensagem).toContain('BC do IBS/CBS');
+    // Um código em dois sentidos no próprio 1.02: na DPS e no evento.
+    expect(v102.erroPorCodigo('E0854')?.mensagens).toHaveLength(2);
+  });
+
+  test('fontes e formato do 1.02', () => {
+    expect(v102.tabela.fontes.map((f) => f.versao)).toEqual(['1.02 (20261210)', '1.02 (20261208)']);
+    expect(v102.erros.length).toBeGreaterThan(v101.erros.length);
+    let anterior = '';
+    for (const e of v102.erros) {
+      expect(e.codigo > anterior).toBe(true);
+      anterior = e.codigo;
+      expect(e.fonte).toMatch(/^Anexo (I v1\.02 \(20261210\)|II v1\.02 \(20261208\)), aba \S/);
+      expect(NFSE_ERRO_CATEGORIAS).toContain(e.categoria);
+      if (e.referencia !== undefined) expect(e.referencia).toStartWith(e.fonte);
+    }
+  });
+
+  test('a orientação do 1.01 só passa para o código com a mesma mensagem', () => {
+    expect(v102.dica('E0312')?.fonte).toContain('v1.02');
+    expect(v101.dica('E0718')).toBeDefined();
+    expect(v102.dica('E0718')).toBeUndefined();
+    const recusa = criarRecusado({ cStat: 'E1229', xMotivo: 'x' });
+    const completa = v102.completarRecusado(recusa);
+    expect(completa.dica?.comoCorrigir).toContain('UTF-8');
+    expect(v102.completarRecusado(completa)).toBe(completa);
+    const semDica = criarRecusado({ cStat: 'E0855', xMotivo: 'x' });
+    expect(v102.completarRecusado(semDica)).toBe(semDica);
   });
 });

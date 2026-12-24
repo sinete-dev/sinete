@@ -246,7 +246,7 @@ async function lerLote(
   }
   if (!erros.some((e) => CODIGO_ADN.test(e.codigo))) throw fora('sem documentos e sem código de erro');
   if (res.status >= 500) throw fora('do servidor');
-  return { json, resultado: rejeicao(json, res.status, operacao, CODIGO_ADN) };
+  return { json, resultado: rejeicao(json, res.status, operacao, { formato: CODIGO_ADN }) };
 }
 
 /** Resposta da consulta por NSU. `nsu` é o da consulta. */

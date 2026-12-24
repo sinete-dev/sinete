@@ -352,7 +352,7 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
       lida.versao,
     );
     const json = lerJson(res.texto());
-    if (res.status >= 400 && res.status < 500) return rejeicao(json, res.status, operacao);
+    if (res.status >= 400 && res.status < 500) return rejeicao(json, res.status, operacao, { versao: lida.versao });
     if ((res.status !== 200 && res.status !== 201) || json === undefined) throw foraDoContrato(operacao, res);
     const chaveAcesso = exigirTexto(json, 'chaveAcesso', operacao);
     const { xml, nfse } = await nfseDe(json, operacao);
@@ -367,7 +367,7 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
       chaveAcesso,
       idDps: lida.id,
       xml,
-      alertas: mensagens(json, 'alertas'),
+      alertas: mensagens(json, 'alertas', lida.versao),
       dataHoraProcessamento: texto(json, 'dataHoraProcessamento'),
       versaoAplicativo: texto(json, 'versaoAplicativo'),
     });
@@ -392,9 +392,10 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
     const chave = textoDe(ch);
     conferirChave(chave);
     const body = { pedidoRegistroEventoXmlGZipB64: await comprimirGzipBase64(pedido) };
-    const res = await enviar('sefin', `/nfse/${chave}/eventos`, body, opcoes, 'evento', versaoDe(root));
+    const versao = versaoDe(root);
+    const res = await enviar('sefin', `/nfse/${chave}/eventos`, body, opcoes, 'evento', versao);
     const json = lerJson(res.texto());
-    if (res.status >= 400 && res.status < 500) return rejeicao(json, res.status, 'evento');
+    if (res.status >= 400 && res.status < 500) return rejeicao(json, res.status, 'evento', { versao });
     if ((res.status !== 200 && res.status !== 201) || json === undefined) throw foraDoContrato('evento', res);
     const xml = await descomprimirGzipBase64(exigirTexto(json, 'eventoXmlGZipB64', 'evento'), 'eventoXmlGZipB64');
     const ev = lerEvento(xml, 'evento');
