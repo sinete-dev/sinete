@@ -12,6 +12,8 @@
 
 **Na primeira resposta ao envio nada muda:** toda rejeição que era `recusado` continua, com o número livre.
 
+**206 da NF-e: `recusado`, mas o número não fica livre.** Ele está inutilizado e não serve para outra nota. O XML sai do store, porque a SEFAZ não inutiliza número já autorizado, e a nota sai com outro número.
+
 **O custo: o número preso fica mais comum depois de uma queda.** Antes, um erro de NCM, de conta de imposto ou de IBS e CBS no reenvio liberava o número para a nota corrigida. Agora `emitir` com a mesma `ref` reenvia o XML gravado, ignora a correção e diz isso em `entradaIgnorada`. O que fazer:
 
 - **Trate `reenvio-recusado` no `aoAlertar`.** O aviso agora sai para todos esses códigos, inclusive os desconhecidos, na segunda recusa.

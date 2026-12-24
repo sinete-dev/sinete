@@ -48,7 +48,7 @@ A resposta de autorização, cancelamento, denegação ou encerramento sem o pro
 | nfse | E | E0014 |
 | nfse | S | E0008, E0046, E0715, E1200, E1203, E1205, E1206, E1207, E1208, E1209 |
 | nfse | M | E0001, E0038, E0039, E0050, E0068, E0070, E0072, E0074, E0076, E0119, E0231, E0289 |
-| nfse | C | E0029, E0034, E0078, E0096, E0112, E0113, E0114, E0121, E0122, E0123, E0125, E0128, E0129, E0142, E0148, E0202, E0206, E0222, E0223, E0224, E0233, E0235, E0236, E0237, E0242, E0247, E0266, E0280, E0281, E0284, E0291, E0292, E0293, E0298, E0300, E0352, E0354, E0356, E0382, E0384, E0400, E0402, E0420, E0423, E0424, E0425, E0431, E0432, E0435, E0453, E0468, E0470, E0474, E0476, E0477, E0484, E0492, E0498, E0592, E0675, E0677, E0699, E0700, E0702, E0703, E0704 |
+| nfse | C | E0029, E0034, E0078, E0096, E0112, E0113, E0114, E0121, E0122, E0123, E0128, E0129, E0142, E0148, E0202, E0206, E0222, E0223, E0224, E0233, E0235, E0236, E0237, E0242, E0247, E0266, E0280, E0281, E0284, E0291, E0292, E0293, E0298, E0300, E0352, E0354, E0356, E0382, E0384, E0400, E0402, E0420, E0423, E0424, E0431, E0432, E0435, E0453, E0468, E0470, E0474, E0476, E0477, E0484, E0492, E0498, E0592, E0675, E0677, E0699, E0700, E0702, E0703, E0704 |
 
 Na primeira resposta, sem envio anterior em dúvida, todo código fora de E, S (no documento impresso) e R recusa o documento e apaga. Depois de um envio sem veredito, só o grupo C apaga.
 
@@ -65,9 +65,9 @@ O que fica fora do grupo C, e por quê:
 
 Merecem nota:
 
-- **206 (NF-e):** está no grupo C por outra prova. A SEFAZ recusa inutilizar um número já usado (241), então, com o número inutilizado, nenhum envio dele foi nem vai ser autorizado. O XML não serve mais, e a nota sai com outro número.
+- **206 (NF-e):** está no grupo C por outra prova. A SEFAZ recusa inutilizar um número já usado (241), então, com o número inutilizado, nenhum envio dele foi nem vai ser autorizado. O XML não serve mais, e a nota sai com outro número: o inutilizado não fica livre.
 - **114 (SVC não ativada):** na primeira resposta, recusa e libera o número. Depois de um envio sem resposta, ou de a SEFAZ dizer que já tem a nota, segura sempre. Nenhum prazo prova que o envio anterior se perdeu, e o caso vai para o atendimento (ADR 0010, ajuste 14).
-- **NFS-e:** a Sefin manda uma lista de erros, e todos precisam ser do grupo C.
+- **NFS-e:** a Sefin manda uma lista de erros, e todos precisam ser do grupo C. A lista vale para os dois leiautes, porque o desfecho não separa por versão. E0125 e E0425 ficam fora: no Anexo I v1.02 (10/12/2026), a E0125 confere a inscrição municipal no cadastro do município (item 221), e a E0425 usa o ISSQN que a Sefin calcula com a alíquota do município (item 446).
 
 ## Por documento, forma de emissão e fase
 
