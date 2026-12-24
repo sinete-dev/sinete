@@ -45,7 +45,7 @@ A resposta de autorização, cancelamento, denegação ou encerramento sem o pro
 Todo o resto do catálogo do `@sinete/rejeicoes` recusa o documento e apaga. Merecem nota:
 
 - **206 (NF-e):** o número está inutilizado. O XML não serve mais, e a nota sai com outro número.
-- **114 (SVC não ativada):** na primeira resposta, recusa e libera o número. Depois de um envio sem resposta, ou de a SEFAZ dizer que já tem a nota, segura sempre. Nenhum prazo prova que o envio anterior se perdeu, e uma pessoa confere a chave e descarta.
+- **114 (SVC não ativada):** na primeira resposta, recusa e libera o número. Depois de um envio sem resposta, ou de a SEFAZ dizer que já tem a nota, segura sempre. Nenhum prazo prova que o envio anterior se perdeu, e o caso vai para o atendimento (ADR 0010, ajuste 14).
 - **E0046 (NFS-e, a nota substituída está cancelada):** no reenvio, quem a cancelou pode ter sido o primeiro envio. Segura como o 114.
 - **E0715 (NFS-e, certificado da assinatura):** a regra inclui a LCR indisponível, que é passageira.
 - **Data atrasada (228 e afins):** no reenvio logo depois do envio sem resposta, os dois chegam com segundos de diferença. Na retomada, a consulta já teve tempo de achar o primeiro.
