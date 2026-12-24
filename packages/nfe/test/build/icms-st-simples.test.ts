@@ -108,6 +108,19 @@ describe('ICMS-ST do Simples', () => {
     }
   });
 
+  test('900 com ICMS próprio malformado: nem a ST informada nem o vICMS trazem uma segunda ocorrência', async () => {
+    const casos = [
+      { entrada: { pICMS: '18,0', st: { ...MVA, vICMSST: '1.08' } }, campo: 'pICMS' },
+      { entrada: { pICMS: '18', vICMS: '2,70', vBC: '0', st: MVA }, campo: 'vICMS' },
+    ];
+    for (const { entrada, campo } of casos) {
+      const r = await montar({ CSOSN: '900', orig: '0', ...entrada });
+      expect(r.ok ? [] : r.ocorrencias.map((o) => [o.caminho, o.code])).toEqual([
+        [`itens[0].impostos.icms.${campo}`, 'decimal_invalido'],
+      ]);
+    }
+  });
+
   test('o crédito do 201 não é a dedução', async () => {
     const icms: Icms = { CSOSN: '201', orig: '0', pCredSN: '1', st: { ...MVA, vICMSDeducaoST: '2.70' } };
     expect(lido(await ok(icms))).toMatchObject({ vCredICMSSN: '0.15', vICMSST: '1.08' });
