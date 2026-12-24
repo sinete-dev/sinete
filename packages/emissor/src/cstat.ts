@@ -128,6 +128,14 @@ export function consultaSemResposta(
 }
 
 /**
+ * A recusa do pedido de evento é do serviço ou da transmissão (paralisado, consumo indevido, certificado de quem
+ * transmite): ela não diz nada de um pedido anterior, que pode ter registrado o evento.
+ */
+export function recusaDoServico(tipo: TipoDocumento, cStat: string): boolean {
+  return PODE_PASSAR[tipo].has(cStat);
+}
+
+/**
  * A consulta não acha o documento, ou só acha o EPEC dele. Ela pode estar atrasada, então não decide um evento, nem na
  * consulta que `cancelar` faz antes do pedido, sem o `nProt`.
  */

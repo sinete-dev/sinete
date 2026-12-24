@@ -45,6 +45,7 @@ import {
   eventoRegistradoNfse,
   impedemCancelamentoNfse,
   manterReenviado,
+  recusaDoServico,
 } from './cstat.ts';
 import type { PdfNfseOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
@@ -405,6 +406,9 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
     // A E0802 é do próprio evento pedido: ele existe, e a consulta ainda não o mostra.
     if (eventoNfseExiste.has(falha.cStat))
       return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto };
+    // Recusa que não fala de evento registrado: a consulta também não achou o cancelamento, e ela vale.
+    if (!CODIGOS.eventoJaRegistrado.has(falha.cStat))
+      return eventoRecusado<EventoRegistrado, ResultadoNfse<EventoRegistrado>>(falha, falha);
     // A E0840 diz que algum evento já está na nota. Se a consulta mostra outro que impede o cancelamento, é ele. Se não
     // mostra nenhum, ela pode estar atrasada, e o evento pode ser o próprio cancelamento.
     const outros = await Promise.allSettled(
@@ -438,9 +442,13 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
     if (o.tipo === 'autorizado') return eventoRegistrado(o.valor, o.valor.xml, o, false, o);
     // A E0802 vem antes: ela é do próprio evento pedido, e a E0840 pode ser de outro.
     const ja = daLista(o, eventoNfseExiste) ?? daLista(o, CODIGOS.eventoJaRegistrado);
-    return ja === undefined
-      ? eventoRecusado<EventoRegistrado, ResultadoNfse<EventoRegistrado>>(o, o)
-      : recuperar(p.chave, ja, env);
+    if (ja !== undefined) return recuperar(p.chave, ja, env);
+    // O serviço recusou sem olhar o evento: não diz nada de um pedido anterior.
+    const doServico = [o.cStat, ...o.erros.map((e) => e.codigo)].some((codigo) => recusaDoServico('nfse', codigo));
+    if (doServico)
+      return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: o.cStat, xMotivo: o.xMotivo, bruto: o };
+    // O emissor não sabe se já houve um pedido antes deste: a consulta responde.
+    return recuperar(p.chave, o, env);
   }
 
   return {

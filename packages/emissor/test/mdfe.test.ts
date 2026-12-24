@@ -431,6 +431,15 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     expect(denovo.tipo === 'registrado' && [denovo.recuperado, denovo.procEvento]).toEqual([true, r.procEvento]);
   });
 
+  test('cancelar um MDF-e encerrado, sem nProt: o pedido sai, e a SEFAZ recusa', async () => {
+    const c = await cenario();
+    const d = autorizado(await c.emissor.emitir('mdfe-15', cargaPropria({ nMDF: 15 })));
+    c.clock.avancar(60_000);
+    expect((await c.emissor.encerrar(encerramento(d))).tipo).toBe('registrado');
+    const r = await c.emissor.cancelar({ chave: d.id, xJust: 'CANCELAMENTO DE TESTE SINTETICO' });
+    expect([r.tipo, r.cStat]).toEqual(['recusado', '609']);
+  });
+
   test('encerramento recusado por evento já registrado em outro município: recusado, com o 631', async () => {
     const c = await cenario();
     const d = autorizado(await c.emissor.emitir('mdfe-14', cargaPropria({ nMDF: 14 })));

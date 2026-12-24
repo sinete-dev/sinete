@@ -111,6 +111,28 @@ describe.each([...CASOS])('$nome', ({ doc, antes, repetido, evento, pedir }) => 
     expect(m.eventos(d.id)).toEqual([evento]);
   });
 
+  test.each(['108', doc === 'mdfe' ? '678' : '656', '501'])(
+    'pendente, e a repetição volta com %s: nunca recusado, com o evento registrado',
+    async (codigo) => {
+      const m = mundo(doc, certs);
+      const p = await m.processo();
+      const d = await p.emitir();
+      const nProt = d.tipo === 'autorizado' ? ((d.protocolo as { nProt?: string }).nProt ?? '') : '';
+      m.clock.avancar(60_000);
+      const consultas: Falha[] = Array<Falha>(antes).fill('evento-atrasado');
+      m.falhas = [...consultas, '999-depois', 'evento-atrasado'];
+      expect((await pedir(p, d.id, nProt)).tipo).toBe('pendente');
+      m.falhas = [...consultas, `recusa ${codigo}`];
+      expect((await pedir(p, d.id, nProt)).tipo).toBe(codigo === '501' ? 'registrado' : 'pendente');
+      // Sem resposta da consulta, a recusa também não decide.
+      m.falhas = [...consultas, 'recusa 501', 'sem-resposta'];
+      expect((await pedir(p, d.id, nProt)).tipo).toBe('pendente');
+      m.falhas = [];
+      expect(await pedir(p, d.id, nProt)).toMatchObject({ tipo: 'registrado', recuperado: true });
+      expect(m.eventos(d.id)).toEqual([evento]);
+    },
+  );
+
   test('recusa de verdade continua recusada', async () => {
     const m = mundo(doc, certs);
     const p = await m.processo();
@@ -145,4 +167,20 @@ test('cancelamento da NFS-e: sem resposta e depois E0840, com a consulta atrasad
   m.falhas = [];
   expect(await p.cancelar(chave)).toMatchObject({ tipo: 'registrado', recuperado: true });
   expect(m.eventos(chave)).toEqual(['101101-1']);
+});
+
+test('cancelamento da NFS-e: a repetição recusada com outro código procura o evento, e a do serviço fica pendente', async () => {
+  const m = mundo('nfse', certs);
+  const p = await m.processo();
+  const chave = m.chave(await p.emitir());
+  m.clock.avancar(60_000);
+  // Sem evento nenhum, a recusa vale.
+  m.falhas = ['recusa E0822'];
+  expect(await p.cancelar(chave)).toMatchObject({ tipo: 'recusado', cStat: 'E0822' });
+  m.falhas = ['sem-resposta', 'evento-atrasado'];
+  expect((await p.cancelar(chave)).tipo).toBe('pendente');
+  m.falhas = ['recusa E1206'];
+  expect(await p.cancelar(chave)).toMatchObject({ tipo: 'pendente', cStat: 'E1206' });
+  m.falhas = ['recusa E0822'];
+  expect(await p.cancelar(chave)).toMatchObject({ tipo: 'registrado', recuperado: true });
 });
