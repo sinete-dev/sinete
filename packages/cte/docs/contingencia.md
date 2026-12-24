@@ -18,7 +18,7 @@ Vale para as três formas desta página, com o cliente ou com o emissor. Se um e
 Quando a SEFAZ voltar, só consulte a chave dele, com `cliente.consultar(chave)`:
 
 - **autorizado:** [cancele-o](cancelamento.md), porque a carga saiu com o outro;
-- **217, não consta:** não faça nada.
+- **217, não consta:** não prova que o primeiro se perdeu. Guarde o XML dele e consulte de novo nos dias seguintes. Se um dia ele aparecer autorizado, cancele-o.
 
 Não use `resolverEnvioSemResposta` nem `retomar` para isso, porque o passo seguinte deles é reenviar. No emissor, emita o CT-e de contingência com outra `ref`: com a mesma, ele acha os bytes gravados, ignora a entrada nova e transmite o primeiro. E tire a `ref` antiga do job, com o `deveRetomar` do `retomarPendentes`.
 
@@ -152,7 +152,7 @@ A carga já saiu com o DACTE dele, então não troque o número. **Só refaça o
 - a recusa é do próprio documento, como um dado errado, e não do serviço, de duplicidade (204 e 539) nem do 999;
 - nenhum envio desse XML ficou sem resposta.
 
-Seu sistema precisa guardar o resultado de cada envio, porque o store não guarda esse histórico. Na dúvida, siga [o off-line preso](#o-off-line-preso).
+O `recusado` do emissor não prova a segunda: numa chamada só, ele pode ter perdido a resposta do primeiro envio, consultado e recebido a recusa no reenvio. O store também não guarda esse histórico. Para saber, registre no seu sistema cada queda do transporte, com a chave do CT-e. Sem esse registro, há dúvida: siga [o off-line preso](#o-off-line-preso).
 
 O MOC (Visão Geral, item 11.5.2) manda gerar o CT-e de novo com a mesma série e o mesmo número, corrigir o erro e pedir a autorização. Não podem mudar o valor, o imposto, o emitente, o tomador, o remetente, o destinatário nem a data de emissão. Passe também o código numérico da chave original, em `cCT: chave.slice(35, 43)`. Sem ele, o sinete sorteia outro, a chave muda e o DACTE que acompanha a carga deixa de valer. Com a mesma chave, imprima e entregue de novo só se a correção mudar o que está impresso.
 
@@ -167,7 +167,9 @@ Se o erro está no próprio CT-e, como a chave errada de uma NF-e, e o desfecho 
 1. Guarde uma cópia do XML, com a chave, o `cStat` e o `xMotivo`.
 2. Confira a chave no portal do CT-e, em mais de um momento.
 3. Se ela aparece, chame `retomar(ref)`: o emissor guarda o CT-e que existe. Não emita outro.
-4. Se ela não aparece, mantenha o XML no store e fale com o suporte da SEFAZ, com a chave, e com o contador. São eles que dizem o que fazer com o número e com a carga. Emitir a mesma prestação com outro número antes disso pode deixar dois CT-e para ela.
+4. Se ela não aparece, mantenha o XML e fale com o suporte da SEFAZ, com a chave, e com o contador. São eles que dizem o que fazer com o número e com a carga. Emitir a mesma prestação com outro número antes disso pode deixar dois CT-e para ela.
+
+Se o desfecho foi `recusado`, os bytes já saíram do store, e `retomar(ref)` devolve `undefined`. Use a sua cópia: não chame `emitir` com essa `ref`, que montaria outro CT-e, e no passo 3 chame `resolverEnvioSemResposta(emissor.cliente, copia)`. Com `concluida`, guarde o `cteProc` que vem no resultado. Com `reenviar`, não reenvie: a chave ainda não apareceu.
 
 ## SVC
 

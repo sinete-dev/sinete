@@ -19,25 +19,27 @@ async function guardar(r: ResultadoAutorizacao | undefined): Promise<string | un
   return `autorizado ${r.cStat}`;
 }
 
-/** Envia bytes que a SEFAZ não tem: nunca saíram, ou a consulta acabou de dizer que não constam. Só aí a recusa vale. */
-async function enviar(assinado: string, reenvios = 1): Promise<string> {
+/** Envia os bytes. A recusa só é definitiva no primeiro envio deles: no reenvio, o anterior ainda pode ser autorizado. */
+async function enviar(assinado: string, reenvio = false): Promise<string> {
   const r = await cliente.autorizar(assinado).catch(duvida);
   const guardado = await guardar(r);
   if (guardado !== undefined) return guardado;
-  // 204, 539 e 570 falam de um CT-e que já existe: a consulta decide, como no envio sem resposta.
-  if (r?.tipo === 'recusado' && !['204', '539', '570'].includes(r.cStat)) return `recusado ${r.cStat}`;
-  return retomar(assinado, r, reenvios);
+  // 204, 539 e 570 falam de um CT-e que já existe, e o 999 pode vir depois da autorização: a consulta decide.
+  if (r?.tipo === 'recusado' && !['204', '539', '570', '999'].includes(r.cStat)) {
+    return reenvio ? `pendente, com o reenvio recusado: ${r.cStat}` : `recusado ${r.cStat}`;
+  }
+  return retomar(assinado, r, !reenvio);
 }
 
 /** Continua um envio que ficou sem decisão, na hora ou no dia seguinte. Começa sempre pela consulta. */
-async function retomar(assinado: string, anterior?: ResultadoAutorizacao, reenvios = 1): Promise<string> {
+async function retomar(assinado: string, anterior?: ResultadoAutorizacao, reenviar = true): Promise<string> {
   const resolucao = await resolverEnvioSemResposta(cliente, assinado, anterior).catch(duvida);
   console.log('consulta:', resolucao?.acao ?? 'sem resposta');
   if (resolucao?.acao === 'concluida') {
     const guardado = (await guardar(resolucao.resultado)) ?? 'sem-prova';
     return resolucao.situacao === 'cancelado' ? `${guardado}, e já cancelado` : guardado;
   }
-  if (resolucao?.acao === 'reenviar' && reenvios > 0) return enviar(resolucao.cteAssinado, reenvios - 1);
+  if (resolucao?.acao === 'reenviar' && reenviar) return enviar(resolucao.cteAssinado, true);
   if (resolucao === undefined || ['reenviar', 'indefinida'].includes(resolucao.acao)) return 'pendente'; // tente mais tarde
   return resolucao.acao; // divergente, recusada ou sem-prova: não se repete, veja a tabela
 }
