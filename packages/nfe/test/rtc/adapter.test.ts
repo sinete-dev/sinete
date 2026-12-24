@@ -6,8 +6,9 @@ import { aliquotasOficiais, comAliquotasInformadas } from '@sinete/ibs-cbs/aliqu
 import { calcularEm } from '@sinete/ibs-cbs/calcular';
 import type { Regra } from '@sinete/ibs-cbs/validar';
 import { datasetEmbarcado } from '@sinete/ibs-cbs-dados/embarcado';
-import type { Item, PedidoIbsCbsItem, PedidoIbsCbsNota } from '../../src/index.ts';
+import type { Item, MontarNfeOpcoes, PedidoIbsCbsItem, PedidoIbsCbsNota } from '../../src/index.ts';
 import { calculadoraIbsCbs, carregarDatasetEmbarcado, Decimal, localDaOperacao, montarNfe } from '../../src/index.ts';
+import type { Local } from './helpers.ts';
 import { LOCAIS, notaRtc, opcoesRtc } from './helpers.ts';
 
 const dataset = datasetEmbarcado();
@@ -120,15 +121,15 @@ describe('calculadoraIbsCbs', () => {
       expect(r.aliquotasInformadas).toBeUndefined();
       return r.ocorrencias?.map((o) => o.code) ?? r.itens[0]?.IBSCBS.gIBSCBS?.gCBS.pCBS;
     };
-    expect(await em('2026-12-31')).toBe('0.90');
-    expect(await em('2027-01-01')).toBe('10.40');
+    expect(await em('2027-02-28')).toBe('0.90');
+    expect(await em('2027-03-01')).toBe('10.40');
     expect(await em('2027-12-31')).toBe('10.40');
     expect(await em('2028-01-01')).toEqual(['ibscbs_aliquota_desconhecida']);
     // A nota da compra governamental de 2027 informa o redutor de 39,7% (Resolução do Senado 61/2026).
     const gov = (pRedutor: string) => ({ tpEnteGov: '1', pRedutor: Decimal.of(pRedutor), tpOperGov: '1' });
     // União: a nominal da CBS leva a soma do IBS (NT 2025.002 v1.61).
-    expect(await em('2027-01-04', gov('39.70'))).toBe('10.50');
-    expect(await em('2027-01-04', gov('0'))).toEqual(['ibscbs_redutor_divergente']);
+    expect(await em('2027-03-04', gov('39.70'))).toBe('10.50');
+    expect(await em('2027-03-04', gov('0'))).toEqual(['ibscbs_redutor_divergente']);
   });
 
   test('base: vBC do item, senão a função das opções; sem as duas, ocorrência em vez de base presumida', async () => {
@@ -430,6 +431,57 @@ describe('calculadoraIbsCbs', () => {
       expect([dia, await montar(`${dia}T12:00:00-03:00`, false)]).toEqual([dia, grupo]);
     expect(await montar('2027-01-05T12:00:00-03:00', true)).toContain('<gEstornoCred>');
     expect(await montar('2027-03-23T12:00:00-03:00', true)).toEqual(['itens[0].impostos.ibsCbs 1172']);
+  });
+
+  test('a data do cálculo é a do dhEmi, no fuso da UF: 23h30 no Amazonas ainda é o dia anterior', async () => {
+    const montar = async (local: Local, quando: string, opcoes: Partial<MontarNfeOpcoes> = {}) => {
+      const r = await montarNfe(notaRtc(local, [{ CST: '000', cClassTrib: '000001', base: '1000.00' }]), {
+        ...opcoesRtc(relogioFixo(quando)),
+        ambiente: 'producao',
+        regimeDaVirada: '2027',
+        ...opcoes,
+      });
+      if (!r.ok) throw new Error(JSON.stringify(r.ocorrencias));
+      const campo = (t: string) => new RegExp(`<${t}>([^<]*)`).exec(r.valor.xml)?.[1];
+      return [campo('dhEmi'), campo('pCBS'), campo('vNFTot')];
+    };
+    const am = LOCAIS.AM;
+    expect(await montar(am, '2026-12-31T23:30:00-04:00')).toEqual(['2026-12-31T23:30:00-04:00', '0.90', '1000.00']);
+    expect(await montar(am, '2027-01-01T00:00:00-04:00')).toEqual(['2027-01-01T00:00:00-04:00', '10.40', '1105.00']);
+    // O mesmo instante em São Paulo já é janeiro.
+    expect(await montar(LOCAIS.SP, '2026-12-31T23:30:00-04:00')).toEqual([
+      '2027-01-01T00:30:00-03:00',
+      '10.40',
+      '1105.00',
+    ]);
+    // O fuso informado no montarNfe vale para o dhEmi e para o cálculo.
+    expect(await montar(am, '2026-12-31T23:30:00-04:00', { deslocamentoMin: -180 })).toEqual([
+      '2027-01-01T00:30:00-03:00',
+      '10.40',
+      '1105.00',
+    ]);
+  });
+
+  test('o fuso do pedido prevalece sobre o da calculadora, para a alíquota não divergir do total', async () => {
+    const quando = relogioFixo('2026-12-31T23:30:00-04:00');
+    const brasilia = calculadoraIbsCbs({ dataset, deslocamentoMin: -180 });
+    const r = await montarNfe(notaRtc(LOCAIS.AM, [{ CST: '000', cClassTrib: '000001', base: '1000.00' }]), {
+      ...opcoesRtc(quando, brasilia),
+      ambiente: 'producao',
+      regimeDaVirada: '2027',
+    });
+    expect(r.ok && [/<pCBS>([^<]*)/.exec(r.valor.xml)?.[1], /<vNFTot>([^<]*)/.exec(r.valor.xml)?.[1]]).toEqual([
+      '0.90',
+      '1000.00',
+    ]);
+    // Pedido sem fuso, de quem chama a calculadora direto: vale a opção, e Brasília sem ela.
+    const em = quando.agora();
+    const direto = async (deslocamentoMin?: number) => {
+      const calc = calculadoraIbsCbs({ dataset, ...(deslocamentoMin === undefined ? {} : { deslocamentoMin }) });
+      const pedido = nota({ fatoGerador: em, emissao: em, ambiente: 'producao', regimeDaVirada: '2027' });
+      return (await calc.calcular({ nota: pedido, itens: [item()] })).itens[0]?.IBSCBS.gIBSCBS?.gCBS.pCBS;
+    };
+    expect([await direto(), await direto(-180), await direto(-240)]).toEqual(['10.40', '10.40', '0.90']);
   });
 
   test('regime do IBS e da CBS e inscrição na Suframa do emitente chegam às regras', async () => {

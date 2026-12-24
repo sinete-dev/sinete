@@ -211,7 +211,7 @@ export function bobina(
   // O troco é obrigatório (3.1.3); sem vTroco no XML, sai zero.
   pair('Troco R$', f.num(nota.vTroco || '0'));
   // Divisão III, figura E (Manual 6.1, 3.1.3): depois das formas de pagamento, só os tributos com valor. Em 2026 eles não
-  // somam no total, e a nota não diz que estão incluídos.
+  // somam no total, e a nota não diz que estão incluídos. No começo de 2027 pode somar só o IS.
   if (ibs && tipo === 'nfce') {
     const linhas = (
       [
@@ -228,7 +228,8 @@ export function bobina(
     if (linhas.length > 0) {
       rule(true);
       text('TRIBUTOS MERAMENTE INFORMATIVOS', { bold: true, align: 'c' });
-      if (comercial?.tributosNoTotal) text('(Já incluídos no valor a pagar)', { align: 'c' });
+      if (comercial?.tributosNoTotal === 'is') text('(Só o IS está incluído no valor a pagar)', { align: 'c' });
+      else if (comercial?.tributosNoTotal === 'todos') text('(Já incluídos no valor a pagar)', { align: 'c' });
       for (const [rotulo, valor] of linhas) pair(rotulo, f.num(valor));
     }
   }

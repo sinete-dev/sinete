@@ -156,26 +156,27 @@ describe('documentos válidos passam', () => {
     const doc2027 = docOf(
       [{ ...full, aliquotasInformadas: { CBS: '8.8', IBSUF: '0.05', IBSMun: '0.05', motivo: 'teste' } }],
       {
-        date: '2027-02-02',
+        date: '2027-03-02',
       },
     );
-    expect(run(doc2027, '2027-02-02', { aliquotas: provider })).toEqual([]);
+    expect(run(doc2027, '2027-03-02', { aliquotas: provider })).toEqual([]);
     expect(
-      run(doc2027, '2027-02-02', {
+      run(doc2027, '2027-03-02', {
         aliquotas: comAliquotasInformadas(rates, [{ tributo: 'CBS', valor: '9', motivo: 'x' }]),
       }),
     ).toEqual(['UB56-20']);
-    expect(run(doc2027, '2027-02-02')).toEqual([]);
+    expect(run(doc2027, '2027-03-02')).toEqual([]);
     // A UB56-20 é regra do ano de emissão: fato gerador em 2026 e emissão em 2027 confere a alíquota de 2027.
     const nine = comAliquotasInformadas(rates, [
-      { tributo: 'CBS', valor: '9', motivo: 'x', vigencia: { inicio: '2027-01-01', fim: null } },
+      { tributo: 'CBS', valor: '9', motivo: 'x', vigencia: { inicio: '2027-03-01', fim: null } },
     ]);
     const crossing = (d: DocumentoDasRegras): string[] =>
       [
         ...new Set(
           validar(d, {
             dataset,
-            tempo: time('2027-01-04', '2026-12-31'),
+            tempo: time('2027-03-04', '2027-02-28'),
+            regimeDaVirada: '2027',
             ambiente: 'producao',
             ignorarAtivacao: true,
             aliquotas: nine,
@@ -186,7 +187,7 @@ describe('documentos válidos passam', () => {
     const doc9 = docOf(
       [{ ...full, aliquotasInformadas: { CBS: '9', IBSUF: '0.05', IBSMun: '0.05', motivo: 'teste' } }],
       {
-        date: '2027-02-02',
+        date: '2027-03-02',
       },
     );
     expect(crossing(doc9)).toEqual([]);
@@ -515,7 +516,7 @@ describe('violações', () => {
         date,
         gov: 1,
       });
-    expect(run(em('2027-02-02'), '2027-02-02')).toEqual([]);
+    expect(run(em('2027-03-02'), '2027-03-02')).toEqual([]);
     expect(run(em('2029-02-02'), '2029-02-02')).toEqual(['UB28-10', 'UB47-10', 'UB66-10']);
   });
 
@@ -646,14 +647,14 @@ describe('violações', () => {
       itens: d.itens.map((i) => (i.IBSCBS ? { ...i, ...it, IBSCBS: { ...i.IBSCBS, gCredPresOper: cp } } : i)),
     });
     const cp = { vBCCredPres: '100.00', cCredPres: 4, gIBSCredPres: { pCredPres: '1.00', vCredPres: '1.00' } };
-    expect(run(withCred(cp), '2027-02-02')).toEqual(expect.arrayContaining(['UB120-20', 'UB127-20']));
-    expect(run(withCred(cp, { bemMovelUsado: true }), '2027-02-02')).not.toContain('UB120-20');
+    expect(run(withCred(cp), '2027-03-02')).toEqual(expect.arrayContaining(['UB120-20', 'UB127-20']));
+    expect(run(withCred(cp, { bemMovelUsado: true }), '2027-03-02')).not.toContain('UB120-20');
     expect(run(withCred({ ...cp, cCredPres: 99 }))).toContain('UB122-10');
     expect(
-      run(withCred({ vBCCredPres: '1', cCredPres: 5, gIBSCredPres: { pCredPres: '1', vCredPres: '1' } }), '2027-02-02'),
+      run(withCred({ vBCCredPres: '1', cCredPres: 5, gIBSCredPres: { pCredPres: '1', vCredPres: '1' } }), '2027-03-02'),
     ).toEqual(expect.arrayContaining(['UB123-10', 'UB127-20']));
     expect(
-      run(withCred({ vBCCredPres: '1', cCredPres: 7, gCBSCredPres: { pCredPres: '1', vCredPres: '1' } }), '2027-02-02'),
+      run(withCred({ vBCCredPres: '1', cCredPres: 7, gCBSCredPres: { pCredPres: '1', vCredPres: '1' } }), '2027-03-02'),
     ).toEqual(expect.arrayContaining(['UB123-20', 'UB127-10']));
     const big = {
       vBCCredPres: '100.00',
@@ -661,7 +662,7 @@ describe('violações', () => {
       gIBSCredPres: { pCredPres: '1.00', vCredPres: '500.00' },
       gCBSCredPres: { pCredPres: '1.00', vCredPres: '500.00' },
     };
-    expect(run(withCred(big, { vProd: '100.00' }), '2027-02-02')).toEqual(
+    expect(run(withCred(big, { vProd: '100.00' }), '2027-03-02')).toEqual(
       expect.arrayContaining(['UB125-10', 'UB129-10']),
     );
     const condSus = {
@@ -670,16 +671,16 @@ describe('violações', () => {
       gIBSCredPres: { pCredPres: '1.00', vCredPresCondSus: '1.00' },
       gCBSCredPres: { pCredPres: '1.00', vCredPresCondSus: '1.00' },
     };
-    expect(run(withCred(condSus), '2027-02-02')).toEqual(expect.arrayContaining(['UB126-10', 'UB130-10']));
-    expect(run(withCred({ ...condSus, cCredPres: 4 }), '2027-02-02')).not.toContain('UB130-10');
-    expect(run(withCred(cp, {}, docOf([full], { modelo: 65 })), '2027-02-02')).toContain('UB120-10');
+    expect(run(withCred(condSus), '2027-03-02')).toEqual(expect.arrayContaining(['UB126-10', 'UB130-10']));
+    expect(run(withCred({ ...condSus, cCredPres: 4 }), '2027-03-02')).not.toContain('UB130-10');
+    expect(run(withCred(cp, {}, docOf([full], { modelo: 65 })), '2027-03-02')).toContain('UB120-10');
     // crédito abatido do vIBS (indDeduzCredPres)
     const deduct = withCred({
       vBCCredPres: '100.00',
       cCredPres: 11,
       gIBSCredPres: { pCredPres: '1.00', vCredPres: '0.50' },
     });
-    expect(run(deduct, '2027-02-02')).toContain('UB54a-10');
+    expect(run(deduct, '2027-03-02')).toContain('UB54a-10');
   });
 
   test('crédito presumido da ZFM', () => {
@@ -853,8 +854,8 @@ describe('NT 2025.002 v1.60 e v1.61', () => {
     );
     expect(em({ ...zerada, crt: 2 }, '2026-12-14')).not.toContain('UB56-10');
     expect(em({ ...zerada, crt: 2, tpRegimeIBSCBS: '1' }, '2026-12-14')).toContain('UB56-10');
-    expect(run({ ...zerada, crt: 2 }, '2027-02-02', { aliquotas: rates })).not.toContain('UB56-20');
-    expect(run({ ...zerada, crt: 3 }, '2027-02-02', { aliquotas: rates })).toContain('UB56-20');
+    expect(run({ ...zerada, crt: 2 }, '2027-03-02', { aliquotas: rates })).not.toContain('UB56-20');
+    expect(run({ ...zerada, crt: 3 }, '2027-03-02', { aliquotas: rates })).toContain('UB56-20');
   });
 
   test('UB18-20 e UB37-20: o IBS da compra governamental vai para o contratante', () => {
@@ -907,5 +908,65 @@ describe('NT 2025.002 v1.60 e v1.61', () => {
     expect(run(com(4, '000001', { bemMovelUsado: false }))).toContain('UB122-40');
     expect(run(com(4, '000001', { bemMovelUsado: true }))).not.toContain('UB122-40');
     expect(run(com(4))).not.toContain('UB122-40');
+  });
+});
+
+describe('regime de 01/01 a 28/02/2027', () => {
+  const REGIMES = ['2026', '2027', 'misto'] as const;
+  const DIA = '2027-01-15';
+  const nota = (regimeDaVirada: (typeof REGIMES)[number], gov?: 1): DocumentoDasRegras =>
+    documentoDoRoc(
+      calcularEm(
+        {
+          modelo: 55,
+          local: place,
+          itens: [full],
+          ...(gov ? { compraGovernamental: { tpEnteGov: gov } } : {}),
+        },
+        { dataset, aliquotas: rates, data: DIA, regimeDaVirada },
+      ),
+      { modelo: 55, crt: 3, finNFe: 1 },
+    );
+  const relatorio = (
+    doc: DocumentoDasRegras,
+    regimeDaVirada: (typeof REGIMES)[number] | undefined,
+    ambiente: 'producao' | 'homologacao' = 'producao',
+    data = DIA,
+  ) => {
+    const r = validar(doc, {
+      dataset,
+      aliquotas: rates,
+      tempo: time(data),
+      ambiente,
+      ...(regimeDaVirada === undefined ? {} : { regimeDaVirada }),
+    });
+    return { violacoes: r.violacoes.map((v) => v.regra), pelaNt: r.recusasPelaNt.map((v) => v.regra) };
+  };
+
+  test.each(['producao', 'homologacao'] as const)(
+    'em %s, não acusa o regime escolhido e lista o que a NT recusa',
+    (a) => {
+      const pelaNt = { '2026': ['UB18-10', 'UB37-10', 'UB56-20'], '2027': [], misto: ['UB56-20'] };
+      for (const r of REGIMES) expect(relatorio(nota(r), r, a)).toEqual({ violacoes: [], pelaNt: pelaNt[r] });
+      expect(relatorio(nota('2026'), undefined, a)).toEqual({ violacoes: [], pelaNt: pelaNt['2026'] });
+    },
+  );
+
+  test('nota de um regime conferida em outro é violação, e não só aviso', () => {
+    expect(relatorio(nota('2027'), '2026').violacoes).toEqual(['UB18-10', 'UB37-10', 'UB56-10']);
+    expect(relatorio(nota('2026'), '2027')).toEqual({ violacoes: ['UB18-10', 'UB37-10', 'UB56-20'], pelaNt: [] });
+    // A tolerância da homologação é só da emissão de 2026.
+    expect(relatorio(nota('2027'), '2026', 'homologacao').violacoes).toEqual(['UB18-10', 'UB37-10', 'UB56-10']);
+  });
+
+  test('compra da União: cada regime passa nas próprias regras, e a NT só aceita o de 2027', () => {
+    for (const r of REGIMES) expect(relatorio(nota(r, 1), r).violacoes).toEqual([]);
+    expect(relatorio(nota('2027', 1), '2027').pelaNt).toEqual([]);
+    expect(relatorio(nota('2026', 1), '2026').pelaNt).toContain('UB56-20');
+  });
+
+  test('fora do período, nenhum regime muda o relatório nem lista recusa', () => {
+    const doc = docOf([full], { date: '2027-03-01' });
+    for (const r of REGIMES) expect(relatorio(doc, r, 'producao', '2027-03-01')).toEqual({ violacoes: [], pelaNt: [] });
   });
 });

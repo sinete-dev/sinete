@@ -3,7 +3,11 @@
  * `IBSCBSTot` (W34 a W59g) somando exatamente os valores dos itens.
  */
 
+import type { RegimeDaVirada } from '@sinete/core';
+import { regimeNaData } from '@sinete/core';
 import { lerXml, primeiroFilho } from '@sinete/core/xml';
+import { formasDaMonofasia } from '@sinete/ibs-cbs';
+import { aliquotasOficiais } from '@sinete/ibs-cbs/aliquotas';
 import type { ComplexType } from '@sinete/schemas';
 import { serializar, validar } from '@sinete/schemas';
 import type { TIBSCBSMonoTot, TTribNFe } from '@sinete/schemas/nfe/PL_010i';
@@ -165,4 +169,41 @@ export function totalIbsCbs(grupos: readonly TTribNFe[]): TIBSCBSMonoTot {
     };
   }
   return total as TIBSCBSMonoTot;
+}
+
+/**
+ * Alíquotas do grupo que são do outro regime de 01/01 a 28/02/2027. Só acusa o que o regime escolhido não explica:
+ * no de 2026, CBS acima da de 2026 ou IBS de 2027; no de 2027, CBS ou IBS de 2026. Alíquota zero passa. Na
+ * compra governamental (`soCbs`) só a CBS é comparada, porque a redistribuição de 2027 também dá 0,1% de IBS à UF.
+ * Na monofasia, a forma da CBS já diz o regime: ad valorem no de 2026, ad rem no de 2027.
+ */
+export function aliquotasDeOutroRegime(g: TTribNFe, dia: string, regime: RegimeDaVirada, soCbs: boolean): string[] {
+  const escolhido = regimeNaData(dia, regime);
+  const r = g.gIBSCBS;
+  if (escolhido === undefined) return [];
+  const outraForma =
+    formasDaMonofasia(dia, regime).CBS === 'ad_rem' ? ('gCBSMonoAdValorem' as const) : ('gCBSMonoAdRem' as const);
+  const fora: string[] = g.gIBSCBSMono?.[outraForma] === undefined ? [] : [outraForma];
+  if (r === undefined) return fora;
+  const oficiais = aliquotasOficiais();
+  const de2026 = oficiais.referencia(dia, '2026');
+  const de2027 = oficiais.referencia(dia, '2027');
+  const conferir = (nome: string, p: string | undefined, tributo: 'CBS' | 'IBSUF' | 'IBSMun'): void => {
+    if (p === undefined) return;
+    const v = Decimal.of(p);
+    const a2026 = Decimal.of(de2026[tributo].valor ?? '0');
+    const a2027 = Decimal.of(de2027[tributo].valor ?? '0');
+    const outro =
+      escolhido[tributo === 'CBS' ? 'CBS' : 'IBS'] === 2027
+        ? v.eq(a2026)
+        : tributo === 'CBS'
+          ? v.gt(a2026)
+          : v.eq(a2027);
+    if (!v.isZero() && outro) fora.push(`${nome} ${p}`);
+  };
+  conferir('pCBS', r.gCBS?.pCBS, 'CBS');
+  if (soCbs) return fora;
+  conferir('pIBSUF', r.gIBSUF?.pIBSUF, 'IBSUF');
+  conferir('pIBSMun', r.gIBSMun?.pIBSMun, 'IBSMun');
+  return fora;
 }
