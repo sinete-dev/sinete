@@ -43,7 +43,7 @@ Quando a venda ficou com duas NFC-e autorizadas, porque a primeira não teve res
 |---|---|
 | até 168 horas da autorização da nota a cancelar. A UF pode reduzir o prazo | 501 |
 | a substituta está autorizada e não foi cancelada | 912, 913 |
-| a substituta foi emitida em contingência | 921 |
+| a substituta foi emitida em contingência | 920 no Anexo I do MOC, 921 na Visão Geral. Trate as duas |
 | a emissão das duas tem até 2 horas de diferença | 914 |
 | mesmo total, mesmo ICMS, mesmo destinatário e os mesmos itens | 915 a 919 |
 
