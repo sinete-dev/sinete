@@ -11,6 +11,8 @@ Vale para toda recusa que depende da hora do processamento ou da situação do e
 - **MDF-e:** 228, 239, 291, 293, 294, 518, 519, 520, 525, 579, 682, 912 e 916.
 - **NFS-e:** E0001, E0038, E0039, E0050, E0068, E0070, E0072, E0074, E0076, E0119, E0231 e E0289.
 
+Estes são só os códigos do atraso e da situação do emitente. Nesta versão, qualquer recusa que não seja do conteúdo da nota também fica `pendente` no reenvio, como diz a mudança própria.
+
 Na primeira resposta ao envio nada muda: `recusado`, com o número livre.
 
 **O custo: o número da NFC-e atrasada fica preso.** A SEFAZ aceita a NFC-e em emissão normal com até 5 minutos de atraso. Se o envio se perdeu numa queda e a retomada só reenvia depois disso, a resposta é 704, e o emissor não sabe se o primeiro envio chegou. O número não se libera sozinho, a retomada avisa com `reenvio-recusado`, e o caso vai para o atendimento, com o passo a passo no guia da retomada.

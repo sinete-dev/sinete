@@ -2,6 +2,7 @@
 
 import tabela from './data/cstat.json' with { type: 'json' };
 import type { Desfecho, TipoDocumento } from './desfecho.ts';
+import type { ClasseDaRecusa } from './evento.ts';
 
 export interface CodigosDoDocumento {
   /** O documento já existe na SEFAZ (duplicidade, cancelado, denegado, encerrado, na fila): a consulta decide. */
@@ -76,6 +77,8 @@ const IMPRESSOS = {
 
 /** Recusa de um cancelamento da NFS-e que diz que o próprio evento pedido já existe (E0802). */
 export const eventoNfseExiste: ReadonlySet<string> = new Set(tabela.nfse.eventoExiste);
+/** Eventos que impedem o cancelamento da NFS-e, e explicam a E0840 quando ela não é do próprio cancelamento. */
+export const impedemCancelamentoNfse: readonly string[] = tabela.nfse.impedemCancelamento;
 
 /** Recusas que o mesmo XML vence depois, por documento (`docs/adr/0010-caminhos-que-apagam.md`, grupo S). */
 const PODE_PASSAR: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
@@ -115,14 +118,20 @@ export function manterImpresso<P, B>(tipo: 'nfe' | 'mdfe', d: Desfecho<P, B>): D
 }
 
 /**
- * A consulta da chave foi recusada pelo serviço (paralisado, consumo indevido, certificado de quem transmite): ela não
- * diz se o evento está registrado, e o pedido recusado por duplicidade ou exceção continua sem resposta.
+ * De que fala a recusa de um pedido de evento (`decidirEvento`). A do serviço ou da transmissão (paralisado, consumo
+ * indevido, certificado de quem transmite) não diz nada de um pedido anterior, que pode ter registrado o evento.
+ * `existe` são os códigos que dizem que o evento já existe ou que o documento já está na situação que ele pede.
  */
-export function consultaSemResposta(
-  tipo: 'nfe' | 'mdfe',
-  c: { readonly tipo: string; readonly cStat: string },
-): boolean {
-  return c.tipo === 'recusado' && IMPRESSOS[tipo].podePassar.has(c.cStat);
+export function classeDaRecusa(tipo: TipoDocumento, cStat: string, existe: ReadonlySet<string>): ClasseDaRecusa {
+  if (existe.has(cStat)) return 'existe';
+  if (SEM_VEREDITO[tipo].has(cStat)) return 'excecao';
+  return PODE_PASSAR[tipo].has(cStat) ? 'servico' : 'pedido';
+}
+
+/** Recusas que dizem que o evento do MDF-e já existe: a duplicidade (631) e a situação que ele pede (218, 609). */
+export function eventoMdfeExiste(tpEvento: string): ReadonlySet<string> {
+  const jaFeito = (tabela.mdfe.eventoJaFeito as Readonly<Record<string, string>>)[tpEvento];
+  return new Set([...tabela.mdfe.eventoJaRegistrado, ...(jaFeito === undefined ? [] : [jaFeito])]);
 }
 
 /**
