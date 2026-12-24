@@ -10,4 +10,14 @@ O documento impresso antes da autorização (NFC-e e MDF-e off-line, NF-e em for
 
 Nesses casos o desfecho passa de `recusado` para `pendente`, com `motivo: 'consulta-indefinida'` e o `cStat`. Alguns esperam uma ação, e o guia da retomada diz qual e como avisar quem resolve. A recusa que pede correção continua `recusado`. Esta mudança não alcança a emissão normal nem a SVC, que mudam em outra nota desta versão, a do 999.
 
+**Quem emite NFC-e ou MDF-e off-line precisa mudar o código que imprime.** O guia da 0.9.1 imprimia em todo `pendente`. O mesmo código compila nesta versão e passa a entregar o DANFC-e, ou a liberar a viagem, do documento que a SEFAZ acabou de recusar com um dos códigos acima. Imprima só quando a SEFAZ não respondeu ou não processou:
+
+```ts
+const semServico = (d: Desfecho): boolean =>
+  // 656 é o consumo indevido da NFC-e, e 678, o do MDF-e
+  d.tipo === 'pendente' && (d.cStat === undefined || ['108', '109', '656', '678', '999'].includes(d.cStat));
+```
+
+Nos outros códigos, resolva a causa e chame `retomar` antes de entregar a nota ou liberar a viagem.
+
 Fontes: MOC 7.0 Anexo I; NT 2014.001 v1.41, item 5.1; NT 2026.007 v1.11, regra 12C02-20; MOC MDF-e 3.00b, Visão Geral e Anexo I; NT 2024.002 v1.01 do MDF-e, regra F36e.
