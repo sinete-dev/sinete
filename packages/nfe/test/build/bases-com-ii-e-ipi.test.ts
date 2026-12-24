@@ -233,6 +233,10 @@ describe('partilha (ICMSPart): pBCOp na base própria', () => {
     // O percentual do convênio já considera a redução: com o pRedBC, a base seria reduzida duas vezes.
     const casos: Partial<IcmsPartilha>[] = [{ pRedBC: '23.61' }, { pBCOp: '0' }, { pBCOp: '100.01' }];
     for (const c of casos) expect(bases(await montar({ icms: partilha('15', c) }, '5102'))).toEqual(pedido);
+    // Sem alíquota, a base ainda vai para o XML e para o total. Só com o percentual zero ela é zero, e nada se pede.
+    for (const c of [{ pRedBC: '23.61' }, { pBCOp: '100.01' }]) {
+      expect(bases(await montar({ icms: partilha('15', { ...c, pICMS: '0' }) }, '5102'))).toEqual(pedido);
+    }
     const semAliquota = partilha('15', { pBCOp: '0', pICMS: '0' });
     expect(bases(await montar({ icms: semAliquota }, '5102'))).toEqual([]);
     // Percentual malformado: só o formato é acusado.

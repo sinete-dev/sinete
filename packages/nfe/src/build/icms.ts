@@ -486,13 +486,11 @@ export function buildIcms(
     // A base é o percentual sobre o faturamento direto, que inclui o IPI (Convênio ICMS 51/00, cláusula segunda, § 1º; NT
     // 2009/005, p. 48). O percentual já considera a redução: com o pRedBC, ela entraria duas vezes.
     const mudo = ctx.semOcorrencias();
-    const semConta = !pBCOp.gt(0) || pBCOp.gt(100) || (!pBCOp.eq(100) && pRedBC !== undefined && !pRedBC.isZero());
-    if (
-      semConta &&
-      input.vBC === undefined &&
-      mudo.opt(input.pBCOp, path, PO) !== undefined &&
-      mudo.opt(input.pICMS, path, P)?.isZero() === false
-    ) {
+    const comReducao = pBCOp.gt(0) && pBCOp.lt(100) && pRedBC !== undefined && !pRedBC.isZero();
+    // O percentual zero dá base zero, que só está certa sem alíquota.
+    const zerada = !pBCOp.gt(0) && mudo.opt(input.pICMS, path, P)?.isZero() === false;
+    const percentualValido = mudo.opt(input.pBCOp, path, PO) !== undefined;
+    if (input.vBC === undefined && percentualValido && (comReducao || zerada || pBCOp.gt(100))) {
       ctx.issues.add(
         `${path}.vBC`,
         'campo_obrigatorio',
