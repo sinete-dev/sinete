@@ -84,6 +84,8 @@ export interface PedidoIbsCbsNota {
   readonly fatoGerador: Instante;
   /** Instante da emissão (o do `dhEmi`): decide quais regras de validação da NT já estão implantadas no ambiente. */
   readonly emissao: Instante;
+  /** Fuso do `dhEmi`, em minutos: o dia civil do fato gerador e o da emissão são lidos nele. O `montarNfe` sempre informa. */
+  readonly deslocamentoMin?: number;
   readonly ambiente: Ambiente;
   readonly mod: '55' | '65';
   readonly tpNF: '0' | '1';

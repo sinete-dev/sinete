@@ -842,7 +842,8 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   // Um instante de fato gerador por montagem: o mesmo vai para a calculadora e para a regra de composição do vItem.
   const fatoGerador = opcoes.tempo.fatoGerador.agora();
   // O ponto único de quando IBS e CBS são cobrados na nota: decide o vItem, o vNFTot e a base do ICMS.
-  const somaTributosNoItem = diaBrasilia(fatoGerador) >= reforma.vItemSomaTributosDesde;
+  // O dia é o do fuso do dhEmi, o mesmo que a calculadora recebe: o total e a alíquota não podem ler dias diferentes.
+  const somaTributosNoItem = formatarDh(fatoGerador, offset).slice(0, 10) >= reforma.vItemSomaTributosDesde;
   const ibsCbsNoIcms = somaTributosNoItem && opcoes.ibsCbsNaBaseDoIcms === true;
   const dhEmi = formatarDh(agora, offset);
   const aamm = dhEmi.slice(2, 4) + dhEmi.slice(5, 7);
@@ -1080,7 +1081,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   let aliquotasInformadas: readonly AliquotaIbsCbsInformada[] = [];
   // Com item classificado, a B25.1-30 é da calculadora, com as regras das opções dela. Sem nenhum, ela não roda.
   if (classificados.length === 0 && !nfce) {
-    notaDeDebitoBloqueada(entrada, finNFeIn, { ambiente: opcoes.ambiente, emissao: diaBrasilia(agora) }, issues);
+    notaDeDebitoBloqueada(entrada, finNFeIn, { ambiente: opcoes.ambiente, emissao: dhEmi.slice(0, 10) }, issues);
   }
   if (classificados.length > 0) {
     const calculadora = opcoes.ibsCbs ?? calculadoraPadrao();
@@ -1174,6 +1175,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     const notaDoPedido: PedidoIbsCbsNota = {
       fatoGerador,
       emissao: agora,
+      deslocamentoMin: offset,
       ambiente: opcoes.ambiente,
       mod,
       tpNF: entrada.tpNF,
