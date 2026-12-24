@@ -16,12 +16,13 @@ function montar(
   impostos: Partial<Impostos>,
   CFOP: string,
   extra: Partial<DadosNfe> = {},
+  doItem: Partial<Item> = {},
 ): Promise<ResultadoMontagemNfe> {
   const it = item();
   return montarNfe(
     nota({
       ...extra,
-      itens: [{ ...it, produto: { ...it.produto, CFOP }, impostos: { ...it.impostos, ...impostos } }],
+      itens: [{ ...it, ...doItem, produto: { ...it.produto, CFOP }, impostos: { ...it.impostos, ...impostos } }],
     }),
     opcoes(),
   );
@@ -122,6 +123,16 @@ describe('IPI na base do ICMS', () => {
     const simples = { emitente: { ...emitente, CRT: '1' as const } };
     const csosn = { CSOSN: '900', orig: '1', pICMS: '18' } as const;
     expect(icms(await montar({ ipi: IPI, icms: csosn }, '5102', simples))).toMatchObject(esperado);
+  });
+
+  test('devolução: o IPI devolvido entra como o da venda', async () => {
+    const chNFe = '35261211222333000181550010000001221000001222';
+    const devolucao: Partial<DadosNfe> = { finNFe: '4', tpNF: '0', referenciadas: [{ refNFe: chNFe }] };
+    const doItem = { impostoDevol: { pDevol: '100', vIPIDevol: '1.50' } };
+    const consumidor = await montar({ icms: ICMS }, '1202', devolucao, doItem);
+    expect(icms(consumidor)).toMatchObject({ vBC: '16.50', vICMS: '2.97' });
+    const revenda = await montar({ icms: ICMS }, '1202', { ...devolucao, ...fora }, doItem);
+    expect(icms(revenda)).toMatchObject({ vBC: '15.00', vICMS: '2.70' });
   });
 
   test('contribuinte que revende ou industrializa: o IPI fica fora', async () => {

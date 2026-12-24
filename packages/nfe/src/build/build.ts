@@ -711,7 +711,9 @@ function montarItem(
     v.vIPI = r.vIPI;
   }
   if (digits(p.CFOP).startsWith('3')) basesDaImportacao(ctx, imp, v.vIPI, ip);
-  const vIpiNaBase = consumidorFinal ? v.vIPI : z;
+  // Na devolução, o IPI da venda volta em `impostoDevol`: entra na base como entrou nela.
+  const vIPIDevolvido = Decimal.tryOf(item.impostoDevol?.vIPIDevol ?? '0') ?? z;
+  const vIpiNaBase = consumidorFinal ? v.vIPI.plus(vIPIDevolvido) : z;
   const icmsDoItem: Pick<ItemMontado, 'icms' | 'baseIcmsCalculada'> = {
     icms: zeroIcmsTotais(),
     baseIcmsCalculada: false,
