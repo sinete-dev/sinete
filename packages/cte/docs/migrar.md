@@ -19,7 +19,7 @@ Para quem já emite CT-e por outra biblioteca, ou por um sistema que usa o ACBr,
 
 - **Inutilização de numeração e envio em lote.** O MOC 4.00 não tem nenhum dos dois serviços. O envio é de um CT-e por vez, com a resposta na mesma chamada.
 - **CT-e de anulação e denegação.** Também saíram na versão 4.00. A correção de valor é por [substituição](complementar-e-substituir.md).
-- **EPEC e FS-DA.** A NT 2026.004 os encerra, com regras próprias para MG, e o sinete não os monta. No lugar deles há a [off-line](contingencia.md).
+- **EPEC e FS-DA.** A NT 2026.004 os encerra em todas as UF, inclusive MG, e o sinete não os monta. No lugar deles há a [off-line](contingencia.md).
 - **Distribuição de DF-e, envio por e-mail e emissão da GTV-e.** Não fazem parte do pacote.
 
 ## O que mapear na entrada
