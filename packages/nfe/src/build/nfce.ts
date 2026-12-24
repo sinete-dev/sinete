@@ -1,9 +1,9 @@
 /**
  * NFC-e (modelo 65): as regras de montagem que valem só para ela e o `infNFeSupl` (QR Code e URL de consulta por
  * chave). As regras vêm do MOC 7.0 Anexo I (regras de validação com modelo 65 e aplicação obrigatória), da NT 2023.002
- * (emitente pessoa física, v1.01), da NT 2025.001 v1.03 (QR Code versão 3 e pagamentos) e da NT 2025.002 v1.51 (reforma
- * tributária); o leiaute do QR Code, do Manual de Padrões Técnicos do DANFE NFC-e e QR Code, versão 6.0 (março de
- * 2025), itens 4.3 e 4.4. Regra opcional por UF (aplicação "Facult." sem mudança posterior) não entra aqui: a SEFAZ da
+ * (emitente pessoa física, v1.02), da NT 2025.001 v1.03 (QR Code versão 3 e pagamentos) e da NT 2025.002 v1.61 (reforma
+ * tributária); o leiaute do QR Code, do Manual de Padrões Técnicos do DANFE NFC-e e QR Code, versão 6.1 (dezembro de
+ * 2026), itens 4.3 e 4.4. Regra opcional por UF (aplicação "Facult." sem mudança posterior) não entra aqui: a SEFAZ da
  * UF decide, e recusar localmente bloquearia a venda onde a regra não vale.
  */
 
@@ -26,9 +26,9 @@ export type QrCodeNfceOpcoes =
   | { readonly versao: '3' }
   | {
       readonly versao: '2';
-      /** Identificador do CSC na SEFAZ (até 6 dígitos); os zeros à esquerda saem do QR Code (Manual 6.0, 4.3.1). */
+      /** Identificador do CSC na SEFAZ (até 6 dígitos); os zeros à esquerda saem do QR Code (Manual 6.1, 4.3.1). */
       readonly idCSC: string;
-      /** O CSC (16 a 36 caracteres, Manual 6.0, 4.6). Nunca vai para o XML: só entra no hash. */
+      /** O CSC (16 a 36 caracteres, Manual 6.1, 4.6). Nunca vai para o XML: só entra no hash. */
       readonly CSC: string;
     };
 
@@ -41,7 +41,7 @@ export interface NfceSupl {
   readonly base: string;
   /** Parâmetros já separados por `|`: completos, ou de 1 a 7 quando falta a assinatura (versão 3 off-line). */
   readonly parametros: string;
-  /** Versão 3 em contingência off-line: os parâmetros são assinados com o certificado da nota (Manual 6.0, 4.4.2). */
+  /** Versão 3 em contingência off-line: os parâmetros são assinados com o certificado da nota (Manual 6.1, 4.4.2). */
   readonly assinar: boolean;
 }
 
@@ -83,7 +83,7 @@ const hex = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16).padSt
 
 /**
  * `digVal` do QR Code versão 2 off-line: o DigestValue do `infNFe` (SHA-1 do C14N, em Base64, o mesmo da assinatura)
- * convertido para hexadecimal caractere a caractere (Manual 6.0, 4.3.2 e o exemplo de 4.3.6.2: `yzGY...` vira
+ * convertido para hexadecimal caractere a caractere (Manual 6.1, 4.3.2 e o exemplo de 4.3.6.2: `yzGY...` vira
  * `797a4759...`).
  */
 async function digValHex(xml: string): Promise<string> {
@@ -93,12 +93,12 @@ async function digValHex(xml: string): Promise<string> {
   return hexDoDigestValue(codificarBase64(await sha1(te.encode(c14n(inf)))));
 }
 
-/** O DigestValue em Base64 convertido para hexadecimal, caractere a caractere (Manual 6.0, 4.3.5, passo 1). */
+/** O DigestValue em Base64 convertido para hexadecimal, caractere a caractere (Manual 6.1, 4.3.5, passo 1). */
 export function hexDoDigestValue(digestValue: string): string {
   return hex(te.encode(digestValue));
 }
 
-/** Hash do QR Code versão 2: SHA-1 dos parâmetros concatenados ao CSC, em hexadecimal (Manual 6.0, 4.3.4 e 4.3.5). */
+/** Hash do QR Code versão 2: SHA-1 dos parâmetros concatenados ao CSC, em hexadecimal (Manual 6.1, 4.3.4 e 4.3.5). */
 export async function hashQrCodeV2(parametros: string, csc: string): Promise<string> {
   return hex(await sha1(te.encode(parametros + csc))).toUpperCase();
 }
@@ -117,7 +117,7 @@ export interface DadosQrCode {
 }
 
 /**
- * Parâmetros do QR Code (Manual 6.0): versão 2 on-line `chave|2|tpAmb|idCSC|hash` e off-line
+ * Parâmetros do QR Code (Manual 6.1): versão 2 on-line `chave|2|tpAmb|idCSC|hash` e off-line
  * `chave|2|tpAmb|dia|vNF|digVal|idCSC|hash`, com o hash SHA-1 em hexadecimal dos parâmetros concatenados ao CSC
  * (4.3.4 e 4.3.5); versão 3 on-line `chave|3|tpAmb` e off-line `chave|3|tpAmb|dia|vNF|tpIdDest|idDest`, que o
  * certificado assina (4.4.1 e 4.4.2). Destinatário não identificado deixa os campos 6 e 7 vazios; o estrangeiro, só o
@@ -153,7 +153,7 @@ export async function parametrosQrCode(
 
 /**
  * Assinatura dos parâmetros 1 a 7 do QR Code versão 3 off-line: RSA com SHA-1 (PKCS#1 v1.5), em Base64, com o mesmo
- * certificado que assina a NFC-e (Manual 6.0, 4.4.2, parâmetro 8).
+ * certificado que assina a NFC-e (Manual 6.1, 4.4.2, parâmetro 8).
  */
 export async function assinarParametros(parametros: string, signer: Assinador): Promise<string> {
   const bytes = te.encode(parametros);
