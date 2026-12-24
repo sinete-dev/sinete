@@ -1055,14 +1055,14 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       issues.montagem(
         'qrCode.idCSC',
         'qrcode_invalido',
-        'idCSC tem de 1 a 6 algarismos, diferente de zero (Manual do DANFE NFC-e 6.0, 4.6)',
+        'idCSC tem de 1 a 6 algarismos, diferente de zero (Manual do DANFE NFC-e 6.1, 4.6)',
       );
     }
     if (qr.CSC.length < 16 || qr.CSC.length > 36) {
       issues.montagem(
         'qrCode.CSC',
         'qrcode_invalido',
-        'o CSC tem de 16 a 36 caracteres (Manual do DANFE NFC-e 6.0, 4.6)',
+        'o CSC tem de 16 a 36 caracteres (Manual do DANFE NFC-e 6.1, 4.6)',
       );
     }
     if ('CPF' in emitDoc) {
@@ -1933,7 +1933,7 @@ const escapeXml = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, 
 
 /**
  * Assinatura dos parâmetros do QR Code da NFC-e em contingência off-line com a versão 3 (RSA-SHA1 em Base64, com o
- * certificado que assina a nota; Manual do DANFE NFC-e 6.0, 4.4.2). `undefined` quando o QR Code não leva assinatura
+ * certificado que assina a nota; Manual do DANFE NFC-e 6.1, 4.4.2). `undefined` quando o QR Code não leva assinatura
  * (NF-e sem QR Code, emissão normal, versão 2). Vale também para a NF-e com DANFE Simplificado Tipo 2 em contingência
  * off-line (NT 2026.002).
  */

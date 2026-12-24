@@ -53,7 +53,7 @@ import { criarMemoriaStore } from '@sinete/emissor/memoria';
 const nfe = await criarEmissorNfe({
   pfx: pfxSintetico(emitente, 'senha', { cadeia: [ac] }), senha: 'senha', ambiente: 'homologacao', relogio: clock,
   store: criarMemoriaStore({ relogio: clock }),
-  aoDecidir: (registro, desfecho) => decididas.set(registro.ref, desfecho),
+  aoDecidir: (registro, desfecho) => { decididas.set(registro.ref, desfecho); },
   transporte: ({ politica: policy, ...o }) => redirecionarParaSim(criarTransporteNode({ ...o, acsAdicionais: [ac.pem] }), server.urlBase),
 });
 ```
