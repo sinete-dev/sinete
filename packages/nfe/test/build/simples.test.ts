@@ -222,6 +222,16 @@ describe('o que a tabela não aceita: aviso até 28/02/2027, recusa a partir de 
     expect(avisos(r)).toEqual(['regime_ibs_cbs_divergente']);
   });
 
+  test('nota de fevereiro para entrega em março é recusada: o fato gerador decide, como no total', async () => {
+    const { tempo } = opcoes({}, MARCO);
+    const emFevereiro = opcoes({ ambiente: 'producao' }, FEV);
+    const r = await montarNfe(dados({ CRT: '1' }, [it1000({ CRT: '1' }, classificacao)]), {
+      ...emFevereiro,
+      tempo: { emissao: emFevereiro.tempo.emissao, fatoGerador: tempo.fatoGerador },
+    });
+    expect(recusas(r)).toEqual([`${ITEM}.classificacao campo_obrigatorio`]);
+  });
+
   test('antes do PL_010i não há aviso: o gTribSN ainda não existe', async () => {
     const e = { CRT: '1' } as const;
     const antes = opcoes({ ambiente: 'producao' }, '2026-12-10T10:00:00-03:00');

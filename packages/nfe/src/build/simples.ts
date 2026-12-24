@@ -86,8 +86,8 @@ const semGrupo = (g: TTribNFe, regime: GruposDoRegime): boolean =>
 export interface ContextoDoRegime {
   /** O grupo `IBSCBS` de cada item, na ordem da nota. */
   readonly grupos: readonly (TTribNFe | undefined)[];
-  /** Dias da emissão e do fato gerador, `AAAA-MM-DD`: a recusa só começa quando os dois chegam a 01/03/2027. */
-  readonly dias: readonly string[];
+  /** Dia do fato gerador, `AAAA-MM-DD`, o mesmo que decide se IBS e CBS somam no total. */
+  readonly diaDoFato: string;
 }
 
 /**
@@ -95,10 +95,10 @@ export interface ContextoDoRegime {
  * regime vira ocorrência; antes, aviso. Na devolução e no retorno por recusa, os grupos repetem os da nota referenciada
  * (item 2.4) e não são conferidos pelo regime de quem emite.
  */
-export function conferirRegime(entrada: DadosNfe, { grupos, dias }: ContextoDoRegime, issues: Issues): AvisoNfe[] {
+export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: ContextoDoRegime, issues: Issues): AvisoNfe[] {
   const { CRT, tpRegimeIBSCBS } = entrada.emitente;
   const regime = gruposDoRegime(CRT, tpRegimeIBSCBS);
-  const obrigatorio = dias.every((dia) => dia >= SIMPLES_OBRIGATORIO_DESDE);
+  const obrigatorio = diaDoFato >= SIMPLES_OBRIGATORIO_DESDE;
   const problemas: Problema[] = [];
   const itensSemGrupo: number[] = [];
   if (regime === undefined) {
@@ -153,7 +153,7 @@ export function conferirRegime(entrada: DadosNfe, { grupos, dias }: ContextoDoRe
     porMensagem.set(mensagem, [...(porMensagem.get(mensagem) ?? []), ...(nItem === undefined ? [] : [nItem])]);
   return [...porMensagem].map(([mensagem, itens]) => ({
     code: 'regime_ibs_cbs_divergente',
-    mensagem: `${mensagem}. Com emissão e fato gerador a partir de 01/03/2027, a montagem recusa a nota`,
+    mensagem: `${mensagem}. Com fato gerador a partir de 01/03/2027, a montagem recusa a nota`,
     itens,
   }));
 }

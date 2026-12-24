@@ -270,7 +270,7 @@ export interface AvisoNfe {
    * quem emite: o aviso vem também no complemento e nas outras notas que aceitam `origemIbsCbs`.
    *
    * `regime_ibs_cbs_divergente`: os grupos de IBS e CBS, ou a combinação de `CRT` e `tpRegimeIBSCBS`, não são os do regime
-   * do emitente (NT 2026.005, itens 2.1 e 2.3). Com emissão e fato gerador a partir de 01/03/2027, a montagem recusa a nota.
+   * do emitente (NT 2026.005, itens 2.1 e 2.3). Com fato gerador a partir de 01/03/2027, a montagem recusa a nota.
    *
    * `simples_sem_grupo`: a partir de 01/03/2027, item sem tributação e sem o `gTribSN` que a tabela do regime pede. Nenhuma
    * regra da SEFAZ confere essa falta.
@@ -1380,7 +1380,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
         entrada,
         {
           grupos: itens.map((m) => (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS),
-          dias: [dhEmi.slice(0, 10), diaBrasilia(agora), diaDoFato],
+          diaDoFato,
         },
         issues,
       )
