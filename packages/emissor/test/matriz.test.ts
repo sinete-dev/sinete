@@ -148,6 +148,29 @@ test('a contingência automática entra: NF-e na SVC, NFC-e off-line', async () 
   }
 });
 
+/**
+ * O reenvio volta recusado, e a SEFAZ autoriza o primeiro envio, que estava a caminho: um código que o catálogo não tem,
+ * um que depende de outra pessoa ou de outro documento e um que depende de uma tabela da SEFAZ (ADR 0010, ajuste 16).
+ */
+const RECUSAS: Readonly<Record<'nfe' | 'mdfe' | 'nfse', readonly string[]>> = {
+  nfe: ['7777', '305', '233', '267', '778'],
+  mdfe: ['7777', '677', '673', '657', '683'],
+  nfse: ['E7777', 'E0204', 'E0035', 'E0240'],
+};
+
+test.each([...DOCS])('%s: a recusa do reenvio que não é do conteúdo não apaga o XML', async (doc) => {
+  const defeitos: string[] = [];
+  for (const codigo of RECUSAS[TIPO(doc)]) {
+    const m = mundo(doc, certs);
+    // A NFC-e da contingência automática é gravada sem envio, e o primeiro envio já é o da retomada.
+    m.falhas = ['atrasada', 'ok', `recusa ${codigo}`];
+    const d = await (await m.processo()).emitir();
+    const x = await conferir(m, doc, d, d.id);
+    if (x !== undefined) defeitos.push(`${codigo}: ${x}`);
+  }
+  expect(defeitos).toEqual([]);
+});
+
 // O cancelamento não depende de como a nota foi emitida: um de cada documento.
 describe.each(['nfe', 'mdfe', 'nfse'] as const)('eventos: %s', (doc) => {
   test('cancelamento: nunca diz recusado com o evento registrado, nem registrado sem ele', async () => {

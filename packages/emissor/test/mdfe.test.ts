@@ -233,9 +233,9 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     const offline = { mdfe: cargaPropria({ nMDF: 9 }), montagem: { tpEmis: '2' as const } };
     const d = await c.emissor.emitir('mdfe-9', offline);
     expect(d).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat: '611' });
-    // O que o guia da retomada ensina: o desfecho de cada tentativa aparece no usarEmissor, e a marca segura a próxima.
+    // O que o guia da retomada ensina: o desfecho de cada tentativa aparece no usarEmissor, para avisar, e ela continua.
     const emissor: EmissorRetomavel = c.emissor;
-    const segurados = new Map<string, string>();
+    const avisados: string[] = [];
     const executar = () =>
       retomarPendentes({
         store: c.store,
@@ -244,17 +244,17 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
           fn({
             retomar: async (ref, opcoes) => {
               const r = await emissor.retomar(ref, opcoes);
-              if (r?.tipo === 'pendente' && r.cStat === '611') segurados.set(ref, r.cStat);
+              if (r?.tipo === 'pendente' && r.cStat === '611') avisados.push(ref);
               return r;
             },
           }),
-        deveRetomar: (r) => !segurados.has(r.ref),
         aoAlertar: () => {},
       });
     c.clock.avancar(10 * 60_000);
     expect((await executar()).desfechos).toEqual({ 'sem-desfecho': 1 });
     c.clock.avancar(10 * 60_000);
-    expect((await executar()).desfechos).toEqual({ ignorada: 1 });
+    expect((await executar()).desfechos).toEqual({ 'sem-desfecho': 1 });
+    expect(avisados).toEqual(['mdfe-9', 'mdfe-9']);
     c.clock.avancar(60_000);
     expect((await c.emissor.encerrar(encerramento(anterior))).tipo).toBe('registrado');
     expect(autorizado(await c.emissor.retomar('mdfe-9')).id).toBe(d.id);

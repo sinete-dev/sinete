@@ -106,16 +106,23 @@ const grupos = new Map(
   celulas.filter((c) => ehTipo(c[0]) && c.length === 3).map(([d, g, cs]) => [`${d} ${g}`, (cs ?? '').split(', ')]),
 );
 
-/** `E + S` nos códigos do documento. */
+/** Um código que nenhum catálogo tem. */
+const DESCONHECIDO: Readonly<Record<Tipo, string>> = { nfe: '7777', mdfe: '7777', nfse: 'E7777' };
+
+function grupo(tipo: Tipo, g: string): string[] {
+  const lista = grupos.get(`${tipo} ${g}`);
+  if (lista === undefined) throw new Error(`grupo ${g} de ${tipo} fora da página`);
+  return lista;
+}
+
+/** Os códigos do documento em `E + S`, ou em `tudo - C`. */
 function ficam(tipo: Tipo, expressao: string): string[] {
-  const s = new Set(
-    expressao.split(' + ').flatMap((g) => {
-      const lista = grupos.get(`${tipo} ${g}`);
-      if (lista === undefined) throw new Error(`grupo ${g} de ${tipo} fora da página`);
-      return lista;
-    }),
-  );
-  return [...s].sort();
+  if (expressao === 'tudo - C') {
+    const apagam = new Set(grupo(tipo, 'C'));
+    const todos = ['E', 'S', 'M', ...(tipo === 'nfe' ? ['R'] : [])].flatMap((g) => grupo(tipo, g));
+    return [...new Set([...CATALOGO[tipo], DESCONHECIDO[tipo], ...todos])].filter((c) => !apagam.has(c)).sort();
+  }
+  return [...new Set(expressao.split(' + ').flatMap((g) => grupo(tipo, g)))].sort();
 }
 
 const linhas = celulas
@@ -147,7 +154,7 @@ describe('códigos que apagam', () => {
     async (_nome, l) => {
       for (const tpEmis of l.tpEmis) {
         const mantidos: string[] = [];
-        for (const c of new Set([...CATALOGO[l.tipo], ...l.ficam])) {
+        for (const c of new Set([...CATALOGO[l.tipo], DESCONHECIDO[l.tipo], ...l.ficam])) {
           const d = await destino(l.tipo, l.modelo, tpEmis, l.fase, c);
           if (d === 'manter') mantidos.push(c);
           else expect([c, d]).toEqual([c, 'descartar']);
@@ -157,10 +164,74 @@ describe('códigos que apagam', () => {
     },
   );
 
-  test.each(['nfe', 'mdfe', 'nfse'] as const)('%s: todo código do catálogo foi avaliado', (tipo) => {
+  test.each(['nfe', 'mdfe', 'nfse'] as const)('%s: todo código do catálogo foi classificado', (tipo) => {
     expect(CATALOGO[tipo].length).toBeGreaterThan(100);
     const avaliados = new Set<string>(tabela.avaliados[tipo]);
     expect(CATALOGO[tipo].filter((c) => !avaliados.has(c))).toEqual([]);
+  });
+});
+
+describe('recusas do conteúdo', () => {
+  /** Só a norma consolidada: regra de nota técnica pode entrar em produção entre um envio e o outro. */
+  const CONSOLIDADAS = {
+    nfe: ['moc70-anexo1'],
+    mdfe: ['moc300b-anexo1', 'moc300b-visao-geral'],
+    nfse: ['anexo-i'],
+  } as const;
+  type Regra = { documento: string; id?: string; aba?: string; linha?: string };
+  const REGRAS = {
+    nfe: nfeCatalogo.rejeicoes,
+    mdfe: mdfeCatalogo.rejeicoes,
+    nfse: nfseCatalogo.erros,
+  } as unknown as Record<Tipo, { codigo: string; regras: Regra[] }[]>;
+
+  test.each(['nfe', 'mdfe', 'nfse'] as const)(
+    '%s: a página lista os mesmos, e cada um cita a regra oficial',
+    (tipo) => {
+      const citadas: Readonly<Record<string, string>> = cstat[tipo].doConteudo;
+      expect(grupo(tipo, 'C')).toEqual(Object.keys(citadas).sort());
+      for (const [codigo, regra] of Object.entries(citadas)) {
+        const regras = REGRAS[tipo].find((r) => r.codigo === codigo)?.regras ?? [];
+        expect([
+          codigo,
+          regras.filter((r) => !(CONSOLIDADAS[tipo] as readonly string[]).includes(r.documento)),
+        ]).toEqual([codigo, []]);
+        const oficiais = regras
+          .filter((r) => r.documento !== 'moc300b-visao-geral')
+          .map((r) => r.id ?? `${r.aba} ${r.linha}`);
+        expect([codigo, regra]).toEqual([codigo, [...new Set(oficiais)].join(', ')]);
+      }
+    },
+  );
+
+  test.each(['nfe', 'mdfe', 'nfse'] as const)('%s: nenhum está também entre os que seguram', (tipo) => {
+    const c = cstat[tipo];
+    const seguram = new Set<string>([
+      ...c.duplicidade,
+      ...c.loteEmProcessamento,
+      ...c.semVeredito,
+      ...c.mesmoXmlPodePassar,
+      ...c.mudaComOMomento,
+      ...('recusaDoRecibo' in c ? c.recusaDoRecibo : []),
+    ]);
+    expect(Object.keys(c.doConteudo).filter((x) => seguram.has(x))).toEqual([]);
+  });
+
+  test('NFS-e com mais de um erro: basta um fora da lista para o XML ficar', () => {
+    const d: Desfecho = {
+      documento: 'nfse',
+      tipo: 'recusado',
+      id: '1',
+      cStat: 'E0080',
+      xMotivo: 'x',
+      bruto: undefined,
+    };
+    const erro = (codigo: string) => ({ codigo, descricao: codigo });
+    expect(manterReenviado('nfse', d, [erro('E0080'), erro('E0431')]).tipo).toBe('recusado');
+    expect(manterReenviado('nfse', d, [erro('E0080'), erro('E7777')])).toMatchObject({
+      tipo: 'pendente',
+      cStat: 'E7777',
+    });
   });
 });
 
@@ -185,6 +256,40 @@ describe('número preso', () => {
       }
     },
   );
+
+  test.each([
+    ['nfe', ['7777', '778', '305', '1041'], ['108', '656', '203', '164', '204']],
+    ['mdfe', ['7777', '677'], ['108', '611', '682', '204']],
+    ['nfse', ['E7777', 'E0204'], ['E0008', 'E0119', 'E0014']],
+  ] as const)(
+    '%s: a recusa que o pacote não classifica também avisa, e a que pode passar, não',
+    (tipo, prendem, passam) => {
+      const preso = (cStat: string) =>
+        numeroPreso(tipo, {
+          documento: tipo,
+          tipo: 'pendente',
+          id: '1',
+          motivo: 'consulta-indefinida',
+          naoConsta: true,
+          cStat,
+          bruto: undefined,
+        });
+      expect(prendem.map(preso)).toEqual(prendem.map(() => 'reenvio-recusado'));
+      expect(passam.map(preso)).toEqual(passam.map(() => undefined));
+    },
+  );
+
+  test('outro documento com o mesmo emissor (o CT-e) fica com o aviso comum', () => {
+    const d = {
+      documento: 'cte',
+      tipo: 'pendente',
+      id: '1',
+      motivo: 'consulta-indefinida',
+      naoConsta: true,
+      cStat: '7777',
+    };
+    expect(numeroPreso('cte' as never, d as never)).toBeUndefined();
+  });
 });
 
 describe('chamadas que apagam', () => {

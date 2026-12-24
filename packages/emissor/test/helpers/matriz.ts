@@ -60,7 +60,9 @@ export type Falha =
   /** A SEFAZ processa, e a exceção vem depois. */
   | '999-depois'
   /** A SEFAZ responde a consulta sem os eventos: só a situação diz que o documento foi cancelado. */
-  | 'sem-evento';
+  | 'sem-evento'
+  /** A SEFAZ recusa com este código, sem processar. */
+  | `recusa ${string}`;
 
 export const FALHAS_SOAP: readonly Falha[] = [
   'ok',
@@ -236,6 +238,10 @@ export function mundo(doc: Doc, certs: Certs): Mundo {
     throw new ErroDeTempoEsgotado('sem resposta', 1);
   };
   const recusar = async (p: PedidoTransporte, cStat: string): Promise<RespostaTransporte> => {
+    if (doc === 'nfse') {
+      const texto = JSON.stringify({ erros: [{ Codigo: cStat, Descricao: 'recusa' }] });
+      return { ...troca(PAGINA, texto), status: 400, cabecalhos: { 'content-type': 'application/json' } };
+    }
     sefaz.parar(true);
     const r = await sefaz.transporte.enviar(p);
     sefaz.parar(false);
@@ -247,6 +253,7 @@ export function mundo(doc: Doc, certs: Certs): Mundo {
     // O atrasado da chamada anterior só chega depois desta.
     const antes = atrasadas.splice(0);
     try {
+      if (falha.startsWith('recusa ')) return await recusar(pedido, falha.slice(7));
       switch (falha) {
         case 'ok':
           return await sefaz.transporte.enviar(pedido);
@@ -281,6 +288,8 @@ export function mundo(doc: Doc, certs: Certs): Mundo {
         case '999-depois':
           await sefaz.transporte.enviar(pedido);
           return await recusar(pedido, '999');
+        default:
+          throw new Error(`falha desconhecida: ${falha}`);
       }
     } finally {
       for (const x of antes) await sefaz.transporte.enviar(x).catch(() => undefined);

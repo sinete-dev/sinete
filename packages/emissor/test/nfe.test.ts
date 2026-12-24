@@ -1016,8 +1016,8 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     const epec = montarEpec(gravado.xml, { relogio: c.clock });
     if (!epec.ok) throw new Error(JSON.stringify(epec.ocorrencias));
     await c.emissor.cliente.registrarEpec(await assinarEpec(epec.valor, emitente.assinador));
-    recusa = '778';
-    expect(await c.emissor.retomar('epec-2')).toMatchObject({ tipo: 'recusado', cStat: '778' });
+    recusa = '532';
+    expect(await c.emissor.retomar('epec-2')).toMatchObject({ tipo: 'recusado', cStat: '532' });
     expect(await c.store.ler('nfe', 'epec-2')).toBeUndefined();
     recusa = undefined;
     c.clock.avancar(60_000);
@@ -1063,14 +1063,14 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       const recusar: RegraSim<ContextoAutorizacao> = {
         id: 'TESTE',
         fonte: 'recusa forçada pelo teste',
-        conferir: () => ({ cStat: '225' }),
+        conferir: () => ({ cStat: '532' }),
       };
       const c = await cenario(
         {},
         { sim: { regras: { ...REGRAS_PADRAO, autorizacao: [recusar, ...REGRAS_PADRAO.autorizacao] } } },
       );
       c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
-      const p = await c.emissor.emitir('nota-225', n(28), { meta: { pedido: 7 } });
+      const p = await c.emissor.emitir('nota-532', n(28), { meta: { pedido: 7 } });
       expect(p.tipo).toBe('pendente');
       c.sim.limparFalhas();
       c.clock.avancar(10 * 60_000);
@@ -1084,11 +1084,11 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       });
       expect(r.desfechos).toEqual({ recusada: 1 });
       expect(r.recusadas).toMatchObject([
-        { tipo: 'nfe', ref: 'nota-225', id: p.id, meta: { pedido: 7 }, cStat: '225' },
+        { tipo: 'nfe', ref: 'nota-532', id: p.id, meta: { pedido: 7 }, cStat: '532' },
       ]);
       expect(r.recusadas[0]?.xMotivo).toMatch(/Rejei/);
       expect(c.guardados).toEqual([]);
-      expect(await c.store.ler('nfe', 'nota-225')).toBeUndefined();
+      expect(await c.store.ler('nfe', 'nota-532')).toBeUndefined();
     });
 
     test('guarda sozinho a nota que a SEFAZ autorizou e cuja resposta se perdeu, pelo pool', async () => {

@@ -1,5 +1,5 @@
 {
-  "descricao": "Códigos do catálogo já avaliados para docs/adr/0010-caminhos-que-apagam.md. Um código novo só entra aqui depois de alguém decidir se ele diz que o documento existe (grupo E), se o mesmo XML pode passar depois (S), se é da consulta do recibo (R) ou se recusa o documento e apaga.",
+  "descricao": "Códigos do catálogo já avaliados para docs/adr/0010-caminhos-que-apagam.md. Um código novo só entra aqui depois de alguém decidir se ele diz que o documento existe (grupo E), se o mesmo XML pode passar depois (S), se é da consulta do recibo (R) e se a regra só olha o próprio documento (C, o único que apaga depois de um envio sem veredito). Na dúvida, fora do C: o XML fica.",
   "avaliados": {
     "nfe": [
       "1000",

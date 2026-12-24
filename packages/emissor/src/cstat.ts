@@ -86,7 +86,7 @@ const PODE_PASSAR: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
 
 /**
  * A resposta depende da hora do processamento ou da situação do emitente nela (228, 704, certificado da assinatura
- * vencido): o reenvio pode cair nela, e o primeiro envio, não (`docs/adr/0010-caminhos-que-apagam.md`, grupo M).
+ * vencido): o reenvio pode cair nela, e o primeiro envio, não. Aqui só decide o motivo do aviso (`docs/adr/0010-caminhos-que-apagam.md`, grupo M).
  */
 const MUDA_COM_O_MOMENTO: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
   nfe: new Set(tabela.nfe.mudaComOMomento),
@@ -126,12 +126,21 @@ export function consultaSemResposta(
 }
 
 /**
- * O reenvio dos mesmos bytes voltou com uma recusa que não diz nada do envio anterior: quando este ficou sem resposta, a
- * SEFAZ ainda pode autorizar o documento, mesmo com a consulta entre os dois dizendo que não consta. Em qualquer
- * `tpEmis`, os bytes ficam, e a retomada consulta de novo (ADR 0010, ajustes 12 e 13). Vale também para o 114 (SVC
- * desativada), a E0046 e a recusa que depende da hora ou da situação do emitente (228, 704): o envio anterior chegou antes,
- * ou está na fila, e pode passar. Nenhum prazo prova que ele se perdeu, e quem libera o número é uma pessoa.
- * `codigos` são os da resposta: a Sefin manda uma lista.
+ * A regra só olha o próprio documento: todo envio destes bytes recebe a mesma recusa. Um código fora daqui, inclusive o
+ * que ninguém conhece, não prova nada do envio anterior (`docs/adr/0010-caminhos-que-apagam.md`, grupo C).
+ */
+const DO_CONTEUDO: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
+  nfe: new Set(Object.keys(tabela.nfe.doConteudo)),
+  mdfe: new Set(Object.keys(tabela.mdfe.doConteudo)),
+  nfse: new Set(Object.keys(tabela.nfse.doConteudo)),
+};
+
+/**
+ * O reenvio dos mesmos bytes voltou recusado, e um envio anterior ficou sem veredito: a SEFAZ ainda pode autorizar o
+ * documento, mesmo com a consulta entre os dois dizendo que não consta. Só a recusa do conteúdo libera o número, porque
+ * o envio anterior recebe a mesma. Com qualquer outra os bytes ficam, em qualquer `tpEmis`, e a retomada consulta de novo
+ * (ADR 0010, ajuste 16). Nenhum prazo prova que o envio anterior se perdeu, e quem libera o número é uma pessoa.
+ * `codigos` são os da resposta: a Sefin manda uma lista, e todos precisam ser do conteúdo.
  */
 export function manterReenviado<P, B>(
   tipo: TipoDocumento,
@@ -139,7 +148,7 @@ export function manterReenviado<P, B>(
   codigos: readonly RecusaDaLista[] = [],
 ): Desfecho<P, B> {
   if (d.tipo !== 'recusado') return d;
-  const segura = (c: string): boolean => PODE_PASSAR[tipo].has(c) || MUDA_COM_O_MOMENTO[tipo].has(c);
+  const segura = (c: string): boolean => !DO_CONTEUDO[tipo].has(c);
   if (segura(d.cStat)) return pendenteDaRecusa(d);
   const outro = codigos.find((c) => segura(c.codigo));
   return outro === undefined ? d : pendenteDaRecusa({ ...d, cStat: outro.codigo, xMotivo: outro.descricao });
@@ -165,22 +174,38 @@ const SEM_VEREDITO: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
   nfse: codigosDe('nfse').semVeredito,
 };
 
+const INDEFINIDOS: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
+  nfe: codigosDe('nfe').indefinido,
+  mdfe: codigosDe('mdfe').indefinido,
+  nfse: codigosDe('nfse').indefinido,
+};
+
 const NAO_PASSA_SOZINHA: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
   nfe: new Set(tabela.nfe.naoPassaSozinha),
   mdfe: new Set(tabela.mdfe.naoPassaSozinha),
   nfse: new Set(tabela.nfse.naoPassaSozinha),
 };
 
+/** A recusa que esperar, ou regularizar o emitente, pode resolver: a retomada só avisa pelo limite de tentativas. */
+function podePassarDepois(tipo: TipoDocumento, cStat: string): boolean {
+  if (INDEFINIDOS[tipo].has(cStat)) return true;
+  const conhecida = PODE_PASSAR[tipo].has(cStat) || MUDA_COM_O_MOMENTO[tipo].has(cStat);
+  return conhecida && !NAO_PASSA_SOZINHA[tipo].has(cStat);
+}
+
 /**
  * Esta resposta prende o número até uma pessoa decidir? O 999 ao documento (no envio, com a consulta dizendo que ele não
- * consta, ou no recibo), e a recusa do reenvio que esperar não resolve (114, E0046, 228, 704).
+ * consta, ou no recibo), e toda recusa do reenvio que não libera o número nem passa sozinha.
  */
 export function numeroPreso(tipo: TipoDocumento, d: Desfecho): '999-repetido' | 'reenvio-recusado' | undefined {
   if (d.tipo !== 'pendente' || d.cStat === undefined) return undefined;
   const doRecibo = d.motivo === 'lote-em-processamento';
   if (d.naoConsta !== true && !doRecibo) return undefined;
-  if (SEM_VEREDITO[tipo]?.has(d.cStat) === true) return '999-repetido';
-  return NAO_PASSA_SOZINHA[tipo]?.has(d.cStat) === true ? 'reenvio-recusado' : undefined;
+  // O CT-e usa a retomada com um perfil próprio, fora destas tabelas.
+  if (!(tipo in SEM_VEREDITO)) return undefined;
+  if (SEM_VEREDITO[tipo].has(d.cStat)) return '999-repetido';
+  const preso = doRecibo ? NAO_PASSA_SOZINHA[tipo].has(d.cStat) : !podePassarDepois(tipo, d.cStat);
+  return preso ? 'reenvio-recusado' : undefined;
 }
 
 function pendenteDaRecusa<P, B>(d: Extract<Desfecho<P, B>, { tipo: 'recusado' }>, naoConsta = true): Desfecho<P, B> {
