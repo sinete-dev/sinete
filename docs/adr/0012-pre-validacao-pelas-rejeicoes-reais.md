@@ -209,7 +209,8 @@ O segundo lote da NT 2025.002 v1.60 passa a conferir os grupos que o PL_010i tro
 - **Segundo documento (C24, C25, E22 e E23, 1291 a 1294 e 1299 a 1302):** do mesmo tipo do primeiro, ou inválido.
 - **Contranota de produtor (C26 e C27, 1295 a 1298):** NF-e normal de entrada, com a nota do destinatário quando o `cIndOpCN` é 1, 2 ou 3. Se a referenciada é de saída, só a SEFAZ sabe.
 - **DPI (I07, 1303 a 1305):** fora da NFC-e, com o dígito certo e com o Imposto de Importação.
-- **`DFeReferenciado` (VC01-60, VC02-60 e VC04, 1326, 1193 e 1331 e 1333 a 1335):** mais de um no item só na nota de débito 07, notas devolvidas do mesmo emitente, e `indRefPerda` com o tributo que ele estorna.- **Pagamento antecipado no item (VD01 e VD03, 1146, 1338, 1339 e 1341).**
+- **`DFeReferenciado` (VC01-60, VC02-60 e VC04, 1326, 1193 e 1331 e 1333 a 1335):** mais de um no item só na nota de débito 07, notas devolvidas do mesmo emitente, e `indRefPerda` com o tributo que ele estorna.
+- **Pagamento antecipado no item (VD01 e VD03, 1146, 1338, 1339 e 1341).**
 - **CFOP da devolução e do retorno (I08-140 e I08-141, 327 e 1179), em `rejeicoes.ts`:** as duas já existiam, e o lote as estendeu à nota de débito 09. São conferidas inteiras só a partir da data dele, para a devolução de hoje não mudar. A 1179 vale também sem IBS e CBS, porque o MEI não informa o grupo.
 
 A data exige todas as leituras de fuso: a nota emitida na virada só é recusada quando seria recusada em qualquer uma.
@@ -221,6 +222,8 @@ O terceiro lote da NT 2025.002 v1.61, fora do grupo UB, segue o mesmo desenho e 
 - **Pagamento antecipado no cabeçalho (BC01-10, 1290):** deixa de ser aceito, e vai só no item.
 - **Bem móvel usado na NFC-e (I17c-10, 1306).**
 - **Nota de débito 07 (VC01-70, VC04-20, VC04-50 e VC04-60, 1327, 1332, 1336 e 1337):** todo documento do item com `indRefPerda`, e cada tributo do item com um documento que o estorne. Quando falta o indicador, só a 1332 é apontada, porque sem ele não se sabe o que o documento estorna. Com `gEstornoCred`, a 1327 e a 1336 recusam a mesma nota, e só a 1327 é apontada.
+
+A 1290 e a 1306 só são conferidas na nota com IBS e CBS, porque a NT (p. 7) não executa as regras dela no documento sem esses campos. A nota de débito 07 é conferida também sem eles, como no lote de 22/03/2027.
 
 Ficam para a SEFAZ a VC02-72 (1330), que depende do `tpNF` da nota referenciada, as que consultam a base de notas ou o cadastro (3VC02-10, 3VC02-20 e 5E17-100, 1343, 1344 e 1346) e a chave igual à da própria nota (VC02-02, 1328), como na BB05-150. A chave inválida (VC02-03, 1329) já é recusada em qualquer data.
 
