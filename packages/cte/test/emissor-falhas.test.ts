@@ -12,6 +12,7 @@ import type { CertificadoSintetico } from '@sinete/sefaz-sim';
 import { certificadoSintetico, pfxSintetico, transporteSim, URL_BASE_SIM } from '@sinete/sefaz-sim';
 import type { PedidoTransporte } from '@sinete/transport';
 import { ErroTransporte } from '@sinete/transport';
+import tabela from '../src/data/emissor.json' with { type: 'json' };
 import type { DesfechoCte, EmissorCte } from '../src/emissor/index.ts';
 import { criarEmissorCte } from '../src/emissor/index.ts';
 import type { DadosCte } from '../src/index.ts';
@@ -191,9 +192,11 @@ describe('envio sem veredito: o 217 e a recusa que não julga o CT-e não libera
   const JULGA = ['519', '676'];
   // O que não diz nada do envio anterior: queda, exceção, duplicidade, serviço, SVC desligada, consumo, cadastro e base.
   const NAO_JULGA = ['perde-ida', '999', '204', '218', '539', '108', '109', '114', '678', '203', '230', '661'];
-  // O que passou a valer entre um envio e outro: prazo, certificado, cancelamento e a substituição feita por ele mesmo.
-  const MUDOU = ['228', '563', '930', '291', '294', '652', '750', '569', '570', '659', '1034', '1076'];
-  const SEGUNDOS = [...JULGA, ...NAO_JULGA, ...MUDOU] as Acao[];
+  // Escritos aqui também, para a matriz falhar se um deles sair da tabela.
+  const TABELADOS = ['570', '228', '291', '563', '930', '520', '569', '652', '659'];
+  // A do próprio CT-e já autorizado, a que depende do momento e a que depende de outro documento, inteiras.
+  const MUDOU = [...tabela.talvezDoProprio, ...tabela.mudaComOMomento, ...tabela.mudaComOutroDocumento];
+  const SEGUNDOS = [...JULGA, ...NAO_JULGA, ...TABELADOS, ...MUDOU] as Acao[];
 
   /** Emite com o primeiro desfecho, e o segundo é o do reenvio, na mesma chamada ou na retomada. */
   async function dois(primeiro: Acao, segundo: Acao, entrada: DadosCte): Promise<string> {

@@ -315,13 +315,21 @@ describe('emitir e retomar', () => {
   });
 
   test('todo código das tabelas do emissor está no catálogo, menos o 999, e nenhum está em duas listas de destino', () => {
-    const { duplicidade, semVeredito, talvezDoProprio, mudaEntreEnvios, mesmoXmlPodePassar, mesmoXmlTalvezPasse } =
-      tabela;
+    const {
+      duplicidade,
+      semVeredito,
+      talvezDoProprio,
+      mudaComOMomento,
+      mudaComOutroDocumento,
+      mesmoXmlPodePassar,
+      mesmoXmlTalvezPasse,
+    } = tabela;
     const listas = [
       duplicidade,
       semVeredito,
       talvezDoProprio,
-      mudaEntreEnvios,
+      mudaComOMomento,
+      mudaComOutroDocumento,
       mesmoXmlPodePassar,
       mesmoXmlTalvezPasse,
     ];

@@ -71,7 +71,10 @@ const conjunto = (l: readonly string[]): ((cStat: string) => boolean) => {
 const duplicidade: (cStat: string) => boolean = conjunto(codigos.duplicidade);
 const talvezDoProprio: (cStat: string) => boolean = conjunto(codigos.talvezDoProprio);
 const semVeredito: (cStat: string) => boolean = conjunto(codigos.semVeredito);
-const mudaEntreEnvios: (cStat: string) => boolean = conjunto(codigos.mudaEntreEnvios);
+const mudaEntreEnvios: (cStat: string) => boolean = conjunto([
+  ...codigos.mudaComOMomento,
+  ...codigos.mudaComOutroDocumento,
+]);
 const campoVolatil: (cStat: string) => boolean = conjunto(codigos.campoVolatil);
 const transitorio: (cStat: string) => boolean = conjunto(codigos.transitorio);
 const dasDuasListas: (cStat: string) => boolean = conjunto([
