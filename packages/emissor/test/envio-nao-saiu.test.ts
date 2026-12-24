@@ -17,7 +17,7 @@ import {
   redirecionarParaSim,
 } from '@sinete/sefaz-sim';
 import type { Transporte } from '@sinete/transport';
-import { criarTransporte, vincularRepasse } from '@sinete/transport';
+import { criarTransporte, erroHttp403, vincularRepasse } from '@sinete/transport';
 import type { Desfecho, TransmissaoStore } from '../src/index.ts';
 import { retomarPendentes } from '../src/index.ts';
 import type { BancoMemoria } from '../src/memoria.ts';
@@ -219,6 +219,21 @@ describe("semEnvio: 'liberar'", () => {
     expect(await e.emitir('v', nfce())).toMatchObject({ tipo: 'nao-enviado', causa: { code: 'conexao_recusada' } });
     expect(await gravada(m)).toBe(false);
     expect(m.recebidos).toBe(0);
+  });
+
+  test('a consulta seguinte lança (403 do certificado): nada saiu, e o número sai', async () => {
+    const m = await mundo();
+    m.plano = ['corta', 'passa'];
+    const recusa403 = (t: Transporte): Transporte =>
+      vincularRepasse({ ...t, enviar: (p) => t.enviar(p).then(() => Promise.reject(erroHttp403('127.0.0.1'))) }, t);
+    const d = await (await m.emissor({ semEnvio: 'liberar' }, recusa403)).emitir('v', nfce());
+    expect(d).toMatchObject({ tipo: 'nao-enviado', causa: { code: 'conexao_recusada' } });
+    expect(await gravada(m)).toBe(false);
+    // Com o pedido entregue, o mesmo 403 não prova nada: lança, e o XML fica.
+    await expect((await m.emissor({ semEnvio: 'liberar' }, recusa403)).emitir('v', nfce())).rejects.toMatchObject({
+      code: 'certificado_ausente_ou_recusado',
+    });
+    expect(await gravada(m)).toBe(true);
   });
 
   test('a consulta diz que a chave existe, sem o protocolo: o número fica', async () => {

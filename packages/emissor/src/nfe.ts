@@ -614,8 +614,10 @@ export function perfilNfe(
           decidir(await autorizar(c, xml, true, trilha, env)),
         );
       } catch (e) {
-        if (env?.liberar !== true || !semPapel || trilha.saiu || env.naoSaiu?.(e) !== true) throw e;
-        return { documento: 'nfe', tipo: 'pendente', id, motivo: 'sem-resposta', causa: e, naoSaiu: { causa: e } };
+        // Quem lançou pode ser a consulta. O que decide é o envio: tentado, e provado que não saiu.
+        const causa = trilha.erro;
+        if (env?.liberar !== true || !semPapel || trilha.saiu || causa === undefined) throw e;
+        return { documento: 'nfe', tipo: 'pendente', id, motivo: 'sem-resposta', causa, naoSaiu: { causa } };
       }
       if (d.tipo !== 'pendente' || trilha.saiu || !semPapel) return d;
       // A consulta recusada (108, 656) nada diz da nota. A que responde sem decidir pode estar falando de uma que existe.
