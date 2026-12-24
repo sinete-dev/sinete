@@ -152,7 +152,7 @@ A carga já saiu com o DACTE dele, então não troque o número. **Só refaça o
 - a recusa é do próprio documento, como um dado errado, e não do serviço, de duplicidade (204 e 539) nem do 999;
 - nenhum envio desse XML ficou sem resposta.
 
-O `recusado` do emissor não prova a segunda: numa chamada só, ele pode ter perdido a resposta do primeiro envio, consultado e recebido a recusa no reenvio. O store também não guarda esse histórico. Para saber, registre no seu sistema cada queda do transporte, com a chave do CT-e. Sem esse registro, há dúvida: siga [o off-line preso](#o-off-line-preso).
+O `recusado` do emissor não prova a segunda: numa chamada só, ele pode ter perdido a resposta do primeiro envio, consultado e recebido a recusa no reenvio. O store também não guarda esse histórico. Para saber, [anote cada envio antes de ele sair](sem-resposta.md#se-a-dúvida-não-acaba). Envio anotado sem resposta, ou sem anotação, é dúvida: siga [o off-line preso](#o-off-line-preso).
 
 O MOC (Visão Geral, item 11.5.2) manda gerar o CT-e de novo com a mesma série e o mesmo número, corrigir o erro e pedir a autorização. Não podem mudar o valor, o imposto, o emitente, o tomador, o remetente, o destinatário nem a data de emissão. Passe também o código numérico da chave original, em `cCT: chave.slice(35, 43)`. Sem ele, o sinete sorteia outro, a chave muda e o DACTE que acompanha a carga deixa de valer. Com a mesma chave, imprima e entregue de novo só se a correção mudar o que está impresso.
 
