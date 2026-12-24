@@ -143,23 +143,60 @@ function emitenteDe(g: GeracaoNfse): TCEmitente {
   return doc.CPF !== undefined ? { CPF: doc.CPF, ...base } : { CNPJ: doc.CNPJ ?? '', ...base };
 }
 
+/**
+ * O grupo `valores` da NFS-e só leva o `vLiq`: MEI (E1302), imunidade, exportação e não incidência (E1303), regime
+ * especial (E1307) e exigibilidade suspensa (E1311), nas linhas 48 a 54 da aba RN DPS_NFS-e do Anexo I v1.02.
+ */
+function soLiquido(inf: TCInfDPS): boolean {
+  const trib = tribMunDe(inf);
+  return (
+    inf.prest.regTrib.opSimpNac === '2' ||
+    inf.prest.regTrib.regEspTrib !== '0' ||
+    (trib !== undefined && (trib.tribISSQN !== '1' || trib.exigSusp !== undefined))
+  );
+}
+
+/** ISSQN calculado, quando o serviço é tributado e o município tem alíquota. */
+function issqnDe(
+  inf: TCInfDPS,
+  aliquota: string | undefined,
+): { readonly vBC: bigint; readonly pAliq: string; readonly vISSQN: bigint; readonly retido: boolean } | undefined {
+  const trib = tribMunDe(inf);
+  if (aliquota === undefined || trib?.tribISSQN !== '1' || soLiquido(inf)) return undefined;
+  const vBC = centavos(inf.valores.vServPrest.vServ) - centavos(inf.valores.vDescCondIncond?.vDescIncond);
+  return { vBC, pAliq: aliquota, vISSQN: porcentagem(vBC, aliquota), retido: trib.tpRetISSQN !== '1' };
+}
+
+/** `vRetCP` + `vRetIRRF` + `vRetCSLL` + o ISSQN retido, em centavos (E1506, linha 62). */
+function retidoDe(inf: TCInfDPS, aliquota: string | undefined): bigint {
+  const fed = (inf.valores.trib as TCInfDPS['valores']['trib'] | undefined)?.tribFed;
+  const iss = issqnDe(inf, aliquota);
+  return (
+    centavos(fed?.vRetCP) + centavos(fed?.vRetIRRF) + centavos(fed?.vRetCSLL) + (iss?.retido === true ? iss.vISSQN : 0n)
+  );
+}
+
+/** O serviço menos os dois descontos e o total retido, em centavos (E1508, linha 63). Negativo: a DPS é E0428. */
+export function liquidoDe(inf: TCInfDPS, aliquota: string | undefined): bigint {
+  const v = inf.valores;
+  return (
+    centavos(v.vServPrest.vServ) -
+    centavos(v.vDescCondIncond?.vDescIncond) -
+    centavos(v.vDescCondIncond?.vDescCond) -
+    retidoDe(inf, aliquota)
+  );
+}
+
 function valoresDe(g: GeracaoNfse): TCValoresNFSe {
-  const v = g.dps.infDPS.valores;
-  const vServ = centavos(v.vServPrest.vServ);
-  const descontos = centavos(v.vDescCondIncond?.vDescIncond);
-  const vBC = vServ - descontos;
-  const trib = tribMunDe(g.dps.infDPS);
-  if (g.aliquota === undefined || trib?.tribISSQN !== '1')
-    return { vLiq: reais(vServ - descontos - centavos(v.vDescCondIncond?.vDescCond)) };
-  const vISSQN = porcentagem(vBC, g.aliquota);
-  const retido = trib.tpRetISSQN !== '1';
-  const vLiq = vServ - descontos - centavos(v.vDescCondIncond?.vDescCond) - (retido ? vISSQN : 0n);
+  const inf = g.dps.infDPS;
+  const vLiq = reais(liquidoDe(inf, g.aliquota));
+  if (soLiquido(inf)) return { vLiq };
+  const iss = issqnDe(inf, g.aliquota);
+  const retido = retidoDe(inf, g.aliquota);
   return {
-    vBC: reais(vBC),
-    pAliqAplic: g.aliquota,
-    vISSQN: reais(vISSQN),
-    ...(retido ? { vTotalRet: reais(vISSQN) } : {}),
-    vLiq: reais(vLiq),
+    ...(iss === undefined ? {} : { vBC: reais(iss.vBC), pAliqAplic: iss.pAliq, vISSQN: reais(iss.vISSQN) }),
+    ...(retido > 0n || iss?.retido === true ? { vTotalRet: reais(retido) } : {}),
+    vLiq,
   };
 }
 

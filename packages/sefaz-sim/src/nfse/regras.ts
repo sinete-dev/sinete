@@ -11,7 +11,7 @@ import { nfseErroPorCodigo } from '@sinete/rejeicoes/nfse';
 import type { TCDPS, TCInfDPS, TCPedRegEvt } from '@sinete/schemas/nfse/1.01-20260727';
 import type { AliquotaSim, MunicipioSim, NfseSimConfig, ServicoMunicipalSim } from './dados.ts';
 import { convenioDe } from './dados.ts';
-import { tribMunDe } from './documentos.ts';
+import { liquidoDe, tribMunDe } from './documentos.ts';
 
 /** Uma NFS-e gerada pelo simulador. */
 export interface NfseRegistro {
@@ -204,6 +204,7 @@ export const NFSE_REGRAS_PADRAO: NfseSimRegras = {
         f.municipioIncidencia !== undefined &&
         f.aliquota === undefined,
     ),
+    regra<DpsFatos>('E0428', (f) => liquidoDe(f.inf, f.aliquota?.aliquota) < 0n),
     regra<DpsFatos>(
       'E0617',
       (f) =>

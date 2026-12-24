@@ -71,6 +71,11 @@ interface DpsParams {
   readonly cpf?: boolean;
   readonly desconto?: boolean;
   readonly exterior?: boolean;
+  /** Retenções federais, em reais. */
+  readonly federal?: { readonly vRetCP?: string; readonly vRetIRRF?: string; readonly vRetCSLL?: string };
+  readonly regEspTrib?: string;
+  /** Exigibilidade do ISSQN suspensa por decisão judicial. */
+  readonly suspenso?: boolean;
 }
 
 /** Total de tributos que o Anexo I aceita para cada regime (indTotTrib só no MEI). */
@@ -80,6 +85,13 @@ const totTrib = (opSimpNac: string): string =>
     : opSimpNac === '3'
       ? '<pTotTribSN>6.00</pTotTribSN>'
       : '<pTotTrib><pTotTribFed>1.00</pTotTribFed><pTotTribEst>0.00</pTotTribEst><pTotTribMun>2.00</pTotTribMun></pTotTrib>';
+
+function tribFed(f: DpsParams['federal']): string {
+  if (f === undefined) return '';
+  const campo = (nome: 'vRetCP' | 'vRetIRRF' | 'vRetCSLL'): string =>
+    f[nome] === undefined ? '' : `<${nome}>${f[nome]}</${nome}>`;
+  return `<tribFed>${campo('vRetCP')}${campo('vRetIRRF')}${campo('vRetCSLL')}</tribFed>`;
+}
 
 function dps(p: DpsParams = {}): { readonly id: string; readonly xml: string } {
   const cLocEmi = p.cLocEmi ?? SAO_PAULO;
@@ -95,7 +107,7 @@ function dps(p: DpsParams = {}): { readonly id: string; readonly xml: string } {
     (p.subst === undefined
       ? ''
       : `<subst><chSubstda>${p.subst}</chSubstda><cMotivo>99</cMotivo><xMotivo>Outros motivos de teste</xMotivo></subst>`) +
-    `<prest>${prest}<regTrib><opSimpNac>${p.opSimpNac ?? '3'}</opSimpNac><regApTribSN>1</regApTribSN><regEspTrib>0</regEspTrib></regTrib></prest>` +
+    `<prest>${prest}<regTrib><opSimpNac>${p.opSimpNac ?? '3'}</opSimpNac><regApTribSN>1</regApTribSN><regEspTrib>${p.regEspTrib ?? '0'}</regEspTrib></regTrib></prest>` +
     `<toma><CNPJ>${DESTINATARIO}</CNPJ><xNome>TOMADOR SINTETICO LTDA</xNome></toma>` +
     `<serv><locPrest>${p.exterior ? '<cPaisPrestacao>US</cPaisPrestacao>' : `<cLocPrestacao>${cLocEmi}</cLocPrestacao>`}</locPrest>` +
     `<cServ><cTribNac>${p.cTribNac ?? '010101'}</cTribNac><xDescServ>Desenvolvimento de software (teste sintético)</xDescServ><cNBS>115021000</cNBS></cServ></serv>` +
@@ -105,9 +117,10 @@ function dps(p: DpsParams = {}): { readonly id: string; readonly xml: string } {
       : '') +
     `<trib><tribMun><tribISSQN>${p.tribISSQN ?? '1'}</tribISSQN>` +
     (p.exterior ? '<cPaisResult>US</cPaisResult>' : '') +
+    (p.suspenso ? `<exigSusp><tpSusp>1</tpSusp><nProcesso>${'1'.repeat(30)}</nProcesso></exigSusp>` : '') +
     `<tpRetISSQN>${p.tpRetISSQN ?? '1'}</tpRetISSQN>` +
     (p.pAliq === undefined ? '' : `<pAliq>${p.pAliq}</pAliq>`) +
-    `</tribMun><totTrib>${totTrib(p.opSimpNac ?? '3')}</totTrib></trib></valores>` +
+    `</tribMun>${tribFed(p.federal)}<totTrib>${totTrib(p.opSimpNac ?? '3')}</totTrib></trib></valores>` +
     (p.ibsCbs
       ? '<IBSCBS><finNFSe>0</finNFSe><cIndOp>100301</cIndOp><indDest>0</indDest><valores><trib><gIBSCBS><CST>000</CST><cClassTrib>000001</cClassTrib></gIBSCBS></trib></valores></IBSCBS>'
       : '') +
@@ -274,6 +287,53 @@ describe('emissão', () => {
     );
     expect(x.xml).toContain('<xLocPrestacao>EXTERIOR US</xLocPrestacao>');
     expect(x.xml).not.toContain('<vISSQN>');
+  });
+
+  // vServ 1500.00 e ISSQN de 2% sobre o serviço menos o desconto incondicionado (Anexo I v1.02, aba RN, linhas 62 e 63).
+  test.each([
+    { nome: 'IRRF sem ISSQN retido', p: { federal: { vRetIRRF: '15.00' } }, vTotalRet: '15.00', vLiq: '1485.00' },
+    { nome: 'CP', p: { federal: { vRetCP: '165.00' } }, vTotalRet: '165.00', vLiq: '1335.00' },
+    { nome: 'CSLL', p: { federal: { vRetCSLL: '69.75' } }, vTotalRet: '69.75', vLiq: '1430.25' },
+    {
+      nome: 'as três, com ISSQN retido (28.00) e os dois descontos',
+      p: {
+        federal: { vRetCP: '165.00', vRetIRRF: '22.50', vRetCSLL: '69.75' },
+        tpRetISSQN: '2',
+        desconto: true,
+      },
+      vTotalRet: '285.25',
+      vLiq: '1104.75',
+    },
+    { nome: 'só o ISSQN retido', p: { tpRetISSQN: '2' }, vTotalRet: '30.00', vLiq: '1470.00' },
+    { nome: 'nada retido', p: {}, vTotalRet: undefined, vLiq: '1500.00' },
+  ])('retenções federais: $nome', async ({ p, vTotalRet, vLiq }) => {
+    const n = await nfseDe(await ctx().emitir(await assinar(dps(p), c.emitente)));
+    expect(/<vTotalRet>([^<]+)</.exec(n.xml)?.[1]).toBe(vTotalRet);
+    expect(/<vLiq>([^<]+)</.exec(n.xml)?.[1]).toBe(vLiq);
+    expect(n.xml).toContain('<vISSQN>');
+  });
+
+  // E1303, E1302, E1307 e E1311: o grupo valores só leva o vLiq, que continua descontando as retenções.
+  test.each([
+    { nome: 'exportação', p: { tribISSQN: '3', exterior: true } },
+    { nome: 'imunidade', p: { tribISSQN: '2' } },
+    { nome: 'MEI', p: { opSimpNac: '2' } },
+    { nome: 'regime especial', p: { regEspTrib: '1' } },
+    { nome: 'exigibilidade suspensa', p: { suspenso: true } },
+  ])('$nome: só o vLiq, com a retenção federal descontada', async ({ p }) => {
+    const n = await nfseDe(
+      await ctx().emitir(await assinar(dps({ ...p, federal: { vRetIRRF: '15.00' } }), c.emitente)),
+    );
+    expect(n.xml).toContain('<valores><vLiq>1485.00</vLiq></valores>');
+  });
+
+  test('retenções e descontos acima do serviço: E0428. Iguais ao serviço: líquido zero', async () => {
+    const s = ctx();
+    const emite = async (p: DpsParams): Promise<RespostaSim> => s.emitir(await assinar(dps(p), c.emitente));
+    expect(codigo(await emite({ federal: { vRetIRRF: '1470.01' }, tpRetISSQN: '2' }))).toBe('E0428');
+    expect(codigo(await emite({ federal: { vRetIRRF: '1400.00' }, desconto: true }))).toBe('E0428');
+    const zero = await nfseDe(await emite({ federal: { vRetIRRF: '1470.00' }, tpRetISSQN: '2' }));
+    expect(zero.xml).toContain('<vTotalRet>1500.00</vTotalRet><vLiq>0.00</vLiq>');
   });
 
   test('tomador emitente: chave, emit e cadastro vêm do tomador, não do prestador', async () => {
