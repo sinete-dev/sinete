@@ -121,11 +121,11 @@ describe('compra governamental da União', () => {
     } as Partial<DadosNfe>);
 
   test.each([
-    [undefined, '39.7', [10.5, 0, 0], '1000.00'],
+    [undefined, '39.7', [10.4, 0.05, 0.05], '1000.00'],
     ['2026', '0', [0.9, 0.1, 0], '1000.00'],
     ['misto', '0', [0.9, 0.05, 0.05], '1000.00'],
-    ['2027', '39.7', [10.5, 0, 0], '1063.32'],
-    ['2027-sem-soma', '39.7', [10.5, 0, 0], '1000.00'],
+    ['2027', '39.7', [10.4, 0.05, 0.05], '1063.31'],
+    ['2027-sem-soma', '39.7', [10.4, 0.05, 0.05], '1000.00'],
   ] as const)('em janeiro, regime %s: redutor %s', async (regime, redutor, p, vNFTot) => {
     const r = await montar(compra(redutor), '2027-01-15T10:00:00', regime);
     expect(resumo(r).p).toEqual([...p]);
@@ -136,6 +136,44 @@ describe('compra governamental da União', () => {
     await expect(montar(compra('39.7'), '2027-01-15T10:00:00', '2026')).rejects.toThrow(/ibscbs_redutor_divergente/);
     for (const regime of [undefined, '2027', '2027-sem-soma'] as const)
       await expect(montar(compra('0'), '2027-01-15T10:00:00', regime)).rejects.toThrow(/ibscbs_redutor_divergente/);
+  });
+
+  // NT 2025.002 v1.62, UB56-20, exceção 6: a soma na CBS da compra da União é da emissão a partir de 01/03/2027.
+  test.each([
+    ['2027-02-28T23:59:59', [10.4, 0.05, 0.05]],
+    ['2027-03-01T00:00:00', [10.5, 0, 0]],
+  ] as const)('a soma na CBS começa pela emissão: %s', async (quando, p) => {
+    expect(resumo(await montar(compra('39.7'), quando, undefined)).p).toEqual([...p]);
+  });
+
+  test.each([
+    ['fato de fevereiro emitido em março', '2027-03-10', '2027-02-20', [10.5, 0, 0]],
+    ['fato de março emitido em fevereiro', '2027-02-25', '2027-03-05', [10.4, 0.05, 0.05]],
+  ] as const)('%s: vale a emissão, como na NT', async (_, emissao, fato, p) => {
+    const tempo = contextoDeTempo({
+      emissao: relogioFixo(`${emissao}T10:00:00-03:00`),
+      fatoGerador: relogioFixo(`${fato}T10:00:00-03:00`),
+    });
+    const r = await montar(compra('39.7'), `${emissao}T10:00:00`, undefined, { tempo });
+    expect(resumo(r).p).toEqual([...p]);
+    expect(resumo(r).recusas).toEqual([]);
+  });
+
+  test('devolução em março repete as alíquotas da venda, somadas ou não', async () => {
+    const base = compra('39.7');
+    const devolucao = (fatoGerador: string, regime?: RegimeDaVirada): DadosNfe =>
+      ({
+        ...base,
+        finNFe: '4',
+        natOp: 'DEVOLUCAO',
+        referenciadas: [{ refNFe: CHAVE_REF }],
+        pagamento: { detPag: [{ tPag: '90', vPag: '0' }] },
+        origemIbsCbs: { fatoGerador, ...(regime === undefined ? {} : { regime }) },
+        itens: base.itens.map((i) => ({ ...i, produto: { ...i.produto, CFOP: '5202' } })),
+      }) as DadosNfe;
+    const p = async (d: DadosNfe) => resumo(await montar(d, '2027-03-20T10:00:00', undefined)).p;
+    expect(await p(devolucao('2027-01-10', PADRAO))).toEqual([10.4, 0.05, 0.05]);
+    expect(await p(devolucao('2027-03-10'))).toEqual([10.5, 0, 0]);
   });
 
   test('a partir de 01/03, os quatro regimes dão a redistribuição de 2027', async () => {

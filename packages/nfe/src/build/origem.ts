@@ -9,7 +9,9 @@ import { formatarDh } from '../time.ts';
 
 type Finalidades = { readonly finNFe: string[]; readonly tpNFCredito: string[]; readonly tpNFDebito: string[] };
 
-const pertence = (e: DadosNfe, f: Finalidades): boolean =>
+type Finalidade = { readonly [K in 'finNFe' | 'tpNFCredito' | 'tpNFDebito']?: string | undefined };
+
+const pertence = (e: Finalidade, f: Finalidades): boolean =>
   f.finNFe.includes(e.finNFe ?? '1') ||
   f.tpNFCredito.includes(e.tpNFCredito ?? '') ||
   f.tpNFDebito.includes(e.tpNFDebito ?? '');
@@ -20,7 +22,7 @@ export function devolveOperacao(e: DadosNfe): boolean {
 }
 
 /** Nota que a NT deixa repetir as alíquotas da operação de origem: a única que aceita `origemIbsCbs`. */
-export function podeSeguirOrigem(e: DadosNfe): boolean {
+export function podeSeguirOrigem(e: Finalidade): boolean {
   return pertence(e, reforma.origem.podeSeguir);
 }
 
