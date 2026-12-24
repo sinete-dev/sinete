@@ -79,7 +79,11 @@ function conferirSerie(ctx: Ctx, serie: number, emitenteCpf: boolean): void {
 }
 
 /** O CFOP está na relação dos que o CT-e aceita. */
-export function conferirCfopDeTransporte(ctx: Ctx, CFOP: string): boolean {
+export function conferirCfopDeTransporte(ctx: Ctx, CFOP: string | null | undefined): boolean {
+  if (CFOP === undefined || CFOP === null) {
+    ctx.issues.add('CFOP', 'campo_obrigatorio', 'campo obrigatório');
+    return false;
+  }
   if (regras.cfop.valores.includes(CFOP)) return true;
   ctx.issues.regra('CFOP', 'cfop_invalido', `${CFOP} não é CFOP de transporte aceito no CT-e`, ['G049', '676']);
   return false;

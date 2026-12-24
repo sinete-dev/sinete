@@ -43,7 +43,7 @@ else for (const o of r.ocorrencias) console.log(o.caminho, o.mensagem);
 
 **CT-e globalizado:** não monta nem vai montar. A NT 2026.004 (item 9) o veda, e a SEFAZ o recusa (rejeição 1085, em produção desde 14/12/2026).
 
-As regras conferidas são as obrigatórias do MOC CT-e 4.00, Anexo I, com as mudanças das notas técnicas até a 2026.005, menos as que dependem do cadastro ou da base da SEFAZ. A existência do município na tabela do IBGE não é conferida, só se o código é da UF informada. Também não é conferido o dígito da inscrição do substituto tributário em `emitente.IEST` (614), porque a regra não diz de que UF ela é. O da Suframa (235 e 1016) é, pelo cálculo do MOC da NF-e (8.4.3), porque o do CT-e manda conferir sem dizer como. O teto do valor da prestação (G046, rejeição 650) fica com a SEFAZ, que pode aumentá-lo para um contribuinte.
+As regras conferidas são as obrigatórias do MOC CT-e 4.00, Anexo I, com as mudanças das notas técnicas até a 2026.005, menos as que dependem do cadastro ou da base da SEFAZ. A existência do município na tabela do IBGE não é conferida, só se o código é da UF informada. No modelo 57, a soma dos componentes que difere do `vTPrest` informado e a base do ICMS maior que a prestação também passam: nenhuma regra do MOC as confere, e o valor é o que você informou. Também não é conferido o dígito da inscrição do substituto tributário em `emitente.IEST` (614), porque a regra não diz de que UF ela é. O da Suframa (235 e 1016) é, pelo cálculo do MOC da NF-e (8.4.3), porque o do CT-e manda conferir sem dizer como. O teto do valor da prestação (G046, rejeição 650) fica com a SEFAZ, que pode aumentá-lo para um contribuinte.
 
 ### Complementar e substituição
 

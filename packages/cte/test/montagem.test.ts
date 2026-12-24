@@ -551,6 +551,11 @@ describe('montarCte: regras do MOC', () => {
 });
 
 describe('montarCte: textos, números e datas da entrada', () => {
+  test('o CFOP que falta é campo obrigatório, e não um CFOP recusado', async () => {
+    const r = await montarCte(cte({ CFOP: undefined as unknown as string }), opcoes());
+    expect(r.ok ? [] : r.ocorrencias).toMatchObject([{ caminho: 'CFOP', code: 'campo_obrigatorio' }]);
+  });
+
   test('a UF inválida do emitente não vira erro de CFOP', async () => {
     const { emitente: e } = cte();
     for (const UF of ['XX', 'EX']) {

@@ -268,6 +268,13 @@ function montarValores(
   };
 }
 
+/** Quem reaproveita o `impostos` do CT-e normal traz o `ibsCbs` dentro, que os tipos só barram num literal. */
+function conferirIbsCbsNosImpostos(ctx: Ctx, impostos: object): void {
+  if (!('ibsCbs' in impostos) || impostos.ibsCbs === undefined) return;
+  const mensagem = 'no CT-e Simplificado, o IBS e a CBS vão em cada item de prestacoes, no ibsCbs dele';
+  ctx.issues.add('impostos.ibsCbs', 'combinacao_invalida', mensagem);
+}
+
 /**
  * IBS e CBS só em parte das prestações. O CT-e sem nenhum passa, porque a exigência ainda não tem data em produção
  * (NT 2026.002, item 2), mas o parcial sairia com o `IBSCBSTot` de só uma parte. Devolve se havia parcial.
@@ -369,6 +376,7 @@ export async function montarCteSimplificado(
     // Com o IBS e a CBS errados ou faltando, o total que os soma é desconhecido.
     { somaTributos, totalConhecido: !somaTributos || (tributos.conhecidos && !parcial) },
   );
+  conferirIbsCbsNosImpostos(ctx, entrada.impostos);
   const { icms, icmsUfFim, vTotTrib, infAdFisco } = entrada.impostos;
   const respTec = entrada.respTec ?? opcoes.respTec;
   if (entrada.carga.vCarga === undefined) issues.add('carga.vCarga', 'campo_obrigatorio', 'campo obrigatório');
