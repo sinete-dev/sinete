@@ -178,6 +178,49 @@ describe.each([...CASOS])('$nome', ({ doc, antes, repetido, evento, pedir }) => 
   });
 });
 
+describe('CC-e da nota cancelada depois', () => {
+  const cancelada = async (carta: boolean): Promise<{ m: ReturnType<typeof mundo>; p: Processo; chave: string }> => {
+    const m = mundo('nfe', certs);
+    const p = await m.processo();
+    const d = await p.emitir();
+    const nProt = d.tipo === 'autorizado' ? ((d.protocolo as { nProt?: string }).nProt ?? '') : '';
+    m.clock.avancar(60_000);
+    if (carta) {
+      m.falhas = ['999-depois', 'evento-atrasado'];
+      expect((await corrigir(p, d.id)).tipo).toBe('pendente');
+    }
+    m.falhas = [];
+    expect((await cancelar(p, d.id, nProt)).tipo).toBe('registrado');
+    return { m, p, chave: d.id };
+  };
+
+  test('573, com o cancelamento na consulta e a carta ainda não: pendente até a consulta mostrar', async () => {
+    const { m, p, chave } = await cancelada(true);
+    m.falhas = ['ok', 'carta-atrasada'];
+    expect(await corrigir(p, chave)).toMatchObject({
+      tipo: 'pendente',
+      motivo: 'consulta-indefinida',
+      cStat: '573',
+    });
+    m.falhas = [];
+    expect(await corrigir(p, chave)).toMatchObject({ tipo: 'registrado', recuperado: true });
+    expect(m.eventos(chave).filter((e) => e === '110110-1')).toHaveLength(1);
+  });
+
+  // O 580 fala da nota, e não da carta: com o cancelamento na consulta, a pendência não teria fim.
+  test('580, com o cancelamento na consulta: recusado', async () => {
+    const { m, p, chave } = await cancelada(false);
+    expect(await corrigir(p, chave)).toMatchObject({ tipo: 'recusado', cStat: '580' });
+    expect(m.eventos(chave)).toEqual(['110111-1']);
+  });
+
+  test('580, com a nota ainda autorizada na consulta: pendente', async () => {
+    const { m, p, chave } = await cancelada(false);
+    m.falhas = ['ok', 'evento-atrasado'];
+    expect(await corrigir(p, chave)).toMatchObject({ tipo: 'pendente', cStat: '580' });
+  });
+});
+
 // A SEFAZ não aceita CC-e no modelo 65: não há evento que se perca.
 test('CC-e da NFC-e: recusada, sem evento registrado', async () => {
   const m = mundo('nfce-offline', certs);

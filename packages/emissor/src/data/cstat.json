@@ -97,6 +97,7 @@
     "duplicidade": ["204", "205", "218", "539", "635"],
     "loteEmProcessamento": ["103", "105"],
     "eventoJaRegistrado": ["573", "580"],
+    "sequenciaRepetida": ["573"],
     "transitorio": ["108", "109", "114", "999"],
     "semVeredito": ["999"],
     "passaComOTempo": ["558", "635", "656", "703", "999"],

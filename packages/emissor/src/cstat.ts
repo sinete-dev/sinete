@@ -11,6 +11,8 @@ export interface CodigosDoDocumento {
   readonly indefinido: ReadonlySet<string>;
   /** Resposta a um pedido de evento que pode já estar registrado: a consulta confirma. */
   readonly eventoJaRegistrado: ReadonlySet<string>;
+  /** Só na NF-e: o tipo de evento e a sequência pedidos já estão registrados (573), com este conteúdo ou com outro. */
+  readonly sequenciaRepetida: ReadonlySet<string>;
   /** Exceção no processamento (999): o documento pode ter sido autorizado, e a consulta decide antes do descarte. */
   readonly semVeredito: ReadonlySet<string>;
   /** Recusa do serviço, não da nota (paralisado, erro não catalogado): não barra o reenvio dos mesmos bytes. */
@@ -48,6 +50,7 @@ export function codigosDe(tipo: TipoDocumento): CodigosDoDocumento {
     duplicidade: new Set(t.duplicidade),
     indefinido: new Set([...t.duplicidade, ...t.loteEmProcessamento, ...t.semVeredito]),
     eventoJaRegistrado: new Set(t.eventoJaRegistrado),
+    sequenciaRepetida: new Set('sequenciaRepetida' in t ? t.sequenciaRepetida : []),
     semVeredito: new Set(t.semVeredito),
     transitorio: new Set(t.transitorio),
     campoVolatil: new Set(t.campoVolatil),

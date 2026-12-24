@@ -54,9 +54,10 @@ export type LeituraDoEvento = 'este' | 'outro' | 'livre' | 'feito' | 'impedido' 
 
 /**
  * De que fala a recusa do pedido: do serviço, sem olhar o evento (`servico`), de uma exceção que pode ter vindo depois do
- * registro (`excecao`), de um evento que já existe (`existe`) ou do próprio pedido (`pedido`).
+ * registro (`excecao`), de um evento que já existe (`existe`) ou do próprio pedido (`pedido`). `repetido` é o 573 da CC-e:
+ * a sequência pedida está registrada, qualquer que seja a situação da nota.
  */
-export type ClasseDaRecusa = 'servico' | 'excecao' | 'existe' | 'pedido';
+export type ClasseDaRecusa = 'servico' | 'excecao' | 'existe' | 'repetido' | 'pedido';
 
 /** O pedido ainda não saiu, ficou sem resposta ou foi recusado. */
 export type EstadoDoPedido = 'antes' | 'sem-resposta' | ClasseDaRecusa;
@@ -78,6 +79,8 @@ export function decidirEvento(
   const respondeu = leitura === 'livre' || leitura === 'outro' || leitura === 'impedido';
   if (respondeu && pedido === 'pedido') return 'recusado';
   if (leitura !== 'livre' && respondeu && pedido === 'existe') return 'recusado';
+  // A situação da nota não diz de quem é a sequência: só o texto registrado nela diz.
+  if (leitura === 'outro' && pedido === 'repetido') return 'recusado';
   return 'pendente';
 }
 

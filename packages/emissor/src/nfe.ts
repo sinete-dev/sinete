@@ -682,7 +682,8 @@ export async function criarEmissorNfe(opcoes: EmissorNfeOpcoes): Promise<Emissor
       nProt: null,
       enviar: () => base.cliente.cartaCorrecao(p, o),
       eventoDe,
-      classe,
+      // A CC-e pode ser anterior ao cancelamento. O 580 segue na regra comum: ele fala da nota, e não da sequência.
+      classe: (cStat: string): ClasseDaRecusa => (CODIGOS.sequenciaRepetida.has(cStat) ? 'repetido' : classe(cStat)),
       registrado,
     });
   };
