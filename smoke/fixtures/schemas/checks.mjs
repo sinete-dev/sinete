@@ -154,7 +154,7 @@ export function runChecks() {
   expect('ErroSerializacao', serr instanceof ErroSerializacao && serr.caminho === '/infNFe/ide/cUF');
 
   expect('selecionarPl', selecionarPl('nfe', 'producao', relogioFixo('2026-09-25T12:00:00-03:00')).modulo === 'nfe/PL_010e');
-  expect('VIGENCIAS', Object.keys(VIGENCIAS).length === 32 && VIGENCIAS.nfse?.length === 2 && /^\d{4}-/.test(VIGENCIAS_ATUALIZADAS_EM));
+  expect('VIGENCIAS', Object.keys(VIGENCIAS).length === 33 && VIGENCIAS.nfse?.length === 2 && /^\d{4}-/.test(VIGENCIAS_ATUALIZADAS_EM));
   let vErr;
   try {
     selecionarPl('nfe', 'producao', relogioFixo('2020-01-01T00:00:00Z'));
