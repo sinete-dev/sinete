@@ -180,9 +180,8 @@ export async function pedirEvento<E, B extends Status & { readonly tipo: string 
   try {
     c = await p.consultar();
   } catch (e) {
-    const f = falhaSemResposta(e, sinal);
-    if (f === undefined) throw e;
-    return semResposta(causaDaPendencia(sinal, erro, f), recusa);
+    // O pedido já saiu: nenhum erro da consulta diz o que houve com ele, nem o de TLS ou de certificado (HTTP 403).
+    return semResposta(causaDaPendencia(sinal, erro, falhaSemResposta(e, sinal) ?? e), recusa);
   }
   switch (decidirEvento(classe, c.leitura, feitoEncerra)) {
     case 'registrado':

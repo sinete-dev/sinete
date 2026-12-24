@@ -3,10 +3,23 @@
  * --record`): aplicabilidade de NCM e NBS, filtro por atores e listas de cClassTrib e CST vigentes por data.
  */
 import { describe, expect, test } from 'bun:test';
-import { datasetEmbarcado } from '../src/embarcado.ts';
+import conflitos from '../../../tools/ibs-cbs-dados/conflicts.json' with { type: 'json' };
+import soNoIt from '../../../tools/ibs-cbs-dados/so-no-it.json' with { type: 'json' };
+import { comoACalculadora } from '../../../tools/ibs-cbs-dados/src/como-a-calculadora.ts';
+import type { SoNoIt } from '../../../tools/ibs-cbs-dados/src/ligacoes.ts';
+import type { LedgerEntry } from '../../../tools/ibs-cbs-dados/src/merge.ts';
+import { carregarDataset } from '../src/dataset.ts';
+import { DATASET_EMBARCADO } from '../src/embarcado.ts';
 import fixture from './fixtures/oracle-data.json' with { type: 'json' };
 
-const ds = datasetEmbarcado();
+/** O embarcado sem o que só o IT traz: a Calculadora gravada não conhece a versão nova da tabela. */
+const ds = carregarDataset({
+  ...DATASET_EMBARCADO,
+  tabelas: {
+    ...DATASET_EMBARCADO.tabelas,
+    ...comoACalculadora(DATASET_EMBARCADO.tabelas, soNoIt as SoNoIt, conflitos.entries as readonly LedgerEntry[]),
+  },
+});
 
 describe('dataset x Calculadora (respostas gravadas)', () => {
   test('gravado da Calculadora fixada', () => {

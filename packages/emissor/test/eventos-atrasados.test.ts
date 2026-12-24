@@ -78,6 +78,35 @@ describe.each([...CASOS])('$nome', ({ doc, antes, repetido, evento, pedir }) => 
     expect(m.eventos(d.id)).toEqual([evento]);
   });
 
+  test('o pedido registrado, e a consulta que falha por certificado: pendente com a causa, e nunca uma exceção', async () => {
+    const m = mundo(doc, certs);
+    const p = await m.processo();
+    const d = await p.emitir();
+    const nProt = d.tipo === 'autorizado' ? ((d.protocolo as { nProt?: string }).nProt ?? '') : '';
+    m.clock.avancar(60_000);
+    const consultas: Falha[] = Array<Falha>(antes).fill('ok');
+    m.falhas = [...consultas, 'sem-resposta', 'http-403'];
+    expect(await pedir(p, d.id, nProt)).toMatchObject({
+      tipo: 'pendente',
+      motivo: 'sem-resposta',
+      causa: { code: 'tempo_esgotado' },
+    });
+    expect(m.eventos(d.id)).toEqual([evento]);
+    // Com a recusa em mãos, a causa é a da consulta, e o código da SEFAZ aparece.
+    m.falhas = antes === 0 ? ['ok', 'http-403'] : [];
+    expect(await pedir(p, d.id, nProt)).toMatchObject(
+      antes === 0
+        ? { tipo: 'pendente', cStat: repetido, causa: { code: 'certificado_ausente_ou_recusado' } }
+        : { tipo: 'registrado', recuperado: true },
+    );
+    // Antes de o pedido sair, o erro continua sendo lançado: nada foi enviado.
+    m.falhas = ['http-403'];
+    await expect(pedir(p, d.id, nProt)).rejects.toMatchObject({ code: 'certificado_ausente_ou_recusado' });
+    m.falhas = [];
+    expect(await pedir(p, d.id, nProt)).toMatchObject({ tipo: 'registrado', recuperado: true });
+    expect(m.eventos(d.id)).toEqual([evento]);
+  });
+
   test('999 depois de registrar, e a consulta não mostra nem o documento (217): pendente', async () => {
     const m = mundo(doc, certs);
     const p = await m.processo();
@@ -184,6 +213,14 @@ test('cancelamento da NFS-e: a repetição recusada com outro código procura o 
   expect(await p.cancelar(chave)).toMatchObject({ tipo: 'recusado', cStat: 'E0822' });
   m.falhas = ['sem-resposta', 'evento-atrasado'];
   expect((await p.cancelar(chave)).tipo).toBe('pendente');
+  m.falhas = ['sem-resposta', 'http-403'];
+  expect(await p.cancelar(chave)).toMatchObject({ tipo: 'pendente', causa: { code: 'tempo_esgotado' } });
+  m.falhas = ['ok', 'http-403'];
+  expect(await p.cancelar(chave)).toMatchObject({
+    tipo: 'pendente',
+    bruto: { cStat: 'E0840' },
+    causa: { code: 'certificado_ausente_ou_recusado' },
+  });
   m.falhas = ['recusa E1206'];
   expect(await p.cancelar(chave)).toMatchObject({ tipo: 'pendente', cStat: 'E1206' });
   m.falhas = ['recusa E0822'];

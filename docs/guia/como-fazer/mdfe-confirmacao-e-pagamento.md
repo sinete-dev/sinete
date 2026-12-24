@@ -170,7 +170,7 @@ confirmação autorizado 135
 Os dois aceitam de 1 a 99 em `nSeqEvento`, contados à parte em cada tipo.
 
 - **Na alteração**, cada mudança usa o número seguinte.
-- **Na confirmação, o número é um só para todos os contratantes do MDF-e.** Se outro já usou o 1, a SEFAZ responde 631 (duplicidade de evento). Tente com o seguinte.
+- **Na confirmação, o número é um só para todos os contratantes do MDF-e.** Se outro já usou o 1, a SEFAZ responde 631 (duplicidade de evento). O 631 também vem quando a sua própria confirmação já foi registrada e a resposta se perdeu, ou voltou 999. Antes de usar o número seguinte, procure a sua com `recuperarEventoRegistrado` e `autor`, como em [Sem resposta](#sem-resposta): o catálogo de regras do MOC não tem uma que barre a segunda confirmação do mesmo contratante.
 
 ## A alteração do pagamento
 
@@ -191,7 +191,7 @@ O pagamento da operação do transportador autônomo agregado é outro evento, o
 
 ## Sem resposta
 
-Se a conexão cair depois do envio, o método lança `ErroTransporte`, e o evento pode ter sido registrado. Consulte antes de repetir. O MDF-e pode ter vários eventos do mesmo tipo, então diga qual é o seu:
+Se a conexão cair depois do envio, o método lança `ErroTransporte`, e o evento pode ter sido registrado. O mesmo vale para o desfecho `recusado` com 999 (erro não catalogado), que pode vir depois do registro. Consulte antes de repetir. O MDF-e pode ter vários eventos do mesmo tipo, então diga qual é o seu:
 
 ```ts
 import { recuperarEventoRegistrado } from 'sinete/mdfe';

@@ -5,7 +5,7 @@
 
 **Mudança que pede atenção: a rejeição por atraso no reenvio não apaga mais o XML.** Um envio ficava sem resposta, ou na fila da SEFAZ (103), a consulta ainda não mostrava a nota, e o reenvio voltava com 228 (emissão muito atrasada) ou 704 (NFC-e atrasada). O emissor dizia `recusado`, apagava o XML e liberava o número, e a SEFAZ ainda podia autorizar o primeiro envio, que chegou no prazo. Agora o desfecho é `pendente`, com o código, e a retomada consulta de novo.
 
-Vale para toda recusa que depende da hora do processamento ou da situação do emitente nela, só no reenvio depois de um envio sem veredito:
+Vale para toda recusa que depende da hora do processamento ou da situação do emitente nela, só no reenvio depois de um envio sem veredito. Outra nota desta versão estende a regra a toda recusa que não seja do conteúdo, então a lista abaixo não é a completa:
 
 - **NF-e e NFC-e:** 163, 164, 228, 239, 240, 257, 291, 293, 294, 317, 322, 376, 463, 488, 504, 505, 569, 704, 797, 877, 977, 1160 e 1321.
 - **MDF-e:** 228, 239, 291, 293, 294, 518, 519, 520, 525, 579, 682, 912 e 916.

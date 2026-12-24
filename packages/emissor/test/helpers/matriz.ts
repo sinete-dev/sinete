@@ -51,6 +51,8 @@ export type Falha =
   | 'http-503'
   /** A SEFAZ processa e a resposta é uma página de erro. */
   | 'http-500'
+  /** O servidor recusa o certificado do cliente (HTTP 403 do IIS), sem a SEFAZ receber. */
+  | 'http-403'
   /** Serviço paralisado: a SEFAZ recusa sem processar. */
   | '108'
   /** Consumo indevido: a SEFAZ recusa sem processar. */
@@ -290,6 +292,8 @@ export function mundo(doc: Doc, certs: Certs): Mundo {
         }
         case 'http-503':
           return { ...PAGINA, status: 503 };
+        case 'http-403':
+          throw new ErroTransporte('certificado_ausente_ou_recusado', 'HTTP 403');
         case 'http-500':
           await sefaz.transporte.enviar(pedido);
           return PAGINA;

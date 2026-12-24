@@ -50,6 +50,19 @@ const nfe = await criarEmissorNfe({ pfx, senha, ambiente: 'homologacao', store, 
 
 As ocorrências do IBS/CBS voltam como as outras da montagem: `ErroDeValidacao` no emissor e `ocorrencias` no `montarNfe`. As ocorrências de um item apontam para `itens[n].impostos.ibsCbs` ou seus campos, com índice iniciado em zero. Alíquota desconhecida sai uma vez só, no primeiro item que precisa dela. Há também ocorrências em outros caminhos: violações das regras de totalização apontam para `total.IBSCBSTot`. As violações das regras da NT usam o código `ibscbs_regra_nt`, com a identificação da regra, o código de rejeição e a fonte na mensagem. Elas saem com `origem: 'montagem'`, porque a conferência é sobre o grupo já calculado, mesmo quando a causa é um valor que você informou, como um `cClassTrib` que não cabe na nota. A exceção é o tipo da nota de débito (`tpNFDebito`), que sai com `entrada`. Se a sua tela filtra por `entrada`, inclua também esse código. Veja [como tratar as ocorrências de validação](ocorrencias-de-validacao.md).
 
+## Simples Nacional: quando informar o grupo
+
+A obrigação e a rejeição são coisas diferentes:
+
+- **A obrigação** vem dos Atos Conjuntos RFB/CGIBS. A empresa do Simples Nacional que **não** optou pelo regime regular do IBS e da CBS passa a informar o grupo em **01/03/2027**. A data é do Ato nº 7/2026 (§ 1º, II), e o Ato nº 27, de 22/12/2026, a restringiu a quem não é optante. A que optou não tem esse prazo: informa desde 01/01/2027, quando a opção começa a valer. O MEI (CRT 4) não informa o grupo.
+- **A rejeição** pela falta do grupo (UB12-10, 1115) está na NT 2025.002 v1.61 como implementação futura em produção, sem data. A data antiga do Simples, 04/01/2027, foi riscada na v1.51. O Ato nº 27 não muda a NT, e a SEFAZ pode publicar uma data para a rejeição. Acompanhe a NT.
+
+**O CRT não diz qual é o seu caso.** Ele é 1 ou 2 nos dois. Quem optou pelo regime regular informa `emitente.tpRegimeIBSCBS: '1'` (NT 2026.005). Confira a opção com o contador.
+
+**A montagem não avisa quando falta o grupo.** O `montarNfe` e o emissor calculam o grupo dos itens que trazem `ibsCbs`, e deixam passar o item sem ele (a exceção é o emitente sem IE, regra UB12-11). Quem acusa a falta (UB12-10) é o `validar` do `@sinete/ibs-cbs`, chamado por você com o documento: desde 01/01/2027 com `tpRegimeIBSCBS: '1'`, e desde 01/03/2027 sem esse campo. Se você é optante e esquece o campo, nem ele acusa antes de março.
+
+Antes da data, informar o grupo continua permitido. Quem informa passa pelas regras de alíquota (1026, 1036 e 1037), que olham o ano da emissão: na nota emitida em 2027, a alíquota de 2026 pode ser recusada desde 01/01/2027.
+
 ## Diferimento
 
 As CST 510 e 515 exigem o grupo de diferimento nos três tributos. O percentual é seu:
@@ -144,7 +157,7 @@ else console.log(r.cStat, r.xMotivo);
 - **Quem pede.** `tpAutor: '2'` é o destinatário, na nota de saída do fornecedor. `tpAutor: '1'` é o emitente, na nota de entrada que ele mesmo emitiu, como na compra de produtor rural. Trocado, o pedido é recusado, e o código varia: 1347, 575 ou 213. Com `'1'`, o evento sai em nome do emitente da nota, e o seu certificado não serve.
 - **Não tem cancelamento.** O estorno é outro evento (211118), que entra em produção em 05/04/2027 e o sinete ainda não tem. Confira os valores antes de enviar.
 - **Mais de um pedido na mesma nota.** Cada um leva o `nSeqEvento` seguinte e soma aos anteriores. Numere num lugar só.
-- **Sem resposta.** O cliente lança `ErroTransporte`, e não um desfecho `pendente` como o emissor. Guarde o evento assinado com `aoAssinar`, que o recebe antes do envio, e reenvie com o mesmo `nSeqEvento`. O reenvio assina outro evento, então guarde cada um sem trocar o anterior: o registrado pode ser o primeiro. O 573 quer dizer que esse número já está registrado, e vem sem o protocolo. Nunca passe ao número seguinte por causa de uma resposta perdida: o crédito sairia pedido duas vezes. `recuperarEventoRegistrado` não serve aqui, porque a consulta da chave só devolve cancelamento, carta de correção e EPEC, e a NT não diz se este evento aparece nela.
+- **Sem resposta.** O cliente lança `ErroTransporte`, e não um desfecho `pendente` como o emissor. Guarde o evento assinado com `aoAssinar`, que o recebe antes do envio, e reenvie com o mesmo `nSeqEvento`. O reenvio assina outro evento, então guarde cada um sem trocar o anterior: o registrado pode ser o primeiro. O 573 quer dizer que esse número já está registrado, e vem sem o protocolo. O 999 (erro não catalogado) pode vir depois do registro, e o cliente o devolve como `recusado`: trate-o como resposta perdida. Nunca passe ao número seguinte por causa de uma resposta perdida: o crédito sairia pedido duas vezes. `recuperarEventoRegistrado` não serve aqui, porque a consulta da chave só devolve cancelamento, carta de correção e EPEC, e a NT não diz se este evento aparece nela.
 - **Código 02.** É do frete do transportador autônomo. A tabela o admite no CT-e e na NFS-e, e não na NF-e.
 - **`dataset`.** Com ele, o código é conferido com a tabela `cCredPres` antes de assinar, no mês de emissão da nota. O que ainda não valia para nenhum dos dois tributos é recusado, como o 01 numa nota de 2026. Sem ele, quem confere é a SEFAZ.
 - **Declaração de pagamento.** A NT traz o `xDecPag` também neste evento, para 05/04/2027, e a partir daí a SEFAZ recusa os códigos 01 e 03 sem ela (1325). O XSD publicado ainda não tem o campo, e o sinete não o escreve.
@@ -488,7 +501,7 @@ const ibsCbs: DadosDps['ibsCbs'] = {
 };
 ```
 
-O grupo está presente nos dois pacotes de esquemas XML da NFS-e usados pelo sinete: `nfse/1.01-20260209` e `nfse/1.01-20260727`. O sinete escolhe o pacote pela data de emissão e pelo ambiente, conforme sua tabela de vigências. No leiaute 1.02 (`versaoLeiaute: '1.02'`), a entrada é a mesma, e o sinete grava a finalidade e o destinatário no lugar novo.
+O grupo está presente nos três pacotes de esquemas XML da NFS-e usados pelo sinete: `nfse/1.01-20260209`, `nfse/1.01-20260727` e `nfse/1.02-20261208`. O sinete escolhe o pacote pela versão do leiaute, pela data de emissão e pelo ambiente, conforme sua tabela de vigências. No leiaute 1.02 (`versaoLeiaute: '1.02'`), a entrada é a mesma, e o sinete grava a finalidade e o destinatário no lugar novo. A Sefin pode recusar a DPS sem o grupo (E0855), e a montagem avisa: veja [quando informar](nfse.md#ibs-e-cbs).
 
 ## Outros documentos e uso avulso
 

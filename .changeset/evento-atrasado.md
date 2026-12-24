@@ -10,6 +10,7 @@
 | O pedido volta com | A consulta mostra | Antes | Agora |
 | --- | --- | --- | --- |
 | 999, 573, 580 (NF-e e NFC-e), 631 (MDF-e) | o documento autorizado sem o evento, ou ainda nem o documento (217) | `recusado` | `pendente`, com o código do pedido |
+| Sem resposta, 999 ou outra recusa do evento | não responde por falha de TLS ou de certificado (HTTP 403) | exceção do transporte | `pendente`, com a falha em `causa` |
 | Outra recusa do evento | o evento, registrado por um pedido anterior | `recusado` | `registrado`, com `recuperado: true` |
 | Qualquer recusa | recusada, com qualquer código | `recusado` | `pendente` |
 | Recusa do encerramento, ou sem resposta | o MDF-e encerrado, sem o evento legível | `pendente` | `recusado`, com o 132: ele já está encerrado |

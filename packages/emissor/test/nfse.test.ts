@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import type { RelogioManual } from '@sinete/core';
-import { ErroDeValidacao, relogioManual } from '@sinete/core';
+import { ErroDeValidacao, loggerEmMemoria, relogioManual } from '@sinete/core';
 import * as danfse from '@sinete/da/nfse';
 import type { NfseSim, ServidorSim } from '@sinete/sefaz-sim';
 import {
@@ -381,4 +381,12 @@ test('E0840 com a substituição na consulta: recusado, mesmo que a consulta de 
   cair = true;
   const d = await s.emissor.cancelar({ chave, cMotivo: '1', xMotivo: 'Erro na emissao da nota' });
   expect([d.tipo, d.cStat]).toEqual(['recusado', 'E0840']);
+});
+
+test('a DPS sem IBS e CBS na competência da E0855 é emitida, e o aviso vai para o log', async () => {
+  const logger = loggerEmMemoria();
+  const s = await cenario({ logger });
+  s.clock.avancar(Date.parse('2026-12-22T10:00:00-03:00') - s.clock.agora().getTime());
+  expect((await s.emissor.emitir('aviso-1', dps())).tipo).toBe('autorizado');
+  expect(JSON.stringify(logger.entradas)).toContain('ibs_cbs_ausente');
 });

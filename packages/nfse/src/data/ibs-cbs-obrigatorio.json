@@ -1,0 +1,18 @@
+{
+  "fonte": "E0855, aba RN DPS_NFS-e dos Anexos I v1.02 (20261210), linha 605, e v1.01 da produção restrita (20261124), linha 598. O Anexo I v1.01 da produção (20260209) não tem a regra.",
+  "competenciaDesde": "2026-10-01",
+  "leiautes": [
+    {
+      "versao": "1.02",
+      "ambientes": ["homologacao", "producao"]
+    },
+    {
+      "versao": "1.01",
+      "ambientes": ["homologacao"]
+    }
+  ],
+  "simples": {
+    "fonte": "Ato Conjunto RFB/CGIBS nº 27/2026",
+    "dispensadoAte": "2027-02-28"
+  }
+}

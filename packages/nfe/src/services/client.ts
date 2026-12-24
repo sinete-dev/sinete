@@ -421,7 +421,7 @@ export interface CreditoPresumidoPedido extends EventoRtcOpcoes {
   readonly ufAutor?: Uf;
   /**
    * 1 a 99, padrão 1. O evento não se cancela, e cada solicitação nova da mesma nota soma às anteriores e leva o número
-   * seguinte. Sem resposta, reenvie com o mesmo número: 573 quer dizer que ele já está registrado, e o seguinte pediria o
+   * seguinte. Sem resposta ou com 999, reenvie com o mesmo número: 573 quer dizer que ele já está registrado, e o seguinte pediria o
    * crédito de novo.
    */
   readonly nSeqEvento?: number;
@@ -442,8 +442,8 @@ export interface PrevisaoEntregaPedido extends EventoRtcOpcoes {
   /** UF do emitente (`cOrgaoAutor`). Padrão: a da chave. */
   readonly ufAutor?: Uf;
   /**
-   * 1 a 99, padrão 1. Cada atualização da mesma nota substitui a anterior e leva o número seguinte. Sem resposta,
-   * reenvie com o mesmo número: 573 quer dizer que ele já está registrado.
+   * 1 a 99, padrão 1. Cada atualização da mesma nota substitui a anterior e leva o número seguinte. Sem resposta ou com
+   * 999, reenvie com o mesmo número: 573 quer dizer que ele já está registrado.
    */
   readonly nSeqEvento?: number;
   /** Padrão: o CNPJ ou CPF do emitente na chave. */
@@ -470,8 +470,8 @@ export interface ImobilizacaoPedido extends EventoRtcOpcoes {
   /** UF de quem comprou (`cOrgaoAutor`). Padrão: `ClienteNfeOpcoes.uf`. */
   readonly ufAutor?: Uf;
   /**
-   * 1 a 99, padrão 1. Cada imobilização nova da mesma nota soma às anteriores e leva o número seguinte. Sem resposta,
-   * reenvie com o mesmo número: 573 quer dizer que ele já está registrado.
+   * 1 a 99, padrão 1. Cada imobilização nova da mesma nota soma às anteriores e leva o número seguinte. Sem resposta ou com
+   * 999, reenvie com o mesmo número: 573 quer dizer que ele já está registrado.
    */
   readonly nSeqEvento?: number;
   /** Quem comprou. Padrão: `ClienteNfeOpcoes.autor`. */
@@ -486,7 +486,7 @@ export interface EventoDoEmitentePorItem<I> extends EventoRtcOpcoes {
   /** UF do emitente (`cOrgaoAutor`). Padrão: a da chave. */
   readonly ufAutor?: Uf;
   /**
-   * 1 a 99, padrão 1. Cada evento novo da mesma nota soma aos anteriores e leva o número seguinte. Sem resposta, reenvie
+   * 1 a 99, padrão 1. Cada evento novo da mesma nota soma aos anteriores e leva o número seguinte. Sem resposta ou com 999, reenvie
    * com o mesmo número: 573 quer dizer que ele já está registrado, e o número seguinte repetiria os valores.
    */
   readonly nSeqEvento?: number;
@@ -502,7 +502,7 @@ export interface EventoDoDestinatarioPorItem<I> extends EventoRtcOpcoes {
   /** UF do destinatário (`cOrgaoAutor`). Padrão: `ClienteNfeOpcoes.uf`. */
   readonly ufAutor?: Uf;
   /**
-   * 1 a 99, padrão 1. Cada evento novo da mesma nota soma aos anteriores e leva o número seguinte. Sem resposta, reenvie
+   * 1 a 99, padrão 1. Cada evento novo da mesma nota soma aos anteriores e leva o número seguinte. Sem resposta ou com 999, reenvie
    * com o mesmo número: 573 quer dizer que ele já está registrado, e o número seguinte repetiria os valores.
    */
   readonly nSeqEvento?: number;
