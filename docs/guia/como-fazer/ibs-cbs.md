@@ -62,6 +62,54 @@ A obrigação e a rejeição são coisas diferentes:
 
 **A montagem não avisa quando falta o grupo.** O `montarNfe` e o emissor calculam o grupo dos itens que trazem `ibsCbs`, e deixam passar o item sem ele (a exceção é o emitente sem IE, regra UB12-11). Quem acusa a falta (UB12-10) é o `validar` do `@sinete/ibs-cbs`, chamado por você com o documento: desde 01/01/2027 com `tpRegimeIBSCBS: '1'`, e desde 01/03/2027 sem esse campo. Se você é optante e esquece o campo, nem ele acusa antes de março.
 
+**Atenção nesta versão: não use `classificacao` para o emitente fora do regime regular.** O sinete ainda não olha o `CRT` para escolher os grupos. No `CRT` 1 e no 2 sem `tpRegimeIBSCBS`, e no MEI (`CRT` 4), a `classificacao` monta a tributação comum, e o comprador paga por ela. Nada avisa, e as NTs não trazem rejeição para o grupo errado, então a SEFAZ pode autorizar a nota. A versão seguinte resolve.
+
+- **Quanto.** Na alíquota geral, 10,5% da base a mais no `vNFTot`: 10,4% de CBS e 0,1% de IBS. A CBS é a referência de 10,5% para 2027 ([Resolução do Senado nº 61/2026, art. 1º](https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html)) menos 0,1 ponto ([LC 214/2025, art. 347](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm)). O IBS é 0,05% do estado e 0,05% do município (art. 344).
+- **Desde quando.** Fato gerador a partir de 01/03/2027, ou de 01/01/2027 com `regimeDaVirada: '2027'`. Em 01/03 começam duas coisas: a obrigação de informar o grupo para quem é do Simples sem o regime regular ([Ato Conjunto RFB/CGIBS nº 4/2026, art. 1º, § 1º, na redação do nº 27](https://cgibs.gov.br/upload/arquivos/202612/23212123-ato-conjunto-rfb-cgibs-27pdf-261223-212048.pdf)) e a cobrança da CBS, pela decisão do STF na ADI 8.053.
+- **O que não está confirmado.** A decisão do STF ainda depende do referendo do Plenário, e a data da cobrança pode mudar. Situação conferida em 24/12/2026.
+
+O que informar em cada item, pela [NT 2026.005 v1.01](https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=04BIflQt1aY=), item 2.3:
+
+| Emitente | `impostos.ibsCbs` |
+| --- | --- |
+| `CRT` 1 sem o regime regular | `grupo` só com o `gTribSN`, com IBS e CBS |
+| `CRT` 2 sem o regime regular | `grupo` com o `gIBSCBS`, com a CBS zerada, e o `gTribSN`, só com a CBS |
+| MEI (`CRT` 4) | não informe |
+| `CRT` 1 ou 2 com o regime regular | `classificacao`, como no regime normal, e `tpRegimeIBSCBS: '1'` no emitente |
+
+```ts
+import type { DadosNfe } from 'sinete/nfe';
+
+type IbsCbs = NonNullable<DadosNfe['itens'][number]['impostos']['ibsCbs']>;
+
+// Os percentuais do Simples são só um exemplo. Os seus vêm da contabilidade.
+const crt1: IbsCbs = {
+  grupo: {
+    CST: '000',
+    cClassTrib: '000001',
+    gTribSN: { gIBSSN: { pIBSSN: '0.10', vIBSSN: '0.10' }, gCBSSN: { pCBSSN: '1.00', vCBSSN: '1.00' } },
+  },
+};
+const crt2: IbsCbs = {
+  grupo: {
+    CST: '000',
+    cClassTrib: '000001',
+    gIBSCBS: {
+      vBC: '100.00',
+      gIBSUF: { pIBSUF: '0.05', vIBSUF: '0.05' },
+      gIBSMun: { pIBSMun: '0.05', vIBSMun: '0.05' },
+      vIBS: '0.10',
+      gCBS: { pCBS: '0.00', vCBS: '0.00' },
+    },
+    gTribSN: { gCBSSN: { pCBSSN: '1.00', vCBSSN: '1.00' } },
+  },
+};
+```
+
+- **O total.** O `gTribSN` não soma: a nota do `CRT` 1 fica com o preço da mercadoria, e a do `CRT` 2 soma só o IBS. Confira o `vNFTot` antes de emitir a primeira.
+- **O sinete não confere as contas do `gTribSN`.** As alíquotas efetivas e os valores são seus.
+- **Três casos seguem outra regra.** O combustível da monofasia (CST 620) não leva `gTribSN`. A devolução e o retorno por recusa repetem os grupos da nota de origem (item 2.4 da NT). Na venda à União, o `pIBSSN` é zero e o `pCBSSN` leva a soma das duas alíquotas efetivas.
+
 Antes da data, informar o grupo continua permitido. Quem informa passa pelas regras de alíquota (1026, 1036 e 1037), que olham o ano da emissão: na nota emitida em 2027, a alíquota de 2026 pode ser recusada desde 01/01/2027.
 
 ## Diferimento
@@ -447,6 +495,40 @@ const nfe = await criarEmissorNfe({
 - **Uso avulso.** `calcular`, `validar`, `dataset.em` e os provedores de alíquota recebem o regime à parte. Passe o mesmo valor em todos.
 - **Prévia.** `montarNfe` fora do emissor não conhece as opções dele. Repita `regimeDaVirada`, ou a prévia sai diferente da nota.
 
+## Venda a governo
+
+A venda à administração pública direta, a autarquia ou a fundação pública leva o grupo `gCompraGov` na nota:
+
+```ts
+import type { DadosNfe } from 'sinete/nfe';
+
+declare const venda: DadosNfe; // com o órgão em `destinatario`
+
+const nota: DadosNfe = {
+  ...venda,
+  gCompraGov: { tpEnteGov: '1', pRedutor: '39.7', tpOperGov: '1' }, // à União, em 02/03/2027
+};
+```
+
+- **`tpEnteGov`**, quem compra: 1 União, 2 Estado, 3 Distrito Federal, 4 Município, 5 consórcio público e 6 Comitê Gestor do IBS.
+- **`tpOperGov`**, a operação: 1 fornecimento com pagamento posterior, 2 recebimento do pagamento com fornecimento já feito, 3 fornecimento com pagamento já feito e 4 recebimento do pagamento com fornecimento posterior. O 2 e o 3 exigem em `refDFeAnt` a chave da nota anterior, uma só no 2.
+- **`pRedutor`**, a redução das alíquotas, é conferido pela data do fato gerador e pelo regime. O valor errado gera a ocorrência `ibscbs_redutor_divergente`:
+
+| Fato gerador | `pRedutor` |
+| --- | --- |
+| até 31/12/2026 | `'0'` |
+| 01/01 a 28/02/2027, no `'2026'` e no `'misto'` | `'0'` |
+| 01/01 a 28/02/2027, no `'2027'` | `'39.7'` |
+| 01/03 a 31/12/2027 | `'39.7'` |
+
+- **Com 39,7, o total sobe menos.** Na alíquota geral, IBS e CBS somam 6,33% da base no `vNFTot`, e não 10,5%.
+- **As alíquotas do XML mudam de lugar.** Na venda à União, a CBS sai 10,50% e o IBS, zero. A Estado e Distrito Federal, o IBS inteiro sai na UF. A Município, no município. Com `tpEnteGov` 5 e 6, nada muda de lugar.
+- **O sinete não descobre que o comprador é público.** Sem `gCompraGov`, a nota sai como uma venda comum, sem aviso.
+- **Só na NF-e.** A NFC-e com `gCompraGov` é recusada (BB01-10, rejeição 1006).
+- **Se a SEFAZ recusar em janeiro ou fevereiro com 1037,** veja [a troca de regime na venda a governo](trocar-regime-da-virada.md#venda-a-governo).
+
+Fontes: LC 214/2025, arts. 370, 472 e 473, Resolução do Senado nº 61/2026, art. 2º, e NT 2025.002 v1.61, grupo BB.
+
 ## Devolução e retorno: alíquotas da nota de origem
 
 A devolução usa as alíquotas da operação original (LC 214/2025, art. 17). Informe na nota a data e o regime da origem:
@@ -454,10 +536,12 @@ A devolução usa as alíquotas da operação original (LC 214/2025, art. 17). I
 ```ts
 import type { DadosNfe } from 'sinete/nfe';
 
-declare const devolucao: Omit<DadosNfe, 'origemIbsCbs'>; // `finNFe: '4'`, com a nota de origem em `referenciadas`
+declare const chaveDeOrigem: string;
+declare const devolucao: Omit<DadosNfe, 'origemIbsCbs' | 'referenciadas'>; // `finNFe: '4'`
 
 const nota: DadosNfe = {
   ...devolucao,
+  referenciadas: [{ refNFe: chaveDeOrigem }],
   origemIbsCbs: { fatoGerador: '2027-01-10', regime: '2027' },
 };
 ```

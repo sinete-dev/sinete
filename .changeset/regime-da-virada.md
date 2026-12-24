@@ -26,6 +26,7 @@ Regime da CBS e do IBS de 01/01 a 28/02/2027, escolhido em `regimeDaVirada` no `
 | `'misto'` | 1037 | `'2027'`, que cobra a CBS de 10,4% do cliente: decida com a contabilidade |
 | `'misto'` ou `'2027'` | 1026 ou 1036 | `'2026'` |
 | `'2027'` | 1037 | `'misto'` |
+| `'2026'` ou `'misto'`, na venda a governo com `tpEnteGov` de 1 a 4 | 1037 | `'2027'`, com `pRedutor` 39,7. A 1026 e a 1036 não se aplicam a ela |
 
 A nota `recusado` sai de novo com o mesmo número. A que ficou `pendente` depois de um envio sem resposta não muda de regime. No `'2027'`, o caixa passa a cobrar o `vNFTot`, para não receber 865 nem 869. A página nova do guia, `como-fazer/trocar-regime-da-virada.md`, traz o passo a passo e o que fazer com a nota já autorizada no regime errado.
 

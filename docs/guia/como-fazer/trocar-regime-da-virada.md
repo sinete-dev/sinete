@@ -10,14 +10,23 @@ A rejeição diz qual alíquota a SEFAZ aceita, não qual tributo é devido. O `
 |---|---|---|---|
 | `'2026'` (padrão) | 1026 ou 1036 | o IBS de 2027: 0,05% da UF e 0,05% do município | `'misto'` |
 | `'misto'` | 1037 | a CBS de 2027: 10,4% | `'2027'` |
+| `'2026'`, na [venda a governo](#venda-a-governo) | 1037, sem 1026 nem 1036 | a CBS de 2027 | `'2027'` |
 | `'misto'` ou `'2027'` | 1026 ou 1036 | o IBS de 2026: 0,1% da UF e 0% do município | `'2026'` |
 | `'2027'` | 1037 | a CBS de 2026: 0,9% | `'misto'` |
 
 - **1026** é a alíquota do IBS da UF (UB18-10), **1036** a do município (UB37-10) e **1037** a da CBS (UB56-20), na NT 2025.002 v1.61.
 - **A SEFAZ pode devolver só a primeira.** No `'2026'`, a 1026 não diz nada sobre a CBS. Pelo texto publicado da NT, o `'misto'` também é recusado, com 1037.
-- **1037 no `'2026'`, sem 1026 nem 1036,** não tem regime que resolva: a SEFAZ quer o IBS de 2026 com a CBS de 2027. O mesmo vale se o regime novo for recusado e o anterior também. Pare, confira os avisos da SEFAZ e o `cClassTrib` da nota, e não fique alternando.
-- **Compra governamental.** Mude também o `gCompraGov.pRedutor`: 0 no `'2026'` e no `'misto'`, 39,7 no `'2027'`. O valor do outro regime é recusado na montagem com `ibscbs_redutor_divergente`.
+- **1037 no `'2026'`, sem 1026 nem 1036, fora da venda a governo,** não tem regime que resolva: a SEFAZ quer o IBS de 2026 com a CBS de 2027. O mesmo vale se o regime novo for recusado e o anterior também. Pare, confira os avisos da SEFAZ e o `cClassTrib` da nota, e não fique alternando.
 - **Antes de enviar,** `virada.recusasPelaNt`, no resultado de `montarNfe`, lista as rejeições que o texto da NT prevê para a nota, e o emissor as escreve no log. A lista não conhece mudança que a SEFAZ faça sem nota técnica.
+
+## Venda a governo
+
+- **A 1037 vem sozinha, e o `'misto'` não ajuda.** Com `tpEnteGov` de 1 a 4 (União, Estado, Distrito Federal e Município), a NT não aplica a 1026 nem a 1036. Tanto o `'2026'` quanto o `'misto'` levam a CBS de 0,9% e caem na 1037.
+- **O regime que o texto da NT aceita é o `'2027'`,** que cobra a CBS do órgão. Decida com a contabilidade antes, porque o preço contratado muda.
+- **Mude também o `gCompraGov.pRedutor`:** `'0'` no `'2026'` e no `'misto'`, `'39.7'` no `'2027'`. O valor do outro regime é recusado na montagem com `ibscbs_redutor_divergente`.
+- **Com `tpEnteGov` 5 e 6** (consórcio público e Comitê Gestor), vale a tabela da venda comum, com o `pRedutor` acima.
+
+O grupo está explicado em [Venda a governo](ibs-cbs.md#venda-a-governo).
 
 ## Onde mudar
 
@@ -49,6 +58,28 @@ Experimente numa nota antes de mudar todas. A opção da nota passa por cima da 
 ```ts
 const d = await nfe.emitir('pedido-1', { nfe: dados, montagem: { regimeDaVirada: 'misto' } });
 ```
+
+Para ensaiar o seu código sem a SEFAZ, faça o simulador recusar com o código que quiser:
+
+```ts
+import { criarSefazSim, REGRAS_PADRAO } from '@sinete/sefaz-sim';
+import { relogioManual } from 'sinete/core';
+
+let recusa: string | undefined = '1026';
+const sim = criarSefazSim({
+  relogio: relogioManual('2027-01-04T12:00:00-03:00'),
+  regras: {
+    ...REGRAS_PADRAO,
+    autorizacao: [
+      { id: 'ENSAIO', fonte: 'ensaio da troca de regime', conferir: () => (recusa ? { cStat: recusa } : undefined) },
+      ...REGRAS_PADRAO.autorizacao,
+    ],
+  },
+});
+// Depois de trocar o regime, `recusa = undefined` volta a autorizar.
+```
+
+O simulador não confere alíquota: sem essa regra, ele autoriza nos três regimes.
 
 A produção pode exigir uma coisa e a homologação outra. O que vale para as suas vendas é a resposta da produção.
 
@@ -86,7 +117,7 @@ A nota saiu no `'2027'`, o cliente pagou IBS e CBS por fora, e a contabilidade c
    - **Ela não repete a origem de outra nota,** como a devolução com `origemIbsCbs`. Essa segue a nota de origem, e é a origem que se corrige.
 3. **Dentro do prazo de cancelamento, e sem circulação da mercadoria,** cancele, emita outra nota com outro número no regime certo e devolva a diferença ao cliente. **O prazo geral é de 24 horas na NF-e e de 30 minutos na NFC-e,** e a UF pode ter outro. Fora dele, a SEFAZ responde 501. Veja [Cancelar](cancelamento.md).
 4. **Fora do prazo, leve à contabilidade.** Não achamos orientação oficial sobre a nota emitida com a CBS de 2027 antes da cobrança (conferido em 24/12/2026). A carta de correção não serve, porque não pode mudar valor de imposto. A NT prevê a nota de crédito 04 (redução de valores ou quantidades), que o sinete monta, mas nenhuma fonte que lemos diz que ela é o caminho aqui.
-5. **Se a mercadoria voltar,** a devolução leva as alíquotas da nota de origem, e não as do regime novo: `origemIbsCbs: { fatoGerador: '2027-01-10', regime: '2027' }`. Assim, o valor devolvido é o cobrado.
+5. **Se a mercadoria voltar,** a devolução leva as alíquotas da nota de origem, e não as do regime novo: `origemIbsCbs: { fatoGerador: '2027-01-10', regime: '2027' }`, com a chave dela em `referenciadas: [{ refNFe: chave }]`. Assim, o valor devolvido é o cobrado.
 
 No caso inverso, a nota autorizada com CBS de 0,9% quando o certo era 10,4%, valem os mesmos passos. Fora do prazo, o complemento do imposto também é decisão da contabilidade.
 
