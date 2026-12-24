@@ -208,6 +208,8 @@ describe('crédito presumido com o resto da nota', () => {
     const pronta = { ...it, impostos: { ...it.impostos, ibsCbs: { grupo: imposto(m).IBSCBS } } } as Item;
     const p = await montar({ ...n, itens: [pronta] }, semIcms);
     expect(p.xml).toBe(m.xml);
-    expect(p.avisos).toEqual(m.avisos);
+    // Só o item calculado manda conferir os grupos da origem.
+    expect(codigos(m)).toContain('devolucao_a_conferir');
+    expect(p.avisos).toEqual(m.avisos?.filter((a) => a.code !== 'devolucao_a_conferir'));
   });
 });
