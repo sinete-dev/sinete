@@ -1,8 +1,14 @@
 {
-  "descricao": "Parâmetros da reforma tributária no total do item e da nota. vItemSomaTributosDesde: a partir desta data do fato gerador (Brasília), vItem soma vIBS, vCBS, vIS e os totais monofásicos; antes dela, não soma (exceção de 2025 e 2026). notaDeDebitoBloqueada: tipos de nota de débito (tpNFDebito) que a SEFAZ não aceita, pela data de emissão em cada ambiente. icmsPrevistoObrigatorio: início da exigência do ICMS previsto na nota de pagamento antecipado, pela data de emissão em cada ambiente. gruposNovosConferidos: início das regras do segundo documento, da contranota de produtor, da DPI, da perda em estoque e do pagamento antecipado, pela data de emissão em cada ambiente.",
+  "descricao": "Parâmetros da reforma tributária no total do item e da nota. vItemSomaTributosDesde: a partir desta data do fato gerador, no fuso do dhEmi, vItem soma vIBS, vCBS, vIS e os totais monofásicos; antes dela, não soma (exceção de 2025 e 2026). notaDeDebitoBloqueada: tipos de nota de débito (tpNFDebito) que a SEFAZ não aceita, pela data de emissão em cada ambiente. icmsPrevistoObrigatorio: início da exigência do ICMS previsto na nota de pagamento antecipado, pela data de emissão em cada ambiente. gruposNovosConferidos: início das regras do segundo documento, da contranota de produtor, da DPI, da perda em estoque e do pagamento antecipado, pela data de emissão em cada ambiente.",
   "atualizadoEm": "2026-12-23",
   "vItemSomaTributosDesde": "2027-01-01",
   "fonte": "NT 2026.008 v1.02, RV VB01-10 e VB01-20: vItem soma vIBS, vCBS, vIS, vTotIBSMonoItem e vTotCBSMonoItem ao vProd, que não os contém. Exceção 1: em 2025 e 2026 não somar. A transcrição das duas regras na NT 2025.002 v1.61 repete 'contém vIBS, vCBS e vIS', riscado na 2026.008 v1.02.",
+  "origem": {
+    "descricao": "Notas que podem repetir as alíquotas da operação de origem (podeSeguir) e, entre elas, as que devolvem a operação e têm de repeti-las (devolucao).",
+    "podeSeguir": { "finNFe": ["2", "4"], "tpNFCredito": ["01", "03", "04", "06"], "tpNFDebito": ["04", "09"] },
+    "devolucao": { "finNFe": ["4"], "tpNFCredito": ["03", "06"], "tpNFDebito": ["09"] },
+    "fonte": "podeSeguir: NT 2025.002 v1.61, exceção 2 da UB18-10, da UB37-10 e da UB56-20. devolucao: LC 214/2025, art. 17 (a alíquota da devolução ou do cancelamento é a mesma da operação original), aplicada à devolução de mercadoria e às notas de retorno por recusa."
+  },
   "notaDeDebitoBloqueada": {
     "tipos": ["03", "08"],
     "homologacao": "2026-12-07",

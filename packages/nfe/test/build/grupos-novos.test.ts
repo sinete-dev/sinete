@@ -143,6 +143,52 @@ describe('DPI (I07)', () => {
     expect(await recusas({ itens: [comDpi(errado)] })).toEqual(['itens[0].produto.nDPI 1304']);
   });
 
+  test('com DPI em qualquer item, o II fica no item e sai do vII e do vNF totais (W11-10 e W16-10)', async () => {
+    const comII = { ii: { vBC: '1000.00', vDespAdu: '0', vII: '30.00', vIOF: '0' } } as const;
+    const produto = { ...base.produto, qCom: '1', vUnCom: '1000.00' };
+    const semReforma = (nDPI?: string): Item => ({
+      ...base,
+      produto: nDPI === undefined ? produto : { ...produto, nDPI },
+      impostos: { ...base.impostos, ...comII },
+    });
+    const totais = async (itens: Item[]) => {
+      const r = await montarNfe(
+        nota({ destinatario: DEST_CONTRIBUINTE, itens }),
+        opcoes({ ambiente: 'producao', ibsCbs: calculadoraFixa }, '2027-01-05T10:00:00-03:00'),
+      );
+      if (!r.ok) throw new Error(JSON.stringify(r.ocorrencias));
+      const [, total = ''] = r.valor.xml.split('<total>');
+      const campo = (t: string) => new RegExp(`<${t}>([^<]*)`).exec(total)?.[1];
+      const doItem = [...r.valor.xml.matchAll(/<II>.*?<vII>([^<]*)/g)].map((m) => m[1]);
+      const vItem = [...r.valor.xml.matchAll(/<vItem>([^<]*)/g)].map((m) => m[1]);
+      return { doItem, vII: campo('vII'), vNF: campo('vNF'), vItem, vNFTot: campo('vNFTot') };
+    };
+    const dpi = comDv(DPI);
+    expect(await totais([semReforma(dpi)])).toEqual({
+      doItem: ['30.00'],
+      vII: '0.00',
+      vNF: '1000.00',
+      vItem: [],
+      vNFTot: undefined,
+    });
+    expect(await totais([semReforma()])).toMatchObject({ vII: '30.00', vNF: '1030.00' });
+    // Um item com DPI basta: o II do item sem DPI também sai do total.
+    expect(await totais([semReforma(dpi), semReforma()])).toMatchObject({
+      doItem: ['30.00', '30.00'],
+      vII: '0.00',
+      vNF: '2000.00',
+    });
+    // O vItem segue a VB01-10, que soma o vII do item sem exceção para o DPI.
+    const comReforma = (nDPI?: string): Item => ({
+      ...semReforma(nDPI),
+      impostos: { ...semReforma().impostos, ibsCbs },
+    });
+    const com = await totais([comReforma(dpi)]);
+    const sem = await totais([comReforma()]);
+    expect(com).toEqual({ ...sem, vII: '0.00', vNF: '1000.00' });
+    expect(sem.vNF).toBe('1030.00');
+  });
+
   test('não vai na NFC-e', async () => {
     expect(await recusas({ ...nfce, itens: [comDpi(comDv(DPI), {})] })).toContain('itens[0].produto.nDPI 1303');
   });

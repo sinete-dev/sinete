@@ -7,13 +7,15 @@
  * As tabelas (indicadores, reduções, vigências) vêm do `@sinete/ibs-cbs-dados` na data do fato gerador; as tabelas próprias
  * da NT (tipo de nota x cClassTrib, alíquotas por ano, áreas incentivadas) estão em `data/nt2025002.json`.
  */
+import type { RegimeDaVirada } from '@sinete/core';
+import { dataDoRegime, PERIODO_DA_VIRADA, regimeNaData } from '@sinete/core';
 import type { ConteudoTributario, RegistroClassTrib, RegistroCst, RegistroTratamento } from '@sinete/ibs-cbs-dados';
 import type { ProvedorDeAliquotas } from '../aliquotas/index.ts';
 import monofasiaData from '../calcular/data/monofasia.json' with { type: 'json' };
 import { REDISTRIBUICAO_NA_NOMINAL } from '../calcular/govpurchase.ts';
 import type { DataIso, GCBS, GIBSCBSMono, GIBSMun, GIBSUF, GRed, IBSCBS } from '../calcular/index.ts';
-import { DECLARACAO_DE_PAGAMENTO, Decimal, enteDe, formasDaMonofasia } from '../calcular/index.ts';
-import { valorMonofasico } from '../calcular/monofasia.ts';
+import { DECLARACAO_DE_PAGAMENTO, Decimal, enteDe } from '../calcular/index.ts';
+import { formaNoDia, valorMonofasico } from '../calcular/monofasia.ts';
 import misturaData from './data/mistura.json' with { type: 'json' };
 import ntData from './data/nt2025002.json' with { type: 'json' };
 import type {
@@ -37,6 +39,10 @@ export interface ContextoDaRegra {
   /** Aplica o texto mais novo de cada regra, sem olhar a data de emissão. */
   readonly ignorarAtivacao?: boolean;
   readonly aliquotas?: ProvedorDeAliquotas;
+  /** Regime de 01/01 a 28/02/2027 com que a nota foi calculada. */
+  readonly regimeDaVirada?: RegimeDaVirada;
+  /** Data civil do fato gerador. Decide a alíquota da operação do período emitida depois dele. */
+  readonly dataDoFato?: DataIso;
 }
 
 export type Relatar = (item: number | undefined, message: string) => void;
@@ -189,7 +195,7 @@ function sublimiteSemRegimeRegular(ctx: ContextoDaRegra): boolean {
 
 /** Emissão de 2026 em homologação, que desde a v1.60 aceita também as alíquotas de 2027, para testes. */
 function aceitaAliquotasDe2027(ctx: ContextoDaRegra): boolean {
-  return ctx.ambiente === 'homologacao' && yearOf(ctx.emissao) === 2026 && emVigor(ctx, V160);
+  return ctx.ambiente === 'homologacao' && ctx.emissao.startsWith('2026-') && emVigor(ctx, V160);
 }
 
 /** Exceção 2 da UB18-10, da UB37-10 e da UB56-20 na v1.61, mais larga que a da v1.52. */
@@ -211,12 +217,29 @@ function rateRuleExempt161(ctx: ContextoDaRegra): boolean {
 function enteDaNominal(ctx: ContextoDaRegra): ReturnType<typeof enteDe> | undefined {
   const tp = ctx.documento.gCompraGov?.tpEnteGov;
   const { inicio, fim, entes } = REDISTRIBUICAO_NA_NOMINAL;
-  if (tp === undefined || ctx.emissao < inicio || ctx.emissao > fim) return undefined;
+  const data = dataDaAliquota(ctx, 'CBS');
+  if (tp === undefined || data < inicio || data > fim) return undefined;
   return entes.includes(tp) ? enteDe(tp) : undefined;
 }
 
-function yearOf(date: DataIso): number {
-  return Number(date.slice(0, 4));
+/**
+ * Data que decide a alíquota do tributo: a de emissão, no regime de 01/01 a 28/02/2027 escolhido. A operação do período
+ * emitida a partir de 01/03 foi calculada pelo regime, e é por ele que se confere. A recusa da NT, que só olha a emissão,
+ * sai em `recusasPelaNt`. A nota emitida no período para operação posterior a ele também foi calculada sem o regime, e fica
+ * com o ano da emissão. A data devolvida já traz o regime aplicado.
+ */
+function dataDaAliquota(ctx: ContextoDaRegra, tributo: 'CBS' | 'IBS'): DataIso {
+  const fato = ctx.dataDoFato;
+  if (fato !== undefined && fato > PERIODO_DA_VIRADA.fim && regimeNaData(ctx.emissao) !== undefined) return ctx.emissao;
+  if (fato !== undefined && fato < ctx.emissao && regimeNaData(ctx.emissao) === undefined) {
+    const doFato = dataDoRegime(fato, tributo, ctx.regimeDaVirada);
+    if (doFato !== fato) return doFato;
+  }
+  return dataDoRegime(ctx.emissao, tributo, ctx.regimeDaVirada);
+}
+
+function anoDoRegime(ctx: ContextoDaRegra, tributo: 'CBS' | 'IBS'): number {
+  return Number(dataDaAliquota(ctx, tributo).slice(0, 4));
 }
 
 function rule(
@@ -447,12 +470,12 @@ function rateRule(id: string, cStat: string, e: EnteSpec, field: 'pIBSUF' | 'pIB
     if (field === 'pCBS' ? rateRuleExempt(ctx.documento) : rateRuleExempt161(ctx)) return;
     if (field !== 'pCBS' && enteDaNominal(ctx) !== undefined) return;
     if (field === 'pCBS' && sublimiteSemRegimeRegular(ctx)) return;
-    const row = rateByYear(yearOf(ctx.emissao));
+    const row = rateByYear(anoDoRegime(ctx, field === 'pCBS' ? 'CBS' : 'IBS'));
     const expected = row?.[field];
     if (expected === null || expected === undefined) return;
     const de2027 = aceitaAliquotasDe2027(ctx)
       ? field === 'pCBS'
-        ? ctx.aliquotas?.referencia('2027-01-01').CBS.valor
+        ? ctx.aliquotas?.referencia('2027-01-01', '2027').CBS.valor
         : rateByYear(2027)?.[field]
       : undefined;
     withIbscbs(ctx, (it, ib, r) => {
@@ -476,7 +499,7 @@ function rateRuleCompraGov(id: string, cStat: string, e: EnteSpec, contratante: 
   return rule(id, cStat, `alíquota do ${e.label} na compra governamental de 2027 e 2028`, BOTH, (ctx, report) => {
     const ente = enteDaNominal(ctx);
     if (ente === undefined || rateRuleExempt161(ctx)) return;
-    const row = rateByYear(yearOf(ctx.emissao));
+    const row = rateByYear(anoDoRegime(ctx, 'IBS'));
     const vigente = ente === contratante ? dec(row?.pIBSUF).add(dec(row?.pIBSMun)) : ZERO;
     withIbscbs(ctx, (it, ib, r) => {
       const g = e.get(ib);
@@ -719,11 +742,12 @@ function regrasDaMonofasia(): Regra[] {
     return rule(id, cStat, titulo, BOTH, (ctx, report) =>
       comMonofasia(ctx, (it, mono, r) => {
         if (fora?.(ctx, mono)) return;
-        const doAno = formasDaMonofasia(ctx.emissao)[tributo] === valor;
-        const ano = yearOf(ctx.emissao);
-        if (quando === 'vedado' && !doAno && mono[grupo]) report(it.nItem, `${grupo} em nota emitida em ${ano}`);
+        // Pelo regime de 01/01 a 28/02/2027, como a alíquota: a leitura da NT, que só olha a emissão, sai em `recusasPelaNt`.
+        const doAno = formaNoDia(dataDaAliquota(ctx, tributo), tributo) === valor;
+        const ano = anoDoRegime(ctx, tributo);
+        if (quando === 'vedado' && !doAno && mono[grupo]) report(it.nItem, `${grupo} com ${tributo} de ${ano}`);
         if (quando === 'obrigatorio' && doAno && pedeGrupoMono(r) && !mono[grupo])
-          report(it.nItem, `${grupo} não informado em nota emitida em ${ano}`);
+          report(it.nItem, `${grupo} não informado com ${tributo} de ${ano}`);
       }),
     );
   };
@@ -962,12 +986,12 @@ export const REGRAS: readonly Regra[] = [
     'alíquota da CBS vigente a partir de 2027',
     BOTH,
     (ctx, report) => {
-      if (yearOf(ctx.emissao) < 2027 || rateRuleExempt161(ctx) || !ctx.aliquotas) return;
+      if (anoDoRegime(ctx, 'CBS') < 2027 || rateRuleExempt161(ctx) || !ctx.aliquotas) return;
       if (sublimiteSemRegimeRegular(ctx)) return;
-      const rate = ctx.aliquotas.referencia(ctx.emissao).CBS;
+      const rate = ctx.aliquotas.referencia(dataDaAliquota(ctx, 'CBS'), '2027').CBS;
       if (rate.valor === null) return;
       // Exceção 6 (v1.61): na compra da União, a CBS leva também as alíquotas do IBS dos dois entes.
-      const ano = enteDaNominal(ctx) === 'uniao' ? rateByYear(yearOf(ctx.emissao)) : undefined;
+      const ano = enteDaNominal(ctx) === 'uniao' ? rateByYear(anoDoRegime(ctx, 'IBS')) : undefined;
       const vigente = dec(rate.valor).add(dec(ano?.pIBSUF)).add(dec(ano?.pIBSMun));
       withIbscbs(ctx, (it, ib, r) => {
         const g = ib.gIBSCBS?.gCBS;
@@ -1375,7 +1399,7 @@ export const REGRAS: readonly Regra[] = [
       withIbscbs(ctx, (it, ib) => {
         const cp = ib.gCredPresOper;
         if (cp?.[group]?.vCredPresCondSus === undefined) return;
-        if (yearOf(ctx.emissao) < from || cp.cCredPres !== 4) {
+        if (anoDoRegime(ctx, group === 'gCBSCredPres' ? 'CBS' : 'IBS') < from || cp.cCredPres !== 4) {
           report(it.nItem, `vCredPresCondSus em ${group} com cCredPres ${cp.cCredPres} em ${ctx.emissao}`);
         }
       }),

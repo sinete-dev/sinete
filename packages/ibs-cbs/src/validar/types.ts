@@ -109,7 +109,14 @@ export interface NaoImplementada {
 }
 
 export interface RelatorioDeValidacao {
+  /** O que a nota descumpre no regime escolhido para 01/01 a 28/02/2027 (`regimeDaVirada`). */
   readonly violacoes: readonly Violacao[];
+  /**
+   * O que a SEFAZ recusaria pelo texto publicado da NT, que pede as alíquotas de 2027, numa nota de 01/01 a 28/02/2027
+   * calculada nos regimes `'2026'` e `'misto'`. A UB56-20 (1037) depende da alíquota que a SEFAZ tratar como vigente.
+   * Vazio fora do período e no regime `'2027'`.
+   */
+  readonly recusasPelaNt: readonly Violacao[];
   /** Regras avaliadas (ativas na data, no ambiente, no modelo e no CRT). */
   readonly avaliadas: readonly string[];
   /** Regras fora da vigência de implantação na data de emissão, ou de outro modelo ou CRT. */
