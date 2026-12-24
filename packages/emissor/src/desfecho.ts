@@ -96,8 +96,8 @@ export interface DesfechoDenegado<P = unknown, B = unknown> extends DesfechoBase
 }
 
 /**
- * A SEFAZ recusou estes bytes. Se o `cStat` está entre os indefinidos do documento (a duplicidade que a consulta não
- * resolveu, por exemplo), os bytes ficam gravados; nos outros, são descartados (`destinoDosBytes`).
+ * A SEFAZ recusou estes bytes, e o emissor os descarta do store. A recusa que não decide o documento, como a duplicidade
+ * que a consulta não resolveu, sai `pendente`, com os bytes guardados.
  */
 export interface DesfechoRecusado<B = unknown> extends DesfechoBase {
   readonly tipo: 'recusado';
