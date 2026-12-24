@@ -143,23 +143,38 @@ function emitenteDe(g: GeracaoNfse): TCEmitente {
   return doc.CPF !== undefined ? { CPF: doc.CPF, ...base } : { CNPJ: doc.CNPJ ?? '', ...base };
 }
 
-function valoresDe(g: GeracaoNfse): TCValoresNFSe {
+/** ISSQN calculado, quando o serviço é tributado e o município tem alíquota. */
+function issqnDe(
+  g: GeracaoNfse,
+): { readonly vBC: bigint; readonly vISSQN: bigint; readonly retido: boolean } | undefined {
   const v = g.dps.infDPS.valores;
-  const vServ = centavos(v.vServPrest.vServ);
-  const descontos = centavos(v.vDescCondIncond?.vDescIncond);
-  const vBC = vServ - descontos;
   const trib = tribMunDe(g.dps.infDPS);
-  if (g.aliquota === undefined || trib?.tribISSQN !== '1')
-    return { vLiq: reais(vServ - descontos - centavos(v.vDescCondIncond?.vDescCond)) };
-  const vISSQN = porcentagem(vBC, g.aliquota);
-  const retido = trib.tpRetISSQN !== '1';
-  const vLiq = vServ - descontos - centavos(v.vDescCondIncond?.vDescCond) - (retido ? vISSQN : 0n);
+  if (g.aliquota === undefined || trib?.tribISSQN !== '1') return undefined;
+  const vBC = centavos(v.vServPrest.vServ) - centavos(v.vDescCondIncond?.vDescIncond);
+  return { vBC, vISSQN: porcentagem(vBC, g.aliquota), retido: trib.tpRetISSQN !== '1' };
+}
+
+/** Valor líquido em centavos: o serviço menos os descontos e o ISSQN retido. */
+function liquidoDe(g: GeracaoNfse): bigint {
+  const v = g.dps.infDPS.valores;
+  const iss = issqnDe(g);
+  return (
+    centavos(v.vServPrest.vServ) -
+    centavos(v.vDescCondIncond?.vDescIncond) -
+    centavos(v.vDescCondIncond?.vDescCond) -
+    (iss?.retido ? iss.vISSQN : 0n)
+  );
+}
+
+function valoresDe(g: GeracaoNfse): TCValoresNFSe {
+  const iss = issqnDe(g);
+  if (iss === undefined || g.aliquota === undefined) return { vLiq: reais(liquidoDe(g)) };
   return {
-    vBC: reais(vBC),
+    vBC: reais(iss.vBC),
     pAliqAplic: g.aliquota,
-    vISSQN: reais(vISSQN),
-    ...(retido ? { vTotalRet: reais(vISSQN) } : {}),
-    vLiq: reais(vLiq),
+    vISSQN: reais(iss.vISSQN),
+    ...(iss.retido ? { vTotalRet: reais(iss.vISSQN) } : {}),
+    vLiq: reais(liquidoDe(g)),
   };
 }
 
@@ -183,7 +198,7 @@ function ibsCbsDe(g: GeracaoNfse, cLoc: string, xLoc: string): TCRTCIBSCBS {
       fed: { pCBS: a.pCBS, pAliqEfetCBS: a.pCBS },
     },
     totCIBS: {
-      vTotNF: reais(centavos(valoresDe(g).vLiq) + porFora),
+      vTotNF: reais(liquidoDe(g) + porFora),
       gIBS: {
         vIBSTot: reais(vIBSUF + vIBSMun),
         gIBSUFTot: { vIBSUF: reais(vIBSUF) },
