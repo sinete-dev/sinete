@@ -8,6 +8,7 @@ import seletivo from '../data/imposto-seletivo.json' with { type: 'json' };
 import { Decimal, dec } from '../decimal.ts';
 import type { DadosNfe, DfeReferenciado, Item } from '../model.ts';
 import type { AvisoNfe } from './build.ts';
+import { digits } from './values.ts';
 
 export interface ContextoDoSeletivo {
   readonly nfce: boolean;
@@ -51,7 +52,7 @@ export function avisoFaltaSeletivo(input: DadosNfe, contexto: ContextoDoSeletivo
     seletivo.ncm.filter((l) => dia >= l.inicio && (l.fim === null || dia <= l.fim)).flatMap((l) => l.codigos),
   );
   const falta = (it: Item): boolean => {
-    if (it.impostos.is !== undefined || !sujeitos.has(it.produto.NCM)) return false;
+    if (it.impostos.is !== undefined || !sujeitos.has(digits(it.produto.NCM))) return false;
     if (input.tpNF === '0' && it.produto.CFOP.startsWith('3')) return false;
     const refs = [it.DFeReferenciado ?? []].flat() as DfeReferenciado[];
     return !(segueOrigem && refs.some((r) => origemSemSeletivo(r.chaveAcesso)));

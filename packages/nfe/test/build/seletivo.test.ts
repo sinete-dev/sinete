@@ -68,6 +68,8 @@ describe('falta do grupo IS (UB01-30, 1013)', () => {
   test('só os itens com NCM da tabela, e sem o grupo', async () => {
     const itens = [cerveja(), cerveja(undefined, '73181500'), cerveja({ CSTIS: '410', cClassTribIS: '410003' })];
     expect(await itensSemGrupo({ itens })).toEqual([1]);
+    // O NCM com pontos vai ao XML só com os dígitos, e é por eles que a SEFAZ confere.
+    expect(await itensSemGrupo({ itens: [cerveja(undefined, '2203.00.00')] })).toEqual([1]);
   });
 
   test('tabaco e minério só até 31/12/2027', async () => {
