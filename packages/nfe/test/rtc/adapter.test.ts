@@ -429,6 +429,27 @@ describe('calculadoraIbsCbs', () => {
     ]);
   });
 
+  test('o fuso do pedido prevalece sobre o da calculadora, para a alíquota não divergir do total', async () => {
+    const quando = relogioFixo('2026-12-31T23:30:00-04:00');
+    const brasilia = calculadoraIbsCbs({ dataset, deslocamentoMin: -180 });
+    const r = await montarNfe(notaRtc(LOCAIS.AM, [{ CST: '000', cClassTrib: '000001', base: '1000.00' }]), {
+      ...opcoesRtc(quando, brasilia),
+      ambiente: 'producao',
+    });
+    expect(r.ok && [/<pCBS>([^<]*)/.exec(r.valor.xml)?.[1], /<vNFTot>([^<]*)/.exec(r.valor.xml)?.[1]]).toEqual([
+      '0.90',
+      '1000.00',
+    ]);
+    // Pedido sem fuso, de quem chama a calculadora direto: vale a opção, e Brasília sem ela.
+    const em = quando.agora();
+    const direto = async (deslocamentoMin?: number) => {
+      const calc = calculadoraIbsCbs({ dataset, ...(deslocamentoMin === undefined ? {} : { deslocamentoMin }) });
+      const pedido = nota({ fatoGerador: em, emissao: em, ambiente: 'producao' });
+      return (await calc.calcular({ nota: pedido, itens: [item()] })).itens[0]?.IBSCBS.gIBSCBS?.gCBS.pCBS;
+    };
+    expect([await direto(), await direto(-180), await direto(-240)]).toEqual(['10.40', '10.40', '0.90']);
+  });
+
   test('regime do IBS e da CBS e inscrição na Suframa do emitente chegam às regras', async () => {
     const vistos: unknown[] = [];
     const espia: Regra = {

@@ -132,7 +132,7 @@ interface CalculadoraIbsCbs {
 | `aliquotas` | `aliquotasOficiais()` | um provedor com alíquotas informadas |
 | `base(item, nota)` | nenhum | base do item sem `vBC`, texto com até 2 casas |
 | `regras` | as implantadas | `false` desliga; `{ regras, ignorarAtivacao }` troca a lista ou antecipa as futuras |
-| `deslocamentoMin` | o do `dhEmi` da nota | fuso em que se lê o dia do fato gerador e o da emissão. Informar outro não muda o total da nota, que segue o `dhEmi` |
+| `deslocamentoMin` | -180 | fuso do dia do fato gerador e da emissão, só para o pedido que não o traz. O do `montarNfe` traz o do `dhEmi`, que prevalece |
 
 `test/rtc/e2e.test.ts` pega casos gravados da Calculadora offline da RFB (fixtures do oráculo do `@sinete/ibs-cbs/calcular`, só os sem divergência), monta a nota com a calculadora padrão, autoriza na `@sinete/sefaz-sim` por HTTPS com mTLS e confere cada campo dos grupos `IBSCBS` e do `IBSCBSTot` do `nfeProc` autorizado contra a saída gravada.
 

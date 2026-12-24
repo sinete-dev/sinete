@@ -66,8 +66,8 @@ export interface CalculadoraIbsCbsOpcoes {
    */
   readonly regras?: false | { readonly regras?: readonly Regra[]; readonly ignorarAtivacao?: boolean };
   /**
-   * Fuso em que a calculadora lê o dia do fato gerador e o da emissão, em minutos. Padrão: o do `dhEmi` da nota. Para mudar
-   * os dois juntos, use o `deslocamentoMin` do `montarNfe`: o total da nota segue o `dhEmi`, e não esta opção.
+   * Fuso em que a calculadora lê o dia do fato gerador e o da emissão, em minutos, para o pedido que não o traz. O do
+   * `montarNfe` sempre traz o do `dhEmi`, que prevalece: o total da nota segue o mesmo dia. Sem os dois, Brasília (-180).
    */
   readonly deslocamentoMin?: number;
 }
@@ -390,7 +390,7 @@ function calcularCom(
     itens: classificados,
   };
   const time = contextoDeTempo({ emissao: relogioFixo(nota.emissao), fatoGerador: relogioFixo(nota.fatoGerador) });
-  const deslocamentoMin = options.deslocamentoMin ?? nota.deslocamentoMin;
+  const deslocamentoMin = nota.deslocamentoMin ?? options.deslocamentoMin;
   const fuso = deslocamentoMin === undefined ? {} : { deslocamentoMin };
   const calc = (o: OperacaoClassificada): Roc =>
     calcular(o, {
