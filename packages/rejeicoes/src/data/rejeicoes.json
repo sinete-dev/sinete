@@ -1,6 +1,6 @@
 {
   "versaoDoFormato": 1,
-  "versao": "2026.12.22",
+  "versao": "2026.12.24",
   "geradoPor": "tools/rejeicoes-data/build.ts",
   "fontes": [
     {
@@ -10,7 +10,7 @@
       "citacao": "MOC 7.0 Anexo I",
       "url": "https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=ndIjl+iEFdE=",
       "sha256": "5eb4cf2010b10b0b62f78197c4eb64025f24535d4c6e61158bc7806dd008f55d",
-      "coletadoEm": "2026-12-22"
+      "coletadoEm": "2026-12-24"
     },
     {
       "id": "nt2025002",
@@ -19,7 +19,7 @@
       "citacao": "NT 2025.002 v1.61",
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=YtdheW9Fohk=",
       "sha256": "33ad7fa015878a9e0f1e7a84b93828e5cca39bdc1e87a26249726fa99f7b883f",
-      "coletadoEm": "2026-12-22"
+      "coletadoEm": "2026-12-24"
     },
     {
       "id": "nt2025001",
@@ -28,7 +28,7 @@
       "citacao": "NT 2025.001 v1.03",
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=NvuzQGYd6E8=",
       "sha256": "333b69f71debe5040585b677b574bb13b39362aa7934b904edc59cdf83cded02",
-      "coletadoEm": "2026-12-22"
+      "coletadoEm": "2026-12-24"
     },
     {
       "id": "nt2024003",
@@ -37,7 +37,7 @@
       "citacao": "NT 2024.003 v1.10",
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=iamjHzm+4/I=",
       "sha256": "d7609f48772db2ccbff6784b3e51a138433733ddff3deba84640622f82397966",
-      "coletadoEm": "2026-12-22"
+      "coletadoEm": "2026-12-24"
     },
     {
       "id": "nt2023002",
@@ -46,7 +46,7 @@
       "citacao": "NT 2023.002 v1.02",
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=DCFRgnlk4g8=",
       "sha256": "e375b487fdb38c0f114dbc9fd4a0b109151d0a21e1770d738f5c5f9597758202",
-      "coletadoEm": "2026-12-22"
+      "coletadoEm": "2026-12-24"
     },
     {
       "id": "nt2026007",
@@ -55,7 +55,7 @@
       "citacao": "NT 2026.007 v1.11",
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=HXzgTeht+5Q=",
       "sha256": "b13006ce48488111ac077356e137817545957db6748cdf41a3eeea21818dd4e8",
-      "coletadoEm": "2026-12-22"
+      "coletadoEm": "2026-12-24"
     },
     {
       "id": "nt2026002",
@@ -64,7 +64,7 @@
       "citacao": "NT 2026.002 v1.11",
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=m8aACnFLK/Y=",
       "sha256": "72c033b2c7490710f61488a14d0bb3d7bb54e5345aa8d33d6ff2c270c228f046",
-      "coletadoEm": "2026-12-22"
+      "coletadoEm": "2026-12-24"
     },
     {
       "id": "nt2026005",
@@ -73,7 +73,7 @@
       "citacao": "NT 2026.005 v1.01",
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=zSgnErINMF8=",
       "sha256": "1fc8ba27a0aff4037aaad2a1a2af0f884f8b16d8f8ffc4d0be3b0468325ad897",
-      "coletadoEm": "2026-12-22"
+      "coletadoEm": "2026-12-24"
     },
     {
       "id": "nt2026006",
@@ -82,7 +82,7 @@
       "citacao": "NT 2026.006 v1.02",
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=G/xTZsy3NEA=",
       "sha256": "4d039fe427cb386f8c8eb55d1d580a2e83d01c02a7fe3eaedf6b4a358dc8eb1d",
-      "coletadoEm": "2026-12-22"
+      "coletadoEm": "2026-12-24"
     },
     {
       "id": "nt2026008",
@@ -91,7 +91,7 @@
       "citacao": "NT 2026.008 v1.02",
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=rOcNQUi7Alw=",
       "sha256": "49d4da8503c3e2bb6eee29c010dd9ad2d19baa1d416656687a3e3010e363d12e",
-      "coletadoEm": "2026-12-22"
+      "coletadoEm": "2026-12-24"
     },
     {
       "id": "nt2026011",
@@ -100,7 +100,16 @@
       "citacao": "NT 2026.011 v1.00",
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=lCYgbVn2A/A=",
       "sha256": "d74a49a2a8260f776ff45bc1f1e0bd2663b76a92f81d1fb8d2c448420e545196",
-      "coletadoEm": "2026-12-22"
+      "coletadoEm": "2026-12-24"
+    },
+    {
+      "id": "nt2026012",
+      "titulo": "NT 2026.012: Valor Final do Produto (Preço de Gôndola)",
+      "versao": "1.00",
+      "citacao": "NT 2026.012 v1.00",
+      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=90Ia5C7KrH0=",
+      "sha256": "83b4270a7ae82beead97a007e74f691dcb236a9ae9b8461cf79d135fed48ae98",
+      "coletadoEm": "2026-12-24"
     },
     {
       "id": "nt2013007",
@@ -109,10 +118,10 @@
       "citacao": "NT 2013.007 v1.03",
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=b4h3Pi+Helo=",
       "sha256": "e8d4e4f4b31a1e8c3d6b5ad33e94a387e22a78273009cdc8bceda70458d14d83",
-      "coletadoEm": "2026-12-22"
+      "coletadoEm": "2026-12-24"
     }
   ],
-  "notas": "União da tabela 4.4.2/4.4.3 do Anexo I com os códigos das regras de validação do Anexo I e da NT 2025.002, os códigos de outras NT listados em `adicionais` da curadoria (regra conferida no PDF) os códigos novos das tabelas de mensagens da NT 2025.001 e da NT 2023.002 (NFC-e) e os códigos novos das regras de validação das NT 2026.005, 2026.006, 2026.007, 2026.008 e 2026.011. Código com a regra removida fica, com `revogacao`. Mensagem oficial sem ajuste (placeholders como [nItem: 999] mantidos). `modelos` vem das regras; sem regra localizada, 55 e 65. `categoria` é heurística sobre a mensagem, com correções manuais na curadoria. `causaProvavel` e `comoCorrigir` só onde houve curadoria, com a regra citada em `referencia`.",
+  "notas": "União da tabela 4.4.2/4.4.3 do Anexo I com os códigos das regras de validação do Anexo I e da NT 2025.002, os códigos de outras NT listados em `adicionais` da curadoria (regra conferida no PDF) os códigos novos das tabelas de mensagens da NT 2025.001, da NT 2023.002 (NFC-e) e da NT 2026.012 e os códigos novos das regras de validação das NT 2026.005, 2026.006, 2026.007, 2026.008 e 2026.011. Código com a regra removida fica, com `revogacao`. Mensagem oficial sem ajuste (placeholders como [nItem: 999] mantidos). `modelos` vem das regras; sem regra localizada, 55 e 65. `categoria` é heurística sobre a mensagem, com correções manuais na curadoria. `causaProvavel` e `comoCorrigir` só onde houve curadoria, com a regra citada em `referencia`.",
   "rejeicoes": [
     {
       "codigo": "108",
@@ -4089,18 +4098,29 @@
       "codigo": "467",
       "efeito": "rejeicao",
       "mensagem": "Dados da NF-e divergentes do EPEC [tag: xxxx]",
-      "modelos": ["55", "65"],
+      "modelos": ["55"],
       "fonte": "MOC 7.0 Anexo I, tabela 4.4.2",
-      "regras": [],
+      "regras": [
+        {
+          "documento": "moc70-anexo1",
+          "id": "2AB08-30"
+        }
+      ],
       "categoria": "regra-negocio"
     },
     {
       "codigo": "468",
       "efeito": "rejeicao",
       "mensagem": "NF-e com Tipo Emissão = 4, sem EPEC correspondente",
-      "modelos": ["55", "65"],
+      "modelos": ["55"],
       "fonte": "MOC 7.0 Anexo I, tabela 4.4.2",
-      "regras": [],
+      "regras": [
+        {
+          "documento": "moc70-anexo1",
+          "id": "2AB08-40",
+          "campo": "B22"
+        }
+      ],
       "categoria": "regra-negocio"
     },
     {
@@ -6682,18 +6702,30 @@
       "codigo": "691",
       "efeito": "rejeicao",
       "mensagem": "Chave de Acesso da NF-e diverge da Chave de Acesso do EPEC [Chave EPEC: xxxxxxxxx]",
-      "modelos": ["55", "65"],
+      "modelos": ["55"],
       "fonte": "MOC 7.0 Anexo I, tabela 4.4.2",
-      "regras": [],
+      "regras": [
+        {
+          "documento": "moc70-anexo1",
+          "id": "2AB08-20",
+          "campo": "B08"
+        }
+      ],
       "categoria": "regra-negocio"
     },
     {
       "codigo": "692",
       "efeito": "rejeicao",
       "mensagem": "Existe EPEC registrado para esta Série e Número [Chave EPEC: xxxxxxxxxxx]",
-      "modelos": ["55", "65"],
+      "modelos": ["55"],
       "fonte": "MOC 7.0 Anexo I, tabela 4.4.2",
-      "regras": [],
+      "regras": [
+        {
+          "documento": "moc70-anexo1",
+          "id": "2AB08-10",
+          "campo": "B08"
+        }
+      ],
       "categoria": "regra-negocio"
     },
     {
@@ -15524,6 +15556,561 @@
           "documento": "nt2025002",
           "id": "UB122-12",
           "campo": "UB122"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1369",
+      "efeito": "rejeicao",
+      "mensagem": "Valores Finais do Produto não informados [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I11d-30",
+          "campo": "I11d"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1370",
+      "efeito": "rejeicao",
+      "mensagem": "Valor Final do Produto difere do valor unitário final multiplicado pela quantidade [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I11f-10",
+          "campo": "I11f"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1371",
+      "efeito": "rejeicao",
+      "mensagem": "Valor Final do Produto menor que o Valor do Produto [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I11f-20",
+          "campo": "I11f"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1372",
+      "efeito": "rejeicao",
+      "mensagem": "Valor final do frete não informado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I15c-20",
+          "campo": "I15c"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1373",
+      "efeito": "rejeicao",
+      "mensagem": "Valor final do seguro não informado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I16c-20",
+          "campo": "I16c"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1374",
+      "efeito": "rejeicao",
+      "mensagem": "Valor final do desconto não informado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I17.3-20",
+          "campo": "I17.3"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1375",
+      "efeito": "rejeicao",
+      "mensagem": "Valor final das outras despesas acessórias não informado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I17h-20",
+          "campo": "I17h"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1376",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do Frete não informado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I15b-10",
+          "campo": "I15"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1377",
+      "efeito": "rejeicao",
+      "mensagem": "Valor líquido do frete maior que valor do frete [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I15b-20",
+          "campo": "I15b"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1378",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do frete maior que valor do frete final [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I15c-10",
+          "campo": "I15c"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1379",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do seguro não informado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I16b-10",
+          "campo": "I16"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1380",
+      "efeito": "rejeicao",
+      "mensagem": "Valor líquido do seguro maior que o valor do seguro [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I16b-20",
+          "campo": "I16b"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1381",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do seguro maior que valor do seguro final [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I16c-10",
+          "campo": "I16c"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1382",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do desconto não informado [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I17.2-10",
+          "campo": "I17"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1383",
+      "efeito": "rejeicao",
+      "mensagem": "Valor líquido do desconto maior que valor do desconto [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I17.2-20",
+          "campo": "I17.2"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1384",
+      "efeito": "rejeicao",
+      "mensagem": "Valor do desconto maior que valor do desconto final [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I17.3-10",
+          "campo": "I17.3"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1385",
+      "efeito": "rejeicao",
+      "mensagem": "Valor das outras despesas não informadas [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I17g-10",
+          "campo": "I17a"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1386",
+      "efeito": "rejeicao",
+      "mensagem": "Valor líquido das outras despesas maior que valor das outras despesas [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I17g-20",
+          "campo": "I17g"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1387",
+      "efeito": "rejeicao",
+      "mensagem": "Valor das outras despesas maiores que o valor finais das outras despesas [nItem: 999]",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "I17h-10",
+          "campo": "I17h"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1388",
+      "efeito": "rejeicao",
+      "mensagem": "Total Final dos Produtos não informado",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "W01b-10",
+          "campo": "W01b"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1389",
+      "efeito": "rejeicao",
+      "mensagem": "Total Final dos Produtos difere do somatório dos itens",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "W01b-20",
+          "campo": "W01b"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1390",
+      "efeito": "rejeicao",
+      "mensagem": "Total Líquido dos Descontos não informado",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "W01c-10",
+          "campo": "W01c"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1391",
+      "efeito": "rejeicao",
+      "mensagem": "Total Líquido dos Descontos diferente do somatório dos itens",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "W01c-20",
+          "campo": "W01c"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1392",
+      "efeito": "rejeicao",
+      "mensagem": "Total Final dos Descontos não informado",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "W01d-10",
+          "campo": "W01d"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1393",
+      "efeito": "rejeicao",
+      "mensagem": "Total Final dos Descontos diferente do somatório dos itens",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "W01d-20",
+          "campo": "W01d"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1394",
+      "efeito": "rejeicao",
+      "mensagem": "Total Líquido dos Fretes não informado",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "W01e-10",
+          "campo": "W01e"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1395",
+      "efeito": "rejeicao",
+      "mensagem": "Total Líquido dos Fretes diferente do somatório dos itens",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "W01e-20",
+          "campo": "W01e"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1396",
+      "efeito": "rejeicao",
+      "mensagem": "Total Final dos Fretes não informado",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "W01f-10",
+          "campo": "W01f"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1397",
+      "efeito": "rejeicao",
+      "mensagem": "Total Final dos Fretes diferente do somatório dos itens",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "W01f-20",
+          "campo": "W01f"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1398",
+      "efeito": "rejeicao",
+      "mensagem": "Total Líquido dos Seguros não informado",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "W01g-10",
+          "campo": "W01g"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1399",
+      "efeito": "rejeicao",
+      "mensagem": "Total Líquido dos Seguros diferente do somatório dos itens",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "W01g-20",
+          "campo": "W01g"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1400",
+      "efeito": "rejeicao",
+      "mensagem": "Total Final dos Seguros não informado",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "W01h-10",
+          "campo": "W01h"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1401",
+      "efeito": "rejeicao",
+      "mensagem": "Total Final dos Seguros diferente do somatório dos itens",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "W01h-20",
+          "campo": "W01h"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1402",
+      "efeito": "rejeicao",
+      "mensagem": "Total Líquido das Outras Despesas não informado",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "W01i-10",
+          "campo": "W01i"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1403",
+      "efeito": "rejeicao",
+      "mensagem": "Total Líquido das Outras Despesas diferente do somatório dos itens",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "W01i-20",
+          "campo": "W01i"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1404",
+      "efeito": "rejeicao",
+      "mensagem": "Total Final das Outras Despesas não informado",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "W01j-10",
+          "campo": "W01j"
+        }
+      ],
+      "categoria": "reforma"
+    },
+    {
+      "codigo": "1405",
+      "efeito": "rejeicao",
+      "mensagem": "Total Final das Outras Despesas diferente do somatório dos itens",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2026.012 v1.00, item 7",
+      "regras": [
+        {
+          "documento": "nt2026012",
+          "id": "W01j-20",
+          "campo": "W01j"
         }
       ],
       "categoria": "reforma"

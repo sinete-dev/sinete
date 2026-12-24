@@ -538,6 +538,30 @@
     }
   },
   "camposDasRegras": {
+    "I15b-10": {
+      "campo": "I15",
+      "motivo": "A regra acusa o valor do frete não informado."
+    },
+    "I16b-10": {
+      "campo": "I16",
+      "motivo": "A regra acusa o valor do seguro não informado."
+    },
+    "I17.2-10": {
+      "campo": "I17",
+      "motivo": "A regra acusa o valor do desconto não informado."
+    },
+    "I17g-10": {
+      "campo": "I17a",
+      "motivo": "A regra acusa o valor das outras despesas não informado."
+    },
+    "2AB08-30": {
+      "campo": null,
+      "motivo": "A regra compara vários campos da nota com os do EPEC."
+    },
+    "2AB08-40": {
+      "campo": "B22",
+      "motivo": "A regra acusa o tipo de emissão 4 sem EPEC registrado."
+    },
     "N23-10": {
       "campo": "I05c",
       "motivo": "A regra acusa o CEST do item não informado."

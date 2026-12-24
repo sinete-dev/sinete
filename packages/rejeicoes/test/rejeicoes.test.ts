@@ -26,7 +26,7 @@ describe('catálogo', () => {
       for (const m of r.modelos) expect(['55', '65']).toContain(m);
       expect(CATEGORIAS_REJEICAO).toContain(r.categoria);
       expect(r.fonte).toMatch(
-        /^(MOC 7\.0 Anexo I|NT 2025\.002 v1\.(?:40|61)|NT 2025\.001 v1\.03|NT 2024\.003 v1\.10|NT 2013\.007 v1\.03|NT 2026\.002 v1\.11|NT 2026\.005 v1\.01|NT 2026\.00[68] v1\.02|NT 2026\.007 v1\.11|NT 2026\.011 v1\.00), (tabela 4\.4\.[23]|regra \S+)$|^(NT 2025\.001 v1\.03, item 90\.1|NT 2023\.002 v1\.02, item 8)$/,
+        /^(MOC 7\.0 Anexo I|NT 2025\.002 v1\.(?:40|61)|NT 2025\.001 v1\.03|NT 2024\.003 v1\.10|NT 2013\.007 v1\.03|NT 2026\.002 v1\.11|NT 2026\.005 v1\.01|NT 2026\.00[68] v1\.02|NT 2026\.007 v1\.11|NT 2026\.011 v1\.00), (tabela 4\.4\.[23]|regra \S+)$|^(NT 2025\.001 v1\.03, item 90\.1|NT 2023\.002 v1\.02, item 8|NT 2026\.012 v1\.00, item 7)$/,
       );
       for (const rule of r.regras) expect(docs.has(rule.documento), `${r.codigo} ${rule.documento}`).toBe(true);
       // curadoria vem sempre completa e com a regra citada
@@ -44,6 +44,25 @@ describe('catálogo', () => {
     // códigos que só existem no corpo das regras (a tabela 4.4.2 não é exaustiva)
     for (const c of ['108', '109', '491', '492', '493', '764', '776']) expect(rejeicaoPorCodigo(c), c).toBeDefined();
     expect(REJEICOES.filter((r) => r.causaProvavel).length).toBeGreaterThanOrEqual(40);
+  });
+
+  test('valor final do produto (NT 2026.012): as 37 rejeições com regra e campo', () => {
+    for (let c = 1369; c <= 1405; c++) {
+      const r = rejeicaoPorCodigo(String(c));
+      expect(r, String(c)).toMatchObject({ modelos: ['55', '65'], categoria: 'reforma' });
+      expect(r?.regras, String(c)).toHaveLength(1);
+      expect(r?.regras[0]?.campo, String(c)).toBeDefined();
+    }
+    // A linha do código só tem o efeito: a mensagem começa na linha de cima.
+    expect(rejeicaoPorCodigo('1370')?.regras[0]?.id).toBe('I11f-10');
+    expect(rejeicaoPorCodigo('1405')?.regras[0]?.id).toBe('W01j-20');
+  });
+
+  test('rejeições do EPEC no Anexo I, com o código abaixo da mensagem', () => {
+    const regra = (c: string) => rejeicaoPorCodigo(c)?.regras[0];
+    expect(regra('692')).toEqual({ documento: 'moc70-anexo1', id: '2AB08-10', campo: 'B08' });
+    expect(regra('467')).toEqual({ documento: 'moc70-anexo1', id: '2AB08-30' });
+    expect(regra('468')).toEqual({ documento: 'moc70-anexo1', id: '2AB08-40', campo: 'B22' });
   });
 
   test('mensagens oficiais conferidas no documento', () => {
@@ -127,6 +146,11 @@ describe('catálogo', () => {
       864: 'BA01',
       932: 'N19',
       1005: 'B12a',
+      468: 'B22',
+      1376: 'I15',
+      1379: 'I16',
+      1382: 'I17',
+      1385: 'I17a',
     };
     for (const [c, campo] of Object.entries(acusado)) expect(campos(c), c).toEqual([campo]);
     expect(campos('930')).toEqual(['I05f', 'I05f']);
@@ -143,7 +167,7 @@ describe('catálogo', () => {
       '5AF17-10 5AF17-20 5BG17-10 5BG17-20 W04b-10 ' +
       '1C17-60 1C17-70 5E17-80 C17-43 5E17-90 5E17-100 N28-10 N28-20 E16a-40 I07-30 UB66a-10 ' +
       'N23-10 N12-98 X07-10 I08-94 C18-20 U01-10 I08-110 I08-120 I08-130 9I03-40 B25d-30 UB122-40 ' +
-      'N12-84 N12-85 N18-10 B25b-40 B25b-70'
+      'N12-84 N12-85 N18-10 B25b-40 B25b-70 2AB08-40 I15b-10 I16b-10 I17.2-10 I17g-10'
     ).split(' ');
     for (const r of REJEICOES)
       for (const g of r.regras)

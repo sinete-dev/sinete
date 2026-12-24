@@ -211,8 +211,11 @@ const RULE_ROW =
   /\b(?:Obrig\.?|Obirg\.|Facul\.?)\s+(\d{3,4})\s+(?:(Rej|Den)[.,]?\s+)?(Rejeição:?|Uso Denegado:?)\s*(.*)$/;
 /** Início de anotação na coluna da descrição, que encerra a mensagem. */
 const CONTINUATION_STOP = /^(\d+\s*=|Observa[çc][ãa]o|Obs\.|Nota( \d+)?:|Exce[çc][ãa]o)/;
-/** Código sem o "Rejeição:" na mesma linha: a mensagem começou numa das linhas de cima (NT 2025.002, I08-141). */
-const RULE_ROW_SPLIT = /\b(?:Obrig\.?|Obirg\.|Facul\.?)\s+(\d{3,4})\s+(?!Rej|Den|Rejeição|Uso)(\S.*)$/;
+/**
+ * Código sem o "Rejeição:" na mesma linha: a mensagem começou numa das linhas de cima (NT 2025.002, I08-141). Com a coluna
+ * do efeito, a linha termina nele (NT 2026.012, I11f-10).
+ */
+const RULE_ROW_SPLIT = /\b(?:Obrig\.?|Obirg\.|Facul\.?)\s+(\d{3,4})\s+(?:(?!Rej|Den|Rejeição|Uso)(\S.*)|Rej[.,]?\s*)$/;
 
 function parseRules(ls: string[], from: RegExp, to?: RegExp): RuleRow[] {
   const start = ls.findIndex((l) => from.test(l));
@@ -542,8 +545,8 @@ if (orientacaoSolta.length > 0) {
   process.exit(1);
 }
 // Códigos da reforma: os da NT 2025.002 e os das NT que saíram dela (Simples Nacional, transação de pagamento, valor
-// líquido e eventos).
-const DOCS_DA_REFORMA = new Set(['nt2025002', 'nt2026005', 'nt2026006', 'nt2026008', 'nt2026011']);
+// líquido, eventos e valor final).
+const DOCS_DA_REFORMA = new Set(['nt2025002', 'nt2026005', 'nt2026006', 'nt2026008', 'nt2026011', 'nt2026012']);
 const ntCodes = new Set(
   [...entries.values()].filter((e) => e.rules.some((r) => DOCS_DA_REFORMA.has(r.doc))).map((e) => e.code),
 );
@@ -614,7 +617,7 @@ const data: DescricaoTabelaRejeicoes & { geradoPor: string; notas: string; rejei
     coletadoEm: sources.retrievedAt,
   })),
   notas:
-    'União da tabela 4.4.2/4.4.3 do Anexo I com os códigos das regras de validação do Anexo I e da NT 2025.002, os códigos de outras NT listados em `adicionais` da curadoria (regra conferida no PDF) os códigos novos das tabelas de mensagens da NT 2025.001 e da NT 2023.002 (NFC-e) e os códigos novos das regras de validação das NT 2026.005, 2026.006, 2026.007, 2026.008 e 2026.011. Código com a regra removida fica, com `revogacao`. Mensagem oficial sem ajuste (placeholders como [nItem: 999] mantidos). `modelos` vem das regras; sem regra localizada, 55 e 65. `categoria` é heurística sobre a mensagem, com correções manuais na curadoria. `causaProvavel` e `comoCorrigir` só onde houve curadoria, com a regra citada em `referencia`.',
+    'União da tabela 4.4.2/4.4.3 do Anexo I com os códigos das regras de validação do Anexo I e da NT 2025.002, os códigos de outras NT listados em `adicionais` da curadoria (regra conferida no PDF) os códigos novos das tabelas de mensagens da NT 2025.001, da NT 2023.002 (NFC-e) e da NT 2026.012 e os códigos novos das regras de validação das NT 2026.005, 2026.006, 2026.007, 2026.008 e 2026.011. Código com a regra removida fica, com `revogacao`. Mensagem oficial sem ajuste (placeholders como [nItem: 999] mantidos). `modelos` vem das regras; sem regra localizada, 55 e 65. `categoria` é heurística sobre a mensagem, com correções manuais na curadoria. `causaProvavel` e `comoCorrigir` só onde houve curadoria, com a regra citada em `referencia`.',
   rejeicoes: result,
 };
 // Formatado pelo Biome do repo, para o `bun run format` não reescrever o arquivo gerado.
