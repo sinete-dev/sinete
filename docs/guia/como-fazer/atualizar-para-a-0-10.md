@@ -4,7 +4,7 @@ O que conferir no seu código ao passar do `sinete` 0.9.1 para o 0.10. A lista c
 
 ## Mudança que quebra: imprimir a NFC-e e o MDF-e off-line
 
-**Mude o código que decide imprimir, mesmo que ele compile.** O código antigo compila igual, mas `pendente` agora inclui recusas da SEFAZ que o mesmo XML pode vencer depois, como o emitente não habilitado (781) na NFC-e e o MDF-e anterior aberto (611). Sem a mudança, você entrega o DANFC-e, ou libera a viagem, de um documento que a SEFAZ acabou de recusar.
+**Mude a condição de imprimir, mesmo que o código compile.** A condição passa a ser `podeImprimir`, um campo novo do `pendente`. Sem a mudança, você pode entregar o DANFC-e, ou liberar a viagem, de um documento que a SEFAZ recusou.
 
 ```ts
 import type { Desfecho } from 'sinete/emissor';
@@ -15,15 +15,20 @@ declare function imprimirOffLine(): Promise<void>;
 // Antes (0.9), imprimia em todo `pendente`:
 // if (d.tipo === 'pendente') await imprimirOffLine();
 
-// Agora: só no primeiro `emitir` da `ref`, e só se a SEFAZ não respondeu ou não processou
-const codigos = ['108', '109', '999', d.documento === 'mdfe' ? '678' : '656']; // 678 e 656: consumo indevido
-const cStat = d.tipo === 'pendente' ? (d.anterior?.cStat ?? d.cStat) : undefined;
-if (d.tipo === 'pendente' && !d.entradaIgnorada && (cStat === undefined || codigos.includes(cStat))) {
-  await imprimirOffLine();
-}
+// Agora:
+if (d.tipo === 'pendente' && d.podeImprimir) await imprimirOffLine();
 ```
 
-Nos outros códigos, resolva a causa e chame `retomar` antes de entregar a nota ou liberar a viagem. Guarde o PDF: a segunda via sai dele, e não de outro `emitir`. Com `entradaIgnorada`, já havia bytes gravados, e uma recusa anterior pode não aparecer no desfecho, porque sem rede o `cStat` vem vazio. Os exemplos completos estão em [Emitir NFC-e](nfce.md#contingência-off-line) e em [MDF-e em contingência off-line](contingencia.md#mdf-e-em-contingência-off-line).
+**O código antigo ainda imprime um documento recusado em dois casos:**
+
+- **A recusa chega num segundo envio do mesmo XML.** A rede cai no envio e volta com a recusa na mesma chamada, ou a recusa vem num novo `emitir` da mesma `ref`. A 0.9 devolvia `recusado`. Agora é `pendente`, porque o primeiro envio ainda pode ter sido autorizado.
+- **Uma nova tentativa fica sem rede depois da recusa ou da 539** (outro documento no mesmo número). O desfecho volta `pendente` sem o código anterior. Depois da 539, a 0.9 já fazia isso.
+
+**Guarde o PDF que você imprimiu.** `podeImprimir` só é `true` na chamada que gravou o documento. Em todo `retomar` e em todo novo `emitir` da mesma `ref` ele é `false`, e a reimpressão sai do PDF guardado.
+
+**Se você assina e imprime antes do `emitir`, guarde também o XML assinado.** Uma recusa na primeira resposta tira o XML do store, como na 0.9, e o papel que saiu fica sem ele.
+
+Se os seus testes montam um desfecho `pendente` à mão, acrescente `podeImprimir`: o campo é obrigatório, e ali a compilação falha. Os exemplos completos estão em [Emitir NFC-e](nfce.md#contingência-off-line) e em [MDF-e em contingência off-line](contingencia.md#mdf-e-em-contingência-off-line).
 
 ## Antes de atualizar
 
@@ -48,7 +53,7 @@ Nos outros códigos, resolva a causa e chame `retomar` antes de entregar a nota 
 ## Desfechos do emissor
 
 - **Decida pelo `tipo`, nunca pelo `cStat`.** Só o `recusado` libera o número. Muitas respostas que saíam `recusado` agora saem `pendente`, porque a SEFAZ ainda pode ter ou autorizar a nota: o 999, a recusa na consulta do recibo e, no reenvio de uma nota sem resposta, toda recusa que não é do conteúdo.
-- **Serviço parado (108 e 109) e consumo indevido (656) dependem do caso.** Na primeira resposta de uma emissão normal, continuam `recusado`: nada fica no store, a retomada não acha a nota, e você precisa emitir de novo. Saem `pendente` no reenvio de uma nota sem resposta, na consulta do recibo e no documento impresso antes da autorização, como a NFC-e off-line.
+- **Serviço parado (108 e 109) e consumo indevido (656) dependem do caso.** Na primeira resposta de uma emissão normal, continuam `recusado`: nada fica no store, a retomada não acha a nota, e você precisa emitir de novo. Saem `pendente` no reenvio de uma nota sem resposta, na consulta do recibo e no documento impresso antes da autorização, como a NFC-e off-line. No documento off-line, esses códigos e o 999 trazem `podeImprimir: true` na primeira chamada.
 - **A exceção é o 206 da NF-e.** O desfecho é `recusado`, mas o número está inutilizado: emita com outro.
 - **Cancelamento, carta de correção e encerramento também saem `pendente`** quando o evento pode estar registrado. A retomada não procura eventos: repita o pedido com os mesmos dados. Veja [Cancelar](cancelamento.md).
 - **Agende a retomada,** se ainda não o fez. É ela que resolve a nota `pendente`. Veja [Retomar documentos pendentes](retomada.md).

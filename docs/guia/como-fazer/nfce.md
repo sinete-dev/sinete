@@ -74,21 +74,23 @@ const d = await nfce.emitir('cupom-2', {
     xJust: 'SEM CONEXAO COM A SEFAZ AUTORIZADORA',
   },
 });
-// Só o primeiro `emitir` da `ref` decide. Com `entradaIgnorada`, já havia bytes gravados, e uma recusa anterior pode não aparecer aqui.
-const cStat = d.tipo === 'pendente' ? (d.anterior?.cStat ?? d.cStat) : undefined;
-// Sem resposta, ou a SEFAZ não processou (656 é o consumo indevido). Com outro cStat (781, por exemplo), a nota não sai.
-const semServico =
-  d.tipo === 'pendente' && !d.entradaIgnorada && (cStat === undefined || ['108', '109', '656', '999'].includes(cStat));
-if (semServico) {
+if (d.tipo === 'pendente' && d.podeImprimir) {
   // A SEFAZ não autorizou agora: o DANFC-e sai dos bytes gravados, com "EMITIDA EM CONTINGÊNCIA".
   const gravado = await store.ler('nfe', 'cupom-2');
   if (gravado !== undefined) await imprimir(gerarPdf(danfce(gravado.xml)));
 }
 ```
 
-**Imprima só no primeiro `emitir` da `ref`, e guarde esse PDF.** Se a impressora falhar, a segunda via sai dele, e não de outro `emitir`. Nas tentativas seguintes o desfecho não serve para decidir: sem rede, ele volta sem `cStat` mesmo que a SEFAZ já tenha recusado o documento. Se uma delas for recusada antes de o papel sair, não use o PDF guardado. Se o processo caiu antes de imprimir, espere a [retomada](retomada.md) resolver o documento.
+**Guarde esse PDF: `podeImprimir` só é `true` na chamada que gravou o documento.** Em todo `retomar` e em todo novo `emitir` da mesma `ref` ele é `false`, mesmo sem recusa. Se a impressora falhar, reimprima o PDF guardado. Se uma tentativa for recusada antes de o papel sair, não o use. Se o processo caiu antes de imprimir, espere a [retomada](retomada.md) resolver o documento.
 
-Ao informar a contingência manualmente, como no exemplo, o emissor tenta enviar a nota na hora. Se a SEFAZ autorizar, o desfecho será `autorizado`; uma resposta também pode indicar rejeição da nota. Se o mesmo XML pode ser autorizado depois, o desfecho é `pendente`, com o `cStat`, porque a nota já pode estar com o consumidor. É o caso do serviço paralisado (108 e 109), do consumo indevido (656), do relógio adiantado (703) e do emitente ainda não habilitado (781). **Quando o desfecho é `recusado`,** corrija e emita de novo com o mesmo número, sem mudar o valor do imposto, o emitente, o destinatário nem a data de emissão, e entregue o novo DANFC-e (Ajuste SINIEF 19/16, cláusula décima primeira, § 1º, III). Se a nota ficou `pendente` e a recusa veio no `retomar`, só a do conteúdo da nota volta como `recusado`. As outras (NCM, cadastro, conta de imposto) continuam `pendente`: o número fica preso, e o `emitir` reenvia o XML antigo sem ler a correção. Veja [o pendente que espera uma ação](retomada.md#o-pendente-que-espera-uma-ação). Se o envio e as consultas posteriores não resolverem a situação, o desfecho será `pendente`. Os bytes ficam gravados para a [retomada](retomada.md).
+Ao informar a contingência manualmente, como no exemplo, o emissor tenta enviar a nota na hora:
+
+- **`autorizado`:** imprima o DANFC-e do `proc`, como na emissão normal.
+- **`pendente` com `podeImprimir: true`:** a SEFAZ não respondeu, ou respondeu sem julgar a nota: serviço paralisado (108 e 109), consumo indevido (656) ou erro não catalogado (999). Imprima e entregue. Os bytes ficam gravados para a [retomada](retomada.md).
+- **`pendente` com `podeImprimir: false`:** não imprima. A SEFAZ recusou um segundo envio, ou a nota já tinha sido gravada antes desta chamada. O `cStat`, quando vem, diz o que falta. Resolva e chame `retomar`.
+- **`recusado`:** não imprima. O XML saiu do store e o número está livre. Resolva a causa e emita de novo com a mesma `ref`. O relógio adiantado (703) e o emitente não habilitado (781) se resolvem fora da nota.
+
+**Se o papel já saiu e a recusa veio no `retomar`,** o desfecho diz se dá para corrigir. Com `recusado`, corrija e emita de novo com o mesmo número, sem mudar o valor do imposto, o emitente, o destinatário nem a data de emissão, e entregue o novo DANFC-e (Ajuste SINIEF 19/16, cláusula décima primeira, § 1º, III). Só a recusa do conteúdo da nota volta assim. As outras (NCM, cadastro, conta de imposto) continuam `pendente`: o número fica preso, e o `emitir` reenvia o XML antigo sem ler a correção. Veja [o pendente que espera uma ação](retomada.md#o-pendente-que-espera-uma-ação).
 
 Com a [contingência automática](contingencia.md#contingência-automática), depois das falhas previstas na política e da consulta ao status do autorizador, o emissor pode colocar as novas NFC-e em `tpEmis` 9. Enquanto esse modo estiver ativo, grava as notas sem tentar enviá-las naquele momento. A contingência off-line é decisão do emitente e não depende de ativação pela SEFAZ.
 
