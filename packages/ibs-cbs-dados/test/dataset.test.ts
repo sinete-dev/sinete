@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { ErroDeConfiguracao } from '@sinete/core';
 import pkg from '../package.json' with { type: 'json' };
 import { DATASET_EMBARCADO, datasetEmbarcado } from '../src/embarcado.ts';
@@ -45,6 +46,8 @@ describe('pacote e manifest', () => {
     expect(m.conhecidoEm).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(ds.versaoDoConteudo).toBe(versaoDoConteudo(m));
     expect(ds.versaoDoConteudo).toMatch(/^2026\.12\+V0074\+v1\.80\+v1\.70\+RSF-61-2026#[0-9a-f]{12}$/);
+    // O README cita a versão embarcada, e quem confere a instalação compara com ela.
+    expect(readFileSync(new URL('../README.md', import.meta.url), 'utf8')).toContain(ds.versaoDoConteudo);
   });
 
   test('IT 2025.002 v1.80: códigos novos, e os DF-e que ela mudou, com o prazo de 04/01/2027 para sair', () => {
