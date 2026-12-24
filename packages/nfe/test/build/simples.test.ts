@@ -66,9 +66,7 @@ function montada(r: ResultadoMontagemNfe): NfeMontada {
 const campo = (xml: string, nome: string): string | undefined => new RegExp(`<${nome}>([^<]*)`).exec(xml)?.[1];
 const recusas = (r: ResultadoMontagemNfe): string[] => (r.ok ? [] : r.ocorrencias.map((o) => `${o.caminho} ${o.code}`));
 const avisos = (r: ResultadoMontagemNfe): string[] =>
-  (montada(r).avisos ?? [])
-    .map((a) => a.code)
-    .filter((code) => code.startsWith('regime_') || code.startsWith('simples_'));
+  (montada(r).avisos ?? []).map((a) => a.code).filter((code) => /^(regime_|simples_|devolucao_a_)/.test(code));
 
 const ITEM = 'itens[0].impostos.ibsCbs';
 
@@ -331,10 +329,58 @@ describe('fora da tabela 2.3', () => {
       expect(avisos(await montar({ CRT: '1' }, classificacao, MARCO, daVenda('2027-02-10')))).toEqual([]);
       expect(avisos(await montar({ CRT: '3' }, classificacao, MARCO, recusa))).toEqual([]);
     });
+  });
 
-    test('nota de outro emitente: o regime dele não está na nota, e não há aviso', async () => {
-      const deFora = { ...devolucao, referenciadas: [{ refNFe: CHAVE_FORNECEDOR }] };
-      expect(avisos(await montar({ CRT: '1' }, classificacao, MARCO, deFora))).toEqual([]);
+  describe('devolução a outro emitente: o regime dele não está na nota', () => {
+    const deFora = { ...devolucao, tpNF: '1', referenciadas: [{ refNFe: CHAVE_FORNECEDOR }] } as Partial<DadosNfe>;
+
+    test('com a classificação, avisa para conferir o XML da origem, e a nota sai', async () => {
+      for (const e of [{ CRT: '1' }, { CRT: '3' }] as const) {
+        const r = await montar(e, classificacao, MARCO, deFora);
+        expect(avisos(r)).toEqual(['devolucao_a_conferir']);
+        expect(montada(r).avisos?.find((a) => a.code === 'devolucao_a_conferir')?.itens).toEqual([1]);
+      }
+    });
+
+    test('com o grupo pronto, ou com a origem de antes de março, não avisa', async () => {
+      const fevereiro = { ...deFora, origemIbsCbs: { fatoGerador: '2027-02-10', regime: '2027' } } as Partial<DadosNfe>;
+      expect(avisos(await montar({ CRT: '3' }, { grupo: { ...c, gIBSCBS: CHEIO } }, MARCO, deFora))).toEqual([]);
+      expect(avisos(await montar({ CRT: '3' }, classificacao, MARCO, fevereiro))).toEqual([]);
+    });
+  });
+
+  describe('a entrada não é fornecimento de quem a emite', () => {
+    const entrada = (CFOP: string, emitente: Emitente, ibsCbs = classificacao): Promise<ResultadoMontagemNfe> => {
+      const it = it1000(emitente, ibsCbs);
+      const itens = [{ ...it, produto: { ...it.produto, CFOP } }];
+      return montarNfe(dados(emitente, itens, { tpNF: '0' }), opcoes({ ambiente: 'producao' }, MARCO));
+    };
+    /** O que a conferência do regime diz: a nota de importação sem a DI tem outras ocorrências, que não são dela. */
+    const doRegime = (r: ResultadoMontagemNfe): string[] =>
+      r.ok ? avisos(r) : recusas(r).filter((x) => x.includes('ibsCbs') || x.includes('tpRegime'));
+
+    test('importação do optante com a tributação regular: o IBS e a CBS dela não estão no Simples', async () => {
+      expect(doRegime(await entrada('3102', { CRT: '1' }))).toEqual([]);
+      expect(doRegime(await entrada('3102', { CRT: '2' }))).toEqual([]);
+    });
+
+    test('outra entrada: a NT não diz, e a nota sai com aviso', async () => {
+      for (const CFOP of ['1102', '2102'])
+        expect(doRegime(await entrada(CFOP, { CRT: '1' }))).toEqual(['simples_entrada_a_conferir']);
+    });
+
+    test('o MEI e a combinação que não existe seguem recusados', async () => {
+      expect(doRegime(await entrada('1102', { CRT: '4' }))).toEqual([`${ITEM} combinacao_invalida`]);
+      expect(doRegime(await entrada('1102', { CRT: '3', tpRegimeIBSCBS: '1' }))).toEqual([
+        'emitente.tpRegimeIBSCBS combinacao_invalida',
+      ]);
+    });
+
+    test('CFOP de importação na saída não dispensa', async () => {
+      const it = it1000({ CRT: '1' }, classificacao);
+      const itens = [{ ...it, produto: { ...it.produto, CFOP: '3102' } }];
+      const r = await montarNfe(dados({ CRT: '1' }, itens), opcoes({ ambiente: 'producao' }, MARCO));
+      expect(recusas(r)).toContain(`${ITEM}.classificacao campo_obrigatorio`);
     });
   });
 

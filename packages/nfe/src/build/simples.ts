@@ -116,6 +116,13 @@ function desfazVendaPropria(entrada: DadosNfe, n: number): boolean {
   return emitentes.includes(proprio);
 }
 
+/**
+ * Item de entrada do exterior. O IBS e a CBS da importação ficam fora do Simples Nacional (LC 123/2006, art. 13, § 1º,
+ * XII-A, "a"), e a tabela 2.3 é a do fornecimento: a tributação regular está certa em qualquer regime.
+ */
+const importa = (entrada: DadosNfe, n: number): boolean =>
+  entrada.tpNF === '0' && entrada.itens[n]?.produto.CFOP.startsWith('3') === true;
+
 /** Um aviso por mensagem, com todos os itens dela. */
 function avisosPorMensagem(problemas: readonly Problema[], code: AvisoNfe['code'], final: string): AvisoNfe[] {
   const itens = new Map<string, number[]>();
@@ -135,7 +142,8 @@ export interface ContextoDoRegime {
  * Confere a combinação de `CRT` e `tpRegimeIBSCBS` e os grupos de cada item. A partir de 01/03/2027, o que não cabe no
  * regime vira ocorrência; antes, aviso. Na devolução e no retorno por recusa, os grupos repetem os da nota referenciada
  * (item 2.4) e não são recusados pelo regime de quem emite. Se ela é do próprio emitente, a diferença vira aviso. Se é de
- * outro, o regime não está na nota, e quem o confere é quem integra.
+ * outro, o regime não está na nota, e o item calculado sai com aviso. A tabela é do fornecimento: a importação fica fora
+ * dela, e nas outras entradas a diferença é só aviso.
  */
 export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: ContextoDoRegime, issues: Issues): AvisoNfe[] {
   const { CRT, tpRegimeIBSCBS } = entrada.emitente;
@@ -143,6 +151,8 @@ export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: Context
   const obrigatorio = diaDoFato >= SIMPLES_OBRIGATORIO_DESDE;
   const problemas: Problema[] = [];
   const daOrigem: Problema[] = [];
+  const deEntrada: Problema[] = [];
+  const deOutroEmitente: number[] = [];
   const itensSemGrupo: number[] = [];
   if (regime === undefined) {
     const aceito =
@@ -156,12 +166,20 @@ export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: Context
     });
   } else {
     const devolve = devolveOperacao(entrada);
+    // O MEI não informa o grupo em nota nenhuma: a regra dele não é a da tabela do fornecimento.
+    const naEntrada = entrada.tpNF === '0' && regime.IBSCBS;
     grupos.forEach((g, n) => {
-      if (g === undefined || (devolve && !desfazVendaPropria(entrada, n))) return;
+      if (g === undefined) return;
       const pronto = entrada.itens[n]?.impostos.ibsCbs?.grupo !== undefined;
+      if (devolve && !desfazVendaPropria(entrada, n)) {
+        // A calculadora só monta a tributação regular; no grupo pronto, quem integra já escolheu os grupos.
+        if (!pronto && g.gIBSCBS !== undefined) deOutroEmitente.push(n + 1);
+        return;
+      }
+      if (importa(entrada, n) && regime.IBSCBS) return;
       const tributado = itemTributado(g.CST, entrada.tpNFDebito);
       for (const p of problemasDoItem(g, regime, { ib: `itens[${n}].impostos.ibsCbs`, pronto, tributado }))
-        (devolve ? daOrigem : problemas).push({ ...p, nItem: n + 1 });
+        (devolve ? daOrigem : naEntrada ? deEntrada : problemas).push({ ...p, nItem: n + 1 });
       if (!devolve && !tributado && semGrupo(g, regime)) itensSemGrupo.push(n + 1);
     });
   }
@@ -176,6 +194,21 @@ export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: Context
         'simples_origem_divergente',
         'A nota desfaz uma venda do próprio emitente e tem de repetir os grupos dela (item 2.4): confira se a venda saiu no regime informado aqui',
       ),
+      ...avisosPorMensagem(
+        deEntrada,
+        'simples_entrada_a_conferir',
+        'A tabela é do fornecimento, e a NT não diz como o optante preenche a nota de entrada: confirme com a contabilidade',
+      ),
+      ...(deOutroEmitente.length === 0
+        ? []
+        : [
+            {
+              code: 'devolucao_a_conferir' as const,
+              mensagem:
+                'IBS e CBS calculados pela tributação regular, e a nota de origem é de outro emitente: o item tem de repetir os grupos dela (NT 2026.005, item 2.4). Se o fornecedor é do Simples Nacional e o XML dele traz gTribSN, informe o mesmo grupo em ibsCbs.grupo',
+              itens: deOutroEmitente,
+            },
+          ]),
       ...(itensSemGrupo.length === 0
         ? []
         : [
