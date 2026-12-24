@@ -94,6 +94,25 @@ describe('IPI na base do ICMS', () => {
     expect(icms(usoEConsumo)).toMatchObject({ vBC: '16.50' });
   });
 
+  test('consumidor final: vale também na partilha e no CSOSN 900', async () => {
+    const partilha = {
+      grupo: 'Part',
+      CST: '10',
+      orig: '1',
+      modBC: '3',
+      pICMS: '18',
+      pBCOp: '100',
+      UFST: 'MG',
+      st: { modBCST: '0', vBCST: '20', pICMSST: '18' },
+    } as const;
+    const esperado = { vBC: '16.50', vICMS: '2.97' };
+    expect(icms(await montar({ ipi: IPI, icms: partilha }, '5102'))).toMatchObject(esperado);
+    const { emitente } = nota();
+    const simples = { emitente: { ...emitente, CRT: '1' as const } };
+    const csosn = { CSOSN: '900', orig: '1', pICMS: '18' } as const;
+    expect(icms(await montar({ ipi: IPI, icms: csosn }, '5102', simples))).toMatchObject(esperado);
+  });
+
   test('contribuinte que revende ou industrializa: o IPI fica fora', async () => {
     expect(icms(await montar({ ipi: IPI, icms: ICMS }, '5102', fora))).toMatchObject({ vBC: '15.00', vICMS: '2.70' });
   });

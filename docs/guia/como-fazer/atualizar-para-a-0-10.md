@@ -65,6 +65,13 @@ Vale para os CSOSN 201, 202, 203 e para o 900 com substituição tributária e s
 - **Se você já calcula a retenção,** informe `st.vICMSST`. Ela vai como veio, e só é recusada quando passa da retenção sem abatimento.
 - **Na 0.9.1,** informe `st.vICMSDeducaoST`. O campo já existe e dá o mesmo resultado.
 
+## Base do ICMS e do IPI quando você não informa `vBC`
+
+- **Venda a consumidor final com IPI:** a base do ICMS próprio passa a somar o IPI do item, e o `vICMS` aumenta (LC 87/1996, art. 13, § 2º).
+- **Importação com II ou IPI:** a montagem recusa com `campo_obrigatorio` até você informar `ipi.vBC`, quando há II, e `icms.vBC`.
+
+Quem já informa `vBC` não precisa mudar nada.
+
 ## Veja também
 
 - [Informar o IBS e a CBS](ibs-cbs.md).
