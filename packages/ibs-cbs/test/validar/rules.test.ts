@@ -108,7 +108,12 @@ describe('catálogo de regras', () => {
     expect(ativa(ub12, doc, 'producao', '2026-08-03')).toBe(true);
     expect(ativa(ub12, doc, 'homologacao', '2026-07-01')).toBe(true);
     expect(ativa(ub12, { ...doc, crt: 1 }, 'producao', '2026-12-31')).toBe(false);
-    expect(ativa(ub12, { ...doc, crt: 1 }, 'producao', '2027-01-01')).toBe(true);
+    const optante = { ...doc, crt: 1, tpRegimeIBSCBS: '1' } as const;
+    expect(ativa(ub12, optante, 'producao', '2026-12-31')).toBe(false);
+    expect(ativa(ub12, optante, 'producao', '2027-01-01')).toBe(true);
+    // Sem a opção pelo regime regular, a regra ainda não está em vigor, e o relatório não a lista como avaliada.
+    expect(ativa(ub12, { ...doc, crt: 1 }, 'producao', '2027-02-28')).toBe(false);
+    expect(ativa(ub12, { ...doc, crt: 1 }, 'producao', '2027-03-01')).toBe(true);
     expect(ativa(ub12, { ...doc, crt: 4 }, 'producao', '2027-01-04')).toBe(false);
     expect(ativa(ub62, doc, 'producao', '2026-08-02')).toBe(false);
     expect(ativa(ub18, doc, 'producao', '2026-10-04')).toBe(false);

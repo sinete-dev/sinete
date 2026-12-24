@@ -70,6 +70,11 @@ export interface Ativacao {
   readonly fim?: { readonly homologacao: DataIso; readonly producao: DataIso };
   /** Só para estes CRT (UB12-10). */
   readonly crt?: readonly (1 | 2 | 3 | 4)[];
+  /**
+   * Só para quem optou pelo regime regular do IBS e da CBS (`true`, `tpRegimeIBSCBS` 1) ou só para quem não optou
+   * (`false`). Ausente: os dois (UB12-10).
+   */
+  readonly regimeRegular?: boolean;
 }
 
 export interface DescricaoDaRegra {

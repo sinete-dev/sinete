@@ -57,7 +57,9 @@ A obrigação e a rejeição são coisas diferentes:
 - **A obrigação** vem dos Atos Conjuntos RFB/CGIBS. A empresa do Simples Nacional que **não** optou pelo regime regular do IBS e da CBS passa a informar o grupo em **01/03/2027**. A data é do Ato nº 7/2026 (§ 1º, II), e o Ato nº 27, de 22/12/2026, a restringiu a quem não é optante. A que optou não tem esse prazo: informa desde 01/01/2027, quando a opção começa a valer. O MEI (CRT 4) não informa o grupo.
 - **A rejeição** pela falta do grupo (UB12-10, 1115) está na NT 2025.002 v1.61 como implementação futura em produção, sem data. A data antiga do Simples, 04/01/2027, foi riscada na v1.51. O Ato nº 27 não muda a NT, e a SEFAZ pode publicar uma data para a rejeição. Acompanhe a NT.
 
-**O CRT não diz qual é o seu caso.** Ele é 1 ou 2 nos dois. Quem optou pelo regime regular informa `emitente.tpRegimeIBSCBS: '1'` (NT 2026.005). Sem esse campo, o sinete trata a empresa como não optante e não cobra o grupo antes de 01/03/2027. Se você é optante e esquece o campo, não há aviso. Confira a opção com o contador.
+**O CRT não diz qual é o seu caso.** Ele é 1 ou 2 nos dois. Quem optou pelo regime regular informa `emitente.tpRegimeIBSCBS: '1'` (NT 2026.005). Confira a opção com o contador.
+
+**A montagem não avisa quando falta o grupo.** O `montarNfe` e o emissor calculam o grupo dos itens que trazem `ibsCbs`, e deixam passar o item sem ele (a exceção é o emitente sem IE, regra UB12-11). Quem acusa a falta (UB12-10) é o `validar` do `@sinete/ibs-cbs`, chamado por você com o documento: desde 01/01/2027 com `tpRegimeIBSCBS: '1'`, e desde 01/03/2027 sem esse campo. Se você é optante e esquece o campo, nem ele acusa antes de março.
 
 Antes da data, informar o grupo continua permitido. Quem informa passa pelas regras de alíquota (1026, 1036 e 1037), que olham o ano da emissão: na nota emitida em 2027, a alíquota de 2026 pode ser recusada desde 01/01/2027.
 

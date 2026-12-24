@@ -126,19 +126,14 @@ function emVigor(ctx: ContextoDaRegra, mudanca: Ativacao): boolean {
  * UB12-10: desde quando o grupo IBSCBS é obrigatório, por CRT. A data é a da obrigação legal (Ato Conjunto RFB/CGIBS
  * nº 4/2026, art. 1º, com o § 1º na redação dos Atos nº 7 e nº 27/2026), e não a da rejeição: em produção, a NT 2025.002 traz a regra como
  * "implementação futura" desde a v1.51, que riscou as datas de 03/08/2026 (CRT 3) e 04/01/2027 (Simples Nacional). O
- * Simples começa em 2027, e quem não declara o regime regular, em 01/03/2027 (`SIMPLES_SEM_REGIME_REGULAR`). O MEI
- * (CRT 4) fica de fora: não deve informar o grupo (NT 2026.005 v1.01, item 2.3).
+ * Simples começa em 01/03/2027 para quem não optou pelo regime regular do IBS e da CBS, e em 01/01/2027 para quem optou. O
+ * CRT é o mesmo nos dois, e quem os separa é o `tpRegimeIBSCBS`. O MEI (CRT 4) fica de fora: não deve informar o grupo (NT 2026.005 v1.01, item 2.3).
  */
 const UB12_ACTIVATION: readonly Ativacao[] = [
   { homologacao: '2026-07-01', producao: '2026-08-03', crt: [3] },
-  { homologacao: '2027-01-01', producao: '2027-01-01', crt: [1, 2] },
+  { homologacao: '2027-01-01', producao: '2027-01-01', crt: [1, 2], regimeRegular: true },
+  { homologacao: '2027-03-01', producao: '2027-03-01', crt: [1, 2], regimeRegular: false },
 ];
-
-/**
- * Optante do Simples Nacional fora do regime regular do IBS e da CBS. A data é do Ato Conjunto RFB/CGIBS nº 7/2026 (§ 1º,
- * II), e o Ato nº 27/2026 a restringiu a quem não optou pelo regime regular.
- */
-const SIMPLES_SEM_REGIME_REGULAR: Ativacao = { homologacao: '2027-03-01', producao: '2027-03-01' };
 
 function activationOf(id: string): readonly Ativacao[] {
   if (id === 'UB12-10') return UB12_ACTIVATION;
@@ -810,8 +805,6 @@ export const REGRAS: readonly Regra[] = [
       const d = ctx.documento;
       // Também com `ignorarAtivacao`, que não olha o CRT das janelas.
       if (d.crt === 4) return;
-      const simples = d.crt === 1 || d.crt === 2;
-      if (simples && d.tpRegimeIBSCBS !== '1' && !emVigor(ctx, SIMPLES_SEM_REGIME_REGULAR)) return;
       if (
         (d.finNFe === 4 || d.finNFe === 2) &&
         d.emissaoReferenciada !== undefined &&
