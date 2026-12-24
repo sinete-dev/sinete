@@ -17,6 +17,7 @@ Esta pasta contém a documentação da versão instalada e acompanha os pacotes 
 - [Emitir em contingência](como-fazer/contingencia.md): NF-e na SEFAZ Virtual de Contingência (SVC), MDF-e e NFC-e off-line, com ativação manual ou automática
 - [Cancelar NF-e, MDF-e e NFS-e](como-fazer/cancelamento.md)
 - [Emitir a carta de correção](como-fazer/carta-de-correcao.md), para corrigir informações permitidas de uma NF-e autorizada
+- [Registrar a manifestação do destinatário](como-fazer/manifestacao-do-destinatario.md) numa NF-e recebida, e mudar a que já foi registrada
 - [Emitir e encerrar um MDF-e](como-fazer/mdfe.md)
 - [Confirmar o serviço de transporte e alterar o pagamento no MDF-e](como-fazer/mdfe-confirmacao-e-pagamento.md)
 - [Emitir a NFS-e Nacional](como-fazer/nfse.md), com substituição de nota

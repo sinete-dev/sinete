@@ -378,6 +378,12 @@ export interface ManifestacaoPedido {
   readonly tipo: ManifestacaoTipo;
   /** Obrigatória na operação não realizada (15 a 255 caracteres). */
   readonly xJust?: string;
+  /**
+   * Sequência por tipo de manifestação: 1 (padrão) ou 2, o segundo registro do mesmo tipo (NT 2020.001 v1.60, H02). A
+   * ciência só aceita 1. Vale a manifestação mais recente, de qualquer tipo. Depois de um envio sem resposta, repita com a
+   * mesma sequência: o 573 diz que ela já está registrada, e subir para 2 gastaria o segundo registro.
+   */
+  readonly nSeqEvento?: number;
   readonly autor?: AutorDocumento;
 }
 
@@ -1376,11 +1382,19 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
       const c = chaveValida(p.chave, 'chave');
       const m = MANIFESTACOES[p.tipo];
       if (!m) throw new ErroDeConfiguracao(`tipo de manifestação desconhecido: ${String(p.tipo)}`);
+      const nSeqEvento = p.nSeqEvento ?? 1;
+      if (nSeqEvento !== 1 && (nSeqEvento !== 2 || p.tipo === 'ciencia')) {
+        throw new ErroDeConfiguracao(
+          p.tipo === 'ciencia'
+            ? `nSeqEvento da ciência da operação só pode ser 1: ${nSeqEvento}`
+            : `nSeqEvento da manifestação vai de 1 a 2: ${nSeqEvento}`,
+        );
+      }
       return enviarEvento({
         ct: m.ct,
         tpEvento: m.tpEvento,
         chave: c.chave,
-        nSeqEvento: 1,
+        nSeqEvento,
         // Manifestação do destinatário: registrada no Ambiente Nacional, cOrgao 91 (NT 2012.002).
         cOrgao: '91',
         autor: autorPadrao(p.autor, 'autor'),

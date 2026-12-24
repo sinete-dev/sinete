@@ -695,13 +695,14 @@ const evento: RegraSim<ContextoEvento>[] = [
   },
   {
     id: 'P15-10',
-    fonte: `${VISAO_GERAL}, tabelas 5-38 (cancelamento), 5-40 (CC-e, GA03: 1 a 20) e 5-42 (manifestação, H02)`,
+    fonte: `${VISAO_GERAL}, tabelas 5-38 (cancelamento), 5-40 (CC-e, GA03: 1 a 20) e 5-42 (manifestação); NT 2020.001 v1.60, item 3.E e H02 (conclusivas: até 2)`,
     conferir({ evento: e }: ContextoEvento): RejeicaoSim | undefined {
       const n = Number(e.nSeqEvento);
       if (e.tpEvento === '110110') return n > 20 ? reject('594') : undefined;
       // "Evento incremental" (NT 2026.011, 2.10), sem limite próprio.
       if (EVENTOS_RTC.has(e.tpEvento)) return undefined;
-      return n === 1 ? undefined : reject('594');
+      // O Ajuste SINIEF 7/05 (cláusula décima quinta-C, § 2º) só dá o segundo registro às conclusivas, não à ciência.
+      return n <= (CONCLUSIVAS.has(e.tpEvento) ? 2 : 1) ? undefined : reject('594');
     },
   },
   {

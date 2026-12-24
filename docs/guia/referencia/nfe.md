@@ -131,7 +131,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `ItemNaoIsento`: Item da NF-e de importação em que a suspensão não virou isenção (evento 112120). Membros: `nItem`, `vIBS`, `vCBS`, `qtde`, `unidade`.
 - `ItemPerdido`: Item perdido, roubado, furtado ou perecido no transporte (eventos 112130 e 211124). Membros: `nItem`, `vIBS`, `vCBS`, `qPerecimento`, `uPerecimento`.
 - `ItemPerdidoPeloFornecedor` (estende `ItemPerdido`): Item perdido no transporte contratado por quem vende (evento 112130). Membros: `gEstornoCred`.
-- `ManifestacaoPedido`: Membros: `chave`, `tipo`, `xJust`, `autor`.
+- `ManifestacaoPedido`: Membros: `chave`, `tipo`, `xJust`, `nSeqEvento`, `autor`.
 - `MonofasiaIbsCbs`: Monofasia de combustíveis (`gIBSCBSMono`, CST 620; NT 2025.002, UB84): o que quem emite informa, com os nomes do leiaute. Membros: `gIBSMonoAdRem`, `gIBSMonoAdValorem`, `gCBSMonoAdRem`, `gCBSMonoAdValorem`, `mistura`.
 - `MontarEpecOpcoes`: Membros: `relogio`, `verAplic`.
 - `MontarNfeOpcoes`: Membros: `ambiente`, `tempo`, `ibsCbs`, `ibsCbsNaBaseDoIcms`, `deslocamentoMin`, `verProc`, `arredondamento`, `respTec`, `exigencias`, `aleatorio`, `pagamentoIgualTotal`, `qrCode`, `urlQrCode`, `urlChave`.

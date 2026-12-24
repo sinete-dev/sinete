@@ -227,6 +227,40 @@ describe('manifestar (AN, cOrgao 91)', () => {
     expect(campo(eventoEnviado(mensagem(t.requests[0] as never)), 'xJust')).toBe('Mercadoria não entregue no prazo');
   });
 
+  test('segundo registro do mesmo tipo: nSeqEvento 2 nas três conclusivas', async () => {
+    const conclusivas = [
+      ['confirmacao', '210200'],
+      ['desconhecimento', '210220'],
+      ['nao-realizada', '210240'],
+    ] as const;
+    for (const [tipo, tpEvento] of conclusivas) {
+      const ch = chave();
+      const t = fakeTransport(soap(retEnvEvento({ evento: { cStat: '135', tpEvento, chNFe: ch, nSeqEvento: '2' } })));
+      const { c } = await client(t, { autor: { CNPJ: CNPJ_DEST } });
+      const xJust = tipo === 'nao-realizada' ? { xJust: 'Mercadoria não entregue no prazo' } : {};
+      const r = await c.manifestar({ chave: ch, tipo, nSeqEvento: 2, ...xJust });
+      expect([tipo, r.tipo]).toEqual([tipo, 'autorizado']);
+      const ev = eventoEnviado(mensagem(t.requests[0] as never));
+      expect(campo(ev, 'nSeqEvento')).toBe('2');
+      expect(ev).toContain(`Id="ID${tpEvento}${ch}02"`);
+    }
+  });
+
+  test('nSeqEvento fora de 1 e 2, ou 2 na ciência, é ErroDeConfiguracao sem nenhuma requisição', async () => {
+    const t = fakeTransport();
+    const { c } = await client(t, { autor: { CNPJ: CNPJ_DEST } });
+    const casos = [
+      ['confirmacao', 0],
+      ['confirmacao', 3],
+      ['confirmacao', 1.5],
+      ['confirmacao', Number.NaN],
+      ['ciencia', 2],
+    ] as const;
+    for (const [tipo, nSeqEvento] of casos)
+      await expect(c.manifestar({ chave: chave(), tipo, nSeqEvento })).rejects.toBeInstanceOf(ErroDeConfiguracao);
+    expect(t.requests).toHaveLength(0);
+  });
+
   test('sem autor é ErroDeConfiguracao; tipo desconhecido é ErroDeConfiguracao', async () => {
     const { c } = await client(fakeTransport());
     await expect(c.manifestar({ chave: chave(), tipo: 'ciencia' })).rejects.toBeInstanceOf(ErroDeConfiguracao);
