@@ -9,6 +9,7 @@ import tls from 'node:tls';
 import type { HelperTlsExterno, Transporte } from '../src/index.node.ts';
 import { criarTransporteNode, envioNaoSaiu, vincularRepasse } from '../src/index.node.ts';
 import type { LabClientInput, LabClientResult } from './lab/client-core.ts';
+import { runLabClient } from './lab/client-core.ts';
 import type { Pki } from './lab/pki.ts';
 import { createPki, findOpenssl } from './lab/pki.ts';
 
@@ -217,26 +218,43 @@ describe.skipIf(!findOpenssl())('envioNaoSaiu', () => {
     expect(antes).toBeGreaterThan(5);
   });
 
-  describe.skipIf(!temNode)('no Node', () => {
-    const noNode = async (url: string, extra: Partial<LabClientInput> = {}): Promise<LabClientResult> => {
-      const entrada: LabClientInput = {
-        url,
-        certChain: pki.clientCertPem,
-        key: pki.clientKeyPem,
-        additionalCa: [pki.caPem],
-        timeoutMs: 1_500,
-        corpo: CORPO,
-        ...extra,
-      };
-      // O corpo não cabe num argumento com folga em todo sistema: vai pela entrada padrão.
-      const p = Bun.spawn(['node', path.join(import.meta.dir, 'lab/client.ts'), '-'], {
-        stdin: new TextEncoder().encode(JSON.stringify(entrada)),
-        stdout: 'pipe',
-        stderr: 'inherit',
-      });
-      return JSON.parse(await new Response(p.stdout).text()) as LabClientResult;
-    };
+  const entradaDe = (url: string, extra: Partial<LabClientInput>): LabClientInput => ({
+    url,
+    certChain: pki.clientCertPem,
+    key: pki.clientKeyPem,
+    additionalCa: [pki.caPem],
+    timeoutMs: 1_500,
+    corpo: CORPO,
+    ...extra,
+  });
+  const noNode = async (url: string, extra: Partial<LabClientInput> = {}): Promise<LabClientResult> => {
+    // O corpo não cabe num argumento com folga em todo sistema: vai pela entrada padrão.
+    const p = Bun.spawn(['node', path.join(import.meta.dir, 'lab/client.ts'), '-'], {
+      stdin: new TextEncoder().encode(JSON.stringify(entradaDe(url, extra))),
+      stdout: 'pipe',
+      stderr: 'inherit',
+    });
+    return JSON.parse(await new Response(p.stdout).text()) as LabClientResult;
+  };
 
+  test.each(temNode ? (['bun', 'node'] as const) : (['bun'] as const))(
+    'abortos em sequência no mesmo transporte (%s): nenhum que o servidor leu passa por não enviado',
+    async (runtime) => {
+      for (const v of ['TLSv1.2', 'TLSv1.3'] as const) {
+        const r = await rele(ok, { tls: { minVersion: v, maxVersion: v } });
+        const abortos = Array.from({ length: 120 }, (_, i) => i % 40);
+        const { naoSairam } = await (runtime === 'node'
+          ? noNode(r.url, { abortos })
+          : runLabClient(entradaDe(r.url, { abortos })));
+        await Bun.sleep(100);
+        expect(naoSairam?.length).toBeGreaterThan(5);
+        expect(naoSairam?.filter((i) => r.ordens.has(i))).toEqual([]);
+      }
+    },
+    30_000,
+  );
+
+  describe.skipIf(!temNode)('no Node', () => {
     test('nada saiu', async () => {
       const s = net.createServer();
       const porta = await ouvir(s);
@@ -273,17 +291,6 @@ describe.skipIf(!findOpenssl())('envioNaoSaiu', () => {
       expect(r.map((x) => x.naoSaiu)).toEqual([false, false, false, false]);
       for (const x of reles) expect(x.visto.aplicacao).toBeGreaterThan(CORPO.length);
     }, 20_000);
-
-    test('aborto em qualquer ponto do handshake', async () => {
-      for (const v of ['TLSv1.2', 'TLSv1.3'] as const) {
-        const r = await rele(ok, { tls: { minVersion: v, maxVersion: v } });
-        const abortos = Array.from({ length: 120 }, (_, i) => i % 40);
-        const { naoSairam } = await noNode(r.url, { abortos });
-        await Bun.sleep(100);
-        expect(naoSairam?.length).toBeGreaterThan(5);
-        expect(naoSairam?.filter((i) => r.ordens.has(i))).toEqual([]);
-      }
-    }, 30_000);
   });
 
   describe('de quem é a prova', () => {

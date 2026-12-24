@@ -8,8 +8,8 @@ Só `aplicar`, em `emissor.ts`, chama o store para apagar. O cancelamento e os o
 
 | Onde | Quando | Por que é seguro |
 | --- | --- | --- |
-| `packages/emissor/src/emissor.ts:462` | `autorizado` e `denegado`, depois do `aoDecidir`, e `ja-guardado` | a trava é renovada antes. O `aoDecidir` que falha lança, e o XML fica. **Depende de quem integra:** o `aoDecidir` só pode terminar com o documento guardado, e o `jaGuardado` só pode dizer sim quando o encontrou no banco |
-| `packages/emissor/src/emissor.ts:466` | `recusado`, pelos códigos das tabelas abaixo, e `nao-enviado`, só com `semEnvio: 'liberar'` | no `nao-enviado`, há prova de que nenhum envio destes bytes saiu (ADR 0010, ajuste 19). Nos dois, quem perdeu a trava recebe `ErroTravaPerdida`, e o XML fica |
+| `packages/emissor/src/emissor.ts:463` | `autorizado` e `denegado`, depois do `aoDecidir`, e `ja-guardado` | a trava é renovada antes. O `aoDecidir` que falha lança, e o XML fica. **Depende de quem integra:** o `aoDecidir` só pode terminar com o documento guardado, e o `jaGuardado` só pode dizer sim quando o encontrou no banco |
+| `packages/emissor/src/emissor.ts:467` | `recusado`, pelos códigos das tabelas abaixo, e `nao-enviado`, só com `semEnvio: 'liberar'` | no `nao-enviado`, há prova de que nenhum envio destes bytes saiu (ADR 0010, ajuste 19). Nos dois, quem perdeu a trava recebe `ErroTravaPerdida`, e o XML fica |
 
 O desfecho `autorizado` só existe com o `digVal` do protocolo conferido contra estes bytes. O `denegado` leva o XML em `xml`, e o número não volta a ser usado.
 
@@ -17,8 +17,8 @@ O desfecho `autorizado` só existe com o `digVal` do protocolo conferido contra 
 
 | Onde | Quando | Por que é seguro |
 | --- | --- | --- |
-| `packages/emissor/src/nfe.ts:280` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
-| `packages/emissor/src/nfe.ts:414` | o 999, quando a consulta não acha a chave, e a duplicidade depois do reenvio | não apaga: `manterIndefinido` segura os dois |
+| `packages/emissor/src/nfe.ts:283` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
+| `packages/emissor/src/nfe.ts:417` | o 999, quando a consulta não acha a chave, e a duplicidade depois do reenvio | não apaga: `manterIndefinido` segura os dois |
 | `packages/emissor/src/mdfe.ts:159` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
 | `packages/emissor/src/mdfe.ts:292` | o mesmo da NF-e | a consulta diz que não consta. **Limite:** ela pode não ver uma autorização recém-gravada |
 | `packages/emissor/src/nfse.ts:183` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
@@ -162,6 +162,8 @@ O `caminhos.test.ts` confere que cada teste citado existe.
 | NFS-e: envio processado sem resposta | `packages/emissor/test/nfse.test.ts` | `processou e não respondeu` |
 | MDF-e: 999 depois de a SEFAZ autorizar | `packages/emissor/test/mdfe.test.ts` | `999 depois de a SEFAZ autorizar: a consulta acha o MDF-e` |
 | Nada saiu, com `semEnvio: 'liberar'`: apaga | `packages/emissor/test/envio-nao-saiu.test.ts` | `sem rede: nada saiu, o XML sai do store e a mesma venda vai de novo com a hora certa` |
+| Nada saiu, e a consulta seguinte foi recusada: apaga | `packages/emissor/test/envio-nao-saiu.test.ts` | `a consulta seguinte foi recusada (108): nada saiu, e o número sai` |
+| Nada saiu, mas a consulta diz que a chave existe: não apaga | `packages/emissor/test/envio-nao-saiu.test.ts` | `a consulta diz que a chave existe, sem o protocolo: o número fica` |
 | Um dos envios da chamada pode ter saído: não apaga | `packages/emissor/test/envio-nao-saiu.test.ts` | `o primeiro não saiu, mas o reenvio da mesma chamada saiu e se perdeu: o número fica` |
 | XML de outra chamada, mesmo sem rede agora: não apaga | `packages/emissor/test/envio-nao-saiu.test.ts` | `bytes de outra chamada: ` |
 | Transporte embrulhado que tenta duas vezes: não apaga | `packages/emissor/test/envio-nao-saiu.test.ts` | `transporte que tenta de novo por conta própria: o número fica` |

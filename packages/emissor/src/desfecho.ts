@@ -199,14 +199,17 @@ export type Desfecho<P = unknown, B = unknown> =
 
 /**
  * O desfecho que um perfil devolve (`PerfilDocumento.enviar`). No `pendente`, o `podeImprimir` é opcional, e sem ele o
- * emissor responde `false`. `naoSaiu: true` diz que nenhum envio desta chamada saiu e que ninguém tem o papel: com
+ * emissor responde `false`. `naoSaiu` diz que nenhum envio desta chamada saiu e que ninguém tem o papel, com o erro do envio: com
  * `semEnvio: 'liberar'`, o emissor apaga os bytes.
  */
 export type DesfechoDoPerfil<P = unknown, B = unknown> =
   | DesfechoAutorizado<P, B>
   | DesfechoDenegado<P, B>
   | DesfechoRecusado<B>
-  | (Omit<DesfechoPendente<B>, 'podeImprimir'> & { readonly podeImprimir?: boolean; readonly naoSaiu?: boolean })
+  | (Omit<DesfechoPendente<B>, 'podeImprimir'> & {
+      readonly podeImprimir?: boolean;
+      readonly naoSaiu?: { readonly causa: unknown };
+    })
   | DesfechoDivergente<B>
   | DesfechoJaGuardado
   | DesfechoNaoEnviado;

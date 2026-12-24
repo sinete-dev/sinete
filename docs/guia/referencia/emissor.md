@@ -249,13 +249,13 @@ Como a raiz, este subpath não importa nenhum pacote de documento.
 - `ContingenciaAplicada`: O que entra na nota em contingência. Membros: `desde`, `xJust`.
 - `ContingenciaDoPerfil`: O que o perfil de um documento com contingência automática oferece ao emissor. Hoje, só o da NF-e (55 e 65). `C` é o contexto do emissor; o módulo não depende dele. Experimental, como o perfil (`@sinete/emissor/perfil`). Membros: `escopo()`, `dosBytes()`, `aplicar()`, `offline()`, `sondar()`, `sondarSvc()`, `falha()`, `svcDesativada()`.
 - `ContingenciaDosBytes`: O que os bytes assinados dizem da contingência (pela chave de acesso). Membros: `escopo`, `emContingencia`, `offline`.
-- `EnvioDoPerfil` (estende `EnvioOpcoes`): O que o emissor passa ao perfil em cada envio. Membros: `naoSaiu`.
+- `EnvioDoPerfil` (estende `EnvioOpcoes`): O que o emissor passa ao perfil em cada envio. Membros: `naoSaiu`, `liberar`.
 - `PerfilDocumento`: O que muda de um documento para outro. `enviar` nunca monta: recebe os bytes gravados, espera o recibo quando houver, resolve a duplicidade e o envio sem resposta pela consulta, e devolve o desfecho normalizado. Só lança o que não é da SEFAZ nem da rede (configuração, política do transporte, bug). Membros: `tipo`, `indefinido()`, `transitorio()`, `conteudoParaRecusa()`, `recusaPorCampoVolatil()`, `contingencia`, `criarCliente()`, `assinar()`, `enviar()`.
 - `RegraDeImpressao`: Membros: `tpEmis`, `naoJulga`.
 - `Sonda`: Resultado da consulta de status do autorizador normal: 107 é em operação; 108, 109 ou sem resposta, fora. Membros: `emOperacao`, `detalhe`.
 
 ### Tipos
 
-- `DesfechoDoPerfil`: O desfecho que um perfil devolve (`PerfilDocumento.enviar`). No `pendente`, o `podeImprimir` é opcional, e sem ele o emissor responde `false`. `naoSaiu: true` diz que nenhum envio desta chamada saiu e que ninguém tem o papel: com `semEnvio: 'liberar'`, o emissor apaga os bytes.
+- `DesfechoDoPerfil`: O desfecho que um perfil devolve (`PerfilDocumento.enviar`). No `pendente`, o `podeImprimir` é opcional, e sem ele o emissor responde `false`. `naoSaiu` diz que nenhum envio desta chamada saiu e que ninguém tem o papel, com o erro do envio: com `semEnvio: 'liberar'`, o emissor apaga os bytes.
 - `ModoEnvio`: `primeiro`: os bytes acabaram de ser gravados e nunca saíram. `retomada`: podem ter chegado à SEFAZ. `type ModoEnvio = 'primeiro' | 'retomada'`
 - `SondaSvc`: Situação da SVC da UF pela consulta de status nela (NT 2013.007 v1.03, item 04.7, regras K05.1 a K05.3): `ativa` (107), `desativando` (113, com o instante em que deixa de atender a UF, `undefined` se o `xMotivo` não o diz), `desativada` (114) ou `indisponivel` (sem resposta ou outro código).

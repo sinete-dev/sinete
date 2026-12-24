@@ -129,7 +129,7 @@ A implementação (branch `feat/emissor-pacote`) seguiu as decisões acima e a a
     - **De quem é a prova.** Só vale para o erro lançado pelo transporte que o emissor usa. Quem embrulha o transporte pode ter tentado duas vezes, e o erro da segunda não diz nada da primeira. O invólucro que repassa cada pedido uma vez só se declara com `vincularRepasse`.
     - **Só dentro da chamada que gravou.** Nada vai para o store. Uma marca gravada não resistiria a um processo da versão anterior, que reenvia sem apagá-la. Na mesma chamada, a gravação nasceu ali, e o `descartar` confere a trava.
     - **O que muda sem opção.** Se o primeiro envio não saiu e o segundo, na mesma chamada, foi recusado, a recusa é o veredito e sai `recusado`.
-    - **O que muda com `semEnvio: 'liberar'`.** Se nenhum envio da chamada saiu, os bytes são apagados e o desfecho é `nao-enviado`. O padrão é `'manter'`, porque com `'liberar'` a retomada deixa de entregar a nota.
+    - **O que muda com `semEnvio: 'liberar'`.** Se nenhum envio da chamada saiu, os bytes são apagados e o desfecho é `nao-enviado`. Vale também quando a consulta seguinte foi recusada (108, 656), que nada diz da nota, e quando o erro seria lançado, como o do servidor não confiável. A consulta que responde sem decidir, como a situação sem protocolo, não libera. O padrão é `'manter'`, porque com `'liberar'` a retomada deixa de entregar a nota.
     - **Fora.** Retomada, emissão que pode já estar impressa (`tpEmis` diferente de 1, 6 e 7), MDF-e, NFS-e, Deno e `sinete-signer`.
     - **Prova.** `envio-nao-saiu.test.ts` no `@sinete/transport`, com um relé que conta os bytes, e no `@sinete/emissor`, contra o simulador em HTTPS.
 

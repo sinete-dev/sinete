@@ -23,7 +23,7 @@ import { criarContingencia } from './contingencia.ts';
 import { rejeicaoComBytes } from './cstat.ts';
 import { anotarBytes, anotarRecusa } from './descarte.ts';
 import type { Desfecho, DesfechoDecidido, DesfechoDoPerfil, SituacaoPosterior, TipoDocumento } from './desfecho.ts';
-import { destinoDosBytes } from './desfecho.ts';
+import { destinoDosBytes, semResposta } from './desfecho.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
 import { herdarMarca, JANELA_RECUSA_PENDENTE_MS, lerRecusa, resumo, sequenciaDeRecusas } from './recusa-pendente.ts';
 import type { EnvioDoPerfil, EnvioOpcoes } from './sinal.ts';
@@ -155,9 +155,10 @@ export interface TravaOpcoes {
 export interface EmissorOpcoes<P = unknown, B = unknown> extends GuardaOpcoes<P, B> {
   /**
    * O que fazer com a nota quando há prova de que nada dela saiu (sem DNS, conexão recusada, queda antes do fim do
-   * handshake). `manter` (padrão): `pendente`, com os bytes no store, e a retomada a envia. `liberar`: `nao-enviado`, com
-   * os bytes apagados e o número livre, para emitir de novo com a hora certa. Com `liberar`, ninguém envia a nota
-   * sozinho.
+   * handshake, servidor não confiável).
+   * - `manter` (padrão): `pendente`, com os bytes no store, e a retomada a envia. O servidor não confiável lança.
+   * - `liberar`: `nao-enviado`, com os bytes apagados e o número livre, para emitir de novo com a hora certa. Ninguém
+   *   envia a nota sozinho.
    *
    * Só na NF-e e na NFC-e, só no `emitir` que gravou os bytes, com o transporte de Node e Bun e certificado A1, e nunca
    * na emissão que pode já estar impressa (off-line, formulário de segurança, EPEC). Fora disso, vale `manter`.
@@ -670,22 +671,21 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
       }
       const doPerfil = await perfil.enviar(cliente(), registro.xml, modo, {
         naoSaiu: (e: unknown): boolean => transport !== undefined && envioNaoSaiu(e, transport),
+        liberar: opcoes.semEnvio === 'liberar',
         ...(signal === undefined ? {} : { signal }),
       });
       let d: Desfecho<P, B> = doPerfil.tipo === 'pendente' ? pendente(doPerfil, modo) : doPerfil;
-      // O abort do chamador não é falha do autorizador: não conta para a contingência automática.
-      if (!(signal?.aborted === true && d.tipo === 'pendente' && d.motivo === 'sem-resposta')) {
+      // O abort do chamador e o servidor não confiável não são falha do autorizador: não contam para a contingência
+      // automática.
+      const alheia =
+        signal?.aborted === true || (d.tipo === 'pendente' && d.causa !== undefined && !semResposta(d.causa));
+      if (!(alheia && d.tipo === 'pendente' && d.motivo === 'sem-resposta')) {
         await contingencia?.depoisDoEnvio(registro.xml, d as Desfecho, ctx, signal);
       }
       if (opcoes.situacaoPosterior === 'divergente') d = comoDivergente(d);
       // Os bytes nasceram nesta chamada, a trava ficou com ela, e o `descartar` confere que ainda está.
-      if (
-        opcoes.semEnvio === 'liberar' &&
-        modo === 'primeiro' &&
-        doPerfil.tipo === 'pendente' &&
-        doPerfil.naoSaiu === true
-      )
-        d = { documento: perfil.tipo, tipo: 'nao-enviado', id: doPerfil.id, causa: doPerfil.causa };
+      if (opcoes.semEnvio === 'liberar' && modo === 'primeiro' && doPerfil.tipo === 'pendente' && doPerfil.naoSaiu)
+        d = { documento: perfil.tipo, tipo: 'nao-enviado', id: doPerfil.id, causa: doPerfil.naoSaiu.causa };
       return await aplicarEResponder(trava, registro, d, guarda.aoDecidir);
     } finally {
       parar();

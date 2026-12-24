@@ -84,6 +84,8 @@ type DoPerfil = DesfechoDoPerfil<ProtocoloNfe, BrutoNfe>;
 /** Algum pedido de autorização destes bytes pode ter saído? */
 interface Trilha {
   saiu: boolean;
+  /** O erro do último pedido que não saiu. */
+  erro?: unknown;
 }
 
 /** `tpEmis` em que nada se imprime antes da autorização: normal, SVC-AN e SVC-RS (MOC 7.0, Visão Geral, 2.2.6). */
@@ -226,7 +228,8 @@ export function perfilNfe(
         r = await cli.autorizar(xml, env);
         trilha.saiu = true;
       } catch (e) {
-        if (env?.naoSaiu?.(e) !== true) trilha.saiu = true;
+        if (env?.naoSaiu?.(e) === true) trilha.erro = e;
+        else trilha.saiu = true;
         throw e;
       }
       // Mesmo com indSinc 1, a SEFAZ pode responder 103 e processar o lote depois: espera o recibo antes de decidir.
@@ -602,12 +605,23 @@ export function perfilNfe(
       if (modo === 'retomada')
         return decidir(await resolver(cli, xml, undefined, undefined, true, { saiu: true }, env));
       const trilha: Trilha = { saiu: false };
-      const d = await ouvirPrimeiroEnvio(cli, REGRA_DE_IMPRESSAO.nfe, async (c) =>
-        decidir(await autorizar(c, xml, true, trilha, env)),
-      );
-      if (d.tipo !== 'pendente' || d.motivo !== 'sem-resposta' || trilha.saiu) return d;
       // Na contingência em papel, a nota pode já estar impressa com esta chave: o número não se libera.
-      return SEM_PAPEL.has(d.id.charAt(34)) ? { ...d, naoSaiu: true } : d;
+      const id = chaveDe(xml);
+      const semPapel = SEM_PAPEL.has(id.charAt(34));
+      let d: DoPerfil;
+      try {
+        d = await ouvirPrimeiroEnvio(cli, REGRA_DE_IMPRESSAO.nfe, async (c) =>
+          decidir(await autorizar(c, xml, true, trilha, env)),
+        );
+      } catch (e) {
+        if (env?.liberar !== true || !semPapel || trilha.saiu || env.naoSaiu?.(e) !== true) throw e;
+        return { documento: 'nfe', tipo: 'pendente', id, motivo: 'sem-resposta', causa: e, naoSaiu: { causa: e } };
+      }
+      if (d.tipo !== 'pendente' || trilha.saiu || !semPapel) return d;
+      // A consulta recusada (108, 656) nada diz da nota. A que responde sem decidir pode estar falando de uma que existe.
+      if (d.motivo !== 'sem-resposta' && !(d.motivo === 'consulta-indefinida' && d.bruto?.tipo === 'recusado'))
+        return d;
+      return { ...d, naoSaiu: { causa: d.causa ?? trilha.erro } };
     },
   };
 }

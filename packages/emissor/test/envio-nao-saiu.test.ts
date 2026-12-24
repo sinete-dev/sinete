@@ -17,7 +17,7 @@ import {
   redirecionarParaSim,
 } from '@sinete/sefaz-sim';
 import type { Transporte } from '@sinete/transport';
-import { criarTransporte } from '@sinete/transport';
+import { criarTransporte, vincularRepasse } from '@sinete/transport';
 import type { Desfecho, TransmissaoStore } from '../src/index.ts';
 import { retomarPendentes } from '../src/index.ts';
 import type { BancoMemoria } from '../src/memoria.ts';
@@ -56,8 +56,8 @@ const nfce = (extra: Partial<DadosNfe> = {}): DadosNfe => {
   return base;
 };
 
-/** O que a frente faz com cada conexão, na ordem: `corta` antes do handshake, `engole` a resposta, ou `passa`. */
-type Vez = 'corta' | 'engole' | 'passa';
+/** O que a frente faz com cada conexão, na ordem: `corta` ou `cala` antes do handshake, `engole` a resposta, ou `passa`. */
+type Vez = 'corta' | 'cala' | 'engole' | 'passa';
 
 interface Mundo {
   readonly clock: RelogioManual;
@@ -72,7 +72,11 @@ interface Mundo {
   atraso: boolean;
   /** Pedidos de autorização que chegaram ao simulador. */
   recebidos: number;
-  emissor(extra?: Partial<EmissorNfeOpcoes>, embrulho?: (t: Transporte) => Transporte): Promise<EmissorNfe>;
+  emissor(
+    extra?: Partial<EmissorNfeOpcoes>,
+    embrulho?: (t: Transporte) => Transporte,
+    acs?: readonly string[],
+  ): Promise<EmissorNfe>;
 }
 
 async function mundo(): Promise<Mundo> {
@@ -97,6 +101,7 @@ async function mundo(): Promise<Mundo> {
     const vez = m.plano.length > 1 ? m.plano.shift() : m.plano[0];
     c.on('error', () => {});
     if (vez === 'corta') return void c.resetAndDestroy();
+    if (vez === 'cala') return void c.resume();
     const s = net.connect(https.porta, '127.0.0.1');
     let pedido = 0;
     c.on('data', (d) => {
@@ -126,7 +131,7 @@ async function mundo(): Promise<Mundo> {
     recusa: undefined,
     atraso: false,
     recebidos: 0,
-    async emissor(extra = {}, embrulho = (t) => t) {
+    async emissor(extra = {}, embrulho = (t) => t, acs = [ac.pem]) {
       const e = await criarEmissorNfe({
         pfx,
         senha: SENHA,
@@ -138,7 +143,7 @@ async function mundo(): Promise<Mundo> {
         transporte: ({ politica: _so127, ...o }) =>
           embrulho(
             redirecionarParaSim(
-              criarTransporte({ ...o, acsAdicionais: [ac.pem], manterConexao: false }),
+              criarTransporte({ ...o, acsAdicionais: acs, manterConexao: false }),
               `https://127.0.0.1:${(frente.address() as net.AddressInfo).port}`,
             ),
           ),
@@ -204,6 +209,64 @@ describe("semEnvio: 'liberar'", () => {
     expect(resumo(await e.emitir('v', nfce()))).toBe('pendente');
     expect(m.recebidos).toBe(1);
     expect(await gravada(m)).toBe(true);
+  });
+
+  test('a consulta seguinte foi recusada (108): nada saiu, e o número sai', async () => {
+    const m = await mundo();
+    m.plano = ['corta', 'passa'];
+    m.sim.definirParalisacao('108');
+    const e = await m.emissor({ semEnvio: 'liberar' });
+    expect(await e.emitir('v', nfce())).toMatchObject({ tipo: 'nao-enviado', causa: { code: 'conexao_recusada' } });
+    expect(await gravada(m)).toBe(false);
+    expect(m.recebidos).toBe(0);
+  });
+
+  test('a consulta diz que a chave existe, sem o protocolo: o número fica', async () => {
+    const m = await mundo();
+    m.plano = ['corta', 'passa'];
+    const semProtocolo = (t: Transporte): Transporte => {
+      const enviar: Transporte['enviar'] = async (p) => {
+        const r = await t.enviar(p);
+        const texto = r.texto().replace(/<cStat>\d+<\/cStat>/, '<cStat>100</cStat>');
+        return { ...r, corpo: new TextEncoder().encode(texto), texto: () => texto };
+      };
+      return vincularRepasse({ ...t, enviar }, t);
+    };
+    const d = await (await m.emissor({ semEnvio: 'liberar' }, semProtocolo)).emitir('v', nfce());
+    expect(d).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat: '100' });
+    expect(await gravada(m)).toBe(true);
+  });
+
+  test('servidor não confiável: sai `nao-enviado` com a causa, e sem a opção segue lançando, com o XML', async () => {
+    const m = await mundo();
+    const e = await m.emissor(
+      { semEnvio: 'liberar', contingencia: { automatica: true, limiteFalhas: 1 } },
+      undefined,
+      [],
+    );
+    const d = await e.emitir('v', nfce());
+    expect(d).toMatchObject({ tipo: 'nao-enviado', causa: { code: 'cadeia_servidor_nao_confiavel' } });
+    expect(await gravada(m)).toBe(false);
+    // Não conta como falha da SEFAZ: a nota seguinte continua em emissão normal.
+    expect((await e.emitir('v', nfce())).id.charAt(34)).toBe('1');
+    const semOpcao = await m.emissor({}, undefined, []);
+    await expect(semOpcao.emitir('v', nfce())).rejects.toMatchObject({ code: 'cadeia_servidor_nao_confiavel' });
+    expect(await gravada(m)).toBe(true);
+    const naImpressa = await m.emissor({ semEnvio: 'liberar' }, undefined, []);
+    const contingencia = { tpEmis: '9', dhCont: new Date(EMISSAO), xJust: 'FALHA DE COMUNICACAO COM A SEFAZ' } as const;
+    await expect(naImpressa.emitir('w', nfce({ nNF: 8, contingencia }))).rejects.toMatchObject({
+      code: 'cadeia_servidor_nao_confiavel',
+    });
+    expect(await m.store.ler('nfe', 'w')).toBeDefined();
+  });
+
+  test('abortado antes de sair: o número sai', async () => {
+    const m = await mundo();
+    const e = await m.emissor({ semEnvio: 'liberar' });
+    m.plano = ['cala'];
+    const d = await e.emitir('v', nfce(), { signal: AbortSignal.timeout(400) });
+    expect(d).toMatchObject({ tipo: 'nao-enviado', causa: { code: 'cancelado' } });
+    expect(await gravada(m)).toBe(false);
   });
 
   test('bytes de outra chamada: `emitir` de novo, `retomar` e a retomada em lote não liberam', async () => {
