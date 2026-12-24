@@ -68,6 +68,8 @@ completarRecusadoNfse(criarRecusado({ cStat: 'E1229', xMotivo: 'Xml não está u
 
 - `nfseErroPorCodigo(codigo)` (aceita espaço e minúscula), `NFSE_ERROS` (em ordem de código), `TABELA_ERROS_NFSE` (versão e planilhas de origem com URL e sha256), `NFSE_ERRO_CATEGORIAS`.
 - `dicaRejeicaoNfse(codigo)` e `completarRecusadoNfse(desfecho)`, como os equivalentes da NF-e.
+- **Leiaute 1.02:** `catalogoErrosNfse('1.02')` devolve `erros`, `tabela`, `erroPorCodigo`, `dica` e `completarRecusado` da versão. As funções acima são do 1.01. Vários códigos mudaram de sentido: o E0855 era do evento de cancelamento e passou a ser a falta do grupo do IBS e da CBS. A orientação escrita sobre o 1.01 só passa para o 1.02 quando a regra é a mesma.
+- **Produção restrita no 1.01:** a planilha dela (24/11/2026) já traz os sentidos novos de vários códigos, e o catálogo do 1.01 é o da produção (09/02/2026). Mostre o `xMotivo`, que vem da Sefin.
 
 | Campo | Conteúdo |
 |---|---|
