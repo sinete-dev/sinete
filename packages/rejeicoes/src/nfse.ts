@@ -69,6 +69,8 @@ export interface NfseErro {
   readonly nivel?: '1' | '2' | '3';
   readonly regras: readonly NfseErroRegra[];
   readonly categoria: NfseErroCategoria;
+  /** O sentido do código na resposta a um evento, quando o texto é outro que o da DPS (como no E0854 e no E0860 do 1.02). */
+  readonly noEvento?: { readonly mensagem: string; readonly categoria: NfseErroCategoria };
   /** Documento e aba da primeira regra (`Anexo I v1.01 (20260209), aba RN DPS_NFS-e`). */
   readonly fonte: string;
   /** Diagnóstico curado; presente só nos códigos revisados. */
@@ -87,6 +89,9 @@ export interface DescricaoTabelaErrosNfse {
 /** Versões do leiaute da NFS-e Nacional com catálogo próprio. */
 export type VersaoCatalogoNfse = '1.01' | '1.02';
 
+/** Documento enviado: o mesmo código pode ter um sentido na DPS e outro no evento. */
+export type DocumentoEnviadoNfse = 'dps' | 'evento';
+
 /** O catálogo de uma versão do leiaute, com as mesmas consultas das funções soltas (que são do 1.01). */
 export interface CatalogoErrosNfse {
   readonly versaoLeiaute: VersaoCatalogoNfse;
@@ -94,20 +99,41 @@ export interface CatalogoErrosNfse {
   readonly tabela: DescricaoTabelaErrosNfse;
   /** Todas as entradas, em ordem de código. */
   readonly erros: readonly NfseErro[];
-  /** Entrada para o código (`'E0312'`), ou `undefined` se não está catalogado nesta versão. */
-  readonly erroPorCodigo: (codigo: string) => NfseErro | undefined;
+  /**
+   * Entrada para o código (`'E0312'`), ou `undefined` se não está catalogado nesta versão. Com `'evento'`, o sentido é
+   * o do Anexo II, quando ele é diferente do da DPS.
+   */
+  readonly erroPorCodigo: (codigo: string, documento?: DocumentoEnviadoNfse) => NfseErro | undefined;
   /** `DicaRejeicao` do core para o código, quando há curadoria de causa e correção. */
-  readonly dica: (codigo: string) => DicaRejeicao | undefined;
+  readonly dica: (codigo: string, documento?: DocumentoEnviadoNfse) => DicaRejeicao | undefined;
   /** Preenche a `dica` de um desfecho `recusado`, como `completarRecusadoNfse`. */
   readonly completarRecusado: (desfecho: Recusado) => Recusado;
+}
+
+/** A entrada só com o sentido do Anexo II. A curadoria, escrita para a DPS, não vale nele. */
+function doEvento(e: NfseErro): NfseErro {
+  if (e.noEvento === undefined) return e;
+  const regras = e.regras.filter((r) => r.documento === 'anexo-ii');
+  const nivel = regras.flatMap((r) => r.nivel ?? []).sort()[0];
+  return {
+    codigo: e.codigo,
+    mensagem: e.noEvento.mensagem,
+    ...(nivel === undefined ? {} : { nivel }),
+    regras,
+    categoria: e.noEvento.categoria,
+    fonte: `Anexo II, aba ${regras[0]?.aba}`,
+  };
 }
 
 function criarCatalogo(versaoLeiaute: VersaoCatalogoNfse, dados: typeof table | typeof table102): CatalogoErrosNfse {
   const erros = dados.erros as readonly NfseErro[];
   const porCodigo: ReadonlyMap<string, NfseErro> = new Map(erros.map((e) => [e.codigo, e]));
-  const erroPorCodigo = (codigo: string): NfseErro | undefined => porCodigo.get(codigo.trim().toUpperCase());
-  const dica = (codigo: string): DicaRejeicao | undefined => {
-    const e = erroPorCodigo(codigo);
+  const erroPorCodigo = (codigo: string, documento: DocumentoEnviadoNfse = 'dps'): NfseErro | undefined => {
+    const e = porCodigo.get(codigo.trim().toUpperCase());
+    return documento === 'evento' && e !== undefined ? doEvento(e) : e;
+  };
+  const dica = (codigo: string, documento?: DocumentoEnviadoNfse): DicaRejeicao | undefined => {
+    const e = erroPorCodigo(codigo, documento);
     if (!e?.causaProvavel || !e.comoCorrigir) return undefined;
     return { causaProvavel: e.causaProvavel, comoCorrigir: e.comoCorrigir, fonte: e.referencia ?? e.fonte };
   };

@@ -73,11 +73,12 @@ No leiaute 1.02, vários códigos mudaram de sentido (o E0855 era de evento e pa
 
 - `CatalogoErrosNfse`: O catálogo de uma versão do leiaute, com as mesmas consultas das funções soltas (que são do 1.01). Membros: `versaoLeiaute`, `tabela`, `erros`, `erroPorCodigo`, `dica`, `completarRecusado`.
 - `DescricaoTabelaErrosNfse`: Membros: `versaoDoFormato`, `versao`, `fontes`.
-- `NfseErro`: Membros: `codigo`, `mensagem`, `mensagens`, `nivel`, `regras`, `categoria`, `fonte`, `causaProvavel`, `comoCorrigir`, `referencia`.
+- `NfseErro`: Membros: `codigo`, `mensagem`, `mensagens`, `nivel`, `regras`, `categoria`, `noEvento`, `fonte`, `causaProvavel`, `comoCorrigir`, `referencia`.
 - `NfseErroRegra`: Regra de negócio da planilha em que o código aparece. Membros: `documento`, `aba`, `linha`, `caminho`, `nivel`, `regra`.
 
 ### Tipos
 
+- `DocumentoEnviadoNfse`: Documento enviado: o mesmo código pode ter um sentido na DPS e outro no evento. `type DocumentoEnviadoNfse = 'dps' | 'evento'`
 - `NfseErroCategoria`: Categoria do erro, para agrupar tratamento e mensagens de interface. `type NfseErroCategoria = 'recepcao' | 'schema' | 'assinatura' | 'certificado' | 'cadastro' | 'parametrizacao-municipal' | 'regra-negocio' | 'duplicidade' | 'evento' | 'reforma'`
 - `VersaoCatalogoNfse`: Versões do leiaute da NFS-e Nacional com catálogo próprio. `type VersaoCatalogoNfse = '1.01' | '1.02'`
 

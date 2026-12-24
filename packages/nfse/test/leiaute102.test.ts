@@ -303,13 +303,14 @@ describe('envio', () => {
   });
 
   test('o catálogo da rejeição é o da versão do documento enviado: DPS e evento', async () => {
+    let codigo = 'E0855';
     const s = await novo();
     const cliente = criarClienteNfse({
       ...s.client.opcoes,
       transporte: {
         ...s.transport,
         enviar: () => {
-          const corpo = new TextEncoder().encode('{"erros":[{"Codigo":"E0855","Descricao":"da Sefin"}]}');
+          const corpo = new TextEncoder().encode(`{"erros":[{"Codigo":"${codigo}","Descricao":"da Sefin"}]}`);
           return Promise.resolve({
             status: 400,
             cabecalhos: {},
@@ -336,6 +337,10 @@ describe('envio', () => {
     } as const;
     expect(await catalogo(cliente.cancelar(pedido, { versaoLeiaute: '1.02' }))).toEqual(novoSentido);
     expect(await catalogo(cliente.cancelar(pedido, { versaoLeiaute: '1.01' }))).toEqual(antigo);
+    // No 1.02, a E0860 é da DPS (cIndOp) e do evento (confirmação do prestador).
+    codigo = 'E0860';
+    expect(await catalogo(cliente.autorizar(await assinada(dps(), '1.02')))).toContain('cIndOp');
+    expect(await catalogo(cliente.cancelar(pedido, { versaoLeiaute: '1.02' }))).toContain('CONFIRMAÇÃO DO PRESTADOR');
   });
 
   test('evento e consulta seguem a versão da nota informada na chamada, nos dois sentidos', async () => {

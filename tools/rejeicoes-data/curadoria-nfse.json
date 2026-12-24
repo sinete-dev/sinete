@@ -66,7 +66,7 @@
     "E1260": {
       "mesmaRegraNo102": true,
       "causaProvavel": "A versão do leiaute informada no atributo versao não é mais aceita pelo Sistema Nacional NFS-e.",
-      "comoCorrigir": "Gere o documento com a versão vigente do leiaute (hoje 1.01) e o schema correspondente.",
+      "comoCorrigir": "Gere o documento numa versão do leiaute que o Sistema Nacional NFS-e aceita no ambiente e na data do envio, com o schema correspondente.",
       "referencia": "Anexo I v1.01 (20260209), aba RN DPS_NFS-e, linha 2; Anexo II v1.01 (20260122), aba RN EVENTO_PED.REG.EVENTO, linha 2"
     },
     "E1268": {

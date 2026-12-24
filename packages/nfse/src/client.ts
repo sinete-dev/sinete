@@ -395,7 +395,8 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
     const versao = versaoDe(root);
     const res = await enviar('sefin', `/nfse/${chave}/eventos`, body, opcoes, 'evento', versao);
     const json = lerJson(res.texto());
-    if (res.status >= 400 && res.status < 500) return rejeicao(json, res.status, 'evento', { versao });
+    if (res.status >= 400 && res.status < 500)
+      return rejeicao(json, res.status, 'evento', { versao, documento: 'evento' });
     if ((res.status !== 200 && res.status !== 201) || json === undefined) throw foraDoContrato('evento', res);
     const xml = await descomprimirGzipBase64(exigirTexto(json, 'eventoXmlGZipB64', 'evento'), 'eventoXmlGZipB64');
     const ev = lerEvento(xml, 'evento');

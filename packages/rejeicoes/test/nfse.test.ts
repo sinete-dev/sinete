@@ -129,6 +129,15 @@ describe('catálogo por versão do leiaute', () => {
   });
 
   test('fontes e formato do 1.02', () => {
+    // O mesmo código, com um sentido na DPS e outro no evento.
+    expect(v102.erroPorCodigo('E0860')).toMatchObject({ categoria: 'reforma' });
+    const noEvento = v102.erroPorCodigo('E0860', 'evento');
+    expect(noEvento).toMatchObject({ codigo: 'E0860', categoria: 'evento', nivel: '1' });
+    expect(noEvento?.mensagem).toContain('CONFIRMAÇÃO DO PRESTADOR');
+    expect(noEvento?.regras.every((r) => r.documento === 'anexo-ii')).toBe(true);
+    expect(v102.erroPorCodigo('E0312', 'evento')).toBe(v102.erroPorCodigo('E0312'));
+    expect(v102.dica('E0860', 'evento')).toBeUndefined();
+    expect(v102.dica('E1260')?.comoCorrigir).not.toContain('1.01');
     expect(v102.tabela.fontes.map((f) => f.versao)).toEqual(['1.02 (20261210)', '1.02 (20261208)']);
     expect(v102.erros.length).toBeGreaterThan(v101.erros.length);
     let anterior = '';

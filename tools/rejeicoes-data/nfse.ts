@@ -286,6 +286,16 @@ for (const code of [...byCode.keys()].sort()) {
         : `${e.fonte}, linha ${first.linha}${first.caminho === undefined ? '' : ` (${first.caminho})`}`;
     Object.assign(e, { causaProvavel: cur.causaProvavel, comoCorrigir: cur.comoCorrigir, referencia });
   }
+  // O mesmo código com um sentido na DPS (Anexo I) e outro no evento (Anexo II): só o 1.02 tem.
+  const doEvento = fs.filter((f) => f.regra.documento === 'anexo-ii');
+  const daDps = new Set(fs.filter((f) => f.regra.documento === 'anexo-i').map((f) => f.mensagem));
+  const outroSentido = doEvento.filter((f) => !daDps.has(f.mensagem));
+  if (versaoDoLeiaute === '1.02' && daDps.size > 0 && outroSentido.length > 0) {
+    const primeira = outroSentido[0] as Found;
+    Object.assign(e, {
+      noEvento: { mensagem: primeira.mensagem, categoria: categoria(doEvento, primeira.regra.nivel) },
+    });
+  }
   if (e.mensagem === '') throw new Error(`${code} sem mensagem oficial`);
   result.push(e);
 }
