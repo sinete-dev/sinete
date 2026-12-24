@@ -78,6 +78,20 @@ describe.each([...CASOS])('$nome', ({ doc, antes, repetido, evento, pedir }) => 
     expect(m.eventos(d.id)).toEqual([evento]);
   });
 
+  test('999 depois de registrar, e a consulta não mostra nem o documento (217): pendente', async () => {
+    const m = mundo(doc, certs);
+    const p = await m.processo();
+    const d = await p.emitir();
+    const nProt = d.tipo === 'autorizado' ? ((d.protocolo as { nProt?: string }).nProt ?? '') : '';
+    m.clock.avancar(60_000);
+    const consultas: Falha[] = Array<Falha>(antes).fill('ok');
+    m.falhas = [...consultas, '999-depois', 'recusa 217'];
+    expect(await pedir(p, d.id, nProt)).toMatchObject({ tipo: 'pendente', cStat: '999' });
+    m.falhas = [];
+    expect(await pedir(p, d.id, nProt)).toMatchObject({ tipo: 'registrado', recuperado: true });
+    expect(m.eventos(d.id)).toEqual([evento]);
+  });
+
   test('999 sem registrar: pendente, e o mesmo pedido registra o evento', async () => {
     const m = mundo(doc, certs);
     const p = await m.processo();

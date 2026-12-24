@@ -22,7 +22,7 @@ else agendarNovaTentativa(chave, r.motivo);
 
 - **Sequência.** Cada nova CC-e da mesma nota substitui a anterior e leva o número sequencial seguinte (`nSeqEvento` de 1 a 20). Inclua no texto as correções anteriores que devem continuar valendo. O sinete lança `ErroDeConfiguracao` antes do envio se o sequencial não for inteiro ou estiver fora desse intervalo. A Secretaria da Fazenda (SEFAZ) rejeita sequencial repetido com o código 573 (duplicidade de evento). O código 594 corresponde à rejeição por sequencial acima do permitido, mas o sinete impede esse envio na validação local.
 - **Texto.** `xCorrecao` deve ter de 15 a 1000 caracteres, conforme o schema do evento no pacote PL_010d. Fora desse intervalo, o sinete lança `ErroDeValidacao` antes do envio.
-- **Autorizador.** A CC-e vai sempre ao autorizador da unidade federativa (UF), mesmo quando a nota foi autorizada pela SEFAZ Virtual de Contingência (SVC), usada como alternativa ao autorizador habitual.
+- **Autorizador.** A CC-e vai sempre ao autorizador da unidade federativa (UF), mesmo quando a nota foi autorizada pela SEFAZ Virtual de Contingência (SVC), usada como alternativa ao autorizador habitual. O emissor também procura a carta registrada na UF. No cliente, use `consultar(chave, undefined, { naUf: true })`.
 - O retorno é um `DesfechoEvento`, o mesmo do `cancelar`: `registrado` traz o `evento` e o `procEvento` (o XML do evento com a resposta da SEFAZ); `recusado` traz `cStat`, `xMotivo` e, quando o catálogo tem, a `dica`; `pendente` diz que ainda não se sabe se a SEFAZ registrou a correção. O campo `recuperado` do `registrado` indica que o evento veio da consulta da chave, e não da resposta do pedido.
 
 ## Quando o pedido fica sem resposta

@@ -364,3 +364,21 @@ describe('criarEmissorNfse contra a NFS-e simulada, HTTPS com mTLS', () => {
     expect(s.sim.inspecao.eventos(chave)).toHaveLength(1);
   });
 });
+
+test('E0840 com a substituição na consulta: recusado, mesmo que a consulta de outro evento falhe', async () => {
+  let cair = false;
+  const s = await cenario({}, (caminho) => {
+    if (cair && caminho.includes('/eventos/305101/')) throw new ErroTransporte('falha_rede', 'sem resposta');
+  });
+  const original = await s.emissor.emitir('n-1', dps());
+  if (original.tipo !== 'autorizado') throw new Error(original.tipo);
+  const chave = original.protocolo.chaveAcesso;
+  const nova = await s.emissor.substituir('n-2', {
+    ...dps({ nDPS: '2' }),
+    substituicao: { chSubstda: chave, cMotivo: '99', xMotivo: 'Valor do servico corrigido' },
+  });
+  expect(nova.tipo).toBe('autorizado');
+  cair = true;
+  const d = await s.emissor.cancelar({ chave, cMotivo: '1', xMotivo: 'Erro na emissao da nota' });
+  expect([d.tipo, d.cStat]).toEqual(['recusado', 'E0840']);
+});

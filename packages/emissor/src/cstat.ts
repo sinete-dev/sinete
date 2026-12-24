@@ -127,6 +127,11 @@ export function consultaSemResposta(
   return c.tipo === 'recusado' && IMPRESSOS[tipo].podePassar.has(c.cStat);
 }
 
+/** A consulta não acha a chave. Logo depois de a SEFAZ autorizar, pode ser só atraso dela. */
+export function naoConsta(tipo: 'nfe' | 'mdfe', c: { readonly tipo: string; readonly cStat: string }): boolean {
+  return c.tipo === 'recusado' && tabela[tipo].naoConsta.includes(c.cStat);
+}
+
 /**
  * A regra só olha o próprio documento: todo envio destes bytes recebe a mesma recusa. Um código fora daqui, inclusive o
  * que ninguém conhece, não prova nada do envio anterior (`docs/adr/0010-caminhos-que-apagam.md`, grupo C).

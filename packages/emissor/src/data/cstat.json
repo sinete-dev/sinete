@@ -7,6 +7,7 @@
     "desativada": ["114"]
   },
   "nfe": {
+    "naoConsta": ["217"],
     "doConteudo": {
       "206": "3B08-100",
       "220": "E02-20",
@@ -366,6 +367,7 @@
     "paralisado": ["108", "109"]
   },
   "mdfe": {
+    "naoConsta": ["217"],
     "doConteudo": {
       "210": "F68",
       "227": "F03",

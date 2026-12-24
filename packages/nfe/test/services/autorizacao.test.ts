@@ -924,6 +924,21 @@ describe('recuperarEventoRegistrado com respostas sintéticas', () => {
     expect((await recuperarEventoRegistrado(c, ch, '110110', 3)).registrado).toBe(false);
   });
 
+  test('nota autorizada na SVC: a CC-e se procura na UF, que a recebeu, e o cancelamento, na SVC', async () => {
+    const ch = chave({ nNF: 54, tpEmis: '6' });
+    const consulta = (): string => soap(retConsSitNFe({ cStat: '100', chNFe: ch, inner: protNFe({ chNFe: ch }) }));
+    const t = fakeTransport(consulta(), consulta(), consulta(), consulta());
+    const { c } = await client(t);
+    const servico = 'NfeConsultaProtocolo' as const;
+    const uf = nfeEndpoint({ ambiente: 'homologacao', servico, uf: 'SP' }).url;
+    const svc = nfeEndpoint({ ambiente: 'homologacao', servico, autorizador: 'SVC-AN' }).url;
+    await recuperarEventoRegistrado(c, ch, '110110', 1);
+    await recuperarEventoRegistrado(c, ch, '110111');
+    await c.consultar(ch);
+    await c.consultar(ch, undefined, { naUf: true });
+    expect(t.requests.map((r) => r.url)).toEqual([uf, svc, svc, uf]);
+  });
+
   test('consulta que não decide volta registrado false com o desfecho', async () => {
     const ch = chave({ nNF: 52 });
     const t = fakeTransport(soap(retConsSitNFe({ cStat: '656', xMotivo: 'Consumo indevido', chNFe: ch })));

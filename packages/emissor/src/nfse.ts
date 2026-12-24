@@ -407,19 +407,19 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
       return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto };
     // A E0840 diz que algum evento já está na nota. Se a consulta mostra outro que impede o cancelamento, é ele. Se não
     // mostra nenhum, ela pode estar atrasada, e o evento pode ser o próprio cancelamento.
-    let outros: readonly RecuperacaoEvento[];
-    try {
-      outros = await Promise.all(
-        impedemCancelamentoNfse.map((tp) => recuperarEventoRegistrado(base.cliente, chave, tp, 1, env)),
-      );
-    } catch (e) {
-      const f = falhaSemResposta(e, env?.signal);
-      if (f === undefined) throw e;
+    const outros = await Promise.allSettled(
+      impedemCancelamentoNfse.map((tp) => recuperarEventoRegistrado(base.cliente, chave, tp, 1, env)),
+    );
+    // Um evento achado decide, mesmo que a consulta de outro tenha falhado.
+    if (outros.some((o) => o.status === 'fulfilled' && o.value.registrado))
+      return eventoRecusado<EventoRegistrado, ResultadoNfse<EventoRegistrado>>(falha, falha);
+    for (const o of outros) {
+      if (o.status === 'fulfilled') continue;
+      const f = falhaSemResposta(o.reason, env?.signal);
+      if (f === undefined) throw o.reason;
       return { tipo: 'pendente', motivo: 'sem-resposta', causa: causaDaPendencia(env?.signal, f), bruto };
     }
-    if (!outros.some((o) => o.registrado))
-      return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto };
-    return eventoRecusado<EventoRegistrado, ResultadoNfse<EventoRegistrado>>(falha, falha);
+    return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto };
   }
 
   async function cancelar(p: CancelamentoNfseEmissor, env?: OperacaoNfseOpcoes): Promise<DesfechoCancelamentoNfse> {

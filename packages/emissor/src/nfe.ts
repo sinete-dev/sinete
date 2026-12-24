@@ -55,6 +55,7 @@ import {
   manterImpresso,
   manterIndefinido,
   manterReenviado,
+  naoConsta,
   recusaDoRecibo,
 } from './cstat.ts';
 import type { PdfNfeOpcoes } from './da.ts';
@@ -677,9 +678,9 @@ export async function criarEmissorNfe(opcoes: EmissorNfeOpcoes): Promise<Emissor
       !porSubstituicao(c);
     if (semEvento || consultaSemResposta('nfe', c))
       return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
-    // O pedido diz que o evento pode existir (573, 580 ou 999), e a consulta mostra a nota autorizada sem ele: ela pode
-    // estar atrasada. O mesmo pedido, depois, recupera o evento ou o registra.
-    if (!rec.registrado && c.tipo === 'autorizado' && c.valor.situacao === 'autorizada')
+    // O pedido diz que o evento pode existir (573, 580 ou 999), e a consulta mostra a nota autorizada sem ele, ou ainda
+    // nem a nota: ela pode estar atrasada. O mesmo pedido, depois, recupera o evento ou o registra.
+    if (!rec.registrado && ((c.tipo === 'autorizado' && c.valor.situacao === 'autorizada') || naoConsta('nfe', c)))
       return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto: c };
     return eventoRecusado(falha, c);
   }
