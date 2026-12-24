@@ -954,7 +954,7 @@ export interface ImpostosItem {
   readonly cofins?: PisCofins;
   readonly cofinsSt?: PisCofinsSt;
   readonly icmsUfDest?: IcmsUfDest;
-  /** Imposto Seletivo, repassado como veio (sem cálculo nesta versão). */
+  /** Imposto Seletivo, repassado como veio (sem cálculo nesta versão). A falta e o `vIS` errado geram `AvisoNfe`. */
   readonly is?: TIS;
   readonly ibsCbs?: IbsCbsItem;
 }

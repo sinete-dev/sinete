@@ -442,7 +442,7 @@ const nfe = await criarEmissorNfe({
 - **Operação de fevereiro emitida em março.** O regime vale pelo fato gerador. A NT olha a emissão, e a recusa prevista sai em `recusasPelaNt`.
 - **Operação de dezembro emitida em janeiro.** O cálculo usa as alíquotas de 2026, e só o regime `'2026'` monta a nota. Nos outros dois, a montagem recusa, como a NT.
 - **Combustível com tributação monofásica.** No grupo pronto, a montagem compara só a forma da CBS com o regime: `gCBSMonoAdValorem` com a CBS de 2026, `gCBSMonoAdRem` com a de 2027. A forma trocada gera `ibscbs_regime_divergente`. Os valores e o IBS monofásico não são comparados, e quem calcula precisa conferi-los.
-- **Imposto Seletivo.** O regime não trata dele. O `vIS` informado soma no total desde 01/01/2027, pela NT, embora a decisão do STF também adie a cobrança. Não informe o grupo antes de 01/03/2027.
+- **Imposto Seletivo.** O regime não trata dele. O `vIS` informado soma no total desde 01/01/2027, pela NT, embora a decisão do STF também adie a cobrança. Não informe o grupo antes de 01/03/2027. Veja [Imposto Seletivo](#imposto-seletivo-grupo-is-por-ncm).
 - **Pagamento.** No regime `'2027'`, o total da NFC-e inclui IBS e CBS desde 01/01, e o caixa precisa cobrar esse valor.
 - **Uso avulso.** `calcular`, `validar`, `dataset.em` e os provedores de alíquota recebem o regime à parte. Passe o mesmo valor em todos.
 - **Prévia.** `montarNfe` fora do emissor não conhece as opções dele. Repita `regimeDaVirada`, ou a prévia sai diferente da nota.
@@ -526,6 +526,18 @@ O que as Fazendas já publicaram, conferido em 23/12/2026. A lista ajuda na conv
 | RO | incluem a partir de 2027, em resposta que não vale como consulta formal | [Pedido de informação ao Estado](https://esic.cge.ro.gov.br/Pedido/Detalhes/a40064e8-0e69-460b-bfbc-9645f820abd6), respondido em 11/12/2025 |
 | SC | incluem a partir de 2027, a depender do Projeto de Lei Complementar 16/2025 | [Ofício GABS/SEF 596/2026 e Informação GETRI 113/2026](https://portalelegis.alesc.sc.gov.br/documentos/4jbbg), de julho de 2026 |
 | SP | incluem quando forem exigíveis | Respostas à Consulta [33083/2026](https://legislacao.fazenda.sp.gov.br/Paginas/RC33083_2026.aspx), de 04/02/2026, e [40123/2026](https://legislacao.fazenda.sp.gov.br/Paginas/RC40123_2026.aspx), de 06/11/2026 |
+
+## Imposto Seletivo: grupo `IS` por NCM
+
+A partir de 15/03/2027 a SEFAZ recusa a NF-e modelo 55 que tem um NCM sujeito ao Imposto Seletivo e não leva o grupo `IS` no item (NT 2026.013 v1.00, regra UB01-30, rejeição 1013). Vale também para quem revende bebida, veículo ou cigarro já tributado. Em homologação, a regra vale desde 25/01/2027, e a tabela de NCM começa em 02/02/2027. O sinete não calcula o imposto nem escolhe o código: informe o grupo em `impostos.is`, e ele segue para o XML como veio.
+
+- **Falta do grupo.** A nota emitida a partir de 01/03/2027, início da cobrança, sai com o aviso `is_exigido`, os números dos itens e a data da recusa. Em homologação, o aviso começa em 02/02/2027.
+- **Revenda.** Quem revende bem já tributado usa `CSTIS: '410'` e `cClassTribIS: '410003'`, sem valores. Confirme o código com a contabilidade.
+- **Quem não precisa.** A NFC-e, o MEI, a entrada de importação (CFOP 3xxx) e as notas de crédito e de débito que a regra dispensa não geram o aviso. A devolução e o complemento de nota emitida antes de fevereiro de 2027 também não.
+- **Produtor rural.** Ele é dispensado pelo cadastro na SEFAZ, que o sinete não vê. Quem emite com CPF não recebe o aviso. O produtor com CNPJ recebe, e pode desconsiderá-lo.
+- **Valor informado.** O `vIS` é comparado com `vBCIS` × `pIS` mais `qTrib` × `adRemIS`, com um centavo de tolerância. A diferença gera o aviso `is_valor_divergente`. A SEFAZ não confere essa conta, e a nota errada é autorizada. Com redução ou suspensão (`CSTIS` 200 e 550), só o valor acima da conta cheia gera o aviso.
+
+Os avisos vêm em `avisos` na nota montada e não impedem a emissão. A lista de NCM é a da tabela NCMIS do Informe Técnico 2026.004 v1.00. Nela, fumo e minérios têm vigência só até 31/12/2027.
 
 ## Chegar ao CST e ao `cClassTrib`
 
