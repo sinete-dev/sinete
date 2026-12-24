@@ -186,6 +186,67 @@ describe('grupos do ICMS', () => {
     expect(icmsDe(n).ICMS15?.vICMSMonoReten).toBe('52.27');
   });
 
+  describe('15 com o vICMSMonoReten informado diferente da conta: aviso, e o valor continua na nota', () => {
+    const CODIGO = 'retencao_monofasica_divergente';
+    const avisosDe = (n: NfeMontada) => (n.avisos ?? []).filter((a) => a.code === CODIGO);
+    const informado = (vICMSMonoReten: string, extra: Partial<Icms> = {}) =>
+      ({ ...CST15, vICMSMonoReten, ...extra }) as Icms;
+
+    test.each([
+      // Com o fator (N41-20), a conta dá 52,26. Sem ele (N41-10), 156,80.
+      ['820101034', '156.80', true],
+      ['820101034', '52.28', true],
+      ['820101034', '52.24', true],
+      ['820101034', '52.27', false],
+      ['820101034', '52.25', false],
+      ['820101034', '52.26', false],
+      ['210203001', '52.26', true],
+      ['210203001', '156.80', false],
+    ])('código ANP %s com %s: aviso %p', async (cProdANP, valor, avisa) => {
+      const n = await comCombustivel(cProdANP, informado(valor));
+      expect(icmsDe(n).ICMS15?.vICMSMonoReten).toBe(valor);
+      expect(avisosDe(n).map((a) => a.itens)).toEqual(avisa ? [[1]] : []);
+    });
+
+    test('sem o valor informado, ou sem a quantidade retida, não há aviso', async () => {
+      expect(avisosDe(await comCombustivel('820101034'))).toEqual([]);
+      // Sem a quantidade, a regra não compara: a falta dela é outra rejeição (N39a-10, 768).
+      const { qBCMonoReten: _q, ...semQuantidade } = CST15;
+      expect(avisosDe(await comCombustivel('820101034', { ...semQuantidade, vICMSMonoReten: '10' }))).toEqual([]);
+    });
+
+    test('só a nota normal cita a rejeição 964; nas outras finalidades a SEFAZ não confere', async () => {
+      const normal = avisosDe(await comCombustivel('820101034', informado('156.80')));
+      expect(normal[0]?.mensagem).toContain('rejeição 964');
+      const referenciadas = [{ refNFe: '35260911222333000181550010000001221000001225' }];
+      for (const finNFe of ['2', '3', '4'] as const) {
+        const n = await comCombustivel('820101034', informado('156.80'), { finNFe, referenciadas });
+        expect(icmsDe(n).ICMS15?.vICMSMonoReten).toBe('156.80');
+        expect(avisosDe(n)).toHaveLength(1);
+        expect(avisosDe(n)[0]?.mensagem).not.toContain('rejeição 964');
+      }
+    });
+
+    test('com pRedAdRem, compara com a conta sem a redução, como o texto da N41-10 e da N41-20', async () => {
+      const reducao = { pRedAdRem: '10', motRedAdRem: '1', vICMSMono: '963.20' } as Partial<Icms>;
+      expect(avisosDe(await comCombustivel('820101034', informado('47.03', reducao)))).toHaveLength(1);
+      expect(avisosDe(await comCombustivel('820101034', informado('52.26', reducao)))).toEqual([]);
+    });
+
+    test('um aviso só, com os números dos itens que divergem', async () => {
+      const base = item({}, informado('156.80'));
+      const comb = { cProdANP: '820101034', descANP: 'COMBUSTIVEL', UFCons: 'SP' as const };
+      const com = (icms: Icms) => ({
+        produto: { ...base.produto, especifico: { comb } },
+        impostos: { ...base.impostos, icms },
+      });
+      const itens = [com(informado('156.80')), com(informado('52.26')), com(informado('1'))];
+      const r = await montarNfe(nota({ itens, destinatario: DEST_CONTRIBUINTE }), opcoes());
+      if (!r.ok) throw new Error(JSON.stringify(r.ocorrencias, null, 1));
+      expect(avisosDe(r.valor).map((a) => a.itens)).toEqual([[1, 3]]);
+    });
+  });
+
   test('15 com pRedAdRem exige os valores informados (a conta com redução não é derivada)', async () => {
     const issues = await issuesDe({
       CST: '15',
