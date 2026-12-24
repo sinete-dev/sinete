@@ -144,6 +144,17 @@ export interface OperacaoNfseOpcoes extends EnvioOpcoes {
   readonly versaoLeiaute?: VersaoLeiauteNfse;
 }
 
+/** Opções da consulta da DPS. */
+export interface ConsultaDpsOpcoes extends OperacaoNfseOpcoes {
+  /**
+   * `true`: o 404 só vale como "a DPS não gerou NFS-e" com o corpo vazio ou em JSON. Com outro corpo, como a página de
+   * erro do servidor web para rota fora do ar, lança `ErroRespostaInvalida`. Use antes de apagar a DPS ou de liberar o
+   * número. Padrão `false`: qualquer 404 é ausência, o que basta para reenviar os mesmos bytes, porque a Sefin recusa a
+   * DPS que já gerou NFS-e (E0014).
+   */
+  readonly ausenciaConfirmada?: boolean;
+}
+
 export interface ClienteNfse {
   /** As opções com que o cliente foi criado, como `ClienteNfe.opcoes` e `ClienteMdfe.opcoes`. */
   readonly opcoes: ClienteNfseOpcoes;
@@ -161,7 +172,7 @@ export interface ClienteNfse {
   /** Chave da NFS-e gerada a partir da DPS de Id `idDps`, ou `undefined` se a DPS não gerou NFS-e. */
   consultarDps(
     idDps: string,
-    opcoes?: OperacaoNfseOpcoes,
+    opcoes?: ConsultaDpsOpcoes,
   ): Promise<{ readonly idDps: string; readonly chaveAcesso: string } | undefined>;
   /** Registra um pedido de evento já assinado. */
   registrarEvento(pedidoAssinado: string, opcoes?: EnvioOpcoes): Promise<ResultadoNfse<EventoRegistrado>>;
@@ -341,7 +352,7 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
       lida.versao,
     );
     const json = lerJson(res.texto());
-    if (res.status >= 400 && res.status < 500) return rejeicao(json, res.status, operacao);
+    if (res.status >= 400 && res.status < 500) return rejeicao(json, res.status, operacao, { versao: lida.versao });
     if ((res.status !== 200 && res.status !== 201) || json === undefined) throw foraDoContrato(operacao, res);
     const chaveAcesso = exigirTexto(json, 'chaveAcesso', operacao);
     const { xml, nfse } = await nfseDe(json, operacao);
@@ -356,7 +367,7 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
       chaveAcesso,
       idDps: lida.id,
       xml,
-      alertas: mensagens(json, 'alertas'),
+      alertas: mensagens(json, 'alertas', lida.versao),
       dataHoraProcessamento: texto(json, 'dataHoraProcessamento'),
       versaoAplicativo: texto(json, 'versaoAplicativo'),
     });
@@ -381,9 +392,11 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
     const chave = textoDe(ch);
     conferirChave(chave);
     const body = { pedidoRegistroEventoXmlGZipB64: await comprimirGzipBase64(pedido) };
-    const res = await enviar('sefin', `/nfse/${chave}/eventos`, body, opcoes, 'evento', versaoDe(root));
+    const versao = versaoDe(root);
+    const res = await enviar('sefin', `/nfse/${chave}/eventos`, body, opcoes, 'evento', versao);
     const json = lerJson(res.texto());
-    if (res.status >= 400 && res.status < 500) return rejeicao(json, res.status, 'evento');
+    if (res.status >= 400 && res.status < 500)
+      return rejeicao(json, res.status, 'evento', { versao, documento: 'evento' });
     if ((res.status !== 200 && res.status !== 201) || json === undefined) throw foraDoContrato('evento', res);
     const xml = await descomprimirGzipBase64(exigirTexto(json, 'eventoXmlGZipB64', 'evento'), 'eventoXmlGZipB64');
     const ev = lerEvento(xml, 'evento');
@@ -436,12 +449,17 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
 
     async consultarDps(
       idDps: string,
-      opcoes?: OperacaoNfseOpcoes,
+      opcoes?: ConsultaDpsOpcoes,
     ): Promise<{ readonly idDps: string; readonly chaveAcesso: string } | undefined> {
       if (!/^DPS\d{8}[0-9A-Z]{14}\d{20}$/.test(idDps)) throw new ErroDeConfiguracao(`Id de DPS inválido: ${idDps}`);
       const res = await enviar('sefin', `/dps/${idDps}`, undefined, opcoes, 'consultarDps', opcoes?.versaoLeiaute);
-      if (res.status === 404) return undefined;
       const json = lerJson(res.texto());
+      if (res.status === 404) {
+        if (opcoes?.ausenciaConfirmada === true && json === undefined && res.texto().trim() !== '') {
+          throw foraDoContrato('consultarDps', res);
+        }
+        return undefined;
+      }
       if (res.status !== 200 || json === undefined) throw foraDoContrato('consultarDps', res);
       const chaveAcesso = exigirTexto(json, 'chaveAcesso', 'consultarDps');
       conferirChave(chaveAcesso);
@@ -594,17 +612,18 @@ function digestDaDps(xml: string): string | undefined {
  *
  * `anterior` é o desfecho do envio, quando houve um. Com a E0014 (a Sefin diz que a DPS já gerou NFS-e), a DPS que a
  * consulta não acha é `indefinida`, não `reenviar`: o reenvio voltaria E0014 de novo. `opcoes.signal` cancela as
- * consultas (lança o `ErroTransporte` com `code: 'cancelado'`).
+ * consultas (lança o `ErroTransporte` com `code: 'cancelado'`). Se `reenviar` for motivo para apagar a DPS, passe
+ * `opcoes.ausenciaConfirmada`.
  */
 export async function resolverEnvioSemResposta(
   cliente: ClienteNfse,
   dpsAssinada: string,
   anterior?: ResultadoNfse<NfseGerada>,
-  opcoes?: EnvioOpcoes,
+  opcoes?: Pick<ConsultaDpsOpcoes, 'signal' | 'ausenciaConfirmada'>,
 ): Promise<ResolucaoEnvio> {
   const { id, tpAmb, versao } = lerDps(dpsAssinada);
   // A consulta vai ao endereço para onde esta DPS foi, mesmo que o cliente já esteja na outra versão.
-  const consulta: OperacaoNfseOpcoes = { ...opcoes, versaoLeiaute: versao };
+  const consulta: ConsultaDpsOpcoes = { ...opcoes, versaoLeiaute: versao };
   // O Id da DPS não carrega o ambiente: série e número repetidos em produção e em homologação dariam outra NFS-e.
   if (tpAmb !== tpAmbDoAmbiente(cliente.ambiente)) {
     throw new ErroDeConfiguracao(

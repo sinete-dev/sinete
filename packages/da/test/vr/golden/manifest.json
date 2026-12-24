@@ -55,7 +55,7 @@
       "paginas": 1
     },
     "nfce": {
-      "sha256": "77fd39566871c2cd216965b44bf5a89a7952bb34031338919c7ae185a62606f6",
+      "sha256": "79a516d09c77da4b732629cbef2fb24e99858d14e32eb15b454dcace2074de50",
       "paginas": 1,
       "poppler": "24.02.0"
     },
@@ -204,6 +204,26 @@
     },
     "danfse-textos-longos": {
       "sha256": "e2e365348ab8996458e173c967e854065bc794d6b2c5735eca6dd01212dc6e11",
+      "paginas": 1,
+      "poppler": "24.02.0"
+    },
+    "danfse-especial-locacao": {
+      "sha256": "80a425524fbe3cc713b99cf9169dba35a09cce3c65b277f11bf0b99ce1a4425e",
+      "paginas": 1,
+      "poppler": "24.02.0"
+    },
+    "danfse-especial-bens-moveis": {
+      "sha256": "9a99b9e7e0a6dd5bbc8a700f8a7b098a586fc916089f0be310723640fcd5529c",
+      "paginas": 1,
+      "poppler": "24.02.0"
+    },
+    "danfse-especial-condominio": {
+      "sha256": "12021e9922899ea15f9110ede36a473d8bbda9c58715ca67d899dbaf4ca60aba",
+      "paginas": 1,
+      "poppler": "24.02.0"
+    },
+    "danfse-especial-listas-no-limite": {
+      "sha256": "5a3521dcb906ee80a2b64d260164de943ca85ae9a48da8163d1d829eeafdee68",
       "paginas": 1,
       "poppler": "24.02.0"
     },

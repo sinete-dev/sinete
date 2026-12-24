@@ -30,13 +30,13 @@
   },
   "it": {
     "classTrib": {
-      "id": "it-2025.002-v1.71-cclasstrib",
-      "title": "IT 2025.002 v1.71: Tabela de Classificação Tributária do IBS e CBS (CST e cClassTrib)",
-      "version": "v1.71",
-      "date": "2026-10-30",
-      "url": "https://dfe-portal.svrs.rs.gov.br/DFE/DownloadArquivoEstatico/?sistema=DFE&tipoArquivo=12&nomeArquivo=Tabela%20IT%202025.002%20v.1.71%20-%20cClassTrib.xlsx",
-      "filename": "Tabela IT 2025.002 v.1.71 - cClassTrib.xlsx",
-      "sha256": "d104ce4df4d2fd8ea6329ce794d8d8ce03855f3adc1692b99f5446d87c4c71f8"
+      "id": "it-2025.002-v1.80-cclasstrib",
+      "title": "IT 2025.002 v1.80: Tabela de Classificação Tributária do IBS e CBS (CST e cClassTrib)",
+      "version": "v1.80",
+      "date": "2026-12-23",
+      "url": "https://dfe-portal.svrs.rs.gov.br/DFE/DownloadArquivoEstatico/?sistema=DFE&tipoArquivo=12&nomeArquivo=IT%202025.002%20v.1.80%20-%20cClassTrib.xlsx",
+      "filename": "IT 2025.002 v.1.80 - cClassTrib.xlsx",
+      "sha256": "e4cbe31a983f60e11dc14f377b0b417a1a3732915029040a75c2a8fe9d27e007"
     },
     "credPres": {
       "id": "it-2025.002-v1.70-ccredpres",

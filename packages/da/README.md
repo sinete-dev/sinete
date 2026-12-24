@@ -1,8 +1,8 @@
 # Documentos auxiliares: DANFE, DANFC-e, DAMDFE, DACCe, DANFSe
 
-`@sinete/da`: os documentos auxiliares dos DF-e a partir do XML autorizado, em PDF e em HTML/SVG. DANFE da NF-e (retrato, paisagem, Simplificado, Simplificado - Etiqueta e Simplificado Tipo 2), DANFC-e (o DANFE NFC-e), DAMDFE, DACCe e DANFSe v2 da NFS-e Nacional; o DACTE entra aqui quando chegar. Roda em Node (`^20.19.0 || >=22.12.0`), Bun, Deno e no browser, sem browser headless, sem fonte embutida e sem dependência nativa. A mesma entrada gera os mesmos bytes em qualquer runtime.
+`@sinete/da`: os documentos auxiliares dos DF-e a partir do XML autorizado, em PDF e em HTML/SVG. DANFE da NF-e (retrato, paisagem, Simplificado, Simplificado - Etiqueta e Simplificado Tipo 2), DANFC-e (o DANFE NFC-e), DAMDFE, DACCe e DANFSe v2.1 da NFS-e Nacional; o DACTE entra aqui quando chegar. Roda em Node (`^20.19.0 || >=22.12.0`), Bun, Deno e no browser, sem browser headless, sem fonte embutida e sem dependência nativa. A mesma entrada gera os mesmos bytes em qualquer runtime.
 
-Status: pré-alfa, API instável até a 1.0.
+Status: 0.x, com mudanças de API possíveis até a 1.0.
 
 ## Um subpath por documento
 
@@ -13,7 +13,7 @@ Status: pré-alfa, API instável até a 1.0.
 | `@sinete/da/mdfe` | `damdfe`: DAMDFE, sem nenhum layout nem schema da NF-e |
 | `@sinete/da/cce` | `dacce`: DACCe da Carta de Correção |
 | `@sinete/da/evento` | `daEvento`: documento auxiliar de qualquer evento registrado da NF-e, da NFC-e e do MDF-e, por uma chamada só; leva os schemas da NF-e e do MDF-e, sem layout de DANFE nem de DAMDFE |
-| `@sinete/da/nfse` | `danfse`: DANFSe v2 da NFS-e Nacional, sem nenhum layout nem schema da NF-e |
+| `@sinete/da/nfse` | `danfse`: DANFSe v2.1 da NFS-e Nacional, sem nenhum layout nem schema da NF-e |
 | `@sinete/da` | o que é comum: `gerarPdf`, `gerarHtml`, `gerarSvg`, o modelo `Documento`, `ErroDa`, CODE-128 e QR Code |
 
 Cada subpath reexporta os renderizadores, então um import basta. Quem importa só `@sinete/da/mdfe` ou `@sinete/da/nfse` não leva ao bundle o layout nem o schema da NF-e: `test/subpaths.test.ts` confere isso no fonte e a smoke confere no pacote publicado, com o `@sinete/schemas` dentro do bundle. Raiz e subpaths saem do mesmo build com splitting, então `ErroDa` é uma classe só por qualquer caminho.
@@ -54,6 +54,7 @@ Até a reorganização dos pacotes (ADR 0008), era o `@sinete/danfe`, com tudo n
 | `daEvento()` | eventos registrados: CC-e, cancelamento e cancelamento por substituição da NF-e e da NFC-e; cancelamento, encerramento e inclusão de condutor do MDF-e | o leiaute do DACCE, com os campos do schema de cada evento (ADR 0006, decisão 17) |
 | `damdfe()` | DAMDFE, modais rodoviário, aéreo, aquaviário e ferroviário | MOC MDF-e 3.00a, Anexo II |
 | `danfse()` | DANFSe v2.1, A4 retrato numa página | NT SE/CGNFS-e 008/2026 v1.03.01, Anexo I e tabela do 2.4.5 |
+| `danfse()`, item 99 da lista nacional | DANFSe Especial v1.0, A4 retrato numa página | a mesma NT, seção 3 e Anexo II |
 
 Sem `formato`, o modelo 65 vai para `nfce` e o 55 segue o `tpImp`: 2 paisagem, 3 simplificado, 6 Tipo 2, o resto retrato. Formato que não se aplica ao modelo é `formato_incompativel`.
 
@@ -78,8 +79,9 @@ Sem `formato`, o modelo 65 vai para `nfce` e o 55 segue o `tpImp`: 2 paisagem, 3
 ## Decisões (ADR 0006)
 
 - **Layout como função pura** do XML para um `Documento` (páginas de operações em mm); `gerarPdf`, `gerarHtml` e `gerarSvg` só desenham. O `Documento` é público e serve para inspecionar ou escrever outro backend.
-- **Entrada pelo `@sinete/schemas`**: o XML é lido pelo decoder tolerante (PL_010i da NF-e, 3.00b do MDF-e, PL_010d dos eventos, 1.01 da NFS-e), nunca por parse próprio. Elemento desconhecido não impede o documento.
+- **Entrada pelo `@sinete/schemas`**: o XML é lido pelo decoder tolerante (PL_010i da NF-e, 3.00b do MDF-e, PL_010d dos eventos, 1.01 e 1.02 da NFS-e), nunca por parse próprio. Elemento desconhecido não impede o documento.
 - **Encaixe de texto** (decisão 7): uma linha no tamanho nominal; senão, reduz em passos de 0,25 pt até 6 pt; senão, quebra em linhas de 6 pt até onde a altura deixa; só então corta com reticências. `documento.estatisticas` conta os textos de dado reduzidos, quebrados e cortados.
+- **DANFSe Especial v1.0** (ADR 0006, decisão 20): a mesma função `danfse` o escolhe quando o `cTribNac` é do item 99 (locação de imóveis e de bens móveis, condomínios e as outras operações não sujeitas ao ISSQN). Traz os blocos de imóveis, bens móveis e condomínios, sem o bloco do ISSQN. Cada lista imprime até 5 registros (10 nos bens móveis) e depois "(...)". Quando não cabe numa página, saem primeiro as linhas de endereço e e-mail, e depois registros das listas maiores.
 - **Escritor PDF próprio** com as fontes padrão (Times no DANFE, como pede o MOC 3.7; Helvetica na bobina, no DAMDFE e no DANFSe, no lugar da Arial da NT 008/2026) em WinAnsi. Texto fora do CP1252 perde o diacrítico ou vira `?`.
 - **CODE-128 e QR Code próprios**, da norma (ISO/IEC 15417 e 18004), sem dependência. A chave sai em CODE-128C; com CNPJ alfanumérico, no híbrido C/A da NT 2025.001 (`code128Chave`). O QR vai em UTF-8, nível M, com a zona de silêncio dentro do quadrado mínimo de 25 mm.
 - Medidas e textos que o MOC e as NTs fixam ficam em `src/data/`, com a origem: `leiaute.ts` com o que é comum e um arquivo por documento (`leiaute-a4.ts`, `leiaute-bobina.ts`, `leiaute-mdfe.ts`, `leiaute-danfse.ts`), para que um subpath não leve os dados de outro.
@@ -97,7 +99,7 @@ Sem `formato`, o modelo 65 vai para `nfce` e o 55 segue o `tpImp`: 2 paisagem, 3
 
 ## Fora do escopo por enquanto
 
-DANFSe Especial, das operações que passaram a ter NFS-e com o IBS e a CBS (NT 008/2026 v1.03.01, seção 3), formulário contínuo (Anexos III.03 e III.05), fonte embutida para PDF/A e texto fora do Latin-1.
+Formulário contínuo (Anexos III.03 e III.05), fonte embutida para PDF/A e texto fora do Latin-1.
 
 ## Licença
 

@@ -44,6 +44,23 @@
       "name": "@sinete/core",
       "version": "0.3.0",
     },
+    "packages/cte": {
+      "name": "@sinete/cte",
+      "version": "0.0.0",
+      "dependencies": {
+        "@sinete/core": "workspace:^",
+        "@sinete/da": "workspace:^",
+        "@sinete/emissor": "workspace:^",
+        "@sinete/ibs-cbs": "workspace:^",
+        "@sinete/ibs-cbs-dados": "workspace:>=2026.12.0",
+        "@sinete/mdfe": "workspace:^",
+        "@sinete/rejeicoes": "workspace:^",
+        "@sinete/schemas": "workspace:^",
+        "@sinete/sefaz-sim": "workspace:^",
+        "@sinete/transport": "workspace:^",
+        "@sinete/validators": "workspace:^",
+      },
+    },
     "packages/da": {
       "name": "@sinete/da",
       "version": "0.4.0",
@@ -651,6 +668,8 @@
     "@sinete/cli": ["@sinete/cli@workspace:packages/cli"],
 
     "@sinete/core": ["@sinete/core@workspace:packages/core"],
+
+    "@sinete/cte": ["@sinete/cte@workspace:packages/cte"],
 
     "@sinete/da": ["@sinete/da@workspace:packages/da"],
 

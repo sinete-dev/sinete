@@ -33,11 +33,37 @@ console.log(autorizador, d.tipo);
 - **Consulta e cancelamento no SVC.** A nota autorizada em SVC é consultada e cancelada na SVC que a autorizou, mesmo depois de o autorizador normal voltar (NT 2013.007). O cliente determina esse destino pela chave. A carta de correção vai sempre ao autorizador normal da UF.
 - **Justificativa.** `xJust` deve ter de 15 a 256 caracteres. Informe `dhCont` como um `Date` e use fuso explícito ao construí-lo a partir de uma string. A entrada em contingência não pode ser posterior à emissão.
 - **Serviços sem documento** (status do serviço, recibo consultado sem a nota) vão à SVC num cliente criado com `criarClienteNfe({ ..., contingencia: 'svc' })`; a emissão não precisa disso.
-- **Inutilização só no ambiente normal.** A inutilização comunica que uma faixa de números não será usada. A SVC não oferece esse serviço (NT 2013.007 v1.03, item 04.5), e `inutilizar()` vai sempre ao autorizador normal da UF, mesmo no cliente com `contingencia: 'svc'`: se ele estiver parado, guarde a faixa e inutilize quando ele voltar. Acre, Bahia e São Paulo desligaram a inutilização em 11/11/2026 (NT 2023.002 v1.02, itens 2.5 e 5.1): nessas UFs, `inutilizar()` lança `servico_nao_oferecido` sem enviar nada.
+- **Inutilização só no ambiente normal.** A inutilização comunica que uma faixa de números não será usada. A SVC não oferece esse serviço (NT 2013.007 v1.03, item 04.5), e `inutilizar()` vai sempre ao autorizador normal da UF, mesmo no cliente com `contingencia: 'svc'`: se ele estiver parado, guarde a faixa e inutilize quando ele voltar. Acre e Bahia desligaram a inutilização em 11/11/2026 (NT 2023.002 v1.02, itens 2.5 e 5.1): nessas UFs, `inutilizar()` lança `servico_nao_oferecido` sem enviar nada. Em São Paulo a obrigação acabou em 01/11/2026, e o serviço segue disponível [até março de 2027](https://portal.fazenda.sp.gov.br/servicos/nfe).
 
-Para verificar a disponibilidade antes de decidir, `nfe.cliente.statusServico()` devolve o `cStat`, o código de status da resposta do serviço: 107 significa em operação; 108, paralisado momentaneamente; 109, paralisado sem previsão (MOC 7.0, tabela 4.4.1). A consulta usa a UF configurada no cliente. A decisão de entrar em contingência é do emitente, mas a SVC só autoriza depois que a SEFAZ da UF a ativa manualmente, para uma parada programada ou não (NT 2013.007 v1.03, item 03).
+Para verificar a disponibilidade antes de decidir, `nfe.cliente.statusServico()` devolve o `cStat`, o código de status da resposta do serviço: 107 significa em operação; 108, paralisado momentaneamente; 109, paralisado sem previsão (MOC 7.0, tabela 4.4.1). A consulta usa a UF das opções do emissor: crie-o com `uf: 'SP'`, por exemplo, porque a emissão não precisa dela e sem ela o status e a inutilização lançam `ErroDeConfiguracao`. A decisão de entrar em contingência é do emitente, mas a SVC só autoriza depois que a SEFAZ da UF a ativa manualmente, para uma parada programada ou não (NT 2013.007 v1.03, item 03).
 
-Antes de mandar a nota à SVC, consulte o status nela, num cliente criado com `contingencia: 'svc'`: 107 indica a SVC ativada; 113, "SVC será desabilitada" na data e hora informadas em `xMotivo`, o texto que explica o status; 114, desabilitada pela SEFAZ de origem (item 04.7). Só entre com 107. A nota enviada à SVC sem ativação é recusada com 114 (item 04.1, regras C03.2 e GB02.2). Essa recusa não autoriza a nota nem consome seu número; o emissor descarta a gravação recusada.
+Antes de mandar a nota à SVC, consulte o status nela, num cliente criado com `contingencia: 'svc'`: 107 indica a SVC ativada; 113, "SVC será desabilitada" na data e hora informadas em `xMotivo`, o texto que explica o status; 114, desabilitada pela SEFAZ de origem (item 04.7). Só entre com 107. A nota enviada à SVC sem ativação é recusada com 114 (item 04.1, regras C03.2 e GB02.2). Essa recusa não autoriza a nota nem consome seu número; o emissor descarta a gravação recusada. A exceção é o 114 no reenvio da mesma chamada, depois de um envio à SVC sem resposta: o primeiro envio ainda pode ser autorizado, e a nota fica `pendente`.
+
+O cliente se cria com o mesmo certificado, e serve também ao EPEC e ao FS-DA, sem a opção `contingencia`:
+
+```ts
+import { relogioDoSistema } from 'sinete/core';
+import { abrirCertificado } from 'sinete/emissor';
+import { criarClienteNfe } from 'sinete/nfe';
+import { criarTransporte, hostsDoAmbiente, politicaDeHostsPermitidos } from 'sinete/transport';
+
+const { assinador, identidade, titular } = await abrirCertificado({ pfx, senha });
+const transporte = criarTransporte({
+  identidade,
+  politica: politicaDeHostsPermitidos({ hosts: hostsDoAmbiente('homologacao'), tpAmb: '2' }),
+});
+const svc = criarClienteNfe({
+  transporte,
+  assinador,
+  ambiente: 'homologacao',
+  uf: 'SP',
+  relogio: relogioDoSistema,
+  contingencia: 'svc',
+  ...(titular.cnpj === undefined ? {} : { autor: { CNPJ: titular.cnpj } }),
+});
+console.log((await svc.statusServico()).cStat); // 107: ativada
+await transporte.fechar();
+```
 
 ## EPEC da NF-e
 
@@ -73,7 +99,8 @@ console.log(nota.tipo, nota.cStat);
 ```
 
 - **A nota vem primeiro.** Os dados do evento saem do XML assinado, e a chave é a mesma. Grave os dois antes de enviar. Uma nota montada de novo é recusada com 467, 691 ou 692.
-- **Não emita essa nota pelo emissor.** Numa recusa como 468, 108 ou 999, ele descarta os bytes gravados, e a emissão seguinte monta outra nota, que não concilia com o EPEC. Use o cliente do `sinete/nfe` e guarde a nota até ela ser autorizada.
+- **Pelo emissor também serve.** Sem resposta da UF, ou com a recusa 468 (a UF ainda não tem o EPEC), `emitir` devolve `pendente` e a nota fica no store. Leia o XML dela com `store.ler`, registre o EPEC a partir dele, como acima, e deixe a [retomada](retomada.md) transmitir. O emissor não registra o EPEC sozinho.
+- **Rejeição da nota depois do EPEC.** A corrigida precisa ter a mesma chave e a mesma data. Veja abaixo como garantir isso no emissor.
 - **Número novo.** Não use o número de uma nota já transmitida com outro `tpEmis`: ela pode ter sido autorizada.
 - **Quem não pode.** Paraná e Paraíba não permitem EPEC desde 05/10/2026 (rejeição 121). A montagem recusa, e também a emissão há mais de um dia, a série fora de 0 a 889 e 920 a 969 e o emitente sem inscrição estadual.
 - **Prazo da nota.** Transmita a nota assim que a SEFAZ voltar. O prazo legal é de 168 horas da emissão (`prazoContingencia`), e a UF pode dar menos. Um EPEC sem nota há mais de 168 horas do registro (`prazoConciliacaoEpec`) bloqueia novos EPEC do emitente: rejeição 142, com as chaves em `pendentes`.
@@ -81,6 +108,26 @@ console.log(nota.tipo, nota.cStat);
 - **Sem resposta no registro.** Reenvie o mesmo evento. O 573 diz que a chave já tem um EPEC, mas não traz o protocolo. Ele vem de `recuperarEventoRegistrado(cliente, chave, '110140')`, que consulta a UF e por isso só responde quando ela volta.
 - **Desistência.** Não existe cancelamento de EPEC: autorize a nota e cancele-a. O número também não pode ser inutilizado (rejeição 241).
 - **Impressão.** O DANFE só vale depois do registro. Passe o protocolo do evento em `epec`, como em [Documentos auxiliares](documentos-auxiliares.md), e imprima ao menos duas vias: uma acompanha a mercadoria, a outra fica com o emitente.
+
+### Nota rejeitada depois do EPEC
+
+O EPEC só confere o resumo, então a nota completa ainda pode ser recusada. O que acontece depende do código, porque a nota já é um reenvio para o emissor:
+
+- **Recusa do conteúdo da nota** (o desconto maior que o produto, 483, por exemplo): o desfecho é `recusado`, e o emissor descarta os bytes. Corrija como abaixo.
+- **Qualquer outra** (NCM fora da tabela, conta de imposto, cadastro, IBS e CBS): o desfecho é `pendente`, e o XML fica no store. Chamar `emitir` com os dados corrigidos reenvia o XML antigo e devolve a diferença em `entradaIgnorada`. Leve o caso ao atendimento logo, como em [o pendente que espera uma ação](retomada.md#o-pendente-que-espera-uma-ação), porque o prazo de 168 horas do EPEC continua correndo.
+
+Por isso, confira as `ocorrencias` da montagem antes de registrar o EPEC. A nota corrigida precisa ter a **mesma chave** e a mesma data, senão volta com 691 ou 467. Sem `cNF` na entrada, a montagem sorteia outro. Por isso, fixe o `cNF` e a emissão antes do primeiro `emitir` e guarde os dois com a venda:
+
+```ts
+import { contextoDeTempo, relogioFixo } from 'sinete/core';
+
+// cNF: 8 algarismos sorteados uma vez. emitidaEm: o instante da primeira emissão. Os dois ficam gravados na venda.
+const montagem = { tempo: contextoDeTempo({ emissao: relogioFixo(venda.emitidaEm) }) };
+const d = await nfe.emitir('venda-9', { nfe: { ...dados, cNF: venda.cNF }, montagem });
+// `recusado`: corrija `dados` e chame de novo, com a mesma ref, o mesmo cNF e a mesma emissão.
+```
+
+Não mude o que o EPEC registrou: destinatário, UF, inscrições, tipo da nota e os valores total, do ICMS e do ICMS-ST (MOC 7.0 Anexo I, regra 2AB08-30).
 
 ## Formulário de segurança (FS-DA)
 
@@ -138,7 +185,9 @@ const offline = await criarEmissorMdfe({
   montagem: { tpEmis: '2' },
 });
 const d = await offline.emitir('viagem-8', mdfe);
-if (d.tipo === 'pendente') {
+// Sem resposta ou com o serviço parado. Outro cStat é uma recusa a resolver antes de a viagem sair.
+const semServico = d.tipo === 'pendente' && (d.cStat === undefined || ['108', '109', '678', '999'].includes(d.cStat));
+if (semServico) {
   // A autorização não foi confirmada: os bytes ficaram gravados e a viagem sai com o DAMDFE deles.
   const gravado = await store.ler('mdfe', 'viagem-8');
   if (gravado !== undefined) {
@@ -147,7 +196,7 @@ if (d.tipo === 'pendente') {
 }
 ```
 
-O emissor tenta enviar na hora. Se a SEFAZ autoriza, o MDF-e sai autorizado como qualquer outro; uma resposta de rejeição continua sendo uma recusa. Se não for possível confirmar o resultado, o desfecho é `pendente`, os bytes ficam gravados no `store`, o armazenamento de transmissões, e a [retomada](retomada.md) tenta resolver depois, com os mesmos bytes.
+O emissor tenta enviar na hora. Se a SEFAZ autoriza, o MDF-e sai autorizado como qualquer outro; uma rejeição do próprio manifesto continua sendo uma recusa. Se o mesmo XML pode ser autorizado depois, o desfecho é `pendente`, com o `cStat`, porque o DAMDFE já pode ter saído com a carga. É o caso do serviço paralisado (108 e 109), do MDF-e anterior ainda aberto (611, 462, 662 e 686), que você encerra antes de retomar, e da NF-e ou do CT-e que a SEFAZ ainda não tem (675 e 671). Se um desses vier já no `emitir`, não imprima nem libere a viagem: a SEFAZ respondeu, então resolva a causa e chame `retomar`. Se não for possível confirmar o resultado, o desfecho é `pendente`, os bytes ficam gravados no `store`, o armazenamento de transmissões, e a [retomada](retomada.md) tenta resolver depois, com os mesmos bytes.
 
 Retome dentro das 168 horas, que é o prazo do MOC para a transmissão. A função `prazoContingencia`, exportada por `sinete/mdfe`, calcula o vencimento a partir de um `Date` com o instante de emissão. Use a data e hora do campo `dhEmi` do XML gravado. Não use `gravado.assinadoEm` para esse cálculo: apesar do nome, esse campo registra o instante da gravação pelo relógio do banco, que pode diferir da emissão.
 
@@ -179,14 +228,14 @@ const nfe = await criarEmissorNfe({
 - **Escopo.** A contingência vale para uma combinação de tipo de documento, modelo e UF (`escopo`), no ambiente do emissor. NF-e, modelo 55, e NFC-e, modelo 65, têm estados separados; não se trata do estado de uma nota individual.
 - **O que muda.** A mudança só vale na montagem de notas novas. A NF-e sai com o `tpEmis` da SVC da UF (6 na SVC-AN, 7 na SVC-RS; MOC 7.0 Anexo I, B22-60) e é enviada a ela. A NFC-e sai off-line (`tpEmis` 9) e é gravada **sem envio**, com `pendente` e `motivo: 'contingencia'`, para o caixa não esperar o tempo limite de resposta. O DANFC-e, o documento auxiliar da NFC-e, é gerado a partir dos bytes gravados. `dhCont` recebe o instante de entrada em contingência, limitado à data e hora de emissão da nota. `xJust` vem da opção de mesmo nome, com 15 a 256 caracteres (MOC 7.0 Anexo I, B29); o padrão é `SEFAZ autorizadora sem resposta: contingencia automatica`. A entrada que já traz `contingencia` não é alterada pela contingência automática.
 - **O que nunca muda.** A nota com bytes gravados em emissão normal, pendente porque a UF não respondeu, é retomada com os mesmos bytes, pela consulta da chave no autorizador normal, mesmo com a contingência ativa. O número transmitido em emissão normal não pode ser reutilizado em contingência (Ajuste SINIEF 07/05, cláusula décima primeira, § 14; para a NFC-e, Ajuste SINIEF 19/16, cláusula décima primeira, § 2º; NT 2013.007, item 05.1). O autorizador normal pode ter autorizado a nota.
-- **Quando volta.** Após cada intervalo de `sondaMs`, uma emissão nova ou a retomada de uma NFC-e off-line pode provocar uma consulta ao autorizador normal. Com 107, a contingência acaba. Não há uma consulta periódica independente dessas chamadas. Na NF-e, se o autorizador normal não está em operação, a mesma verificação consulta a SVC: 114 encerra a contingência imediatamente; 113 registra a data e hora de desativação informadas em `xMotivo`. A partir desse instante, a nota nova volta à emissão normal sem esperar outra consulta. Sem data e hora legíveis, ou com o instante já passado, a contingência acaba imediatamente. Se uma consulta posterior retorna 107 na SVC antes do encerramento, o horário de desativação registrado é apagado. A nota enviada à SVC que recebe 114 é recusada, sua gravação é descartada e a contingência acaba imediatamente. Outra falha de envio à SVC, por falta de resposta ou pelos códigos 108 e 109, provoca uma verificação imediata. Quando a contingência acaba, `aoMudarContingencia` recebe `saiu` com o motivo.
+- **Quando volta.** Após cada intervalo de `sondaMs`, uma emissão nova ou a retomada de uma NFC-e off-line pode provocar uma consulta ao autorizador normal. Com 107, a contingência acaba. Não há uma consulta periódica independente dessas chamadas. Na NF-e, se o autorizador normal não está em operação, a mesma verificação consulta a SVC: 114 encerra a contingência imediatamente; 113 registra a data e hora de desativação informadas em `xMotivo`. A partir desse instante, a nota nova volta à emissão normal sem esperar outra consulta. Sem data e hora legíveis, ou com o instante já passado, a contingência acaba imediatamente. Se uma consulta posterior retorna 107 na SVC antes do encerramento, o horário de desativação registrado é apagado. A nota enviada à SVC que recebe 114 é recusada, sua gravação é descartada e a contingência acaba imediatamente. Se o 114 veio no reenvio, logo depois de um envio sem resposta, a nota fica `pendente` e a retomada consulta a chave. Outra falha de envio à SVC, por falta de resposta ou pelos códigos 108 e 109, provoca uma verificação imediata. Quando a contingência acaba, `aoMudarContingencia` recebe `saiu` com o motivo.
 - **Entre processos.** Com os métodos de contingência no store ([store SQL](store-sql.md#contingência-automática-entre-processos-opcional)), as réplicas somam as falhas, veem o mesmo estado de contingência e compartilham o intervalo entre consultas à SVC. Só a réplica que efetiva a mudança de estado ou reserva a consulta emite o aviso correspondente. Sem esses métodos, o estado fica na memória de cada emissor.
-- **NFC-e off-line depois da volta.** Com a contingência automática habilitada, a retomada (`retomar`, `retomarPendentes`) não envia a NFC-e off-line enquanto a contingência do escopo estiver ativa. O adiamento não conta como tentativa na retomada automática. Depois da volta, a nota é transmitida. O prazo é "até o primeiro dia útil subsequente contado a partir de sua emissão" (Ajuste SINIEF 19/16, cláusula décima primeira, § 1º, II, a); depois de 24 horas, a autorização recebe o código 150, "autorização fora de prazo" (MOC 7.0 Anexo I, B09-40). Execute o job de retomada com frequência.
+- **NFC-e off-line depois da volta.** Com a contingência automática habilitada, a retomada (`retomar`, `retomarPendentes`) não envia a NFC-e off-line enquanto a contingência do escopo estiver ativa. O adiamento não conta como tentativa na retomada automática. Depois da volta, a nota é transmitida. O prazo é "até o primeiro dia útil subsequente contado a partir de sua emissão" (Ajuste SINIEF 19/16, cláusula décima primeira, § 1º, II, a); depois de 24 horas, a autorização recebe o código 150, "autorização fora de prazo" (MOC 7.0 Anexo I, B09-40). Execute o job de retomada com frequência. Se essa transmissão for rejeitada por algo que não seja só o conteúdo da nota (NCM fora da tabela, conta de imposto, IBS e CBS, cadastro), a nota fica `pendente` e o número fica preso: o store não diz se algum envio saiu antes. Veja [o pendente que espera uma ação](retomada.md#o-pendente-que-espera-uma-ação).
 
 ## Armadilhas
 
 - **Trocar para SVC um documento pendente.** O pendente é resolvido pela consulta da chave original, nunca reassinado, também na contingência automática.
-- **Nota presa na SVC.** A NF-e assinada para a SVC que ficou sem resposta continua pendente com esses bytes. A retomada a procura na SVC pela chave: se estiver autorizada, o documento é guardado; se não constar, os mesmos bytes são reenviados. Se esse reenvio receber 114 porque a SVC já foi desligada, a gravação é descartada, permitindo uma nova emissão normal com o número. O emissor nunca remonta a nota para o autorizador normal por conta própria, pois isso criaria outro documento com o mesmo número. Enquanto as consultas e os reenvios não produzirem um resultado conclusivo, a nota continua pendente, e a retomada automática alerta depois das tentativas previstas na política.
+- **Nota presa na SVC.** A NF-e assinada para a SVC que ficou sem resposta continua pendente com esses bytes. A retomada a procura na SVC pela chave: se estiver autorizada, o documento é guardado; se não constar, os mesmos bytes são reenviados. Se esse reenvio receber 114 porque a SVC já foi desligada, a nota continua `pendente`, porque o primeiro envio ainda pode ter valido, e a retomada avisa com o motivo `reenvio-recusado`. O número fica preso, e o caso vai para o atendimento, como em [o pendente que espera uma ação](retomada.md#o-pendente-que-espera-uma-ação). O emissor nunca remonta a nota para o autorizador normal por conta própria, pois isso criaria outro documento com o mesmo número. Enquanto as consultas e os reenvios não produzirem um resultado conclusivo, a nota continua pendente, e a retomada automática alerta depois das tentativas previstas na política.
 - **SVC não ativada.** Com o autorizador normal indisponível e a SVC sem ativação, não há onde autorizar a NF-e. As emissões continuam no ambiente normal: podem ficar pendentes por falta de resposta ou ser recusadas por serviço paralisado. O aviso `svc-indisponivel` pode se repetir nas novas consultas à SVC, provocadas por falhas após o intervalo de `sondaMs`. A ativação depende da SEFAZ da UF; para a NFC-e, a contingência off-line continua disponível. Não trate toda rejeição como indisponibilidade: corrigir uma nota recusada continua sendo necessário. Com a barreira de recusa repetida habilitada e os métodos correspondentes no store, três recusas definitivas iguais em uma hora barram, por padrão, a próxima emissão da mesma `ref` com o mesmo conteúdo, com `recusa_repetida`. Isso ajuda a evitar consumo indevido, código 656. As recusas transitórias 108, 109 e 114 não entram nessa contagem.
 - **Prazo da contingência off-line.** A retomada automática seleciona gravações de até `idadeMaximaMs` (3 dias por padrão); o prazo do MDF-e off-line é de 168 horas (7 dias), contado da emissão. Se a SEFAZ ficar indisponível por mais de 3 dias, retome manualmente ou aumente a idade máxima para os MDF-e, respeitando o prazo de transmissão.
 - **Relógio.** A data de emissão vem do relógio de emissão configurado na montagem ou no emissor. Na contingência automática, `dhCont` vem do instante registrado no estado de contingência, pelo relógio do banco quando o store o compartilha, e é limitado à data de emissão. Na contingência manual, `dhCont` vem da entrada. Com o relógio da máquina errado, a SEFAZ pode recusar a NF-e por emissão no futuro (703). Confira com `sinete doctor`.

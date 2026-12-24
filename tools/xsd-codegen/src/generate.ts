@@ -1,7 +1,7 @@
 /**
  * Gera todos os módulos de `MODULES`: IR em `tools/xsd-codegen/ir/<subpath>.json`, módulo TS em
- * `packages/schemas/src/<subpath>.ts` e o bloco `exports` do `packages/schemas/package.json`. Antes, confere que
- * cada XSD usado bate com o sha256 do `SOURCE.md` do pacote.
+ * `packages/schemas/src/<subpath>.ts` (ou no `destino` do módulo) e o bloco `exports` do
+ * `packages/schemas/package.json`. Antes, confere que cada XSD usado bate com o sha256 do `SOURCE.md` do pacote.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -106,6 +106,7 @@ export function generateModule(spec: ModuleSpec): { ir: SchemaIR; code: string; 
       : {}),
     missingImports: Object.fromEntries(Object.entries(spec.missingImports ?? {}).map(([k, v]) => [k, abs(v)])),
     ...(spec.untypedAsText ? { untypedAsText: spec.untypedAsText } : {}),
+    ...(spec.curingasBrutos ? { curingasBrutos: spec.curingasBrutos } : {}),
     ...(spec.opaqueElements ? { opaqueElements: spec.opaqueElements } : {}),
     replaceImports: Object.fromEntries(Object.entries(spec.replaceImports ?? {}).map(([k, v]) => [k, abs(v.por)])),
     ...(spec.patches
@@ -120,7 +121,7 @@ export function generateModule(spec: ModuleSpec): { ir: SchemaIR; code: string; 
   const depth = spec.subpath.split('/').length - 1;
   const { code, stats } = emitModule(ir, {
     documento: spec.documento,
-    runtimeImport: `${'../'.repeat(depth)}runtime/desc.ts`,
+    runtimeImport: spec.destino?.runtimeImport ?? `${'../'.repeat(depth)}runtime/desc.ts`,
     fontes: fontes.map(({ files: _f, ...rest }) => rest),
     ...(spec.patches ? { patches: spec.patches } : {}),
     description: spec.description,
@@ -138,8 +139,11 @@ export function generateAll(): Generated {
     const t0 = performance.now();
     const { ir, code, stats: s } = generateModule(spec);
     files.set(path.join(toolDir, 'ir', `${spec.subpath}.json`), irToJson(ir));
-    files.set(path.join(schemasDir, 'src', `${spec.subpath}.ts`), code);
-    exportsMap[`./${spec.subpath}`] = { types: `./dist/${spec.subpath}.d.ts`, default: `./dist/${spec.subpath}.js` };
+    if (spec.destino) files.set(path.join(repoRoot, spec.destino.arquivo), code);
+    else {
+      files.set(path.join(schemasDir, 'src', `${spec.subpath}.ts`), code);
+      exportsMap[`./${spec.subpath}`] = { types: `./dist/${spec.subpath}.d.ts`, default: `./dist/${spec.subpath}.js` };
+    }
     stats.push({ ...s, ms: Math.round(performance.now() - t0) });
   }
   exportsMap['./package.json'] = './package.json';

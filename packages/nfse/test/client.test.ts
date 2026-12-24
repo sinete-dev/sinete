@@ -16,7 +16,7 @@ import type { CertificadoSintetico } from '@sinete/sefaz-sim';
 import { certificadoSintetico } from '@sinete/sefaz-sim';
 import type { EndpointResolvido, PedidoTransporte, RespostaTransporte, Transporte } from '@sinete/transport';
 import { nfseEndpoint } from '@sinete/transport';
-import type { ClienteNfse } from '../src/index.ts';
+import type { ClienteNfse, DpsMontada } from '../src/index.ts';
 import {
   assinarDps,
   assinarPedidoEvento,
@@ -86,6 +86,15 @@ async function nfseXml(id: string, idDpsNaNfse: string): Promise<string> {
     `<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01"><infNFSe Id="NFS${id}"><nNFSe>1</nNFSe><cStat>103</cStat><dhProc>x</dhProc><DPS versao="1.01"><infDPS Id="${idDpsNaNfse}"/></DPS></infNFSe></NFSe>`,
   );
 }
+
+test('a DPS guardada na forma da versão anterior, sem versaoLeiaute, ainda é assinada', async () => {
+  const r = await montarDps(dps(), { ambiente: 'homologacao', tempo: contextoDeTempo({ emissao: clock }) });
+  if (!r.ok) throw new Error('montagem');
+  expect(r.valor.versaoLeiaute).toBe('1.01');
+  const { xml, id, ambiente, modulo, dhEmi, dCompet } = r.valor;
+  const guardada: DpsMontada = { xml, id, ambiente, modulo, dhEmi, dCompet };
+  expect(await assinarDps(guardada, cert.assinador)).toContain(`URI="#${id}"`);
+});
 
 describe('emissão fora do contrato', () => {
   test('HTTP 500, 200 sem chave, NFS-e de outra DPS, raiz errada e gzip inválido', async () => {
@@ -186,6 +195,18 @@ describe('consultas e eventos fora do contrato', () => {
     expect(await resolverEnvioSemResposta(cliente(t), assinada)).toEqual({ acao: 'reenviar', dpsAssinada: assinada });
     await expect(resolverEnvioSemResposta(cliente(t, { ambiente: 'producao' }), assinada)).rejects.toThrow('tpAmb 2');
     expect(t.pedidos).toHaveLength(6);
+  });
+
+  test('consultar DPS: com ausenciaConfirmada, só o 404 vazio ou em JSON é ausência', async () => {
+    const idDps = `DPS${'1'.repeat(42)}`;
+    const html = { status: 404, body: '<!DOCTYPE html><html><title>404 - File or directory not found.</title></html>' };
+    const c = cliente(falso([html, { status: 404 }, { status: 404, body: '{}' }, html, html]));
+    expect(await c.consultarDps(idDps)).toBeUndefined();
+    expect(await c.consultarDps(idDps, { ausenciaConfirmada: true })).toBeUndefined();
+    expect(await c.consultarDps(idDps, { ausenciaConfirmada: true })).toBeUndefined();
+    await expect(c.consultarDps(idDps, { ausenciaConfirmada: true })).rejects.toThrow('HTTP 404 inesperado');
+    const r = resolverEnvioSemResposta(c, assinada, undefined, { ausenciaConfirmada: true });
+    await expect(r).rejects.toBeInstanceOf(ErroRespostaInvalida);
   });
 
   test('resolver envio sem resposta: o signal vai às consultas', async () => {

@@ -43,13 +43,26 @@ const nfe = await criarEmissorNfe({ pfx, senha, ambiente: 'homologacao', store, 
 - **Zona Franca de Manaus e áreas de livre comércio.** `classificacao.gALCZFMCBS` zera a CBS da operação entre empresas da mesma área e informa a que valeria fora dela. O emitente precisa do `ISUFEmit`.
 - **Transição do art. 408.** `classificacao.indTransicao408: '1'` zera a CBS do fornecimento ainda tributado pelo PIS e pela Cofins.
 - **Monofasia de combustíveis (CST 620).** Informe `classificacao.gIBSCBSMono` no lugar do `vBC`. Veja a seção seguinte.
-- **Perda em estoque.** Na nota de débito 07, informe `classificacao.gEstornoCred` com os valores estornados e o dia da perda (`dPerda`).
+- **Perda em estoque.** Na nota de débito 07, use a CST 410 e `vBC: '0'` (que não sai no XML). Com crédito de IBS e CBS a estornar, o `cClassTrib` é 410030, com `classificacao.gEstornoCred`: os valores estornados (`vIBSEstCred` e `vCBSEstCred`) e o dia da perda (`dPerda`, `AAAA-MM-DD`). Quando a perda só estorna ICMS, o `cClassTrib` é 410029, sem `gEstornoCred`, que a SEFAZ recusa nele a partir de 22/03/2027 (rejeição 1172).
 - **Diferimento (CST 510 e 515).** Informe em `classificacao.gDif` o percentual de cada tributo. Veja [Diferimento](#diferimento).
 - **Crédito presumido.** Informe em `classificacao.gCredPresOper` o código, a base e os percentuais. Veja [Crédito presumido](#crédito-presumido).
 - **Transferência de crédito, ajuste de competência e saldo devedor da Zona Franca.** Veja [Grupos já apurados](#grupos-já-apurados).
 - **Devolução de tributos (`gDevTrib`).** Não tem campo: a NT 2025.002 v1.61 não a permite na NF-e nem na NFC-e.
 
-As ocorrências do IBS/CBS voltam como as outras da montagem: `ErroDeValidacao` no emissor e `ocorrencias` no `montarNfe`. As ocorrências de um item apontam para `itens[n].impostos.ibsCbs` ou seus campos, com índice iniciado em zero. Alíquota desconhecida sai uma vez só, no primeiro item que precisa dela. Há também ocorrências em outros caminhos: violações das regras de totalização apontam para `total.IBSCBSTot`. A propriedade `origem` vale `entrada` quando a ocorrência aponta um valor informado na nota e `montagem` quando decorre do cálculo ou dos dados usados pelo sinete. As violações das regras da NT usam o código `ibscbs_regra_nt`, com a identificação da regra, o código de rejeição e a fonte na mensagem. Veja [como tratar as ocorrências de validação](ocorrencias-de-validacao.md).
+As ocorrências do IBS/CBS voltam como as outras da montagem: `ErroDeValidacao` no emissor e `ocorrencias` no `montarNfe`. As ocorrências de um item apontam para `itens[n].impostos.ibsCbs` ou seus campos, com índice iniciado em zero. Alíquota desconhecida sai uma vez só, no primeiro item que precisa dela. Há também ocorrências em outros caminhos: violações das regras de totalização apontam para `total.IBSCBSTot`. As violações das regras da NT usam o código `ibscbs_regra_nt`, com a identificação da regra, o código de rejeição e a fonte na mensagem. Elas saem com `origem: 'montagem'`, porque a conferência é sobre o grupo já calculado, mesmo quando a causa é um valor que você informou, como um `cClassTrib` que não cabe na nota. A exceção é o tipo da nota de débito (`tpNFDebito`), que sai com `entrada`. Se a sua tela filtra por `entrada`, inclua também esse código. Veja [como tratar as ocorrências de validação](ocorrencias-de-validacao.md).
+
+## Simples Nacional: quando informar o grupo
+
+A obrigação e a rejeição são coisas diferentes:
+
+- **A obrigação** vem dos Atos Conjuntos RFB/CGIBS. A empresa do Simples Nacional que **não** optou pelo regime regular do IBS e da CBS passa a informar o grupo em **01/03/2027**. A data é do Ato nº 7/2026 (§ 1º, II), e o Ato nº 27, de 22/12/2026, a restringiu a quem não é optante. A que optou não tem esse prazo: informa desde 01/01/2027, quando a opção começa a valer. O MEI (CRT 4) não informa o grupo.
+- **A rejeição** pela falta do grupo (UB12-10, 1115) está na NT 2025.002 v1.61 como implementação futura em produção, sem data. A data antiga do Simples, 04/01/2027, foi riscada na v1.51. O Ato nº 27 não muda a NT, e a SEFAZ pode publicar uma data para a rejeição. Acompanhe a NT.
+
+**O CRT não diz qual é o seu caso.** Ele é 1 ou 2 nos dois. Quem optou pelo regime regular informa `emitente.tpRegimeIBSCBS: '1'` (NT 2026.005). Confira a opção com o contador.
+
+**A montagem não avisa quando falta o grupo.** O `montarNfe` e o emissor calculam o grupo dos itens que trazem `ibsCbs`, e deixam passar o item sem ele (a exceção é o emitente sem IE, regra UB12-11). Quem acusa a falta (UB12-10) é o `validar` do `@sinete/ibs-cbs`, chamado por você com o documento: desde 01/01/2027 com `tpRegimeIBSCBS: '1'`, e desde 01/03/2027 sem esse campo. Se você é optante e esquece o campo, nem ele acusa antes de março.
+
+Antes da data, informar o grupo continua permitido. Quem informa passa pelas regras de alíquota (1026, 1036 e 1037), que olham o ano da emissão: na nota emitida em 2027, a alíquota de 2026 pode ser recusada desde 01/01/2027.
 
 ## Diferimento
 
@@ -119,7 +132,7 @@ Os códigos que podem ir na nota, todos a partir de fatos geradores de 01/01/202
 
 ## Crédito presumido por evento
 
-Quem compra com direito a crédito presumido dos códigos 01, 03, 08, 09 e 12 o pede num evento sobre a nota de compra (211110, NT 2026.011). O certificado e o `autor` são os de quem compra.
+Quem compra com direito a crédito presumido dos códigos 01, 03, 08, 09 e 12 o pede num evento sobre a nota de compra (211110, NT 2026.011). O certificado e o `autor` são os de quem compra. Em 2027 e 2028 só cabem o 01 e o 03. Pela tabela do governo, os códigos 08, 09 e 12 começam em 01/01/2029, e o IBS do 03 também.
 
 ```ts
 import { carregarDatasetEmbarcado, criarClienteNfe } from 'sinete/nfe';
@@ -142,10 +155,10 @@ if (r.tipo === 'autorizado') console.log(r.valor.procEventoNFe); // guarde este 
 else console.log(r.cStat, r.xMotivo);
 ```
 
-- **Quem pede.** `tpAutor: '2'` é o destinatário, na nota de saída do fornecedor. `tpAutor: '1'` é o emitente, na nota de entrada que ele mesmo emitiu, como na compra de produtor rural. Trocado, a SEFAZ recusa com 1347.
+- **Quem pede.** `tpAutor: '2'` é o destinatário, na nota de saída do fornecedor. `tpAutor: '1'` é o emitente, na nota de entrada que ele mesmo emitiu, como na compra de produtor rural. Trocado, o pedido é recusado, e o código varia: 1347, 575 ou 213. Com `'1'`, o evento sai em nome do emitente da nota, e o seu certificado não serve.
 - **Não tem cancelamento.** O estorno é outro evento (211118), que entra em produção em 05/04/2027 e o sinete ainda não tem. Confira os valores antes de enviar.
 - **Mais de um pedido na mesma nota.** Cada um leva o `nSeqEvento` seguinte e soma aos anteriores. Numere num lugar só.
-- **Sem resposta.** Guarde o evento assinado com `aoAssinar`, que o recebe antes do envio, e reenvie com o mesmo `nSeqEvento`. O reenvio assina outro evento, então guarde cada um sem trocar o anterior: o registrado pode ser o primeiro. O 573 quer dizer que esse número já está registrado, e vem sem o protocolo. Nunca passe ao número seguinte por causa de uma resposta perdida: o crédito sairia pedido duas vezes. `recuperarEventoRegistrado` não serve aqui, porque a consulta da chave só devolve cancelamento, carta de correção e EPEC, e a NT não diz se este evento aparece nela.
+- **Sem resposta.** O cliente lança `ErroTransporte`, e não um desfecho `pendente` como o emissor. Guarde o evento assinado com `aoAssinar`, que o recebe antes do envio, e reenvie com o mesmo `nSeqEvento`. O reenvio assina outro evento, então guarde cada um sem trocar o anterior: o registrado pode ser o primeiro. O 573 quer dizer que esse número já está registrado, e vem sem o protocolo. Nunca passe ao número seguinte por causa de uma resposta perdida: o crédito sairia pedido duas vezes. `recuperarEventoRegistrado` não serve aqui, porque a consulta da chave só devolve cancelamento, carta de correção e EPEC, e a NT não diz se este evento aparece nela.
 - **Código 02.** É do frete do transportador autônomo. A tabela o admite no CT-e e na NFS-e, e não na NF-e.
 - **`dataset`.** Com ele, o código é conferido com a tabela `cCredPres` antes de assinar, no mês de emissão da nota. O que ainda não valia para nenhum dos dois tributos é recusado, como o 01 numa nota de 2026. Sem ele, quem confere é a SEFAZ.
 - **Declaração de pagamento.** A NT traz o `xDecPag` também neste evento, para 05/04/2027, e a partir daí a SEFAZ recusa os códigos 01 e 03 sem ela (1325). O XSD publicado ainda não tem o campo, e o sinete não o escreve.
@@ -159,7 +172,7 @@ Três classificações não têm base nem alíquota. O item leva só o valor que
 | --- | --- | --- | --- |
 | `gTransfCred`, transferência de crédito | 800 | 800002 na de débito 01, 800001 na de débito 05 e na de crédito 05 | `vIBS` e `vCBS` |
 | `gAjusteCompet`, ajuste de competência | 811 | 811001 na de débito 02. As de débito 03 e 08, dos outros dois códigos, seguem bloqueadas pela NT (rejeição 1289) | `vIBS` e `vCBS` |
-| `gCredPresIBSZFM`, crédito sobre o saldo devedor do IBS na Zona Franca (LC 214/2025, art. 450) | 810 | 810001 na de crédito 02 | `tpCredPresIBSZFM` e `vCredPresIBSZFM` |
+| `gCredPresIBSZFM`, crédito sobre o saldo devedor do IBS na Zona Franca (LC 214/2025, art. 450) | 810 | 810001 na de crédito 02, que só existe a partir de 2029 (rejeição 1145) | `tpCredPresIBSZFM` e `vCredPresIBSZFM` |
 
 ```ts
 import type { ClassificacaoIbsCbs } from 'sinete/nfe';
@@ -307,6 +320,8 @@ if (r.tipo !== 'autorizado') throw new Error(`${r.cStat} ${r.xMotivo}`);
 
 Quando uma empresa é sucedida por várias, a nota de transferência de crédito de uma sucessora depende da resposta das outras. `responderTransferenciaSucessao` registra essa resposta: `tributo: 'IBS'` (212110) ou `tributo: 'CBS'` (212120), com `aceita: true` ou `false`. Cada tributo tem a própria resposta. Uma nova substitui a anterior e leva o `nSeqEvento` seguinte. O evento não se cancela.
 
+A numeração é da nota e do tributo, comum a todas as sucessoras, porque o autor não entra no `Id` do evento. Se duas respondem à mesma nota, a segunda usa o número 2. O 573 pode ser a resposta de outra sucessora, com o valor contrário: confira de quem é antes de dar a sua por registrada. A NT não diz se a resposta de uma sucessora substitui a da outra, então confirme com a SVRS antes de depender das duas.
+
 ## Monofasia de combustíveis
 
 Na CST 620, IBS e CBS vão em `classificacao.gIBSCBSMono`, com os nomes do leiaute. Você informa bases, quantidades e alíquotas. O sinete calcula os valores e os totais, e confere quais grupos o `cClassTrib` exige.
@@ -332,7 +347,7 @@ const classificacao: ClassificacaoIbsCbs = {
   - **Biodiesel e GLP.** Até 28/02/2027, a tabela não vale para o biodiesel com matéria-prima da agricultura familiar nem para o GLP doméstico em recipientes de até 13 kg. A `descricao` traz a exceção. O anexo de março não repete essas exceções.
   - **Volume.** O litro da tabela é o do volume convertido a 20 °C. A conversão é de quem emite.
   - **IBS.** As portarias não o tratam. Informe a alíquota dele.
-- **Percentual ou valor por unidade.** Depende do ano da emissão. Na CBS há uma exceção: a devolução, o retorno e o complemento de nota emitida antes de 2027 podem repetir o percentual dela. A NT não prevê o mesmo para o IBS na passagem para 2029.
+- **Percentual ou valor por unidade.** Depende do ano da emissão. Na CBS há uma exceção: a devolução, o retorno e o complemento de nota emitida antes de 2027 podem repetir o percentual dela. A NT não prevê o mesmo para o IBS na passagem para 2029. Em homologação, a CBS por unidade já é aceita em 2026, para teste. Em produção, não.
 
 | Emissão | IBS | CBS |
 | --- | --- | --- |
@@ -343,11 +358,32 @@ const classificacao: ClassificacaoIbsCbs = {
 De 01/01 a 28/02/2027, a CBS segue o `regimeDaVirada`: quando ele mantém a CBS de 2026, ela vai por percentual. A NT ainda pede a forma de 2027 nesses meses, e a nota montada lista em `virada.recusasPelaNt` as duas regras que poderiam recusá-la (UB95a-20 e UB100-10).
 
 - **Mistura de biocombustível (620004 e 620005).** Informe `mistura` com o percentual do produto (`pBio`) e o obrigatório (`pBioObrig`). O sinete calcula a quantidade da diferença a partir do `qTrib`. Tire o `pBioObrig` da tabela oficial (IT 2025.004) com `misturaObrigatoria(cProdANP, dia)`, de `sinete/ibs-cbs`: desde 01/08/2026, 32% na gasolina comum e 25% na premium.
+  - **Grupos.** Em cada tributo vão o retido (`gMonoRet`) e a diferença (`gpBioDiferenca`), no lugar do `gMonoPadrao`. Veja o exemplo abaixo.
   - **O que é conferido.** Só o item com `comb.cProdANP` e `comb.pBio`, e com produto da tabela. O lado da mistura (acima no 620004, abaixo no 620005) já é conferido no modelo 55. A quantidade da diferença só a partir de 22/02/2027 em homologação e 22/03/2027 em produção. Antes disso, um `pBioObrig` desatualizado sai na nota sem aviso.
 - **`cClassTrib` sem grupo monofásico (620007).** Mande `gIBSCBSMono: {}`.
 - **Compra governamental.** O redutor não é aplicado às alíquotas da monofasia. Informe-as já reduzidas, se for o caso.
 - **Diferimento (620003).** O leiaute não tem grupo para ele, e o sinete recusa com [`ibscbs_regime_nao_suportado`](../erros/ibscbs_regime_nao_suportado.md).
 - **Total da nota.** O imposto devido e o retido somam no `vNFTot` quando IBS e CBS são cobrados. O retido em etapa anterior e a diferença de mistura não somam.
+
+Um item de gasolina com mais etanol que o obrigatório, em 2027:
+
+```ts
+import type { ClassificacaoIbsCbs } from 'sinete/nfe';
+
+// Os valores e as alíquotas são só um exemplo.
+const comMistura: ClassificacaoIbsCbs = {
+  CST: '620',
+  cClassTrib: '620004',
+  gIBSCBSMono: {
+    gIBSMonoAdValorem: {
+      gMonoRet: { vIBSMonoRet: '6.00' },
+      gpBioDiferenca: { vRefBioComb: '3.50', pAliqIBSBioComb: '0.10' },
+    },
+    gCBSMonoAdRem: { gMonoRet: { vCBSMonoRet: '700.00' }, gpBioDiferenca: { adRemCBSBioComb: '0.2418' } },
+    mistura: { pBio: '34', pBioObrig: '32' },
+  },
+};
+```
 
 ## O preço do item quando IBS e CBS somam no total
 
@@ -504,7 +540,7 @@ const ibsCbs: DadosDps['ibsCbs'] = {
 };
 ```
 
-O grupo está presente nos dois pacotes de esquemas XML da NFS-e usados pelo sinete: `nfse/1.01-20260209` e `nfse/1.01-20260727`. O sinete escolhe o pacote pela data de emissão e pelo ambiente, conforme sua tabela de vigências. No leiaute 1.02 (`versaoLeiaute: '1.02'`), a entrada é a mesma, e o sinete grava a finalidade e o destinatário no lugar novo.
+O grupo está presente nos três pacotes de esquemas XML da NFS-e usados pelo sinete: `nfse/1.01-20260209`, `nfse/1.01-20260727` e `nfse/1.02-20261208`. O sinete escolhe o pacote pela versão do leiaute, pela data de emissão e pelo ambiente, conforme sua tabela de vigências. No leiaute 1.02 (`versaoLeiaute: '1.02'`), a entrada é a mesma, e o sinete grava a finalidade e o destinatário no lugar novo. A Sefin pode recusar a DPS sem o grupo (E0855), e a montagem avisa: veja [quando informar](nfse.md#ibs-e-cbs).
 
 ## Outros documentos e uso avulso
 

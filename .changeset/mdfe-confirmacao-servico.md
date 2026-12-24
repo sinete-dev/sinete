@@ -11,3 +11,5 @@ MDF-e: confirmação do serviço de transporte pelo contratante (evento 110117).
 - O simulador ganhou o 110117 com as regras K01 a K05 do MOC (636, 222, 218, 747 e 748).
 
 O passo a passo está em `docs/guia/como-fazer/mdfe-confirmacao-e-pagamento.md`.
+
+Quem implementa a interface `ClienteMdfe` à mão, em teste por exemplo, precisa acrescentar `confirmarServicoTransporte` e `alterarPagamentoServico`.

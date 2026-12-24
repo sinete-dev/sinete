@@ -11,7 +11,7 @@ const emissor = await criarEmissorMdfe({ pfx, senha, ambiente: 'homologacao', st
 const desfecho = await emissor.emitir('viagem-7', mdfe);
 ```
 
-Status: pré-alfa, API instável até a 1.0. Nada foi enviado à SEFAZ real. Os serviços foram testados contra o `@sinete/sefaz-sim` em processo e de ponta a ponta por HTTPS com mTLS, e o builder, com MDF-e sintéticos e com uma checagem local contra um corpus de MDF-e autorizados (abaixo).
+Status: 0.x, com mudanças de API possíveis até a 1.0. Em produção desde setembro de 2026, num emissor em uso comercial: emissão e encerramento de MDF-e. Os outros serviços foram testados contra o `@sinete/sefaz-sim` em processo e de ponta a ponta por HTTPS com mTLS, e o builder, com MDF-e sintéticos e com uma checagem local contra um corpus de MDF-e autorizados (abaixo).
 
 ## API completa
 
@@ -41,7 +41,7 @@ A entrada (`DadosMdfe`) é `DadosMdfeRodoviario`, `DadosMdfeAereo`, `DadosMdfeAq
 - **Produto predominante.** `infLotacao` fica dentro do `prodPred`, com o local de carregamento e o de descarregamento (CEP ou latitude e longitude). A obrigatoriedade do NCM e do `infLotacao` segue a vigência da NT 2025.001 (`src/data/regras.json`).
 - **CIOT por vigência.** A rejeição 684 (CIOT obrigatório para o TAC e equiparado) entra em homologação em 21/09/2026 e em produção em 23/11/2026 (NT 2026.001), como dado.
 - **IE.** Sai com os dígitos informados, sem completar zeros à esquerda: é o que a SEFAZ autoriza (checagem do corpus).
-- **Validação estrita.** Cada problema volta como `Ocorrencia` (`caminho`, `code`, `mensagem` com a regra do MOC e a rejeição, por exemplo `(F90, rejeição 663)`), nunca como exceção. Os códigos estão em `CODIGOS_OCORRENCIA_MDFE`. `origem` diz se a ocorrência veio da conferência da entrada (`entrada`, com o caminho da `DadosMdfe`) ou do documento montado (`montagem`: schema, chave, `tpEmis` das opções), e `rotuloDoCaminho(path)` dá o caminho em português para a tela (`Condutor 1, CPF`); veja o [ADR 0011](../../docs/adr/0011-origem-e-rotulo-das-ocorrencias.md).
+- **Validação estrita.** Cada problema volta como `Ocorrencia` (`caminho`, `code`, `mensagem` com a regra do MOC e a rejeição, por exemplo `(F90, rejeição 663)`), nunca como exceção. Os códigos estão em `CODIGOS_OCORRENCIA_MDFE`. `origem` diz se a ocorrência veio da conferência da entrada (`entrada`, com o caminho da `DadosMdfe`) ou do documento montado (`montagem`: schema, chave, `tpEmis` das opções), e `rotuloDoCaminho(caminho)` dá o caminho em português para a tela (`Condutor 1, CPF`); veja o [ADR 0011](../../docs/adr/0011-origem-e-rotulo-das-ocorrencias.md).
 - **`verProc`.** Padrão `sinete <versão do @sinete/mdfe>` (`formatarVerProc` do `@sinete/core`, cortado com segurança em 20 caracteres); `opcoes.verProc` sobrepõe.
 
 - **NT 2024.001.** Chave de CT-e ou NF-e anterior a 6 meses da emissão (518 e 519; o mês limite passa) e cavalo mecânico sem reboque (523), com os parâmetros em `src/data/emissao.json`.
@@ -68,8 +68,8 @@ Regras do Anexo I conferidas no builder: F08, F10, F11, F13 a F24, F26 a F30, F3
 - MDF-e transportado: a existência, a situação e o modal do MDF-e referenciado (F46 a F49) dependem da base da SEFAZ e não são conferidos pelo montador; o simulador confere F46, F48 e F49 contra os MDF-e que ele mesmo autorizou (F47 não tem como ocorrer nele).
 - Sem tabela de municípios do IBGE: nome e código do município não são cruzados (rejeições 405, 406 e 408), nem a base da ANTT (RNTRC, CIOT) ou do DENATRAN.
 - A assinatura do parâmetro `sign` do QR Code não é conferida pelo simulador (F119).
-- O nome do elemento de resposta do WSDL não foi confirmado contra a SEFAZ real: o cliente procura o `ret*` pelo nome em qualquer lugar do `Body`.
-- NFF (tpEmis 3) não é emitida.
+- O cliente não depende do nome do elemento de resposta do WSDL: procura o `ret*` pelo nome em qualquer lugar do `Body`.
+- Nota Fiscal Fácil (`tpEmis` 3) fica fora: a SEFAZ só aceita esse MDF-e transmitido e assinado pelo certificado da SEFAZ Virtual do RS (MOC MDF-e 3.00b, regras A08, A09 e E05). Nenhuma empresa pode emiti-lo.
 
 ## Ponta a ponta contra a SEFAZ simulada
 

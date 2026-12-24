@@ -96,10 +96,9 @@ describe('perfil da NF-e', () => {
   const enviar = (c: Partial<Record<string, unknown[]>>, modo: 'primeiro' | 'retomada' = 'primeiro') =>
     perfilNfe().enviar(cliente<ClienteNfe>(c as Record<string, unknown[]>), nfe.xml, modo);
 
-  test('reenvio que volta 204 de novo: recusado com o 204, e os bytes ficam (indefinido)', async () => {
+  test('reenvio que volta 204 de novo e a consulta não acha: pendente com o 204, nunca recusado', async () => {
     const d = await enviar({ autorizar: [duplicidade, duplicidade], consultar: [naoConsta, naoConsta] });
-    expect([tipo(d), d.tipo === 'recusado' && d.cStat]).toEqual(['recusado', '204']);
-    expect(perfilNfe().indefinido('204')).toBe(true);
+    expect([tipo(d), d.tipo === 'pendente' && d.cStat]).toEqual(['pendente/consulta-indefinida', '204']);
   });
 
   test('reenvio sem resposta: pendente com o erro do envio', async () => {
@@ -166,7 +165,7 @@ describe('perfil do MDF-e', () => {
     const recusa = { tipo: 'recusado', cStat: '611', xMotivo: 'Rejeição: existe MDF-e não encerrado' };
     expect([tipo(await enviar({ autorizar: [recusa] }))]).toEqual(['recusado']);
     const dup = await enviar({ autorizar: [duplicidade, duplicidade], consultar: [naoConsta, naoConsta] });
-    expect([tipo(dup), dup.tipo === 'recusado' && dup.cStat]).toEqual(['recusado', '204']);
+    expect([tipo(dup), dup.tipo === 'pendente' && dup.cStat]).toEqual(['pendente/consulta-indefinida', '204']);
     const semResposta = await enviar({ autorizar: [timeout(), timeout()], consultar: [naoConsta, naoConsta] });
     expect(tipo(semResposta)).toBe('pendente/sem-resposta');
   });
@@ -209,6 +208,22 @@ describe('perfil da NFS-e', () => {
       modo,
     );
   const e0014 = { tipo: 'recusado', cStat: 'E0014', xMotivo: 'DPS já gerou NFS-e', erros: [], statusHttp: 400 };
+
+  test('a lista de erros vale inteira: E0014 fora da primeira posição leva à consulta, e E1206 segura o reenvio', async () => {
+    const lista = (...codigos: string[]) => ({
+      tipo: 'recusado',
+      cStat: codigos[0],
+      xMotivo: 'x',
+      erros: codigos.map((codigo) => ({ codigo, descricao: codigo })),
+      statusHttp: 400,
+    });
+    const dup = await enviar({ autorizar: [lista('E0046', 'E0014')], consultarDps: [undefined] });
+    expect(dup).toMatchObject({ tipo: 'pendente', anterior: { cStat: 'E0014' } });
+    const lcr = await enviar({ autorizar: [timeout(), lista('E0096', 'E1206')], consultarDps: [undefined] });
+    expect(lcr).toMatchObject({ tipo: 'pendente', cStat: 'E1206' });
+    // Na primeira resposta, a recusa é a da Sefin, com o primeiro código.
+    expect(await enviar({ autorizar: [lista('E0096', 'E1206')] })).toMatchObject({ tipo: 'recusado', cStat: 'E0096' });
+  });
 
   test('recusa comum; duplicidade no reenvio; reenvio sem resposta', async () => {
     const recusa = { tipo: 'recusado', cStat: 'E0312', xMotivo: 'x', erros: [], statusHttp: 400 };

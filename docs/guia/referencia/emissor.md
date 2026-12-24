@@ -14,6 +14,7 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 - `criarPoolDeEmissores`: Cria o pool. `E` é qualquer emissor do pacote (ou qualquer coisa com `fechar`); `C`, o certificado que `criar` recebe (padrão: `CertificadoA1`). `criarPoolDeEmissores<E extends { fechar(): Promise<void>; }, C = CertificadoA1>(opcoes: PoolOpcoes<E, C>): PoolDeEmissores<E, C>`
 - `destinoDosBytes`: Política dos bytes (ADR 0010, decisão 3): decidido (autorizado ou denegado) grava o documento e conclui; já guardado conclui; pendente e divergente mantêm; recusado descarta, menos quando o `cStat` está entre os indefinidos do documento (`indefinido`, da tabela de cada perfil), que mantêm. `destinoDosBytes(d: Desfecho, indefinido: (cStat: string) => boolean): DestinoDosBytes`
 - `ehTransitorio`: A recusa com esse `cStat` é do serviço, não do documento: paralisado (108 e 109), SVC não ativada (114) ou erro não catalogado (999), conforme o documento. `ehTransitorio(tipo: TipoDocumento, cStat: string): boolean`
+- `resumoParcial`: O resumo do que a execução fez antes de lançar `erro` (o `aoAlertar` que falhou, o banco fora do ar), com as `recusadas` que ela já tinha achado. `undefined` se o erro não veio de `retomarPendentes`, ou se não é um objeto. `resumoParcial(erro: unknown): ResumoRetomada | undefined`
 - `retomarPendentes`: Roda uma execução da retomada automática e devolve o resumo. `retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRetomada>`
 - `semResposta`: O erro é de um envio que pode ter chegado (veja `SEM_RESPOSTA`). `semResposta(e: unknown): boolean`
 
@@ -27,6 +28,7 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 ### Interfaces
 
 - `AbrirCertificadoOpcoes`: Membros: `relogio`, `completarCadeia`.
+- `AvisoRetomada`: Por que a retomada alertou, e o que fazer. Membros: `motivo`, `mensagem`.
 - `CertificadoA1`: Certificado A1 como arquivo e senha. Membros: `pfx`, `senha`.
 - `CertificadoAberto`: Certificado já aberto: o signer dos documentos, o titular e a identidade do mTLS. Membros: `assinador`, `titular`, `identidade`.
 - `ContingenciaOpcoes`: Opções da contingência automática. Desligada por padrão. Membros: `automatica`, `limiteFalhas`, `janelaMs`, `sondaMs`, `xJust`.
@@ -34,7 +36,7 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 - `DesfechoDenegado` (estende `DesfechoBase`): Uso denegado (só NF-e): o número fica consumido e o documento existe na SEFAZ. Membros: `tipo`, `cStat`, `xMotivo`, `conteudo`, `proc`, `protocolo`, `xml`, `bruto`.
 - `DesfechoDivergente` (estende `DesfechoBase`): A SEFAZ tem outro documento no número destes bytes: a mesma chave com outro conteúdo (o `digVal` não confere) ou outra chave (539, E0014). Membros: `tipo`, `chaveRegistrada`, `conteudo`, `cStat`, `xMotivo`, `situacaoAtual`, `proc`, `bruto`.
 - `DesfechoJaGuardado` (estende `DesfechoBase`): O integrador já guardou o documento destes bytes (o gancho `jaGuardado` respondeu sim): a transmissão caiu entre guardar e apagar a gravação. A gravação foi apagada sem ir à SEFAZ. Membros: `tipo`.
-- `DesfechoPendente` (estende `DesfechoBase`): Ninguém sabe ainda o que a SEFAZ fez com estes bytes. Eles ficam gravados; `retomar` continua depois. Membros: `tipo`, `motivo`, `cStat`, `xMotivo`, `nRec`, `causa`, `anterior`, `bruto`.
+- `DesfechoPendente` (estende `DesfechoBase`): Ninguém sabe ainda o que a SEFAZ fez com estes bytes. Eles ficam gravados; `retomar` continua depois. Membros: `tipo`, `motivo`, `cStat`, `xMotivo`, `nRec`, `causa`, `anterior`, `naoConsta`, `bruto`.
 - `DesfechoRecusado` (estende `DesfechoBase`): A SEFAZ recusou estes bytes. Se o `cStat` está entre os indefinidos do documento (a duplicidade que a consulta não resolveu, por exemplo), os bytes ficam gravados; nos outros, são descartados (`destinoDosBytes`). Membros: `tipo`, `cStat`, `xMotivo`, `dica`, `bruto`.
 - `DocumentoAssinado`: Documento montado e assinado. `id` é a chave de acesso, ou o Id da DPS na NFS-e. Membros: `id`, `xml`.
 - `Emissor`: Membros: `tipo`, `titular`, `emitir()`, `assinar()`, `retomar()`, `cliente`, `fechar()`.
@@ -52,10 +54,11 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 - `PoolDeEmissores`: Membros: `usar()`, `fechar()`.
 - `PoolOpcoes`: Membros: `criar`, `chave`, `validadeMs`, `maximo`, `relogio`.
 - `Recusa`: O que o emissor lembra de uma recusa definitiva: o resumo dos bytes recusados e o que a SEFAZ respondeu. Membros: `digest`, `cStat`, `xMotivo`.
+- `RecusadaNaRetomada`: Uma gravação que a SEFAZ recusou de vez nesta execução. Membros: `tipo`, `ref`, `id`, `meta`, `cStat`, `xMotivo`, `incerta`.
 - `RecusaRegistrada` (estende `Recusa`): Recusa lembrada, pelo relógio do banco: a última da sequência (`recusadaEm`) e quantas vezes a mesma recusa (mesmo `digest` e mesmo `cStat`) voltou desde a primeira dela (`primeiraEm`). Membros: `recusadaEm`, `vezes`, `primeiraEm`.
 - `RecusaRepetidaOpcoes`: Barreira contra reenviar a mesma nota recusada. Membros: `janelaMs`, `limite`.
 - `RegistroTransmissao`: Bytes gravados de um documento, com a contagem da retomada automática. Membros: `tipo`, `ref`, `xml`, `id`, `gravacao`, `assinadoEm`, `meta`, `tentativas`, `ultimaTentativaEm`, `alertadoEm`.
-- `ResumoRetomada`: Membros: `candidatas`, `desfechos`, `alertas`, `adiadas`.
+- `ResumoRetomada`: Membros: `candidatas`, `desfechos`, `recusadas`, `encerradas`, `alertas`, `adiadas`.
 - `RetomadaOpcoes`: Membros: `store`, `usarEmissor`, `politica`, `deveRetomar`, `aoAlertar`, `aoDecidir`, `jaGuardado`, `relogio`, `signal`.
 - `RetomarOpcoes` (estende `GuardaOpcoes<P, B>, EnvioOpcoes`): Opções de `retomar`. `signal` segue o contrato de `emitir`. Membros: `gravacao`.
 - `TransmissaoStore`: Membros: `travar()`, `renovar()`, `soltar()`, `ler()`, `gravar()`, `descartar()`, `concluir()`, `listarPendentes()`, `registrarTentativa()`, `registrarRecusa()`, `recusaRecente()`, `registrarFalhaDoAutorizador()`, `contingenciaAtiva()`, `entrarEmContingencia()`, `sairDaContingencia()`, `reservarSonda()`, `marcarFimDaSvc()`.
@@ -91,7 +94,7 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 
 Importa o `@sinete/nfe` (peer dependency) de forma estática; a raiz do `@sinete/emissor` não o importa.
 
-O envio espera o recibo quando a SEFAZ responde 103 (mesmo no envio síncrono), no envio e no reenvio; trata o envio sem resposta (timeout, conexão caída, resposta fora do leiaute, abort depois de o pedido sair) e a duplicidade (204, 539) pela consulta da chave com os mesmos bytes; reenvia os mesmos bytes uma vez quando a nota não consta (217); vai sempre ao autorizador do documento e da chave (cUF e, em SVC, o tpEmis), então um emissor atende todas as UFs do certificado.
+O envio espera o recibo quando a SEFAZ responde 103 (mesmo no envio síncrono), no envio e no reenvio; trata o envio sem resposta (timeout, conexão caída, resposta fora do leiaute, abort depois de o pedido sair), a duplicidade (204, 539) e o erro não catalogado (999) pela consulta da chave com os mesmos bytes; reenvia os mesmos bytes uma vez quando a nota não consta (217), menos depois do 999, que sai `pendente`; vai sempre ao autorizador do documento e da chave (cUF e, em SVC, o tpEmis), então um emissor atende todas as UFs do certificado.
 
 ### Funções
 
@@ -158,7 +161,7 @@ Mesma política da NF-e, com as diferenças do protocolo: a recepção é síncr
 
 Importa o `@sinete/nfse` (peer dependency) de forma estática; a raiz do `@sinete/emissor` não o importa.
 
-Diferenças que vêm do protocolo: a chave da NFS-e só existe depois da geração, então o `id` dos bytes gravados é o Id da DPS; a Sefin não tem pendência de lote nem denegação (o desfecho é gerada, recusada, pendente por falta de resposta ou divergente); a duplicidade é a E0014, conferida pela consulta da DPS. O PDF é o DANFSe v2 gerado aqui pelo `@sinete/da/nfse` (NT SE/CGNFS-e 008/2026), porque a API de geração do ADN foi suspensa em 03/08/2026. A substituição é uma DPS com o grupo `substituicao`, enviada pelo mesmo caminho: a Sefin gera a nova NFS-e e registra sozinha o cancelamento por substituição da anterior.
+Diferenças que vêm do protocolo: a chave da NFS-e só existe depois da geração, então o `id` dos bytes gravados é o Id da DPS; a Sefin não tem pendência de lote nem denegação (o desfecho é gerada, recusada, pendente por falta de resposta ou divergente); a duplicidade é a E0014, conferida pela consulta da DPS. O PDF é o DANFSe v2.1 gerado aqui pelo `@sinete/da/nfse` (NT SE/CGNFS-e 008/2026), porque a API de geração do ADN foi suspensa em 03/08/2026. A substituição é uma DPS com o grupo `substituicao`, enviada pelo mesmo caminho: a Sefin gera a nova NFS-e e registra sozinha o cancelamento por substituição da anterior.
 
 ### Funções
 

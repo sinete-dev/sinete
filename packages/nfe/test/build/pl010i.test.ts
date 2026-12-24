@@ -62,6 +62,8 @@ describe('PL_010i', () => {
     const e = nota();
     const n = await montar({
       ...e,
+      finNFe: '6',
+      tpNFDebito: '07',
       emitente: {
         ...e.emitente,
         tpRegimeIBSCBS: '4',
@@ -106,7 +108,7 @@ describe('PL_010i', () => {
 
   test('ICMS previsto no pagamento antecipado fica fora dos totais', async () => {
     const icms = { grupo: 'previstoPagtoAntecip', vICMSPrevisto: '2.7' } as const;
-    const n = await montar(nota({ itens: [item({}, icms)] }));
+    const n = await montar(nota({ finNFe: '6', tpNFDebito: '06', itens: [item({}, icms)] }));
     expect(n.xml).toContain('<ICMSPrevistoPagtoAntecip><vICMSPrevisto>2.70</vICMSPrevisto></ICMSPrevistoPagtoAntecip>');
     expect(n.infNFe.total.ICMSTot.vICMS).toBe('0.00');
   });

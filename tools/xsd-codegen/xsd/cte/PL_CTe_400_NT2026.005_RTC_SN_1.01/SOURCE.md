@@ -1,0 +1,66 @@
+# PL_CTe_400_NT2026.005_RTC_SN_1.01
+
+Pacote oficial, artefato público do governo, sem alterações. Os arquivos abaixo são o conteúdo do zip, byte a byte.
+
+- Título na fonte: Schemas NT 2026.005 SN 1.01 (pacote que acompanha a NT 2026.005, Simples Nacional, e acumula os anteriores do CT-e 4.00)
+- Publicação: 02/12/2026 (data do pacote no portal)
+- Página de origem: https://dfe-portal.svrs.rs.gov.br/Cte/Documentos (Schemas)
+- Download: https://dfe-portal.svrs.rs.gov.br/CTE/DownloadArquivoEstatico/?sistema=CTE&tipoArquivo=2&nomeArquivo=PL_CTe_400_NT2026.005%20RTC%20SN_1.01.zip
+- Arquivo baixado: `PL_CTe_400_NT2026.005 RTC SN_1.01.zip` (sha256 `e2a29a7123e4eaf45b0409a1b6b6a74463579e646a78665eaccf0443dfd3a21e`)
+- Baixado em: 2026-12-23
+- Uso no sinete: CTe, cteProc e retCTe (modelo 57), com os modais ligados ao infModal, o CT-e Simplificado (CTeSimp, cteSimpProc e retCTeSimp), o CT-e OS (CTeOS, cteOSProc e retCTeOS, modelo 67), os eventos (eventoCTe, retEventoCTe, procEventoCTe) e as consultas (status e situação). A GTV-e vem no mesmo pacote e não é gerada (ADR 0017).
+
+## sha256 dos arquivos extraídos
+
+```
+7b830cec8bcf2f6fc4336d5e946b3d1a37fa65be5309f206042c6cad4e709016  DFeTiposBasicos_v1.00.xsd
+ebedd65494208616e49221cf688b7ac2876841dad8248b3d6f27f75786f68f20  GTVe_v4.00.xsd
+bf4b3acbac4380e0a1395e14dff3679c7a449c5f55cae54b8f9b13123c5923e6  consSitCTeTiposBasico_v4.00.xsd
+2bc18694e07a4f0c4b0207e819251c97a2094216ba5c3015feffbf4c406ea579  consSitCTe_v4.00.xsd
+ccf7b4867dcdc04851d9ea6cd42d2e0347e88c4fe2538d196802866798a6f2ec  consStatServCTe_v4.00.xsd
+b9737cf24c5b3b233a68504cb13ce6ce81184aa27d5f3606fad74d50bd1b990e  consStatServTiposBasico_v4.00.xsd
+c383586a73ae8e8c9eda444faeb8219a8e049429bb4cf27bf4ef5cc1f7638c40  cteModalAereo_v4.00.xsd
+606686017e7b79d7fe4ee16b96723832f73949081b99fec2817547e933c6a423  cteModalAquaviario_v4.00.xsd
+607d7748ebe0923d743f15230e140eefdef83dff78ca51eae29be2a4cdff84e9  cteModalDutoviario_v4.00.xsd
+d9de99d222d6a7c8a0234382a293bc14e60b5ee156dee1fc900f56da5ffed45c  cteModalFerroviario_v4.00.xsd
+134d26f53e475dc08932ec95331213edcb64bae749d92314d8bc880eacec52b4  cteModalRodoviarioOS_v4.00.xsd
+f7f80a8cbbeb62ceb785cc62ca4af9983b125b8f45e98e97c7a928e395647292  cteModalRodoviario_v4.00.xsd
+deac2b6be5000affdc89e5cfaedbae82519da9c95a1b0c55c8e1f7d1db20ab34  cteMultiModal_v4.00.xsd
+5a473367ef036c71c8829985207a933c9c3155daf2a281c132def6d05b499403  cteOS_v4.00.xsd
+af3129526b8b891a74dac89bacc406260227e5c20fc25ffadc3c1d09e7040980  cteSimp_v4.00.xsd
+a4b645117eb20be8d622de78fa019ec782d69441556040e687c6f418459fcaba  cteTiposBasico_v4.00.xsd
+39d01ef5afad8a44102871561c92dfc58be9fdd761f320ceb1f8cb136ebff320  cte_v4.00.xsd
+23caf259af3df44d1c6bc68fe8d18e532bcbe1a2c785b6dc99f7d37c9af654a1  evApropriaCredPres_v4.00.xsd
+b3c16caf63d53d2c3740767921f2b271f8328e38796d9e81d12d4d312b04c706  evCCeCTe_v4.00.xsd
+6c2006275578dce68eeadb28b90731e25a0ec032ade510f3ab48338b891cf32e  evCECTe_v4.00.xsd
+c891580845c8610c18c66ae298f7dbf57164487635647308d138a600358b1117  evCancCECTe_v4.00.xsd
+ac4c0b6007944a112b9a061c656872d2c959e4ee9673a0c6673d84ab4c9fbb03  evCancCTe_v4.00.xsd
+cb97fc1120fdc3192799bd36897b820223bee73bfea49b8e1de794eb7c343b9a  evCancIECTe_v4.00.xsd
+1f179f21bf369b415a9360c5dc21b78c3f90b6870cf2375dc5761eaff893f6b4  evCancPrestDesacordo_v4.00.xsd
+1e970ad443ee3b6f8a88b2cab94343127f39701e6573db7a39e5de6b24762c12  evCancTributacaoSN_v1.00.xsd
+52c173913584910fb2905181bfa920bb5dc7fde0224e4276727000d452dbf7c9  evCancVincPgto_v4.00.xsd
+1b2a6a53b3e35d05b49cd171dbdd1b32dc461d2880a69e35cf71276275fe66ea  evEPECCTe_v4.00.xsd
+33592d31e74a2341a7c7385c4107f1e43c4aaffd14df85d8bd8654ba49b43164  evEstornoApropCredPres_v4.00.xsd
+4e2bba3c99307e68874b9a3856e00f44ce88ae586bdad146f0cde64cc743d7dc  evGTV_v4.00.xsd
+1762ccd3af74d5d57b8ab98b5c98c81f7ce9d650d7180d7c59435fbde5031417  evIECTe_v4.00.xsd
+74dd96739ac7ddb2131ba11ab05e926fd2f600cc2c6480b128245339aec2612a  evPrestDesacordo_v4.00.xsd
+b468488c952de07fe4ffe51c2030d1c6351a81b8f6775093dd646b9468aa91a5  evRegMultimodal_v4.00.xsd
+d415c4b1ad618856a3dc354e8955fcf5f71f4cfb2d9bec61b9fecddc5eb1f12f  evTributacaoSN_v1.00.xsd
+a6662e7fb57d65006dd3ccd82f7d9bdc0579c07fc3b414c51af8ac6631e28af3  evVincPgto_v4.00.xsd
+bd42e4a63cfff5670f65a9aa4517c7a087ee2c42c39abd77e4c4c9a1a7ed4bae  eventoCTeTiposBasico_v4.00.xsd
+936aa018cf1b30cfbac4bebb226ea34cd1195512d156250b8eedf52196bcfd6c  eventoCTe_v4.00.xsd
+f14a40e59b0547d9394e4b1bb185bd7955b4d6d12deb7f85fa3241404f1e3eff  procCTeOS_v4.00.xsd
+643b683e666a95c2cf9a41759a2ac3b6f2c6330569c0e7b9ecceeb4a20cd7c41  procCTeSimp_v4.00.xsd
+f8646422637971c40589d78a02e11aa23f5c472a77ad68955809c9ccea61fe5b  procCTe_v4.00.xsd
+a8dba6b75c36234b019a98017b3da0122ab19739f992a742e9cb9ec8b6abef3f  procEventoCTe_v4.00.xsd
+d55371cfdc487676a31db0f75252353d4757d23b063222da14416bb943ccc61f  procGTVe_v4.00.xsd
+df7ef1adf6b803cda1bbceba2c0c5fc6c5eef31573a615273b760e798ef10cd0  retCTeOS_v4.00.xsd
+fd54276423be9da541d587108529f7994b2072df83e1f2fb91873ff6bc6bfb45  retCTeSimp_v4.00.xsd
+47d9181ef3bd3e921418af7fef01ab57d84770613c67337b0a7ef1e74d074c48  retCTe_v4.00.xsd
+d4bcda4d1499498bd55d72af5cfa97462ed7ae40f8bd4915a63a4b3d2ba2a7e7  retConsSitCTe_v4.00.xsd
+6f79ef5534951451989011b31188ddc8173485c788e97cea2bab04ab3841074b  retConsStatServCTe_v4.00.xsd
+5e62842175ad203f3e971352e1297fd7ef8e8b4b23dc1cf08da79038363734c4  retEventoCTe_v4.00.xsd
+ab317061b646f315e8488281ecb4c1854c7ca30a208f71de29bb4cb44e64bf1e  retGTVe_v4.00.xsd
+c34c9e5a120f528c17153d2224e0452819c50c708d8d96b77dfc505c4f76c201  tiposGeralCTe_v4.00.xsd
+8ce2a385b593c85acf09cb03521f9e730dad2b2e6a5d02cc6f5b688ca94ce230  xmldsig-core-schema_v1.01.xsd
+```

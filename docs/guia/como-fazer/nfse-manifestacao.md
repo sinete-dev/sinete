@@ -183,7 +183,7 @@ O sinete usa a rota da Sefin, a única documentada para contribuinte. Não foi c
 
 ## Sem resposta
 
-Se a conexão cair depois do envio, não conclua que o evento falhou. Consulte antes de repetir, com `recuperarEventoRegistrado(emissor.cliente, chave, '203202', 1, { versaoLeiaute })` de `sinete/nfse`, trocando o código pelo do evento enviado. Sem a versão certa, a consulta pode ir ao endereço errado e dizer que o evento não existe. Num reenvio, a recusa E1833 pode ser o seu próprio evento, já registrado: consulte do mesmo jeito. O evento também chega pela distribuição, na fila de todas as partes da nota.
+Se a conexão cair depois do envio, `manifestar` lança `ErroTransporte`. Não conclua que o evento falhou. Consulte antes de repetir, com `recuperarEventoRegistrado(emissor.cliente, chave, '203202', 1, { versaoLeiaute })` de `sinete/nfse`, trocando o código pelo do evento enviado. Sem a versão certa, a consulta pode ir ao endereço errado e dizer que o evento não existe. Num reenvio, a recusa E1833 pode ser o seu próprio evento, já registrado: consulte do mesmo jeito. O evento também chega pela distribuição, na fila de todas as partes da nota.
 
 ## Veja também
 

@@ -37,7 +37,7 @@ CREATE TABLE transmissao (
 
 ## O adaptador
 
-O exemplo usa uma interface `Sql` mínima: recebe o texto com parâmetros `$1`, `$2`... e devolve as linhas em `rows`. Você pode implementá-la sobre `pg`, `postgres` ou PGlite, adaptando a chamada e o retorno do driver. As escritas cujo resultado precisa ser conferido usam `RETURNING` para saber se alguma linha mudou. Configure o driver para devolver `timestamptz` como `Date` e `jsonb` como objeto, conforme o tipo `Linha`.
+O exemplo usa uma interface `Sql` mínima: recebe o texto com parâmetros `$1`, `$2`... e devolve as linhas em `rows`. Você pode implementá-la sobre `pg`, `postgres` ou PGlite, adaptando a chamada e o retorno do driver. As escritas cujo resultado precisa ser conferido usam `RETURNING` para saber se alguma linha mudou. O `$6::text::jsonb` do `gravar` evita que o driver converta o texto em JSON outra vez, o que o `postgres` e o do Bun fazem com um parâmetro `jsonb`. Configure o driver para devolver `timestamptz` como `Date` e `jsonb` como objeto, conforme o tipo `Linha`.
 
 ```ts
 import type {
@@ -137,7 +137,7 @@ export function createPgStore(sql: Sql): TransmissaoStore {
       // Reserve a numeração do emitente aqui, na mesma transação, se o seu sistema numera ao gravar.
       const r = await sql.query<Linha>(
         `UPDATE transmissao
-         SET xml = $4, id = $5, meta = $6, gravacao = $7, assinado_em = now(), tentativas = 0,
+         SET xml = $4, id = $5, meta = $6::text::jsonb, gravacao = $7, assinado_em = now(), tentativas = 0,
              ultima_tentativa_em = NULL, alertado_em = NULL, atividade_em = now()
          WHERE tipo = $1 AND ref = $2 AND token = $3 AND trava_ate > now() AND xml IS NULL
          RETURNING ${COLUNAS}`,
@@ -212,9 +212,16 @@ export function createPgStore(sql: Sql): TransmissaoStore {
 
 Este adaptador passou nos 14 casos básicos da suíte de contrato contra o PostgreSQL do PGlite (27/set/2026). Isso verifica os comportamentos cobertos pela suíte nesse ambiente; rode-a também contra a instância que vai para produção. Em MySQL, garanta a existência da linha com `INSERT IGNORE` e pegue a trava com `UPDATE transmissao SET token = ?, trava_ate = NOW(6) + INTERVAL ? MICROSECOND WHERE tipo = ? AND ref = ? AND (token IS NULL OR trava_ate <= NOW(6))`. O intervalo é `prazoMs * 1000`, e a trava foi obtida se o comando afetou uma linha. A regra é a mesma do PostgreSQL: a condição da trava e a escrita devem estar no mesmo comando, usando o relógio do banco.
 
+Em SQLite, o mesmo desenho passa nos 23 casos da suíte, com duas conexões ao mesmo arquivo (`bun:sqlite`, 23/dez/2026). O que muda:
+
+- **Relógio.** O `now()` do banco em milissegundos é `CAST(ROUND((julianday('now') - 2440587.5) * 86400000) AS INTEGER)`. Guarde as datas como inteiro.
+- **`meta`.** Vai como texto, com `JSON.stringify` e `JSON.parse`.
+- **`registrarTentativa`.** Não há `FOR UPDATE`. Use dois comandos numa só transação, aberta com `BEGIN IMMEDIATE`. Com `alertar`, o primeiro marca o alerta, por `tipo`, `ref` e `gravacao`, com `alertado_em IS NULL` e `RETURNING ref`: só quem recebe a linha alertou. O segundo conta a tentativa. Fora da transação, uma queda entre os dois perde o alerta, e a suíte não simula essa queda.
+- **Conexão.** Use `PRAGMA journal_mode=WAL` e `PRAGMA busy_timeout=5000`. O arquivo tem de estar no disco da mesma máquina.
+
 ## Lembrar recusas (opcional)
 
-`registrarRecusa` e `recusaRecente` são opcionais e devem ser implementados juntos. Com os dois, a barreira de recusas fica ligada por padrão: o emissor conta as recusas definitivas iguais de cada par (`tipo`, `ref`), comparando o resumo SHA-256 do conteúdo recusado e o mesmo `cStat`, o código de status da resposta fiscal. Recusas transitórias do serviço, identificadas pelo perfil do documento, não entram nessa conta.
+`registrarRecusa` e `recusaRecente` são opcionais e devem ser implementados juntos. Com os dois, a barreira de recusas fica ligada por padrão: o emissor conta as recusas definitivas iguais de cada par (`tipo`, `ref`), comparando o resumo SHA-256 do conteúdo recusado e o mesmo `cStat`, o código de status da resposta fiscal. Recusas transitórias do serviço, identificadas pelo perfil do documento, não entram nessa conta quando os bytes são descartados. A rejeição que deixa os bytes gravados também é registrada, para a retomada automática espaçar as tentativas.
 
 Para comparar o conteúdo, os perfis retiram campos que mudam a cada montagem, como a data e hora de emissão e a assinatura. Na NF-e e no MDF-e, também retiram o código numérico, o dígito verificador e outros campos derivados da chave de acesso. Se a recusa puder ser corrigida justamente num dos campos retirados, o emissor compara o SHA-256 do XML assinado completo, para permitir a correção.
 
@@ -222,7 +229,7 @@ Quando a contagem chega ao limite, 3 por padrão, dentro da janela de 1 hora des
 
 Abaixo do limite da barreira, a mesma nota pode ser enviada novamente, pois a causa pode ter sido resolvida fora dela. A opção `recusaRepetida` permite configurar `limite` e `janelaMs`, ou desligar a barreira com `false`. Sem os dois métodos, o emissor não mantém essa barreira local; com apenas um deles, `criarEmissor` lança `ErroDeConfiguracao`.
 
-A contagem fica numa tabela à parte: `soltar` apaga a linha de `transmissao` quando não há bytes, e a recusa precisa sobreviver a isso e ser visível para outro processo. Basta uma linha por documento, com a sequência atual, o instante da primeira recusa e quantas vezes ela se repetiu. A janela é comparada com o relógio do banco:
+A contagem fica numa tabela à parte: `soltar` apaga a linha de `transmissao` quando não há bytes, e a recusa precisa sobreviver a isso e ser visível para outro processo. Basta uma linha por documento, com a sequência atual, o instante da primeira recusa e quantas vezes ela se repetiu. O `xmotivo` é o da última recusa, também quando ela só soma 1: a retomada marca nele, com o prefixo `[avisado]`, que já avisou do número preso. A marca não muda a `ref` nem pede coluna nova. A janela é comparada com o relógio do banco:
 
 ```sql
 CREATE TABLE transmissao_recusa (
@@ -290,7 +297,7 @@ export function createPgStoreComRecusas(sql: Sql): TransmissaoStore {
 
 Com a tabela acima, o `createPgStoreComRecusas` passou nos 18 casos básicos e de recusas da suíte de contrato contra o PostgreSQL do PGlite (28/set/2026).
 
-Apague periodicamente as linhas antigas. Por exemplo, `DELETE FROM transmissao_recusa WHERE primeira_em < now() - interval '1 day'` serve quando a janela configurada é menor que um dia. Passada a janela, essas linhas não barram mais nada; se você ampliar `janelaMs`, ajuste também o prazo de limpeza para não apagar sequências ainda válidas.
+Apague periodicamente as linhas antigas. Por exemplo, `DELETE FROM transmissao_recusa WHERE recusada_em < now() - interval '30 days'`. Além da barreira, a retomada automática usa essa conta para [espaçar o documento que volta sempre com a mesma rejeição](retomada.md#o-pendente-que-espera-uma-ação), e um documento em contingência pode ficar dias pendente. Limpar antes apaga a conta no meio. Se você ampliar `janelaMs` para mais de 30 dias, aumente também o prazo da limpeza.
 
 ## Contingência automática entre processos (opcional)
 

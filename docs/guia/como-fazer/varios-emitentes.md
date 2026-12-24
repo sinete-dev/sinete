@@ -71,15 +71,26 @@ No exemplo, `pedido`, `db`, `certificadoDoEmitente` e `notaDe` pertencem à apli
 `retomarPendentes` aceita `aoDecidir` e `jaGuardado` e os passa a cada `retomar`. Assim, a tarefa agendada usa o mesmo pool e guarda os documentos da mesma forma que a emissão iniciada pelo usuário:
 
 ```ts
+import { ehErroSinete } from 'sinete/core';
 import { retomarPendentes } from 'sinete/emissor';
 
-await retomarPendentes({
+const resumo = await retomarPendentes({
   store,
   usarEmissor: async (registro, fn) => pool.usar(await certificadoDoEmitente(registro.meta.emitenteId), fn),
   aoDecidir: (registro, d) => db.notas.guardar(registro.ref, d),
   jaGuardado: async (registro) => (await db.notas.chave(registro.ref)) === registro.id,
-  aoAlertar: (registro, ultimo) => filaDeAlertas.gravar({ ref: registro.ref, ultimo }),
+  aoAlertar: (registro, ultimo, _tentativas, aviso) =>
+    filaDeAlertas.gravar({
+      motivo: aviso?.motivo,
+      mensagem: aviso?.mensagem,
+      ref: registro.ref,
+      ultimo: 'erro' in ultimo && !ehErroSinete(ultimo.erro) ? { erro: String(ultimo.erro) } : ultimo,
+    }),
 });
+// A recusa definitiva tira os bytes do store sem passar pelos ganchos acima.
+// `recusar` só muda a nota que ainda está pendente com esta chave: a corrigida pode ter saído com a mesma `ref`.
+// A `incerta` (o banco falhou no descarte) não se marca: veja o guia da retomada.
+for (const r of resumo.recusadas) if (!r.incerta) await db.notas.recusar(r.ref, r.id, r.cStat, r.xMotivo);
 ```
 
 ## Armadilhas

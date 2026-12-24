@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { unzlibSync } from 'fflate';
+import { medirTexto } from '../src/index.ts';
 import type { Documento } from '../src/model.ts';
 import { Canvas, fit, lineHeight } from '../src/render/canvas.ts';
 import { gerarHtml, gerarSvg } from '../src/render/html.ts';
-import { decodePng, jpegInfo, loadImage } from '../src/render/image.ts';
+import { decodePng, jpegInfo, lerImagem } from '../src/render/image.ts';
 import { gerarPdf } from '../src/render/pdf.ts';
 import { ascentMm, ellipsis, shrinkToFit, toWinAnsi, widthMm, winAnsiCode, wrap } from '../src/render/text.ts';
 import { encodePng, fakeJpeg } from './helpers/png.ts';
@@ -165,7 +166,7 @@ describe('imagens', () => {
   test('JPEG: dimensões e componentes', () => {
     expect(jpegInfo(fakeJpeg(40, 30, 3))).toEqual({ width: 40, height: 30, components: 3, adobe: false });
     expect(jpegInfo(fakeJpeg(1, 2, 4, true)).adobe).toBe(true);
-    expect(loadImage(fakeJpeg(5, 6, 1))).toMatchObject({ formato: 'jpeg', largura: 5, altura: 6 });
+    expect(lerImagem(fakeJpeg(5, 6, 1))).toMatchObject({ formato: 'jpeg', largura: 5, altura: 6 });
   });
   test('formatos inválidos viram imagem_invalida', () => {
     const bad: Uint8Array[] = [
@@ -176,11 +177,11 @@ describe('imagens', () => {
       Uint8Array.from([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 1, 0, 1, 2, 0, 0, 0]),
       Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0]),
     ];
-    for (const b of bad) expect(() => loadImage(b)).toThrow(expect.objectContaining({ code: 'imagem_invalida' }));
+    for (const b of bad) expect(() => lerImagem(b)).toThrow(expect.objectContaining({ code: 'imagem_invalida' }));
     const ok = encodePng({ width: 2, height: 2, colorType: 0, depth: 8, sample: () => 1 });
     const zero = ok.slice();
     zero.set([0, 0, 0, 0], 16);
-    expect(() => loadImage(zero)).toThrow(expect.objectContaining({ code: 'imagem_invalida' }));
+    expect(() => lerImagem(zero)).toThrow(expect.objectContaining({ code: 'imagem_invalida' }));
     const badType = ok.slice();
     badType[25] = 5;
     expect(() => decodePng(badType)).toThrow(expect.objectContaining({ code: 'imagem_invalida' }));
@@ -236,12 +237,12 @@ function sample(): Documento {
       { w: 40, h: 50, ops: [] },
     ],
     imagens: {
-      png: loadImage(
+      png: lerImagem(
         encodePng({ width: 2, height: 2, colorType: 6, depth: 8, sample: (x, y, ch) => x * 100 + y + ch }),
       ),
-      jpeg: loadImage(fakeJpeg(3, 3, 1)),
-      cmyk: loadImage(fakeJpeg(3, 3, 4, true)),
-      gray: loadImage(encodePng({ width: 2, height: 2, colorType: 0, depth: 8, sample: () => 3 })),
+      jpeg: lerImagem(fakeJpeg(3, 3, 1)),
+      cmyk: lerImagem(fakeJpeg(3, 3, 4, true)),
+      gray: lerImagem(encodePng({ width: 2, height: 2, colorType: 0, depth: 8, sample: () => 3 })),
     },
     estatisticas: { reduzidos: 0, quebrados: 0, cortados: 0 },
   };
@@ -331,4 +332,33 @@ test('página acima de 14.400 pt usa /UserUnit (PDF 1.6); abaixo, PDF 1.4 sem mu
   );
   expect(curta.startsWith('%PDF-1.4')).toBe(true);
   expect(curta).not.toContain('/UserUnit');
+});
+
+test('medirTexto e lerImagem bastam para montar um Documento próprio', () => {
+  // A largura é a do texto que vai no PDF, não a do original: o emoji vira `?` e a quebra de linha, espaço.
+  expect(medirTexto('ação 🚚\nok', 'Helvetica', 10)).toEqual({
+    s: 'ação ? ok',
+    w: widthMm('ação ? ok', 'Helvetica', 10),
+  });
+  // Espaço que o navegador descarta no SVG não entra na largura, e o acento separado (NFD) não se perde.
+  expect(medirTexto(' Total:  1\n', 'Helvetica', 10)).toEqual(medirTexto('Total: 1', 'Helvetica', 10));
+  expect(medirTexto('ação'.normalize('NFD'), 'Helvetica', 10).s).toBe('ação');
+  const logo = lerImagem(fakeJpeg(5, 6, 1));
+  const documento: Documento = {
+    titulo: 't',
+    paginas: [
+      {
+        w: 100,
+        h: 50,
+        ops: [
+          { t: 'texto', x: 5, y: 10, fonte: 'Helvetica', tamanho: 10, ...medirTexto('Frete', 'Helvetica', 10) },
+          { t: 'imagem', x: 50, y: 5, w: 5, h: 6, imagem: 'logo' },
+        ],
+      },
+    ],
+    imagens: { logo },
+    estatisticas: { reduzidos: 0, quebrados: 0, cortados: 0 },
+  };
+  expect(new TextDecoder('latin1').decode(gerarPdf(documento, { comprimir: false }))).toContain('(Frete) Tj');
+  expect(documento.paginas.map((p) => gerarSvg(p, documento)).join('')).toContain('Frete');
 });

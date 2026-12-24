@@ -1,0 +1,204 @@
+{
+  "retrievedAt": "2026-12-23",
+  "documents": [
+    {
+      "id": "moc400-anexo1",
+      "title": "MOC CT-e 4.00, Anexo I: Leiaute e Regras de Validação",
+      "versao": "4.00",
+      "citation": "MOC CT-e 4.00 Anexo I",
+      "url": "https://dfe-portal.svrs.rs.gov.br/CTE/DownloadArquivoEstatico/?sistema=CTE&tipoArquivo=1&nomeArquivo=MOC_CTe_Anexo%20I_Leiaute%20e%20Regras%20de%20Valida%C3%A7%C3%A3o_v4.00.pdf",
+      "file": "MOC_CTe_Anexo_I_Leiaute_e_Regras_de_Validação_v4.00.pdf",
+      "sha256": "344089906615a2a4d93f6e0ffdafe6cb957c1bb04a57514438de95b58bc00fd2",
+      "trechos": [
+        {
+          "from": "^\\s*2\\.1 Regras de Validação do CTe \\(Modelo 57\\)\\s*$",
+          "to": "^\\s*2\\.2 Regras de Validação do CTe OS"
+        },
+        {
+          "from": "^\\s*2\\.2 Regras de Validação do CTe OS \\(Modelo 67\\)\\s*$",
+          "to": "^\\s*2\\.3 Regras de Validação da GTVe"
+        },
+        {
+          "from": "^\\s*2\\.3 Regras de Validação da GTVe \\(Modelo 64\\)\\s*$",
+          "to": "^\\s*3 Leiaute do CTe"
+        }
+      ]
+    },
+    {
+      "id": "moc400-visao-geral",
+      "title": "MOC CT-e 4.00, Visão Geral: Padrões Técnicos de Comunicação",
+      "versao": "4.00",
+      "citation": "MOC CT-e 4.00 Visão Geral",
+      "url": "https://dfe-portal.svrs.rs.gov.br/CTE/DownloadArquivoEstatico/?sistema=CTE&tipoArquivo=1&nomeArquivo=MOC_CTe_VisaoGeral_v4.00.pdf",
+      "file": "MOC_CTe_VisaoGeral_v4.00.pdf",
+      "sha256": "aa06733d7b45cac1ab31864a1ac14e9eb376409fb938e5d9065c3ce88356aac4",
+      "trechos": [
+        {
+          "from": "^\\s*4\\.1 Regras de Validação Gerais\\s*$",
+          "to": "^\\s*9 QR Code\\s*$"
+        }
+      ],
+      "regraPorItem": "todas"
+    },
+    {
+      "id": "cte-nt2023001",
+      "title": "CT-e NT 2023.001: alinhamento da versão 3.00 e revogações para a 4.00",
+      "versao": "1.03",
+      "citation": "CT-e NT 2023.001 v1.03",
+      "url": "https://dfe-portal.svrs.rs.gov.br/CTE/DownloadArquivoEstatico/?sistema=CTE&tipoArquivo=3&nomeArquivo=CTe_Nota_Tecnica_2023_001_v1.03.pdf",
+      "file": "CTe_Nota_Tecnica_2023_001_v1.03.pdf",
+      "sha256": "f3afe7d1aea6e4a2d05c20861344180baccce54da0e21f2bbcf2e41f0b032e3b",
+      "trechos": [
+        {
+          "from": "^",
+          "to": null
+        }
+      ],
+      "regraPorItem": "numerica"
+    },
+    {
+      "id": "cte-nt2023002",
+      "title": "CT-e NT 2023.002: insucesso na entrega e o cancelamento dele",
+      "versao": "1.01",
+      "citation": "CT-e NT 2023.002 v1.01",
+      "url": "https://dfe-portal.svrs.rs.gov.br/CTE/DownloadArquivoEstatico/?sistema=CTE&tipoArquivo=3&nomeArquivo=CTe_Nota_Tecnica_2023_002_v1.01%20Evento%20de%20Insucesso%20da%20Entrega.pdf",
+      "file": "CTe_Nota_Tecnica_2023_002_v1.01_Evento_de_Insucesso_da_Entrega.pdf",
+      "sha256": "c247c1397dab4b19154a5982c9887b2238d4dfbd9ab6b7226d91fa72c0c76179",
+      "trechos": [
+        {
+          "from": "^",
+          "to": null
+        }
+      ],
+      "regraPorItem": "numerica"
+    },
+    {
+      "id": "cte-nt2024001",
+      "title": "CT-e NT 2024.001: ajustes de regras do CT-e 4.00",
+      "versao": "1.04",
+      "citation": "CT-e NT 2024.001 v1.04",
+      "url": "https://dfe-portal.svrs.rs.gov.br/CTE/DownloadArquivoEstatico/?sistema=CTE&tipoArquivo=3&nomeArquivo=CTe_Nota_Tecnica_2024_001_v1.04.pdf",
+      "file": "CTe_Nota_Tecnica_2024_001_v1.04.pdf",
+      "sha256": "26b3a34e54cddad5e96c700029e86723067615fc2881aaddd2b13bdf9800231d",
+      "trechos": [
+        {
+          "from": "^",
+          "to": null
+        }
+      ],
+      "regraPorItem": "numerica"
+    },
+    {
+      "id": "cte-nt2024002",
+      "title": "CT-e NT 2024.002: CT-e Simplificado",
+      "versao": "1.05",
+      "citation": "CT-e NT 2024.002 v1.05",
+      "url": "https://dfe-portal.svrs.rs.gov.br/CTE/DownloadArquivoEstatico/?sistema=CTE&tipoArquivo=3&nomeArquivo=CTe_Nota_Tecnica_2024_002_CTeSimplificado_v1.05.pdf",
+      "file": "CTe_Nota_Tecnica_2024_002_CTeSimplificado_v1.05.pdf",
+      "sha256": "872f3290f1796b49be9a35224aac853290c48ef79975817ae60df807ea0e8b09",
+      "trechos": [
+        {
+          "from": "^",
+          "to": null
+        }
+      ],
+      "regraPorItem": "numerica"
+    },
+    {
+      "id": "cte-nt2024003",
+      "title": "CT-e NT 2024.003: Provedor de Assinatura e Autorização",
+      "versao": "1.01",
+      "citation": "CT-e NT 2024.003 v1.01",
+      "url": "https://dfe-portal.svrs.rs.gov.br/CTE/DownloadArquivoEstatico/?sistema=CTE&tipoArquivo=3&nomeArquivo=CTe_Nota_Tecnica_2024_003_PAA_v1.01.pdf",
+      "file": "CTe_Nota_Tecnica_2024_003_PAA_v1.01.pdf",
+      "sha256": "4abda52581283949f0aa549f045dc6ee69411529f5bfb9e331ad05595e262e44",
+      "trechos": [
+        {
+          "from": "^",
+          "to": null
+        }
+      ],
+      "regraPorItem": "numerica"
+    },
+    {
+      "id": "cte-nt2025001",
+      "title": "CT-e NT 2025.001: IBS e CBS",
+      "versao": "1.14b",
+      "citation": "CT-e NT 2025.001 v1.14b",
+      "url": "https://dfe-portal.svrs.rs.gov.br/CTE/DownloadArquivoEstatico/?sistema=CTE&tipoArquivo=3&nomeArquivo=CTe_Nota_Tecnica_2025_001_RTC_v1.14b.pdf",
+      "file": "CTe_Nota_Tecnica_2025_001_RTC_v1.14b.pdf",
+      "sha256": "c664274f51ef2efee5e9bf934fb18cf1a78289592420a6cf3efb2eba2c95ce70",
+      "trechos": [
+        {
+          "from": "^",
+          "to": null
+        }
+      ],
+      "regraPorItem": "numerica"
+    },
+    {
+      "id": "cte-nt2026001",
+      "title": "CT-e NT 2026.001: vinculação do pagamento ao documento",
+      "versao": "1.01",
+      "citation": "CT-e NT 2026.001 v1.01",
+      "url": "https://dfe-portal.svrs.rs.gov.br/CTE/DownloadArquivoEstatico/?sistema=CTE&tipoArquivo=3&nomeArquivo=CTe_Nota_Tecnica_2026_001_RTC_VinculacaoPgto_v1.01.pdf",
+      "file": "CTe_Nota_Tecnica_2026_001_RTC_VinculacaoPgto_v1.01.pdf",
+      "sha256": "de3c0f85e4c55dd2c14b0e506fc96ab30e022c030bf9cc18cd2c646897787829",
+      "trechos": [
+        {
+          "from": "^",
+          "to": null
+        }
+      ],
+      "regraPorItem": "numerica"
+    },
+    {
+      "id": "cte-nt2026002",
+      "title": "CT-e NT 2026.002: ajustes do IBS e da CBS",
+      "versao": "1.01",
+      "citation": "CT-e NT 2026.002 v1.01",
+      "url": "https://dfe-portal.svrs.rs.gov.br/CTE/DownloadArquivoEstatico/?sistema=CTE&tipoArquivo=3&nomeArquivo=CTe_Nota_Tecnica_2026_002%20v1.01.pdf",
+      "file": "CTe_Nota_Tecnica_2026_002_v1.01.pdf",
+      "sha256": "604b6b61981a2f57e9c6256789c4f880f5d0b965c5bad857367583b5dd0ed473",
+      "trechos": [
+        {
+          "from": "^",
+          "to": null
+        }
+      ],
+      "regraPorItem": "numerica"
+    },
+    {
+      "id": "cte-nt2026004",
+      "title": "CT-e NT 2026.004: valor líquido, contingência off-line e crédito presumido",
+      "versao": "1.02",
+      "citation": "CT-e NT 2026.004 v1.02",
+      "url": "https://dfe-portal.svrs.rs.gov.br/CTE/DownloadArquivoEstatico/?sistema=CTE&tipoArquivo=3&nomeArquivo=CTe_Nota_Tecnica_2026_004_v1.02.pdf",
+      "file": "CTe_Nota_Tecnica_2026_004_v1.02.pdf",
+      "sha256": "15202ce8fce854cb1bc0b5d23e97268ab51844b34a89e06fb74c9294eb7ffc84",
+      "trechos": [
+        {
+          "from": "^",
+          "to": null
+        }
+      ],
+      "regraPorItem": "numerica"
+    },
+    {
+      "id": "cte-nt2026005",
+      "title": "CT-e NT 2026.005: Simples Nacional no IBS e na CBS",
+      "versao": "1.01",
+      "citation": "CT-e NT 2026.005 v1.01",
+      "url": "https://dfe-portal.svrs.rs.gov.br/CTE/DownloadArquivoEstatico/?sistema=CTE&tipoArquivo=3&nomeArquivo=CTe_Nota_Tecnica_2026_005_SN_v1.01.pdf",
+      "file": "CTe_Nota_Tecnica_2026_005_SN_v1.01.pdf",
+      "sha256": "38da0893a740784df85e21e4b939ab151ce93b6da3a0b75a371b431d6b16b7f6",
+      "trechos": [
+        {
+          "from": "^",
+          "to": null
+        }
+      ],
+      "regraPorItem": "numerica"
+    }
+  ]
+}

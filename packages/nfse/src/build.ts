@@ -36,6 +36,7 @@ import type {
 import { cnpjValido, cpfValido } from '@sinete/validators';
 import type { InscricaoFederal } from './codigos.ts';
 import { cTribNacDps, idDps } from './codigos.ts';
+import ibsCbsObrigatorio from './data/ibs-cbs-obrigatorio.json' with { type: 'json' };
 import type { VersaoLeiauteNfse } from './leiaute.ts';
 import { leiauteVigente, leiauteVigente102, versaoLeiauteDe } from './leiaute.ts';
 import type { DadosDps, IbsCbsDps, Prestador } from './model.ts';
@@ -73,10 +74,28 @@ export interface DpsMontada {
   readonly ambiente: Ambiente;
   /** Subpath do módulo de schema usado (`nfse/1.01-20260727`). */
   readonly modulo: string;
-  /** Versão do leiaute (atributo `versao` da DPS). */
-  readonly versaoLeiaute: VersaoLeiauteNfse;
+  /**
+   * Versão do leiaute (atributo `versao` da DPS). O `montarDps` sempre a informa. É opcional no tipo para quem guarda a
+   * DPS e remonta o objeto antes de assinar.
+   */
+  readonly versaoLeiaute?: VersaoLeiauteNfse;
   readonly dhEmi: string;
   readonly dCompet: string;
+  /** Pontos que não impedem a emissão e pedem uma decisão de quem emite. Ausente quando não há nenhum. */
+  readonly avisos?: readonly AvisoDps[];
+}
+
+/** Aviso de uma DPS montada. */
+export interface AvisoDps {
+  /**
+   * `ibs_cbs_ausente`: a DPS não tem o grupo `ibsCbs`, e a planilha da Sefin tem a regra E0855, que o exige na
+   * competência a partir de 01/10/2026 (no leiaute 1.02, e no 1.01 só na produção restrita). A regra não abre exceção
+   * para o Simples Nacional, e o Ato Conjunto RFB/CGIBS nº 27/2026 só cobra o grupo a partir de 01/03/2027 de quem não
+   * optou pelo regime regular.
+   */
+  readonly code: 'ibs_cbs_ausente';
+  readonly caminho: string;
+  readonly mensagem: string;
 }
 
 export type ResultadoMontagemDps =
@@ -374,6 +393,32 @@ function valores(input: DadosDps, issues: Ocorrencia[]): TCInfoValores & TCInfoV
   };
 }
 
+/** O aviso da E0855, pela versão do leiaute, pelo ambiente e pela competência (`data/ibs-cbs-obrigatorio.json`). */
+function avisosDaDps(
+  entrada: DadosDps,
+  versao: VersaoLeiauteNfse,
+  ambiente: Ambiente,
+  dCompet: string,
+): readonly AvisoDps[] {
+  const { competenciaDesde, leiautes, simples } = ibsCbsObrigatorio;
+  if (entrada.ibsCbs !== undefined || dCompet < competenciaDesde) return [];
+  if (!leiautes.some((l) => l.versao === versao && l.ambientes.includes(ambiente))) return [];
+  // Só a DPS emitida pelo prestador diz o regime do emitente: 2 é MEI e 3 é ME ou EPP.
+  const regime = (entrada.tpEmit ?? '1') === '1' ? entrada.prestador.regTrib?.opSimpNac : undefined;
+  const doSimples = regime === '2' || regime === '3';
+  return [
+    {
+      code: 'ibs_cbs_ausente',
+      caminho: 'ibsCbs',
+      mensagem:
+        'a DPS não tem o grupo do IBS e da CBS, que a regra E0855 da Sefin exige na competência a partir de 01/10/2026' +
+        (doSimples && dCompet <= simples.dispensadoAte
+          ? '. A regra não abre exceção para o Simples Nacional, embora o Ato Conjunto RFB/CGIBS nº 27/2026 só cobre o grupo a partir de 01/03/2027 de quem não optou pelo regime regular'
+          : ''),
+    },
+  ];
+}
+
 /**
  * Monta e valida a DPS. Nunca lança por dado de entrada: tudo o que impede a DPS vira `Ocorrencia` (formato,
  * documento com DV errado, competência depois da emissão, schema). Lança `ErroDeConfiguracao` só por opção inválida.
@@ -443,7 +488,7 @@ export async function montarDps(entrada: DadosDps, opcoes: MontarDpsOpcoes): Pro
       caminho: caminhoDest,
       code: 'campo_proibido',
       mensagem:
-        'indDest 0 diz que o destinatário é o próprio tomador: informe indDest 1 ou tire o destinatário (E0910)',
+        'indDest 0 diz que o destinatário é o próprio tomador: informe indDest 1 ou tire o destinatário (E0908)',
     });
   // No 1.01, o nome do tomador e do intermediário é obrigatório: quem falta aparece na validação do XSD.
   const inf: TCInfDPS | TCInfDPS102 =
@@ -477,9 +522,19 @@ export async function montarDps(entrada: DadosDps, opcoes: MontarDpsOpcoes): Pro
   const xml = DECLARACAO_XML + corpo;
   const schema = validarNoSchema(raiz, xml);
   if (schema.length > 0) return { ok: false, ocorrencias: schema };
+  const avisos = avisosDaDps(entrada, versao, opcoes.ambiente, dCompet);
   return {
     ok: true,
-    valor: { xml, id, ambiente: opcoes.ambiente, modulo: vigencia.modulo, versaoLeiaute: versao, dhEmi, dCompet },
+    valor: {
+      xml,
+      id,
+      ambiente: opcoes.ambiente,
+      modulo: vigencia.modulo,
+      versaoLeiaute: versao,
+      dhEmi,
+      dCompet,
+      ...(avisos.length === 0 ? {} : { avisos }),
+    },
   };
 }
 

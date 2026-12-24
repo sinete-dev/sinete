@@ -9,9 +9,10 @@
       "fonte": "NT 2013.007 v1.03 (SVC), item 04.5: \"O Serviço de Inutilização (Web Service: NFeInutilizacao) não será oferecido pela SVC\""
     },
     "inutilizacaoEncerrada": {
-      "ufs": ["AC", "BA", "SP"],
+      "ufs": ["AC", "BA"],
       "desde": { "producao": "2026-11-11", "homologacao": "2026-11-11" },
-      "fonte": "NT 2023.002 v1.02, itens 2.5 e 5.1 (regra I01a) e Histórico de Alterações / Cronograma"
+      "fonte": "NT 2023.002 v1.02, itens 2.5 e 5.1 (regra I01a) e Histórico de Alterações / Cronograma",
+      "nota": "A NT cita também SP. A SEFAZ-SP avisa que o serviço da NF-e e o da NFC-e seguem disponíveis até março de 2027, sem dizer o dia (https://portal.fazenda.sp.gov.br/servicos/nfe, coletado em 23/12/2026). Por isso SP fica fora da lista, e quem responde é a SEFAZ."
     },
     "producao": {
       "fonte": "https://www.nfe.fazenda.gov.br/portal/webServices.aspx?tipoConteudo=OUC/YVNWZfo=",

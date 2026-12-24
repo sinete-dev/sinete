@@ -1,0 +1,26 @@
+{
+  "retrievedAt": "2026-12-22",
+  "page": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual",
+  "documents": [
+    {
+      "id": "anexo-i",
+      "title": "Anexo I: Leiaute e regras de negócio da DPS e da NFS-e (Sefin e ADN), Sistema Nacional NFS-e",
+      "versao": "1.02 (20261210)",
+      "citation": "Anexo I v1.02 (20261210)",
+      "url": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/anexo_i-sefin_adn-dps_nfse-snnfse_prodrest-v1-02-20261210.xlsx",
+      "file": "anexo_i-sefin_adn-dps_nfse-snnfse_prodrest-v1-02-20261210.xlsx",
+      "sha256": "8cfdca673129cba16ec570a6cc87a13251b367f14947f7e6c11e6f82ca068f6a",
+      "sheets": ["RN_RECEP_DPS", "RN DPS_NFS-e 1.02"]
+    },
+    {
+      "id": "anexo-ii",
+      "title": "Anexo II: Leiaute e regras de negócio do pedido de registro de evento e do evento da NFS-e (Sefin e ADN), Sistema Nacional NFS-e",
+      "versao": "1.02 (20261208)",
+      "citation": "Anexo II v1.02 (20261208)",
+      "url": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/anexo_ii-sefin_adn-pedregevt_evt-snnfse_prodrest-v1-02-20261208.xlsx",
+      "file": "anexo_ii-sefin_adn-pedregevt_evt-snnfse_prodrest-v1-02-20261208.xlsx",
+      "sha256": "134e0cc3a449c7b74b7148148d8a25345d81d7b419146faaf5269332a88ca37c",
+      "sheets": ["RN EVENTO_PED.REG.EVENTO"]
+    }
+  ]
+}

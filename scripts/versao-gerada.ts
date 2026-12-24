@@ -11,7 +11,7 @@ import path from 'node:path';
 import { root, workspacePackages } from './lib/workspace.ts';
 
 /** Pacotes que embutem a própria versão no padrão de `verProc`/`verAplic`. */
-const PACOTES = ['@sinete/nfe', '@sinete/mdfe', '@sinete/nfse'] as const;
+const PACOTES = ['@sinete/nfe', '@sinete/mdfe', '@sinete/nfse', '@sinete/cte'] as const;
 const check = process.argv.includes('--check');
 
 function conteudo(nome: string, versao: string): string {

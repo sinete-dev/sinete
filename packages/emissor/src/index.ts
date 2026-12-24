@@ -59,13 +59,15 @@ export {
 export type { PoolDeEmissores, PoolOpcoes } from './pool.ts';
 export { criarPoolDeEmissores } from './pool.ts';
 export type {
+  AvisoRetomada,
   DesfechoRetomada,
   EmissorRetomavel,
   PoliticaRetomada,
+  RecusadaNaRetomada,
   ResumoRetomada,
   RetomadaOpcoes,
 } from './retomada.ts';
-export { POLITICA_RETOMADA_PADRAO, retomarPendentes } from './retomada.ts';
+export { POLITICA_RETOMADA_PADRAO, resumoParcial, retomarPendentes } from './retomada.ts';
 export type { EnvioOpcoes } from './sinal.ts';
 export type {
   EstadoContingencia,

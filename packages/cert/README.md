@@ -2,7 +2,7 @@
 
 Certificado ICP-Brasil do titular: leitura de PFX em JS (inclusive o legado RC2-40 + 3DES), escolha do certificado, trava de validade, identidade ICP-Brasil (CNPJ, CPF, responsável), cadeia até as raízes ICP-Brasil de um bundle versionado, `Certificado` e assinatura A1 via WebCrypto. Pacote puro: roda igual em Node (`^20.19.0 || >=22.12.0`), Bun, Deno e no browser.
 
-Status: pré-alfa, API instável até a 1.0.
+Status: 0.x, com mudanças de API possíveis até a 1.0.
 
 ```ts
 import { relogioDoSistema } from '@sinete/core';
