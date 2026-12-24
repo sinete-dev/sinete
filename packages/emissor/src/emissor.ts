@@ -22,7 +22,7 @@ import type { ContingenciaDoPerfil, ContingenciaOpcoes, MudancaContingencia } fr
 import { criarContingencia } from './contingencia.ts';
 import { rejeicaoComBytes } from './cstat.ts';
 import { anotarBytes, anotarRecusa } from './descarte.ts';
-import type { Desfecho, DesfechoDecidido, SituacaoPosterior, TipoDocumento } from './desfecho.ts';
+import type { Desfecho, DesfechoDecidido, DesfechoDoPerfil, SituacaoPosterior, TipoDocumento } from './desfecho.ts';
 import { destinoDosBytes } from './desfecho.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
 import { herdarMarca, JANELA_RECUSA_PENDENTE_MS, lerRecusa, resumo, sequenciaDeRecusas } from './recusa-pendente.ts';
@@ -89,8 +89,11 @@ export interface PerfilDocumento<Entrada, Cliente, P = unknown, B = unknown> {
   /**
    * `opcoes.signal` é o da chamada do emissor. Depois do abort, o perfil não começa outra chamada à rede e devolve
    * `pendente` com `motivo: 'sem-resposta'` e o erro `cancelado` em `causa`.
+   *
+   * O `podeImprimir` do `pendente` só vale com `modo` `primeiro` (`ouvirPrimeiroEnvio`): na retomada, o emissor
+   * responde `false`.
    */
-  enviar(cliente: Cliente, xml: string, modo: ModoEnvio, opcoes?: EnvioOpcoes): Promise<Desfecho<P, B>>;
+  enviar(cliente: Cliente, xml: string, modo: ModoEnvio, opcoes?: EnvioOpcoes): Promise<DesfechoDoPerfil<P, B>>;
 }
 
 /**
@@ -429,7 +432,7 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
     registro: RegistroTransmissao,
     d: Desfecho<P, B>,
     aoDecidir: AoDecidir<P, B>,
-  ): Promise<void> {
+  ): Promise<{ readonly travaConferida: boolean }> {
     switch (destinoDosBytes(d, perfil.indefinido)) {
       case 'concluir':
         // Fencing: só quem ainda tem a trava guarda o desfecho.
@@ -438,7 +441,7 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         }
         if (d.tipo !== 'ja-guardado') await aoDecidir(registro, d as DesfechoDecidido<P, B>, trava);
         await store.concluir(trava);
-        return;
+        return { travaConferida: true };
       case 'descartar':
         try {
           await store.descartar(trava);
@@ -477,14 +480,16 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
             logger.warn('emissor: registrar a recusa falhou', { tipo: perfil.tipo, erro: String(e) });
           }
         }
-        return;
-      case 'manter':
+        return { travaConferida: true };
+      case 'manter': {
         anotarBytes(d, false);
+        let travaConferida = true;
         // Os bytes ficam, mas quem perdeu a trava não responde pela transmissão: quem assumiu a retoma e decide. Se a
         // conferência falha no banco, nada foi gravado e o desfecho vale.
         if (
           !(await store.renovar(trava, prazoMs).catch((e: unknown) => {
             logger.warn('emissor: conferir a trava falhou', { tipo: trava.tipo, erro: String(e) });
+            travaConferida = false;
             return true;
           }))
         ) {
@@ -494,7 +499,7 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         }
         if (recusas !== undefined) {
           const recusa = rejeicaoComBytes(d);
-          if (recusa === undefined) return;
+          if (recusa === undefined) return { travaConferida };
           // Como acima, a falha do banco aqui não muda o desfecho.
           try {
             const r = { digest: await resumo(registro.xml), ...recusa };
@@ -509,7 +514,8 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
             logger.warn('emissor: registrar a recusa falhou', { tipo: perfil.tipo, erro: String(e) });
           }
         }
-        return;
+        return { travaConferida };
+      }
     }
   }
 
@@ -528,16 +534,32 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
     trava: Trava,
     registro: RegistroTransmissao,
     aoDecidir: AoDecidir<P, B>,
+    modo: ModoEnvio,
   ): Promise<Desfecho<P, B>> {
     const d: Desfecho<P, B> = {
       documento: perfil.tipo,
       tipo: 'pendente',
       id: registro.id,
       motivo: 'contingencia',
+      // Só quem gravou sabe que nada foi enviado: o registro não diz se uma chamada anterior transmitiu.
+      podeImprimir: modo === 'primeiro',
       xMotivo: 'emitida em contingência off-line; a retomada transmite quando o autorizador voltar',
     };
-    await aplicar(trava, registro, d, aoDecidir);
-    return d;
+    return aplicarEResponder(trava, registro, d, aoDecidir);
+  }
+
+  /**
+   * Sem saber se a trava ainda é desta chamada, outro processo pode ter assumido os bytes e recebido uma recusa: o
+   * documento não se imprime.
+   */
+  async function aplicarEResponder(
+    trava: Trava,
+    registro: RegistroTransmissao,
+    d: Desfecho<P, B>,
+    aoDecidir: AoDecidir<P, B>,
+  ): Promise<Desfecho<P, B>> {
+    const { travaConferida } = await aplicar(trava, registro, d, aoDecidir);
+    return travaConferida || d.tipo !== 'pendente' ? d : { ...d, podeImprimir: false };
   }
 
   async function transmitir(
@@ -609,7 +631,7 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         conferirSinal(signal, onde);
         registro = await store.gravar(trava, { xml: a.xml, id: a.id, meta });
         modo = 'primeiro';
-        if (offline) return await emContingencia(trava, registro, guarda.aoDecidir);
+        if (offline) return await emContingencia(trava, registro, guarda.aoDecidir, modo);
       } else {
         // Bytes de antes desta chamada: abortada antes de enviar, nada muda.
         conferirSinal(signal, onde);
@@ -622,19 +644,27 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         }
         if (contingencia !== undefined && (await contingencia.seguraOffline(registro.xml, ctx, signal))) {
           conferirSinal(signal, onde);
-          return await emContingencia(trava, registro, guarda.aoDecidir);
+          return await emContingencia(trava, registro, guarda.aoDecidir, modo);
         }
         // Os ganchos acima esperam o banco e o integrador: abortado neles, o envio não começa.
         conferirSinal(signal, onde);
       }
-      let d = await perfil.enviar(cliente(), registro.xml, modo, signal === undefined ? undefined : { signal });
+      const doPerfil = await perfil.enviar(
+        cliente(),
+        registro.xml,
+        modo,
+        signal === undefined ? undefined : { signal },
+      );
+      let d: Desfecho<P, B> =
+        doPerfil.tipo === 'pendente'
+          ? { ...doPerfil, podeImprimir: modo === 'primeiro' && doPerfil.podeImprimir === true }
+          : doPerfil;
       // O abort do chamador não é falha do autorizador: não conta para a contingência automática.
       if (!(signal?.aborted === true && d.tipo === 'pendente' && d.motivo === 'sem-resposta')) {
         await contingencia?.depoisDoEnvio(registro.xml, d as Desfecho, ctx, signal);
       }
       if (opcoes.situacaoPosterior === 'divergente') d = comoDivergente(d);
-      await aplicar(trava, registro, d, guarda.aoDecidir);
-      return d;
+      return await aplicarEResponder(trava, registro, d, guarda.aoDecidir);
     } finally {
       parar();
       try {

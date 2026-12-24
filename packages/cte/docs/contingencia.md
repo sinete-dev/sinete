@@ -107,14 +107,14 @@ const entrada: DadosCte = {
 };
 ```
 
-Sem internet, o desfecho é `pendente`, e os bytes ficam no store. É deles que sai o DACTE:
+Sem internet, o desfecho é `pendente`, com `podeImprimir: true`, e os bytes ficam no store. É deles que sai o DACTE:
 
 ```ts exemplos/contingencia-offline-emissor.ts
 // Sem internet: nem a autorização nem a consulta saem.
 sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'CTeRecepcaoSincV4' });
 sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'CTeConsultaV4' });
 const d = await emissor.emitir('viagem-22', entrada);
-if (d.tipo !== 'pendente') throw new Error(`a SEFAZ respondeu: ${d.tipo}`);
+if (d.tipo !== 'pendente' || !d.podeImprimir) throw new Error(`não imprima: ${d.tipo}`);
 
 const gravado = await store.ler('cte' as never, 'viagem-22'); // o tipo TipoDocumento ainda não inclui 'cte'
 if (gravado === undefined) throw new Error('nada gravado');
@@ -136,7 +136,11 @@ guardar viagem-22 autorizado
 depois: autorizado | mesma chave: true
 ```
 
-O CT-e off-line já saiu com a carga, então o emissor também guarda os bytes quando a recusa não é do documento: serviço parado (108 e 109), consumo indevido (678), credenciamento, NF-e que ainda não chegou à SEFAZ, código desconhecido. O desfecho vem `pendente`, com o `cStat`, e `retomar` transmite o mesmo XML. Só a recusa que esse XML nunca vence volta como `recusado`, e aí os bytes saem do store. Por isso, **guarde uma cópia do XML que você imprimiu**.
+**Só imprima com `podeImprimir: true`, e guarde o PDF e o XML que você imprimiu.** `podeImprimir` só é `true` na chamada que gravou o CT-e, quando a SEFAZ não respondeu (sem rede, tempo esgotado, ou HTTP 502, 503 ou 504 sem código dela) ou respondeu sem julgar o documento: serviço parado (108 e 109), consumo indevido (678) ou erro não catalogado (999). Em todo `retomar` e em todo novo `emitir` da mesma `ref` ele é `false`, e a reimpressão sai do PDF guardado.
+
+**Confira na retomada todo CT-e impresso sem resposta.** A SEFAZ pode ter recusado, e a recusa ter se perdido no caminho. Se ela aparecer com a carga na estrada, veja [se o off-line for recusado](#se-o-off-line-for-recusado).
+
+Na primeira resposta, qualquer outra recusa volta como `recusado`: a carga não sai, os bytes deixam o store e o número está livre. Na retomada, com a carga na estrada, o emissor guarda os bytes quando a recusa não é do documento: credenciamento, NF-e que ainda não chegou à SEFAZ, código desconhecido. O desfecho vem `pendente`, com o `cStat`, e `retomar` transmite o mesmo XML. Só a recusa que esse XML nunca vence volta como `recusado`, e aí os bytes saem do store.
 
 No job, dê uma hora de espera à off-line, porque insistir num 678 pode prolongar o bloqueio. A política vale para a execução inteira, então são duas. Com `const offline = (r) => String(r.tipo) === 'cte' && r.id[34] === '2'`:
 

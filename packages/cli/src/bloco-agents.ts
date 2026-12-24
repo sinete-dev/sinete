@@ -13,9 +13,10 @@ Este projeto usa o sinete (DF-e brasileiros em TypeScript: NF-e, NFC-e, MDF-e, N
 - Nunca altere, reformate, parseie e reserialize o XML assinado nem o \`proc\`. Guarde a string como veio, em coluna de texto.
 - \`aoDecidir\` é idempotente (upsert por \`ref\`): roda de novo depois de uma queda. Vai no emissor ou em cada chamada (\`emitir(ref, entrada, { aoDecidir, jaGuardado })\`); o \`jaGuardado\` compara a chave (\`registro.id\`), não só a \`ref\`.
 - Conferências que dependem do banco (o rascunho ainda é rascunho) vão na entrada preparada, \`emitir(ref, async () => ({ entrada, meta }))\`, que roda com a trava; nunca antes do \`emitir\`.
+- NFC-e e MDF-e off-line: imprima só com \`pendente\` e \`podeImprimir\`. Guarde o PDF.
 - \`pendente\` não é falha: os bytes ficam e o job \`retomarPendentes\` continua. \`divergente\` pede uma pessoa. Nenhum dos dois autoriza emitir outro documento.
 - Não apague bytes gravados à mão para destravar a tela; o documento pode estar autorizado na SEFAZ.
-- Contingência da NF-e e da NFC-e: deixe o emissor decidir (\`contingencia: { automatica: true }\`, \`aoMudarContingencia\`) ou ponha \`contingencia\` na entrada (a NF-e só vai à SVC com a SVC ativada pela SEFAZ da UF: 107 no status da SVC); nunca reassine em contingência uma nota pendente de emissão normal (é vedado reutilizar o número, e a UF pode tê-la autorizado).
+- Contingência da NF-e e da NFC-e: deixe o emissor decidir (\`contingencia: { automatica: true }\`, \`aoMudarContingencia\`) ou ponha \`contingencia\` na entrada (a SVC só serve se a SEFAZ da UF a ativou: 107 no status dela); nunca reassine em contingência uma nota pendente de emissão normal (a UF pode tê-la autorizado).
 - \`sinete/emissor/memoria\` é só para testes e scripts de um processo.
 - Rejeição da SEFAZ é desfecho (\`tipo: 'recusado'\`, no emissor e no cliente), não exceção. Erro lançado é \`ErroSinete\` com \`code\` estável e \`pagina\` (página em \`docs/erros/<code>.md\`): decida pelo \`code\`, nunca pela mensagem.
 - Barreira contra 656: implemente \`registrarRecusa\` e \`recusaRecente\` juntos no store. Ligada por padrão; após 3 recusas iguais em 1 hora, barra a próxima emissão do mesmo conteúdo com \`recusa_repetida\`. Corrija a nota; \`reenviarRecusado: true\` nas opções de \`emitir\` só após resolver a causa fora dela. Sem esses métodos, não há barreira.
