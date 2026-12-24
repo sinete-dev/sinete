@@ -211,18 +211,26 @@ async function emitirSemResposta(nCT: number, fase: 'antes' | 'depois', montagem
   console.log(nCT, (await emissor.emitir(`viagem-${nCT}`, { cte: { ...dados, nCT }, montagem })).tipo);
 }
 
+/** No seu sistema, grave a chave e avise alguém. */
+async function conferirDepois(ref: string, chave: string, cStat: string) {
+  const { cStat: consulta } = await emissor.cliente.consultar(chave);
+  console.log('conferir:', ref, 'recusado', cStat, '| a consulta da chave agora:', consulta);
+}
+
 /** O que o agendador chama a cada 10 minutos. */
 async function job() {
   relogio.avancar(10 * 60_000); // só no simulador
   const r = await retomarPendentes({
     store,
     usarEmissor: (_registro, retomar) => retomar(emissor),
-    aoAlertar: (registro, ultimo, _tentativas, aviso) =>
-      console.log('avisar:', registro.ref, aviso?.motivo, 'cStat' in ultimo ? ultimo.cStat : ''),
+    aoAlertar: ({ ref }, ultimo) => {
+      if ('erro' in ultimo) console.log('avisar:', ref, 'a retomada lançou', String(ultimo.erro));
+      else console.log('avisar:', ref, ultimo.tipo, 'cStat' in ultimo ? ultimo.cStat : '');
+    },
   });
   console.log('job:', JSON.stringify(r.desfechos));
   // Os bytes destes já saíram do store, e nenhum outro gancho avisa.
-  for (const { ref, cStat } of r.recusadas) console.log('conferir a chave:', ref, cStat);
+  for (const { ref, id, cStat } of r.recusadas) await conferirDepois(ref, id, cStat);
 }
 
 await emitirSemResposta(71, 'depois'); // a SEFAZ autorizou
@@ -254,20 +262,32 @@ job: {}
 73 pendente
 job: {"sem-desfecho":1}
 job: {"sem-desfecho":1}
-avisar: viagem-73 sem-desfecho 108
+avisar: viagem-73 pendente 108
 job: {"sem-desfecho":1}
 guardar viagem-73 autorizado
 job: {"resolvida":1}
 74 pendente
 job: {"recusada":1}
-conferir a chave: viagem-74 228
+conferir: viagem-74 recusado 228 | a consulta da chave agora: 217
 ```
 
 - **`usarEmissor`** entrega o emissor de cada registro. Com um certificado só, é sempre o mesmo. Com vários emitentes, escolha pelo registro, como em [retomar documentos pendentes](../../../docs/guia/como-fazer/retomada.md).
 - **O intervalo** precisa ser maior que 7 minutos. Depois desse tempo a execução não começa outra retomada, mas termina a que está em curso, então duas execuções ainda podem se encontrar. A trava do store impede o envio duplo. O job pega até 5 CT-e por vez, parados há pelo menos 5 minutos.
 - **`recusadas`** lista os CT-e que a SEFAZ recusou de vez, com `ref`, `id` (a chave), `meta`, `cStat` e `xMotivo`. Leia essa lista: nem `aoDecidir` nem `aoAlertar` são chamados para eles. No programa, é o 74. O job só reenvia o que já tinha ficado sem decisão, então essa recusa não libera o número: siga [se a dúvida não acaba](#se-a-dúvida-não-acaba). Com `incerta: true`, o banco falhou no descarte, e os bytes podem continuar no store. Se `retomarPendentes` lançar, `resumoParcial(erro)`, do `@sinete/emissor`, devolve a lista até ali. Se o processo morrer antes de você ler a lista, ela se perde: trate como dúvida o CT-e que o seu sistema tem como pendente e que não está mais no store.
 - **`desfechos`** conta o resultado de cada retomada. Em `resolvida`, o CT-e foi guardado, ou a gravação já tinha saído. Em `recusada`, a SEFAZ recusou. Em `sem-desfecho`, os bytes continuam no store: o CT-e está `pendente` ou `divergente`, ou a retomada lançou erro.
-- **`aoAlertar`** é chamado na terceira tentativa sem desfecho e, para o `divergente`, já na primeira, porque tentar de novo não resolve. O quarto argumento diz o `motivo`. No CT-e, ele é `sem-desfecho` também quando o número está preso, então olhe o `cStat` do segundo argumento. Com 108, 109 ou nenhum `cStat`, espere. Com 678, espere uma hora. Com um erro do próprio CT-e, como o 230, ou com o 999 que se repete, a retomada não resolve: siga [se a dúvida não acaba](#se-a-dúvida-não-acaba). Depois do alerta, o job tenta aquele CT-e uma vez por hora.
+- **`aoAlertar`** é chamado na terceira tentativa sem desfecho e, para o `divergente`, já na primeira, porque tentar de novo não resolve. Depois dele, o job tenta aquele CT-e uma vez por hora. **Ele vem uma vez só por gravação:** se o motivo mudar depois, não há outro alerta, então mostre também os parados na sua tela. O quarto argumento traz um `motivo` e uma `mensagem`, mas no CT-e eles não dizem que o número está preso. Decida pelo segundo argumento:
+
+| Segundo argumento | O que fazer |
+|---|---|
+| `erro` | a retomada lançou: pode ser o seu `aoDecidir`, o banco ou a configuração. Corrija, porque o CT-e pode já estar autorizado e sem ser guardado |
+| `divergente` | alguém precisa olhar, como na tabela do emissor |
+| `pendente` sem `cStat`, ou com 108 ou 109 | espere a SEFAZ voltar |
+| `pendente` com 678 | espere uma hora |
+| `pendente` com 203 ou 230 | confira a inscrição e o credenciamento do emitente na SEFAZ. Se o cadastro estava errado, acerte-o e chame `emissor.retomar(ref)`: o mesmo XML passa |
+| `pendente` com 280 a 286 | troque o certificado de quem transmite, ou espere, se a falha é da lista de revogados (LCR) |
+| `pendente` com 661 | espere a NF-e chegar à base da SEFAZ. Se a chave da NF-e está errada no CT-e, siga [se a dúvida não acaba](#se-a-dúvida-não-acaba) |
+| `pendente` com outro `cStat`, ou com o 999 que se repete | veja a [causa da recusa](recusas.md). Se ela está no próprio CT-e, siga [se a dúvida não acaba](#se-a-dúvida-não-acaba) |
+
 - **`adiadas`** conta os que ficaram para outra execução porque o prazo desta acabou ou porque a recusa se repetiu. Os que não couberam no lote só aparecem em `candidatas`. Com `registrarRecusa` e `recusaRecente` no store, o CT-e recusado passa a ser tentado a cada 8 horas depois de 10 tentativas, contadas também as que ficaram sem resposta.
 - **Depois de 3 dias da gravação, o CT-e sai do job sem alerta.** Ele continua no store, e `emissor.retomar(ref)` ainda o conclui. Mostre os antigos na sua tela com `store.listarPendentes`, passando um `idadeMaximaMs` maior, ou aumente o do job em `politica.idadeMaximaMs`.
 - **Se a carga já saiu com outro CT-e, tire o antigo do job** com `deveRetomar`, e não chame `emissor.retomar` para ele: os dois transmitem, e a carga ficaria com dois CT-e. Veja [o CT-e que ficou para trás](contingencia.md#o-ct-e-que-ficou-para-trás).

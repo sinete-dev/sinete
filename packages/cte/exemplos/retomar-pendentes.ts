@@ -23,18 +23,26 @@ async function emitirSemResposta(nCT: number, fase: 'antes' | 'depois', montagem
   console.log(nCT, (await emissor.emitir(`viagem-${nCT}`, { cte: { ...dados, nCT }, montagem })).tipo);
 }
 
+/** No seu sistema, grave a chave e avise alguém. */
+async function conferirDepois(ref: string, chave: string, cStat: string) {
+  const { cStat: consulta } = await emissor.cliente.consultar(chave);
+  console.log('conferir:', ref, 'recusado', cStat, '| a consulta da chave agora:', consulta);
+}
+
 /** O que o agendador chama a cada 10 minutos. */
 async function job() {
   relogio.avancar(10 * 60_000); // só no simulador
   const r = await retomarPendentes({
     store,
     usarEmissor: (_registro, retomar) => retomar(emissor),
-    aoAlertar: (registro, ultimo, _tentativas, aviso) =>
-      console.log('avisar:', registro.ref, aviso?.motivo, 'cStat' in ultimo ? ultimo.cStat : ''),
+    aoAlertar: ({ ref }, ultimo) => {
+      if ('erro' in ultimo) console.log('avisar:', ref, 'a retomada lançou', String(ultimo.erro));
+      else console.log('avisar:', ref, ultimo.tipo, 'cStat' in ultimo ? ultimo.cStat : '');
+    },
   });
   console.log('job:', JSON.stringify(r.desfechos));
   // Os bytes destes já saíram do store, e nenhum outro gancho avisa.
-  for (const { ref, cStat } of r.recusadas) console.log('conferir a chave:', ref, cStat);
+  for (const { ref, id, cStat } of r.recusadas) await conferirDepois(ref, id, cStat);
 }
 
 await emitirSemResposta(71, 'depois'); // a SEFAZ autorizou
