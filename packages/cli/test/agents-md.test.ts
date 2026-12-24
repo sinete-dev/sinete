@@ -73,6 +73,78 @@ describe('aplicarBloco', () => {
   });
 });
 
+const crlf = (t: string): string => t.replaceAll('\n', '\r\n');
+
+describe('fim de linha do arquivo existente', () => {
+  const velho = `${INICIO_BLOCO}\nregras velhas\n${FIM_BLOCO}\n`;
+
+  test.each([
+    { nome: 'só o bloco', texto: BLOCO },
+    { nome: 'bloco no meio do texto do projeto', texto: `# Projeto\n\n${BLOCO}\n## Depois\n` },
+  ])('bloco em dia, $nome: em CRLF ou LF, nada muda', ({ texto }) => {
+    for (const atual of [texto, crlf(texto)]) {
+      expect(aplicarBloco(atual, BLOCO)).toEqual({ texto: atual, acao: 'sem-mudanca' });
+    }
+  });
+
+  test('atualizar e acrescentar usam o fim de linha do arquivo', () => {
+    for (const eol of [(t: string): string => t, crlf]) {
+      expect(aplicarBloco(eol(velho), BLOCO)).toEqual({ texto: eol(BLOCO), acao: 'atualizado' });
+      expect(aplicarBloco(eol(`# Projeto\n\n${velho}\n## Depois\n`), BLOCO)).toEqual({
+        texto: eol(`# Projeto\n\n${BLOCO}\n## Depois\n`),
+        acao: 'atualizado',
+      });
+      expect(aplicarBloco(eol('# Projeto\n\nregra minha\n'), BLOCO)).toEqual({
+        texto: eol(`# Projeto\n\nregra minha\n\n${BLOCO}`),
+        acao: 'inserido',
+      });
+    }
+  });
+
+  test('bloco em LF num arquivo em CRLF, deixado pela versão anterior: volta ao CRLF quando o bloco muda', () => {
+    const misto = `${crlf('# Projeto\n\n')}${velho.trimEnd()}${crlf('\n\n## Depois\n')}`;
+    expect(aplicarBloco(misto, BLOCO)).toEqual({
+      texto: crlf(`# Projeto\n\n${BLOCO}\n## Depois\n`),
+      acao: 'atualizado',
+    });
+  });
+
+  test('sem quebra fora do bloco, vale a de dentro', () => {
+    expect(aplicarBloco(crlf(velho).trimEnd(), BLOCO).texto).toBe(crlf(BLOCO).trimEnd());
+  });
+
+  test('skill em CRLF: em dia não muda, e a versão nova mantém o CRLF', () => {
+    expect(aplicarSkill(crlf(SKILL_SINETE), SKILL_SINETE)).toEqual({ texto: crlf(SKILL_SINETE), acao: 'sem-mudanca' });
+    expect(aplicarSkill(crlf(`antiga\n${MARCADOR_SKILL} v0 -->\n`), SKILL_SINETE)).toEqual({
+      texto: crlf(SKILL_SINETE),
+      acao: 'atualizada',
+    });
+  });
+
+  test('arquivo novo ou vazio sai em LF', () => {
+    expect(aplicarBloco(undefined, BLOCO).texto).toBe(BLOCO);
+    expect(aplicarBloco('', BLOCO).texto).toBe(BLOCO);
+    expect(aplicarSkill(undefined, SKILL_SINETE).texto).toBe(SKILL_SINETE);
+  });
+
+  test('o comando não grava nada quando o projeto está em CRLF e em dia', async () => {
+    const x = io();
+    await main(['agents-md'], x);
+    for (const [arquivo, texto] of Object.entries(x.files)) x.files[arquivo] = crlf(texto);
+    const antes = { ...x.files };
+    x.outLines.length = 0;
+    const gravados: string[] = [];
+    expect(await main(['agents-md'], { ...x, gravarArquivo: async (p) => void gravados.push(p) })).toBe(0);
+    expect(gravados).toEqual([]);
+    expect(x.files).toEqual(antes);
+    expect(x.outLines).toEqual([
+      'AGENTS.md: bloco do sinete já em dia',
+      '.claude/skills/sinete/SKILL.md: skill do sinete já em dia',
+      '.agents/skills/sinete/SKILL.md: skill do sinete já em dia',
+    ]);
+  });
+});
+
 describe('sinete agents-md', () => {
   test('projeto sem AGENTS.md nem CLAUDE.md: cria os dois', async () => {
     const x = io();
