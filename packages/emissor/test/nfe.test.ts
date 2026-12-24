@@ -800,6 +800,47 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(d.tipo === 'pendente' && d.nRec).toMatch(/^[0-9]{15}$/);
     });
 
+    for (const cStat of ['228', '505', '291'] as const) {
+      test(`lote na fila (103), consulta que ainda não o mostra e reenvio síncrono recusado com ${cStat}: o XML fica, e a nota autorizada é guardada`, async () => {
+        let tarde = false;
+        let naFila = true;
+        const c = await cenario(
+          {},
+          {
+            sim: {
+              respostaSincrona: 'assincrona',
+              atrasoProcessamentoMs: 60 * 60_000,
+              regras: regrasQueRecusam(cStat, () => tarde),
+            },
+            // O MOC não diz que a consulta da chave mostra o lote na fila: aqui ela responde 217.
+            responder: (caminho, r) => {
+              if (!naFila || !caminho.endsWith('/NFeConsultaProtocolo4')) return r;
+              const texto = r.texto().replace('<cStat>105</cStat>', '<cStat>217</cStat>');
+              return { ...r, corpo: new TextEncoder().encode(texto), texto: () => texto };
+            },
+          },
+        );
+        c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'NFeRetAutorizacao', vezes: Infinity });
+        c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'NfeConsultaProtocolo', vezes: 1 });
+        const d = await c.emissor.emitir('nota-tarde', n(99));
+        expect(d).toMatchObject({ tipo: 'pendente' });
+        c.sim.limparFalhas();
+        c.clock.avancar(10 * 60_000);
+        tarde = true;
+        Object.assign(c.sim.configuracao, { respostaSincrona: 'aceita', atrasoProcessamentoMs: 0 });
+        const e = await c.emissor.retomar('nota-tarde');
+        expect(e).toMatchObject({ tipo: 'pendente', cStat, naoConsta: true });
+        expect(await c.store.ler('nfe', 'nota-tarde')).toBeDefined();
+        // A SEFAZ julga o primeiro lote, que chegou no prazo.
+        tarde = false;
+        naFila = false;
+        c.clock.avancar(60 * 60_000);
+        await c.sim.processarLotes();
+        expect(autorizado(await c.emissor.retomar('nota-tarde')).id).toBe(d.id);
+        expect(noSim(c, 99).map((x) => x.chave)).toEqual([d.id]);
+      });
+    }
+
     test('203 na primeira resposta, sem envio anterior: recusado, e o número sai na hora', async () => {
       const c = await cenario({}, { sim: { regras: regrasQueRecusam('203') } });
       expect(await c.emissor.emitir('nota-203', n(95))).toMatchObject({ tipo: 'recusado', cStat: '203' });
@@ -1022,14 +1063,14 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       const recusar: RegraSim<ContextoAutorizacao> = {
         id: 'TESTE',
         fonte: 'recusa forçada pelo teste',
-        conferir: () => ({ cStat: '228' }),
+        conferir: () => ({ cStat: '225' }),
       };
       const c = await cenario(
         {},
         { sim: { regras: { ...REGRAS_PADRAO, autorizacao: [recusar, ...REGRAS_PADRAO.autorizacao] } } },
       );
       c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
-      const p = await c.emissor.emitir('nota-228', n(28), { meta: { pedido: 7 } });
+      const p = await c.emissor.emitir('nota-225', n(28), { meta: { pedido: 7 } });
       expect(p.tipo).toBe('pendente');
       c.sim.limparFalhas();
       c.clock.avancar(10 * 60_000);
@@ -1043,11 +1084,11 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       });
       expect(r.desfechos).toEqual({ recusada: 1 });
       expect(r.recusadas).toMatchObject([
-        { tipo: 'nfe', ref: 'nota-228', id: p.id, meta: { pedido: 7 }, cStat: '228' },
+        { tipo: 'nfe', ref: 'nota-225', id: p.id, meta: { pedido: 7 }, cStat: '225' },
       ]);
       expect(r.recusadas[0]?.xMotivo).toMatch(/Rejei/);
       expect(c.guardados).toEqual([]);
-      expect(await c.store.ler('nfe', 'nota-228')).toBeUndefined();
+      expect(await c.store.ler('nfe', 'nota-225')).toBeUndefined();
     });
 
     test('guarda sozinho a nota que a SEFAZ autorizou e cuja resposta se perdeu, pelo pool', async () => {

@@ -73,7 +73,11 @@ export interface EmissorRetomavel {
 export type DesfechoRetomada =
   /** A gravação saiu com o documento guardado, ou outra execução já a tinha resolvido. */
   | 'resolvida'
-  /** A SEFAZ recusou, e os bytes saíram: o documento não existe, e o número está livre. Está em `recusadas`. */
+  /**
+   * A SEFAZ recusou, e os bytes saíram: o documento não existe, e o número está livre, salvo na 206 da NF-e, em que ele
+   * está inutilizado. Está em `recusadas`. Conta também a `incerta`, em que não se sabe se os bytes saíram: para saber
+   * quantas são certas, filtre a lista.
+   */
   | 'recusada'
   /** Os bytes continuam gravados: conta uma tentativa. */
   | 'sem-desfecho'
@@ -110,8 +114,9 @@ export interface AvisoRetomada {
   /**
    * - `999-repetido`: a SEFAZ devolve sempre o 999 (erro não catalogado) e a consulta não mostra o documento. O número
    *   está preso: a retomada não o libera sozinha, e uma pessoa precisa decidir.
-   * - `reenvio-recusado`: um envio ficou sem resposta, e o reenvio é recusado por algo que esperar não resolve (114, a
-   *   SVC foi desligada; E0046 na NFS-e, a nota substituída já está cancelada). O número está preso do mesmo jeito.
+   * - `reenvio-recusado`: um envio ficou sem resposta, e o reenvio é recusado por algo que esperar não resolve (228 e
+   *   704, emissão atrasada; 291, certificado da assinatura vencido; 114, a SVC foi desligada; E0046 na NFS-e, a nota
+   *   substituída já está cancelada). O número está preso do mesmo jeito.
    * - `divergente`: a SEFAZ tem outro documento no número.
    * - `sem-desfecho`: as tentativas da política acabaram sem decisão.
    *
@@ -126,7 +131,7 @@ const MENSAGENS: Readonly<Record<AvisoRetomada['motivo'], string>> = {
   '999-repetido':
     'a SEFAZ respondeu 999 (erro não catalogado) de novo, e a consulta não mostra o documento: o número está preso, e a retomada não o libera sozinha. Não apague o XML: a consulta que não acha a chave não prova que o envio se perdeu. Confira a chave no portal da SEFAZ e leve o caso ao atendimento. Até lá, emitir com a mesma ref reenvia o XML gravado e ignora a entrada nova',
   'reenvio-recusado':
-    'um envio ficou sem resposta, a consulta não mostra o documento, e o reenvio é recusado por algo que esperar não resolve (114, a SVC foi desligada; E0046, a nota substituída já está cancelada): o número está preso, e a retomada não o libera sozinha. Não apague o XML: a consulta que não acha a chave não prova que o envio se perdeu. Confira a chave no portal da SEFAZ e leve o caso ao atendimento. Até lá, emitir com a mesma ref reenvia o XML gravado e ignora a entrada nova',
+    'um envio anterior pode ter saído sem resposta, a consulta não mostra o documento, e a SEFAZ recusa os bytes por algo que esperar não resolve (o cStat diz o quê: emissão atrasada, certificado da assinatura vencido, SVC desligada, nota substituída já cancelada): o número está preso, e a retomada não o libera sozinha. Não apague o XML: a consulta que não acha a chave não prova que o envio se perdeu. Confira a chave no portal da SEFAZ e leve o caso ao atendimento. Até lá, emitir com a mesma ref reenvia o XML gravado e ignora a entrada nova',
   divergente:
     'a SEFAZ tem outro documento neste número: confira o que está registrado antes de prosseguir, porque tentar de novo não resolve',
   'sem-desfecho':
@@ -147,7 +152,10 @@ export interface ResumoRetomada {
    * se o processo cair, ela se perde.
    */
   readonly recusadas: readonly RecusadaNaRetomada[];
-  /** `resolvida` mais `recusada`: o total que `resolvida` contava antes de a recusa ganhar contagem própria. */
+  /**
+   * `resolvida` mais `recusada`: o total que `resolvida` contava antes de a recusa ganhar contagem própria. Inclui a
+   * `incerta`, que pode ainda estar no store.
+   */
   readonly encerradas: number;
   readonly alertas: number;
   /** Paradas pelo prazo da execução, ou à espera por causa da mesma rejeição repetida; ficam para uma próxima. */
