@@ -1,5 +1,5 @@
 {
-  "descricao": "Códigos do catálogo já avaliados para docs/adr/0010-caminhos-que-apagam.md. Um código novo só entra aqui depois de alguém decidir se ele diz que o documento existe (grupo E), se o mesmo XML pode passar depois (S), se é da consulta do recibo (R) ou se recusa o documento e apaga.",
+  "descricao": "Códigos do catálogo já avaliados para docs/adr/0010-caminhos-que-apagam.md. Um código novo só entra aqui depois de alguém decidir se ele diz que o documento existe (grupo E), se o mesmo XML pode passar depois (S), se é da consulta do recibo (R) e se a regra só olha o próprio documento (C, o único que apaga depois de um envio sem veredito). Na dúvida, fora do C: o XML fica.",
   "avaliados": {
     "nfe": [
       "1000",
@@ -1734,5 +1734,98 @@
       "E2032",
       "E9996"
     ]
+  },
+  "foraDoConteudo": {
+    "facultativa": {
+      "nfe": [
+        "342",
+        "343",
+        "344",
+        "345",
+        "351",
+        "352",
+        "353",
+        "506",
+        "510",
+        "511",
+        "512",
+        "514",
+        "518",
+        "519",
+        "520",
+        "522",
+        "523",
+        "525",
+        "527",
+        "528",
+        "530",
+        "531",
+        "532",
+        "533",
+        "534",
+        "535",
+        "536",
+        "537",
+        "538",
+        "540",
+        "541",
+        "547",
+        "552",
+        "590",
+        "591",
+        "597",
+        "599",
+        "602",
+        "603",
+        "604",
+        "605",
+        "606",
+        "607",
+        "608",
+        "609",
+        "625",
+        "626",
+        "627",
+        "629",
+        "630",
+        "680",
+        "683",
+        "795",
+        "863"
+      ],
+      "mdfe": ["688", "713", "725", "726"]
+    },
+    "aplicação que varia por UF, apesar do Obrig.": {
+      "nfe": ["850", "851", "852", "900", "901", "902"]
+    },
+    "mudada por nota técnica": {
+      "nfe": ["207", "208", "244", "253", "332", "369", "440", "451", "489", "503", "542", "701"],
+      "mdfe": ["207", "253", "660", "713", "716", "717", "718", "719", "727", "728", "732", "734"],
+      "nfse": ["E0080", "E0188", "E0248", "E0455", "E0460", "E0478", "E0911", "E0940", "E0945"]
+    },
+    "outra regra no leiaute 1.02": {
+      "nfse": ["E0125", "E0425"]
+    },
+    "algoritmo ou autorizador fora do documento": {
+      "nfe": ["210", "211", "235", "544"],
+      "mdfe": ["209", "247", "666"]
+    },
+    "reforma tributária": {
+      "nfse": [
+        "E0905",
+        "E0906",
+        "E0907",
+        "E0910",
+        "E0911",
+        "E0913",
+        "E0930",
+        "E0934",
+        "E0940",
+        "E0945",
+        "E0947",
+        "E0952",
+        "E0953"
+      ]
+    }
   }
 }
