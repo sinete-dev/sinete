@@ -8,8 +8,8 @@ Só `aplicar`, em `emissor.ts`, chama o store para apagar. O cancelamento e os o
 
 | Onde | Quando | Por que é seguro |
 | --- | --- | --- |
-| `packages/emissor/src/emissor.ts:443` | `autorizado` e `denegado`, depois do `aoDecidir`, e `ja-guardado` | a trava é renovada antes. O `aoDecidir` que falha lança, e o XML fica. **Depende de quem integra:** o `aoDecidir` só pode terminar com o documento guardado, e o `jaGuardado` só pode dizer sim quando o encontrou no banco |
-| `packages/emissor/src/emissor.ts:447` | `recusado`, pelos códigos das tabelas abaixo | quem perdeu a trava recebe `ErroTravaPerdida`, e o XML fica |
+| `packages/emissor/src/emissor.ts:462` | `autorizado` e `denegado`, depois do `aoDecidir`, e `ja-guardado` | a trava é renovada antes. O `aoDecidir` que falha lança, e o XML fica. **Depende de quem integra:** o `aoDecidir` só pode terminar com o documento guardado, e o `jaGuardado` só pode dizer sim quando o encontrou no banco |
+| `packages/emissor/src/emissor.ts:466` | `recusado`, pelos códigos das tabelas abaixo, e `nao-enviado`, só com `semEnvio: 'liberar'` | no `nao-enviado`, há prova de que nenhum envio destes bytes saiu (ADR 0010, ajuste 19). Nos dois, quem perdeu a trava recebe `ErroTravaPerdida`, e o XML fica |
 
 O desfecho `autorizado` só existe com o `digVal` do protocolo conferido contra estes bytes. O `denegado` leva o XML em `xml`, e o número não volta a ser usado.
 
@@ -17,8 +17,8 @@ O desfecho `autorizado` só existe com o `digVal` do protocolo conferido contra 
 
 | Onde | Quando | Por que é seguro |
 | --- | --- | --- |
-| `packages/emissor/src/nfe.ts:258` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
-| `packages/emissor/src/nfe.ts:386` | o 999, quando a consulta não acha a chave, e a duplicidade depois do reenvio | não apaga: `manterIndefinido` segura os dois |
+| `packages/emissor/src/nfe.ts:280` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
+| `packages/emissor/src/nfe.ts:414` | o 999, quando a consulta não acha a chave, e a duplicidade depois do reenvio | não apaga: `manterIndefinido` segura os dois |
 | `packages/emissor/src/mdfe.ts:159` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
 | `packages/emissor/src/mdfe.ts:292` | o mesmo da NF-e | a consulta diz que não consta. **Limite:** ela pode não ver uma autorização recém-gravada |
 | `packages/emissor/src/nfse.ts:183` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
@@ -74,7 +74,7 @@ Merecem nota:
 
 ## Por documento, forma de emissão e fase
 
-As fases: `envio` é a primeira resposta. `recibo` é a consulta depois do 103. `reenvio` vem na mesma chamada, depois de um envio sem resposta e de uma consulta que não achou a chave. `reenvio depois do grupo E` é o que segue uma primeira resposta desse grupo que a consulta não confirmou. `com recibo` é quando o reenvio recebe 103. `retomada` é o reenvio em `retomar`, `retomarPendentes` ou `emitir` com o XML já guardado. A NFC-e off-line que a contingência automática grava sem enviar também entra em `retomada` na primeira transmissão: o store não diz se algum envio saiu. O que não está em "Fica" apaga. `tudo - C` é todo código, do catálogo ou não, menos os do grupo C. Na NFS-e, que devolve uma lista de erros, basta um código que fica, em qualquer posição.
+As fases: `envio` é a primeira resposta. `recibo` é a consulta depois do 103. `reenvio` vem na mesma chamada, depois de um envio sem resposta e de uma consulta que não achou a chave. `reenvio depois do grupo E` é o que segue uma primeira resposta desse grupo que a consulta não confirmou. `com recibo` é quando o reenvio recebe 103. `retomada` é o reenvio em `retomar`, `retomarPendentes` ou `emitir` com o XML já guardado. Na NF-e e na NFC-e, se há prova de que o primeiro envio não saiu (ADR 0010, ajuste 19), o segundo da mesma chamada é o primeiro de fato e segue a linha `envio`. A NFC-e off-line que a contingência automática grava sem enviar também entra em `retomada` na primeira transmissão: o store não diz se algum envio saiu. O que não está em "Fica" apaga. `tudo - C` é todo código, do catálogo ou não, menos os do grupo C. Na NFS-e, que devolve uma lista de erros, basta um código que fica, em qualquer posição.
 
 | Documento | Modelo | `tpEmis` | Fase | Fica | Por que o resto é seguro |
 | --- | --- | --- | --- | --- | --- |
@@ -161,11 +161,16 @@ O `caminhos.test.ts` confere que cada teste citado existe.
 | NFS-e: E0014 da DPS que já gerou nota | `packages/emissor/test/nfse.test.ts` | `E0014 da DPS que já gerou NFS-e: a consulta conclui; outra DPS no número é divergente` |
 | NFS-e: envio processado sem resposta | `packages/emissor/test/nfse.test.ts` | `processou e não respondeu` |
 | MDF-e: 999 depois de a SEFAZ autorizar | `packages/emissor/test/mdfe.test.ts` | `999 depois de a SEFAZ autorizar: a consulta acha o MDF-e` |
+| Nada saiu, com `semEnvio: 'liberar'`: apaga | `packages/emissor/test/envio-nao-saiu.test.ts` | `sem rede: nada saiu, o XML sai do store e a mesma venda vai de novo com a hora certa` |
+| Um dos envios da chamada pode ter saído: não apaga | `packages/emissor/test/envio-nao-saiu.test.ts` | `o primeiro não saiu, mas o reenvio da mesma chamada saiu e se perdeu: o número fica` |
+| XML de outra chamada, mesmo sem rede agora: não apaga | `packages/emissor/test/envio-nao-saiu.test.ts` | `bytes de outra chamada: ` |
+| Transporte embrulhado que tenta duas vezes: não apaga | `packages/emissor/test/envio-nao-saiu.test.ts` | `transporte que tenta de novo por conta própria: o número fica` |
+| O primeiro envio não saiu, e o segundo é recusado: apaga | `packages/emissor/test/envio-nao-saiu.test.ts` | `o primeiro não saiu e o segundo foi recusado: a recusa é o veredito, e o número sai` |
 | Store próprio: só apaga quem tem a trava, e `soltar` não apaga XML | `packages/emissor/src/contrato.ts` | `trava vencida é assumida, e o dono antigo não grava nem solta a trava nova` |
 
 ## Limites
 
 - **999 que vem da própria nota.** O número nunca sai sozinho. O pacote não o libera: o alerta `999-repetido` da retomada manda levar o caso ao atendimento (ADR 0010, ajuste 14).
 - **114 e E0046 depois de um envio sem resposta.** O número também nunca sai sozinho. O alerta `reenvio-recusado` manda o mesmo.
-- **Recusa do reenvio fora do grupo C.** O número só sai se a consulta achar o documento, ou se um reenvio for autorizado. O alerta é o mesmo `reenvio-recusado`, e a issue #244 trata de soltar o número com prova de que nada saiu. Pesa mais na NFC-e que a contingência automática gravou sem enviar: o primeiro envio dela já é uma retomada, e um erro de NCM ou de IBS e CBS a prende.
+- **Recusa do reenvio fora do grupo C.** O número só sai se a consulta achar o documento, ou se um reenvio for autorizado. O alerta é o mesmo `reenvio-recusado`, e só a prova de que nada saiu, dentro da mesma chamada, solta o número (ADR 0010, ajuste 19). Pesa mais na NFC-e que a contingência automática gravou sem enviar: o primeiro envio dela já é uma retomada, e um erro de NCM ou de IBS e CBS a prende.
 - **Regra da SEFAZ que muda sem mudar de código.** Um código do grupo C cuja regra passe a olhar algo fora do documento apaga até a lista ser corrigida. O teste confere que cada código cita a regra que o catálogo tem para ele.

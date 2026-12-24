@@ -124,6 +124,15 @@ A implementação (branch `feat/emissor-pacote`) seguiu as decisões acima e a a
     - **O que sobra.** O código antigo, que imprime em todo `pendente`, ainda entrega um documento recusado em dois casos: a recusa que vem num segundo envio dos mesmos bytes e a tentativa sem rede depois da recusa. Os dois estão no topo das notas da versão. A segunda via não sai do desfecho: quem imprime guarda o PDF. Quem assina e imprime antes do `emitir` perde o XML na recusa da primeira resposta, como na 0.9.
     - **Prova.** `test/impressao.test.ts` cruza cada código do catálogo com cada forma de emissão. `test/imprimir.test.ts` roda a NFC-e e o MDF-e no simulador, com a queda, os dois processos e o código da 0.9.1.
 
+19. **O envio que comprovadamente não saiu não prende o número (24/12/2026, #244).** O ajuste 16 trata todo erro de rede como envio que pode ter chegado. Em Node e Bun dá para separar uma parte deles.
+    - **A prova.** O transporte só entrega o pedido à runtime depois do handshake e da conferência do certificado, e anota antes de entregar. Erro sem a anotação é de pedido que não saiu (`envioNaoSaiu`, no `@sinete/transport`). O código do erro não serve: `conexao_recusada` sai igual com a porta fechada e com a SEFAZ que recebeu tudo e caiu. O `socket.bytesWritten` também não, porque conta a fila. No TLS 1.3 e na renegociação, a recusa do certificado do cliente chega com o pedido já no fio, e não é prova.
+    - **De quem é a prova.** Só vale para o erro lançado pelo transporte que o emissor usa. Quem embrulha o transporte pode ter tentado duas vezes, e o erro da segunda não diz nada da primeira. O invólucro que repassa cada pedido uma vez só se declara com `vincularRepasse`.
+    - **Só dentro da chamada que gravou.** Nada vai para o store. Uma marca gravada não resistiria a um processo da versão anterior, que reenvia sem apagá-la. Na mesma chamada, a gravação nasceu ali, e o `descartar` confere a trava.
+    - **O que muda sem opção.** Se o primeiro envio não saiu e o segundo, na mesma chamada, foi recusado, a recusa é o veredito e sai `recusado`.
+    - **O que muda com `semEnvio: 'liberar'`.** Se nenhum envio da chamada saiu, os bytes são apagados e o desfecho é `nao-enviado`. O padrão é `'manter'`, porque com `'liberar'` a retomada deixa de entregar a nota.
+    - **Fora.** Retomada, emissão que pode já estar impressa (`tpEmis` diferente de 1, 6 e 7), MDF-e, NFS-e, Deno e `sinete-signer`.
+    - **Prova.** `envio-nao-saiu.test.ts` no `@sinete/transport`, com um relé que conta os bytes, e no `@sinete/emissor`, contra o simulador em HTTPS.
+
 ### 6. O que a migração do primeiro integrador mudou
 
 A migração do integrador em produção (28/set/2026) usou o emissor como a decisão 5 o deixou e precisou de seis contornos, que somaram mais código do que tiraram. Cada um virou mudança no emissor, ainda em 0.x:

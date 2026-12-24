@@ -19,6 +19,15 @@ export interface EnvioOpcoes {
   readonly signal?: AbortSignal;
 }
 
+/** O que o emissor passa ao perfil em cada envio. */
+export interface EnvioDoPerfil extends EnvioOpcoes {
+  /**
+   * O erro prova que nada deste pedido saiu (`envioNaoSaiu` do `@sinete/transport`, com o transporte do emissor)? O
+   * perfil que não a consulta trata todo erro como envio que pode ter chegado.
+   */
+  readonly naoSaiu?: (erro: unknown) => boolean;
+}
+
 /** O erro do abort, como o transporte o lança: `ErroTransporte` com `code: 'cancelado'`. */
 export function erroCancelado(signal: AbortSignal, onde: string): ErroTransporte {
   return new ErroTransporte('cancelado', `${onde}: cancelado pelo chamador`, { cause: signal.reason });

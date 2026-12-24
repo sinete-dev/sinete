@@ -54,6 +54,7 @@ export { ErroPolitica, ErroSigner, ErroTransporte, ErroTransporteNaoSuportado } 
 export { identidadePem } from './identity.ts';
 export type { PoliticaDeHostsPermitidosOpcoes } from './policy.ts';
 export { politicaDeHostsPermitidos, todasAsPoliticas } from './policy.ts';
+export { envioNaoSaiu, vincularRepasse } from './prova.ts';
 export type { MotivoDaSefaz, SoapFault } from './soap.ts';
 export {
   contentTypeSoap12,

@@ -3,7 +3,7 @@ import { abrirPfx, decodificarBase64 } from '@sinete/cert';
 import type { ErroSinete } from '@sinete/core';
 import { relogioDoSistema } from '@sinete/core';
 import type { EndpointResolvido, IdentidadeTls, PerfilTls, Transporte } from '../../src/index.node.ts';
-import { criarTransporte, detectarRuntime, politicaDeHostsPermitidos } from '../../src/index.node.ts';
+import { criarTransporte, detectarRuntime, envioNaoSaiu, politicaDeHostsPermitidos } from '../../src/index.node.ts';
 
 export interface LabClientInput {
   url: string;
@@ -21,6 +21,13 @@ export interface LabClientInput {
    * normal. Num servidor de uma conexão só (`-naccept 1`), o segundo só passa se o vetado não chegou a conectar.
    */
   vetarPrimeiraConexao?: boolean;
+  /** Corpo do pedido. */
+  corpo?: string;
+  /**
+   * Um envio por item, cancelado depois de tantas voltas do laço de eventos. O corpo de cada um começa por `#<ordem>#`,
+   * e `naoSairam` traz a ordem dos que o transporte provou que não saíram.
+   */
+  abortos?: number[];
 }
 
 export interface LabClientResult {
@@ -32,6 +39,9 @@ export interface LabClientResult {
   /** Com `vetarPrimeiraConexao`: se o primeiro envio rejeitou com o próprio erro lançado pelo gancho. */
   vetoIntacto?: boolean;
   ganchos?: number;
+  /** Com erro: `envioNaoSaiu` dele. */
+  naoSaiu?: boolean;
+  naoSairam?: number[];
 }
 
 function errorOf(e: unknown): NonNullable<LabClientResult['error']> {
@@ -87,7 +97,26 @@ export async function runLabClient(input: LabClientInput): Promise<LabClientResu
         vetoIntacto = e === veto;
       }
     }
-    const res = await transport.enviar({ url: input.url, ...(endpoint ? { endpoint } : {}) });
+    if (input.abortos !== undefined) {
+      const naoSairam: number[] = [];
+      for (const [i, voltas] of input.abortos.entries()) {
+        const corte = new AbortController();
+        const envio = transport
+          .enviar({ url: input.url, corpo: `#${i}#${input.corpo ?? ''}`, signal: corte.signal })
+          .catch((e: unknown) => {
+            if (envioNaoSaiu(e, transport)) naoSairam.push(i);
+          });
+        for (let k = 0; k < voltas; k++) await new Promise((r) => setImmediate(r));
+        corte.abort();
+        await envio;
+      }
+      return { runtime: transport.capacidades.runtime, naoSairam };
+    }
+    const res = await transport.enviar({
+      url: input.url,
+      ...(endpoint ? { endpoint } : {}),
+      ...(input.corpo === undefined ? {} : { corpo: input.corpo }),
+    });
     return {
       runtime: transport.capacidades.runtime,
       status: res.status,
@@ -96,7 +125,7 @@ export async function runLabClient(input: LabClientInput): Promise<LabClientResu
       ...(vetoIntacto === undefined ? {} : { vetoIntacto, ganchos }),
     };
   } catch (e) {
-    return { runtime: transport.capacidades.runtime, error: errorOf(e) };
+    return { runtime: transport.capacidades.runtime, error: errorOf(e), naoSaiu: envioNaoSaiu(e, transport) };
   } finally {
     await transport.fechar();
   }

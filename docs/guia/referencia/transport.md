@@ -19,6 +19,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `criarTransporteNode` (só na condição `node`): Cria o transporte de Node e Bun. `criarTransporteNode(opcoes: TransporteNodeOpcoes): Transporte`
 - `detectarRuntime`: Detecta a runtime pelo global, sem depender de condição de export. `detectarRuntime(): RuntimeDoTransporte | 'navegador' | 'desconhecida'`
 - `envelopeSoap12`: Envelope SOAP 1.2 com o corpo (e o cabeçalho, se houver) inseridos como texto, sem tocar neles. `envelopeSoap12(corpo: string, opcoes?: { readonly cabecalho?: string; }): string`
+- `envioNaoSaiu`: O erro prova que nenhum byte do pedido saiu? Nome que não resolve, conexão recusada, queda, prazo ou cancelamento antes do fim do handshake, servidor não confiável. `false` é "não sei", e o pedido pode ter chegado. `envioNaoSaiu(erro: unknown, transporte: Transporte): boolean`
 - `erroHttp403`: HTTP 403 do IIS da SEFAZ: certificado ausente ou recusado (o subcódigo 403.7/403.16 só às vezes vem no corpo). `erroHttp403(host: string): ErroTransporte`
 - `hostsDoAmbiente`: Hosts distintos de um ambiente (base para a allowlist de homologação, por exemplo). `hostsDoAmbiente(ambiente: Ambiente): string[]`
 - `identidadePem`: Identidade `pem` a partir de um A1 aberto pelo `@sinete/cert`. Por padrão manda o titular e as intermediárias que vieram no PFX; passe `cadeia` (o resultado de `montarCadeia`) para mandar a cadeia completada. `identidadePem(certificado: CertificadoA1, opcoes?: { readonly cadeia?: readonly CertificadoX509[]; }): Extract<IdentidadeTls, { tipo: 'pem'; }>`
@@ -41,6 +42,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `todasAsPoliticas`: Todas as políticas precisam aceitar, na ordem. `todasAsPoliticas(...politicas: readonly PoliticaDeHosts[]): PoliticaDeHosts`
 - `todosOsEndpoints`: Todos os endpoints de um ambiente, para montar allowlists e sondar hosts. `todosOsEndpoints(ambiente: Ambiente): EndpointResolvido[]`
 - `urlsConsultaNfce`: URLs do QR Code e da consulta por chave da NFC-e da UF, quando a tabela oficial de web services do autorizador as publica (hoje, MG). `undefined` nas demais: a UF publica essas URLs fora das tabelas de web services. `urlsConsultaNfce(uf: Uf, ambiente: Ambiente): UrlsConsultaNfce | undefined`
+- `vincularRepasse`: Declara que `externo` repassa cada pedido a `interno` uma vez só, sem tentar de novo e sem trocar o erro, e devolve `externo`. Com isso, `envioNaoSaiu` vale também para ele. Num transporte que repete pedidos, isso libera o número de uma nota que pode estar autorizada. `vincularRepasse(externo: Transporte, interno: Transporte): Transporte`
 
 ### Classes
 

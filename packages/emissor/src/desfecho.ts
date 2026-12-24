@@ -176,6 +176,17 @@ export interface DesfechoJaGuardado extends DesfechoBase {
   readonly tipo: 'ja-guardado';
 }
 
+/**
+ * Só com `semEnvio: 'liberar'` no emissor: nenhum byte desta nota saiu, e os bytes assinados foram apagados do store. O
+ * número está livre, e a retomada não a envia: chame `emitir` de novo, com a mesma `ref`, quando a rede voltar. Só o
+ * `emitir` que gravou os bytes o devolve.
+ */
+export interface DesfechoNaoEnviado extends DesfechoBase {
+  readonly tipo: 'nao-enviado';
+  /** O erro do envio. */
+  readonly causa: unknown;
+}
+
 /** Desfecho de `emitir` e `retomar`. `P` é o protocolo do documento; `B`, o desfecho bruto do pacote do documento. */
 export type Desfecho<P = unknown, B = unknown> =
   | DesfechoAutorizado<P, B>
@@ -183,19 +194,22 @@ export type Desfecho<P = unknown, B = unknown> =
   | DesfechoRecusado<B>
   | DesfechoPendente<B>
   | DesfechoDivergente<B>
-  | DesfechoJaGuardado;
+  | DesfechoJaGuardado
+  | DesfechoNaoEnviado;
 
 /**
  * O desfecho que um perfil devolve (`PerfilDocumento.enviar`). No `pendente`, o `podeImprimir` é opcional, e sem ele o
- * emissor responde `false`.
+ * emissor responde `false`. `naoSaiu: true` diz que nenhum envio desta chamada saiu e que ninguém tem o papel: com
+ * `semEnvio: 'liberar'`, o emissor apaga os bytes.
  */
 export type DesfechoDoPerfil<P = unknown, B = unknown> =
   | DesfechoAutorizado<P, B>
   | DesfechoDenegado<P, B>
   | DesfechoRecusado<B>
-  | (Omit<DesfechoPendente<B>, 'podeImprimir'> & { readonly podeImprimir?: boolean })
+  | (Omit<DesfechoPendente<B>, 'podeImprimir'> & { readonly podeImprimir?: boolean; readonly naoSaiu?: boolean })
   | DesfechoDivergente<B>
-  | DesfechoJaGuardado;
+  | DesfechoJaGuardado
+  | DesfechoNaoEnviado;
 
 /** Desfecho que decide o documento: ele existe na SEFAZ e o integrador o guarda (`aoDecidir`). */
 export type DesfechoDecidido<P = unknown, B = unknown> = DesfechoAutorizado<P, B> | DesfechoDenegado<P, B>;
@@ -236,7 +250,7 @@ export type DestinoDosBytes = 'concluir' | 'manter' | 'descartar';
 
 /**
  * Política dos bytes (ADR 0010, decisão 3): decidido (autorizado ou denegado) grava o documento e conclui; já guardado
- * conclui; pendente e divergente mantêm; recusado descarta, menos quando o `cStat` está entre os indefinidos do
+ * conclui; pendente e divergente mantêm; não enviado descarta; recusado descarta, menos quando o `cStat` está entre os indefinidos do
  * documento (`indefinido`, da tabela de cada perfil), que mantêm.
  */
 export function destinoDosBytes(d: DesfechoDoPerfil, indefinido: (cStat: string) => boolean): DestinoDosBytes {
@@ -248,6 +262,8 @@ export function destinoDosBytes(d: DesfechoDoPerfil, indefinido: (cStat: string)
     case 'pendente':
     case 'divergente':
       return 'manter';
+    case 'nao-enviado':
+      return 'descartar';
     case 'recusado':
       return indefinido(d.cStat) ? 'manter' : 'descartar';
   }

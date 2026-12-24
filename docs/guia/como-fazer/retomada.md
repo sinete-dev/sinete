@@ -154,12 +154,32 @@ const resumo = await retomarPendentes({
 
 Se o erro está no próprio documento (a chave errada de uma NF-e da carga, por exemplo, ou o 999 que se repete), a retomada nunca vai resolver. A recusa que não é da nota, como o 203 no reenvio de um envio sem resposta, também prende o número até a causa ser resolvida. Enquanto houver bytes gravados, `emitir` reenvia esses bytes e ignora a entrada corrigida. O desfecho diz isso com `entradaIgnorada: true`: mostre a quem está emitindo que a correção não foi usada.
 
-**O emissor não libera esse número, e nenhum código seu deve apagar o XML para liberá-lo.** O 217 (não consta) não prova que a nota não existe: um envio que ficou sem resposta pode ser autorizado depois da consulta, e apagar o XML de uma nota autorizada não tem volta. Leve o caso ao atendimento, com uma pessoa que decide:
+**Depois que a nota pode ter saído, o emissor não libera esse número, e nenhum código seu deve apagar o XML para liberá-lo.** O 217 (não consta) não prova que a nota não existe: um envio que ficou sem resposta pode ser autorizado depois da consulta, e apagar o XML de uma nota autorizada não tem volta. Leve o caso ao atendimento, com uma pessoa que decide:
 
 1. Guarde uma cópia do XML, com a chave (o `id` da DPS, na NFS-e), o `cStat`, o `xMotivo` e o `nRec`, se houver.
 2. Confira o documento no portal da SEFAZ ou da NFS-e, em mais de um momento.
 3. Se ele aparece, chame `retomar(ref)`: o emissor guarda o documento que existe. Não emita outro.
 4. Se ele não aparece, mantenha o XML no store e fale com o suporte da SEFAZ ou da Sefin, com a chave e o recibo, e com o contador. São eles que dizem o que fazer com o número. Emitir a mesma venda com outro número antes disso pode deixar duas notas para ela.
+
+## Sem rede: emitir de novo em vez de guardar
+
+Quando a internet cai antes de a nota sair, o padrão é guardar o XML e devolver `pendente`: a retomada envia quando a rede volta. Na NFC-e isso tem um limite, porque a SEFAZ recusa com 704 a nota normal que chega mais de 5 minutos depois da emissão, e o número fica preso.
+
+`semEnvio: 'liberar'` troca esse comportamento. Se há prova de que nada da nota saiu, o emissor apaga o XML e devolve `nao-enviado`, com o erro em `causa`:
+
+```ts
+const emissor = await criarEmissorNfe({ ...opcoes, semEnvio: 'liberar' });
+const d = await emissor.emitir(ref, entrada);
+if (d.tipo === 'nao-enviado') avisar('Sem conexão. A nota não foi enviada: tente de novo.');
+```
+
+O número está livre. Chame `emitir` de novo com a mesma `ref`, e a nota sai com a hora nova.
+
+- **Ninguém envia essa nota sozinho.** O XML saiu do store, então a retomada não a encontra. Só use `'liberar'` se a sua tela ou o seu job tentar de novo.
+- **A prova é a conexão que não se completou:** nome que não resolve, conexão recusada, queda ou prazo antes do fim do handshake. Se a conexão se completou, a nota pode ter chegado, e o desfecho é `pendente`, como sempre.
+- **Vale só no `emitir` que gravou o XML.** `retomar`, `retomarPendentes` e o `emitir` que reaproveita o XML não sabem o que as chamadas anteriores enviaram, e não liberam nada.
+- **Vale só na NF-e e na NFC-e, com certificado A1, em Node e Bun.** No Deno, com o `sinete-signer`, com transporte próprio ou embrulhado, no MDF-e e na NFS-e, o desfecho continua `pendente`.
+- **Nunca vale para a nota que pode já estar impressa:** NFC-e off-line, formulário de segurança e EPEC.
 
 ## Armadilhas
 

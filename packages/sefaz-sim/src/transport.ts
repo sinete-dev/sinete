@@ -12,7 +12,7 @@ import type {
   RespostaTransporte,
   Transporte,
 } from '@sinete/transport';
-import { ErroTransporte, erroHttp403 } from '@sinete/transport';
+import { ErroTransporte, erroHttp403, vincularRepasse } from '@sinete/transport';
 import type { TratadorSim } from './handler.ts';
 import type { AutorizadorSim, ServicoSim } from './services.ts';
 import { caminhoDoServico, ehServicoMdfe, SERVICOS_NFE } from './services.ts';
@@ -166,7 +166,7 @@ export function redirecionarParaSim(transporte: Transporte, urlBase: string): Tr
   const base = new URL(urlBase);
   if (base.protocol !== 'https:') throw new ErroDeConfiguracao(`urlBase do simulador precisa ser https: ${urlBase}`);
   const origin = base.origin;
-  return {
+  const externo: Transporte = {
     capacidades: transporte.capacidades,
     enviar(request: PedidoTransporte): Promise<RespostaTransporte> {
       const ep = request.endpoint;
@@ -190,4 +190,5 @@ export function redirecionarParaSim(transporte: Transporte, urlBase: string): Tr
     },
     fechar: (): Promise<void> => transporte.fechar(),
   };
+  return vincularRepasse(externo, transporte);
 }
