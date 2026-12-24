@@ -45,6 +45,15 @@ A entrada (`DadosNfe`) usa os nomes do MOC nos campos e nomes em português nos 
 
 `assinarNfe` insere a `Signature` como último filho de `NFe` por splice. A string que ele devolve é a que vai para a SEFAZ e para o banco.
 
+### ICMS que muda em 2027 e quem integra informa
+
+O pacote não traz alíquota de ICMS nem percentual de base por operação. Estas mudanças entram pelo cadastro de quem integra (textos lidos no CONFAZ em 24/12/2026):
+
+| Quem | O que muda no que você informa | Desde |
+|---|---|---|
+| Quem vende correntes de gasolina (inclusive nafta) e de diesel (inclusive gasóleo) | As correntes entram na tributação monofásica do ICMS: os itens passam aos CST monofásicos (02, 15, 53 e 61), com alíquota por unidade. No diesel, a base das correntes é a massa em quilogramas ([Convênio ICMS 129/26](https://www.confaz.fazenda.gov.br/legislacao/convenios/2026/CV129_26) e [130/26](https://www.confaz.fazenda.gov.br/legislacao/convenios/2026/CV130_26)) | 01/03/2027 |
+| Montadora e importador, no faturamento direto ao consumidor com a concessionária em outra UF | As mercadorias do Anexo XXIV do Convênio ICMS 142/18 ganham percentuais próprios de base: 36,28%, 62,19% e 20,73%, conforme a origem, o destino e a alíquota de 4%. Informe a `vBC` já calculada. O Anexo XXV segue os percentuais anteriores ([Convênio ICMS 167/26](https://www.confaz.fazenda.gov.br/legislacao/convenios/2026/convenio-icms-167-26)) | 01/01/2027 |
+
 ## NFC-e (modelo 65)
 
 `modelo: '65'` na entrada monta a NFC-e com as regras dela, conferidas antes de montar (MOC 7.0 Anexo I, regras de aplicação obrigatória do modelo 65; NT 2023.002 v1.02; NT 2025.001 v1.03; NT 2025.002 v1.61):
