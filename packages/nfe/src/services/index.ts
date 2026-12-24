@@ -42,6 +42,7 @@ export type {
   PoliticaRecibo,
   PrevisaoEntregaPedido,
   ProtocoloNfe,
+  QuitacaoPedido,
   RecusadoConsulta,
   RecusadoEpec,
   RespostaSucessaoPedido,

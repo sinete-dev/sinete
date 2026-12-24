@@ -46,6 +46,7 @@ export type FamiliaSchema =
   | 'nfe/evento-sucessao-ibs'
   | 'nfe/evento-sucessao-cbs'
   | 'nfe/evento-imobilizacao'
+  | 'nfe/evento-quitacao'
   | 'nfe/evento-cancelamento-evento'
   | 'nfe/evento-confirmacao-operacao'
   | 'nfe/evento-ciencia-operacao'

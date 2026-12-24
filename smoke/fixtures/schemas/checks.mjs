@@ -45,6 +45,7 @@ import * as perdaAdq from '@sinete/schemas/nfe/evento-perda-transporte-adquirent
 import * as sucIbs from '@sinete/schemas/nfe/evento-sucessao-ibs/PL_010d';
 import * as sucCbs from '@sinete/schemas/nfe/evento-sucessao-cbs/PL_010d';
 import * as imobilizacao from '@sinete/schemas/nfe/evento-imobilizacao/PL_010d';
+import * as quitacao from '@sinete/schemas/nfe/evento-quitacao/PL_010d';
 import * as cancEvento from '@sinete/schemas/nfe/evento-cancelamento-evento/PL_010d';
 import * as cce from '@sinete/schemas/nfe/evento-cce/PL_010d';
 import * as ciencia from '@sinete/schemas/nfe/evento-ciencia-operacao/PL_010d';
@@ -90,6 +91,7 @@ export function runChecks() {
     'nfe/evento-sucessao-ibs/PL_010d': [sucIbs, ['envEventoElement', 'procEventoNFeElement']],
     'nfe/evento-sucessao-cbs/PL_010d': [sucCbs, ['envEventoElement', 'procEventoNFeElement']],
     'nfe/evento-imobilizacao/PL_010d': [imobilizacao, ['envEventoElement', 'procEventoNFeElement']],
+    'nfe/evento-quitacao/PL_010d': [quitacao, ['envEventoElement', 'procEventoNFeElement']],
     'nfe/evento-cancelamento-evento/PL_010d': [cancEvento, ['envEventoElement', 'procEventoNFeElement']],
     'nfe/evento-confirmacao-operacao/PL_010d': [confirmacao, ['envEventoElement']],
     'nfe/evento-ciencia-operacao/PL_010d': [ciencia, ['envEventoElement']],

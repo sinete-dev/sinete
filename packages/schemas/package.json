@@ -109,6 +109,10 @@
       "types": "./dist/nfe/evento-imobilizacao/PL_010d.d.ts",
       "default": "./dist/nfe/evento-imobilizacao/PL_010d.js"
     },
+    "./nfe/evento-quitacao/PL_010d": {
+      "types": "./dist/nfe/evento-quitacao/PL_010d.d.ts",
+      "default": "./dist/nfe/evento-quitacao/PL_010d.js"
+    },
     "./nfe/evento-cancelamento-evento/PL_010d": {
       "types": "./dist/nfe/evento-cancelamento-evento/PL_010d.d.ts",
       "default": "./dist/nfe/evento-cancelamento-evento/PL_010d.js"

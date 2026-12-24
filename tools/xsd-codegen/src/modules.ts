@@ -372,6 +372,12 @@ export const MODULES: readonly ModuleSpec[] = [
     'Imobilização de item, informada por quem comprou (tpEvento 211130, NT 2026.011).',
   ),
   evento(
+    'quitacao',
+    'nfe/Evento_RTC_PL_010i_v1.03',
+    'e112110_v1.00.xsd',
+    'Quitação integral da nota, que libera o crédito presumido de quem compra (tpEvento 112110, NT 2026.011).',
+  ),
+  evento(
     'cancelamento-evento',
     'nfe/Evento_RTC_PL_010i_v1.03',
     'e110001_v1.00.xsd',

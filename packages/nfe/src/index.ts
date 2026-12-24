@@ -171,6 +171,7 @@ export type {
   PoliticaRecibo,
   PrevisaoEntregaPedido,
   ProtocoloNfe,
+  QuitacaoPedido,
   RecusadoAutorizacao,
   RecusadoConsulta,
   RecusadoEpec,

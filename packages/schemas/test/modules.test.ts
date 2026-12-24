@@ -32,6 +32,7 @@ import * as naoRealizada from '../src/nfe/evento-operacao-nao-realizada/PL_010d.
 import * as perdaAdq from '../src/nfe/evento-perda-transporte-adquirente/PL_010d.ts';
 import * as perdaForn from '../src/nfe/evento-perda-transporte-fornecedor/PL_010d.ts';
 import * as previsao from '../src/nfe/evento-previsao-entrega/PL_010d.ts';
+import * as quitacao from '../src/nfe/evento-quitacao/PL_010d.ts';
 import * as sucCbs from '../src/nfe/evento-sucessao-cbs/PL_010d.ts';
 import * as sucIbs from '../src/nfe/evento-sucessao-ibs/PL_010d.ts';
 import * as inut from '../src/nfe/inutilizacao/PL_010d.ts';
@@ -70,6 +71,7 @@ const MODULES: Record<string, { schema: DescricaoModuloSchema }> = {
   'nfe/evento-sucessao-ibs/PL_010d': sucIbs,
   'nfe/evento-sucessao-cbs/PL_010d': sucCbs,
   'nfe/evento-imobilizacao/PL_010d': imobilizacao,
+  'nfe/evento-quitacao/PL_010d': quitacao,
   'nfe/evento-cancelamento-evento/PL_010d': cancEvento,
   'nfe/evento-confirmacao-operacao/PL_010d': confirmacao,
   'nfe/evento-ciencia-operacao/PL_010d': ciencia,

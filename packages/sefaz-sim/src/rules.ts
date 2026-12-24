@@ -9,6 +9,7 @@ import { ehUf, ufPorCUf } from '@sinete/core';
 import { nfeAutorizadorDaUf } from '@sinete/transport';
 import { indicadoresCfop, lerChaveAcesso, lerCnpj, lerCpf, lerIe } from '@sinete/validators';
 import type { ConfiguracaoSim, Svc } from './context.ts';
+import eventosRtc from './data/eventos-rtc.json' with { type: 'json' };
 import { parametrosDoQrCode } from './nfce.ts';
 import type { AutorizadorSim } from './services.ts';
 import type {
@@ -212,6 +213,7 @@ const EMITENTE_EVENTOS = new Set(['110110', '110111', '110112']);
 const EPEC = '110140';
 /** Solicitação de apropriação de crédito presumido do IBS e da CBS (NT 2026.011 v1.00, seção 2.10). */
 const CREDITO_PRESUMIDO = '211110';
+const QUITACAO = '112110';
 const PREVISAO_ENTREGA = '112150';
 const ACEITE_NOTA_CREDITO = '211128';
 const IMOBILIZACAO = '211130';
@@ -221,6 +223,7 @@ const CANCELAMENTO_DE_EVENTO = '110001';
 /** Eventos da reforma tributária que o simulador registra, todos da SVRS. */
 export const EVENTOS_RTC: ReadonlySet<string> = new Set([
   CREDITO_PRESUMIDO,
+  QUITACAO,
   PREVISAO_ENTREGA,
   ACEITE_NOTA_CREDITO,
   IMOBILIZACAO,
@@ -779,9 +782,13 @@ const evento: RegraSim<ContextoEvento>[] = [
   {
     // As regras da tabela cCredPres (P25a-10, P26-10, P26-20, P30-10 e P30-20) ficam de fora: o simulador não a tem.
     id: 'P12-RTC',
-    fonte: `${NT_EVENTOS_RTC}, 2.10.3 (P12-10, P29-10 e P32-10), 2.16.3 (P12-10) e 2.18.3 (P25-10)`,
-    conferir({ evento: e }: ContextoEvento): RejeicaoSim | undefined {
+    fonte: `${NT_EVENTOS_RTC}, 2.3.3 (P01-01 e P12-10), 2.10.3 (P12-10, P29-10 e P32-10), 2.16.3 (P12-10) e 2.18.3 (P25-10)`,
+    conferir({ evento: e, visao: view, agora }: ContextoEvento): RejeicaoSim | undefined {
       if (!EVENTOS_RTC.has(e.tpEvento)) return undefined;
+      const { ambiente, deslocamentoMin } = view.configuracao;
+      const primeiroAno = (eventosRtc.primeiroAnoEmProducao as Readonly<Record<string, number>>)[e.tpEvento];
+      if (ambiente === 'producao' && primeiroAno !== undefined && yearOf(agora, deslocamentoMin) < primeiroAno)
+        return reject('1354');
       // O 211150 vale também para a NFC-e.
       if (e.tpEvento !== CREDITO_ATIVIDADE && e.chNFe.slice(20, 22) !== '55') return reject('491');
       if (Number(e.dhEvento.slice(0, 4)) < 2029) {
@@ -819,16 +826,18 @@ const evento: RegraSim<ContextoEvento>[] = [
     },
   },
   {
+    // O crédito é pedido por quem compra, e a quitação é informada por quem vende: o autor certo é o oposto.
     id: '2P21-211110',
-    fonte: `${NT_EVENTOS_RTC}, 2.10.3 (2P21-05, 2P21-10, 2P21-30 e 2P21-40)`,
+    fonte: `${NT_EVENTOS_RTC}, 2.10.3 e 2.3.3 (2P21-05, 2P21-10, 2P21-30 e 2P21-40)`,
     conferir(ctx: ContextoEvento): RejeicaoSim | undefined {
       const { evento: e } = ctx;
       const nfe = nfeDo(ctx);
-      if (e.tpEvento !== CREDITO_PRESUMIDO || nfe === undefined) return undefined;
+      if ((e.tpEvento !== CREDITO_PRESUMIDO && e.tpEvento !== QUITACAO) || nfe === undefined) return undefined;
       const mesmo = (d: Documento | undefined): boolean => d?.CNPJ === e.autor.CNPJ && d?.CPF === e.autor.CPF;
       if (e.det.tpAutor === '1' && !mesmo(nfe.emitente)) return reject('574');
       if (e.det.tpAutor === '2' && !mesmo(nfe.destinatario)) return reject('575');
-      return e.det.tpAutor === (nfe.tpNF === '1' ? '2' : '1') ? undefined : reject('1347');
+      const [comprador, vendedor] = nfe.tpNF === '1' ? ['2', '1'] : ['1', '2'];
+      return e.det.tpAutor === (e.tpEvento === QUITACAO ? vendedor : comprador) ? undefined : reject('1347');
     },
   },
   {

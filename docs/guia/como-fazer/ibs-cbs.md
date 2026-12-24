@@ -164,6 +164,26 @@ else console.log(r.cStat, r.xMotivo);
 - **Declaração de pagamento.** A NT traz o `xDecPag` também neste evento, para 05/04/2027, e a partir daí a SEFAZ recusa os códigos 01 e 03 sem ela (1325). O XSD publicado ainda não tem o campo, e o sinete não o escreve.
 - **O que não foi conferido.** Nada foi enviado à SEFAZ. A NT não diz qual `cOrgao` usar neste evento. O padrão é a UF de quem pede, e `cOrgao` no pedido o troca, se a recusa for 250 ou 657.
 
+## Quitação integral da nota
+
+A nota paga por inteiro libera o crédito presumido de quem compra. Quem informa é a empresa que emitiu a nota, num evento sobre ela (112110, NT 2026.011):
+
+```ts
+import { criarClienteNfe } from 'sinete/nfe';
+import type { ClienteNfeOpcoes } from 'sinete/nfe';
+
+declare const opcoes: ClienteNfeOpcoes; // com o certificado de quem emitiu a nota
+declare const chave: string; // a da nota autorizada
+
+const r = await criarClienteNfe(opcoes).informarQuitacao({ chave, tpAutor: '1' });
+if (r.tipo !== 'autorizado') throw new Error(`${r.cStat} ${r.xMotivo}`);
+```
+
+- **Nota de entrada.** Quando a nota é de quem compra (`tpNF` 0), quem informa é o destinatário dela, com `tpAutor: '2'`. Trocado, a SEFAZ recusa com 1347.
+- **Em produção, só a partir de 2028.** Antes disso a SEFAZ recusa com 1354, e o sinete recusa antes de assinar, pelo `relogio`. Em homologação sai em qualquer data.
+- **Não tem cancelamento.** Confira o pagamento antes de enviar. Sem resposta, vale o mesmo do crédito presumido: guarde o evento com `aoAssinar` e reenvie com o mesmo `nSeqEvento`.
+- **O que não foi conferido.** Nada foi enviado à SEFAZ, e vale aqui a mesma dúvida do `cOrgao` do crédito presumido.
+
 ## Grupos já apurados
 
 Três classificações não têm base nem alíquota. O item leva só o valor que você já apurou e o período de apuração (`competApur`, `AAAA-MM`), sem `vBC`:
