@@ -29,7 +29,8 @@ async function job() {
   const r = await retomarPendentes({
     store,
     usarEmissor: (_registro, retomar) => retomar(emissor),
-    aoAlertar: (registro, _ultimo, _tentativas, aviso) => console.log('avisar:', registro.ref, aviso?.motivo),
+    aoAlertar: (registro, ultimo, _tentativas, aviso) =>
+      console.log('avisar:', registro.ref, aviso?.motivo, 'cStat' in ultimo ? ultimo.cStat : ''),
   });
   console.log('job:', JSON.stringify(r.desfechos));
   // Os bytes destes já saíram do store, e nenhum outro gancho avisa.

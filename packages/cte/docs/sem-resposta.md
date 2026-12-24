@@ -217,7 +217,8 @@ async function job() {
   const r = await retomarPendentes({
     store,
     usarEmissor: (_registro, retomar) => retomar(emissor),
-    aoAlertar: (registro, _ultimo, _tentativas, aviso) => console.log('avisar:', registro.ref, aviso?.motivo),
+    aoAlertar: (registro, ultimo, _tentativas, aviso) =>
+      console.log('avisar:', registro.ref, aviso?.motivo, 'cStat' in ultimo ? ultimo.cStat : ''),
   });
   console.log('job:', JSON.stringify(r.desfechos));
   // Os bytes destes já saíram do store, e nenhum outro gancho avisa.
@@ -253,7 +254,7 @@ job: {}
 73 pendente
 job: {"sem-desfecho":1}
 job: {"sem-desfecho":1}
-avisar: viagem-73 sem-desfecho
+avisar: viagem-73 sem-desfecho 108
 job: {"sem-desfecho":1}
 guardar viagem-73 autorizado
 job: {"resolvida":1}
@@ -264,10 +265,10 @@ conferir a chave: viagem-74 228
 
 - **`usarEmissor`** entrega o emissor de cada registro. Com um certificado só, é sempre o mesmo. Com vários emitentes, escolha pelo registro, como em [retomar documentos pendentes](../../../docs/guia/como-fazer/retomada.md).
 - **O intervalo** precisa ser maior que 7 minutos. Depois desse tempo a execução não começa outra retomada, mas termina a que está em curso, então duas execuções ainda podem se encontrar. A trava do store impede o envio duplo. O job pega até 5 CT-e por vez, parados há pelo menos 5 minutos.
-- **`recusadas`** lista os CT-e que a SEFAZ recusou de vez, com `ref`, `id` (a chave), `meta`, `cStat` e `xMotivo`. Leia essa lista: nem `aoDecidir` nem `aoAlertar` são chamados para eles. No programa, é o 74. O job só reenvia o que já tinha ficado sem decisão, então essa recusa não libera o número: siga [se a dúvida não acaba](#se-a-dúvida-não-acaba). Com `incerta: true`, o banco falhou no descarte, e os bytes podem continuar no store. Se `retomarPendentes` lançar, `resumoParcial(erro)`, do `@sinete/emissor`, devolve a lista até ali.
+- **`recusadas`** lista os CT-e que a SEFAZ recusou de vez, com `ref`, `id` (a chave), `meta`, `cStat` e `xMotivo`. Leia essa lista: nem `aoDecidir` nem `aoAlertar` são chamados para eles. No programa, é o 74. O job só reenvia o que já tinha ficado sem decisão, então essa recusa não libera o número: siga [se a dúvida não acaba](#se-a-dúvida-não-acaba). Com `incerta: true`, o banco falhou no descarte, e os bytes podem continuar no store. Se `retomarPendentes` lançar, `resumoParcial(erro)`, do `@sinete/emissor`, devolve a lista até ali. Se o processo morrer antes de você ler a lista, ela se perde: trate como dúvida o CT-e que o seu sistema tem como pendente e que não está mais no store.
 - **`desfechos`** conta o resultado de cada retomada. Em `resolvida`, o CT-e foi guardado, ou a gravação já tinha saído. Em `recusada`, a SEFAZ recusou. Em `sem-desfecho`, os bytes continuam no store: o CT-e está `pendente` ou `divergente`, ou a retomada lançou erro.
-- **`aoAlertar`** é chamado na terceira tentativa sem desfecho e, para o `divergente`, já na primeira, porque tentar de novo não resolve. O quarto argumento diz o `motivo` e, em `mensagem`, o que fazer. Dali em diante, o job tenta aquele CT-e uma vez por hora.
-- **`adiadas`** conta os que ficaram para outra execução. Com `registrarRecusa` e `recusaRecente` no store, o CT-e que volta 10 vezes com a mesma recusa passa a ser tentado a cada 8 horas, para não levar ao consumo indevido (678).
+- **`aoAlertar`** é chamado na terceira tentativa sem desfecho e, para o `divergente`, já na primeira, porque tentar de novo não resolve. O quarto argumento diz o `motivo`. No CT-e, ele é `sem-desfecho` também quando o número está preso, então olhe o `cStat` do segundo argumento. Com 108, 109 ou nenhum `cStat`, espere. Com 678, espere uma hora. Com um erro do próprio CT-e, como o 230, ou com o 999 que se repete, a retomada não resolve: siga [se a dúvida não acaba](#se-a-dúvida-não-acaba). Depois do alerta, o job tenta aquele CT-e uma vez por hora.
+- **`adiadas`** conta os que ficaram para outra execução porque o prazo desta acabou ou porque a recusa se repetiu. Os que não couberam no lote só aparecem em `candidatas`. Com `registrarRecusa` e `recusaRecente` no store, o CT-e recusado passa a ser tentado a cada 8 horas depois de 10 tentativas, contadas também as que ficaram sem resposta.
 - **Depois de 3 dias da gravação, o CT-e sai do job sem alerta.** Ele continua no store, e `emissor.retomar(ref)` ainda o conclui. Mostre os antigos na sua tela com `store.listarPendentes`, passando um `idadeMaximaMs` maior, ou aumente o do job em `politica.idadeMaximaMs`.
 - **Se a carga já saiu com outro CT-e, tire o antigo do job** com `deveRetomar`, e não chame `emissor.retomar` para ele: os dois transmitem, e a carga ficaria com dois CT-e. Veja [o CT-e que ficou para trás](contingencia.md#o-ct-e-que-ficou-para-trás).
 - **Um store com vários documentos** precisa de um filtro: `deveRetomar: (r) => String(r.tipo) === 'cte'`. O tipo TypeScript `TipoDocumento` ainda não inclui `cte`.
@@ -283,7 +284,7 @@ Um envio ficou sem resposta, a consulta responde 217 e o reenvio é recusado. **
 
 Para saber se há dúvida, anote cada envio à recepção **antes** de ele sair. O emissor reenvia sozinho dentro de uma chamada, então a anotação precisa ficar no `transporte`, e não em volta do `emitir`.
 
-- **Feche a anotação** só quando o corpo da resposta é o retorno da recepção, legível e com `cStat`.
+- **Feche a anotação**, com o `cStat` recebido, só quando o corpo da resposta é o retorno da recepção, legível e com esse código.
 - **Deixe aberta** em todo o resto: queda, erro HTTP (o `transporte` devolve um 502 do proxy como resposta normal), falha SOAP, corpo ilegível ou cortado, e o processo que morreu no meio do envio.
 
 Há dúvida quando uma anotação ficou aberta ou não existe, mesmo que um envio posterior tenha sido respondido. Também há quando algum envio, não só o último, voltou com 204, 539, 570 ou 999: a SEFAZ pode ter o CT-e.
