@@ -69,6 +69,24 @@ describe('pacote e manifest', () => {
     expect(modelos('2027-01-05', '515001')).not.toContain(96);
   });
 
+  test('IT 2025.002 v1.80: os códigos novos levam o filtro por ator e por NCM', () => {
+    const para = (data: string, adquirente: number): string[] =>
+      ['200015', '200057', '200058', '200059'].filter((c) =>
+        ds.em(data).porAtores({ adquirente, modelo: 55 }).includes(c),
+      );
+    // 18: taxista. 19: pessoa com deficiência ou com transtorno do espectro autista. 16: órgão público.
+    expect(para('2027-01-05', 18)).toEqual(['200015']);
+    expect(para('2027-01-05', 19)).toEqual(['200057', '200058', '200059']);
+    expect(para('2027-01-04', 19)).toEqual(['200015', '200057', '200058', '200059']);
+    expect(para('2027-01-05', 16)).toEqual([]);
+    const c = ds.em('2027-01-05');
+    const doAnexoIX = c.classTrib('510002');
+    if (doAnexoIX === undefined) throw new Error('510002 fora do dataset');
+    expect(c.ncmAplicavel(doAnexoIX, '01022110').resultado).toBe('sim');
+    expect(c.ncmAplicavel(doAnexoIX, '87032310').resultado).toBe('nao');
+    expect(c.classTrib('200015')?.descricao).not.toContain('defici');
+  });
+
   test('datasetEmbarcado carrega uma vez', () => {
     expect(datasetEmbarcado()).toBe(ds);
   });

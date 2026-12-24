@@ -47,7 +47,9 @@ import {
 import { defaultCacheDir, ensureFile } from './src/fetch.ts';
 import { readItClassTrib, readItCredPres } from './src/it.ts';
 import { tabelaCanonica } from './src/lib.ts';
-import type { CodigoSoNoIt, LedgerEntry } from './src/merge.ts';
+import type { SoNoIt } from './src/ligacoes.ts';
+import { ligar } from './src/ligacoes.ts';
+import type { LedgerEntry } from './src/merge.ts';
 import { merge, reconcile } from './src/merge.ts';
 import { readXlsx } from './src/xlsx.ts';
 
@@ -74,7 +76,7 @@ const fail = (msg: string): never => {
 
 const sources = (await Bun.file(path.join(here, 'sources.json')).json()) as Sources;
 const ledger = ((await Bun.file(path.join(here, 'conflicts.json')).json()) as { entries: LedgerEntry[] }).entries;
-const soNoIt = ((await Bun.file(path.join(here, 'so-no-it.json')).json()) as { entries: CodigoSoNoIt[] }).entries;
+const soNoIt = (await Bun.file(path.join(here, 'so-no-it.json')).json()) as SoNoIt;
 const curatedRates = (await Bun.file(path.join(here, 'rates.json')).json()) as AliquotasCuradas;
 const cacheDir = args.cache ?? defaultCacheDir();
 const pin = sources.calculadora;
@@ -159,7 +161,8 @@ const itClass = await readItClassTrib(await itFile(it.classTrib, args['it-classt
 const credPres = await readItCredPres(await itFile(it.credPres, args['it-credpres']), it.credPres.id);
 const merged = merge(shipped, itClass, { calculadora: pin.id, it: it.classTrib.id }, it.classTrib.date, {
   ledger,
-  soNoIt,
+  soNoIt: soNoIt.entries,
+  restritos: soNoIt.restritos,
   siglas: new Map(shipped.tiposDfe.map((t) => [t.modelo, t.sigla])),
 });
 const { unexpected, stale } = reconcile(merged.conflicts, ledger);
@@ -196,18 +199,19 @@ for (const c of curatedRates.referencia.filter((x) => x.fontes.includes('calcula
 
 // 4. saída
 const redutorCurado = (await Bun.file(path.join(here, 'redutor.json')).json()) as RedutorCurado;
+const ligacoes = ligar({ ...shipped, classTrib: merged.classTrib }, soNoIt);
 const tables: TabelasDoDataset = {
   cst: merged.cst,
   classTrib: merged.classTrib,
   tratamentos: shipped.tratamentos,
   credPres: credPres,
-  aplicabilidadeNcm: shipped.aplicabilidadeNcm,
+  aplicabilidadeNcm: ligacoes.aplicabilidadeNcm,
   aplicabilidadeNbs: shipped.aplicabilidadeNbs,
   anexos: shipped.anexos,
   nfseNbs: shipped.nfseNbs,
   gruposDeAtores: shipped.gruposDeAtores,
   atores: shipped.atores,
-  atorClassTrib: shipped.atorClassTrib,
+  atorClassTrib: ligacoes.atorClassTrib,
   tiposDfe: shipped.tiposDfe,
   redutorCompraGov: tabelaDoRedutor(redutorCurado, shipped.redutorCompraGov),
   transferenciaCbs: shipped.transferenciaCbs,

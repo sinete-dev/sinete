@@ -8,6 +8,11 @@ import { calcularEm } from '@sinete/ibs-cbs/calcular';
 import type { DatasetIbsCbs } from '@sinete/ibs-cbs-dados';
 import { carregarDataset } from '@sinete/ibs-cbs-dados';
 import { DATASET_EMBARCADO } from '@sinete/ibs-cbs-dados/embarcado';
+import conflitos from '../../ibs-cbs-dados/conflicts.json' with { type: 'json' };
+import soNoIt from '../../ibs-cbs-dados/so-no-it.json' with { type: 'json' };
+import type { SoNoIt } from '../../ibs-cbs-dados/src/ligacoes.ts';
+import { comoACalculadora } from '../../ibs-cbs-dados/src/ligacoes.ts';
+import type { LedgerEntry } from '../../ibs-cbs-dados/src/merge.ts';
 import type { Flat } from './compare.ts';
 import { diff, flattenOracle, flattenRoc, toApi } from './compare.ts';
 import type { OracleCase } from './generate.ts';
@@ -27,13 +32,15 @@ export interface CaseResult {
 /**
  * O dataset do motor na comparação: o embarcado com o redutor de compras governamentais da Calculadora fixada (0, sem
  * data de fim). O oficial vem de resolução do Senado (`tools/ibs-cbs-dados/redutor.json`), que ela ainda não tem; com
- * os dois lados no mesmo redutor, a comparação confere o cálculo e a redistribuição do art. 473.
+ * os dois lados no mesmo redutor, a comparação confere o cálculo e a redistribuição do art. 473. Saem também os
+ * códigos, os DF-e e as ligações que só o IT traz, porque ela não os conhece.
  */
 export function datasetDaCalculadora(): DatasetIbsCbs {
   return carregarDataset({
     ...DATASET_EMBARCADO,
     tabelas: {
       ...DATASET_EMBARCADO.tabelas,
+      ...comoACalculadora(DATASET_EMBARCADO.tabelas, soNoIt as SoNoIt, conflitos.entries as readonly LedgerEntry[]),
       redutorCompraGov: [{ chave: '2026-01-01', pRedutor: '0', vigencia: { inicio: '2026-01-01', fim: null } }],
     },
   });

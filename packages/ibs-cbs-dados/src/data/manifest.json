@@ -47,7 +47,7 @@
       "versao": "RSF-61-2026"
     }
   ],
-  "sha256DoDataset": "0efb8fac192b728f9b4a666b1eb959620e066979b5672cbfa4a70f9055421c0c",
+  "sha256DoDataset": "f01f548e2ce17cdbe4c315af8c55f72de0a0f82b2de76eec932a45d7bd035fbe",
   "tabelas": [
     {
       "nome": "cst",
@@ -57,7 +57,7 @@
     {
       "nome": "classTrib",
       "registros": 211,
-      "sha256": "9e8f383268a0063bce48e789cf7b9bd6bfd3305914808c67b44a21d1e900aa5b"
+      "sha256": "afdda5c52b1b4b32dc060ed33c785119fbdbcdc70878adeb02a54c8291cda422"
     },
     {
       "nome": "tratamentos",
@@ -71,8 +71,8 @@
     },
     {
       "nome": "aplicabilidadeNcm",
-      "registros": 1372,
-      "sha256": "ca18b753f0733e0596ee0f638bfc21a7ae140b9d572ca236b7b860966c5e50a8"
+      "registros": 1471,
+      "sha256": "3dd494a164f6ed99358142fa877d9cb69efa0e47b877f9921e29d7086227d135"
     },
     {
       "nome": "aplicabilidadeNbs",
@@ -101,8 +101,8 @@
     },
     {
       "nome": "atorClassTrib",
-      "registros": 146,
-      "sha256": "6a6e18ac598d2111c884390bc268d475485f3300425b62fd445847a4d7faa62a"
+      "registros": 149,
+      "sha256": "b9d923ec862917d617fb82d707ff6666e550316b7d11393702b6fed455bdace4"
     },
     {
       "nome": "tiposDfe",

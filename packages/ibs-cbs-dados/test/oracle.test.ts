@@ -3,18 +3,23 @@
  * --record`): aplicabilidade de NCM e NBS, filtro por atores e listas de cClassTrib e CST vigentes por data.
  */
 import { describe, expect, test } from 'bun:test';
-import { datasetEmbarcado } from '../src/embarcado.ts';
+import conflitos from '../../../tools/ibs-cbs-dados/conflicts.json' with { type: 'json' };
+import soNoIt from '../../../tools/ibs-cbs-dados/so-no-it.json' with { type: 'json' };
+import type { SoNoIt } from '../../../tools/ibs-cbs-dados/src/ligacoes.ts';
+import { comoACalculadora } from '../../../tools/ibs-cbs-dados/src/ligacoes.ts';
+import type { LedgerEntry } from '../../../tools/ibs-cbs-dados/src/merge.ts';
+import { carregarDataset } from '../src/dataset.ts';
+import { DATASET_EMBARCADO } from '../src/embarcado.ts';
 import fixture from './fixtures/oracle-data.json' with { type: 'json' };
 
-const ds = datasetEmbarcado();
-/** Códigos que só o IT tem (`tools/ibs-cbs-dados/so-no-it.json`): a Calculadora gravada não os conhece. */
-const soNoIt = new Set(
-  ds.tabelas.classTrib.filter((x) => !x.fontes.some((f) => f.startsWith('calculadora'))).map((x) => x.codigo),
-);
-const daCalculadora = (codigo: string): boolean =>
-  !soNoIt.has(codigo) || fixture.lists.some((l) => l.classTrib.includes(codigo));
-/** Códigos da Calculadora que a v1.80 do IT ligou num DF-e em que a gravação não os tem (Renaval na NF-e). */
-const ligadosPeloIt = new Map([['NFE', new Set(['550024', '550025'])]]);
+/** O embarcado sem o que só o IT traz: a Calculadora gravada não conhece a versão nova da tabela. */
+const ds = carregarDataset({
+  ...DATASET_EMBARCADO,
+  tabelas: {
+    ...DATASET_EMBARCADO.tabelas,
+    ...comoACalculadora(DATASET_EMBARCADO.tabelas, soNoIt as SoNoIt, conflitos.entries as readonly LedgerEntry[]),
+  },
+});
 
 describe('dataset x Calculadora (respostas gravadas)', () => {
   test('gravado da Calculadora fixada', () => {
@@ -45,9 +50,9 @@ describe('dataset x Calculadora (respostas gravadas)', () => {
 
   test('cClassTrib por atores', () => {
     for (const a of fixture.actors) {
-      const ours = [...ds.em(a.date).porAtores({ fornecedor: a.supplier, adquirente: a.buyer, modelo: a.modelo })]
-        .filter((codigo) => daCalculadora(codigo) && !ligadosPeloIt.get(a.sigla)?.has(codigo))
-        .sort();
+      const ours = [
+        ...ds.em(a.date).porAtores({ fornecedor: a.supplier, adquirente: a.buyer, modelo: a.modelo }),
+      ].sort();
       expect(ours, `${a.supplier}x${a.buyer} ${a.sigla} ${a.date}`).toEqual(a.codes);
     }
   });
@@ -59,7 +64,6 @@ describe('dataset x Calculadora (respostas gravadas)', () => {
         c
           .classTribs()
           .map((x) => x.codigo)
-          .filter(daCalculadora)
           .sort(),
       ).toEqual(l.classTrib);
       const cst = ds.tabelas.cst

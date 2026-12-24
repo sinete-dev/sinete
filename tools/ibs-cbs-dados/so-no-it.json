@@ -1,20 +1,38 @@
 {
-  "comment": "Códigos que a tabela cClassTrib do IT já tem e a Calculadora fixada ainda não. O IT dá o código, o nome, a CST, os indicadores, as reduções, os DF-e e a vigência. O que só a Calculadora publica (tratamento do cálculo, nomenclatura, crédito e modelo da memória) vem do código `semelhante`, da mesma CST, pelo motivo escrito aqui. O extrator falha se a Calculadora passar a trazer o código: aí a entrada sai.",
+  "comment": "Códigos que a tabela cClassTrib do IT já tem e a Calculadora fixada ainda não. O IT dá o código, o nome, a CST, os indicadores, as reduções, os DF-e e a vigência. O que só a Calculadora publica (tratamento do cálculo, nomenclatura, crédito e modelo da memória) vem do código `semelhante`, da mesma CST, pelo motivo escrito aqui. O extrator falha se a Calculadora passar a trazer o código: aí a entrada sai. As ligações por ator e por NCM também só existem na Calculadora: `atores` cria a do código novo, e `ncmDe` copia as NCM de outro código do mesmo anexo. Em `restritos` ficam os códigos da Calculadora que o IT restringiu: a descrição passa a ser a do IT, e a ligação com o ator que saiu termina em `ultimoDia`.",
   "entries": [
     {
       "codigo": "200057",
       "semelhante": "200015",
-      "motivo": "A v1.80 dividiu o 200015, que era de motoristas profissionais e de pessoas com deficiência (LC 214/2025, art. 149, I e II). A alíquota zero é a mesma."
+      "motivo": "A v1.80 dividiu o 200015, que era de motoristas profissionais e de pessoas com deficiência (LC 214/2025, art. 149, I e II). A alíquota zero é a mesma.",
+      "atores": [
+        {
+          "papel": "Adquirente",
+          "ator": 19
+        }
+      ]
     },
     {
       "codigo": "200058",
       "semelhante": "200015",
-      "motivo": "A v1.80 dividiu o 200015, que era de motoristas profissionais e de pessoas com deficiência (LC 214/2025, art. 149, I e II). A alíquota zero é a mesma."
+      "motivo": "A v1.80 dividiu o 200015, que era de motoristas profissionais e de pessoas com deficiência (LC 214/2025, art. 149, I e II). A alíquota zero é a mesma.",
+      "atores": [
+        {
+          "papel": "Adquirente",
+          "ator": 19
+        }
+      ]
     },
     {
       "codigo": "200059",
       "semelhante": "200015",
-      "motivo": "A v1.80 dividiu o 200015, que era de motoristas profissionais e de pessoas com deficiência (LC 214/2025, art. 149, I e II). A alíquota zero é a mesma."
+      "motivo": "A v1.80 dividiu o 200015, que era de motoristas profissionais e de pessoas com deficiência (LC 214/2025, art. 149, I e II). A alíquota zero é a mesma.",
+      "atores": [
+        {
+          "papel": "Adquirente",
+          "ator": 19
+        }
+      ]
     },
     {
       "codigo": "410038",
@@ -29,7 +47,8 @@
     {
       "codigo": "510002",
       "semelhante": "510001",
-      "motivo": "O outro diferimento da CST 510. O código só vale na Duimp (LC 214/2025, art. 138, § 2º)."
+      "motivo": "O outro diferimento da CST 510. O código só vale na Duimp (LC 214/2025, art. 138, § 2º).",
+      "ncmDe": "515001"
     },
     {
       "codigo": "550030",
@@ -45,6 +64,19 @@
       "codigo": "820010",
       "semelhante": "820009",
       "motivo": "Mesmo art. 60 da LC 214/2025: a tributação está em outro documento, e este só registra."
+    }
+  ],
+  "restritos": [
+    {
+      "codigo": "200015",
+      "atoresAte": [
+        {
+          "papel": "Adquirente",
+          "ator": 19
+        }
+      ],
+      "ultimoDia": "2027-01-04",
+      "motivo": "A v1.80 deixou o 200015 só com os motoristas profissionais (LC 214/2025, art. 149, I). A pessoa com deficiência ou com transtorno do espectro autista passa aos 200057, 200058 e 200059. O IT dá até 04/01/2027 para a produção mudar."
     }
   ]
 }

@@ -17,6 +17,7 @@ import type {
 import type { CalcClassTrib, CalcCst } from './calculadora.ts';
 import type { ItClassTrib, ItCst } from './it.ts';
 import { IT_DFE_COLUMNS } from './it.ts';
+import type { CodigoRestrito, CodigoSoNoIt } from './ligacoes.ts';
 
 export interface Conflict {
   /** Id estável: `tabela:código:campo`. */
@@ -36,13 +37,6 @@ export interface LedgerEntry {
   readonly segue?: 'it';
   /** Com `segue: 'it'` num modelo que saiu do IT: o último dia dele, o prazo do IT para a produção mudar. */
   readonly ultimoDia?: DataIso;
-}
-
-/** Código que só o IT tem (`so-no-it.json`), com o código da Calculadora que empresta o tratamento do cálculo. */
-export interface CodigoSoNoIt {
-  readonly codigo: string;
-  readonly semelhante: string;
-  readonly motivo: string;
 }
 
 export interface MergeResult {
@@ -85,10 +79,12 @@ export function merge(
   curadoria: {
     ledger: readonly LedgerEntry[];
     soNoIt: readonly CodigoSoNoIt[];
+    restritos: readonly CodigoRestrito[];
     siglas: ReadonlyMap<number, string>;
   } = {
     ledger: [],
     soNoIt: [],
+    restritos: [],
     siglas: new Map(),
   },
 ): MergeResult {
@@ -240,6 +236,7 @@ export function merge(
     return {
       ...base,
       dfe,
+      ...(curadoria.restritos.some((r) => r.codigo === c.codigo) ? { descricao: i.description } : {}),
       nome: i.name,
       legal: { lc214: i.lc214, url: i.link, fundamento },
       grupos: {

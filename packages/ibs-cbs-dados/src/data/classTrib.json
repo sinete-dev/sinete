@@ -1557,7 +1557,7 @@
       "presumidoFornecedor": false
     },
     "cst": "200",
-    "descricao": "Venda de automóveis de passageiros de fabricação nacional adquiridos por motoristas profissionais ou pessoas com deficiência",
+    "descricao": "Venda de automóveis de passageiros de fabricação nacional de, no mínimo, 4 (quatro) portas, inclusive a de acesso ao bagageiro, quando adquiridos por motoristas profissionais que exerçam, comprovadamente, em automóvel de sua propriedade, atividade de condutor autônomo de passageiros, na condição de titular de autorização, permissão ou concessão do poder público, e que destinem o automóvel à utilização na categoria de aluguel (táxi), observado o disposto no art. 149 da Lei Complementar nº 214, de 2025.",
     "dfe": [
       { "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
       { "modelo": 65, "sigla": "NFC-e", "vigencia": { "fim": "2027-01-04", "inicio": "2026-01-01" } }
