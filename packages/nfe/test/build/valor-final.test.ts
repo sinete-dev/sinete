@@ -7,7 +7,15 @@ import { dec } from '../../src/decimal.ts';
 import { Issues } from '../../src/issues.ts';
 
 const NOMES = ['vFrete', 'vSeg', 'vOutro', 'vDesc'] as const;
-type Entrada = { q?: string; un: string; somam?: string; noProduto?: string; dentro?: string; vProdLiq?: string } & {
+type Entrada = {
+  q?: string;
+  un: string;
+  vProd?: string;
+  somam?: string;
+  noProduto?: string;
+  dentro?: string;
+  vProdLiq?: string;
+} & {
   [K in (typeof NOMES)[number]]?: string;
 } & { vUnComFinal?: string; descontoForaDaBase?: boolean };
 
@@ -16,7 +24,7 @@ function calcular({ q = '1', un, somam = '0', noProduto = '0', dentro = '0', ...
   const item: ItemDoValorFinal = {
     qCom: dec(q),
     vUnCom: dec(un),
-    vProd: dec(q).times(un).round(2, 'HALF_UP'),
+    vProd: dec(e.vProd ?? dec(q).times(un).round(2, 'HALF_UP')),
     vFrete: opt(e.vFrete),
     vSeg: opt(e.vSeg),
     vOutro: opt(e.vOutro),
@@ -129,6 +137,23 @@ describe('valores finais e líquidos do item', () => {
     expect(r).toEqual({ un: '110.5', prod: '110.50', vDesc: ['10.00', '10.00'] });
   });
 
+  test('desconto fora da base: o líquido usa a mesma base dos tributos do preço, e nunca é negativo', () => {
+    const e = { un: '100', vDesc: '10', vFrete: '20', somam: '12', dentro: '21.60', descontoForaDaBase: true };
+    expect(texto(calcular(e))).toMatchObject({ vFrete: ['16.40', '22.00'], vDesc: ['8.20', '10.00'] });
+    const grande = { un: '100', vDesc: '90', dentro: '18' };
+    expect(texto(calcular({ ...grande, descontoForaDaBase: true })).vDesc).toEqual(['73.80', '90.00']);
+    expect(texto(calcular(grande)).vDesc).toEqual(['0.00', '90.00']);
+  });
+
+  test('quantidade zero com o preço informado: o valor vem do produto, e não da multiplicação', () => {
+    const r = calcular({ q: '0', un: '100', vProd: '100', somam: '10', vUnComFinal: '110' });
+    expect(texto(r)).toEqual({ un: '110', prod: '110.00' });
+  });
+
+  test('parcela zero, que não vai ao XML, não ganha líquido nem final', () => {
+    expect(texto(calcular({ un: '10', vFrete: '0' }))).toEqual({ un: '10', prod: '10.00' });
+  });
+
   test('desconto integral e quantidade zero não dividem por zero', () => {
     expect(texto(calcular({ un: '10', vDesc: '10' }))).toEqual({ un: '10', prod: '10.00', vDesc: ['10.00', '10.00'] });
     expect(texto(calcular({ q: '0', un: '10' }))).toEqual({ un: '10', prod: '0.00' });
@@ -162,6 +187,10 @@ describe('valores finais e líquidos do item', () => {
       const contexto = JSON.stringify(e);
       expect(r.vProdFinal.lt(un), contexto).toBe(false);
       for (const n of NOMES) {
+        if (dec(e[n]).isZero()) {
+          expect(r[n], contexto).toBeUndefined();
+          continue;
+        }
         expect(r[n]?.final.lt(e[n]), contexto).toBe(false);
         expect(r[n]?.liquido.gt(e[n]), contexto).toBe(false);
         expect(r[n]?.liquido.isNegative(), contexto).toBe(false);
@@ -192,7 +221,13 @@ describe('conferência dos valores informados', () => {
   const base = { qCom: '1', vProd: '100', vFrete: '20', vDesc: '10' };
   const recusas = (extra: Record<string, string>, finNFe = '1') => {
     const issues = new Issues();
-    conferirValoresFinais({ ...base, ...extra }, { finNFe, caminho: 'itens[0].produto' }, issues);
+    const { qCom, vProd, ...outros } = { ...base, ...extra };
+    const informados = Object.fromEntries(Object.entries(outros).map(([k, v]) => [k, dec(v)]));
+    conferirValoresFinais(
+      { qCom: dec(qCom), vProd: dec(vProd), ...informados },
+      { finNFe, caminho: 'itens[0].produto' },
+      issues,
+    );
     return issues.list.map(
       (o) => `${o.caminho.replace('itens[0].produto.', '')} ${/rejeição (\d+)\)/.exec(o.mensagem)?.[1]}`,
     );
@@ -213,6 +248,9 @@ describe('conferência dos valores informados', () => {
     expect(recusas({ vSegLiq: '1' })).toEqual(['vSeg 1379']);
     expect(recusas({ vSegFinal: '1' })).toEqual(['vSeg 1379']);
     expect(recusas({ vOutroLiq: '1', vOutroFinal: '1' })).toEqual(['vOutro 1385']);
+    // A parcela zero não vai ao XML, então conta como ausente. Tudo zerado não é recusa.
+    expect(recusas({ vFrete: '0', vFreteFinal: '5' })).toEqual(['vFrete 1376']);
+    expect(recusas({ vFrete: '0', vFreteLiq: '0', vFreteFinal: '0' })).toEqual([]);
   });
 
   test('C6 e C7: líquido maior que a parcela, e final menor que ela', () => {

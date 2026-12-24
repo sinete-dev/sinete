@@ -3,7 +3,6 @@
  * produto, no frete, no seguro, nas outras despesas e no desconto. Aqui fica só a conta e a conferência do que foi
  * informado. O montador passa a usá-las com o pacote de schemas que traz os campos, exigido em 05/04/2027.
  */
-import type { DecimalInput } from '../decimal.ts';
 import { Decimal, dec, sum } from '../decimal.ts';
 import type { Issues } from '../issues.ts';
 
@@ -68,7 +67,8 @@ export function valoresFinais(item: ItemDoValorFinal): ValoresFinais {
   const repartido = item.tributos.minus(item.noProduto);
   const presentes = PARCELAS.flatMap((nome) => {
     const original = item[nome];
-    if (original === undefined) return [];
+    // A parcela zero não vai ao XML, e o grupo dela também não.
+    if (original === undefined || original.isZero()) return [];
     const parado = base.isZero() || (nome === 'vDesc' && item.descontoForaDaBase);
     const exato = parado ? original : original.plus(original.times(repartido).dividedBy(base, CASAS, 'HALF_UP'));
     return [{ nome, original, exato, final: centavos(exato) }];
@@ -89,17 +89,21 @@ export function valoresFinais(item: ItemDoValorFinal): ValoresFinais {
   const semTributo = (v: Decimal): Decimal => {
     if (item.vProdLiq !== undefined && !vProd.isZero())
       return centavos(v.times(item.vProdLiq).dividedBy(vProd, CASAS, 'HALF_UP'));
-    if (cobrado.isZero()) return v;
-    return centavos(v.minus(v.times(item.dentroDoPreco).dividedBy(cobrado, CASAS, 'HALF_UP')));
+    if (base.isZero()) return v;
+    const liquido = centavos(v.minus(v.times(item.dentroDoPreco).dividedBy(base, CASAS, 'HALF_UP')));
+    return liquido.isNegative() ? Decimal.ZERO : liquido;
   };
   const parcelas = Object.fromEntries(
     presentes.map((p) => [p.nome, { liquido: semTributo(p.original), final: p.final }]),
   ) as { [K in Parcela]?: { liquido: Decimal; final: Decimal } };
-  if (item.vUnComFinal !== undefined)
+  // Nota complementar só de valor tem quantidade zero: não há o que multiplicar.
+  if (item.vUnComFinal !== undefined && !item.qCom.isZero())
     return { vUnComFinal: item.vUnComFinal, vProdFinal: centavos(item.qCom.times(item.vUnComFinal)), ...parcelas };
   const vProdFinal = doProduto();
-  // Nota complementar só de valor tem quantidade zero, e a 1370 não a confere: o unitário repete o da nota.
-  const vUnComFinal = item.qCom.isZero() ? item.vUnCom : vProdFinal.dividedBy(item.qCom, 10, 'HALF_UP');
+  // Com quantidade zero, o unitário é o informado ou o da nota: a 1370 só confere a nota normal.
+  const vUnComFinal = item.qCom.isZero()
+    ? (item.vUnComFinal ?? item.vUnCom)
+    : vProdFinal.dividedBy(item.qCom, 10, 'HALF_UP');
   return { vUnComFinal, vProdFinal, ...parcelas };
 }
 
@@ -115,8 +119,9 @@ export function totaisFinais(itens: readonly ValoresFinais[]): Record<string, De
   return totais;
 }
 
-type Informados = { readonly qCom: DecimalInput; readonly vProd: DecimalInput } & {
-  readonly [K in Parcela | `${Parcela}Liq` | `${Parcela}Final` | 'vUnComFinal' | 'vProdFinal']?: DecimalInput;
+/** Já lidos e conferidos como decimais pelo montador. */
+type Informados = { readonly qCom: Decimal; readonly vProd: Decimal } & {
+  readonly [K in Parcela | `${Parcela}Liq` | `${Parcela}Final` | 'vUnComFinal' | 'vProdFinal']?: Decimal;
 };
 
 /** Regras de cada parcela (I15b-10 a I17h-10): sem o original, líquido maior que ele e final menor que ele. */
@@ -136,9 +141,9 @@ export function conferirValoresFinais(
   const recusar = (campo: string, code: string, mensagem: string): void =>
     issues.add(`${contexto.caminho}.${campo}`, code, mensagem);
   if (p.vProdFinal !== undefined) {
-    const final = dec(p.vProdFinal);
+    const final = p.vProdFinal;
     if (contexto.finNFe === '1' && p.vUnComFinal !== undefined) {
-      const calculado = centavos(dec(p.qCom).times(p.vUnComFinal));
+      const calculado = centavos(p.qCom.times(p.vUnComFinal));
       if (final.minus(calculado).abs().gt(CENTAVO))
         recusar(
           'vProdFinal',
@@ -152,14 +157,14 @@ export function conferirValoresFinais(
   for (const nome of PARCELAS) {
     const [descricao, [semOriginal, liquidoMaior, finalMenor]] = REGRAS[nome];
     const [original, liquido, final] = [p[nome], p[`${nome}Liq`], p[`${nome}Final`]];
-    if (original === undefined) {
-      if (liquido !== undefined || final !== undefined)
+    if (original === undefined || original.isZero()) {
+      if ([liquido, final].some((v) => v !== undefined && !v.isZero()))
         recusar(nome, 'campo_obrigatorio', `o valor líquido ou final (${descricao}) exige ${nome} (${semOriginal})`);
       continue;
     }
-    if (liquido !== undefined && dec(liquido).gt(original))
+    if (liquido?.gt(original))
       recusar(`${nome}Liq`, 'combinacao_invalida', `${nome}Liq é maior que ${nome} (${liquidoMaior})`);
-    if (final !== undefined && dec(final).lt(original))
+    if (final?.lt(original))
       recusar(`${nome}Final`, 'combinacao_invalida', `${nome}Final é menor que ${nome} (${finalMenor})`);
   }
 }
