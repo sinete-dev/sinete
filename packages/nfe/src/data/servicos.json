@@ -1,7 +1,7 @@
 {
   "descricao": "Web services SOAP 1.2 da NF-e 4.00: namespace do WSDL e operação (a action do Content-Type é <namespace>/<operação>). Na NF-e 4.00 não existe cabeçalho nfeCabecMsg; a mensagem vai em nfeDadosMsg no namespace do WSDL, e a resposta volta em nfeResultMsg. A Distribuição DF-e usa o envelope do WSDL próprio, com nfeDadosMsg dentro de nfeDistDFeInteresse.",
   "fonte": "MOC 7.0, Visão Geral, item 3 (padrão de comunicação e WSDL dos serviços) e WSDLs do portal da NF-e; NT 2014.002 (Distribuição DF-e)",
-  "atualizadoEm": "2026-09-28",
+  "atualizadoEm": "2026-12-24",
   "servicos": {
     "NfeStatusServico": {
       "namespace": "http://www.portalfiscal.inf.br/nfe/wsdl/NFeStatusServico4",
@@ -9,7 +9,12 @@
     },
     "NFeAutorizacao": {
       "namespace": "http://www.portalfiscal.inf.br/nfe/wsdl/NFeAutorizacao4",
-      "operacao": "nfeAutorizacaoLote"
+      "operacao": "nfeAutorizacaoLote",
+      "fimDoAssincrono": {
+        "homologacao": "2027-02-01",
+        "producao": "2027-04-05",
+        "fonte": "NT 2023.002 v1.02, cronograma (p. 4), item 2.4 e RV GAP03a-6 (rejeição 129). Em homologação a NT diz 'até' a data"
+      }
     },
     "NFeRetAutorizacao": {
       "namespace": "http://www.portalfiscal.inf.br/nfe/wsdl/NFeRetAutorizacao4",

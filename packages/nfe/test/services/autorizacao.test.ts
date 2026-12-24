@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { ErroDeConfiguracao, ErroDeValidacao, ErroRespostaInvalida, relogioFixo } from '@sinete/core';
+import { ErroDeConfiguracao, ErroDeValidacao, ErroRespostaInvalida, relogioFixo, relogioManual } from '@sinete/core';
 import { conferirAssinatura } from '@sinete/core/xml';
 import { nfceEndpoint, nfeEndpoint } from '@sinete/transport';
 import {
@@ -243,6 +243,42 @@ describe('autorizar assíncrono e recibo', () => {
     const r = await c.autorizar(nfe, { sincrono: false });
     expect(r).toMatchObject({ tipo: 'pendente', referencia: '351000000000001', aguardarMs: 3000 });
     expect(mensagem(t.requests[0] as never)).toContain('<indSinc>0</indSinc>');
+  });
+
+  test('fim do assíncrono: na data de cada ambiente, no fuso da UF, o pedido sai síncrono (NT 2023.002 v1.02)', async () => {
+    const recibo = '<infRec><nRec>351000000000001</nRec><tMed>3</tMed></infRec>';
+    for (const [ambiente, cUF, virada, desde] of [
+      ['homologacao', '35', '2027-02-01T03:00:00Z', '2027-02-01'],
+      ['producao', '35', '2027-04-05T03:00:00Z', '2027-04-05'],
+      ['producao', '12', '2027-04-05T05:00:00Z', '2027-04-05'],
+    ] as const) {
+      const ch = chave({ cUF });
+      const nfe = await nfeAssinada(ch);
+      const lote = soap(retEnviNFe({ cStat: '103', inner: recibo }));
+      const autorizada = soap(retEnviNFe({ cStat: '104', inner: protNFe({ chNFe: ch, digVal: digestOf(nfe) }) }));
+      const t = fakeTransport(lote, autorizada, lote, autorizada);
+      const relogio = relogioManual(virada);
+      relogio.avancar(-1000);
+      const { c, logger } = await client(t, { ambiente, relogio });
+      const avisos = (): readonly unknown[] =>
+        logger.entradas.filter((e) => e.mensagem === 'nfe.autorizacao.assincrono_encerrado').map((e) => e.campos.desde);
+      const enviado = (n: number): string | undefined =>
+        /<indSinc>.<\/indSinc>/.exec(mensagem(t.requests[n] as never))?.[0];
+
+      expect((await c.autorizar(nfe, { sincrono: false })).tipo).toBe('pendente');
+      expect([enviado(0), avisos()]).toEqual(['<indSinc>0</indSinc>', []]);
+      relogio.ajustar(virada);
+      // Quem trata o recibo recebe o desfecho direto. Se a SEFAZ ainda responder com recibo, ele continua chegando.
+      expect((await c.autorizar(nfe, { sincrono: false })).tipo).toBe('autorizado');
+      expect([enviado(1), avisos()]).toEqual(['<indSinc>1</indSinc>', [desde]]);
+      expect(await c.autorizar(nfe, { sincrono: false })).toMatchObject({
+        tipo: 'pendente',
+        referencia: '351000000000001',
+      });
+      // O padrão já é síncrono, e não avisa.
+      expect((await c.autorizar(nfe)).tipo).toBe('autorizado');
+      expect([enviado(3), avisos()]).toEqual(['<indSinc>1</indSinc>', [desde, desde]]);
+    }
   });
 
   test('103 sem infRec é ErroRespostaInvalida', async () => {

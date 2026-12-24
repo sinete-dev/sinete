@@ -98,7 +98,7 @@ Os três autorizadores dividem o mesmo estado. A SVC responde conforme a ativaç
    - EPEC (NT 2014.001 v1.41): no evento, 495, 266, 484, 212, 228, 577, 659, 229, 209, 720, 721, 792, 210, 628, 417, 418, 142 (com `chNFePend`), 485, 661 e 662; na NF-e do número, 2AB08 (692, 691, 467 e 468). O registro volta com 136, a consulta da chave sem NF-e com 124, e a inutilização do número com 241. Ficam de fora a vedação de PR e PB (121), as consultas ao cadastro do destinatário e a demora do compartilhamento entre o AN e a UF.
    - Inutilização: I01 a I08 com 252, 250, 266 (I02a da NT 2018.001: série 910 a 969 é de emitente CPF, que não inutiliza), 453/454, 224/201, 502, 203/240, 563 (com o `nProt` anterior), 256 e 241.
 
-Os lotes do `indSinc=0` ficam pendentes até o relógio passar de `atrasoProcessamentoMs` (105 enquanto isso); `processarLotes()` processa os vencidos sem esperar um pedido (todo pedido também os processa antes de ser atendido).
+Os lotes do `indSinc=0` ficam pendentes até o relógio passar de `atrasoProcessamentoMs` (105 enquanto isso); `processarLotes()` processa os vencidos sem esperar um pedido (todo pedido também os processa antes de ser atendido). A partir de 01/02/2027 em homologação e de 05/04/2027 em produção, pelo relógio, o `indSinc=0` é recusado com 129 (NT 2023.002 v1.02, GAP03a-6), e o recibo de antes continua consultável.
 
 ## MDF-e 3.00b
 
