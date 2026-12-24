@@ -9,7 +9,7 @@
  * DANFSe sai do XML da NFS-e pelo `danfse` de `@sinete/da/nfse`.
  */
 
-export type { DpsMontada, MontarDpsOpcoes, ResultadoMontagemDps } from './build.ts';
+export type { AvisoDps, DpsMontada, MontarDpsOpcoes, ResultadoMontagemDps } from './build.ts';
 export { assinarDps, DECLARACAO_XML, montarDps } from './build.ts';
 export type {
   ClienteNfse,

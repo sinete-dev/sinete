@@ -278,6 +278,9 @@ export function perfilNfse(
         ambiente: ctx.ambiente,
       });
       if (!r.ok) throw new ErroDeValidacao('a DPS não passou na validação', r.ocorrencias);
+      for (const a of r.valor.avisos ?? []) {
+        ctx.logger?.warn(`emissor: ${a.mensagem}`, { idDps: r.valor.id, code: a.code });
+      }
       return { id: r.valor.id, xml: await assinarDps(r.valor, ctx.assinador) };
     },
     enviar: (cli: ClienteNfse, xml: string, modo: 'primeiro' | 'retomada', env?: EnvioOpcoes): Promise<DesfechoNfse> =>
