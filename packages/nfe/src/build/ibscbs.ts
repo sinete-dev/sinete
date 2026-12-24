@@ -6,6 +6,7 @@
 import type { RegimeDaVirada } from '@sinete/core';
 import { regimeNaData } from '@sinete/core';
 import { lerXml, primeiroFilho } from '@sinete/core/xml';
+import { formasDaMonofasia } from '@sinete/ibs-cbs';
 import { aliquotasOficiais } from '@sinete/ibs-cbs/aliquotas';
 import type { ComplexType } from '@sinete/schemas';
 import { serializar, validar } from '@sinete/schemas';
@@ -174,15 +175,19 @@ export function totalIbsCbs(grupos: readonly TTribNFe[]): TIBSCBSMonoTot {
  * Alíquotas do grupo que são do outro regime de 01/01 a 28/02/2027. Só acusa o que o regime escolhido não explica:
  * no de 2026, CBS acima da de 2026 ou IBS de 2027; no de 2027, CBS ou IBS de 2026. Alíquota zero passa. Na
  * compra governamental (`soCbs`) só a CBS é comparada, porque a redistribuição de 2027 também dá 0,1% de IBS à UF.
+ * Na monofasia, a forma da CBS já diz o regime: ad valorem no de 2026, ad rem no de 2027.
  */
 export function aliquotasDeOutroRegime(g: TTribNFe, dia: string, regime: RegimeDaVirada, soCbs: boolean): string[] {
   const escolhido = regimeNaData(dia, regime);
   const r = g.gIBSCBS;
-  if (escolhido === undefined || r === undefined) return [];
+  if (escolhido === undefined) return [];
+  const outraForma =
+    formasDaMonofasia(dia, regime).CBS === 'ad_rem' ? ('gCBSMonoAdValorem' as const) : ('gCBSMonoAdRem' as const);
+  const fora: string[] = g.gIBSCBSMono?.[outraForma] === undefined ? [] : [outraForma];
+  if (r === undefined) return fora;
   const oficiais = aliquotasOficiais();
   const de2026 = oficiais.referencia(dia, '2026');
   const de2027 = oficiais.referencia(dia, '2027');
-  const fora: string[] = [];
   const conferir = (nome: string, p: string | undefined, tributo: 'CBS' | 'IBSUF' | 'IBSMun'): void => {
     if (p === undefined) return;
     const v = Decimal.of(p);

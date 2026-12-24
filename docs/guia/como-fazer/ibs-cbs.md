@@ -441,7 +441,7 @@ const nfe = await criarEmissorNfe({
 - **Calculadora própria.** Ela recebe o regime em `nota.regimeDaVirada` e precisa segui-lo. Grupo com alíquotas de outro regime gera a ocorrência `ibscbs_regime_divergente`.
 - **Operação de fevereiro emitida em março.** O regime vale pelo fato gerador. A NT olha a emissão, e a recusa prevista sai em `recusasPelaNt`.
 - **Operação de dezembro emitida em janeiro.** O cálculo usa as alíquotas de 2026, e só o regime `'2026'` monta a nota. Nos outros dois, a montagem recusa, como a NT.
-- **Combustível com tributação monofásica.** O grupo pronto só com `gIBSCBSMono` não é comparado com o regime, porque não traz alíquota percentual. Confira que ele foi calculado no regime escolhido, ou o total sai diferente do grupo.
+- **Combustível com tributação monofásica.** No grupo pronto, a montagem compara só a forma da CBS com o regime: `gCBSMonoAdValorem` com a CBS de 2026, `gCBSMonoAdRem` com a de 2027. A forma trocada gera `ibscbs_regime_divergente`. Os valores e o IBS monofásico não são comparados, e quem calcula precisa conferi-los.
 - **Imposto Seletivo.** O regime não trata dele. O `vIS` informado soma no total desde 01/01/2027, pela NT, embora a decisão do STF também adie a cobrança. Não informe o grupo antes de 01/03/2027.
 - **Pagamento.** No regime `'2027'`, o total da NFC-e inclui IBS e CBS desde 01/01, e o caixa precisa cobrar esse valor.
 - **Uso avulso.** `calcular`, `validar`, `dataset.em` e os provedores de alíquota recebem o regime à parte. Passe o mesmo valor em todos.
