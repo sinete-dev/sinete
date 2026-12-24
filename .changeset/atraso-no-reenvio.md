@@ -7,8 +7,8 @@
 
 Vale para toda recusa que depende da hora do processamento ou da situação do emitente nela, só no reenvio depois de um envio sem veredito:
 
-- **NF-e e NFC-e:** 163, 164, 228, 239, 240, 257, 291, 293, 294, 317, 322, 376, 463, 488, 504, 505, 569, 704, 877, 977 e 1321.
-- **MDF-e:** 228, 239, 291, 293, 294, 518, 519, 520, 579, 682, 912 e 916.
+- **NF-e e NFC-e:** 163, 164, 228, 239, 240, 257, 291, 293, 294, 317, 322, 376, 463, 488, 504, 505, 569, 704, 797, 877, 977, 1160 e 1321.
+- **MDF-e:** 228, 239, 291, 293, 294, 518, 519, 520, 525, 579, 682, 912 e 916.
 - **NFS-e:** E0001, E0038, E0039, E0050, E0068, E0070, E0072, E0074, E0076, E0119, E0231 e E0289.
 
 Na primeira resposta ao envio nada muda: `recusado`, com o número livre.

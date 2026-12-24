@@ -106,16 +106,18 @@ No documento impresso antes da autorização (NFC-e e MDF-e off-line, formulári
 | 410 (244 no MDF-e) | conferir o endereço configurado ou a transmissão |
 | 203, 781, 179 | regularizar o emitente na SEFAZ ou na Receita |
 | 164, 240, 257 (NF-e), 682, 912 e 916 (MDF-e), E0038, E0039, E0119, E0231 e E0289 (NFS-e), no reenvio | regularizar o emitente, ou esperar o convênio do município. O primeiro envio ainda pode valer |
-| 504, 877 e 1321 (NF-e), no reenvio | esperar a data chegar, ou uma pessoa decidir |
-| 163, 228, 239, 291, 293, 294, 317, 322, 376, 463, 488, 505, 569, 704 e 977 (NF-e e NFC-e), 228, 239, 291, 293, 294, 518, 519, 520 e 579 (MDF-e), E0001, E0050, E0068, E0070, E0072, E0074 e E0076 (NFS-e), no reenvio | uma pessoa decidir: o reenvio chegou tarde ou com a situação mudada, mas o primeiro envio pode ter chegado antes. Leve ao atendimento, como abaixo |
+| 504, 797, 877, 1160 e 1321 (NF-e), no reenvio | uma pessoa decidir: a data da nota está adiante da que a SEFAZ aceita. Se faltam dias, espere e chame `retomar(ref)`. Se a data foi digitada errada, leve ao atendimento, como abaixo |
+| 163, 228, 239, 291, 293, 294, 317, 322, 376, 463, 488, 505, 569, 704 e 977 (NF-e e NFC-e), 228, 239, 291, 293, 294, 518, 519, 520, 525 e 579 (MDF-e), E0001, E0050, E0068, E0070, E0072, E0074 e E0076 (NFS-e), no reenvio | uma pessoa decidir: o reenvio chegou tarde ou com a situação mudada, mas o primeiro envio pode ter chegado antes. Leve ao atendimento, como abaixo |
 | 114 (NF-e em SVC) e E0046 (NFS-e que substitui outra) | uma pessoa decidir: esperar não resolve. Leve ao atendimento, como abaixo |
 | 468 | registrar o EPEC, ou esperar a UF recebê-lo |
 | 462, 611, 662, 686, 712 (MDF-e) | encerrar o MDF-e anterior, ou incluir os documentos nele |
 | 528, 655, 671, 675 (MDF-e) | autorizar antes o documento da carga, ou esperar a SEFAZ recebê-lo |
 
-Quando falta uma ação, segure o documento até ela acontecer. Mais de 30 rejeições iguais do mesmo documento podem bloquear todas as emissões do emitente por até uma hora (MOC 7.0 Anexo I, item 4.3.1; MOC MDF-e, item 8.2). Com `registrarRecusa` e `recusaRecente` [no store](store-sql.md#lembrar-recusas-opcional), o `retomarPendentes` se contém sozinho: depois de 10 rejeições, tenta o documento a cada 8 horas, o que dá até 30 envios em 168 horas, e conta as esperas em `adiadas`. O serviço paralisado (108 e 109) não entra nessa conta. `emitir` e `retomar(ref)` enviam na hora, então os cliques somam. Sem os dois métodos no store, a retomada repete de hora em hora e passa das 30 em pouco mais de um dia.
+Quando falta uma ação, avise quem resolve e deixe a retomada continuar. **Não tire o documento da retomada:** se um envio anterior ficou sem resposta, ele ainda pode ser autorizado, e só a consulta descobre.
 
-Segurar continua melhor, porque avisa quem resolve e não gasta tentativas. Não dependa do `aoAlertar` para isso: ele é chamado uma vez por gravação, e a vez pode ter ido para um 108 durante a queda. Olhe o desfecho de cada tentativa no `usarEmissor`, e também o do primeiro `emitir`:
+Mais de 30 rejeições iguais do mesmo documento podem bloquear todas as emissões do emitente por até uma hora (MOC 7.0 Anexo I, item 4.3.1; MOC MDF-e, item 8.2). Com `registrarRecusa` e `recusaRecente` [no store](store-sql.md#lembrar-recusas-opcional), o `retomarPendentes` se contém sozinho: depois de 10 rejeições, tenta o documento a cada 8 horas, o que dá até 30 envios em 168 horas, e conta as esperas em `adiadas`. O serviço paralisado (108 e 109) não entra nessa conta. `emitir` e `retomar(ref)` enviam na hora, então os cliques somam. Sem os dois métodos no store, a retomada repete de hora em hora e passa das 30 em pouco mais de um dia: implemente os dois.
+
+Não dependa do `aoAlertar` para o aviso: ele é chamado uma vez por gravação, e a vez pode ter ido para um 108 durante a queda. Olhe o desfecho de cada tentativa no `usarEmissor`, e também o do primeiro `emitir`:
 
 ```ts
 import { type EmissorRetomavel, retomarPendentes } from 'sinete/emissor';
@@ -133,20 +135,19 @@ const resumo = await retomarPendentes({
       fn({
         retomar: async (ref, opcoes) => {
           const d = await emissor.retomar(ref, opcoes);
-          if (d?.tipo === 'pendente' && d.cStat !== undefined && ESPERAM_ACAO[registro.tipo]?.includes(d.cStat)) {
-            await segurar(registro.tipo, ref, d.cStat);
+          if (d?.tipo === 'pendente' && d.cStat && ESPERAM_ACAO[registro.tipo]?.includes(d.cStat)) {
+            await avisarQuemResolve(registro.tipo, ref, d.cStat);
           }
           return d;
         },
       }),
     ),
-  deveRetomar: async (registro) => !(await estaSegurado(registro.tipo, registro.ref)),
   aoAlertar,
 });
-// Leia `resumo.recusadas`, como no primeiro exemplo: a recusa definitiva não passa pelo `segurar`.
+// Leia `resumo.recusadas`, como no primeiro exemplo: a recusa definitiva não passa pelo `avisarQuemResolve`.
 ```
 
-`segurar` grava a marca e avisa quem resolve. A marca é do par `tipo` e `ref`, como no store: só pela `ref`, segurar um MDF-e seguraria também a nota de mesma `ref`. Depois da ação, tire a marca e chame `emissor.retomar(ref)`. Não espere pela execução seguinte: a retomada automática ignora a gravação com mais de `idadeMaximaMs` (3 dias por padrão), e segurar o documento não renova essa idade. Ele ficaria sem autorização e sem alerta. Os bytes continuam no store, e `retomar` funciona em qualquer idade. O prazo legal de transmissão continua correndo enquanto o documento está seguro (veja `prazoContingencia`).
+`avisarQuemResolve` avisa uma vez por documento e código, porque a retomada passa ali a cada tentativa. Guarde a marca pelo par `tipo` e `ref`, como no store: um MDF-e e uma nota podem ter a mesma `ref`. Depois da ação, chame `emissor.retomar(ref)`. Não espere pela execução seguinte: a retomada automática ignora a gravação com mais de `idadeMaximaMs` (3 dias por padrão), e o documento ficaria sem autorização. Os bytes continuam no store, e `retomar` funciona em qualquer idade. O prazo legal de transmissão continua correndo enquanto a ação não acontece (veja `prazoContingencia`).
 
 Se o erro está no próprio documento (a chave errada de uma NF-e da carga, por exemplo, ou o 999 que se repete), a retomada nunca vai resolver. A recusa que não é da nota, como o 203 no reenvio de um envio sem resposta, também prende o número até a causa ser resolvida. Enquanto houver bytes gravados, `emitir` reenvia esses bytes e ignora a entrada corrigida. O desfecho diz isso com `entradaIgnorada: true`: mostre a quem está emitindo que a correção não foi usada.
 
