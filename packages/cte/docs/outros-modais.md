@@ -64,10 +64,12 @@ Estes são os campos obrigatórios. Os opcionais e a explicação de cada códig
 
 | Grupo | Campos obrigatórios |
 |---|---|
-| `aquaviario` | `vPrest` (base do adicional de frete da Marinha Mercante, AFRMM), `vAFRMM`, `xNavio`, `direc` (`N`, `L`, `S` ou `O`) e `irin` |
-| `ferroviario` | `tpTraf` (`0` próprio, `1` mútuo, `2` rodoferroviário, `3` rodoviário) e `fluxo`, o número do contrato com o cliente |
+| `aquaviario` | `vPrest` (base do adicional de frete da Marinha Mercante, AFRMM), `vAFRMM`, `xNavio`, `direc` (`N`, `L`, `S` ou `O`) e `irin`, o identificador do navio, de até 10 caracteres |
+| `ferroviario` | `tpTraf` (`0` próprio, `1` mútuo, `2` rodoferroviário, `3` rodoviário) e `fluxo`, o número do contrato com o cliente, de até 10 caracteres. O tráfego mútuo exige também `trafegoMutuo`, com `respFat` (quem fatura) e `ferrEmi` (quem emite), `1` ferrovia de origem ou `2` de destino, e `vFrete`. Se a de origem fatura, é ela quem emite. Se a de destino fatura, informe `chCTeFerroOrigem`, a chave do CT-e da ferrovia de origem |
 | `dutoviario` | `dIni` e `dFim`, as datas da prestação |
 | `multimodal` | `COTM` e `indNegociavel` (`0` não negociável, `1` negociável) |
+
+Se faltar um deles, a montagem aponta o campo pelo caminho da entrada, como `ferroviario.fluxo`.
 
 O serviço de um trecho dentro de um transporte multimodal usa `tpServ: '4'` e as chaves dos CT-e do operador em `multimodais`. O tomador dele é o operador, `expedidor` e `recebedor` são obrigatórios, e o CT-e não leva `documentos`.
 

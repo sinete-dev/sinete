@@ -47,8 +47,10 @@ const pool = criarPoolDeEmissores({
 const resumo = await retomarPendentes({
   store,
   usarEmissor: async (registro, fn) => pool.usar(await certificadoDoEmitente(registro.meta), fn),
-  aoAlertar: (registro, ultimo, tentativas) =>
+  aoAlertar: (registro, ultimo, tentativas, aviso) =>
     filaDeAlertas.gravar({
+      motivo: aviso?.motivo,
+      mensagem: aviso?.mensagem,
       ref: registro.ref,
       id: registro.id,
       ultimo: 'erro' in ultimo && !ehErroSinete(ultimo.erro) ? { erro: String(ultimo.erro) } : ultimo,
@@ -66,7 +68,8 @@ console.log(resumo.candidatas, resumo.desfechos, resumo.alertas, resumo.adiadas)
 ```
 
 - `usarEmissor` recebe o registro gravado (com o `meta` que você passou em `emitir(ref, entrada, { meta })`) e disponibiliza o emissor do certificado certo durante a função recebida. O emissor precisa usar o mesmo `store`. Guarde no `meta` o que você precisa para achar o certificado (o id do emitente, não a senha).
-- `aoAlertar` é obrigatório e é chamado no máximo uma vez por gravação: depois de `alertarDepoisDe` tentativas sem desfecho (3 por padrão), ou já na primeira quando o desfecho é `divergente`, porque tentar de novo não resolve a divergência. `ultimo` é o desfecho da última tentativa ou `{ erro }`, quando ela lançou, inclusive de dentro do `usarEmissor`: o erro conta como tentativa sem desfecho e não para o job. O erro do sinete vai inteiro para o JSON, com `code` e detalhes. Um `Error` comum vira `{}`, por isso o exemplo grava o texto dele. O alerta é marcado no store antes da chamada. Para entregar o alerta com novas tentativas, grave-o numa fila do próprio banco dentro do `aoAlertar` e entregue de lá. Se o próprio `aoAlertar` lançar um erro, a execução é interrompida e a marcação não é desfeita; essa falha precisa ser acompanhada pela aplicação.
+- O quarto argumento do `aoAlertar`, `aviso`, traz o `motivo` e uma `mensagem` que diz o que fazer. `999-repetido` é o que mais importa: a SEFAZ devolve sempre o 999 (erro não catalogado), a consulta não mostra o documento, e **o número fica preso até uma pessoa decidir**. Ele alerta uma vez por gravação, na primeira execução que encontra a recusa repetida, mesmo que o alerta comum já tenha saído e que parte das tentativas tenha sido à mão, se o store guarda as recusas (`registrarRecusa` e `recusaRecente`). Se não guarda, alerta na primeira recusa dessas a partir das `alertarDepoisDe` tentativas, a mensagem avisa que pode ter sido a primeira, e um job que sobe um processo novo a cada execução repete o aviso, no máximo uma vez por `intervaloDepoisDoAlertaMs` (1 hora por padrão, até 24 avisos por dia), até a nota sair da retomada. Implemente os dois métodos para o aviso sair uma vez só. `reenvio-recusado` é o mesmo aperto com outra causa: o reenvio volta com 114 (a SVC foi desligada) ou E0046 (a nota substituída já está cancelada). O que fazer está em [o pendente que espera uma ação](#o-pendente-que-espera-uma-ação).
+- `aoAlertar` é obrigatório e é chamado uma vez por gravação, e mais uma se o número ficar preso (`999-repetido`, `reenvio-recusado`) depois do primeiro alerta: depois de `alertarDepoisDe` tentativas sem desfecho (3 por padrão), ou já na primeira quando o desfecho é `divergente`, porque tentar de novo não resolve a divergência. `ultimo` é o desfecho da última tentativa ou `{ erro }`, quando ela lançou, inclusive de dentro do `usarEmissor`: o erro conta como tentativa sem desfecho e não para o job. O erro do sinete vai inteiro para o JSON, com `code` e detalhes. Um `Error` comum vira `{}`, por isso o exemplo grava o texto dele. O alerta é marcado no store antes da chamada. Para entregar o alerta com novas tentativas, grave-o numa fila do próprio banco dentro do `aoAlertar` e entregue de lá. Se o próprio `aoAlertar` lançar um erro, a execução é interrompida e a marcação não é desfeita; essa falha precisa ser acompanhada pela aplicação.
 - `aoDecidir` e `jaGuardado`, quando passados, substituem os do emissor em cada retomada. `jaGuardado` verifica se o documento já foi salvo no seu sistema. O emissor do pool pode não ter `aoDecidir` próprio, desde que a função seja passada à retomada (veja [vários emitentes](varios-emitentes.md)).
 - `resumo.recusadas` lista as recusas definitivas da execução: `tipo`, `ref`, `id` (a chave), `meta`, `cStat` e `xMotivo`. **Leia essa lista.** Na recusa, o `aoDecidir` e o `aoAlertar` não rodam, e sem ela o seu sistema continua mostrando o documento como pendente. O número está livre: corrija e emita de novo com a mesma `ref`. A exceção é a que vem com `incerta: true`: o banco falhou no descarte, e não se sabe se os bytes saíram. Não a marque como recusada. Se eles ficaram, uma próxima execução retoma o documento. Se ele não está mais no store, consulte a chave antes de liberar o número. Nas outras, compare a chave: marque como recusado só se o documento do seu sistema ainda tem a chave `r.id` e está pendente. A lista chega no fim do lote, e nesse meio tempo alguém pode ter emitido a nota corrigida com a mesma `ref`. Se `retomarPendentes` lançar (o seu `aoAlertar` falhou, o banco caiu), `resumoParcial(erro)`, de `sinete/emissor`, traz a lista até ali. Se o processo cair no meio da execução, ela se perde, então trate como recusado ou nunca enviado o documento que o seu sistema tem como pendente e que não está mais no store.
 - `deveRetomar` é o seu filtro (uma configuração por emitente, por exemplo). O que ele recusa não conta no lote.
@@ -84,24 +87,25 @@ O campo `cStat` é o código de status retornado pelo serviço autorizador. O `d
 |---|---|---|
 | `autorizado`, `denegado` | o `aoDecidir` já guardou o documento; os bytes saíram do store | não reenviar. Em `autorizado`, `situacaoAtual` informa se o documento já foi cancelado ou encerrado fora deste fluxo; guarde essa situação também. Com `situacaoPosterior: 'divergente'`, esse caso vem como `divergente`. A denegação, que impede o uso do número e só ocorre na NF-e, é definitiva mesmo com o protocolo sem `digVal` (`conteudo: 'sem-digval'`) ou com outro conteúdo na chave (`conteudo: 'difere'`); nesses dois casos, não há `proc`. Com `difere`, alguém precisa ser informado de que o conteúdo registrado é outro, mas a retomada não volta à gravação |
 | `ja-guardado` | o `jaGuardado` disse que o documento destes bytes já está no seu sistema; não houve consulta nem envio ao serviço autorizador e os bytes saíram do store | nada |
-| `recusado` | o serviço autorizador recusou; os bytes foram descartados, exceto quando o `cStat` está entre os códigos indefinidos do documento | se os bytes foram descartados, mostrar a rejeição e deixar a pessoa corrigir e emitir de novo com a mesma `ref`. Se foram mantidos, continuar a retomada: uma nova chamada a `emitir` ainda ignora a entrada e usa os bytes gravados |
-| `pendente` | ainda sem decisão; os bytes ficam. Inclui a recusa que o mesmo XML pode vencer depois, num documento impresso antes da autorização (veja [o pendente que espera uma ação](#o-pendente-que-espera-uma-ação)). `anterior` traz a recusa que levou à consulta quando ela não decidiu, como as duplicidades 204 e 539 na NF-e ou E0014 na NFS-e | aguardar a próxima execução; se `anterior` estiver presente, mostrar também essa recusa |
+| `recusado` | o serviço autorizador recusou; os bytes foram descartados | mostrar a rejeição e deixar a pessoa corrigir e emitir de novo com a mesma `ref` |
+| `pendente` | ainda sem decisão; os bytes ficam. Inclui a recusa que o mesmo XML pode vencer depois, num documento impresso antes da autorização ou no reenvio depois de um envio sem resposta (veja [o pendente que espera uma ação](#o-pendente-que-espera-uma-ação)). `anterior` traz a recusa que levou à consulta quando ela não decidiu, como as duplicidades 204 e 539 e a 635 (nota na fila de processamento) na NF-e ou E0014 na NFS-e. Na NFS-e, inclui a E0008 (relógio adiantado) as E1200 a E1209 e a E0715 (certificados) no reenvio | aguardar a próxima execução; se `anterior` estiver presente, mostrar também essa recusa |
 | `divergente` | o serviço autorizador tem outro documento no número desses bytes, ou a chave está autorizada e nem a resposta nem a consulta trazem o `digVal` (`conteudo: 'sem-digval'`). Também pode indicar documento já cancelado ou encerrado, com a opção `situacaoPosterior: 'divergente'` | alguém precisa analisar: o alerta sai na primeira tentativa da retomada automática, e ela ainda tenta uma vez por intervalo, espaçada depois de 10 rejeições, até a idade máxima; veja [o que fazer com `divergente`](../explicacao/bytes-antes-do-envio.md) |
 
 No resumo, `candidatas` conta todas as gravações encontradas pela seleção, inclusive as que ficaram fora do lote. As processadas entram em `desfechos` como `resolvida` (o documento foi guardado, ou a gravação já tinha saído ou sido substituída), `recusada` (a SEFAZ recusou e os bytes saíram), `sem-desfecho` (os bytes continuam gravados e conta uma tentativa), `ocupada` (outro processo tinha ou assumiu a trava, ou outra execução já tentou a gravação; não conta tentativa), `sem-bytes` (os bytes já não estavam disponíveis quando conferidos) ou `ignorada` (o `deveRetomar` recusou). `alertas` conta os alertas emitidos. `adiadas` conta as retomadas adiadas pelo prazo da execução, porque a NFC-e continua em contingência off-line ou porque a mesma rejeição se repetiu e a próxima tentativa ainda espera; estas não contam tentativa nem geram alerta.
 
 ## O pendente que espera uma ação
 
-No documento impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC), o `cStat` do `pendente` diz o que falta:
+No documento impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC), e em qualquer documento cujo reenvio foi recusado depois de um envio sem resposta, o `cStat` do `pendente` diz o que falta:
 
 | `cStat` | O que falta |
 |---|---|
-| 108, 109, 999, 286, 296 | esperar o serviço |
+| 108, 109, 999, 286, 296 | esperar o serviço. O 999 que se repete pode vir da própria nota, e aí o número fica preso: veja abaixo |
 | 656 (678 no MDF-e) | esperar o fim do bloqueio, de até uma hora |
 | 703 e 558 (212 no MDF-e) | esperar a hora de emissão, que saiu adiantada, e acertar o relógio |
 | 280 a 285 | trocar o certificado de quem transmite |
 | 410 (244 no MDF-e) | conferir o endereço configurado ou a transmissão |
 | 203, 781, 179 | regularizar o emitente na SEFAZ ou na Receita |
+| 114 (NF-e em SVC) e E0046 (NFS-e que substitui outra) | uma pessoa decidir: esperar não resolve. Leve ao atendimento, como abaixo |
 | 468 | registrar o EPEC, ou esperar a UF recebê-lo |
 | 462, 611, 662, 686, 712 (MDF-e) | encerrar o MDF-e anterior, ou incluir os documentos nele |
 | 528, 655, 671, 675 (MDF-e) | autorizar antes o documento da carga, ou esperar a SEFAZ recebê-lo |
@@ -140,18 +144,14 @@ const resumo = await retomarPendentes({
 
 `segurar` grava a marca e avisa quem resolve. A marca é do par `tipo` e `ref`, como no store: só pela `ref`, segurar um MDF-e seguraria também a nota de mesma `ref`. Depois da ação, tire a marca e chame `emissor.retomar(ref)`. Não espere pela execução seguinte: a retomada automática ignora a gravação com mais de `idadeMaximaMs` (3 dias por padrão), e segurar o documento não renova essa idade. Ele ficaria sem autorização e sem alerta. Os bytes continuam no store, e `retomar` funciona em qualquer idade. O prazo legal de transmissão continua correndo enquanto o documento está seguro (veja `prazoContingencia`).
 
-Se o erro está no próprio documento (a chave errada de uma NF-e da carga, por exemplo), a retomada nunca vai resolver, e `emitir` ignora a entrada corrigida enquanto houver bytes gravados. Pegue a trava, confirme com `consultar` que a chave não consta (217) e só então descarte os bytes. Com a trava na mão, nenhuma retomada envia o mesmo XML no meio. Depois, emita o documento corrigido, com o mesmo número:
+Se o erro está no próprio documento (a chave errada de uma NF-e da carga, por exemplo, ou o 999 que se repete), a retomada nunca vai resolver. A recusa que não é da nota, como o 203 no reenvio de um envio sem resposta, também prende o número até a causa ser resolvida. Enquanto houver bytes gravados, `emitir` reenvia esses bytes e ignora a entrada corrigida. O desfecho diz isso com `entradaIgnorada: true`: mostre a quem está emitindo que a correção não foi usada.
 
-```ts
-const trava = await store.travar('mdfe', ref, 60_000);
-if (trava === undefined) throw new Error('documento em transmissão: tente de novo');
-try {
-  const gravado = await store.ler('mdfe', ref);
-  if (gravado !== undefined && (await emissor.consultar(gravado.id)).cStat === '217') await store.descartar(trava);
-} finally {
-  await store.soltar(trava);
-}
-```
+**O emissor não libera esse número, e nenhum código seu deve apagar o XML para liberá-lo.** O 217 (não consta) não prova que a nota não existe: um envio que ficou sem resposta pode ser autorizado depois da consulta, e apagar o XML de uma nota autorizada não tem volta. Leve o caso ao atendimento, com uma pessoa que decide:
+
+1. Guarde uma cópia do XML, com a chave (o `id` da DPS, na NFS-e), o `cStat`, o `xMotivo` e o `nRec`, se houver.
+2. Confira o documento no portal da SEFAZ ou da NFS-e, em mais de um momento.
+3. Se ele aparece, chame `retomar(ref)`: o emissor guarda o documento que existe. Não emita outro.
+4. Se ele não aparece, mantenha o XML no store e fale com o suporte da SEFAZ ou da Sefin, com a chave e o recibo, e com o contador. São eles que dizem o que fazer com o número. Emitir a mesma venda com outro número antes disso pode deixar duas notas para ela.
 
 ## Armadilhas
 

@@ -203,6 +203,14 @@ describe('IBS e CBS por prestação', () => {
     expect(m.infCte.total.IBSCBSTot?.vBCIBSCBS).toBe('0.00');
   });
 
+  test('o dígito da inscrição do tomador na Suframa é da G091', async () => {
+    expect(await achados({ tomador: { ...tomador, ISUF: '123456788' } })).toEqual([
+      'tomador.ISUF G091/235',
+      'tomador.ISUF G092/251',
+    ]);
+    expect(await achados({ tomador: { ...tomador, ISUF: '123456789' } })).toEqual(['tomador.ISUF G092/251']);
+  });
+
   test('a inscrição na Suframa falta uma vez só, e a área é de cada prestação', async () => {
     const naArea = { ...ib('1000.00'), areaIncentivada: true };
     const e = { prestacoes: prestacoes.map((p) => ({ ...p, ibsCbs: naArea })) };

@@ -255,7 +255,9 @@ function montarFerroviario(ctx: Ctx, f: Ferroviario, emissao: Emissao): Obj {
         ferrEmi: t.ferrEmi,
         vFrete: ctx.reqTexto(t.vFrete, `${onde}.vFrete`, D1302),
         chCTeFerroOrigem:
-          origem && conferirChave(ctx, origem, `${onde}.chCTeFerroOrigem`, FERRO_ORIGEM, new Map(), emissao).chave,
+          origem === undefined
+            ? undefined
+            : conferirChave(ctx, origem, `${onde}.chCTeFerroOrigem`, FERRO_ORIGEM, new Map(), emissao).chave,
         ferroEnv: lista(t.ferrovias)?.map((v, n) => {
           const caminho = `${onde}.ferrovias[${n}]`;
           const { endereco: e } = v;

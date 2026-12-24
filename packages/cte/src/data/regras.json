@@ -60,6 +60,12 @@
     "meses": 6,
     "fonte": "CT-e NT 2024.001 v1.04, regras G040a (930), G065a (931) e G071a (932): ano e mês da chave anteriores a 6 meses da autorização. O sinete confere contra a data de emissão e aceita o próprio mês limite."
   },
+  "chaveDce": {
+    "anoMinimo": 2025,
+    "tpEmis": ["1", "2"],
+    "tpEmit": ["0", "1", "2", "3", "4"],
+    "fonte": "Composição da chave e tpEmit: MOC DC-e, Visão Geral, item 2.2.4 e Tabela 2-1 (moc.sped.fazenda.pr.gov.br/DCe, atualizado até a NT 2024.001 v1.40, lido em 2026-12-23), e tpEmis de dceTiposBasico_v1.00.xsd. Ano mínimo: CT-e NT 2025.001 v1.14b, regra G045c (376)"
+  },
   "pagamentoAntecipado": { "maximo": 99, "fonte": "CT-e NT 2026.002 v1.01, item 7, grupo gPagAntecipado" },
   "icmsPrevisto": {
     "exigidoDesde": { "homologacao": "2027-02-01", "producao": "2027-03-01" },
@@ -68,6 +74,7 @@
   "suframa": {
     "ufs": ["AC", "AM", "RO", "RR"],
     "municipios": ["1600303", "1600600"],
-    "fonte": "MOC CT-e 4.00 Anexo I, regra G131 (251): AC, AM, RO, RR e, no AP, Macapá e Santana"
+    "fonte": "MOC CT-e 4.00 Anexo I, regra G131 (251): AC, AM, RO, RR e, no AP, Macapá e Santana",
+    "digito": "MOC NF-e e NFC-e, Visão Geral, itens 8.4.2 e 8.4.3 (moc.sped.fazenda.pr.gov.br, atualizado até a NT 2025.002 v1.61, lido em 2026-12-23): 8 ou 9 posições, módulo 11 com pesos de 2 a 9, e dígito 0 quando o resto é 0 ou 1. O MOC do CT-e e a NT 2026.002 mandam conferir o dígito sem dar o cálculo."
   }
 }

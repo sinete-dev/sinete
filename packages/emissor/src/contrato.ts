@@ -276,6 +276,9 @@ export function casosDoContrato(opcoes: ContratoOpcoes): readonly CasoContrato[]
         ra.registrarRecusa('nfe', 'doc', igual, LONGO),
       ]);
       if ((await ra.recusaRecente('nfe', 'doc', LONGO))?.vezes !== 6) falha('recusas simultâneas se perderam na conta');
+      await rb.registrarRecusa('nfe', 'doc', { ...igual, xMotivo: 'outro texto' }, LONGO);
+      const ultima = await ra.recusaRecente('nfe', 'doc', LONGO);
+      if (ultima?.vezes !== 7 || ultima.xMotivo !== 'outro texto') falha('xMotivo não é o da última recusa');
     }),
 
     caso('outro conteúdo, outro cStat ou a janela vencida recomeçam a conta', async ({ a, b }, falha) => {

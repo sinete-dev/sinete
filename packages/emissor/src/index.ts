@@ -59,6 +59,7 @@ export {
 export type { PoolDeEmissores, PoolOpcoes } from './pool.ts';
 export { criarPoolDeEmissores } from './pool.ts';
 export type {
+  AvisoRetomada,
   DesfechoRetomada,
   EmissorRetomavel,
   PoliticaRetomada,

@@ -251,17 +251,17 @@ export function conferirMultaJuros(p: PedidoCteSim, inf: ElementoXml): StatusSim
   if (chCTe === '') return undefined;
   const r = procurar(p, chCTe, '1073', '1074', texto(inf, 'ide/mod') === '67' ? '67' : '57');
   if ('cStat' in r) return r;
+  // Normal, ou o normal do Simplificado. O tipo e o serviço do referenciado a NT v1.02 riscou: ficou só o modal.
+  if (!['0', '5'].includes(texto(inf, 'ide/tpCTe'))) return statusSim('1082');
   if (r.cte.situacao === 'cancelado') return statusSim('1076');
   if (associados(p.estado, chCTe, '3').length > 0) return statusSim('1077');
   if (tomadorDe(inf) !== tomadorDe(r.inf)) return statusSim('1079');
   // No Simplificado a classificação está em cada prestação, e a NT manda não a conferir (1081).
+  const simplificado = [inf, r.inf].some((x) => ['5', '6'].includes(texto(x, 'ide/tpCTe')));
   const iguais = [
     ['ide/UFIni', '1080'],
     ['ide/UFFim', '1080'],
-    ['imp/IBSCBS/CST', '1081'],
-    ['imp/IBSCBS/cClassTrib', '1081'],
-    ['ide/tpCTe', '1082'],
-    ['ide/tpServ', '1083'],
+    ...(simplificado ? [] : [['imp/IBSCBS/CST', '1081'] as const, ['imp/IBSCBS/cClassTrib', '1081'] as const]),
     ['ide/modal', '1083'],
   ] as const;
   const diferente = iguais.find(([campo]) => texto(inf, campo) !== texto(r.inf, campo));

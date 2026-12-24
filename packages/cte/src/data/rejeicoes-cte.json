@@ -439,7 +439,7 @@
       ],
       "categoria": "regra-negocio",
       "causaProvavel": "A data de emissão está mais de 5 minutos à frente do horário da SEFAZ: relógio do servidor adiantado ou fuso errado em dhEmi.",
-      "comoCorrigir": "Acerte o relógio (NTP) e o fuso da UF do emitente em dhEmi, monte o CT-e de novo e transmita.",
+      "comoCorrigir": "Acerte o relógio (NTP) e o fuso da UF do emitente em dhEmi, monte o CT-e de novo e transmita. No off-line (tpEmis 2), já impresso, não monte de novo: reenvie o mesmo XML quando a hora de emissão chegar.",
       "referencia": "MOC CT-e 4.00 Anexo I, regra G102"
     },
     {
@@ -760,7 +760,7 @@
       ],
       "categoria": "regra-negocio",
       "causaProvavel": "O CT-e foi transmitido mais de 168 horas depois da data de emissão.",
-      "comoCorrigir": "Monte o CT-e com a data de emissão atual, assine e transmita. Se ele ficou preso em contingência off-line, veja o prazo da regra na UF.",
+      "comoCorrigir": "Monte o CT-e com a data de emissão atual, assine e transmita. O CT-e off-line (tpEmis 2) não entra nesta regra: fora do prazo ele volta autorizado, com o 150.",
       "referencia": "MOC CT-e 4.00 Anexo I, regra G103",
       "orientacao": "Emita o CT-e de novo com a data de hoje. A SEFAZ só aceita documentos emitidos há até 7 dias."
     },
@@ -7573,6 +7573,97 @@
       "categoria": "regra-negocio"
     },
     {
+      "codigo": "891",
+      "efeito": "rejeicao",
+      "mensagem": "Chave de acesso do BP-e referenciado inválida",
+      "fonte": "MOC CT-e 4.00 Anexo I, regra H029",
+      "regras": [
+        {
+          "documento": "moc400-anexo1",
+          "id": "H029"
+        }
+      ],
+      "categoria": "regra-negocio"
+    },
+    {
+      "codigo": "892",
+      "efeito": "rejeicao",
+      "mensagem": "BP-e referenciado inexistente",
+      "fonte": "MOC CT-e 4.00 Anexo I, regra H030",
+      "regras": [
+        {
+          "documento": "moc400-anexo1",
+          "id": "H030"
+        }
+      ],
+      "categoria": "regra-negocio"
+    },
+    {
+      "codigo": "893",
+      "efeito": "rejeicao",
+      "mensagem": "BP-e referenciado com diferença de Chave de Acesso [chBPe: 99999999999999999999999999999999999999999999][nProt:999999999999999][dhAut: AAAA-MM-DDTHH:MM:SS TZD]",
+      "fonte": "MOC CT-e 4.00 Anexo I, regra H031",
+      "regras": [
+        {
+          "documento": "moc400-anexo1",
+          "id": "H031"
+        }
+      ],
+      "categoria": "regra-negocio"
+    },
+    {
+      "codigo": "894",
+      "efeito": "rejeicao",
+      "mensagem": "O BP-e referenciado não pode estar cancelado / substituído",
+      "fonte": "MOC CT-e 4.00 Anexo I, regra H032",
+      "regras": [
+        {
+          "documento": "moc400-anexo1",
+          "id": "H032"
+        }
+      ],
+      "categoria": "regra-negocio"
+    },
+    {
+      "codigo": "895",
+      "efeito": "rejeicao",
+      "mensagem": "O BP-e referenciado não pode possuir evento de não embarque",
+      "fonte": "MOC CT-e 4.00 Anexo I, regra H033",
+      "regras": [
+        {
+          "documento": "moc400-anexo1",
+          "id": "H033"
+        }
+      ],
+      "categoria": "regra-negocio"
+    },
+    {
+      "codigo": "896",
+      "efeito": "rejeicao",
+      "mensagem": "O BP-e referenciado deve possuir evento de excesso de bagagem",
+      "fonte": "MOC CT-e 4.00 Anexo I, regra H034",
+      "regras": [
+        {
+          "documento": "moc400-anexo1",
+          "id": "H034"
+        }
+      ],
+      "categoria": "regra-negocio"
+    },
+    {
+      "codigo": "897",
+      "efeito": "rejeicao",
+      "mensagem": "O BP-e referenciado deve ser do mesmo CNPJ emitente do BP-e",
+      "fonte": "MOC CT-e 4.00 Anexo I, regra H035",
+      "regras": [
+        {
+          "documento": "moc400-anexo1",
+          "id": "H035"
+        }
+      ],
+      "categoria": "regra-negocio"
+    },
+    {
       "codigo": "898",
       "efeito": "rejeicao",
       "mensagem": "O nome do componente da GTVe para o tipo outros deve ser informado",
@@ -9217,7 +9308,7 @@
     {
       "codigo": "1082",
       "efeito": "rejeicao",
-      "mensagem": "Tipo de CTe do CTe referenciado deve ser o mesmo do CTe de Multa e Juros",
+      "mensagem": "Tipo de CTe de Multa e Juros deve ser Normal",
       "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"
@@ -9225,7 +9316,7 @@
     {
       "codigo": "1083",
       "efeito": "rejeicao",
-      "mensagem": "Tipo de Serviço do CTe referenciado deve ser o mesmo do CTe de Multa e Juros",
+      "mensagem": "Modal do CTe referenciado deve ser o mesmo do CTe de Multa e Juros",
       "fonte": "CT-e NT 2026.004 v1.02, item 2",
       "regras": [],
       "categoria": "regra-negocio"

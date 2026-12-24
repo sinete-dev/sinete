@@ -52,6 +52,7 @@ import {
 import { montarIbsCbs } from './ibscbs.ts';
 import { montarIcms, montarIcmsUfFim } from './icms.ts';
 import { MODAIS } from './modal.ts';
+import { conferirOQueSeLe, falta, LIDOS_NO_OS, LIDOS_NO_OS_COMPLEMENTAR, semNulos } from './obrigatorios.ts';
 import { montarPagamento } from './pagamento.ts';
 import { montarTomadorDoOs } from './participantes.ts';
 import { CAMPOS_DO_OS, conferirTextosDaEntrada } from './textos.ts';
@@ -186,6 +187,9 @@ function montarDocumento(c: Contexto, d: DocumentoReferenciado, caminho: string)
   if (d.chave !== undefined) {
     return { chBPe: chaveDoEmitente(c, d.chave, `${caminho}.chave`, BPE, ['H035', '897']) };
   }
+  if (d.nDoc === undefined) {
+    c.ctx.issues.add(`${caminho}.nDoc`, 'campo_obrigatorio', 'informe o número do documento ou a chave do BP-e');
+  }
   return clean({
     nDoc: d.nDoc,
     serie: d.serie,
@@ -258,6 +262,10 @@ function montarRodoviario(c: Contexto, r: RodoviarioOs, entrada: DadosCteOsNorma
   const onde = 'rodoviario.veiculo.proprietario';
   if (v?.UF !== undefined) ctx.uf(v.UF, 'rodoviario.veiculo.UF');
   const ufDoDono = p?.UF !== undefined && ctx.uf(p.UF, `${onde}.UF`);
+  if (p !== undefined && (p.IE === undefined) !== (p.UF === undefined)) {
+    const campo = p.IE === undefined ? 'IE' : 'UF';
+    ctx.issues.add(`${onde}.${campo}`, 'campo_obrigatorio', 'a inscrição e a UF do proprietário vão juntas');
+  }
   // Nenhuma regra do MOC cobre esta IE: a ocorrência sai com o código do validador.
   const ie = p?.IE !== undefined && ufDoDono ? ctx.ie(p.IE, p.UF, `${onde}.IE`, undefined, true) : p?.IE;
   return clean({
@@ -424,10 +432,13 @@ function locaisDaOperacao(ctx: Ctx, entrada: DadosCteOs): readonly DadosCteOs['i
 }
 
 /** Monta o CT-e OS. Devolve as ocorrências, todas de uma vez, em vez do documento quando alguma regra falha. */
-export async function montarCteOs(entrada: DadosCteOs, opcoes: MontarCteOpcoes): Promise<ResultadoMontagemCteOs> {
+export async function montarCteOs(dados: DadosCteOs, opcoes: MontarCteOpcoes): Promise<ResultadoMontagemCteOs> {
+  const entrada = semNulos(dados);
   const ctx = new Ctx(regraDoOs);
   const { issues } = ctx;
   const falha = (): ResultadoMontagemCteOs => ({ ok: false, ocorrencias: issues.list });
+  const lidos = entrada.complementados === undefined ? LIDOS_NO_OS : LIDOS_NO_OS_COMPLEMENTAR;
+  if (!conferirOQueSeLe(entrada, issues, lidos)) return falha();
   const { tpServ, modal = 'rodoviario', inicio, fim, impostos } = entrada;
   if (!SERVICOS.includes(tpServ)) issues.add('tpServ', 'campo_invalido', 'tipo de serviço de 6 a 8');
   if (!MODAIS_DO_OS.includes(modal)) {
@@ -436,6 +447,9 @@ export async function montarCteOs(entrada: DadosCteOs, opcoes: MontarCteOpcoes):
   if (issues.list.length > 0) return falha();
   if (inicio !== undefined) ctx.municipio(inicio, 'inicio', ['G180', '456']);
   if (fim !== undefined) ctx.municipio(fim, 'fim', ['G182', '414']);
+  // No leiaute do OS o nome do município é opcional por si só, e o grupo sairia só com o código.
+  if (inicio !== undefined && inicio.xMun === undefined) falta(issues, 'inicio.xMun');
+  if (fim !== undefined && fim.xMun === undefined) falta(issues, 'fim.xMun');
   conferirCfopDeTransporte(ctx, entrada.CFOP);
   conferirServico(ctx, entrada, modal);
   const abertura = abrirMontagem(ctx, entrada, opcoes, '67');

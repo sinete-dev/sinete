@@ -14,6 +14,7 @@ export { assinarDps, DECLARACAO_XML, montarDps } from './build.ts';
 export type {
   ClienteNfse,
   ClienteNfseOpcoes,
+  ConsultaDpsOpcoes,
   EnvioOpcoes,
   EventoRegistrado,
   FiltroEventos,

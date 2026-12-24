@@ -37,7 +37,7 @@ CREATE TABLE transmissao (
 
 ## O adaptador
 
-O exemplo usa uma interface `Sql` mínima: recebe o texto com parâmetros `$1`, `$2`... e devolve as linhas em `rows`. Você pode implementá-la sobre `pg`, `postgres` ou PGlite, adaptando a chamada e o retorno do driver. As escritas cujo resultado precisa ser conferido usam `RETURNING` para saber se alguma linha mudou. Configure o driver para devolver `timestamptz` como `Date` e `jsonb` como objeto, conforme o tipo `Linha`.
+O exemplo usa uma interface `Sql` mínima: recebe o texto com parâmetros `$1`, `$2`... e devolve as linhas em `rows`. Você pode implementá-la sobre `pg`, `postgres` ou PGlite, adaptando a chamada e o retorno do driver. As escritas cujo resultado precisa ser conferido usam `RETURNING` para saber se alguma linha mudou. O `$6::text::jsonb` do `gravar` evita que o driver converta o texto em JSON outra vez, o que o `postgres` e o do Bun fazem com um parâmetro `jsonb`. Configure o driver para devolver `timestamptz` como `Date` e `jsonb` como objeto, conforme o tipo `Linha`.
 
 ```ts
 import type {
@@ -137,7 +137,7 @@ export function createPgStore(sql: Sql): TransmissaoStore {
       // Reserve a numeração do emitente aqui, na mesma transação, se o seu sistema numera ao gravar.
       const r = await sql.query<Linha>(
         `UPDATE transmissao
-         SET xml = $4, id = $5, meta = $6, gravacao = $7, assinado_em = now(), tentativas = 0,
+         SET xml = $4, id = $5, meta = $6::text::jsonb, gravacao = $7, assinado_em = now(), tentativas = 0,
              ultima_tentativa_em = NULL, alertado_em = NULL, atividade_em = now()
          WHERE tipo = $1 AND ref = $2 AND token = $3 AND trava_ate > now() AND xml IS NULL
          RETURNING ${COLUNAS}`,
@@ -229,7 +229,7 @@ Quando a contagem chega ao limite, 3 por padrão, dentro da janela de 1 hora des
 
 Abaixo do limite da barreira, a mesma nota pode ser enviada novamente, pois a causa pode ter sido resolvida fora dela. A opção `recusaRepetida` permite configurar `limite` e `janelaMs`, ou desligar a barreira com `false`. Sem os dois métodos, o emissor não mantém essa barreira local; com apenas um deles, `criarEmissor` lança `ErroDeConfiguracao`.
 
-A contagem fica numa tabela à parte: `soltar` apaga a linha de `transmissao` quando não há bytes, e a recusa precisa sobreviver a isso e ser visível para outro processo. Basta uma linha por documento, com a sequência atual, o instante da primeira recusa e quantas vezes ela se repetiu. A janela é comparada com o relógio do banco:
+A contagem fica numa tabela à parte: `soltar` apaga a linha de `transmissao` quando não há bytes, e a recusa precisa sobreviver a isso e ser visível para outro processo. Basta uma linha por documento, com a sequência atual, o instante da primeira recusa e quantas vezes ela se repetiu. O `xmotivo` é o da última recusa, também quando ela só soma 1: a retomada marca nele, com o prefixo `[avisado]`, que já avisou do número preso. A marca não muda a `ref` nem pede coluna nova. A janela é comparada com o relógio do banco:
 
 ```sql
 CREATE TABLE transmissao_recusa (

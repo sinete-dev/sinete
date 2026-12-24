@@ -160,6 +160,9 @@ export interface TransmissaoStore {
    * 4.3, rejeição 656). A `retomarPendentes` lê a conta para espaçar as tentativas. Precisa sobreviver ao `soltar` e ao `descartar`, que apagam a
    * gravação: guarde fora da linha dos bytes. A leitura e a escrita da sequência vão numa operação só (um `UPDATE` ou
    * um `INSERT ... ON CONFLICT` com a conta no banco), para dois processos não perderem uma recusa.
+   *
+   * O `xMotivo` guardado é sempre o da última chamada, também quando ela só soma 1: a retomada marca nele que já avisou
+   * do número preso, e um store que ficasse com o primeiro a faria avisar de novo em outro processo.
    */
   registrarRecusa?(tipo: TipoDocumento, ref: string, recusa: Recusa, janelaMs: number): Promise<void>;
   /**

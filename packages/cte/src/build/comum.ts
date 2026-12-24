@@ -111,6 +111,8 @@ export function conferirCfop(
   }
 }
 
+const PERIODO: readonly string[] = ['0', '1', '2', '3', '4'];
+
 export function montarComplemento(ctx: Ctx, c: Complemento): Obj {
   const { fluxo, entrega } = c;
   let Entrega: Obj | undefined;
@@ -118,6 +120,14 @@ export function montarComplemento(ctx: Ctx, c: Complemento): Obj {
     const d = entrega.data ?? { tpPer: '0' };
     const h = entrega.hora ?? { tpHor: '0' };
     const data = (v: string, campo: string): string => ctx.data(v, `complemento.entrega.data.${campo}`);
+    const hora = (v: string | undefined, campo: string): string | undefined => {
+      if (v === undefined)
+        ctx.issues.add(`complemento.entrega.hora.${campo}`, 'campo_obrigatorio', 'campo obrigatório');
+      return v;
+    };
+    // O schema reparte os valores entre três grupos, e nenhum deles responde sozinho pelo campo.
+    if (!PERIODO.includes(d.tpPer)) ctx.issues.add('complemento.entrega.data.tpPer', 'campo_invalido', 'use de 0 a 4');
+    if (!PERIODO.includes(h.tpHor)) ctx.issues.add('complemento.entrega.hora.tpHor', 'campo_invalido', 'use de 0 a 4');
     Entrega = {
       ...(d.tpPer === '0'
         ? { semData: { tpPer: '0' } }
@@ -127,8 +137,8 @@ export function montarComplemento(ctx: Ctx, c: Complemento): Obj {
       ...(h.tpHor === '0'
         ? { semHora: { tpHor: '0' } }
         : h.tpHor === '4'
-          ? { noInter: { tpHor: '4', hIni: h.hIni, hFim: h.hFim } }
-          : { comHora: { tpHor: h.tpHor, hProg: h.hProg } }),
+          ? { noInter: { tpHor: '4', hIni: hora(h.hIni, 'hIni'), hFim: hora(h.hFim, 'hFim') } }
+          : { comHora: { tpHor: h.tpHor, hProg: hora(h.hProg, 'hProg') } }),
     };
   }
   return clean({
@@ -171,7 +181,8 @@ function conferirContingencia(
     } else if (Number.isNaN(c.dhCont.getTime())) {
       add('dhCont', 'data inválida');
     } else if (c.dhCont.getTime() > emissao.getTime()) {
-      add('dhCont', 'entrada em contingência posterior à emissão');
+      const mensagem = 'entrada em contingência posterior à emissão';
+      issues.regra('contingencia.dhCont', 'contingencia_invalida', mensagem, ['G010', '588']);
     }
     if (c.xJust === undefined) {
       issues.regra('contingencia.xJust', 'campo_obrigatorio', 'informe o motivo da contingência', ['G009', '587']);
@@ -220,7 +231,7 @@ export function montarAutorizados(
 
 export function montarRespTec(ctx: Ctx, r: ResponsavelTecnico): Obj {
   const cnpj = lerCnpj(r.CNPJ, { caminho: 'respTec.CNPJ' });
-  if (!cnpj.ok) ctx.issues.validador(cnpj.erro);
+  if (!cnpj.ok) ctx.issues.validador(cnpj.erro, ['G210', '836']);
   return { CNPJ: cnpj.ok ? cnpj.valor : r.CNPJ, xContato: r.xContato, email: r.email, fone: digits(r.fone) };
 }
 

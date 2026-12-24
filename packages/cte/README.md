@@ -35,13 +35,15 @@ else for (const o of r.ocorrencias) console.log(o.caminho, o.mensagem);
 
 **O que monta hoje:** CT-e modelo 57 normal, complementar e de substituição, nos seis modais, em emissão normal ou em contingência, nos serviços normal, subcontratação, redespacho, redespacho intermediário e vinculado a multimodal.
 
-**Modal:** o grupo informado (`rodoviario`, `aereo`, `aquaviario`, `ferroviario`, `dutoviario` ou `multimodal`) define o `modal` do CT-e, e só um deles entra. O aéreo exige a origem e o destino em `complemento.fluxo`. Os contêineres do aquaviário só vão no redespacho intermediário e no serviço vinculado. O `tpServ` `'4'` exige `multimodais`, as chaves dos CT-e do operador, que tem de ser o tomador. As regras conferidas são G025 a G032, G055 a G058, G070 a G075 do Anexo I e, da NT 2025.001, 371 a 374 (dutoviário) e 759 (cabotagem).
+**Documentos transportados:** um tipo só por CT-e, em `documentos`: `nfe`, `dce` (Declaração de Conteúdo eletrônica), `nf` em papel ou `outros`. O Simplificado só leva NF-e e CT-e anteriores. Se a DC-e existe e não está cancelada (377 a 379), só algumas UF conferem, e a montagem não tem como saber.
 
-**O que ainda não monta:** compra governamental e DC-e nos documentos transportados.
+**Modal:** o grupo informado (`rodoviario`, `aereo`, `aquaviario`, `ferroviario`, `dutoviario` ou `multimodal`) define o `modal` do CT-e, e só um deles entra. O aéreo exige a origem e o destino em `complemento.fluxo`. Os contêineres do aquaviário só vão no redespacho intermediário e no serviço vinculado. O `tpServ` `'4'` exige `multimodais`, as chaves dos CT-e do operador, que tem de ser o tomador. As regras do grupo do modal conferidas são G027 a G032, G055 a G058, G070, G071 e G075 do Anexo I e, da NT 2025.001, 371 a 374 (dutoviário) e 759 (cabotagem). As G072 a G074, dos CT-e do multimodal, dependem da base da SEFAZ.
+
+**O que ainda não monta:** compra governamental e a vinculação do pagamento (`pgtoVinc`, NT 2026.001), que a NT chama de preparatória e só passa a valer com o split payment, previsto para 2027.
 
 **CT-e globalizado:** não monta nem vai montar. A NT 2026.004 (item 9) o veda, e a SEFAZ o recusa (rejeição 1085, em produção desde 14/12/2026).
 
-As regras conferidas são as obrigatórias do MOC CT-e 4.00, Anexo I, com as mudanças das notas técnicas até a 2026.005, menos as que dependem do cadastro ou da base da SEFAZ. A existência do município na tabela do IBGE não é conferida, só se o código é da UF informada. Também não é conferido o dígito de duas inscrições: a da Suframa, do emitente, do destinatário ou do tomador (rejeições 235 e 1016), porque o MOC e as notas técnicas não trazem o cálculo, e a do substituto tributário em `emitente.IEST` (614), porque a regra não diz de que UF ela é. O teto do valor da prestação (G046, rejeição 650) também fica com ela, que pode aumentá-lo para um contribuinte.
+As regras conferidas são as obrigatórias do MOC CT-e 4.00, Anexo I, com as mudanças das notas técnicas até a 2026.005, menos as que dependem do cadastro ou da base da SEFAZ. A existência do município na tabela do IBGE não é conferida, só se o código é da UF informada. Também não é conferido o dígito da inscrição do substituto tributário em `emitente.IEST` (614), porque a regra não diz de que UF ela é. O da Suframa (235 e 1016) é, pelo cálculo do MOC da NF-e (8.4.3), porque o do CT-e manda conferir sem dizer como. O teto do valor da prestação (G046, rejeição 650) fica com a SEFAZ, que pode aumentá-lo para um contribuinte.
 
 ### Complementar e substituição
 
@@ -134,7 +136,7 @@ impostos: {
 
 As alíquotas e os valores saem do `@sinete/ibs-cbs`, pelo município de fim da prestação. A base é de quem emite: o sinete não presume uma. `opcoes.ibsCbs` troca o dataset ou as alíquotas.
 
-- **Área incentivada.** `areaIncentivada: true` zera a CBS na ZFM ou numa ALC e informa a que valeria fora dela (NT 2026.002). Exige `emitente.ISUFEmit`, sem conferir o dígito dele, e a prestação, o emitente e o tomador pessoa jurídica na mesma área. No CT-e OS, só os dois últimos.
+- **Área incentivada.** `areaIncentivada: true` zera a CBS na ZFM ou numa ALC e informa a que valeria fora dela (NT 2026.002). Exige `emitente.ISUFEmit`, e a prestação, o emitente e o tomador pessoa jurídica na mesma área. No CT-e OS, só os dois últimos.
 - **Sem `ibsCbs`** o CT-e é montado do mesmo jeito. A SEFAZ recusa em homologação o de quem está obrigado (rejeição 310). Em produção essa exigência ainda não tem data. No Simplificado de emitente do regime normal, informe em todas as prestações ou em nenhuma: o montador recusa o parcial, que sairia com o total de só uma parte.
 - **Total do documento (`vTotDFe`).** Em 2026 é o valor da prestação. A partir de 2027 soma o IBS e a CBS, e o valor a receber, quando não informado, também.
 - **Simples Nacional.** O `CRT` e o `tpRegimeIBSCBS` do emitente decidem quais grupos vão no CT-e (NT 2026.005). O `gTribSN` leva a alíquota efetiva da apuração de quem emite. O MEI não informa IBS nem CBS.
@@ -152,7 +154,7 @@ Nenhum desses grupos foi conferido pela SEFAZ.
 { multaJuros: { chave }, impostos: { icms: { CST: '41' }, ibsCbs } }
 ```
 
-O `vICMSPrevisto` é exigido no CT-e do pagamento a partir de 01/02/2027 em homologação e de 01/03/2027 em produção (NT 2026.004). Zero quando não haverá ICMS. O CT-e de multa e juros repete os dados do referenciado, e o IBS e a CBS são só os do acréscimo. A NT exige que os dois sejam normais (rejeição 1082): o complementar e o de substituição ficam sem esse caminho. O sinete não abate o pagamento: a base do IBS e da CBS é a que você informa.
+O `vICMSPrevisto` é exigido no CT-e do pagamento a partir de 01/02/2027 em homologação e de 01/03/2027 em produção (NT 2026.004). Zero quando não haverá ICMS. O CT-e de multa e juros repete os dados do referenciado, e o IBS e a CBS são só os do acréscimo. A NT exige que ele seja normal (rejeição 1082) e do mesmo modal do referenciado (1083). O sinete não abate o pagamento: a base do IBS e da CBS é a que você informa.
 
 ### Contingência
 
@@ -166,7 +168,7 @@ contingencia: { tpEmis: cteTpEmisDaSvc('MT') }
 - **Off-line (`tpEmis` 2).** Assine, imprima e transmita depois ao autorizador da UF, com o mesmo XML. O `assinarCte` põe o `sign` no QR Code. Depois de 168 horas da emissão a SEFAZ autoriza com o `cStat` 150, que também volta como `autorizado`. No emissor, a recusa que o mesmo XML pode vencer depois deixa o off-line `pendente`, com os bytes guardados, e o `retomar` o transmite de novo: serviço parado, certificado de quem transmite, credenciamento, inscrição não cadastrada, NF-e que ainda não está na base, código fora do catálogo. No consumo indevido (678), espere uma hora antes de retomar. A `retomarPendentes` tentaria de novo em 5 minutos, e repetir pode prolongar o bloqueio. A política vale para a execução toda, então separe os CT-e off-line pelo tipo e pelo `tpEmis` da chave. Com `const offline = (r) => String(r.tipo) === 'cte' && r.id[34] === '2'`, uma execução leva `deveRetomar: offline` e `politica: { paradaHaMs: 60 * 60_000 }`, e a outra leva `deveRetomar: (r) => !offline(r)`, com a política padrão. A recusa que só outro XML resolve volta como `recusado` e descarta os bytes. Se a pendência vem de um dado errado, descarte a gravação no store (`travar`, `descartar` e `soltar`) e emita o CT-e corrigido com o mesmo número e a mesma série, sem mudar valor, participantes nem data de emissão (MOC, item 11.5.2).
 - **SVC (`tpEmis` 7 na SVC-RS, 8 na SVC-SP).** Só autoriza enquanto a SEFAZ de origem a mantém ativa. O cliente escolhe o destino pela chave.
 
-O EPEC e o FS-DA não são montados (NT 2026.004). A NT mantém regras próprias para MG e não diz se a UF aceita a off-line: confirme com a SEFAZ-MG antes de usar lá.
+O EPEC e o FS-DA não são montados (NT 2026.004). A regra é a mesma em todas as UF: a v1.02 da NT riscou as exceções de MG, inclusive a do FS-DA, e o RICMS/MG segue o Ajuste SINIEF 09/07 (Anexo V, art. 98).
 
 ## Assinatura e transmissão
 
@@ -198,9 +200,18 @@ if (r.tipo === 'autorizado') await gravarProc(r.valor.cteProc);
 - **Autorizador.** Sai da UF da chave. A chave com `tpEmis` 7 ou 8 vai à SVC da UF, na autorização e na consulta. `cteEndpoint` resolve os sete serviços publicados, inclusive os que o cliente ainda não chama.
 - **Ambiente.** O CT-e vai compactado, onde a política de hosts do transporte não vê o `tpAmb`. O `autorizar` confere antes e lança `ErroPolitica` se o documento for de outro ambiente.
 - **Envio sem resposta, 204 ou 539, e 570 na substituição.** Chame `resolverEnvioSemResposta` com os mesmos bytes e siga a `acao`: `concluida`, `reenviar`, `recusada`, `divergente`, `sem-prova` ou `indefinida`. Nunca gere outro `cCT` para o mesmo número. O 570 também é a resposta ao reenvio de uma substituição já autorizada: se a chave não consta, a `acao` é `recusada`.
-- **Rejeição.** Volta como `recusado`, com `cStat` e `xMotivo`, ainda sem dica.
+- **Rejeição.** Volta como `recusado`, com `cStat`, `xMotivo` e, nos códigos mais comuns, a `dica` do [catálogo](#rejeições).
 
-**O que só a SEFAZ prova.** O namespace dos WSDL da versão 4.00 segue o exemplo do MOC (item 3.4.1), que traz o nome do serviço sem o `V4`, e os WSDL só abrem com certificado de cliente. O perfil TLS dos hosts do CT-e também não foi sondado.
+**O que só a SEFAZ prova.** Tudo aqui foi testado contra o simulador, que é nosso. Falta provar:
+
+- **A conexão.** O namespace dos WSDL da versão 4.00 segue o exemplo do MOC (item 3.4.1), que traz o nome do serviço sem o `V4`, e os WSDL só abrem com certificado de cliente. O perfil TLS dos hosts do CT-e não foi sondado.
+- **As datas de cada autorizador.** As das notas técnicas são as do texto nacional.
+- **IBS e CBS.** Nenhum grupo foi conferido pela SEFAZ. No CT-e OS de excesso de bagagem, o município da alíquota é escolha nossa.
+- **Multa e juros.** A NT 2026.004 não diz se a SEFAZ dispensa a idade das chaves (930), a data da viagem (838) e a CST da cabotagem (759). A montagem não barra nenhuma das três.
+- **Off-line em MG.** Pela NT vale como nas outras UF, mas nenhum foi autorizado lá.
+- **SVC.** O MOC não diz em que fuso vem a hora do 113, nem se a consulta atende com a SVC desligada.
+- **Simplificado.** O cancelamento do CT-e de substituição (`tpCTe` 6) e a carta de correção do que está em `det`, `toma` e `total`.
+- **Eventos.** A resposta da SVRS ao crédito presumido de outra UF, e o prazo para um CT-e da SVC chegar à UF.
 
 ## Eventos
 
@@ -216,7 +227,7 @@ await cliente.cartaCorrecao({
 O registro volta como `autorizado` (135, 136 ou 134), com o `procEventoCTe` pronto para guardar. O pedido com campo errado lança `ErroDeValidacao` com todas as ocorrências, antes de assinar.
 
 - **Cancelamento.** Até 168 horas da autorização. A SEFAZ recusa o do CT-e que já tem carta de correção, comprovante de entrega, MDF-e ou CT-e complementar.
-- **Carta de correção.** Até 20 por CT-e. Os campos que ela não altera estão em `src/data/carta-correcao.json`, da NT 2024.001, e `campoVedadoNaCartaCorrecao` responde por um deles. A existência do grupo e do campo no leiaute não é conferida.
+- **Carta de correção.** Até 20 por CT-e. Os campos que ela não altera estão em `src/data/carta-correcao.json`, da NT 2024.001, e `campoVedadoNaCartaCorrecao` responde por um deles. A existência do grupo e do campo no leiaute não é conferida: a regra é facultativa, e cada UF decide se recusa (rejeição 525).
 - **Comprovante de entrega e insucesso na entrega.** Um em vigor por CT-e: para trocar, cancele o anterior com `cancelarComprovanteEntrega` ou `cancelarInsucessoEntrega`. As NF-e entregues são obrigatórias no serviço normal e vedadas nos outros. `hashDaEntrega` calcula o hash da imagem.
 - **Registro do multimodal.** `registroMultimodal` acrescenta ao CT-e do modal multimodal, do operador, o serviço que não aponta para ele em `multimodais`. Até 20 por CT-e.
 - **Prestação em desacordo.** É do tomador, em até 45 dias da autorização, com o certificado e o assinador dele. `cancelarPrestacaoDesacordo` desfaz.
@@ -245,6 +256,7 @@ if (d.tipo === 'pendente') await agendarRetomada('viagem-42'); // emissor.retoma
 
 - **`cancelar` e `cartaCorrecao`** confirmam pela consulta o pedido que ficou sem resposta e devolvem o evento com `recuperado: true`. O `cancelar` sem `nProt` o tira da consulta. Os outros eventos estão em `emissor.cliente`.
 - **Hosts.** O emissor troca a política de hosts do transporte pela do CT-e. A função `transporte` recebe a política já trocada.
+- **Reenvio recusado.** Depois de um envio sem resposta, o emissor consulta a chave e reenvia os mesmos bytes. Se o reenvio volta com uma recusa que o mesmo XML pode vencer depois (108, 661, 999), o desfecho é `pendente`, com o `cStat` e os bytes guardados, porque o primeiro envio ainda pode ser autorizado. Quando o erro é do CT-e, como uma inscrição errada (230), ele fica pendente até você confirmar pela consulta que a chave não consta e descartar a gravação no store. As outras recusas do reenvio passam por uma consulta antes de liberar o número.
 - **Contingência.** Vai na entrada (`contingencia`), ou liga sozinha com `contingencia: { automatica: true }` nas opções do emissor. Depois de 3 falhas da SEFAZ da UF em 5 minutos, ele pergunta à SVC da UF, e o CT-e novo sai por ela se estiver ligada. Volta quando a SEFAZ da UF responde 107 ou a SVC é desligada. `aoMudarContingencia` avisa cada mudança. O CT-e pendente fica com os mesmos bytes, e o recusado com 108 ou 109 volta a ser emitido com **outro `nCT`**: o emissor não troca o número sozinho, e o que já saiu como normal não se reaproveita na SVC. `sondaMs` vai até 15 minutos. O complementar e o de substituição não vão à SVC, e a off-line nunca entra sozinha.
 - **Tipos.** O `documento` do desfecho e o `tipo` do registro valem `'cte'` em runtime, mas o tipo público ainda não tem esse caso (ADR 0017). O `ehTransitorio` do `@sinete/emissor` não atende o CT-e: use `ehTransitorioCte`.
 
@@ -264,6 +276,13 @@ const pdf = gerarPdf(dacte(cteProc, { logo }));
 - **Situação.** Sem protocolo, o DACTE sai com a marca "SEM VALOR FISCAL". Em homologação sai com a mesma marca, e o aviso do Anexo II (item 2.20) vai no campo do protocolo, abaixo da chave. Na off-line, sai com "EMITIDO EM CONTINGÊNCIA OFF-LINE" (Ajuste SINIEF 09/07, cláusula décima terceira).
 - **Cancelamento.** Passe o `procEventoCTe` em `cancelado`. O evento de outro CT-e, ou não registrado, lança `ErroDa` com `evento_incompativel`. Com `true`, a marca sai sem protocolo.
 - **IBS e CBS.** O modelo oficial não tem quadro para eles. Os valores saem nas observações gerais.
+- **Fora do modelo.** O DACTE mostra o que o Anexo II prevê, e uma parte do CT-e fica só no XML, sem contar em `cortados`. Se um destes dados precisa estar no papel, escreva em `complemento.xObs`:
+  - **cobrança e tributos:** a fatura e as duplicatas, a partilha do ICMS com a UF de fim, os tributos aproximados (`vTotTrib`), o ICMS desonerado com o `cBenef`, o crédito outorgado ou presumido (`vCred`), o valor líquido (`vTPrestLiq`) e, do IBS e da CBS, tudo o que não seja a classificação, a base, os valores totais e os do Simples Nacional: as alíquotas, a parte do estado e a do município, a redução, o diferimento, a devolução, a tributação regular, o estorno de crédito e a indicação de doação. No Simplificado, saem os valores de cada prestação, sem a classificação nem a base
+  - **prazo e serviço:** o município de envio, a previsão de entrega, a rota (`xRota`), a origem e o destino do cálculo do frete, os dados da retirada e as características do transporte e do serviço (o modal aéreo tem campo para a data prevista, a retirada e a característica do serviço), e o indicador do pagamento antecipado (`tpPagAnt`). As chaves dele e o ICMS previsto saem
+  - **documentos originários:** a data, os valores, o CFOP, o peso, o PIN da Suframa, o pedido, o romaneio e a previsão de entrega de cada um (no CT-e OS, a data e o valor saem), e as unidades de transporte e de carga, com os lacres
+  - **rodoviário e ferroviário:** as ordens de coleta, o nome, a IE, a UF e o tipo do dono do veículo no CT-e OS, e o endereço das ferrovias
+  - **pessoas e carga:** quem emitiu (`xEmi`), o nome fantasia, o e-mail, a IE de substituto do emitente (`IEST`), o nome, a IE e a UF do emitente dos documentos anteriores, a inscrição na Suframa do tomador do Simplificado que não é o destinatário, o valor averbado da carga e o tipo da medida (`tpMed`) dos volumes e da cubagem, que saem só com o número
+  - **finalidade e contingência:** a troca do tomador na substituição, e a data, a hora e o motivo da contingência
 - **Canhoto.** `canhoto: false` tira o canhoto, que não é obrigatório.
 
 A assinatura do XML não é conferida: o DACTE mostra o que está nele.
@@ -271,6 +290,8 @@ A assinatura do XML não é conferida: o DACTE mostra o que está nele.
 ## Rejeições
 
 `@sinete/cte/rejeicoes` é o catálogo de rejeições do CT-e, gerado das regras de validação do MOC 4.00 e das NT posteriores (`tools/rejeicoes-data/cte.ts`), com a fonte de cada código. Os mais comuns têm causa provável, correção e, quando a solução está na mão de quem emite, uma orientação sem termo técnico. O cliente e o emissor já devolvem essa `dica` no desfecho `recusado`.
+
+O `src/data/matriz-regras.json` diz, para cada regra do catálogo, quem a confere: o montador, o simulador ou ninguém, com o motivo.
 
 ```ts sem-checagem
 import { rejeicaoCtePorCodigo } from '@sinete/cte/rejeicoes';

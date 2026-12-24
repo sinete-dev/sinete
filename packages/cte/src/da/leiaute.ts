@@ -261,7 +261,7 @@ function componentes(t: Tela, itens: Componentes, y: number, w: number): void {
     const x = X + (i % 4) * cw;
     const l = y + Math.floor(i / 4) * LINHA;
     t.texto(nome, x + 1, l, cw - 20, { minimo: 4 });
-    t.texto(valor, x + cw - 19, l, 18, { alinhamento: 'direita' });
+    t.texto(valor, x + cw - 19, l, 18, { alinhamento: 'direita', minimo: 5 });
   });
 }
 
@@ -295,11 +295,14 @@ function imposto(t: Tela, v: VistaCte, y: number): number {
 }
 
 const LARGURA_DO_TIPO = 30;
-/** O tipo do documento quebra: o de `outros` é texto livre de até 100 caracteres. */
+const LARGURA_DO_NUMERO = 32;
+/** O tipo e o número do documento quebram: são texto livre, de até 100 e 30 caracteres, e o que corta aqui não volta. */
 const linhasDoTipo = (d: DocumentoDacte): string[] => quebrar(d.tipo, LARGURA_DO_TIPO, 7);
+const linhasDoNumero = (d: DocumentoDacte): string[] => quebrar(d.numero, LARGURA_DO_NUMERO, 7);
+const linhasDoDocumento = (d: DocumentoDacte): number => Math.max(1, linhasDoTipo(d).length, linhasDoNumero(d).length);
 
 const alturaDoDocumento = (d: DocumentoDacte | undefined): number =>
-  d === undefined ? 0 : ALTURA_DOC * (Math.max(1, linhasDoTipo(d).length) + (d.chave === undefined ? 0 : 1));
+  d === undefined ? 0 : ALTURA_DOC * (linhasDoDocumento(d) + (d.chave === undefined ? 0 : 1));
 
 /** Altura de uma linha da tabela, que tem dois documentos lado a lado. */
 const alturaDoPar = (docs: readonly DocumentoDacte[], i: number): number =>
@@ -333,14 +336,14 @@ function documentos(t: Tela, docs: readonly DocumentoDacte[], y: number, h: numb
     [docs[i], docs[i + 1]].forEach((d, lado) => {
       if (d === undefined) return;
       const x = X + lado * metade;
-      const tipo = linhasDoTipo(d);
-      tipo.forEach((s, k) => {
+      linhasDoTipo(d).forEach((s, k) => {
         t.texto(s, x + 1, l + k * ALTURA_DOC, LARGURA_DO_TIPO);
       });
+      linhasDoNumero(d).forEach((s, k) => {
+        t.texto(s, x + 65, l + k * ALTURA_DOC, LARGURA_DO_NUMERO);
+      });
       t.texto(f.documento(d.emitente), x + 32, l, 32);
-      t.texto(d.numero, x + 65, l, 32);
-      if (d.chave !== undefined)
-        t.texto(f.chave(d.chave), x + 1, l + Math.max(1, tipo.length) * ALTURA_DOC, metade - 2);
+      if (d.chave !== undefined) t.texto(f.chave(d.chave), x + 1, l + linhasDoDocumento(d) * ALTURA_DOC, metade - 2);
     });
     l += alturaDoPar(docs, i);
     if (i + 2 < docs.length) t.linha(X, l - 0.7, X + W, l - 0.7, 0.5);

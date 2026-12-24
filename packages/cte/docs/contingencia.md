@@ -147,18 +147,123 @@ O job só pega o que foi gravado há até 3 dias. Se a falta de acesso puder dur
 
 ### Se o off-line for recusado
 
-A carga já saiu com o DACTE dele, então não troque o número. O MOC (Visão Geral, item 11.5.2) manda gerar o CT-e de novo com a mesma série e o mesmo número, corrigir o erro e pedir a autorização. Não podem mudar o valor, o imposto, o emitente, o tomador, o remetente, o destinatário nem a data de emissão. Se o DACTE mudar, imprima e entregue o novo.
+A carga já saiu com o DACTE dele, então não troque o número. O MOC (Visão Geral, item 11.5.2) manda gerar o CT-e de novo com a mesma série e o mesmo número, corrigir o erro e pedir a autorização. Não podem mudar o valor, o imposto, o emitente, o tomador, o remetente, o destinatário nem a data de emissão. Passe também o código numérico da chave original, em `cCT: chave.slice(35, 43)`. Sem ele, o sinete sorteia outro, a chave muda e o DACTE que acompanha a carga deixa de valer. Com a mesma chave, imprima e entregue de novo só se a correção mudar o que está impresso.
 
-Para manter a data, use o relógio parado na hora do `dhEmi` original: `const tempo = contextoDeTempo({ emissao: relogioFixo(dhEmi) })`, de `@sinete/core`. No `montarCte`, ele vai nas opções, em `tempo`. No emissor, a entrada vira `{ cte: { ...dados, contingencia }, montagem: { tempo } }`.
+Para manter a data, leia o `dhEmi` do XML gravado e use o relógio parado nele: `const tempo = contextoDeTempo({ emissao: relogioFixo(dhEmi) })`, de `@sinete/core`. No `montarCte`, ele vai nas opções, em `tempo`. No emissor, a entrada vira `{ cte: { ...dados, nCT, cCT, contingencia }, montagem: { tempo } }`. `contingencia` repete o `dhCont` e o `xJust`, também lidos do XML: `dhCont: new Date(texto)`. O XML não guarda os milissegundos, e um `dhCont` vindo do seu sistema pode ficar depois do `dhEmi`, o que a montagem recusa.
 
-Se o emissor deixou o CT-e `pendente` e o erro é mesmo de dado, como uma chave de NF-e errada, tire a gravação do store antes de emitir o corrigido com a mesma `ref`. Uma retomada pode ter autorizado o CT-e sem a resposta chegar, e descartar nesse momento perde o XML do documento que vale. Por isso, nesta ordem:
+Se o emissor deixou o CT-e `pendente` e o erro é mesmo de dado, como uma chave de NF-e errada, tire a gravação do store antes de emitir o corrigido com a mesma `ref`. Uma retomada pode ter autorizado o CT-e sem a resposta chegar, e descartar nesse momento perde o XML do documento que vale. O `emissor.descartar`, do [guia de retomada](../../../docs/guia/como-fazer/retomada.md), não existe no emissor do CT-e. Use o programa `refazer-offline.ts`. O CT-e 24 não chegou à SEFAZ, e o 25 foi autorizado sem a resposta chegar:
 
-1. Pegue a trava com `store.travar('cte', ref, 60_000)`. Se vier `undefined`, há uma transmissão em curso: tente depois.
-2. Leia a gravação com `store.ler('cte', ref)` e consulte a chave dela com `emissor.cliente.consultar(gravado.id)`.
-3. Só se a `cStat` for 217 (não consta), chame `store.descartar(trava)`. Com qualquer outra resposta, ou sem resposta, não descarte.
-4. Chame `store.soltar(trava)` em todos os casos, num `finally`.
+```ts exemplos/refazer-offline.ts
+import { writeFile } from 'node:fs/promises';
+import { contextoDeTempo, relogioFixo } from '@sinete/core';
+import type { ElementoXml } from '@sinete/core/xml';
+import { lerXml, primeiroFilho, textoDe } from '@sinete/core/xml';
+import { CTE_NS } from '@sinete/cte';
+import type { EntradaCte } from '@sinete/cte/emissor';
+import { criarEmissorCte } from '@sinete/cte/emissor';
+import type { RegistroTransmissao } from '@sinete/emissor';
+import { criarMemoriaStore } from '@sinete/emissor/memoria';
+import { dados } from './dados.ts';
+import { prepararSimulador } from './simulador.ts';
 
-Se a chave constar, solte a trava e chame `emissor.retomar(ref)`, que conclui o CT-e. O tipo `TipoDocumento` ainda não inclui `cte`, então o TypeScript pede `'cte' as never` no `travar` e no `ler`. O código do mesmo procedimento para o MDF-e está no [guia de retomada](../../../docs/guia/como-fazer/retomada.md).
+const { gerarPfx, relogio, sim } = await prepararSimulador();
+const store = criarMemoriaStore({ relogio }); // em produção, um TransmissaoStore sobre o seu banco
+const emissor = await criarEmissorCte({
+  ...(await gerarPfx()),
+  relogio, // só no simulador
+  uf: 'MT',
+  ambiente: 'homologacao',
+  store,
+  aoDecidir: (registro, desfecho) => console.log('guardar', registro.ref, desfecho.tipo),
+});
+const tipo = 'cte' as never; // o tipo TipoDocumento ainda não inclui cte
+
+/** A entrada corrigida, com a chave, a data e a contingência do XML que saiu com a carga. */
+function corrigir(xml: string, corrigidos: typeof dados): EntradaCte {
+  const infCte = primeiroFilho(lerXml(xml).raiz, 'infCte', CTE_NS) as ElementoXml;
+  const ide = primeiroFilho(infCte, 'ide', CTE_NS) as ElementoXml;
+  const campo = (nome: string) => textoDe(primeiroFilho(ide, nome, CTE_NS) as ElementoXml);
+  const cte = {
+    ...corrigidos,
+    serie: campo('serie'),
+    nCT: campo('nCT'),
+    cCT: campo('cCT'),
+    contingencia: { tpEmis: '2', dhCont: new Date(campo('dhCont')), xJust: campo('xJust') },
+  } as const;
+  return { cte, montagem: { tempo: contextoDeTempo({ emissao: relogioFixo(new Date(campo('dhEmi'))) }) } };
+}
+
+async function refazerOffline(ref: string, corrigidos: typeof dados): Promise<string> {
+  const trava = await store.travar(tipo, ref, 60_000);
+  if (trava === undefined) return 'em transmissão, tente mais tarde';
+  let entrada: EntradaCte | undefined;
+  let meta: RegistroTransmissao['meta'] = {};
+  try {
+    const gravado = await store.ler(tipo, ref);
+    if (gravado === undefined) return 'nada gravado';
+    meta = gravado.meta; // o que você guardou com o CT-e, como o emitente
+    const correcao = corrigir(gravado.xml, corrigidos);
+    await emissor.assinar(correcao); // a entrada inválida lança aqui, antes de apagar qualquer coisa
+    const consulta = await emissor.cliente.consultar(gravado.id);
+    if (consulta.cStat === '217') {
+      await writeFile(`${ref}-${gravado.gravacao}.xml`, gravado.xml); // a cópia vem antes do descarte
+      await store.descartar(trava);
+      entrada = correcao;
+    } else if (['216', '600'].includes(consulta.cStat)) {
+      return `${consulta.cStat}, outro CT-e usa este número: confira a numeração`; // esperar não resolve
+    } else if (consulta.tipo !== 'autorizado') {
+      return `${consulta.cStat}, tente mais tarde`; // não diz se consta: não descarte nem retome
+    }
+  } finally {
+    await store.soltar(trava);
+  }
+  const desfecho = entrada === undefined ? await emissor.retomar(ref) : await emissor.emitir(ref, entrada, { meta });
+  return `${desfecho?.tipo} ${entrada === undefined ? 'o original' : 'o corrigido'}`;
+}
+
+const contingencia = { tpEmis: '2', dhCont: relogio.agora(), xJust: 'Sem acesso à internet na filial' } as const;
+for (const nCT of [24, 25]) {
+  // O 24 não chegou à SEFAZ. O 25 foi autorizado, e a resposta se perdeu. Nos dois, a consulta também caiu.
+  sim.injetarFalha({ tipo: 'derrubar', fase: nCT === 24 ? 'antes' : 'depois' }, { servico: 'CTeRecepcaoSincV4' });
+  sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'CTeConsultaV4' });
+  console.log(nCT, (await emissor.emitir(`viagem-${nCT}`, { ...dados, nCT, contingencia })).tipo);
+}
+relogio.avancar(3_600_000);
+
+const impressa = (await store.ler(tipo, 'viagem-24'))?.id as string; // a chave do DACTE que está com a carga
+const corrigidos = { ...dados, complemento: { xObs: 'Corrigido' } };
+sim.definirParalisacao('108', 'MT');
+console.log('viagem-24:', await refazerOffline('viagem-24', corrigidos));
+sim.definirParalisacao(undefined, 'MT');
+console.log('viagem-24:', await refazerOffline('viagem-24', corrigidos));
+console.log('viagem-25:', await refazerOffline('viagem-25', corrigidos));
+
+console.log('a chave impressa vale:', sim.cte(impressa) !== undefined);
+await emissor.fechar();
+```
+
+```text saída de refazer-offline.ts
+24 pendente
+25 pendente
+viagem-24: 108, tente mais tarde
+guardar viagem-24 autorizado
+viagem-24: autorizado o corrigido
+guardar viagem-25 autorizado
+viagem-25: autorizado o original
+a chave impressa vale: true
+```
+
+`refazerOffline` pega a trava antes de tudo, para nenhuma retomada transmitir no meio, e assina a correção antes de apagar o original, para a entrada inválida falhar sem perder nada. Depois, a consulta decide:
+
+- **217, não consta:** guarda uma cópia do XML original, descarta os bytes e emite o corrigido.
+- **Autorizado:** o CT-e que vale é o original, e `retomar` o conclui. A correção não vai.
+- **216 ou 600:** outro CT-e já usa o número, com outra chave. Esperar não resolve: alguém precisa conferir a numeração.
+- **Qualquer outra resposta, ou nenhuma:** nada muda. Não chame `retomar`, que poderia transmitir o XML errado.
+
+Se o processo cair depois do descarte, ou se o corrigido voltar `recusado`, não há mais bytes no store: chame `emissor.emitir(ref, corrigir(copia, corrigidos), { meta })` com a cópia. O programa grava nela só o XML: guarde o `meta` junto. Dois cuidados que o programa não toma por você:
+
+- **Espere 5 minutos depois do último envio.** A consulta pode ainda não mostrar um CT-e que acabou de chegar.
+- **Não descarte se algum envio voltou com 204 ou 539.** A SEFAZ disse que tem um CT-e com essa chave ou esse número, e o 217 de agora não desmente. Confira a chave no portal da SEFAZ.
 
 ## SVC
 

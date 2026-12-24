@@ -14,7 +14,7 @@ import type {
   TomadorOs,
 } from '../model.ts';
 import type { Ctx, Doc, Obj } from './contexto.ts';
-import { clean, digits, numeroDoDocumento } from './contexto.ts';
+import { clean, digitoSuframaErrado, digits, numeroDoDocumento } from './contexto.ts';
 import { semDocumentos } from './documentos.ts';
 
 /** Literal do nome dos participantes em homologação (Anexo I, G002 a G005, rejeições 646 a 649). */
@@ -109,6 +109,11 @@ function participante(
   const ie = p.IE === undefined ? undefined : ctx.ie(p.IE, p.endereco.UF, `${caminho}.IE`, r.ie, true);
   const ender = endereco(ctx, p.endereco, `${caminho}.endereco`, r.municipio);
   if (p.ISUF !== undefined) {
+    // Letra na inscrição já é apontada pelo tipo do schema.
+    if (/^\d+$/.test(p.ISUF) && digitoSuframaErrado(p.ISUF)) {
+      const mensagem = 'o dígito verificador da inscrição na Suframa não confere';
+      ctx.issues.regra(`${caminho}.ISUF`, 'campo_invalido', mensagem, ['G130', '235']);
+    }
     const { ufs, municipios } = regras.suframa;
     if (!ufs.includes(p.endereco.UF) && !municipios.includes(p.endereco.cMun)) {
       ctx.issues.regra(`${caminho}.ISUF`, 'campo_invalido', 'o destinatário não está na área da Suframa', [

@@ -72,7 +72,7 @@ export type Emitente = DocumentoPessoa & {
    * com a opção pelo Simples pendente (2 como CRT 1, 3 como CRT 2, 4 com o regime regular). Nos outros casos, não informe.
    */
   readonly tpRegimeIBSCBS?: '1' | '2' | '3' | '4';
-  /** Inscrição na Suframa, exigida na CBS zero em área incentivada. O dígito verificador não é conferido. */
+  /** Inscrição na Suframa, exigida na CBS zero em área incentivada. */
   readonly ISUFEmit?: string;
   readonly endereco: EnderecoEmitente;
 };
@@ -90,7 +90,7 @@ export type Participante = DocumentoParticipante & {
 export type Remetente = Participante & { readonly xFant?: string };
 
 export type Destinatario = Participante & {
-  /** Inscrição na Suframa. O dígito verificador não é conferido. */
+  /** Inscrição na Suframa. */
   readonly ISUF?: string;
 };
 
@@ -340,11 +340,18 @@ export type OutroDocumento = {
   readonly dPrev?: string;
 } & UnidadesDoDocumento;
 
-/** Documentos transportados (`infDoc`): um tipo só por CT-e. A DC-e ainda não faz parte do modelo. */
+/** DC-e transportada (Declaração de Conteúdo eletrônica, modelo 99). */
+export interface DceTransportada {
+  /** Chave de acesso, de 2025 em diante. */
+  readonly chave: string;
+}
+
+/** Documentos transportados (`infDoc`): um tipo só por CT-e. */
 export type Documentos =
-  | { readonly nfe: readonly NfeTransportada[]; readonly nf?: never; readonly outros?: never }
-  | { readonly nf: readonly NfEmPapel[]; readonly nfe?: never; readonly outros?: never }
-  | { readonly outros: readonly OutroDocumento[]; readonly nfe?: never; readonly nf?: never };
+  | { readonly nfe: readonly NfeTransportada[]; readonly nf?: never; readonly outros?: never; readonly dce?: never }
+  | { readonly nf: readonly NfEmPapel[]; readonly nfe?: never; readonly outros?: never; readonly dce?: never }
+  | { readonly outros: readonly OutroDocumento[]; readonly nfe?: never; readonly nf?: never; readonly dce?: never }
+  | { readonly dce: readonly DceTransportada[]; readonly nfe?: never; readonly nf?: never; readonly outros?: never };
 
 /** Documento de transporte anterior em papel. */
 export interface DocumentoAnteriorEmPapel {
@@ -579,8 +586,7 @@ export type PagamentoAntecipado =
 
 /**
  * CT-e que cobra só a multa e os juros de outro, já autorizado (NT 2026.004). Repete os dados do referenciado, com o ICMS na
- * CST 41 e o IBS e a CBS só do acréscimo. O referenciado também é normal: o complementar e o de substituição não têm como ser
- * cobrados assim (rejeição 1082).
+ * CST 41 e o IBS e a CBS só do acréscimo. É sempre normal (rejeição 1082) e do mesmo modal do referenciado (1083).
  */
 export interface MultaJuros {
   /** Chave do CT-e referenciado, do mesmo emitente e do mesmo modelo. */

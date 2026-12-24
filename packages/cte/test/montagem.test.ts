@@ -13,6 +13,7 @@ import {
   CPF_1,
   CPF_2,
   CUIABA,
+  chaveDce,
   chaveDoc,
   cte,
   destinatario,
@@ -323,6 +324,11 @@ describe('montarCte: regras do MOC', () => {
       ['destinatario.ISUF 251'],
     ],
     [
+      'dígito da inscrição na Suframa (G130)',
+      cte({ destinatario: destinatario({ ISUF: '123456788' }) }),
+      ['destinatario.ISUF 235', 'destinatario.ISUF 251'],
+    ],
+    [
       'tomador de fora que já está no CT-e (G156)',
       cte({ tomador: { outro: destinatario(), indIEToma: '1' } }),
       ['tomador.outro 799'],
@@ -375,6 +381,38 @@ describe('montarCte: regras do MOC', () => {
       'mais de 2000 documentos (G045a)',
       cte({ documentos: { outros: Array.from({ length: 2001 }, () => ({ tpDoc: '00' as const })) } }),
       ['documentos.outros 601'],
+    ],
+    [
+      'DC-e repetida (G045b)',
+      cte({ documentos: { dce: [{ chave: chaveDce(1) }, { chave: chaveDce(1) }] } }),
+      ['documentos.dce[1].chave 375'],
+    ],
+    ...(
+      [
+        ['de outro modelo', chaveDoc(1)],
+        ['de antes de 2025', chaveDce(1, { aamm: '2412' })],
+        ['de mês inválido', chaveDce(1, { aamm: '2613' })],
+        ['com o número zerado', chaveDce(0)],
+        ['de emissão que não existe', chaveDce(1, { tpEmis: '9' })],
+        ['de tipo de emitente que não existe', chaveDce(1, { tpEmit: '5' })],
+        ['de CNPJ inválido', chaveDce(1, { emitente: '11222333000180' })],
+        ['de CPF em série de CNPJ', chaveDce(1, { emitente: CPF_1 })],
+        ['com o dígito errado', `${chaveDce(1).slice(0, 43)}${(Number(chaveDce(1).at(-1)) + 1) % 10}`],
+      ] as const
+    ).map(([nome, chave]): [string, DadosCte, string[]] => [
+      `chave de DC-e ${nome} (G045c)`,
+      cte({ documentos: { dce: [{ chave }] } }),
+      ['documentos.dce[0].chave 376'],
+    ]),
+    [
+      'mais de 2000 DC-e (G045a)',
+      cte({ documentos: { dce: Array.from({ length: 2001 }, (_, n) => ({ chave: chaveDce(n + 1) })) } }),
+      ['documentos.dce 601'],
+    ],
+    [
+      'DC-e com NF-e',
+      cte({ documentos: { nfe: [{ chave: chaveDoc(1) }], dce: [{ chave: chaveDce(1) }] } as never }),
+      ['documentos.dce combinacao_invalida'],
     ],
     [
       'dois tipos de documento',
@@ -447,6 +485,14 @@ describe('montarCte: regras do MOC', () => {
     expect(await achados(cte({ documentos: { nf: [{ ...nf, infUnidCarga: [carga] } as never] } }))).toEqual([
       'documentos.nf[0] combinacao_invalida',
     ]);
+    // Correios, contingência, 14 meses antes e CPF na série da pessoa física: a NT 2025.001 não limita a idade da DC-e.
+    const dce = [
+      chaveDce(1, { tpEmit: '4' }),
+      chaveDce(2, { tpEmis: '2', aamm: '2510' }),
+      chaveDce(3, { emitente: CPF_1, serie: 920 }),
+    ];
+    const m = ok(await montarCte(cte({ documentos: { dce: dce.map((chave) => ({ chave })) } }), opcoes()));
+    expect(m.infCte.infCTeNorm?.infDoc?.infDCe).toEqual(dce.map((chave) => ({ chave })));
     const longa = { ...nf, infUnidTransp: [{ ...transporte, idUnidTransp: 'X'.repeat(21) }] };
     expect(await achados(cte({ documentos: { nf: [longa] } }))).toEqual([
       'documentos.nf[0].infUnidTransp[0].idUnidTransp campo_invalido',
@@ -544,7 +590,8 @@ describe('montarCte: textos, números e datas da entrada', () => {
   });
 
   test('o que só o schema recusa sai como ocorrência da montagem, sem exceção', async () => {
-    const r = await montarCte(cte({ tpImp: '9' as never }), opcoes());
+    const obsCont = Array.from({ length: 11 }, () => ({ xCampo: 'Campo', xTexto: 'Texto' }));
+    const r = await montarCte(cte({ complemento: { obsCont } }), opcoes());
     expect(r.ok ? [] : r.ocorrencias.map((i) => [i.code, i.origem])).toEqual([['schema', 'montagem']]);
     const semUf = await montarCte(
       cte({ emitente: { ...cte().emitente, endereco: { ...CUIABA, UF: 'XX' } } as never }),
