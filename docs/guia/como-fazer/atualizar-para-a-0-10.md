@@ -40,12 +40,30 @@ O que conferir no seu código ao passar do `sinete` 0.9.1 para o 0.10. A lista c
 | `NfeMontada.infNFe`, em `det[]` | `DFeReferenciado?.chaveAcesso` | `DFeReferenciado?.[0]?.chaveAcesso` |
 | Grupo `IBSCBS` pronto com `gTransfCred` | `{ vIBS, vCBS }` | `{ competApur: '2026-12', vIBS, vCBS }` |
 | `switch` exaustivo na união `Icms` | sem o caso novo | acrescente `grupo: 'previstoPagtoAntecip'` |
-| ICMS-ST calculado nos CSOSN 201, 202, 203 e 900 sem ICMS próprio | saía sem a dedução da operação própria, maior do que o devido | informe `st.vICMSDeducaoST` (`'0'` se não há o que abater) ou o `st.vICMSST`: sem os dois, a montagem recusa com `campo_obrigatorio` |
 | `NfseGerada.nfse` e `NfseConsultada.nfse` | a forma do leiaute 1.01 | a união do 1.01 com o 1.02: teste a presença do campo |
 
 ## NFS-e no leiaute 1.02
 
 O padrão continua o 1.01. Para ligar o 1.02, atualize primeiro o pacote em todos os processos que usam o mesmo store, inclusive os de retomada. Só depois, em outro deploy, passe `versaoLeiaute: '1.02'`. Um processo antigo poderia descartar uma nota que a Sefin aceitou.
+
+## ICMS-ST do Simples Nacional
+
+Vale para os CSOSN 201, 202, 203 e para o 900 com substituição tributária e sem ICMS próprio. Até a 0.9.1, quando faltava `st.vICMSDeducaoST`, a retenção calculada saía sem abater o ICMS da operação própria, maior do que o devido. Agora a montagem recusa com `campo_obrigatorio` até você informar a dedução ou a retenção.
+
+```diff
+ // 15,00 com MVA de 40% e alíquota de 18%: 21,00 × 18% = 3,78.
+ icms: {
+   CSOSN: '202',
+   orig: '0',
+-  st: { modBCST: '4', pMVAST: '40', pICMSST: '18' }, // vICMSST 3.78
++  // 15,00 × 18%, a alíquota da operação própria
++  st: { modBCST: '4', pMVAST: '40', pICMSST: '18', vICMSDeducaoST: '2.70' }, // vICMSST 1.08
+ }
+```
+
+- **A dedução** é a alíquota interna ou interestadual sobre o valor da operação própria (Resolução CGSN 140/2018, art. 28, §§ 2º e 3º). O sinete não tem como saber qual alíquota vale para o produto. Sem nada a abater, informe `'0'`.
+- **Se você já calcula a retenção,** informe `st.vICMSST`. Ela vai como veio, e só é recusada quando passa da retenção sem abatimento.
+- **Na 0.9.1,** informe `st.vICMSDeducaoST`. O campo já existe e dá o mesmo resultado.
 
 ## Veja também
 

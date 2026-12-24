@@ -198,7 +198,7 @@ export function buildIcms(
       ctx.issues.add(
         `${sp}.vICMSDeducaoST`,
         'campo_obrigatorio',
-        "no Simples, a ST calculada abate o ICMS da operação própria (Resolução CGSN 140/2018, art. 28): informe vICMSDeducaoST ('0' se não há o que abater) ou o vICMSST",
+        "no Simples, a ST calculada abate o ICMS da operação própria: informe vICMSDeducaoST = alíquota interna ou interestadual × valor da operação própria ('0' se não há o que abater), ou o vICMSST já calculado (Resolução CGSN 140/2018, art. 28)",
       );
     }
     const informado = faltaDeducao && i.vICMSST !== undefined ? Decimal.tryOf(i.vICMSST) : undefined;
