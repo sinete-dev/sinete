@@ -559,10 +559,10 @@ describe('eventos', () => {
     expect(await c.emissor.cancelar(pedido)).toMatchObject({ tipo: 'registrado', recuperado: true });
   });
 
-  test('cancelar o que não consta ou passou do prazo é recusado', async () => {
+  test('cancelar fora do prazo é recusado, e o que não consta fica pendente: a consulta pode estar atrasada', async () => {
     const c = await cenario();
     const { id: chave } = await c.emissor.assinar(cte());
-    expect(await c.emissor.cancelar({ chave, xJust: XJUST })).toMatchObject({ tipo: 'recusado', cStat: '217' });
+    expect(await c.emissor.cancelar({ chave, xJust: XJUST })).toMatchObject({ tipo: 'pendente', cStat: '217' });
     const outro = await autorizado(c);
     c.relogio.avancar(169 * 3_600_000);
     const tarde = await c.emissor.cancelar({ chave: outro.id, xJust: XJUST });

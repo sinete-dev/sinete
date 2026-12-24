@@ -6,7 +6,6 @@
  * cancelamento e a carta de correção que ficam sem resposta são confirmados pela consulta da chave.
  */
 
-import type { Recusado } from '@sinete/core';
 import { ErroDeConfiguracao, tpAmbDoAmbiente } from '@sinete/core';
 import { elementosFilhos, lerXml, primeiroFilho, textoDe } from '@sinete/core/xml';
 import type { ContingenciaOpcoes, DesfechoEvento, Emissor, EmissorOpcoes, EnvioOpcoes } from '@sinete/emissor';
@@ -14,7 +13,6 @@ import { criarEmissor } from '@sinete/emissor/perfil';
 import type { CriarTransporteOpcoes, Transporte } from '@sinete/transport';
 import { criarTransporte, politicaDeHostsPermitidos } from '@sinete/transport';
 import { CTE_NS } from '../build/build.ts';
-import codigos from '../data/emissor.json' with { type: 'json' };
 import { cteHostsDoAmbiente } from '../endpoints.ts';
 import type {
   ClienteCte,
@@ -24,10 +22,11 @@ import type {
   ResultadoEventoCte,
 } from '../services/cliente.ts';
 import type { CancelarCte, CartaCorrecaoCte } from '../services/eventos.ts';
-import type { EventoProcuradoCte, RecuperacaoEventoCte } from '../services/recuperar.ts';
+import type { EventoProcuradoCte } from '../services/recuperar.ts';
 import { recuperarEventoRegistrado } from '../services/recuperar.ts';
-import { abortado, causaDaPendencia, conferirSinal, eventoRecusado, falhaSemResposta } from './comum.ts';
 import { DESATIVANDO_MS } from './contingencia.ts';
+import type { ConsultaDoEvento } from './evento.ts';
+import { pedirEvento } from './evento.ts';
 import type { BrutoCte, EntradaCte, PerfilCteOpcoes } from './perfil.ts';
 import { perfilCte } from './perfil.ts';
 
@@ -53,8 +52,10 @@ export type CancelamentoCteEmissor = Omit<CancelarCte, 'nProt'> & { readonly nPr
 export interface EmissorCte extends Emissor<EntradaCte, ClienteCte, ProtocoloCte, BrutoCte> {
   /**
    * Cancela (110111) com recuperação: sem `nProt`, consulta a chave e, se o CT-e já está cancelado, devolve o evento
-   * registrado. Sem resposta, com 631 ou com 218, confirma pela consulta (`recuperado: true`). Nunca conclui pelo
-   * `cStat` sozinho. Abortado antes de o pedido sair, lança o `cancelado`. Abortado depois, é `pendente`.
+   * registrado. Sem resposta, ou com uma recusa que não é do serviço, confirma pela consulta (`recuperado: true`).
+   * `recusado` só sai quando a consulta responde sem o evento e a recusa é do próprio pedido. O resto é `pendente`: a
+   * SEFAZ pode ter registrado o evento. Abortado antes de o pedido sair, lança o `cancelado`. Abortado depois, é
+   * `pendente`.
    */
   cancelar(pedido: CancelamentoCteEmissor, opcoes?: EnvioOpcoes): Promise<DesfechoEventoCte>;
   /**
@@ -92,9 +93,7 @@ function correcoesRegistradas(procEventoCTe: string): string {
 const correcoesDoPedido = (p: CartaCorrecaoCte): string =>
   p.correcoes.map((c) => chaveDaCorrecao(CAMPOS_DA_CORRECAO.map((n) => c[n]))).join();
 
-/** CT-e já cancelado: no cancelamento, o evento já existe. Nos outros eventos, a recusa é definitiva. */
-const JA_CANCELADO = '218';
-const jaRegistrado: ReadonlySet<string> = new Set(codigos.eventoJaRegistrado);
+const CANCELAMENTO = '110111';
 
 type Bruto = ResultadoEventoCte | ResultadoConsulta;
 
@@ -108,17 +107,9 @@ function registrado(evento: EventoRegistradoCte, recuperado: boolean, bruto: Bru
   return { tipo: 'registrado', cStat, xMotivo, evento, procEvento: evento.procEventoCTe, recuperado, bruto };
 }
 
-const indefinido = ({ cStat, xMotivo }: Bruto, bruto: Bruto): DesfechoEventoCte => ({
-  tipo: 'pendente',
-  motivo: 'consulta-indefinida',
-  cStat,
-  xMotivo,
-  bruto,
-});
-
 /** O evento procurado e o que prova que o registrado é o deste pedido. */
 interface Busca extends EventoProcuradoCte {
-  readonly confere: (e: EventoRegistradoCte) => boolean;
+  readonly confere?: (e: EventoRegistradoCte) => boolean;
 }
 
 /** Transporte com os hosts do CT-e, que o `hostsDoAmbiente` do `@sinete/transport` ainda não tem. */
@@ -142,86 +133,48 @@ export async function criarEmissorCte(opcoes: EmissorCteOpcoes): Promise<Emissor
   }
   const base = await criarEmissor(perfilCte(opcoes), { ...opcoes, transporte: comHostsDoCte(opcoes) });
 
-  /** Depois de um pedido sem resposta, ou recusado porque o evento já existe: a consulta decide. */
-  async function recuperar(
+  /** Pergunta a quem recebeu o pedido: o cancelamento do CT-e da SVC é procurado nela, e a carta, na UF. */
+  async function consultarEvento(
     chave: string,
-    falha: { readonly erro: unknown } | Recusado,
     busca: Busca,
     env?: EnvioOpcoes,
-  ): Promise<DesfechoEventoCte> {
-    const erro = 'erro' in falha ? falha.erro : undefined;
-    const semResposta = (outro?: unknown): DesfechoEventoCte => ({
-      tipo: 'pendente',
-      motivo: 'sem-resposta',
-      causa: causaDaPendencia(env?.signal, erro, outro),
+  ): Promise<ConsultaDoEvento<EventoRegistradoCte, Bruto>> {
+    const rec = await recuperarEventoRegistrado(base.cliente, chave, busca, env);
+    const c = rec.consulta;
+    if (rec.registrado) {
+      return { leitura: (busca.confere?.(rec.evento) ?? true) ? 'este' : 'outro', evento: rec.evento, bruto: c };
+    }
+    if (c.tipo !== 'autorizado') return { leitura: 'nada', bruto: c };
+    if (c.valor.situacao === 'autorizado') return { leitura: 'livre', nProt: c.valor.protocolo?.nProt, bruto: c };
+    return { leitura: busca.tpEvento === CANCELAMENTO ? 'feito' : 'impedido', bruto: c };
+  }
+
+  const eventoDe = (r: ResultadoEventoCte): EventoRegistradoCte | undefined =>
+    r.tipo === 'autorizado' ? r.valor : undefined;
+
+  const cancelar = async (p: CancelamentoCteEmissor, env?: EnvioOpcoes): Promise<DesfechoEventoCte> =>
+    pedirEvento<EventoRegistradoCte, Bruto, ResultadoEventoCte>({
+      operacao: 'cancelar',
+      sinal: env?.signal,
+      consultar: () => consultarEvento(p.chave, { tpEvento: CANCELAMENTO, nSeqEvento: 1 }, env),
+      nProt: p.nProt,
+      enviar: (nProt: string): Promise<ResultadoEventoCte> => base.cliente.cancelar({ ...p, nProt }, env),
+      eventoDe,
+      registrado,
     });
-    if (abortado(env?.signal)) return semResposta();
-    let rec: RecuperacaoEventoCte;
-    try {
-      rec = await recuperarEventoRegistrado(base.cliente, chave, busca, env);
-    } catch (e) {
-      return semResposta(falhaSemResposta(e));
-    }
-    const { consulta } = rec;
-    if (rec.registrado && busca.confere(rec.evento)) return registrado(rec.evento, true, consulta);
-    // Cancelado, mas sem o evento legível: a consulta não decidiu.
-    const cancelado = consulta.tipo === 'autorizado' && consulta.valor.situacao === 'cancelado';
-    if (busca.tpEvento === '110111' && cancelado) return indefinido(consulta, consulta);
-    if ('erro' in falha) return { ...semResposta(), bruto: consulta } as DesfechoEventoCte;
-    // Só o evento lido, com outro conteúdo, prova que o registrado não é este. A consulta que não o mostra contradiz a
-    // recusa e não decide nada. No 218 da carta de correção é o contrário: a consulta que mostra o CT-e cancelado confirma.
-    const confirmada = falha.cStat === JA_CANCELADO && cancelado;
-    return rec.registrado || confirmada ? eventoRecusado(falha, consulta) : indefinido(consulta, consulta);
-  }
 
-  async function enviar(
-    chave: string,
-    busca: Busca,
-    pedir: () => Promise<ResultadoEventoCte>,
-    env?: EnvioOpcoes,
-  ): Promise<DesfechoEventoCte> {
-    let r: ResultadoEventoCte;
-    try {
-      r = await pedir();
-    } catch (e) {
-      return recuperar(chave, { erro: falhaSemResposta(e) }, busca, env);
-    }
-    if (r.tipo === 'autorizado') return registrado(r.valor, false, r);
-    if (r.tipo !== 'recusado') return indefinido(r, r);
-    return jaRegistrado.has(r.cStat) ? recuperar(chave, r, busca, env) : eventoRecusado(r, r);
-  }
-
-  async function cancelar(p: CancelamentoCteEmissor, env?: EnvioOpcoes): Promise<DesfechoEventoCte> {
-    conferirSinal(env?.signal, 'cancelar');
-    const busca: Busca = { tpEvento: '110111', nSeqEvento: 1, confere: () => true };
-    let { nProt } = p;
-    if (nProt === undefined) {
-      let rec: RecuperacaoEventoCte;
-      try {
-        rec = await recuperarEventoRegistrado(base.cliente, p.chave, busca, env);
-      } catch (e) {
-        const causa = falhaSemResposta(e);
-        // Abortado antes de o pedido sair: nada foi enviado.
-        if (abortado(env?.signal)) throw causa;
-        return { tipo: 'pendente', motivo: 'sem-resposta', causa };
-      }
-      const { consulta: c } = rec;
-      if (rec.registrado) return registrado(rec.evento, true, c);
-      if (c.tipo === 'recusado') return eventoRecusado(c, c);
-      nProt = c.tipo === 'autorizado' && c.valor.situacao === 'autorizado' ? c.valor.protocolo?.nProt : undefined;
-      if (nProt === undefined) return indefinido(c, c);
-      conferirSinal(env?.signal, 'cancelar');
-    }
-    const pedido = { ...p, nProt };
-    return enviar(p.chave, busca, () => base.cliente.cancelar(pedido, env), env);
-  }
-
-  async function cartaCorrecao(p: CartaCorrecaoCte, env?: EnvioOpcoes): Promise<DesfechoEventoCte> {
-    conferirSinal(env?.signal, 'cartaCorrecao');
+  const cartaCorrecao = async (p: CartaCorrecaoCte, env?: EnvioOpcoes): Promise<DesfechoEventoCte> => {
     const confere = (e: EventoRegistradoCte): boolean => correcoesRegistradas(e.procEventoCTe) === correcoesDoPedido(p);
-    const busca: Busca = { tpEvento: '110110', nSeqEvento: p.nSeqEvento, confere };
-    return enviar(p.chave, busca, () => base.cliente.cartaCorrecao(p, env), env);
-  }
+    return pedirEvento<EventoRegistradoCte, Bruto, ResultadoEventoCte>({
+      operacao: 'cartaCorrecao',
+      sinal: env?.signal,
+      consultar: () => consultarEvento(p.chave, { tpEvento: '110110', nSeqEvento: p.nSeqEvento, confere }, env),
+      nProt: null,
+      enviar: (): Promise<ResultadoEventoCte> => base.cliente.cartaCorrecao(p, env),
+      eventoDe,
+      registrado,
+    });
+  };
 
   return {
     tipo: base.tipo,
