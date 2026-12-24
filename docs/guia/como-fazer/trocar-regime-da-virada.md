@@ -1,8 +1,8 @@
 # Trocar o regime da virada
 
-Em janeiro e fevereiro de 2027, a nota destaca a CBS e o IBS de 2027, como pede o comunicado conjunto do Comitê Gestor do IBS e da Receita Federal de 23/12/2026, e o sinete não soma os dois no total. O comunicado promete ajustar as normas técnicas, e a SEFAZ pode passar a recusar a nota pelo total ou pela alíquota. A troca é uma opção da montagem, `regimeDaVirada`, e **não precisa de versão nova do pacote**. O que cada regime faz está em [Janeiro e fevereiro de 2027](ibs-cbs.md#janeiro-e-fevereiro-de-2027).
+Em janeiro e fevereiro de 2027, a nota destaca a CBS e o IBS de 2027, como pede o comunicado conjunto do Comitê Gestor do IBS e da Receita Federal de 23/12/2026, e o sinete não soma os dois no total. Pela [NT 2025.002 v1.62](https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=jSbrC2dPO8M=), de 24/12/2026, a nota emitida até 28/02/2027 passa com as alíquotas de 2026 ou de 2027, e nenhuma rejeição da tabela abaixo deveria aparecer. Esta página é para o caso de a SEFAZ responder outra coisa. A troca é uma opção da montagem, `regimeDaVirada`, e **não precisa de versão nova do pacote**. O que cada regime faz está em [Janeiro e fevereiro de 2027](ibs-cbs.md#janeiro-e-fevereiro-de-2027).
 
-A rejeição diz o que a SEFAZ aceita, não qual tributo é devido. O `'2027'` cobra do cliente CBS e IBS que, pelo comunicado, não têm incidência nem recolhimento até 28/02/2027. Decida com a contabilidade antes de ligá-lo.
+A rejeição diz o que a SEFAZ aceita, não qual tributo é devido. O `'2027'` cobra do cliente CBS e IBS que, pelo comunicado, não têm incidência nem recolhimento até 28/02/2027, e a NT v1.62 diz que não devem ser cobrados nem repassados. Decida com a contabilidade antes de ligá-lo.
 
 ## O que a rejeição quer dizer
 
@@ -16,7 +16,8 @@ A rejeição diz o que a SEFAZ aceita, não qual tributo é devido. O `'2027'` c
 | `'misto'` | 1037 | a CBS de 2027: 10,4% | `'2027-sem-soma'` |
 
 - **1105** é o total do item (VB01-10 e VB01-20, NT 2026.008 v1.02). A regra ainda não tem data para começar. O texto dela manda somar IBS e CBS em 2027 e só abre exceção para 2025 e 2026. Se a SEFAZ a ligar sem mudar o texto, a nota do padrão é recusada, e a 1105 é o sinal de que ela passou a exigir a soma.
-- **1026** é a alíquota do IBS da UF (UB18-10), **1036** a do município (UB37-10) e **1037** a da CBS (UB56-20), na NT 2025.002 v1.61.
+- **1026** é a alíquota do IBS da UF (UB18-10), **1036** a do município (UB37-10) e **1037** a da CBS (UB56-20), na NT 2025.002 v1.62.
+- **A partir de 01/03/2027, a NT só aceita as alíquotas de 2027.** A operação de janeiro ou fevereiro emitida em março no `'2026'` ou no `'misto'` pode voltar com elas.
 - **A SEFAZ pode devolver só a primeira.** Depois da troca, a nota pode voltar com outra rejeição da tabela.
 - **Se o regime novo for recusado e o anterior também,** pare, confira os avisos da SEFAZ e o `cClassTrib` da nota, e não fique alternando.
 - **Antes de enviar,** `virada.recusasPelaNt`, no resultado de `montarNfe`, lista as rejeições de alíquota que o texto da NT prevê para a nota, e o emissor as escreve no log. A 1105 não entra na lista, e nenhuma mudança que a SEFAZ faça sem nota técnica também.
@@ -25,7 +26,8 @@ A rejeição diz o que a SEFAZ aceita, não qual tributo é devido. O `'2027'` c
 
 - **O `gCompraGov.pRedutor` acompanha a CBS:** `'39.7'` no `'2027-sem-soma'` e no `'2027'`, `'0'` no `'2026'` e no `'misto'`. No item com `classificacao`, o valor do outro grupo é recusado na montagem com `ibscbs_redutor_divergente`. Com grupo pronto ou calculadora própria, o sinete não confere.
 - **No `'2027-sem-soma'`, o preço contratado não muda.** No `'2027'`, o órgão paga também o IBS e a CBS, já com o redutor.
-- **Com `tpEnteGov` de 1 a 4** (União, Estado, Distrito Federal e Município), a NT não aplica a 1026 nem a 1036, e a 1037 vem sozinha para o `'2026'` e o `'misto'`. Mude para o `'2027-sem-soma'` e troque o `pRedutor`.
+- **Até 28/02/2027, os quatro regimes passam pela NT v1.62,** também na venda à União (`tpEnteGov` 1). A soma do IBS na alíquota da CBS da União só começa na emissão de 01/03/2027.
+- **Com `tpEnteGov` de 1 a 4** (União, Estado, Distrito Federal e Município), a NT não aplica a 1026 nem a 1036. Se a 1037 vier no `'2026'` ou no `'misto'`, mude para o `'2027-sem-soma'` e troque o `pRedutor`. Se vier no `'2027-sem-soma'`, faça o contrário, com o `'misto'` e o `pRedutor` `'0'`.
 
 O grupo está explicado em [Venda a governo](ibs-cbs.md#venda-a-governo).
 

@@ -803,6 +803,10 @@
           "titulo": "Nota Técnica 2015.003 - v.1.40 - Publicada em 01/12/2015"
         },
         {
+          "id": "exibirArquivo.aspx?conteudo=8//E5DW4zYk=",
+          "titulo": "Nota Técnica 2026.011 v1.01 - Publicada em 24/12/2026"
+        },
+        {
           "id": "exibirArquivo.aspx?conteudo=8H1QDj2ADhQ=",
           "titulo": "Nota Técnica 2025.002 v.1.32 - Publicada em 25/11/2025"
         },
@@ -1555,6 +1559,10 @@
           "titulo": "Nota Técnica 2016.003 - Publicada em 28/12/2016"
         },
         {
+          "id": "exibirArquivo.aspx?conteudo=jSbrC2dPO8M=",
+          "titulo": "Nota Técnica 2025.002 v1.62 - Publicada em 24/12/2026"
+        },
+        {
           "id": "exibirArquivo.aspx?conteudo=jVEAeMhv83w=",
           "titulo": "Nota Técnica 2026.007 v.1.00 - Publicada em 04/08/2026"
         },
@@ -1981,6 +1989,10 @@
           "titulo": "Informe Técnico 2025.002 v.1.50 - Publicado em 15/04/2026"
         },
         {
+          "id": "exibirArquivo.aspx?conteudo=LA0Jum2vvHQ=",
+          "titulo": "Informe Técnico 2027.001 v.1.00 - Publicado em 24/12/2026"
+        },
+        {
           "id": "exibirArquivo.aspx?conteudo=PJO0usPAAuE=",
           "titulo": "Informe Técnico 2023.003 - v.1.04 - Publicado em 06/12/2024"
         },
@@ -2081,6 +2093,10 @@
           "titulo": "Informe Técnico 2024.001 - v.2.20 - Publicado em 31/07/2025"
         },
         {
+          "id": "exibirArquivo.aspx?conteudo=nyJ5CJntHW4=",
+          "titulo": "Informe Técnico 2026.002 v2.00 - Publicado em 24/12/2026"
+        },
+        {
           "id": "exibirArquivo.aspx?conteudo=p3diw3stE7w=",
           "titulo": "Informe Técnico 2026.002 v.1.00 - Publicado em 12/05/2026"
         },
@@ -2091,6 +2107,10 @@
         {
           "id": "exibirArquivo.aspx?conteudo=q3/Dcwlx2PI=",
           "titulo": "Informe Técnico 2025.004 v.1.10 - Publicado em 24/04/2026"
+        },
+        {
+          "id": "exibirArquivo.aspx?conteudo=uBodmot89E4=",
+          "titulo": "Informe Técnico 2026.005 v1.00 - Publicado em 24/12/2026"
         },
         {
           "id": "exibirArquivo.aspx?conteudo=ubZJ18I0T78=",
@@ -2203,6 +2223,14 @@
           "titulo": "IT 2025.002 v.1.70 - cCredPres.xlsx"
         },
         {
+          "id": "DFE/12/IT 2026.002 v.2.00 - Aliquotas da CBS.xlsx",
+          "titulo": "IT 2026.002 v.2.00 - Aliquotas da CBS.xlsx"
+        },
+        {
+          "id": "DFE/12/IT 2026.005 v.1.00 - Redutor de Compras Governamentais para CBS.xlsx",
+          "titulo": "IT 2026.005 v.1.00 - Redutor de Compras Governamentais para CBS.xlsx"
+        },
+        {
           "id": "DFE/12/Tabela IT 2025.002 v.1.71 - cClassTrib.xlsx",
           "titulo": "Tabela IT 2025.002 v.1.71 - cClassTrib.xlsx"
         },
@@ -2217,6 +2245,14 @@
         {
           "id": "DFE/16/IT 2026.001 v.1.01 - Tabelas de Meios de Pagamento para Vinculação com o Split.pdf",
           "titulo": "IT 2026.001 v.1.01 - Tabelas de Meios de Pagamento para Vinculação com o Split.pdf"
+        },
+        {
+          "id": "DFE/16/IT 2026.002 v.2.00 - Tabela de Aliquotas da CBS.pdf",
+          "titulo": "IT 2026.002 v.2.00 - Tabela de Aliquotas da CBS.pdf"
+        },
+        {
+          "id": "DFE/16/IT 2026.005 v.1.00 - Tabela de Redutor de Compras Governamentais para CBS.pdf",
+          "titulo": "IT 2026.005 v.1.00 - Tabela de Redutor de Compras Governamentais para CBS.pdf"
         },
         {
           "id": "DFE/16/IT2024.002v1.11 - Atualiza Tabela Meios de Pagamento - 04032026.pdf",

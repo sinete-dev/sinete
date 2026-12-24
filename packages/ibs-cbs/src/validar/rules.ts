@@ -1,5 +1,5 @@
 /**
- * Regras de validação da NT 2025.002-RTC v1.61 (item 7, grupos UB e W, mais a B25.1-30) que dá para conferir sem banco de dados da
+ * Regras de validação da NT 2025.002-RTC v1.62 (item 7, grupos UB e W, mais a B25.1-30) que dá para conferir sem banco de dados da
  * SEFAZ: presença e vedação de grupos pelos indicadores de CST, cClassTrib e cCredPres, fórmulas de valores com a
  * tolerância da NT, alíquotas por ano de emissão, compatibilidade com o tipo de nota de débito e crédito e somas dos
  * totais. Cada regra tem o id da NT, o cStat de rejeição, os modelos, a implantação por ambiente e a fonte.
@@ -55,7 +55,7 @@ export interface Regra extends DescricaoDaRegra {
 export const TABELAS_NT: TabelasNt = ntData as TabelasNt;
 const nt: TabelasNt = TABELAS_NT;
 
-const SRC = 'NT 2025.002 v1.61';
+const SRC = 'NT 2025.002 v1.62';
 const V130: Ativacao = { homologacao: '2025-10-29', producao: '2025-11-10' };
 const V130B: Ativacao = { homologacao: '2025-11-24', producao: '2026-02-02' };
 const V140: Ativacao = { homologacao: '2026-07-01', producao: '2026-08-03' };
@@ -107,10 +107,11 @@ const ACTIVATION: Readonly<Record<string, Ativacao>> = {
       .concat(['UB116-10', 'UB131-20'])
       .map((id) => [id, V151]),
   ),
-  ...Object.fromEntries(
-    ['B25.1-30', 'UB16a-10', 'UB66e-10', 'UB95a-20', 'UB100-10', 'UB122a-05'].map((id) => [id, V160]),
-  ),
+  ...Object.fromEntries(['B25.1-30', 'UB16a-10', 'UB66e-10', 'UB122a-05'].map((id) => [id, V160])),
   'UB122-12': V161,
+  // v1.62: "Implementação em Produção em 01/03/2027". A homologação já conferia as duas.
+  'UB95a-20': { ...V160, producao: '2027-03-01' },
+  'UB100-10': { ...V160, producao: '2027-03-01' },
   ...Object.fromEntries(
     ['UB16a-20', 'UB16a-30', 'UB16b-10', 'UB16c-10', 'UB56a-10', 'UB56a-20', 'UB118a-20', 'UB118a-30', 'UB118a-40']
       .concat(['UB91c-10', 'UB91e-10', 'UB92c-10', 'UB101c-10', 'UB102c-10', 'UB122a-10'])
@@ -196,6 +197,17 @@ function sublimiteSemRegimeRegular(ctx: ContextoDaRegra): boolean {
 /** Emissão de 2026 em homologação, que desde a v1.60 aceita também as alíquotas de 2027, para testes. */
 function aceitaAliquotasDe2027(ctx: ContextoDaRegra): boolean {
   return ctx.ambiente === 'homologacao' && ctx.emissao.startsWith('2026-') && emVigor(ctx, V160);
+}
+
+/**
+ * Operação de antes de 2027 emitida até 28/02/2027: a v1.62 aceita também as alíquotas de 2026 (exceção 4 da UB18-10 e da
+ * UB37-10 e exceção 7 da UB56-20). Na operação do próprio período, a NT aceita as dos dois anos, e aqui se exigem as do
+ * regime escolhido.
+ */
+function aceitaAliquotasDe2026(ctx: ContextoDaRegra): boolean {
+  return (
+    ctx.dataDoFato !== undefined && ctx.dataDoFato < PERIODO_DA_VIRADA.inicio && regimeNaData(ctx.emissao) !== undefined
+  );
 }
 
 /** Exceção 2 da UB18-10, da UB37-10 e da UB56-20 na v1.61, mais larga que a da v1.52. */
@@ -478,6 +490,7 @@ function rateRule(id: string, cStat: string, e: EnteSpec, field: 'pIBSUF' | 'pIB
         ? ctx.aliquotas?.referencia('2027-01-01', '2027').CBS.valor
         : rateByYear(2027)?.[field]
       : undefined;
+    const de2026 = aceitaAliquotasDe2026(ctx) ? rateByYear(2026)?.[field] : undefined;
     withIbscbs(ctx, (it, ib, r) => {
       const g = e.get(ib);
       if (!g) return;
@@ -488,7 +501,7 @@ function rateRule(id: string, cStat: string, e: EnteSpec, field: 'pIBSUF' | 'pIB
       }
       if (field === 'pCBS' && p.isZero() && (cbsZeroAllowed(ctx.documento, it) || ib.gIBSCBS?.gCBS.indTransicao408))
         return;
-      if (de2027 !== undefined && de2027 !== null && p.eq(dec(de2027))) return;
+      if ([de2027, de2026].some((a) => a !== undefined && a !== null && p.eq(dec(a)))) return;
       if (!p.eq(dec(expected))) report(it.nItem, `${field} ${e.p(g)}, esperado ${expected} (${row?.legal})`);
     });
   });
@@ -998,12 +1011,14 @@ export const REGRAS: readonly Regra[] = [
       const somada = enteDaNominal(ctx) === 'uniao' && enteNaNominal(1, ctx.emissao);
       const ano = somada ? rateByYear(anoDoRegime(ctx, 'IBS')) : undefined;
       const vigente = dec(rate.valor).add(dec(ano?.pIBSUF)).add(dec(ano?.pIBSMun));
+      const de2026 = aceitaAliquotasDe2026(ctx) ? rateByYear(2026)?.pCBS : undefined;
       withIbscbs(ctx, (it, ib, r) => {
         const g = ib.gIBSCBS?.gCBS;
         if (!g) return;
         // Exceções 3 (zero obrigatório na área incentivada) e 5 (zero permitido na transição do art. 408).
         if (g.indTransicao408 && dec(g.pCBS).isZero()) return;
         const expected = needsRegular(r) || g.gALCZFMCBS ? ZERO : vigente;
+        if (expected === vigente && de2026 !== undefined && dec(g.pCBS).eq(dec(de2026))) return;
         if (!dec(g.pCBS).eq(expected)) report(it.nItem, `pCBS ${g.pCBS}, esperado ${expected.toString()}`);
       });
     },

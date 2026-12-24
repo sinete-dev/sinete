@@ -178,7 +178,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `DocumentoPessoa`: CNPJ (numérico ou alfanumérico) ou CPF, exclusivos. Aceitam máscara; o builder normaliza. `type DocumentoPessoa = { readonly CNPJ: string; readonly CPF?: never; } | { readonly CPF: string; readonly CNPJ?: never; }`
 - `Emitente`: Emitente (grupo C). Produtor rural pessoa física emite com CPF, nas séries 920 a 969.
 - `Espera`: Espera injetável (testes passam uma que não dorme). `type Espera = (ms: number, signal?: AbortSignal) => Promise<void>`
-- `EventoCancelavel`: Eventos que o 110001 cancela na SVRS e cujo autor é uma empresa (P23-10). Ficam de fora o 211122, que é do Ambiente Nacional, o 110300, da NT 2026.006, e os do Fisco. `type EventoCancelavel = '112120' | '112124' | '112130' | '112140' | '112160' | '211124' | '211130' | '211158' | '211170' | '211190'`
+- `EventoCancelavel`: Eventos que o 110001 cancela na SVRS e cujo autor é uma empresa (NT 2026.011 v1.01, P23-10). Ficam de fora o 211122, que é do Ambiente Nacional, e os do Fisco. O sinete cancela o 110300 (NT 2026.006), mas não o emite. `type EventoCancelavel = '110300' | '112120' | '112124' | '112130' | '112140' | '112160' | '211124' | '211130' | '211158' | '211170' | '211190'`
 - `ExigenciaRespTec`: `type ExigenciaRespTec = 'obrigatorio' | 'opcional'`
 - `Familia`: Famílias de campo com modo de arredondamento próprio (`data/arredondamento.json`). `type Familia = 'produto' | 'icms' | 'ipi' | 'pisCofins' | 'issqn' | 'ibsCbs'`
 - `FinNFe`: Finalidade (B25): 1 normal; 2 complementar; 3 ajuste; 4 devolução; 5 nota de crédito; 6 nota de débito. `type FinNFe = '1' | '2' | '3' | '4' | '5' | '6'`

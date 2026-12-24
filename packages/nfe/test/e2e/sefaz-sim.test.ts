@@ -748,6 +748,8 @@ describe('imobilização de item (211130) e cancelamento de evento (110001), NT 
     if (r.tipo !== 'autorizado') throw new Error(r.xMotivo);
     const pedido = { chave, tpEvento: '211130', nSeqEvento: 1, nProt: r.valor.nProt as string } as const;
     expect((await s.client.cancelarEvento(pedido)).cStat).toBe('1113');
+    // O 110300 entrou na lista na v1.01. O simulador não o registra, e responde que o evento não existe.
+    expect((await s.client.cancelarEvento({ ...pedido, tpEvento: '110300' })).cStat).toBe('459');
   });
 
   test('pedido inválido: junta as ocorrências e não envia', async () => {

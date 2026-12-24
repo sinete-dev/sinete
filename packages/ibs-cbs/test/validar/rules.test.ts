@@ -89,7 +89,7 @@ describe('catálogo de regras', () => {
         rej?.regras.some((x) => x.id === r.id),
         `${r.id} não está na regra do cStat ${r.cStat}`,
       ).toBe(true);
-      expect(r.fonte).toBe(`NT 2025.002 v1.61, ${r.id}`);
+      expect(r.fonte).toBe(`NT 2025.002 v1.62, ${r.id}`);
       for (const a of r.ativacao) expect(a.homologacao <= a.producao).toBe(true);
       for (const m of r.modelos) expect(rej?.modelos).toContain(String(m) as '55');
     }
@@ -932,11 +932,12 @@ describe('regime de 01/01 a 28/02/2027', () => {
     regimeDaVirada: (typeof REGIMES)[number] | undefined,
     ambiente: 'producao' | 'homologacao' = 'producao',
     data = DIA,
+    fato = data,
   ) => {
     const r = validar(doc, {
       dataset,
       aliquotas: rates,
-      tempo: time(data),
+      tempo: time(data, fato),
       ambiente,
       ...(regimeDaVirada === undefined ? {} : { regimeDaVirada }),
     });
@@ -944,7 +945,7 @@ describe('regime de 01/01 a 28/02/2027', () => {
   };
 
   test.each(['producao', 'homologacao'] as const)(
-    'em %s, não acusa o regime escolhido e lista o que a NT recusa',
+    'em %s, não acusa o regime escolhido: a NT aceita as alíquotas dos dois anos até 28/02, e só as de 2027 depois',
     (a) => {
       const pelaNt = {
         '2026': ['UB18-10', 'UB37-10', 'UB56-20'],
@@ -952,7 +953,11 @@ describe('regime de 01/01 a 28/02/2027', () => {
         '2027-sem-soma': [],
         misto: ['UB56-20'],
       };
-      for (const r of REGIMES) expect(relatorio(nota(r), r, a)).toEqual({ violacoes: [], pelaNt: pelaNt[r] });
+      for (const r of REGIMES) {
+        for (const dia of [DIA, '2027-02-28'])
+          expect(relatorio(nota(r), r, a, dia)).toEqual({ violacoes: [], pelaNt: [] });
+        expect(relatorio(nota(r), r, a, '2027-03-01', DIA)).toEqual({ violacoes: [], pelaNt: pelaNt[r] });
+      }
       expect(relatorio(nota('2027'), undefined, a)).toEqual({ violacoes: [], pelaNt: [] });
     },
   );
@@ -964,10 +969,17 @@ describe('regime de 01/01 a 28/02/2027', () => {
     expect(relatorio(nota('2027'), '2026', 'homologacao').violacoes).toEqual(['UB18-10', 'UB37-10', 'UB56-10']);
   });
 
-  test('compra da União: cada regime passa nas próprias regras, e a NT só aceita o de 2027', () => {
-    for (const r of REGIMES) expect(relatorio(nota(r, 1), r).violacoes).toEqual([]);
-    expect(relatorio(nota('2027', 1), '2027').pelaNt).toEqual([]);
-    expect(relatorio(nota('2026', 1), '2026').pelaNt).toContain('UB56-20');
+  test('operação de dezembro emitida até 28/02 passa com as alíquotas de 2026, em qualquer regime', () => {
+    const deDezembro = nota('2026');
+    for (const r of REGIMES)
+      for (const a of ['producao', 'homologacao'] as const) {
+        expect(relatorio(deDezembro, r, a, '2027-02-28', '2026-12-30')).toEqual({ violacoes: [], pelaNt: [] });
+        expect(relatorio(deDezembro, r, a, '2027-03-01', '2026-12-30').violacoes).toContain('UB56-20');
+      }
+  });
+
+  test('compra da União: cada regime passa nas próprias regras e nas da NT até 28/02', () => {
+    for (const r of REGIMES) expect(relatorio(nota(r, 1), r)).toEqual({ violacoes: [], pelaNt: [] });
   });
 
   test('fora do período, nenhum regime muda o relatório nem lista recusa', () => {
