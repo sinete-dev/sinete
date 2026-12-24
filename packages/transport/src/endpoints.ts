@@ -67,7 +67,7 @@ export type MdfeServico =
 
 /**
  * APIs REST da NFS-e Nacional. Em homologação, o ambiente é a produção restrita. A API de geração do DANFSe do ADN foi
- * suspensa em 03/08/2026 (NT SE/CGNFS-e 008/2026 v1.02, 1) e saiu da lista: o DANFSe é gerado pelo `@sinete/da/nfse`.
+ * suspensa em 03/08/2026 (NT SE/CGNFS-e 008/2026 v1.03.01, 1) e saiu da lista: o DANFSe é gerado pelo `@sinete/da/nfse`.
  */
 export type NfseApi = 'sefin' | 'adn' | 'adnContribuintes' | 'parametrizacao' | 'cnc';
 
