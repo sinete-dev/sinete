@@ -542,31 +542,29 @@ function semValoresDaOpcao(icms: Icms): Icms {
  * despesas aduaneiras e o próprio ICMS (LC 87/1996, art. 13, V e § 1º). Nem todas as parcelas estão na entrada, então o
  * valor da operação não serve de padrão, e a base tem de vir informada.
  */
-function basesDaImportacao(ctx: Ctx, imp: Item['impostos'], vIPI: Decimal, ip: string): void {
+function basesDaImportacao(ctx: Ctx, imp: Item['impostos'], ip: string): void {
   const positivo = (v: unknown): boolean => v !== undefined && (Decimal.tryOf(v as string)?.gt(0) ?? false);
-  const temII = positivo(imp.ii?.vII);
   const ipi = imp.ipi as { vBC?: unknown; pIPI?: unknown } | undefined;
-  if (temII && positivo(ipi?.pIPI) && ipi?.vBC === undefined) {
+  if ((positivo(imp.ii?.vII) || positivo(imp.ii?.vIOF)) && positivo(ipi?.pIPI) && ipi?.vBC === undefined) {
     ctx.issues.add(
       `${ip}.ipi.vBC`,
       'campo_obrigatorio',
-      'na importação com II, informe a base do IPI: a dos tributos aduaneiros mais o II e os encargos cambiais (Decreto 7.212/2010, art. 190, I, a)',
+      'na importação com II ou IOF, informe a base do IPI: a dos tributos aduaneiros mais o II e os encargos cambiais (Decreto 7.212/2010, art. 190, I, a)',
     );
   }
-  if (!temII && !vIPI.gt(0)) return;
   const icms = imp.icms as { vBC?: unknown; pICMS?: unknown; st?: { modBCST?: unknown; vBCST?: unknown } } | undefined;
   if (icms?.st?.modBCST === '4' && icms.st.vBCST === undefined) {
     ctx.issues.add(
       `${ip}.icms.st.vBCST`,
       'campo_obrigatorio',
-      'na importação com II ou IPI, informe a base da ST: ela parte do valor da operação com os encargos (LC 87/1996, art. 8º, II), e aqui faltam o II e as despesas aduaneiras',
+      'na importação, informe a base da ST: ela parte do valor da operação com os encargos (LC 87/1996, art. 8º, II), e nem todos estão na entrada',
     );
   }
   if (positivo(icms?.pICMS) && icms?.vBC === undefined) {
     ctx.issues.add(
       `${ip}.icms.vBC`,
       'campo_obrigatorio',
-      'na importação com II ou IPI, informe a base do ICMS: mercadoria, II, IPI, IOF, despesas aduaneiras e o próprio ICMS (LC 87/1996, art. 13, V)',
+      'na importação, informe a base do ICMS: mercadoria, II, IPI, IOF, despesas aduaneiras e o próprio ICMS (LC 87/1996, art. 13, V)',
     );
   }
 }
@@ -710,7 +708,7 @@ function montarItem(
     imposto.IPI = r.grupo;
     v.vIPI = r.vIPI;
   }
-  if (digits(p.CFOP).startsWith('3')) basesDaImportacao(ctx, imp, v.vIPI, ip);
+  if (digits(p.CFOP).startsWith('3')) basesDaImportacao(ctx, imp, ip);
   // Na devolução, o IPI da venda volta em `impostoDevol`: entra na base como entrou nela.
   const vIPIDevolvido = Decimal.tryOf(item.impostoDevol?.vIPIDevol ?? '0') ?? z;
   const vIpiNaBase = consumidorFinal ? v.vIPI.plus(vIPIDevolvido) : z;
