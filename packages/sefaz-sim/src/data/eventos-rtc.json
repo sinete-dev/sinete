@@ -1,0 +1,7 @@
+{
+  "versaoDoFormato": 1,
+  "descricao": "Primeiro ano em que cada evento da reforma tributária é aceito em produção. Antes dele, 1354.",
+  "fonte": "NT 2026.011 v1.00, regra P01-01 (seção 2.3.3, p. 9)",
+  "coletadoEm": "2026-12-24",
+  "primeiroAnoEmProducao": { "112110": 2028 }
+}

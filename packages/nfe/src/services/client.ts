@@ -62,6 +62,7 @@ import { TEvento_infEvento as TEventoNaoRealizada } from '@sinete/schemas/nfe/ev
 import { TEvento_infEvento as TEventoPerdaTransporteAdquirente } from '@sinete/schemas/nfe/evento-perda-transporte-adquirente/PL_010d';
 import { TEvento_infEvento as TEventoPerdaTransporteFornecedor } from '@sinete/schemas/nfe/evento-perda-transporte-fornecedor/PL_010d';
 import { TEvento_infEvento as TEventoPrevisaoEntrega } from '@sinete/schemas/nfe/evento-previsao-entrega/PL_010d';
+import { TEvento_infEvento as TEventoQuitacao } from '@sinete/schemas/nfe/evento-quitacao/PL_010d';
 import type { TEvento_infEvento_detEvento as DetSucessaoCbs } from '@sinete/schemas/nfe/evento-sucessao-cbs/PL_010d';
 import { TEvento_infEvento as TEventoSucessaoCbs } from '@sinete/schemas/nfe/evento-sucessao-cbs/PL_010d';
 import type { TEvento_infEvento_detEvento as DetSucessaoIbs } from '@sinete/schemas/nfe/evento-sucessao-ibs/PL_010d';
@@ -97,6 +98,7 @@ import {
   detPerdaDoAdquirente,
   detPerdaDoFornecedor,
   detPrevisaoEntrega,
+  detQuitacao,
   detRespostaDaSucessao,
 } from './eventos-rtc.ts';
 import { descomprimirGzipBase64 } from './gzip.ts';
@@ -404,7 +406,7 @@ export interface CreditoPresumidoPedido extends EventoRtcOpcoes {
   readonly chave: string;
   /**
    * Quem solicita: `1` o emitente, na nota de entrada que ele mesmo emitiu (tpNF 0), ou `2` o destinatário, na nota de
-   * saída do fornecedor (tpNF 1). Trocado, a SEFAZ recusa com 1347.
+   * saída do fornecedor (tpNF 1). Trocado, é recusado: 1347, 574, 575 ou 213.
    */
   readonly tpAutor: '1' | '2';
   readonly itens: readonly ItemDoCreditoPresumido[];
@@ -423,6 +425,22 @@ export interface CreditoPresumidoPedido extends EventoRtcOpcoes {
    * assinar: se existe, se é de evento e quais tributos exige ou veda. Sem ele, quem confere é a SEFAZ.
    */
   readonly dataset?: DatasetIbsCbs;
+}
+
+export interface QuitacaoPedido extends EventoRtcOpcoes {
+  /** Chave da NF-e paga por inteiro. */
+  readonly chave: string;
+  /**
+   * Quem informa: `1` o emitente, na nota de saída (tpNF 1), ou `2` o destinatário, na nota de entrada (tpNF 0). Trocado,
+   * o evento é recusado, e o código varia: 1347, 574, 575 ou 213.
+   */
+  readonly tpAutor: '1' | '2';
+  /** UF de quem informa (`cOrgaoAutor`). Padrão: a da chave para o emitente e `ClienteNfeOpcoes.uf` para o destinatário. */
+  readonly ufAutor?: Uf;
+  /** 1 a 99, padrão 1. Sem resposta, reenvie com o mesmo número: 573 quer dizer que ele já está registrado. */
+  readonly nSeqEvento?: number;
+  /** Padrão: o emitente da chave ou, para o destinatário, `ClienteNfeOpcoes.autor`. */
+  readonly autor?: AutorDocumento;
 }
 
 export interface PrevisaoEntregaPedido extends EventoRtcOpcoes {
@@ -617,6 +635,11 @@ export interface ClienteNfe {
    * cancela, e o estorno (211118) só entra em produção em 05/04/2027.
    */
   solicitarCreditoPresumido(p: CreditoPresumidoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
+  /**
+   * Informa o pagamento integral da nota, que libera o crédito presumido de quem compra (evento 112110, NT 2026.011), na
+   * SVRS. Em produção só a partir de 2028: antes, pelo `relogio`, é recusado sem assinar. Não se cancela.
+   */
+  informarQuitacao(p: QuitacaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
   /**
    * Informa que itens comprados passaram ao ativo imobilizado (evento 211130, NT 2026.011), registrado na SVRS para
    * qualquer UF. Quem informa é o destinatário da nota. Cancela-se com `cancelarEvento`.
@@ -1405,6 +1428,20 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
         tpEvento: '211110',
         nSeqEvento: p.nSeqEvento ?? 1,
         detEvento: detCreditoPresumido(p, c, uf.cUF),
+        autor: doEmitente ? autorDoEmitente(p.autor, c) : autorPadrao(p.autor, 'autor'),
+      });
+    },
+
+    async informarQuitacao(p: QuitacaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento> {
+      const c = chaveValida(p.chave, 'chave');
+      const doEmitente = p.tpAutor === '1';
+      const uf = ufDoAutor(p.ufAutor ?? (doEmitente ? c.uf : undefined), '112110');
+      const ano = Number(formatarDh(opcoesDoCliente.relogio.agora(), offsetDe(uf.uf)).slice(0, 4));
+      return enviarEventoRtc(p, c, uf, opcoes, {
+        ct: TEventoQuitacao,
+        tpEvento: '112110',
+        nSeqEvento: p.nSeqEvento ?? 1,
+        detEvento: detQuitacao(p, c, uf.cUF, opcoesDoCliente.ambiente === 'producao' ? ano : undefined),
         autor: doEmitente ? autorDoEmitente(p.autor, c) : autorPadrao(p.autor, 'autor'),
       });
     },

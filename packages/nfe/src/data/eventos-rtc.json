@@ -1,0 +1,8 @@
+{
+  "descricao": "Eventos da reforma tributária que a SEFAZ só aceita em produção a partir de um ano. Em homologação saem em qualquer data.",
+  "fonte": "NT 2026.011 v1.00 (07/12/2026), regra P01-01 (rejeição 1354)",
+  "atualizadoEm": "2026-12-24",
+  "primeiroAnoEmProducao": {
+    "112110": { "ano": 2028, "fonte": "NT 2026.011 v1.00, seção 2.3.3 (p. 9)" }
+  }
+}

@@ -91,6 +91,8 @@ import * as m_u_schemas_nfe_evento_credito_presumido_PL_010d from 'sinete/schema
 import * as m_p_schemas_nfe_evento_credito_presumido_PL_010d from '@sinete/schemas/nfe/evento-credito-presumido/PL_010d';
 import * as m_u_schemas_nfe_evento_previsao_entrega_PL_010d from 'sinete/schemas/nfe/evento-previsao-entrega/PL_010d';
 import * as m_p_schemas_nfe_evento_previsao_entrega_PL_010d from '@sinete/schemas/nfe/evento-previsao-entrega/PL_010d';
+import * as m_u_schemas_nfe_evento_quitacao_PL_010d from 'sinete/schemas/nfe/evento-quitacao/PL_010d';
+import * as m_p_schemas_nfe_evento_quitacao_PL_010d from '@sinete/schemas/nfe/evento-quitacao/PL_010d';
 import * as m_u_schemas_nfe_evento_aceite_nota_credito_PL_010d from 'sinete/schemas/nfe/evento-aceite-nota-credito/PL_010d';
 import * as m_p_schemas_nfe_evento_aceite_nota_credito_PL_010d from '@sinete/schemas/nfe/evento-aceite-nota-credito/PL_010d';
 import * as m_u_schemas_nfe_evento_importacao_nao_isenta_PL_010d from 'sinete/schemas/nfe/evento-importacao-nao-isenta/PL_010d';
@@ -188,6 +190,7 @@ const PARES = [
   ['schemas/nfe/evento-epec/PL_010d', m_u_schemas_nfe_evento_epec_PL_010d, m_p_schemas_nfe_evento_epec_PL_010d],
   ['schemas/nfe/evento-credito-presumido/PL_010d', m_u_schemas_nfe_evento_credito_presumido_PL_010d, m_p_schemas_nfe_evento_credito_presumido_PL_010d],
   ['schemas/nfe/evento-previsao-entrega/PL_010d', m_u_schemas_nfe_evento_previsao_entrega_PL_010d, m_p_schemas_nfe_evento_previsao_entrega_PL_010d],
+  ['schemas/nfe/evento-quitacao/PL_010d', m_u_schemas_nfe_evento_quitacao_PL_010d, m_p_schemas_nfe_evento_quitacao_PL_010d],
   ['schemas/nfe/evento-aceite-nota-credito/PL_010d', m_u_schemas_nfe_evento_aceite_nota_credito_PL_010d, m_p_schemas_nfe_evento_aceite_nota_credito_PL_010d],
   ['schemas/nfe/evento-importacao-nao-isenta/PL_010d', m_u_schemas_nfe_evento_importacao_nao_isenta_PL_010d, m_p_schemas_nfe_evento_importacao_nao_isenta_PL_010d],
   ['schemas/nfe/evento-fornecimento-nao-realizado/PL_010d', m_u_schemas_nfe_evento_fornecimento_nao_realizado_PL_010d, m_p_schemas_nfe_evento_fornecimento_nao_realizado_PL_010d],

@@ -850,6 +850,24 @@ describe('previsão de entrega (112150) e aceite da nota de crédito (211128), N
   });
 });
 
+test('quitação integral (112110, NT 2026.011): emitente na saída, destinatário na entrada', async () => {
+  const s = await cenario();
+  const saida = await s.emitir();
+  await s.client.autorizar(saida.xml);
+  const r = await s.client.informarQuitacao({ chave: saida.chave, tpAutor: '1' });
+  if (r.tipo !== 'autorizado') throw new Error(r.xMotivo);
+  expect(r.valor.procEventoNFe).toContain('<tpAutor>1</tpAutor>');
+  expect(r.valor.procEventoNFe).toContain('<indQuitacao>1</indQuitacao>');
+  // Reenvio com o mesmo número: já registrado.
+  expect((await s.client.informarQuitacao({ chave: saida.chave, tpAutor: '1' })).cStat).toBe('573');
+
+  const entrada = await s.emitir({ nNF: 2, tpNF: '0' });
+  await s.client.autorizar(entrada.xml);
+  expect((await s.client.informarQuitacao({ chave: entrada.chave, tpAutor: '1' })).cStat).toBe('1347');
+  const dest = s.cliente({ canal: c.destinatario, opcoes: { autor: { CNPJ: CNPJ_DEST } } });
+  expect((await dest.informarQuitacao({ chave: entrada.chave, tpAutor: '2' })).cStat).toBe('135');
+});
+
 describe('eventos por item da NT 2026.011: 112120, 112140, 211140 e 211150', () => {
   const v = { nItem: 1, vIBS: '1', vCBS: '9.5' };
 

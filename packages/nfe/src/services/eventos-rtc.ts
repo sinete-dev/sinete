@@ -1,7 +1,7 @@
 /**
  * Eventos da reforma tributária na NF-e (NT 2026.011 v1.00) além do crédito presumido: previsão de entrega (112150,
- * seção 2.8), aceite da nota de crédito (211128, seção 2.15), imobilização de item (211130, seção 2.16) e cancelamento
- * de evento (110001, seção 2.32). Também os que levam valores por item: importação não convertida em isenção (112120,
+ * seção 2.8), aceite da nota de crédito (211128, seção 2.15), imobilização de item (211130, seção 2.16), quitação
+ * integral (112110, seção 2.3) e cancelamento de evento (110001, seção 2.32). Também os que levam valores por item: importação não convertida em isenção (112120,
  * 2.4), fornecimento não realizado (112140, 2.7) e pedidos de crédito de combustível (211140, 2.18) e do que depende da
  * atividade de quem compra (211150, 2.20). Aqui só se monta o `detEvento`. Quem assina e envia é o
  * cliente, e quem registra é a SVRS, seja qual for a UF.
@@ -19,9 +19,11 @@ import type { TEvento_infEvento_detEvento as DetNaoIsenta } from '@sinete/schema
 import type { TEvento_infEvento_detEvento as DetPerdaAdquirente } from '@sinete/schemas/nfe/evento-perda-transporte-adquirente/PL_010d';
 import type { TEvento_infEvento_detEvento as DetPerdaFornecedor } from '@sinete/schemas/nfe/evento-perda-transporte-fornecedor/PL_010d';
 import type { TEvento_infEvento_detEvento as DetPrevisao } from '@sinete/schemas/nfe/evento-previsao-entrega/PL_010d';
+import type { TEvento_infEvento_detEvento as DetQuitacao } from '@sinete/schemas/nfe/evento-quitacao/PL_010d';
 import type { TEvento_infEvento_detEvento as DetSucessaoCbs } from '@sinete/schemas/nfe/evento-sucessao-cbs/PL_010d';
 import type { TEvento_infEvento_detEvento as DetSucessaoIbs } from '@sinete/schemas/nfe/evento-sucessao-ibs/PL_010d';
 import type { ChaveAcesso } from '@sinete/validators';
+import eventosRtc from '../data/eventos-rtc.json' with { type: 'json' };
 import type { DecimalInput } from '../decimal.ts';
 import { Decimal } from '../decimal.ts';
 import type { FormatoDecimal } from '../format.ts';
@@ -30,6 +32,35 @@ import { Issues } from '../issues.ts';
 import { VERSAO_PACOTE } from '../versao-gerada.ts';
 
 const MAXIMO_DE_ITENS = 990;
+
+/** `anoEmProducao` é o ano do evento quando ele vai para produção. Em homologação a P01-01 não se aplica. */
+export function detQuitacao(
+  p: { readonly tpAutor: '1' | '2'; readonly verAplic?: string },
+  c: ChaveAcesso,
+  cOrgaoAutor: string,
+  anoEmProducao: number | undefined,
+): DetQuitacao {
+  const issues = new Issues();
+  exigirModelo55(c, '112110', issues);
+  const { ano } = eventosRtc.primeiroAnoEmProducao['112110'];
+  if (anoEmProducao !== undefined && anoEmProducao < ano)
+    issues.add(
+      'ambiente',
+      'combinacao_invalida',
+      `em produção, o evento 112110 só existe a partir de ${ano} (P01-01, rejeição 1354)`,
+    );
+  if (p.tpAutor !== '1' && p.tpAutor !== '2')
+    issues.add('tpAutor', 'campo_invalido', 'informe 1 (emitente, nota de saída) ou 2 (destinatário, nota de entrada)');
+  recusar(issues, 'informação de quitação inválida');
+  return {
+    versao: '1.00',
+    descEvento: 'Informação de efetivo pagamento integral para liberar crédito presumido do adquirente',
+    cOrgaoAutor: cOrgaoAutor as DetQuitacao['cOrgaoAutor'],
+    tpAutor: p.tpAutor,
+    verAplic: p.verAplic ?? verAplicPadrao(),
+    indQuitacao: '1',
+  };
+}
 
 /** Item da NF-e de compra que passou ao ativo imobilizado. */
 export interface ItemImobilizado {

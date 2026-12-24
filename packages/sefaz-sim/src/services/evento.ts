@@ -32,6 +32,7 @@ import * as naoRealizada from '@sinete/schemas/nfe/evento-operacao-nao-realizada
 import * as perdaAdq from '@sinete/schemas/nfe/evento-perda-transporte-adquirente/PL_010d';
 import * as perdaForn from '@sinete/schemas/nfe/evento-perda-transporte-fornecedor/PL_010d';
 import * as previsao from '@sinete/schemas/nfe/evento-previsao-entrega/PL_010d';
+import * as quitacao from '@sinete/schemas/nfe/evento-quitacao/PL_010d';
 import * as sucCbs from '@sinete/schemas/nfe/evento-sucessao-cbs/PL_010d';
 import * as sucIbs from '@sinete/schemas/nfe/evento-sucessao-ibs/PL_010d';
 import { conferirAssinaturaDoDocumento } from '../certs.ts';
@@ -60,6 +61,7 @@ const X_EVENTO: Readonly<Record<string, string>> = {
   '210240': 'Operacao nao Realizada registrada',
   // A NT 2026.011 não dá o texto do retorno: é a descrição do evento, sem acento como as outras.
   '211110': 'Solicitacao de Apropriacao de credito presumido',
+  '112110': 'Efetivo pagamento integral para liberar credito presumido',
   '112150': 'Atualizacao da Data de Previsao de Entrega',
   '211128': 'Aceite de debito na apuracao por emissao de nota de credito',
   '112120': 'Importacao em ALC/ZFM nao convertida em isencao',
@@ -84,6 +86,7 @@ const SCHEMAS: Readonly<Record<string, ElementoRaiz<unknown>>> = {
   '210220': desconhecimento.envEventoElement,
   '210240': naoRealizada.envEventoElement,
   '211110': credPres.envEventoElement,
+  '112110': quitacao.envEventoElement,
   '112150': previsao.envEventoElement,
   '211128': aceite.envEventoElement,
   '112120': naoIsenta.envEventoElement,
