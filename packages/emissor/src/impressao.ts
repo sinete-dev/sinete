@@ -21,7 +21,9 @@ type Metodo = (...args: unknown[]) => Promise<{ readonly tipo?: unknown; readonl
 /**
  * Roda o primeiro envio dos bytes com um cliente ouvido e põe o `podeImprimir` no `pendente`. Impedem: uma resposta ao
  * envio fora de `naoJulga` (recusa, duplicidade, lote recebido, autorização sem prova), uma resposta que não deu para
- * ler, no envio ou na consulta, e uma consulta recusada com código fora de `naoJulga`.
+ * ler, no envio ou na consulta, e uma consulta recusada com código fora de `naoJulga`. A página HTTP 502, 503 ou 504 de
+ * quem está na frente da SEFAZ conta como falta de resposta, igual ao tempo esgotado: quem diz é o cliente do documento,
+ * em `detalhes.semRespostaDaSefaz`, porque só ele vê o corpo.
  *
  * Só para `modo` `primeiro`. Na retomada, um envio de outra chamada pode ter tido resposta, e o perfil não a conhece.
  *
@@ -44,7 +46,7 @@ export async function ouvirPrimeiroEnvio<C extends object, P, B>(
         if (nome !== 'consultar' && !(r?.tipo === 'recusado' && regra.naoJulga.has(String(r.cStat)))) impede = true;
         return r;
       } catch (e) {
-        if (ehErroSinete(e, 'resposta_invalida')) impede = true;
+        if (ehErroSinete(e, 'resposta_invalida') && e.detalhes?.semRespostaDaSefaz !== true) impede = true;
         throw e;
       }
     };

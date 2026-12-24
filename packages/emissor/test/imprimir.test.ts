@@ -31,7 +31,12 @@ const MINUTO = 60_000;
 
 type Tipo = 'nfe' | 'mdfe';
 /** A resposta de cada envio à autorização, na ordem: `responde` é a do simulador, e um código é uma recusa com ele. */
-type Passo = 'responde' | 'sem-rede' | 'ilegivel' | `${number}`;
+type Passo = 'responde' | 'sem-rede' | 'ilegivel' | `${number}` | Pagina;
+/** O que chega no lugar da resposta da SEFAZ. A função recebe o corpo da recusa 781 (611 no MDF-e). */
+interface Pagina {
+  readonly status: number;
+  readonly corpo: string | ((recusa: string) => string);
+}
 
 interface Emissor {
   emitir(ref: string, entrada: unknown): Promise<Desfecho>;
@@ -45,6 +50,8 @@ interface Cenario {
   roteiro: Passo[];
   /** `true`: a consulta da chave também cai. */
   consultaFora: boolean;
+  /** O que chega no lugar da resposta da consulta. */
+  paginaNaConsulta?: Pagina | undefined;
   envios: number;
   /** Roda com o pedido de autorização já na rede, antes da resposta. */
   duranteOEnvio?: (() => Promise<void>) | undefined;
@@ -125,7 +132,8 @@ async function cenario(tipo: Tipo): Promise<Cenario> {
       enviar: async (r: PedidoTransporte): Promise<RespostaTransporte> => {
         if (!/Autorizacao|RecepcaoSinc/i.test(new URL(r.url).pathname)) {
           if (c.consultaFora) throw new ErroTransporte('falha_rede', 'sem rede no teste');
-          return real.enviar(r);
+          const resposta = await real.enviar(r);
+          return c.paginaNaConsulta === undefined ? resposta : trocarPorPagina(resposta, c.paginaNaConsulta);
         }
         c.envios++;
         const passo = c.roteiro.shift() ?? 'responde';
@@ -135,6 +143,9 @@ async function cenario(tipo: Tipo): Promise<Cenario> {
         // A recusa sai de um simulador à parte, para o documento não constar no principal.
         const aparte = redirecionarParaSim(transporteSim(criarSefazSim(opcoesSim), der), URL_BASE_SIM);
         const resposta = await aparte.enviar(r);
+        if (typeof passo === 'object') {
+          return trocarPorPagina(trocarPorRecusa(resposta, tipo === 'nfe' ? '781' : '611', protocolo), passo);
+        }
         if (passo !== 'ilegivel') return trocarPorRecusa(resposta, passo, protocolo);
         const texto = '<html><body>erro no proxy</body></html>';
         return { ...resposta, corpo: new TextEncoder().encode(texto), texto: () => texto };
@@ -168,6 +179,15 @@ async function cenario(tipo: Tipo): Promise<Cenario> {
   };
   return c;
 }
+
+function trocarPorPagina(r: RespostaTransporte, { status, corpo }: Pagina): RespostaTransporte {
+  const texto = typeof corpo === 'string' ? corpo : corpo(r.texto());
+  return { ...r, status, corpo: new TextEncoder().encode(texto), texto: () => texto };
+}
+
+const HTML_503 = '<html><body><h1>503 Service Unavailable</h1></body></html>';
+const FAULT =
+  '<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><soap:Fault><soap:Code><soap:Value>soap:Receiver</soap:Value></soap:Code></soap:Fault></soap:Body></soap:Envelope>';
 
 const resumo = (d: Desfecho | undefined): string =>
   d?.tipo === 'pendente'
@@ -246,6 +266,61 @@ for (const tipo of ['nfe', 'mdfe'] as const) {
         expect([nomeDoCaso, resumo(d)]).toEqual([nomeDoCaso, esperado]);
         expect(await c.store.ler(tipo, `caso-${i}`)).toBeDefined();
       }
+    });
+
+    test('502, 503 e 504 sem rastro da SEFAZ: imprime na primeira chamada, e nunca nas seguintes', async () => {
+      for (const [i, status] of [502, 503, 504].entries()) {
+        for (const [j, corpo] of [HTML_503, '', 'upstream request timeout'].entries()) {
+          const c = await cenario(tipo);
+          const pagina = { status, corpo };
+          c.roteiro = Array(6).fill(pagina);
+          c.paginaNaConsulta = pagina;
+          const dados = entrada(tipo, 10 * i + j + 1);
+          const sim = 'pendente sem-resposta, podeImprimir: true';
+          const nao = 'pendente sem-resposta, podeImprimir: false';
+          expect([status, corpo, resumo(await c.emissor.emitir('a', dados))]).toEqual([status, corpo, sim]);
+          expect([status, corpo, resumo(await c.emissor.retomar('a'))]).toEqual([status, corpo, nao]);
+          expect([status, corpo, resumo(await c.emissor.emitir('a', dados))]).toEqual([status, corpo, nao]);
+          // A recusa que tinha se perdido no caminho aparece na transmissão seguinte, e o papel já saiu.
+          const recusa = tipo === 'nfe' ? '781' : '611';
+          c.roteiro = [recusa, recusa];
+          c.paginaNaConsulta = undefined;
+          expect(resumo(await c.emissor.retomar('a'))).toBe(`pendente ${recusa}, podeImprimir: false`);
+        }
+      }
+    });
+
+    test('503 seguido de recusa na mesma chamada, ou depois de uma duplicidade: não imprime', async () => {
+      const c = await cenario(tipo);
+      c.roteiro = [{ status: 503, corpo: HTML_503 }, '7777'];
+      expect(resumo(await c.emissor.emitir('a', entrada(tipo, 1)))).toBe('pendente 7777, podeImprimir: false');
+      c.roteiro = ['204', { status: 503, corpo: HTML_503 }];
+      expect(resumo(await c.emissor.emitir('b', entrada(tipo, 2)))).toBe('pendente sem-resposta, podeImprimir: false');
+    });
+
+    const NAO_IMPRIME: Readonly<Record<string, Pagina>> = {
+      'HTTP 500 com página': { status: 500, corpo: HTML_503 },
+      'HTTP 200 com página': { status: 200, corpo: HTML_503 },
+      'SOAP fault com HTTP 500': { status: 500, corpo: FAULT },
+      'SOAP fault com HTTP 503': { status: 503, corpo: FAULT },
+      'a recusa inteira dentro de uma página': { status: 503, corpo: (r) => `<html>${r}</html>` },
+      'a recusa cortada logo depois do código': { status: 503, corpo: (r) => r.slice(0, r.indexOf('</cStat>') + 8) },
+      'a recusa cortada no meio do código': { status: 503, corpo: (r) => r.slice(0, r.indexOf('</cStat>') - 1) },
+      'a recusa cortada antes do código': { status: 503, corpo: (r) => r.slice(0, r.indexOf('<cStat>')) },
+      'o envelope cortado na abertura': { status: 503, corpo: (r) => r.slice(0, r.indexOf('Envelope') + 4) },
+      'cStat solto na página': { status: 503, corpo: '<html><body><cStat>781</body></html>' },
+    };
+    test.each(Object.entries(NAO_IMPRIME))('%s: não imprime, no envio nem na consulta', async (_nome, pagina) => {
+      const c = await cenario(tipo);
+      const esperado = 'pendente sem-resposta, podeImprimir: false';
+      c.roteiro = [pagina, pagina];
+      c.consultaFora = true;
+      expect(resumo(await c.emissor.emitir('envio', entrada(tipo, 1)))).toBe(esperado);
+      if (typeof pagina.corpo !== 'string') return;
+      c.roteiro = ['sem-rede', 'sem-rede'];
+      c.consultaFora = false;
+      c.paginaNaConsulta = pagina;
+      expect(resumo(await c.emissor.emitir('consulta', entrada(tipo, 2)))).toBe(esperado);
     });
 
     test('539 e depois sem rede: o divergente não se imprime, e a tentativa seguinte também não', async () => {

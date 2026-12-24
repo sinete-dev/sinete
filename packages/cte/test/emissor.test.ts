@@ -331,6 +331,28 @@ describe('emitir e retomar', () => {
       });
     });
 
+    test('off-line com HTTP 503 sem rastro da SEFAZ imprime; com cStat, SOAP, 500 ou 200, não', async () => {
+      const c = await cenario();
+      const http = async (status: number, nCT: number) => {
+        c.sim.injetarFalha({ tipo: 'http', status }, { ...RECEPCAO, vezes: 2 });
+        const d = await c.emissor.emitir(`http-${nCT}`, cte({ nCT, contingencia }));
+        c.sim.limparFalhas();
+        return [d.tipo, d.tipo === 'pendente' && d.podeImprimir];
+      };
+      let nCT = 1;
+      for (const status of [502, 503, 504])
+        expect([status, ...(await http(status, nCT++))]).toEqual([status, 'pendente', true]);
+      expect((await c.emissor.retomar('http-1'))?.tipo).toBe('autorizado');
+      for (const status of [500, 200])
+        expect([status, ...(await http(status, nCT++))]).toEqual([status, 'pendente', false]);
+      for (const rastro of ['<html><cStat>519', '<soap:Envelope xmlns:soap="x"><soap:Bo']) {
+        // Só a resposta do envio muda: a consulta segue respondendo 217.
+        c.aoResponder = (t) => (t.startsWith('HTTP 503') ? rastro : t);
+        expect([rastro, ...(await http(503, nCT++))]).toEqual([rastro, 'pendente', false]);
+        delete c.aoResponder;
+      }
+    });
+
     test('emissão normal: a do serviço também libera o número, e sem resposta não se imprime', async () => {
       const c = await cenario();
       c.sim.definirParalisacao('108', 'MT');

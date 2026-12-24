@@ -136,7 +136,9 @@ guardar viagem-22 autorizado
 depois: autorizado | mesma chave: true
 ```
 
-**Só imprima com `podeImprimir: true`, e guarde o PDF e o XML que você imprimiu.** `podeImprimir` só é `true` na chamada que gravou o CT-e, quando a SEFAZ não respondeu ou respondeu sem julgar o documento: serviço parado (108 e 109), consumo indevido (678) ou erro não catalogado (999). Em todo `retomar` e em todo novo `emitir` da mesma `ref` ele é `false`, e a reimpressão sai do PDF guardado.
+**Só imprima com `podeImprimir: true`, e guarde o PDF e o XML que você imprimiu.** `podeImprimir` só é `true` na chamada que gravou o CT-e, quando a SEFAZ não respondeu (sem rede, tempo esgotado, ou HTTP 502, 503 ou 504 sem código dela) ou respondeu sem julgar o documento: serviço parado (108 e 109), consumo indevido (678) ou erro não catalogado (999). Em todo `retomar` e em todo novo `emitir` da mesma `ref` ele é `false`, e a reimpressão sai do PDF guardado.
+
+**Confira na retomada todo CT-e impresso sem resposta.** A SEFAZ pode ter recusado, e a recusa ter se perdido no caminho. Se ela aparecer com a carga na estrada, veja [se o off-line for recusado](#se-o-off-line-for-recusado).
 
 Na primeira resposta, qualquer outra recusa volta como `recusado`: a carga não sai, os bytes deixam o store e o número está livre. Na retomada, com a carga na estrada, o emissor guarda os bytes quando a recusa não é do documento: credenciamento, NF-e que ainda não chegou à SEFAZ, código desconhecido. O desfecho vem `pendente`, com o `cStat`, e `retomar` transmite o mesmo XML. Só a recusa que esse XML nunca vence volta como `recusado`, e aí os bytes saem do store.
 
