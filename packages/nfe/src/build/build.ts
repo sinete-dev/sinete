@@ -1299,6 +1299,18 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   const saida = (entrada.dhSaiEnt === undefined ? dhEmi : formatarDh(entrada.dhSaiEnt, offset)).slice(0, 10);
   regrasDaOperacao(entrada, { nfce, finNFe: finNFeIn, saida }, issues);
   referencias(entrada, { finNFe: finNFeIn, semReferencia: nfce || tipo2, cUF }, issues);
+  // YA02a-10 (NT 2020.006 v1.31, obrigatória nos modelos 55 e 65). A NFC-e confere os pagamentos em `conferirNfce`.
+  if (!nfce) {
+    entrada.pagamento?.detPag.forEach((p, n) => {
+      if (p.tPag === '99' && (p.xPag ?? '').trim() === '') {
+        issues.add(
+          `pagamento.detPag[${n}].xPag`,
+          'campo_obrigatorio',
+          'pagamento com tPag 99 (outros) descreve o meio em xPag (NT 2020.006, YA02a-10, rejeição 441)',
+        );
+      }
+    });
+  }
   // Texto e tamanho dos campos de texto pelo tipo do PL, com o caminho da entrada (ADR 0011); o campo que outra
   // conferência já recusou fica só com a ocorrência dela.
   // Em homologação, o nome do destinatário e, na NFC-e e na Tipo 2, a descrição do primeiro item são as literais da E04-20

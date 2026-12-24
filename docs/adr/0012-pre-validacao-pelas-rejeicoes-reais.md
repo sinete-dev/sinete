@@ -214,6 +214,10 @@ O segundo lote da NT 2025.002 v1.60 passa a conferir os grupos que o PL_010i tro
 
 A data exige todas as leituras de fuso: a nota emitida na virada só é recusada quando seria recusada em qualquer uma.
 
+## Descrição do pagamento 99 (24/12/2026)
+
+- **YA02a-10 (441):** `tPag` 99 (outros) sem `xPag`, em `pagamento.detPag[n].xPag`, na NF-e modelo 55. A NT 2020.006 v1.31 traz a regra como obrigatória nos modelos 55 e 65, sem exceção. A YA02a-20 (442, `xPag` com outro meio de pagamento) está publicada com o efeito "XXX", sem recusa, e fica fora.
+
 ## A barreira da recusa repetida (656)
 
 A regra do consumo indevido conta a mesma NF-e com a mesma rejeição. Reenviar a mesma nota depois de uma rejeição que só depende dela dá sempre a mesma rejeição; depois de uma que depende do cadastro da SEFAZ (203, 230), pode passar, se a causa foi resolvida fora da nota. O emissor conta as recusas iguais e barra o reenvio só a partir de um limite:

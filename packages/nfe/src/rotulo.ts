@@ -117,6 +117,7 @@ const CAMPOS: Readonly<Record<string, string>> = {
   placa: 'Placa',
   RNTC: 'RNTC',
   tPag: 'Meio de pagamento',
+  xPag: 'Descrição do meio de pagamento',
   vPag: 'Valor do pagamento',
   vTroco: 'Troco',
   card: 'Cartão',
