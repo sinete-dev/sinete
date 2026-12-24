@@ -105,25 +105,25 @@ No documento impresso antes da autorização (NFC-e e MDF-e off-line, formulári
 | 280 a 285 | trocar o certificado de quem transmite |
 | 410 (244 no MDF-e) | conferir o endereço configurado ou a transmissão |
 | 203, 781, 179 | regularizar o emitente na SEFAZ ou na Receita |
-| 164, 240, 257 (NF-e), 682, 912 e 916 (MDF-e), E0038, E0039, E0119, E0231 e E0289 (NFS-e), no reenvio | regularizar o emitente, ou esperar o convênio do município. O primeiro envio ainda pode valer |
-| 504, 877 e 1321 (NF-e), no reenvio | esperar a data chegar, ou uma pessoa decidir |
-| 163, 228, 239, 291, 293, 294, 317, 322, 376, 463, 488, 505, 569, 704 e 977 (NF-e e NFC-e), 228, 239, 291, 293, 294, 518, 519, 520 e 579 (MDF-e), E0001, E0050, E0068, E0070, E0072, E0074 e E0076 (NFS-e), no reenvio | uma pessoa decidir: o reenvio chegou tarde ou com a situação mudada, mas o primeiro envio pode ter chegado antes. Leve ao atendimento, como abaixo |
+| 164, 240, 257 (NF-e), 682, 912 e 916 (MDF-e), E0038, E0039, E0119, E0231 e E0289 (NFS-e), no reenvio | regularizar o emitente, ou esperar o convênio do município. Não segure: o primeiro envio ainda pode valer, e a retomada precisa continuar consultando |
+| 504, 797, 877, 1160 e 1321 (NF-e), no reenvio | esperar a data chegar, ou uma pessoa decidir |
+| 163, 228, 239, 291, 293, 294, 317, 322, 376, 463, 488, 505, 569, 704 e 977 (NF-e e NFC-e), 228, 239, 291, 293, 294, 518, 519, 520, 525 e 579 (MDF-e), E0001, E0050, E0068, E0070, E0072, E0074 e E0076 (NFS-e), no reenvio | uma pessoa decidir: o reenvio chegou tarde ou com a situação mudada, mas o primeiro envio pode ter chegado antes. Leve ao atendimento, como abaixo |
 | 114 (NF-e em SVC) e E0046 (NFS-e que substitui outra) | uma pessoa decidir: esperar não resolve. Leve ao atendimento, como abaixo |
 | 468 | registrar o EPEC, ou esperar a UF recebê-lo |
 | 462, 611, 662, 686, 712 (MDF-e) | encerrar o MDF-e anterior, ou incluir os documentos nele |
 | 528, 655, 671, 675 (MDF-e) | autorizar antes o documento da carga, ou esperar a SEFAZ recebê-lo |
 
-Quando falta uma ação, segure o documento até ela acontecer. Mais de 30 rejeições iguais do mesmo documento podem bloquear todas as emissões do emitente por até uma hora (MOC 7.0 Anexo I, item 4.3.1; MOC MDF-e, item 8.2). Com `registrarRecusa` e `recusaRecente` [no store](store-sql.md#lembrar-recusas-opcional), o `retomarPendentes` se contém sozinho: depois de 10 rejeições, tenta o documento a cada 8 horas, o que dá até 30 envios em 168 horas, e conta as esperas em `adiadas`. O serviço paralisado (108 e 109) não entra nessa conta. `emitir` e `retomar(ref)` enviam na hora, então os cliques somam. Sem os dois métodos no store, a retomada repete de hora em hora e passa das 30 em pouco mais de um dia.
+Quando falta uma ação num documento impresso antes da autorização, segure-o até ela acontecer. Mais de 30 rejeições iguais do mesmo documento podem bloquear todas as emissões do emitente por até uma hora (MOC 7.0 Anexo I, item 4.3.1; MOC MDF-e, item 8.2). Com `registrarRecusa` e `recusaRecente` [no store](store-sql.md#lembrar-recusas-opcional), o `retomarPendentes` se contém sozinho: depois de 10 rejeições, tenta o documento a cada 8 horas, o que dá até 30 envios em 168 horas, e conta as esperas em `adiadas`. O serviço paralisado (108 e 109) não entra nessa conta. `emitir` e `retomar(ref)` enviam na hora, então os cliques somam. Sem os dois métodos no store, a retomada repete de hora em hora e passa das 30 em pouco mais de um dia.
 
-Segurar continua melhor, porque avisa quem resolve e não gasta tentativas. Não dependa do `aoAlertar` para isso: ele é chamado uma vez por gravação, e a vez pode ter ido para um 108 durante a queda. Olhe o desfecho de cada tentativa no `usarEmissor`, e também o do primeiro `emitir`:
+Nesses documentos, segurar continua melhor, porque avisa quem resolve e não gasta tentativas. Se um envio deles ficou sem resposta, consulte a chave antes de segurar. Em emissão normal, na SVC e na NFS-e, o `pendente` quer dizer que um envio anterior ainda pode ser autorizado: avise quem resolve, mas deixe a retomada consultar. Não dependa do `aoAlertar` para isso: ele é chamado uma vez por gravação, e a vez pode ter ido para um 108 durante a queda. Olhe o desfecho de cada tentativa no `usarEmissor`, e também o do primeiro `emitir`:
 
 ```ts
 import { type EmissorRetomavel, retomarPendentes } from 'sinete/emissor';
 
-const ESPERAM_ACAO: Partial<Record<string, readonly string[]>> = {
-  nfe: ['164', '179', '203', '240', '257', '468', '781'], // NF-e e NFC-e
-  mdfe: ['203', '462', '528', '611', '655', '662', '671', '675', '682', '686', '712', '912', '916'],
-  nfse: ['E0038', 'E0039', 'E0119', 'E0231', 'E0289'],
+// Só o documento impresso antes da autorização: a forma de emissão é o 35º dígito da chave.
+const ESPERAM_ACAO: Partial<Record<string, { tpEmis: string; cStat: readonly string[] }>> = {
+  nfe: { tpEmis: '2459', cStat: ['179', '203', '468', '781'] }, // NF-e e NFC-e
+  mdfe: { tpEmis: '2', cStat: ['203', '462', '528', '611', '655', '662', '671', '675', '686', '712'] },
 };
 
 const resumo = await retomarPendentes({
@@ -133,7 +133,8 @@ const resumo = await retomarPendentes({
       fn({
         retomar: async (ref, opcoes) => {
           const d = await emissor.retomar(ref, opcoes);
-          if (d?.tipo === 'pendente' && d.cStat !== undefined && ESPERAM_ACAO[registro.tipo]?.includes(d.cStat)) {
+          const espera = ESPERAM_ACAO[registro.tipo];
+          if (d?.tipo === 'pendente' && d.cStat && espera?.tpEmis.includes(d.id.charAt(34)) && espera.cStat.includes(d.cStat)) {
             await segurar(registro.tipo, ref, d.cStat);
           }
           return d;
