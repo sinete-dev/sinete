@@ -54,6 +54,28 @@ describe('regime normal', () => {
     expect(m.infCte.vPrest.vRec).toBe('4250.50');
   });
 
+  test('até 28/02/2027 o total leva o IBS e a CBS, e o valor a receber fica no preço do serviço', async () => {
+    const em = (iso: string): Partial<MontarCteOpcoes> => ({
+      tempo: contextoDeTempo({ emissao: relogioFixo(iso) }),
+    });
+    const valores = async (iso: string, e: DadosCte): Promise<(string | undefined)[]> => {
+      const { vPrest, imp } = (await montado(e, em(iso))).infCte;
+      return [vPrest.vRec, imp.vTotDFe];
+    };
+    const e = com(INTEGRAL);
+    expect(await valores('2026-12-31T10:00:00-04:00', e)).toEqual(['4250.50', '4250.50']);
+    expect(await valores('2027-01-01T00:00:00-04:00', e)).toEqual(['4250.50', '4355.50']);
+    expect(await valores('2027-02-28T23:59:59-04:00', e)).toEqual(['4250.50', '4355.50']);
+    expect(await valores('2027-03-01T00:00:00-04:00', e)).toEqual(['4355.50', '4355.50']);
+    expect((await montado(e, em('2027-01-15T10:00:00-04:00'))).infCte.imp.IBSCBS?.gIBSCBS).toMatchObject({
+      gIBSUF: { pIBSUF: '0.05', vIBSUF: '0.50' },
+      gIBSMun: { pIBSMun: '0.05', vIBSMun: '0.50' },
+      gCBS: { pCBS: '10.40', vCBS: '104.00' },
+    });
+    const informado = { ...e, prestacao: { vTPrest: '4250.50', vRec: '4355.50' } };
+    expect(await valores('2027-01-15T10:00:00-04:00', informado)).toEqual(['4355.50', '4355.50']);
+  });
+
   test('a partir de 2027 o total e o valor a receber levam o IBS e a CBS', async () => {
     const em = '2029-03-10T10:00:00-04:00';
     const aliquotas = comAliquotasInformadas(aliquotasOficiais(), [

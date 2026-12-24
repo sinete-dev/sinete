@@ -31,7 +31,7 @@ import type { Emissao, TipoDeChave } from './documentos.ts';
 import { CTE_ANTERIOR, conferirChave, NFE, unidades } from './documentos.ts';
 import { conferirFinalidadeNaContingencia, montarSubstituicao } from './finalidade.ts';
 import type { IbsCbsMontado } from './ibscbs.ts';
-import { montarIbsCbs } from './ibscbs.ts';
+import { montarIbsCbs, tributosCobrados } from './ibscbs.ts';
 import { montarIcms, montarIcmsUfFim } from './icms.ts';
 import { MODAIS, modalDoGrupo, montarModal } from './modal.ts';
 import { conferirOQueSeLe, LIDOS_NO_SIMPLIFICADO, semNulos } from './obrigatorios.ts';
@@ -229,13 +229,17 @@ function montarValores(
     readonly valores: ValoresDaPrestacao;
     readonly ib: IbsCbsMontado | undefined;
   }[],
-  { somaTributos, totalConhecido }: { readonly somaTributos: boolean; readonly totalConhecido: boolean },
+  {
+    dhEmi,
+    somaTributos,
+    totalConhecido,
+  }: { readonly dhEmi: string; readonly somaTributos: boolean; readonly totalConhecido: boolean },
 ): { readonly det: readonly Obj[]; readonly total: Obj } {
   const texto = (v: Decimal | undefined): string | undefined =>
     v === undefined ? undefined : formatarDecimal(v, D1302);
   const completos = itens.map(({ base, valores, ib }) => {
     const vTot = somaTributos && ib !== undefined ? valores.vPrest.add(ib.tributos) : valores.vPrest;
-    return { base, valores, ib, vTot, vRec: valores.vRec ?? vTot };
+    return { base, valores, ib, vTot, vRec: valores.vRec ?? (tributosCobrados(dhEmi) ? vTot : valores.vPrest) };
   });
   const [vTPrest, vTotDFe] = [somar(completos, (i) => i.valores.vPrest), somar(completos, (i) => i.vTot)];
   const vTRec = somar(completos, (i) => i.vRec);
@@ -367,7 +371,7 @@ export async function montarCteSimplificado(
     ctx,
     itens.map((i, n) => ({ ...i, ib: tributos.itens[n] })),
     // Com o IBS e a CBS errados ou faltando, o total que os soma é desconhecido.
-    { somaTributos, totalConhecido: !somaTributos || (tributos.conhecidos && !parcial) },
+    { dhEmi, somaTributos, totalConhecido: !somaTributos || (tributos.conhecidos && !parcial) },
   );
   const { icms, icmsUfFim, vTotTrib, infAdFisco } = entrada.impostos;
   const respTec = entrada.respTec ?? opcoes.respTec;

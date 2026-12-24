@@ -131,6 +131,16 @@ describe('documento', () => {
     if (Bun.which('xmllint') !== null) expect(xmllint(m.xml).join('\n')).toMatch(/^[^\n]*Signature[^\n]*$/);
   });
 
+  test('até 28/02/2027 o valor a receber fica no preço do serviço, e o total leva o IBS e a CBS', async () => {
+    const valores = async (em: string): Promise<(string | undefined)[]> => {
+      const ibsCbs = { CST: '000', cClassTrib: '000001', vBC: '3000.00' };
+      const { vPrest, imp } = (await osMontado(pessoas({ impostos: { ...impostos, ibsCbs } }), {}, em)).infCte;
+      return [vPrest.vRec, imp.vTotDFe];
+    };
+    expect(await valores('2027-02-28T23:59:59-04:00')).toEqual(['3000.00', '3315.00']);
+    expect(await valores('2027-03-01T00:00:00-04:00')).toEqual(['3315.00', '3315.00']);
+  });
+
   test.skipIf(Bun.which('xmllint') === null)(
     'o xmllint aceita os três serviços assinados',
     async () => {

@@ -34,7 +34,7 @@ import {
   SO_DO_NORMAL,
   tpCTeDaEntrada,
 } from './finalidade.ts';
-import { montarIbsCbs } from './ibscbs.ts';
+import { montarIbsCbs, tributosCobrados } from './ibscbs.ts';
 import { montarIcms, montarIcmsUfFim } from './icms.ts';
 import { MODAIS, modalDaEntrada, montarModal, montarMultimodais } from './modal.ts';
 import { conferirOQueSeLe, LIDOS_NO_COMPLEMENTAR, LIDOS_NO_NORMAL, semNulos } from './obrigatorios.ts';
@@ -86,15 +86,18 @@ export function lerValores(ctx: Ctx, entrada: { readonly prestacao: Prestacao })
   return { vTPrest, componentes };
 }
 
-/** `vTotDFe` é o total da prestação e, a partir de 2027, o IBS e a CBS (NT 2026.004, item 4). */
+/**
+ * `vTotDFe` é o total da prestação e, a partir de 2027, o IBS e a CBS (NT 2026.004, item 4). O `vRec` que falta segue o
+ * total, menos enquanto os dois tributos são só destaque (`tributosCobrados`): aí é o preço do serviço.
+ */
 export function montarPrestacao(
   ctx: Ctx,
   { prestacao: p }: { readonly prestacao: Prestacao },
   { vTPrest, componentes }: Valores,
   vTotDFe: Decimal,
-  totalConhecido: boolean,
+  { dhEmi, totalConhecido }: { readonly dhEmi: string; readonly totalConhecido: boolean },
 ): Obj {
-  const vRec = ctx.num(p.vRec, 'prestacao.vRec', D1302) ?? vTotDFe;
+  const vRec = ctx.num(p.vRec, 'prestacao.vRec', D1302) ?? (tributosCobrados(dhEmi) ? vTotDFe : vTPrest);
   if (totalConhecido && vRec.cmp(vTotDFe) > 0) {
     ctx.issues.regra('prestacao.vRec', 'valor_divergente', 'o valor a receber passa do total do documento', [
       'G048',
@@ -206,7 +209,7 @@ export async function montarCte(dados: DadosCte, opcoes: MontarCteOpcoes): Promi
     exped: participantes.atores.expedidor?.grupo,
     receb: participantes.atores.recebedor?.grupo,
     dest: participantes.atores.destinatario?.grupo,
-    vPrest: montarPrestacao(ctx, entrada, valores, vTotDFe, totalConhecido),
+    vPrest: montarPrestacao(ctx, entrada, valores, vTotDFe, { dhEmi, totalConhecido }),
     imp: clean({
       ICMS: montarIcms(ctx, icms, 'impostos.icms'),
       vTotTrib: ctx.texto(vTotTrib, 'impostos.vTotTrib', D1302),

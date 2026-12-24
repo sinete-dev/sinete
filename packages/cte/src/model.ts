@@ -165,7 +165,7 @@ export interface Prestacao {
   readonly vTPrest?: DecimalInput;
   /** Valor da prestação sem nenhum tributo (NT 2026.004). */
   readonly vTPrestLiq?: DecimalInput;
-  /** Valor a receber; padrão, o total do documento: a prestação e, a partir de 2027, o IBS e a CBS. */
+  /** Valor a receber; padrão, o valor da prestação e, a partir de 01/03/2027, o IBS e a CBS. */
   readonly vRec?: DecimalInput;
   readonly componentes?: readonly { readonly xNome: string; readonly vComp: DecimalInput }[];
 }
@@ -703,7 +703,7 @@ export type PrestacaoDoSimplificado = {
   readonly vPrest?: DecimalInput;
   /** Valor da prestação sem nenhum tributo (NT 2026.004). */
   readonly vPrestLiq?: DecimalInput;
-  /** Valor a receber; padrão, o da prestação e, a partir de 2027, o IBS e a CBS dela. */
+  /** Valor a receber; padrão, o da prestação e, a partir de 01/03/2027, o IBS e a CBS dela. */
   readonly vRec?: DecimalInput;
   readonly componentes?: Prestacao['componentes'];
   /** IBS e CBS desta prestação, com o local no fim dela (NT 2026.004, item 8). */
