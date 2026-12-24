@@ -57,6 +57,12 @@ function somasDe(parcelas: readonly Decimal[]): Decimal[] {
   return somas;
 }
 
+/** FCP próprio do item. Com diferimento, o `vFCP` é o cheio e o `vFCPEfet` é o devido, ao contrário do `vICMS`, já líquido. */
+function fcpDevido(icms: Grupo): Decimal {
+  const grupo = Object.values(icms ?? {})[0] as Grupo;
+  return opcional(grupo, 'vFCPEfet') ?? decimal(grupo, 'vFCP');
+}
+
 /** A parte do IS cobrada por unidade de medida. O leiaute obriga `vBCIS` e `pIS`, então o só por unidade vem com `pIS` zero. */
 function isPorUnidade(is: Grupo): Decimal {
   if (decimal(is, 'adRemIS').isZero()) return Decimal.ZERO;
@@ -91,7 +97,8 @@ export function entradaDoValorFinal(det: TNFe_infNFe_det, contexto: ContextoDoVa
 
   // O PIS e a Cofins ainda saem em 2027 no fornecimento de antes da transição (`indTransicao408`). A ST deles soma por fora.
   const noPreco = [
-    ...['vICMS', 'vICMSMono', 'vFCP'].map((k) => somaCampo(imposto.ICMS, k)),
+    ...['vICMS', 'vICMSMono'].map((k) => somaCampo(imposto.ICMS, k)),
+    fcpDevido(imposto.ICMS as Grupo),
     ...['vICMSUFDest', 'vFCPUFDest'].map((k) => decimal(imposto.ICMSUFDest as Grupo, k)),
     decimal(imposto.ISSQN as Grupo, 'vISSQN'),
     somaCampo(imposto.PIS, 'vPIS'),
@@ -109,8 +116,10 @@ export function entradaDoValorFinal(det: TNFe_infNFe_det, contexto: ContextoDoVa
   const vII = decimal(imposto.II as Grupo, 'vII');
   const mono = basesDaMonofasia(somado?.gIBSCBSMono as Grupo);
   const semIs = (v: Decimal): Decimal => v.minus(vIS);
+  // No IS só por unidade, o `vBCIS` é obrigatório no leiaute e não é base de nada.
+  const vBCIS = is === undefined || decimal(is, 'pIS').isZero() ? undefined : decimal(is, 'vBCIS');
   const bases = [
-    ...(is === undefined || decimal(is, 'pIS').isZero() || vIS.isZero() ? [] : [decimal(is, 'vBCIS')]),
+    ...(vBCIS === undefined || vIS.isZero() ? [] : [vBCIS]),
     ...(regular.isZero() ? [] : [semIs(baseIbsCbs)]),
     ...mono.devido.filter((m) => !m.valor.isZero()).map((m) => semIs(m.base)),
   ].map((b) => b.minus(vII));
@@ -121,7 +130,7 @@ export function entradaDoValorFinal(det: TNFe_infNFe_det, contexto: ContextoDoVa
   const descontoForaDaBase = bases.length > 0 && bases.every((b) => casa(b, bruto) && !casa(b, bruto.minus(vDesc)));
 
   const todas = [
-    ...(is === undefined ? [] : [decimal(is, 'vBCIS')]),
+    ...(vBCIS === undefined ? [] : [vBCIS]),
     ...(somado?.gIBSCBS === undefined ? [] : [semIs(baseIbsCbs)]),
     ...[...mono.devido.map((m) => m.base), ...mono.reten].map(semIs),
   ];

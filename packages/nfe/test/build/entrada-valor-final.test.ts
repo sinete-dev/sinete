@@ -393,6 +393,28 @@ describe('leitura do item', () => {
     expect(ler(d).fora).toBe(true);
   });
 
+  test('ICMS diferido: do FCP só sai o que é devido', async () => {
+    const com = (pDif: string) =>
+      produto(
+        { vUnCom: '100', vFrete: '20' },
+        { CST: '51', orig: '0', pICMS: '18', pDif, pFCP: '2', pFCPDif: pDif } as Item['impostos']['icms'],
+        {},
+      );
+    const itens = await finais([com('100')], {}, { destinatario: DEST_CONTRIBUINTE });
+    expect(itens.map((i) => i.vFrete?.liquido.toFixed(2))).toEqual(['20.00']);
+    // Metade diferida: 10,80 de ICMS e 1,20 de FCP em 120,00.
+    const metade = await finais([com('50')], {}, { destinatario: DEST_CONTRIBUINTE });
+    expect(metade.map((i) => i.vFrete?.liquido.toFixed(2))).toEqual(['18.00']);
+  });
+
+  test('IS só por unidade: o vBCIS não é base, e o desconto recebe a parte dele', () => {
+    const is = { vBCIS: '100.00', pIS: '0.0000', adRemIS: '1.00', qTrib: '20', vIS: '20.00' };
+    const g = { ...REGULAR, gIBSCBS: gIBSCBS('60.00', '0.03', '0.06', '10.40', '6.24') };
+    const e = entradaDoValorFinal(det({ vDesc: '60.00' }, { IS: is, IBSCBS: g }), CTX);
+    expect(e.maiorBase?.toFixed(2)).toBe('40.00');
+    expect(texto(valoresFinais(e))).toMatchObject({ prod: '132.60', vDesc: ['60.00', '66.30'] });
+  });
+
   test('a parte por unidade não passa do IS do item', () => {
     // 1,00 × 9 daria 9,00, mais que os 5,00 do item.
     const d = det({}, { IBSCBS: REG, IS: { ...IS, qTrib: '9' } });
