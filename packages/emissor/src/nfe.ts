@@ -11,7 +11,14 @@
  */
 
 import type { Denegado, Recusado, Uf } from '@sinete/core';
-import { contextoDeTempo, ErroDeConfiguracao, ErroDeValidacao, REGIMES_DA_VIRADA, ufPorCUf } from '@sinete/core';
+import {
+  contextoDeTempo,
+  ErroDeConfiguracao,
+  ErroDeValidacao,
+  REGIMES_DA_VIRADA,
+  regimeNaData,
+  ufPorCUf,
+} from '@sinete/core';
 import { descendentes, lerXml, textoDe } from '@sinete/core/xml';
 import type {
   AutorDocumento,
@@ -540,7 +547,10 @@ export function perfilNfe(
       if (
         virada !== undefined &&
         (virada.recusasPelaNt.length > 0 ||
-          (REGIMES_DA_VIRADA[virada.regime].CBS === 2026 && virada.itensNaoConferidos.length > 0))
+          // Até 28/02/2027 a NT aceita as alíquotas de 2026 (v1.62). Depois, a operação do período emitida com elas é recusada.
+          (regimeNaData(r.valor.dhEmi.slice(0, 10)) === undefined &&
+            REGIMES_DA_VIRADA[virada.regime].CBS === 2026 &&
+            virada.itensNaoConferidos.length > 0))
       ) {
         ctx.logger?.warn('emissor: NF-e montada num regime que a NT 2025.002 publicada ainda pode recusar', {
           chave: r.valor.chave,

@@ -177,7 +177,7 @@ Os códigos que podem ir na nota, todos a partir de fatos geradores de 01/01/202
 - **Compra de bem usado.** Na nota de entrada, `condicional: true` no tributo leva o valor a `vCredPresCondSus`, o crédito que só se usa na revenda. A CBS aceita desde 2027 e o IBS só em 2033 (UB126-10). Até lá, a tabela exige o grupo do IBS e a regra não aceita a condição suspensiva nele. As fontes não dizem que percentual usar nesse caso, então confirme com a contabilidade. A nota de entrada com crédito fora da condição suspensiva traz o aviso `credito_presumido_a_conferir`.
 - **Devolução de mercadoria.** Nenhuma regra diz se a nota de devolução repete o crédito da origem, e o estorno tem evento próprio (211114, NT 2026.011). O sinete monta a nota como você informar, com o aviso `credito_presumido_a_conferir`.
 - **Base do ICMS.** Com `ibsCbsNaBaseDoIcms: true`, entra na base o IBS já deduzido, com o aviso `icms_com_ibs_deduzido`. Se no seu estado o valor deduzido também entra, informe o `vBC` do ICMS.
-- **Compra governamental.** A dedução é sobre o IBS que fica no item. Quando o comprador é da União, a partir de 2027 não sobra IBS, e o crédito que deduz é recusado.
+- **Compra governamental.** A dedução é sobre o IBS que fica no item. Na venda à União emitida a partir de 01/03/2027 não sobra IBS, e o crédito que deduz é recusado. Até 28/02/2027, ficam 0,05% e 0,05%, com o redutor.
 - **Zona Franca, saldo devedor.** O crédito do art. 450 sobre o saldo devedor do IBS (`gCredPresIBSZFM`) é outro grupo. Veja [Grupos já apurados](#grupos-já-apurados).
 
 ## Crédito presumido por evento
@@ -405,7 +405,7 @@ const classificacao: ClassificacaoIbsCbs = {
 | 2027 e 2028 | percentual (`gIBSMonoAdValorem`) | por unidade (`gCBSMonoAdRem`) |
 | a partir de 2029 | por unidade (`gIBSMonoAdRem`) | por unidade (`gCBSMonoAdRem`) |
 
-De 01/01 a 28/02/2027, a CBS segue o `regimeDaVirada`: por unidade no padrão e no `'2027'`, por percentual no `'2026'` e no `'misto'`. A NT pede a forma por unidade nesses meses, e a nota montada por percentual lista em `virada.recusasPelaNt` as duas regras que poderiam recusá-la (UB95a-20 e UB100-10).
+De 01/01 a 28/02/2027, a CBS segue o `regimeDaVirada`: por unidade no padrão e no `'2027'`, por percentual no `'2026'` e no `'misto'`. As duas regras que exigem a forma por unidade (UB95a-20 e UB100-10) só começam em produção em 01/03/2027 (NT 2025.002 v1.62). A homologação já as confere, e lá a nota montada por percentual as lista em `virada.recusasPelaNt`.
 
 - **Mistura de biocombustível (620004 e 620005).** Informe `mistura` com o percentual do produto (`pBio`) e o obrigatório (`pBioObrig`). O sinete calcula a quantidade da diferença a partir do `qTrib`. Tire o `pBioObrig` da tabela oficial (IT 2025.004) com `misturaObrigatoria(cProdANP, dia)`, de `sinete/ibs-cbs`: desde 01/08/2026, 32% na gasolina comum e 25% na premium.
   - **Grupos.** Em cada tributo vão o retido (`gMonoRet`) e a diferença (`gpBioDiferenca`), no lugar do `gMonoPadrao`. Veja o exemplo abaixo.
@@ -462,20 +462,21 @@ A fonte é a NT 2026.008 v1.02 (novembro de 2026): na introdução, `vProd` é o
 
 A nota destaca as alíquotas de 2027, e o cliente ainda não paga por elas. A cobrança começaria em 01/01/2027 (LC 214/2025), e o Supremo Tribunal Federal (STF) a adiou para 01/03/2027 na ADI 8.053 (decisão de 21/12/2026, sujeita ao referendo do Plenário). Em 23/12/2026, o Comitê Gestor do IBS e a Receita Federal publicaram um [comunicado conjunto](https://www.gov.br/fazenda/pt-br/canais_atendimento/imprensa/notas-conjuntas/comite-gestor-do-IBS-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria): desde 01/01/2027, o destaque leva CBS de 10,4% e IBS de 0,1%, com os redutores, como teste e "sem incidência ou recolhimento" até 28/02/2027. O regime é escolhido num valor só:
 
-| `regimeDaVirada` | CBS | IBS da UF e do Município | Somam no `vNFTot` | O que o texto da NT v1.61 recusa na nota comum |
-| --- | --- | --- | --- | --- |
-| `'2027-sem-soma'` (padrão) | 10,4% | 0,05% e 0,05% | não | nada |
-| `'2027'` | 10,4% | 0,05% e 0,05% | sim | nada |
-| `'2026'` | 0,9% | 0,1% e 0% | não | 1026 (UB18-10), 1036 (UB37-10) e 1037 (UB56-20) |
-| `'misto'` | 0,9% | 0,05% e 0,05% | não | 1037 (UB56-20) |
+| `regimeDaVirada` | CBS | IBS da UF e do Município | Somam no `vNFTot` |
+| --- | --- | --- | --- |
+| `'2027-sem-soma'` (padrão) | 10,4% | 0,05% e 0,05% | não |
+| `'2027'` | 10,4% | 0,05% e 0,05% | sim |
+| `'2026'` | 0,9% | 0,1% e 0% | não |
+| `'misto'` | 0,9% | 0,05% e 0,05% | não |
 
-**Não somar é leitura do sinete.** Ela se apoia no comunicado, e não na NT:
+**As alíquotas dos quatro passam.** A [NT 2025.002 v1.62](https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=jSbrC2dPO8M=), de 24/12/2026, aceita as de 2026 e as de 2027 na nota emitida até 28/02/2027.
 
-- **A favor:** se o tributo não incide, somá-lo faria o cliente pagar 110,50 por uma venda de 100,00. Nenhuma regra em produção em janeiro e fevereiro recusa o total sem a soma.
-- **Contra:** o comunicado não fala do total. A NT 2026.008 v1.02 diz, na página 4, que o `vItem` leva "o valor total do item, incluindo todos os tributos", e a NT 2025.002 v1.61, no grupo W34, que IBS e CBS "devem ser adicionados ao valor total da NF". A regra que confere a soma (VB01-10, rejeição 1105) só abre exceção para 2025 e 2026, e ainda não tem data para começar.
-- **O sinal de mudança é a 1105.** Se ela aparecer, a SEFAZ passou a exigir a soma. Mude para o `'2027'`, que cobra os tributos do cliente.
+**A NT manda não somar.** Pela observação 2 do cronograma da v1.62, até 28/02/2027 os valores de IBS e CBS "não devem compor o valor a pagar, nem ser cobrados ou repassados ao adquirente". É o que o padrão faz, e o `'2027'` contraria esse texto. Outras partes das normas ainda não acompanharam:
 
-Nada disso foi provado com uma nota enviada à SEFAZ. Situação conferida em 24/12/2026. O comunicado promete ajustar as normas técnicas, então deixe a opção na sua configuração. Se a SEFAZ recusar a nota com 1026, 1036, 1037 ou 1105, veja [como trocar o regime](trocar-regime-da-virada.md).
+- **O leiaute e a regra do total.** A NT 2026.008 v1.02 diz, na página 4, que o `vItem` leva "o valor total do item, incluindo todos os tributos", e a NT 2025.002 v1.62, no grupo W34, que IBS e CBS "devem ser adicionados ao valor total da NF". A regra que confere a soma (VB01-10, rejeição 1105) só abre exceção para 2025 e 2026, e ainda não tem data para começar.
+- **Nenhuma regra em produção em janeiro e fevereiro recusa o total sem a soma.** Se a 1105 aparecer, a SEFAZ passou a exigi-la. Só o `'2027'` soma, e ele cobra os tributos do cliente.
+
+Nada disso foi provado com uma nota enviada à SEFAZ. Situação conferida em 24/12/2026. As normas ainda podem mudar, então deixe a opção na sua configuração. Se a SEFAZ recusar a nota com 1026, 1036, 1037 ou 1105, veja [como trocar o regime](trocar-regime-da-virada.md).
 
 ```ts
 import { criarEmissorNfe } from 'sinete/emissor/nfe';
@@ -491,13 +492,13 @@ const nfe = await criarEmissorNfe({
 ```
 
 - **O valor vale para a nota inteira.** Cálculo, `vItem`, `vNFTot`, pagamento, troco, compra governamental, crédito presumido e regras da NT usam o mesmo regime. Fora de 01/01 a 28/02/2027, ele não muda nada.
-- **O `'2026'` e o `'misto'` ficam como reserva.** Eles destacam uma alíquota diferente da que o comunicado pede, e a nota montada traz o aviso `regime_fora_do_comunicado`. Servem se a SEFAZ passar a exigir a CBS de 0,9%. A UB18-10 e a UB37-10 trazem escrito o percentual do IBS de 2027, e a UB56-20 só pede a alíquota "vigente" da CBS: se a SEFAZ mudar só a tabela da CBS, a combinação que passa é a do `'misto'`.
+- **O `'2026'` e o `'misto'` ficam como reserva.** Eles destacam uma alíquota diferente da que o comunicado pede, e a nota montada traz o aviso `regime_fora_do_comunicado`. A NT v1.62 aceita os dois até 28/02/2027. Servem se a SEFAZ recusar a CBS de 10,4%.
 - **PIS e COFINS continuam até 28/02/2027,** em qualquer regime. O destaque da CBS de 10,4% não os substitui antes da cobrança.
-- **A montagem não recusa pelo regime.** O resultado traz `virada`, com o regime usado e, em `recusasPelaNt`, as rejeições de alíquota que o texto da NT prevê. O emissor avisa no log. Os itens com grupo pronto não são conferidos e saem em `itensNaoConferidos`. Com `recusasPelaNt` vazio, a nota ainda pode ser recusada por outro motivo.
+- **A montagem não recusa pelo regime.** O resultado traz `virada`, com o regime usado e, em `recusasPelaNt`, as rejeições de alíquota que o texto da NT prevê. Na emissão até 28/02/2027, a lista só traz a forma da CBS do combustível em homologação. O emissor avisa no log. Os itens com grupo pronto não são conferidos e saem em `itensNaoConferidos`. Com `recusasPelaNt` vazio, a nota ainda pode ser recusada por outro motivo.
 - **Devolução.** Ela segue a nota de origem, e não o regime de quem emite. Veja [Devolução e retorno](#devolução-e-retorno-alíquotas-da-nota-de-origem).
 - **Calculadora própria.** Ela recebe o regime em `nota.regimeDaVirada` e precisa segui-lo. Grupo com alíquotas de outro regime gera a ocorrência `ibscbs_regime_divergente`.
-- **Operação de fevereiro emitida em março.** O regime vale pelo fato gerador. A NT olha a emissão, e a recusa prevista sai em `recusasPelaNt`.
-- **Operação de dezembro emitida em janeiro.** O cálculo usa as alíquotas de 2026, e só o regime `'2026'` monta a nota. No padrão e nos outros, a montagem recusa, como a NT, que confere pela data da emissão. Passe `montagem: { regimeDaVirada: '2026' }` só nessa nota. A SEFAZ ainda pode recusá-la com 1026, 1036 ou 1037.
+- **Operação de fevereiro emitida em março.** O regime vale pelo fato gerador. A NT olha a emissão, e a partir de 01/03/2027 só aceita as alíquotas de 2027: no `'2026'` e no `'misto'`, a recusa prevista sai em `recusasPelaNt`.
+- **Operação de dezembro emitida em janeiro.** O cálculo usa as alíquotas de 2026, em qualquer regime, e a NT as aceita na emissão até 28/02/2027. A partir de 01/03/2027, a montagem recusa a nota, como a NT.
 - **Combustível com tributação monofásica.** No grupo pronto, a montagem compara só a forma da CBS com o regime: `gCBSMonoAdValorem` com a CBS de 2026, `gCBSMonoAdRem` com a de 2027. A forma trocada gera `ibscbs_regime_divergente`. Os valores e o IBS monofásico não são comparados, e quem calcula precisa conferi-los.
 - **Imposto Seletivo.** O destaque dele só começa em 01/03/2027, pelo comunicado. Não informe o grupo antes. O sinete não calcula o Imposto Seletivo nem o acrescenta: ele só sai se você o informar, e o `vIS` informado soma no total desde 01/01/2027, em qualquer regime.
 - **Nota de fevereiro para operação de março.** Vale o fato gerador: IBS e CBS somam no total, porque a operação já é cobrada. A de fevereiro emitida em março fica sem a soma, no padrão.

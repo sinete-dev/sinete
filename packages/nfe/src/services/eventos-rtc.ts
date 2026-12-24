@@ -104,10 +104,11 @@ export interface ItemPerdidoPeloFornecedor extends ItemPerdido {
 }
 
 /**
- * Eventos que o 110001 cancela na SVRS e cujo autor é uma empresa (P23-10). Ficam de fora o 211122, que é do Ambiente
- * Nacional, o 110300, da NT 2026.006, e os do Fisco.
+ * Eventos que o 110001 cancela na SVRS e cujo autor é uma empresa (NT 2026.011 v1.01, P23-10). Ficam de fora o 211122,
+ * que é do Ambiente Nacional, e os do Fisco. O sinete cancela o 110300 (NT 2026.006), mas não o emite.
  */
 export type EventoCancelavel =
+  | '110300'
   | '112120'
   | '112124'
   | '112130'
@@ -120,6 +121,7 @@ export type EventoCancelavel =
   | '211190';
 
 const CANCELAVEIS: ReadonlySet<string> = new Set<EventoCancelavel>([
+  '110300',
   '112120',
   '112124',
   '112130',

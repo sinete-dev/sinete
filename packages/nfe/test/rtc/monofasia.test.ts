@@ -88,8 +88,12 @@ describe('monofasia na classificação', () => {
       gCBSMonoAdValorem: { gMonoPadrao: { vBCMono: '6000', pAliqMonoCBS: '0.90' } },
     });
     const em = '2027-01-15T12:00:00-03:00';
-    const emRegime = async (n: DadosNfe, regimeDaVirada: '2026' | '2027') => {
-      const r = await montarNfe(n, { ...opcoesRtc(relogioFixo(em)), ambiente: 'producao', regimeDaVirada });
+    const emRegime = async (
+      n: DadosNfe,
+      regimeDaVirada: '2026' | '2027',
+      ambiente: 'homologacao' | 'producao' = 'homologacao',
+    ) => {
+      const r = await montarNfe(n, { ...opcoesRtc(relogioFixo(em)), ambiente, regimeDaVirada });
       return r.ok
         ? {
             total: r.valor.infNFe.total.vNFTot,
@@ -102,7 +106,9 @@ describe('monofasia na classificação', () => {
     expect(await emRegime(percentual, '2026')).toEqual({ total: '6000.00', nt: recusasNt, avisos: [[1]] });
     expect(await emRegime(nota('620001', PADRAO), '2027')).toEqual({ total: '6659.10', nt: [], avisos: [] });
     expect(await emRegime(percentual, '2027')).toEqual(['UB95a-20', 'UB100-10']);
-    expect(await emRegime(nota('620001', PADRAO), '2026')).toEqual(['UB95a-10', 'UB100-20']);
+    // Em produção, a UB95a-20 e a UB100-10 só começam em 01/03/2027 (v1.62). Na homologação, as outras duas não valem.
+    expect(await emRegime(percentual, '2026', 'producao')).toEqual({ total: '6000.00', nt: [], avisos: [[1]] });
+    expect(await emRegime(nota('620001', PADRAO), '2026', 'producao')).toEqual(['UB95a-10', 'UB100-20']);
   });
 
   test('diferença de mistura e cClassTrib sem grupo monofásico passam no schema', async () => {

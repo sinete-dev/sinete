@@ -40,7 +40,7 @@ const sim = comAliquotasInformadas(p, [{ tributo: 'CBS', valor: '8.8', motivo: '
 ### Estados
 
 - `oficial`: vem de lei ou ato publicado, com dispositivo legal e fonte. 2026: CBS 0,9%, IBS da UF 0,1%, IBS municipal 0% (LC 214/2025, arts. 343 e 346). 2027 e 2028: IBS da UF e municipal 0,05% cada (LC 214/2025, art. 344). 2027: CBS 10,4%, a referência de 10,5% da Resolução do Senado Federal 61/2026 menos 0,1 ponto percentual (LC 214/2025, art. 347).
-  - As datas são as da lei. De 01/01 a 28/02/2027, `regimeDaVirada` decide o que vale: `'2027-sem-soma'` (padrão: as alíquotas de 2027, do comunicado conjunto do CGIBS e da Receita Federal de 23/12/2026, fora do total da nota), `'2027'` (as mesmas, no total), `'2026'` ou `'misto'` (CBS de 2026 e IBS de 2027). Neste pacote, `'2027-sem-soma'` e `'2027'` dão o mesmo resultado, porque o total é da montagem da nota. `calcular`, `calcularEm`, `validar`, `dataset.em` e os provedores recebem o valor à parte, e precisa ser o mesmo em todos. A definição está em `REGIMES_DA_VIRADA`, do `@sinete/core`. `validar` não acusa o regime escolhido e devolve em `recusasPelaNt` o que o texto da NT v1.61 recusaria.
+  - As datas são as da lei. De 01/01 a 28/02/2027, `regimeDaVirada` decide o que vale: `'2027-sem-soma'` (padrão: as alíquotas de 2027, do comunicado conjunto do CGIBS e da Receita Federal de 23/12/2026, fora do total da nota), `'2027'` (as mesmas, no total), `'2026'` ou `'misto'` (CBS de 2026 e IBS de 2027). Neste pacote, `'2027-sem-soma'` e `'2027'` dão o mesmo resultado, porque o total é da montagem da nota. `calcular`, `calcularEm`, `validar`, `dataset.em` e os provedores recebem o valor à parte, e precisa ser o mesmo em todos. A definição está em `REGIMES_DA_VIRADA`, do `@sinete/core`. `validar` não acusa o regime escolhido e devolve em `recusasPelaNt` o que o texto da NT v1.62 recusaria: na emissão até 28/02/2027, ela aceita as alíquotas de 2026 e as de 2027.
 - `informada`: informada pelo usuário com motivo obrigatório (`comAliquotasInformadas`, ou `aliquotasInformadas` no item do `@sinete/ibs-cbs/calcular`). O cálculo que usa uma delas sai marcado como simulado.
 - `desconhecida`: ainda não publicada (CBS de 2028, que espera a resolução do Senado para o ano, e tudo de 2029 em diante). Nunca vira zero: quem precisa do número recebe `ErroAliquotaDesconhecida` (`ibscbs_aliquota_desconhecida`).
 
@@ -94,7 +94,7 @@ roc.total.IBSCBSTot.vBCIBSCBS; // '1000.00'
 
 ## Regras de validação da NT 2025.002 (`@sinete/ibs-cbs/validar`)
 
-Regras de validação da NT 2025.002-RTC v1.61 (grupos UB e W da NF-e e da NFC-e) que dá para conferir sem o banco da SEFAZ, como funções puras. Cada regra tem o id da NT, o cStat de rejeição (cruzado com o `@sinete/rejeicoes`), os modelos, a implantação por ambiente e a fonte. Serve para conferir um XML lido de fora ou a saída do `@sinete/ibs-cbs/calcular`, e é o segundo oráculo do motor no que a Calculadora da RFB não calcula.
+Regras de validação da NT 2025.002-RTC v1.62 (grupos UB e W da NF-e e da NFC-e) que dá para conferir sem o banco da SEFAZ, como funções puras. Cada regra tem o id da NT, o cStat de rejeição (cruzado com o `@sinete/rejeicoes`), os modelos, a implantação por ambiente e a fonte. Serve para conferir um XML lido de fora ou a saída do `@sinete/ibs-cbs/calcular`, e é o segundo oráculo do motor no que a Calculadora da RFB não calcula.
 
 ```ts
 import { relogioFixo, contextoDeTempo } from '@sinete/core';
@@ -107,7 +107,7 @@ const report = validar(doc, {
   tempo: contextoDeTempo({ emissao: relogioFixo('2026-10-10T12:00:00-03:00') }),
   ambiente: 'producao',
 });
-report.violacoes; // [{ regra: 'UB35-10', cStat: '1041', item: 1, message: '...', fonte: 'NT 2025.002 v1.61, UB35-10' }]
+report.violacoes; // [{ regra: 'UB35-10', cStat: '1041', item: 1, message: '...', fonte: 'NT 2025.002 v1.62, UB35-10' }]
 ```
 
 ### O que confere
