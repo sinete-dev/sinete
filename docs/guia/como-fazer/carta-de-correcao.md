@@ -30,7 +30,9 @@ else agendarNovaTentativa(chave, r.motivo);
 O emissor trata a falta de resposta e a duplicidade de evento pela consulta da chave, e nunca conclui pelo `cStat` sozinho:
 
 - **Sem resposta** (tempo esgotado, conexão caída): o emissor consulta a chave. Se a SEFAZ registrou a CC-e com o mesmo `nSeqEvento` e o mesmo `xCorrecao`, o desfecho é `registrado` com `recuperado: true`. Se a consulta não mostra o evento, o desfecho é `pendente` com `motivo: 'sem-resposta'` e o erro do pedido em `causa`: tente de novo com o mesmo sequencial e o mesmo texto.
-- **Rejeição 573 ou 580** (evento já registrado): a mesma consulta decide. A correção registrada com o mesmo texto volta como `registrado` com `recuperado: true`; se a sequência já tem outro texto, o desfecho é `recusado` com o 573, e a próxima CC-e leva o `nSeqEvento` seguinte.
+- **Rejeição 573, 580 ou 999** (o evento pode já estar registrado): a mesma consulta decide. A correção registrada com o mesmo texto volta como `registrado` com `recuperado: true`; se a sequência já tem outro texto, o desfecho é `recusado` com o 573, e a próxima CC-e leva o `nSeqEvento` seguinte. Se a consulta mostra a nota autorizada, sem essa sequência, ela pode estar atrasada, e o desfecho é `pendente`: repita com o mesmo `nSeqEvento` e o mesmo texto. Não avance o sequencial.
+
+**O evento não passa pelo store.** A retomada não o procura, e nenhum alerta sai. Quem recebe `pendente` precisa guardar o pedido e chamar de novo, com os mesmos dados, até vir `registrado` ou `recusado`.
 
 Sem o emissor, a mesma recuperação está em `recuperarEventoRegistrado`, do `sinete/nfe`. Com o sequencial, ela devolve só o evento dessa sequência; sem ele, o de maior sequencial.
 

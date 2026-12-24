@@ -170,11 +170,11 @@ const pool = criarPoolDeEmissores({
 |---|---|---|---|
 | emitir, retomar, assinar | `emitir(ref, DadosNfe)` ou `{ nfe, montagem }` | `emitir(ref, DadosMdfe)` ou `{ mdfe, montagem }` | `emitir(ref, DadosDps)`, `substituir(ref, dps)` |
 | consultar | `consultar(chave, xml?, { signal }?)` | `consultar(chave, xml?, { signal }?)` | `consultar(chave, { signal }?)` |
-| cancelar | com recuperação: sem `nProt`, pela consulta; sem resposta, 573 ou 580, confirma pela consulta (`recuperado: true`) | idem, com 631 | sem resposta ou E0840, confirma pelo evento 101101 na Sefin (`recuperado: true`) |
+| cancelar | com recuperação: sem `nProt`, pela consulta; sem resposta, 573, 580 ou 999, confirma pela consulta (`recuperado: true`) | idem, com 631 ou 999 | sem resposta ou E0840, confirma pelo evento 101101 na Sefin (`recuperado: true`) |
 | outros eventos | `cartaCorrecao`, com a mesma recuperação, pela sequência e pelo texto | `encerrar`, com a mesma recuperação, pelo município | pelo `cliente` |
 | PDF | `pdf(nfeProc)`, `pdfCancelado(nfeProc, procEventoNFe)` | `pdf(mdfeProc)`, `pdfCancelado(mdfeProc, procEventoMDFe)` | `pdf(nfse)`, `pdfCancelado(nfse, evento)` e `pdfPorChave(chave)`: o DANFSe v2 local |
 
-`cancelar`, `cartaCorrecao` e `encerrar` devolvem um `DesfechoEvento` (`registrado`, `recusado`, `pendente`) e nunca concluem pelo `cStat` sozinho: 573, 580 e E0840 dizem que algo foi registrado, não que foi este evento; a prova é o evento na consulta (`recuperarEventoRegistrado` do pacote do documento, `consultarEventos` na NFS-e).
+`cancelar`, `cartaCorrecao` e `encerrar` devolvem um `DesfechoEvento` (`registrado`, `recusado`, `pendente`) e nunca concluem pelo `cStat` sozinho: 573, 580 e E0840 dizem que algo foi registrado, não que foi este evento; a prova é o evento na consulta (`recuperarEventoRegistrado` do pacote do documento, `consultarEventos` na NFS-e). Com um desses códigos ou com o 999, e a consulta mostrando o documento autorizado sem o evento, o desfecho é `pendente`. O evento não passa pelo store: a retomada não o procura, e quem recebe `pendente` chama de novo com os mesmos dados.
 
 `assinar(entrada)` monta e assina sem gravar nem usar a rede (roda no browser). `cliente` é o cliente completo do documento, com o mesmo transporte e signer, para o resto.
 
