@@ -6,8 +6,9 @@ import { aliquotasOficiais, comAliquotasInformadas } from '@sinete/ibs-cbs/aliqu
 import { calcularEm } from '@sinete/ibs-cbs/calcular';
 import type { Regra } from '@sinete/ibs-cbs/validar';
 import { datasetEmbarcado } from '@sinete/ibs-cbs-dados/embarcado';
-import type { Item, PedidoIbsCbsItem, PedidoIbsCbsNota } from '../../src/index.ts';
+import type { Item, MontarNfeOpcoes, PedidoIbsCbsItem, PedidoIbsCbsNota } from '../../src/index.ts';
 import { calculadoraIbsCbs, carregarDatasetEmbarcado, Decimal, localDaOperacao, montarNfe } from '../../src/index.ts';
+import type { Local } from './helpers.ts';
 import { LOCAIS, notaRtc, opcoesRtc } from './helpers.ts';
 
 const dataset = datasetEmbarcado();
@@ -398,6 +399,34 @@ describe('calculadoraIbsCbs', () => {
     };
     expect(await de2026('2027-01-15T12:00:00-03:00')).toEqual([]);
     expect(await de2026('2027-03-22T12:00:00-03:00')).toEqual(['UB118a-30']);
+  });
+
+  test('a data do cálculo é a do dhEmi, no fuso da UF: 23h30 no Amazonas ainda é o dia anterior', async () => {
+    const montar = async (local: Local, quando: string, opcoes: Partial<MontarNfeOpcoes> = {}) => {
+      const r = await montarNfe(notaRtc(local, [{ CST: '000', cClassTrib: '000001', base: '1000.00' }]), {
+        ...opcoesRtc(relogioFixo(quando)),
+        ambiente: 'producao',
+        ...opcoes,
+      });
+      if (!r.ok) throw new Error(JSON.stringify(r.ocorrencias));
+      const campo = (t: string) => new RegExp(`<${t}>([^<]*)`).exec(r.valor.xml)?.[1];
+      return [campo('dhEmi'), campo('pCBS'), campo('vNFTot')];
+    };
+    const am = LOCAIS.AM;
+    expect(await montar(am, '2026-12-31T23:30:00-04:00')).toEqual(['2026-12-31T23:30:00-04:00', '0.90', '1000.00']);
+    expect(await montar(am, '2027-01-01T00:00:00-04:00')).toEqual(['2027-01-01T00:00:00-04:00', '10.40', '1105.00']);
+    // O mesmo instante em São Paulo já é janeiro.
+    expect(await montar(LOCAIS.SP, '2026-12-31T23:30:00-04:00')).toEqual([
+      '2027-01-01T00:30:00-03:00',
+      '10.40',
+      '1105.00',
+    ]);
+    // O fuso informado no montarNfe vale para o dhEmi e para o cálculo.
+    expect(await montar(am, '2026-12-31T23:30:00-04:00', { deslocamentoMin: -180 })).toEqual([
+      '2027-01-01T00:30:00-03:00',
+      '10.40',
+      '1105.00',
+    ]);
   });
 
   test('regime do IBS e da CBS e inscrição na Suframa do emitente chegam às regras', async () => {
