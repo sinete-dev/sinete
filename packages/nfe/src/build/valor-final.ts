@@ -29,6 +29,12 @@ export interface ItemDoValorFinal {
   readonly vUnComFinal: Decimal | undefined;
   /** O tributo foi calculado sem abater o desconto: o final do desconto fica igual ao desconto. */
   readonly descontoForaDaBase: boolean;
+  /**
+   * A maior base dos tributos por fora (IBS, CBS, monofasia ad valorem e IS), sem o próprio IS. Acima do dobro do valor
+   * cobrado (importação com desconto quase total, fornecimento simbólico), ela não tem relação com o item: o tributo fica
+   * todo no produto, como no DANFE (`packages/da/src/comercial.ts`), para não multiplicar o desconto nem o frete.
+   */
+  readonly maiorBase: Decimal | undefined;
 }
 
 export type ValoresFinais = {
@@ -64,7 +70,8 @@ export function valoresFinais(item: ItemDoValorFinal): ValoresFinais {
   const bruto = sum([vProd, ...(['vFrete', 'vSeg', 'vOutro'] as const).map((k) => item[k] ?? Decimal.ZERO)]);
   const cobrado = bruto.minus(item.vDesc ?? Decimal.ZERO);
   const base = item.descontoForaDaBase ? bruto : cobrado;
-  const repartido = item.tributos.minus(item.noProduto);
+  const semRelacao = !item.descontoForaDaBase && item.maiorBase?.gt(cobrado.times(2)) === true;
+  const repartido = semRelacao ? Decimal.ZERO : item.tributos.minus(item.noProduto);
   const presentes = PARCELAS.flatMap((nome) => {
     const original = item[nome];
     // A parcela zero não vai ao XML, e o grupo dela também não.
@@ -153,6 +160,15 @@ export function conferirValoresFinais(
     }
     if (final.lt(p.vProd))
       recusar('vProdFinal', 'combinacao_invalida', 'vProdFinal é menor que vProd (I11f-20, rejeição 1371)');
+  } else if (p.vUnComFinal !== undefined && !p.qCom.isZero()) {
+    // Só com o preço, o vProdFinal sai da multiplicação, como em `valoresFinais`.
+    const calculado = centavos(p.qCom.times(p.vUnComFinal));
+    if (calculado.lt(p.vProd))
+      recusar(
+        'vUnComFinal',
+        'combinacao_invalida',
+        `qCom × vUnComFinal, ${calculado}, é menor que vProd, ${p.vProd} (I11f-20, rejeição 1371)`,
+      );
   }
   for (const nome of PARCELAS) {
     const [descricao, [semOriginal, liquidoMaior, finalMenor]] = REGRAS[nome];

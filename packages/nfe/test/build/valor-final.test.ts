@@ -17,7 +17,7 @@ type Entrada = {
   vProdLiq?: string;
 } & {
   [K in (typeof NOMES)[number]]?: string;
-} & { vUnComFinal?: string; descontoForaDaBase?: boolean };
+} & { vUnComFinal?: string; maiorBase?: string; descontoForaDaBase?: boolean };
 
 function calcular({ q = '1', un, somam = '0', noProduto = '0', dentro = '0', ...e }: Entrada): ValoresFinais {
   const opt = (v: DecimalInput | undefined) => (v === undefined ? undefined : dec(v));
@@ -34,6 +34,7 @@ function calcular({ q = '1', un, somam = '0', noProduto = '0', dentro = '0', ...
     dentroDoPreco: dec(dentro),
     vProdLiq: opt(e.vProdLiq),
     vUnComFinal: opt(e.vUnComFinal),
+    maiorBase: opt(e.maiorBase),
     descontoForaDaBase: e.descontoForaDaBase === true,
   };
   const r = valoresFinais(item);
@@ -145,6 +146,21 @@ describe('valores finais e líquidos do item', () => {
     expect(texto(calcular(grande)).vDesc).toEqual(['0.00', '90.00']);
   });
 
+  test('base sem relação com o valor do item: o tributo fica todo no produto, como no DANFE', () => {
+    // Importação com desconto quase total: base de 154,00 (com o II de 144,00) para 10,00 cobrados.
+    const importado = { un: '1000', vDesc: '990', somam: '16.02', maiorBase: '154' };
+    expect(texto(calcular(importado))).toEqual({ un: '1016.02', prod: '1016.02', vDesc: ['990.00', '990.00'] });
+    // Produto simbólico com a base no valor de mercado: o frete fica como informado.
+    const simbolico = { un: '1', vFrete: '10', somam: '11.44', maiorBase: '110' };
+    expect(texto(calcular(simbolico))).toEqual({ un: '12.44', prod: '12.44', vFrete: ['10.00', '10.00'] });
+    // Até o dobro do valor cobrado, a repartição é a de sempre. O desconto fora da base não entra nesta regra.
+    const dobro = { un: '100', vDesc: '10', somam: '9.44' };
+    expect(texto(calcular({ ...dobro, maiorBase: '180' })).vDesc).toEqual(['10.00', '11.05']);
+    expect(texto(calcular({ ...dobro, maiorBase: '180.01' })).vDesc).toEqual(['10.00', '10.00']);
+    const fora = { un: '100', vDesc: '60', vFrete: '20', somam: '12', maiorBase: '130', descontoForaDaBase: true };
+    expect(texto(calcular(fora))).toMatchObject({ vFrete: ['20.00', '22.00'], vDesc: ['60.00', '60.00'] });
+  });
+
   test('quantidade zero com o preço informado: o valor vem do produto, e não da multiplicação', () => {
     const r = calcular({ q: '0', un: '100', vProd: '100', somam: '10', vUnComFinal: '110' });
     expect(texto(r)).toEqual({ un: '110', prod: '110.00' });
@@ -242,6 +258,16 @@ describe('conferência dos valores informados', () => {
   test('C4: valor final menor que o do produto', () => {
     expect(recusas({ vUnComFinal: '99.99', vProdFinal: '99.99' })).toEqual(['vProdFinal 1371']);
     expect(recusas({ vUnComFinal: '100', vProdFinal: '100' })).toEqual([]);
+  });
+
+  test('C4 só com o preço final: o valor sai da multiplicação e passa pela mesma regra', () => {
+    expect(recusas({ vUnComFinal: '99.99' })).toEqual(['vUnComFinal 1371']);
+    expect(recusas({ vUnComFinal: '99.99' }, '4')).toEqual(['vUnComFinal 1371']);
+    expect(recusas({ vUnComFinal: '100' })).toEqual([]);
+    // 3 × 33,333 = 99,999, que arredonda para o vProd.
+    expect(recusas({ qCom: '3', vUnComFinal: '33.333' })).toEqual([]);
+    // Com quantidade zero o valor não sai da multiplicação.
+    expect(recusas({ qCom: '0', vUnComFinal: '99.99' })).toEqual([]);
   });
 
   test('C5: líquido ou final sem a parcela', () => {
