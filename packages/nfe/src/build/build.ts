@@ -277,7 +277,8 @@ export interface AvisoNfe {
    * ela creditaria ao comprador um tributo que a venda não cobrou.
    *
    * `simples_entrada_a_conferir`: a partir de 01/03/2027, nota de entrada do optante com grupos que não são os da tabela do
-   * regime. A NT só a define para o fornecimento. A importação (CFOP 3xxx) fica fora do Simples Nacional e não avisa.
+   * regime. A NT só a define para o fornecimento. A importação (CFOP 3xxx) fica fora do Simples Nacional: avisa quando
+   * traz o `gTribSN` ou vem sem a tributação regular.
    *
    * `devolucao_a_conferir`: devolução ou retorno de nota de outro emitente, de 01/03/2027 em diante, com o IBS e a CBS
    * calculados. O regime de quem emitiu a origem não está na nota: confira os grupos no XML dela. O grupo pronto não avisa.
