@@ -34,11 +34,21 @@ Se os seus testes montam um desfecho `pendente` à mão, acrescente `podeImprimi
 
 ## Antes de atualizar
 
-**Suba a faixa e os pacotes juntos.** Quem fixou `^0.9.1` não recebe a 0.10. Se você também importa `@sinete/*` direto, atualize todos na mesma instalação: com duas cópias do `@sinete/nfe`, a compilação falha.
+**Suba a faixa e os pacotes juntos.** Quem fixou `^0.9.1` não recebe a 0.10. Se você também importa `@sinete/*` direto, atualize todos na mesma instalação: com duas cópias do `@sinete/nfe`, a compilação falha. O simulador `@sinete/sefaz-sim` não vem no `sinete`: se os seus testes o usam, passe-o para a `^0.5.0` junto. O 0.4.2 ainda funciona com a 0.10, mas instala uma segunda cópia do `@sinete/core`.
 
 **Atualize todos os processos que usam o mesmo store antes de voltar a emitir,** inclusive os de retomada. Um processo na 0.9.1 pode pegar a nota que o novo deixou `pendente`, tratar a resposta como `recusado` e apagar o XML, sem alerta. As tabelas são as mesmas, então nada impede as duas versões de rodarem juntas.
 
+**Se o seu store é SQL, mude a limpeza da tabela de recusas para 30 dias.** A receita da 0.9.1 apagava as linhas de `transmissao_recusa` com mais de 1 dia. A retomada da 0.10 usa essa conta para espaçar as tentativas e para avisar uma vez só do número preso:
+
+```sql
+DELETE FROM transmissao_recusa WHERE recusada_em < now() - interval '30 days';
+```
+
+Com a limpeza de 1 dia, nenhuma nota se perde nem sai duas vezes, porque o XML fica em outra tabela. Mas o aviso `reenvio-recusado` se repete a cada dia, e a nota recusada por consumo indevido (656) é reenviada mais vezes: 34 em três dias, contra 17, com a retomada de hora em hora no simulador. Mais de 30 rejeições iguais podem bloquear o emitente (MOC 7.0, Anexo I, item 4.3.1). O store da receita antiga continua servindo. Se o seu driver é o `postgres` ou o do Bun, veja também o `$6::text::jsonb` em [Store em SQL](store-sql.md).
+
 **Não volte para a 0.9.1 com notas pendentes no store.** O caminho seguro é resolver os pendentes na 0.10 antes. Se precisar voltar com algum, pare a emissão e a retomada e guarde uma cópia dos XML. Na 0.9.1, não religue a retomada nem chame `emitir` ou `retomar` com essas `ref`, e não libere o número delas por um `recusado`. Confira as chaves no portal da SEFAZ e volte à 0.10 para resolvê-las.
+
+**A nota que a 0.9.1 deixou `pendente` sai como foi montada.** A 0.10 a retoma e envia o mesmo XML, sem refazer a conta. Uma nota de janeiro ou fevereiro montada pela 0.9.1 soma IBS e CBS no total: a de 100,00, com base de 82,00, é autorizada por 108,61. Se isso acontecer, veja [o que fazer com a nota que cobrou IBS e CBS indevidos](trocar-regime-da-virada.md#nota-autorizada-que-cobrou-ibs-e-cbs-indevidos).
 
 ## Antes de 01/01/2027
 
@@ -49,8 +59,36 @@ Se os seus testes montam um desfecho `pendente` à mão, acrescente `podeImprimi
 ## Antes de 01/03/2027
 
 - **Simples Nacional sem o regime regular e MEI: não use `classificacao`.** Ela monta a tributação comum, e o comprador paga por ela, sem aviso. Informe o grupo pronto, ou nenhum no MEI. Veja [o que informar em cada caso](ibs-cbs.md#simples-nacional-quando-informar-o-grupo).
-- **O caixa cobra o `vNFTot`.** IBS e CBS passam a somar no total. Na NFC-e, o pagamento e o troco são conferidos contra ele.
+- **O caixa cobra o `vNFTot`.** IBS e CBS passam a somar no total. Na NFC-e, o pagamento e o troco são conferidos contra ele. Veja [como saber o total antes de cobrar](#saber-o-total-antes-de-cobrar).
 - **ICMS.** A nota sem `ibsCbsNaBaseDoIcms` traz o aviso `icms_sem_ibs_cbs`. A escolha é sua, com a contabilidade. Veja [IBS e CBS na base do ICMS](ibs-cbs.md#ibs-e-cbs-na-base-do-icms).
+
+### Saber o total antes de cobrar
+
+Monte a nota uma vez só para ler o total, com `pagamentoIgualTotal: true`. Nada é assinado nem enviado. O `vPag` que você passar é ignorado, e a entrada leva um só `detPag`, mesmo que o cliente vá dividir o pagamento.
+
+```ts
+import { contextoDeTempo, relogioDoSistema } from 'sinete/core';
+import { type DadosNfe, type MontarNfeOpcoes, montarNfe } from 'sinete/nfe';
+
+declare const venda: DadosNfe;
+// As mesmas opções que o emissor recebe em `montagem`: regimeDaVirada, ibsCbsNaBaseDoIcms.
+declare const montagem: Pick<MontarNfeOpcoes, 'regimeDaVirada' | 'ibsCbsNaBaseDoIcms'>;
+
+const previa = await montarNfe(
+  { ...venda, pagamento: { detPag: [{ tPag: '01', vPag: '0.00' }] } },
+  {
+    ...montagem,
+    ambiente: 'producao',
+    tempo: contextoDeTempo({ emissao: relogioDoSistema }),
+    pagamentoIgualTotal: true,
+  },
+);
+if (!previa.ok) throw new Error(previa.ocorrencias.map((o) => o.mensagem).join('; '));
+const { ICMSTot, vNFTot } = previa.valor.infNFe.total;
+const aCobrar = vNFTot ?? ICMSTot.vNF; // sem IBS, CBS nem IS, a nota não tem vNFTot
+```
+
+Depois de receber, emita com os pagamentos de verdade. Se a data virar entre a prévia e a emissão, o total pode mudar, e a NFC-e paga a menos é recusada na montagem.
 
 ## Desfechos do emissor
 
@@ -78,6 +116,8 @@ Se os seus testes montam um desfecho `pendente` à mão, acrescente `podeImprimi
 
 O padrão continua o 1.01. Para ligar o 1.02, atualize primeiro o pacote em todos os processos que usam o mesmo store, inclusive os de retomada. Só depois, em outro deploy, passe `versaoLeiaute: '1.02'`. Um processo antigo poderia descartar uma nota que a Sefin aceitou.
 
+**No 1.01 também há um aviso novo.** A DPS com competência a partir de 01/10/2026 e sem `ibsCbs` escreve `ibs_cbs_ausente` no log a cada emissão. A nota sai igual. Veja [quem já precisa informar o grupo](nfse.md#ibs-e-cbs).
+
 ## ICMS-ST do Simples Nacional
 
 Vale para os CSOSN 201, 202, 203 e para o 900 com substituição tributária e sem ICMS próprio. Até a 0.9.1, quando faltava `st.vICMSDeducaoST`, a retenção calculada saía sem abater o ICMS da operação própria, maior do que o devido. Agora a montagem recusa com `campo_obrigatorio` até você informar a dedução ou a retenção.
@@ -97,9 +137,22 @@ Vale para os CSOSN 201, 202, 203 e para o 900 com substituição tributária e s
 - **Se você já calcula a retenção,** informe `st.vICMSST`. Ela vai como veio, e só é recusada quando passa da retenção sem abatimento.
 - **Na 0.9.1,** informe `st.vICMSDeducaoST`. O campo já existe e dá o mesmo resultado.
 
+## Retenção do ICMS monofásico (CST 15)
+
+**A retenção calculada diminuiu, e o total da nota diminui junto.** Em alguns combustíveis, o `vICMSMonoReten` que o sinete calcula leva agora o fator 0,3333, como pede a regra N41-20 (NT 2023.001 v1.60). Até a 0.9.1 saía o valor cheio, que a SEFAZ recusa com a 964. Muda em qualquer data de emissão, e a nota não traz aviso.
+
+| Diesel B S10 (ANP 820101034), 1.000 litros a 5,00 | Na 0.9.1 | Na 0.10 |
+| --- | --- | --- |
+| `vICMSMonoReten`, com `adRemICMSReten` de 1,1200 | 1.120,00 | 373,30 |
+| `vNF` | 6.120,00 | 5.373,30 |
+
+- **Códigos ANP com o fator:** 420102004, 420102005, 420105001, 820101003, 820101011, 820101012, 820101013, 820101026, 820101027, 820101032, 820101033 e 820101034. Nos outros, a conta não mudou.
+- **Confira o que você calcula fora do sinete:** o boleto, a fatura e o `vPag` precisam seguir o `vNF` novo.
+- **Se você informa o `vICMSMonoReten`,** ele continua saindo como veio, mesmo sem o fator.
+
 ## Quando informar o `vBC`
 
-**Nestes dois casos, sem o `vBC` informado, o valor sai errado.** A 0.10 não muda isso, a montagem não avisa, e não achamos regra da SEFAZ que confira a base. Vale também para a 0.9.1.
+**Nos casos da tabela, sem o `vBC` informado, o valor sai errado.** A 0.10 não muda isso, a montagem não avisa, e não achamos regra da SEFAZ que confira a base. Vale também para a 0.9.1.
 
 | Caso | O que informar | Sem informar |
 | --- | --- | --- |
