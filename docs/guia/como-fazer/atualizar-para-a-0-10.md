@@ -48,7 +48,10 @@ Com a limpeza de 1 dia, nenhuma nota se perde nem sai duas vezes, porque o XML f
 
 **Não volte para a 0.9.1 com notas pendentes no store.** O caminho seguro é resolver os pendentes na 0.10 antes. Se precisar voltar com algum, pare a emissão e a retomada e guarde uma cópia dos XML. Na 0.9.1, não religue a retomada nem chame `emitir` ou `retomar` com essas `ref`, e não libere o número delas por um `recusado`. Confira as chaves no portal da SEFAZ e volte à 0.10 para resolvê-las.
 
-**A nota que a 0.9.1 deixou `pendente` sai como foi montada.** A 0.10 a retoma e envia o mesmo XML, sem refazer a conta. Uma nota de janeiro ou fevereiro montada pela 0.9.1 soma IBS e CBS no total: a de 100,00, com base de 82,00, é autorizada por 108,61. Se isso acontecer, veja [o que fazer com a nota que cobrou IBS e CBS indevidos](trocar-regime-da-virada.md#nota-autorizada-que-cobrou-ibs-e-cbs-indevidos).
+**A nota que a 0.9.1 deixou `pendente` sai como foi montada.** A 0.10 a retoma e envia o mesmo XML, sem refazer a conta. Uma nota de janeiro ou fevereiro de 2027 montada pela 0.9.1 soma IBS e CBS no total: a de 100,00, com base de 82,00, leva 108,61 no `vNFTot`. Por isso, atualize antes de 01/01/2027. Se já houver uma dessas pendente:
+
+- **NF-e (modelo 55):** pode ser autorizada por 108,61. Veja [o que fazer com a nota que cobrou IBS e CBS indevidos](trocar-regime-da-virada.md#nota-autorizada-que-cobrou-ibs-e-cbs-indevidos).
+- **NFC-e, inclusive a off-line já impressa:** paga por 100,00, a SEFAZ a recusa com a 865 (YA03-10), ou com a 869 se houve troco. Ela continua `pendente`, com o número preso, e esperar não resolve. Veja [o pendente que espera uma ação](retomada.md#o-pendente-que-espera-uma-ação).
 
 ## Antes de 01/01/2027
 
@@ -150,7 +153,7 @@ Vale para os CSOSN 201, 202, 203 e para o 900 com substituição tributária e s
 | `vNF` | 6.120,00 | 5.373,30 |
 
 - **Códigos ANP com o fator:** 420102004, 420102005, 420105001, 820101003, 820101011, 820101012, 820101013, 820101026, 820101027, 820101032, 820101033 e 820101034. Nos outros, a conta não mudou.
-- **Confira o que você calcula fora do sinete:** o boleto, a fatura e o `vPag` precisam seguir o `vNF` novo.
+- **Confira o que você calcula fora do sinete:** o boleto, a fatura e o `vPag` precisam seguir o total novo da nota, que é o `vNFTot`, ou o `vNF` na nota sem IBS, CBS e IS.
 - **Se você informa o `vICMSMonoReten`,** ele continua saindo como veio, mesmo sem o fator.
 
 ## Quando informar o `vBC`
