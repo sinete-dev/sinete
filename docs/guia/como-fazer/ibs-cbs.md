@@ -42,7 +42,7 @@ const nfe = await criarEmissorNfe({ pfx, senha, ambiente: 'homologacao', store, 
 - **Zona Franca de Manaus e áreas de livre comércio.** `classificacao.gALCZFMCBS` zera a CBS da operação entre empresas da mesma área e informa a que valeria fora dela. O emitente precisa do `ISUFEmit`.
 - **Transição do art. 408.** `classificacao.indTransicao408: '1'` zera a CBS do fornecimento ainda tributado pelo PIS e pela Cofins.
 - **Monofasia de combustíveis (CST 620).** Informe `classificacao.gIBSCBSMono` no lugar do `vBC`. Veja a seção seguinte.
-- **Perda em estoque.** Na nota de débito 07, use a CST 410 com o `cClassTrib` 410030 ou 410029, `vBC: '0'` (que não sai no XML) e `classificacao.gEstornoCred`, com os valores estornados (`vIBSEstCred` e `vCBSEstCred`) e o dia da perda (`dPerda`, `AAAA-MM-DD`).
+- **Perda em estoque.** Na nota de débito 07, use a CST 410 e `vBC: '0'` (que não sai no XML). Com crédito de IBS e CBS a estornar, o `cClassTrib` é 410030, com `classificacao.gEstornoCred`: os valores estornados (`vIBSEstCred` e `vCBSEstCred`) e o dia da perda (`dPerda`, `AAAA-MM-DD`). Quando a perda só estorna ICMS, o `cClassTrib` é 410029, sem `gEstornoCred`, que a SEFAZ recusa nele a partir de 22/03/2027 (rejeição 1172).
 - **Diferimento (CST 510 e 515).** Informe em `classificacao.gDif` o percentual de cada tributo. Veja [Diferimento](#diferimento).
 - **Crédito presumido.** Informe em `classificacao.gCredPresOper` o código, a base e os percentuais. Veja [Crédito presumido](#crédito-presumido).
 - **Transferência de crédito, ajuste de competência e saldo devedor da Zona Franca.** Veja [Grupos já apurados](#grupos-já-apurados).
