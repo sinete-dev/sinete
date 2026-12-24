@@ -116,9 +116,10 @@ const SVC_SEM_SERVICOS = {
  * a URL delas, então o endpoint fica na tabela e o encerramento vai aqui: antes da data, o pedido ainda valia.
  */
 const INUTILIZACAO_ENCERRADA = {
-  ufs: ['AC', 'BA', 'SP'],
+  ufs: ['AC', 'BA'],
   desde: { producao: '2026-11-11', homologacao: '2026-11-11' },
   fonte: 'NT 2023.002 v1.02, itens 2.5 e 5.1 (regra I01a) e Histórico de Alterações / Cronograma',
+  nota: 'A NT cita também SP. A SEFAZ-SP avisa que o serviço da NF-e e o da NFC-e seguem disponíveis até março de 2027, sem dizer o dia (https://portal.fazenda.sp.gov.br/servicos/nfe, coletado em 23/12/2026). Por isso SP fica fora da lista, e quem responde é a SEFAZ.',
 } as const;
 
 function semServicosForaDaSvc<T extends { autorizadores: Record<string, Services> }>(p: T): T {
