@@ -199,7 +199,7 @@ if (r.tipo === 'autorizado') await gravarProc(r.valor.cteProc);
 
 - **Autorizador.** Sai da UF da chave. A chave com `tpEmis` 7 ou 8 vai à SVC da UF, na autorização e na consulta. `cteEndpoint` resolve os sete serviços publicados, inclusive os que o cliente ainda não chama.
 - **Ambiente.** O CT-e vai compactado, onde a política de hosts do transporte não vê o `tpAmb`. O `autorizar` confere antes e lança `ErroPolitica` se o documento for de outro ambiente.
-- **Envio sem resposta, 204 ou 539, e 570 na substituição.** Chame `resolverEnvioSemResposta` com os mesmos bytes e siga a `acao`: `concluida`, `reenviar`, `recusada`, `divergente`, `sem-prova` ou `indefinida`. Nunca gere outro `cCT` para o mesmo número. O 570 também é a resposta ao reenvio de uma substituição já autorizada: se a chave não consta, a `acao` é `recusada`. Se algum envio desses bytes ficou sem resposta, guarde o XML e consulte de novo, porque o primeiro ainda pode ser autorizado.
+- **Envio sem resposta, 204, 218, 539 ou 999, e 570 na substituição.** Chame `resolverEnvioSemResposta` com os mesmos bytes e siga a `acao`: `concluida`, `reenviar`, `recusada`, `divergente`, `sem-prova` ou `indefinida`. Nunca gere outro `cCT` para o mesmo número. O 570 também é a resposta ao reenvio de uma substituição já autorizada: se a chave não consta, a `acao` é `recusada`. Se algum envio desses bytes ficou sem resposta, guarde o XML e consulte de novo, porque o primeiro ainda pode ser autorizado.
 - **Rejeição.** Volta como `recusado`, com `cStat`, `xMotivo` e, nos códigos mais comuns, a `dica` do [catálogo](#rejeições).
 
 **O que só a SEFAZ prova.** Tudo aqui foi testado contra o simulador, que é nosso. Falta provar:
