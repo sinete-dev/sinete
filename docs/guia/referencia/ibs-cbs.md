@@ -46,6 +46,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `restringir`: Restrições oficiais na data do fato gerador de `opcoes.tempo`. `restringir(fatos: FatosDaOperacao, opcoes: RestringirOpcoes): readonly RestricoesDoItem[]`
 - `restringirEm`: Restrições oficiais numa visão já fixada numa data. `restringirEm(fatos: FatosDaOperacao, conteudo: ConteudoTributario): readonly RestricoesDoItem[]`
 - `sum`: Soma de uma lista (zero para lista vazia). `sum(valores: readonly Decimal[]): Decimal`
+- `uniaoSomaIbsNaCbsDoSimples`: No dia do fato gerador (`AAAA-MM-DD`), a compra da União (`tpEnteGov` 1) leva o IBS do Simples Nacional somado à CBS: `pIBSSN` zero e `pCBSSN` com as duas alíquotas efetivas (UB115c e UB115f). `uniaoSomaIbsNaCbsDoSimples(dia: string): boolean`
 - `validar`: `validar(documento: DocumentoDasRegras, opcoes: ValidarOpcoes): RelatorioDeValidacao`
 
 ### Classes

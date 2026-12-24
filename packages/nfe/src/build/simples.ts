@@ -34,6 +34,10 @@ interface Problema {
 const cbsNaoZero = (g: NonNullable<TTribNFe['gIBSCBS']>): boolean =>
   [g.gCBS.pCBS, g.gCBS.vCBS].some((v) => !Decimal.of(v).isZero());
 
+/** A tributação regular também zera a CBS: na suspensão (`gTribRegular`), na área incentivada e na transição do art. 408. */
+const zeroExplicado = (g: NonNullable<TTribNFe['gIBSCBS']>): boolean =>
+  g.gTribRegular !== undefined || g.gCBS.gALCZFMCBS !== undefined || g.gCBS.indTransicao408 !== undefined;
+
 /** O `gTribSN` da classificação para o pedido da calculadora, com o que o regime do emitente faz com o `gIBSCBS`. */
 export function simplesDoPedido(
   ctx: Ctx,
@@ -169,8 +173,12 @@ const semGrupo = (g: TTribNFe, regime: GruposDoRegime): boolean =>
   !monofasica(g) &&
   [g.gTribSN, g.gIBSCBS, g.gTransfCred, g.gAjusteCompet, g.gCredPresIBSZFM].every((x) => x === undefined);
 
-/** O item referencia, nele ou no cabeçalho, uma nota do próprio emitente: a devolução desfaz a venda dele. */
+/**
+ * O item referencia, nele ou no cabeçalho, uma nota do próprio emitente, e a mercadoria volta: a devolução desfaz a venda
+ * dele. Na saída, a nota própria referenciada é uma entrada, como a importação.
+ */
 function desfazVendaPropria(entrada: DadosNfe, n: number): boolean {
+  if (entrada.tpNF !== '0') return false;
   const proprio = raiz(entrada.emitente.CNPJ ?? entrada.emitente.CPF ?? '');
   const doItem = [entrada.itens[n]?.DFeReferenciado ?? []].flat() as DfeReferenciado[];
   const emitentes = [
@@ -211,7 +219,7 @@ function problemasDaImportacao(
   return [
     ...(g.gTribSN === undefined ? [] : [problema('gTribSN', 'a importação não leva o gTribSN')]),
     ...(tributado && g.gIBSCBS === undefined ? [problema('gIBSCBS', 'falta o gIBSCBS na importação')] : []),
-    ...(regime.cbsZerada && g.gIBSCBS !== undefined && !cbsNaoZero(g.gIBSCBS)
+    ...(regime.cbsZerada && g.gIBSCBS !== undefined && !cbsNaoZero(g.gIBSCBS) && !zeroExplicado(g.gIBSCBS)
       ? [problema('gIBSCBS.gCBS', 'a CBS da importação está zerada')]
       : []),
   ];
@@ -301,7 +309,7 @@ export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: Context
             {
               code: 'devolucao_a_conferir' as const,
               mensagem:
-                'IBS e CBS calculados pela tributação regular, e a nota de origem é de outro emitente: o item tem de repetir os grupos dela (NT 2026.005, item 2.4). Se o fornecedor é do Simples Nacional e o XML dele traz gTribSN, informe-o em classificacao.gTribSN, ou o grupo pronto em ibsCbs.grupo',
+                'IBS e CBS calculados pela tributação regular: o item tem de repetir os grupos da nota de origem (NT 2026.005, item 2.4), e esta nota não os mostra. Se o XML da origem traz gTribSN, como na compra de fornecedor do Simples Nacional, informe-o em classificacao.gTribSN, ou o grupo pronto em ibsCbs.grupo',
               itens: deOutroEmitente,
             },
           ]),

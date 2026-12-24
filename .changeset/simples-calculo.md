@@ -13,4 +13,5 @@ NF-e e NFC-e: o `gTribSN` do optante do Simples Nacional sai da classificação 
 - **Devolução e retorno por recusa** repetem a nota de origem: só `gTribSN`, só `vBC` ou os dois.
 - **Calculadora própria:** o pedido do item traz `gTribSN` e `tributacaoRegular` (`sem_grupo` ou `cbs_zerada`), e ela precisa segui-los.
 - **`@sinete/ibs-cbs/calcular`** aceita `simplesNacional` no item, e `@sinete/ibs-cbs/validar` confere os totais do `gTribSN`: W59h-10, W59h-20, W59i-10 e W59j-10, em produção desde 14/12/2026.
+- **Avisos da entrada e da devolução:** a CBS zero que a suspensão, a área incentivada ou a transição do art. 408 explica não avisa na importação do `CRT` 2, e a devolução da própria importação deixa de ser tratada como a de uma venda.
 - A falta do `gTribSN` num item classificado é apontada em `classificacao.gTribSN`.

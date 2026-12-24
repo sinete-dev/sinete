@@ -397,6 +397,42 @@ describe('fora da tabela 2.3', () => {
       ]);
     });
 
+    test('importação do CRT 2 com a CBS zero que a suspensão explica: não avisa', async () => {
+      const suspensa: IbsCbsItem = {
+        grupo: {
+          CST: '550',
+          cClassTrib: '550003',
+          gIBSCBS: {
+            ...CBS_ZERO,
+            gTribRegular: {
+              CSTReg: '000',
+              cClassTribReg: '000001',
+              pAliqEfetRegIBSUF: '0.05',
+              vTribRegIBSUF: '0.41',
+              pAliqEfetRegIBSMun: '0.05',
+              vTribRegIBSMun: '0.41',
+              pAliqEfetRegCBS: '10.40',
+              vTribRegCBS: '85.28',
+            },
+          },
+        } as Grupo,
+      };
+      expect(avisos(await entrada('3102', { CRT: '2' }, suspensa))).toEqual([]);
+      expect(avisos(await entrada('3102', { CRT: '2' }, { grupo: { ...c, gIBSCBS: CBS_ZERO } }))).toEqual([
+        'simples_entrada_a_conferir',
+      ]);
+    });
+
+    test('devolução da própria importação não é a de uma venda própria', async () => {
+      const it = it1000({ CRT: '1' }, classificacao);
+      const itens = [{ ...it, produto: { ...it.produto, CFOP: '7202' } }];
+      const saida = { ...devolucao, tpNF: '1' } as Partial<DadosNfe>;
+      const r = await montarNfe(dados({ CRT: '1' }, itens, saida), opcoes({ ambiente: 'producao' }, MARCO));
+      const codigos = r.ok ? avisos(r) : recusas(r);
+      expect(codigos).not.toContain('simples_origem_divergente');
+      expect(codigos).toContain('devolucao_a_conferir');
+    });
+
     test('importação não pede a atividade do Simples', async () => {
       const it = it1000({ CRT: '1' }, classificacao, false);
       const itens = [{ ...it, produto: { ...it.produto, CFOP: '3102' } }];
@@ -427,7 +463,7 @@ describe('fora da tabela 2.3', () => {
         referenciadas: [{ refNFe: CHAVE_REF }],
       } as unknown as Partial<DadosNfe>;
       expect(recusas(await montar({ CRT: '1' }, classificacao, MARCO, credito))).toContain(
-        `${ITEM}.classificacao campo_obrigatorio`,
+        `${ITEM}.classificacao.gTribSN campo_obrigatorio`,
       );
     });
 

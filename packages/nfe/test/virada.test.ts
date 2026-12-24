@@ -465,9 +465,11 @@ describe('devolução e retorno seguem a nota de origem (origemIbsCbs)', () => {
     const codigos = async (d: DadosNfe, quando: string): Promise<unknown> =>
       (await montar(d, quando, '2026', { ibsCbsNaBaseDoIcms: false })).avisos?.map((a) => [a.code, a.itens]);
     const avisa = [['devolucao_sem_origem', [1]]];
-    for (const tipo of [DEVOLUCAO, RETORNO_TOTAL, RETORNO_PARCIAL])
-      for (const quando of ['2027-01-20T10:00:00', '2027-03-15T10:00:00'])
-        expect(await codigos(devolver(tipo), quando)).toEqual(avisa);
+    for (const tipo of [DEVOLUCAO, RETORNO_TOTAL, RETORNO_PARCIAL]) {
+      expect(await codigos(devolver(tipo), '2027-01-20T10:00:00')).toEqual(avisa);
+      // Em março há também o aviso dos grupos da origem, na nota que não é de venda própria.
+      expect(await codigos(devolver(tipo), '2027-03-15T10:00:00')).toEqual([['devolucao_a_conferir', [1]], ...avisa]);
+    }
     expect(await codigos(devolver(DEVOLUCAO, { fatoGerador: '2026-12-10' }), '2027-03-15T10:00:00')).toBeUndefined();
     expect(await codigos(devolver({ finNFe: '2' }), '2027-01-20T10:00:00')).toBeUndefined();
     expect(await codigos(comIbsCbs('55'), '2027-01-20T10:00:00')).toBeUndefined();
