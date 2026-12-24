@@ -19,9 +19,10 @@ export async function lerTarball(tgz: Uint8Array): Promise<Arquivos> {
 const CAMPOS_DE_DEPENDENCIA = ['dependencies', 'peerDependencies', 'optionalDependencies'] as const;
 
 /**
- * O `package.json` sem a diferença que não é colisão: a faixa de um pacote irmão acompanha a versão dele a cada release,
- * e o changesets não sobe quem depende enquanto a faixa publicada ainda aceita a versão atual. As `devDependencies` não
- * chegam a quem instala.
+ * O `package.json` sem a diferença que não é colisão: a faixa que sai de `workspace:^` acompanha a versão do irmão a cada
+ * release, e o changesets não sobe quem depende enquanto a faixa publicada ainda aceita a versão atual. A faixa escrita
+ * à mão (`workspace:>=`) é comparada como está: subir o piso sem versão nova é colisão. As `devDependencies` não chegam a
+ * quem instala.
  */
 function manifestoComparavel(texto: Uint8Array, versoes: ReadonlyMap<string, string>): string {
   const { devDependencies: _, ...m } = JSON.parse(new TextDecoder().decode(texto)) as Manifest & {
@@ -30,7 +31,8 @@ function manifestoComparavel(texto: Uint8Array, versoes: ReadonlyMap<string, str
   for (const campo of CAMPOS_DE_DEPENDENCIA)
     for (const [dep, faixa] of Object.entries(m[campo] ?? {})) {
       const atual = versoes.get(dep);
-      if (atual !== undefined && Bun.semver.satisfies(atual, faixa)) (m[campo] as Record<string, string>)[dep] = atual;
+      if (atual !== undefined && /^[\^~]/.test(faixa) && Bun.semver.satisfies(atual, faixa))
+        (m[campo] as Record<string, string>)[dep] = `${faixa[0]}${atual}`;
     }
   return JSON.stringify(m);
 }

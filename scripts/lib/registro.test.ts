@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { baixarPublicado, mensagemDeColisao, situacaoNoRegistro } from './registro.ts';
 
 /** Registry falso: um caso por nome de pacote. */
@@ -24,8 +24,10 @@ const documento = (nome: string, dist: object = {}): object => ({
   versions: { '1.0.0': { dist: { tarball: `${registry}tgz`, integrity: sha512(publicado), ...dist } } },
 });
 
-beforeAll(async () => {
+beforeEach(async () => {
   publicado = await pacote({ 'dist/index.js': 'a' }, { dependencies: { '@sinete/core': '^0.3.0' } });
+});
+beforeAll(() => {
   servidor = Bun.serve({
     port: 0,
     fetch(req): Response {
@@ -80,6 +82,18 @@ describe('situacaoNoRegistro', () => {
       new Map([['@sinete/core', '0.4.0']]),
     );
     expect(await velho).toEqual({ tipo: 'diferente', arquivos: ['package.json'] });
+  });
+
+  test('a faixa escrita à mão conta como está, mesmo aceitando a versão atual', async () => {
+    publicado = await pacote({}, { dependencies: { '@sinete/core': '>=0.3.0' } });
+    for (const [faixa, tipo] of [
+      ['>=0.3.0', 'igual'],
+      ['>=0.3.1', 'diferente'],
+      ['^0.3.1', 'diferente'],
+    ] as const) {
+      const local = await pacote({}, { dependencies: { '@sinete/core': faixa } });
+      expect((await situacao('@sinete/publicado', '1.0.0', local)).tipo).toBe(tipo);
+    }
   });
 
   test('devDependencies não contam: não chegam a quem instala', async () => {

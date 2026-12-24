@@ -10,8 +10,20 @@ const DADOS = '@sinete/ibs-cbs-dados';
 
 test('o segundo número da versão é um mês: o changesets soma 1 ao mês 12 e geraria 2026.13.0', async () => {
   const versao = (await workspacePackages()).find((p) => p.manifest.name === DADOS)?.manifest.version as string;
-  // Num `minor` de dezembro, acerte à mão para <ano seguinte>.1.0 no package.json e no CHANGELOG.md, e rode `bun install`.
+  // Acerte à mão para o mês dos dados (`versaoDosDados`), como em `docs/release.md`.
   expect(versao).toMatch(/^20\d\d\.([1-9]|1[0-2])\.\d+$/);
+});
+
+test('a faixa de um irmão é derivada (`workspace:^`, `workspace:*`) ou um piso (`workspace:>=`)', async () => {
+  // `lib/registro.ts` supõe isso: com `^`, a diferença para o npm só pode vir da versão do irmão.
+  const pacotes = await workspacePackages();
+  const irmaos = new Set(pacotes.map((p) => p.manifest.name));
+  const outras = pacotes.flatMap(({ manifest: m }) =>
+    Object.entries({ ...m.dependencies, ...m.peerDependencies, ...m.optionalDependencies })
+      .filter(([dep, faixa]) => irmaos.has(dep) && !/^workspace:([\^*]$|>=)/.test(faixa))
+      .map(([dep, faixa]) => `${m.name} > ${dep}@${faixa}`),
+  );
+  expect(outras).toEqual([]);
 });
 
 test('quem depende do ibs-cbs-dados aceita o dataset atual e os dos anos seguintes', async () => {

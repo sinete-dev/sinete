@@ -93,14 +93,21 @@ if (colisoes.length > 0) throw new Error(mensagemDeColisao(colisoes));
 async function conferirRecemPublicado(m: Manifest, tgz: string): Promise<void> {
   const id = `${m.name}@${m.version}`;
   const bytes = await Bun.file(tgz).bytes();
+  let falha: unknown;
   for (let i = 0; i < 40; i++) {
-    const situacao = await situacaoNoRegistro(registryFor(m), m.name, m.version, bytes, versions);
-    if (situacao.tipo === 'igual') return;
-    if (situacao.tipo === 'diferente') throw new Error(mensagemDeColisao([{ id, arquivos: situacao.arquivos }]));
+    try {
+      const situacao = await situacaoNoRegistro(registryFor(m), m.name, m.version, bytes, versions);
+      if (situacao.tipo === 'igual') return;
+      if (situacao.tipo === 'diferente') return Promise.reject(new Error(mensagemDeColisao([{ id, ...situacao }])));
+    } catch (e) {
+      // O registry pode mostrar a versão antes do tarball, ou falhar uma vez: só o prazo decide.
+      falha = e;
+    }
     await Bun.sleep(15_000);
   }
   throw new Error(
     `${id}: o npm recusa a versão como já publicada, mas o registry não a mostra; rode de novo mais tarde`,
+    { cause: falha },
   );
 }
 
