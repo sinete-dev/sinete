@@ -108,6 +108,7 @@ import {
   notaDeDebitoBloqueada,
   vencimentos,
 } from './rejeicoes.ts';
+import { avisoFaltaSeletivo, avisosDoValorSeletivo } from './seletivo.ts';
 import { conferirTextosDaEntrada, textoXmlValido } from './textos.ts';
 import { buildIcmsUfDest, buildIi, buildIpi, buildIssqn, buildPisCofins, buildPisCofinsSt } from './tributos.ts';
 import type { Familia } from './values.ts';
@@ -267,6 +268,14 @@ export interface AvisoNfe {
    * de IBS e CBS são as do fato gerador e do regime de quem emite, e podem não ser as da operação original. Com grupo
    * pronto, as alíquotas são as informadas, mas a soma dos tributos no `vItem` e no `vNFTot` segue a data e o regime de
    * quem emite: o aviso vem também no complemento e nas outras notas que aceitam `origemIbsCbs`.
+   *
+   * `is_exigido`: NF-e modelo 55 emitida a partir de 01/03/2027 (em homologação, 02/02) com NCM sujeito ao Imposto
+   * Seletivo e sem `impostos.is`. A SEFAZ passa a recusar em 15/03/2027 (rejeição 1013), também na revenda. O aviso não
+   * reconhece o produtor rural com CNPJ, que é dispensado.
+   *
+   * `is_valor_divergente`: o `vIS` informado não fecha com `vBCIS`, `pIS`, `qTrib` e `adRemIS`. A SEFAZ não confere. No
+   * item com redução ou suspensão, só o valor acima da conta cheia é apontado. Também vem quando há `adRemIS` sem `qTrib`.
+   * A nota complementar e a de ajuste não são conferidas.
    */
   readonly code:
     | 'icms_sem_ibs_cbs'
@@ -275,7 +284,9 @@ export interface AvisoNfe {
     | 'icms_com_ibs_deduzido'
     | 'credito_presumido_a_conferir'
     | 'cobranca_difere_do_total'
-    | 'devolucao_sem_origem';
+    | 'devolucao_sem_origem'
+    | 'is_exigido'
+    | 'is_valor_divergente';
   readonly mensagem: string;
   /** Números dos itens (`nItem`). Vazio quando o aviso é da nota inteira. */
   readonly itens: readonly number[];
@@ -1454,6 +1465,16 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     ...avisosDoCredito(
       itens.map((m) => ({ nItem: nItemDe(m), IBSCBS: (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS })),
       entrada.tpNF,
+      finNFeIn,
+    ),
+    ...avisoFaltaSeletivo(entrada, {
+      nfce,
+      finNFe: finNFeIn,
+      ambiente: opcoes.ambiente,
+      dia: dhEmi.slice(0, 10),
+    }),
+    ...avisosDoValorSeletivo(
+      itens.map((m) => ({ nItem: nItemDe(m), IS: (m.det.imposto as { IS?: unknown }).IS })),
       finNFeIn,
     ),
   );
