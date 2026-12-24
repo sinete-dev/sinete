@@ -60,24 +60,30 @@ Os códigos do MDF-e colidem com os da NF-e com outro significado (611 e 686 sã
 
 O catálogo vive em `data/nfse-erros.json`, gerado por `tools/rejeicoes-data/nfse.ts` a partir das planilhas oficiais do Anexo I (DPS e NFS-e) e do Anexo II (pedido de registro de evento e evento) do leiaute do Sistema Nacional NFS-e, com sha256 conferido, mais a curadoria manual de causa provável e correção. Na NFS-e o código de erro faz o papel do `cStat`: a Sefin responde com uma lista de erros (`Codigo`, `Descricao`), e o desfecho `recusado` do core traz o código no `cStat`.
 
+No leiaute 1.02, vários códigos mudaram de sentido (o E0855 era de evento e passou a ser a falta do grupo do IBS e da CBS). `NFSE_ERROS` e as funções soltas são do 1.01. Para o 1.02, use `catalogoErrosNfse('1.02')`.
+
 ### Funções
 
-- `completarRecusadoNfse`: Preenche a `dica` de um desfecho `recusado` da NFS-e a partir do catálogo. Não sobrescreve uma `dica` já presente e devolve o mesmo objeto quando não há o que acrescentar. `completarRecusadoNfse(desfecho: Recusado): Recusado`
-- `dicaRejeicaoNfse`: `DicaRejeicao` do core para o código, quando há curadoria de causa e correção. `dicaRejeicaoNfse(codigo: string): DicaRejeicao | undefined`
-- `nfseErroPorCodigo`: Entrada do catálogo para o código (`'E0312'`), ou `undefined` se não está catalogado. `nfseErroPorCodigo(codigo: string): NfseErro | undefined`
+- `catalogoErrosNfse`: Catálogo da versão do leiaute em que a DPS ou o evento saiu. `catalogoErrosNfse(versaoLeiaute: VersaoCatalogoNfse): CatalogoErrosNfse`
+- `completarRecusadoNfse`: Preenche a `dica` de um desfecho `recusado` da NFS-e a partir do catálogo do 1.01. Não sobrescreve uma `dica` já presente e devolve o mesmo objeto quando não há o que acrescentar. `completarRecusadoNfse(desfecho: Recusado): Recusado`
+- `dicaRejeicaoNfse`: `DicaRejeicao` do core para o código do 1.01, quando há curadoria de causa e correção. `dicaRejeicaoNfse(codigo: string): DicaRejeicao | undefined`
+- `nfseErroPorCodigo`: Entrada do catálogo do 1.01 para o código (`'E0312'`), ou `undefined` se não está catalogado. `nfseErroPorCodigo(codigo: string): NfseErro | undefined`
 
 ### Interfaces
 
+- `CatalogoErrosNfse`: O catálogo de uma versão do leiaute, com as mesmas consultas das funções soltas (que são do 1.01). Membros: `versaoLeiaute`, `tabela`, `erros`, `erroPorCodigo`, `dica`, `completarRecusado`.
 - `DescricaoTabelaErrosNfse`: Membros: `versaoDoFormato`, `versao`, `fontes`.
-- `NfseErro`: Membros: `codigo`, `mensagem`, `mensagens`, `nivel`, `regras`, `categoria`, `fonte`, `causaProvavel`, `comoCorrigir`, `referencia`.
+- `NfseErro`: Membros: `codigo`, `mensagem`, `mensagens`, `nivel`, `regras`, `categoria`, `noEvento`, `fonte`, `causaProvavel`, `comoCorrigir`, `referencia`.
 - `NfseErroRegra`: Regra de negócio da planilha em que o código aparece. Membros: `documento`, `aba`, `linha`, `caminho`, `nivel`, `regra`.
 
 ### Tipos
 
+- `DocumentoEnviadoNfse`: Documento enviado: o mesmo código pode ter um sentido na DPS e outro no evento. `type DocumentoEnviadoNfse = 'dps' | 'evento'`
 - `NfseErroCategoria`: Categoria do erro, para agrupar tratamento e mensagens de interface. `type NfseErroCategoria = 'recepcao' | 'schema' | 'assinatura' | 'certificado' | 'cadastro' | 'parametrizacao-municipal' | 'regra-negocio' | 'duplicidade' | 'evento' | 'reforma'`
+- `VersaoCatalogoNfse`: Versões do leiaute da NFS-e Nacional com catálogo próprio. `type VersaoCatalogoNfse = '1.01' | '1.02'`
 
 ### Constantes
 
 - `NFSE_ERRO_CATEGORIAS`: `NFSE_ERRO_CATEGORIAS: readonly NfseErroCategoria[]`
-- `NFSE_ERROS`: Todas as entradas, em ordem de código. `NFSE_ERROS: readonly NfseErro[]`
-- `TABELA_ERROS_NFSE`: Metadados do catálogo: versão (data de coleta) e planilhas de origem com sha256. `TABELA_ERROS_NFSE: DescricaoTabelaErrosNfse`
+- `NFSE_ERROS`: Todas as entradas do 1.01, em ordem de código. `NFSE_ERROS: readonly NfseErro[]`
+- `TABELA_ERROS_NFSE`: Metadados do catálogo do 1.01: versão (data de coleta) e planilhas de origem com sha256. `TABELA_ERROS_NFSE: DescricaoTabelaErrosNfse`

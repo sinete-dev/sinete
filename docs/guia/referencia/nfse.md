@@ -39,6 +39,7 @@ Entrada do domínio (`DadosDps`), montagem validada no XSD vigente (`montarDps`,
 
 - `AliquotaServico`: Uma alíquota vigente ou do histórico de um código de serviço. Membros: `incidencia`, `aliquota`, `inicio`, `fim`.
 - `AnaliseFiscalPedido`: Solicitação de análise fiscal para cancelamento (e101103), quando o prazo de cancelamento do município passou. Membros: `chave`, `autor`, `cMotivo`, `xMotivo`.
+- `AvisoDps`: Aviso de uma DPS montada. Membros: `code`, `caminho`, `mensagem`.
 - `CacheParametros`: Cache das consultas de parametrização. O padrão é `cacheEmMemoria()`; troque por um compartilhado entre processos. Membros: `obter()`, `gravar()`, `limpar()`.
 - `CancelamentoPedido`: Cancelamento (e101101): 1 erro na emissão, 2 serviço não prestado, 9 outros; motivo com 15 a 255 caracteres. Membros: `chave`, `autor`, `cMotivo`, `xMotivo`.
 - `ChaveNfse`: Partes da chave de acesso da NFS-e. Membros: `chave`, `cMun`, `ambGer`, `tpInsc`, `inscricao`, `nNFSe`, `anoMes`, `cNum`, `dv`.
@@ -51,7 +52,7 @@ Entrada do domínio (`DadosDps`), montagem validada no XSD vigente (`montarDps`,
 - `DadosDps`: Membros: `serie`, `nDPS`, `dCompet`, `tpEmit`, `cMotivoEmisTI`, `chNFSeRej`, `cLocEmi`, `substituicao`, `prestador`, `tomador`, `intermediario`, `indDest`, `destinatario`, `servico`, `valores`, `tributacao`, `ibsCbs`.
 - `DistribuicaoNfse` (estende `EventosDistribuidosNfse`): Lote da distribuição. Só o lote vazio é fim da fila, não um lote pequeno. Nada rodou contra o ADN: os nomes dos campos vêm de uma cópia do Swagger publicada por terceiro, a oficial exige certificado, e a leitura pode falhar ou devolver `outro` se o serviço responder diferente. Membros: `ultNSU`, `tipoConsulta`.
 - `DistribuicaoNfseOpcoes` (estende `EnvioOpcoes`): Membros: `interessado`.
-- `DpsMontada`: DPS montada e validada, pronta para assinar. Membros: `xml`, `id`, `ambiente`, `modulo`, `versaoLeiaute`, `dhEmi`, `dCompet`.
+- `DpsMontada`: DPS montada e validada, pronta para assinar. Membros: `xml`, `id`, `ambiente`, `modulo`, `versaoLeiaute`, `dhEmi`, `dCompet`, `avisos`.
 - `EntradaCache`: Resposta crua guardada no cache. Membros: `status`, `corpo`, `expiraEm`.
 - `EnvioOpcoes`: Membros: `signal`.
 - `EventoRegistrado`: Evento registrado (`evento` do Anexo II), com o XML como veio. Membros: `xml`, `id`, `chaveAcesso`, `tpEvento`, `nSeqEvento`, `dhProc`.
