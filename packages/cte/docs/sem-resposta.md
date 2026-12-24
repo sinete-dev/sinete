@@ -315,7 +315,15 @@ Um envio ficou sem resposta, a consulta responde 217 e o reenvio volta com uma r
 
 ### Sem o emissor
 
-A recusa do conteúdo, como a do CFOP (676), encerra a dúvida e libera o número: os bytes são os mesmos, então ela vale para todos os envios. A do serviço, do prazo, do cadastro ou de outro documento pode ter vindo depois de o primeiro ser autorizado. O emissor separa as duas. O `sem-resposta.ts`, mais simples, deixa toda recusa do reenvio como `pendente`.
+A recusa do conteúdo, como a do CFOP (676), encerra a dúvida e libera o número: os bytes são os mesmos, então ela vale para todos os envios. Ela aponta um valor escrito no próprio CT-e, que estaria errado em qualquer dia e com qualquer cadastro. **Se você não tem certeza de que é esse o caso, há dúvida.** Mantêm a dúvida, porque podem ter vindo depois de o primeiro envio ser autorizado:
+
+- o serviço, a SVC e o consumo indevido (108, 109, 114, 678);
+- o prazo, a versão do leiaute e o certificado, tanto o de quem transmite quanto o da assinatura (228, 239, 280 a 286, 291, 293, 294, 296);
+- o cadastro e a base da SEFAZ (203, 230, 231, 661);
+- outro documento cancelado, substituído ou complementado (570, 652);
+- qualquer código que você não conheça.
+
+São exemplos, e não a lista toda. O emissor traz a classificação de cada código e separa as duas sozinho. O `sem-resposta.ts`, mais simples, deixa toda recusa do reenvio como `pendente`.
 
 Para saber se algum envio ficou sem resposta, anote cada um **antes** de ele sair:
 
