@@ -127,13 +127,14 @@ export function buildIcms(
     i: { modBC?: string; vBC?: DecimalInput; pICMS?: DecimalInput; vICMS?: DecimalInput },
     pRedBC: Decimal | undefined,
     required: boolean,
+    valorDaOperacao: Decimal = vOpProprio,
   ): { out: Out; vBC: Decimal; vICMS: Decimal } | undefined => {
     const pICMS = required ? ctx.req(i.pICMS, `${path}.pICMS`, P) : ctx.opt(i.pICMS, `${path}.pICMS`, P);
     if (pICMS === undefined && i.vBC === undefined && i.vICMS === undefined) return undefined;
     const reduzida =
       pRedBC === undefined
-        ? vOpProprio
-        : vOpProprio.times(Decimal.HUNDRED.minus(pRedBC)).dividedBy(100, 10, 'HALF_EVEN');
+        ? valorDaOperacao
+        : valorDaOperacao.times(Decimal.HUNDRED.minus(pRedBC)).dividedBy(100, 10, 'HALF_EVEN');
     if (aceitaIbsCbs && i.vBC === undefined) baseCalculada = true;
     const vBC = ctx.base(i.vBC, reduzida, `${path}.vBC`, M, 'icms');
     const aliq = pICMS ?? Decimal.ZERO;
@@ -481,8 +482,25 @@ export function buildIcms(
     grupo = { ICMSPrevistoPagtoAntecip: { vICMSPrevisto: S(vICMSPrevisto) } };
   } else if (input.grupo === 'Part') {
     const pRedBC = ctx.opt(input.pRedBC, `${path}.pRedBC`, PO);
-    const p = proprio(input, pRedBC, true) as { out: Out; vICMS: Decimal };
     const pBCOp = ctx.req(input.pBCOp, `${path}.pBCOp`, PO);
+    // A base é o percentual sobre o faturamento direto, que inclui o IPI (Convênio ICMS 51/00, cláusula segunda, § 1º; NT
+    // 2009/005, p. 48). O percentual já considera a redução: com o pRedBC, ela entraria duas vezes.
+    const mudo = ctx.semOcorrencias();
+    const semConta = !pBCOp.gt(0) || pBCOp.gt(100) || (!pBCOp.eq(100) && pRedBC !== undefined && !pRedBC.isZero());
+    if (
+      semConta &&
+      input.vBC === undefined &&
+      mudo.opt(input.pBCOp, path, PO) !== undefined &&
+      mudo.opt(input.pICMS, path, P)?.isZero() === false
+    ) {
+      ctx.issues.add(
+        `${path}.vBC`,
+        'campo_obrigatorio',
+        'na partilha, informe a base da operação própria: sem ela, o sinete só calcula com pBCOp maior que 0 e até 100, e sem pRedBC quando for menor que 100, porque o percentual já considera a redução (Convênio ICMS 51/00, cláusula segunda, § 1º)',
+      );
+    }
+    const faturamento = base.vOp.plus(base.vIPI).percent(pBCOp);
+    const p = proprio(input, pRedBC, true, faturamento) as { out: Out; vICMS: Decimal };
     grupo = {
       ICMSPart: {
         orig: input.orig,

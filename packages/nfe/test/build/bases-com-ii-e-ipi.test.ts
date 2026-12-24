@@ -3,7 +3,7 @@
  * ICMS da importação com II e IPI (LC 87/1996, art. 13, V) e ICMS com IPI na venda a consumidor final (art. 13, § 2º).
  */
 import { describe, expect, test } from 'bun:test';
-import type { DadosNfe, Item, NfeMontada, ResultadoMontagemNfe } from '../../src/index.ts';
+import type { DadosNfe, IcmsPartilha, Item, NfeMontada, ResultadoMontagemNfe } from '../../src/index.ts';
 import { montarNfe } from '../../src/index.ts';
 import { DEST_CONTRIBUINTE, item, nota, opcoes } from '../helpers/nota.ts';
 
@@ -176,5 +176,75 @@ describe('IPI na base do ICMS', () => {
   test('base informada prevalece', async () => {
     const r = await montar({ ipi: IPI, icms: { ...ICMS, vBC: '15' } }, '5102');
     expect(icms(r)).toMatchObject({ vBC: '15.00', vICMS: '2.70' });
+  });
+});
+
+/** Convênio ICMS 51/00, cláusula segunda, § 1º, e NT 2009/005, p. 48: `pBCOp` sobre o valor da operação com o IPI. */
+describe('partilha (ICMSPart): pBCOp na base própria', () => {
+  const IPI_8 = { ...IPI, pIPI: '8' };
+  const partilha = (vBCST: string, extra: Partial<IcmsPartilha> = {}): IcmsPartilha => ({
+    grupo: 'Part',
+    CST: '10',
+    orig: '0',
+    modBC: '3',
+    pICMS: '12',
+    st: { modBCST: '5', vBCST, pICMSST: '12' },
+    pBCOp: '76.39',
+    UFST: 'MG',
+    ...extra,
+  });
+
+  test('exemplo da NT 2009/005', async () => {
+    // O valor da operação do exemplo, 38.391,60, sai aqui de um produto de 35.547,78 com IPI de 8% (2.843,82).
+    const it = item();
+    const produto = { ...it.produto, qCom: '1', vUnCom: '35547.78' };
+    const impostos = { ...it.impostos, ipi: IPI_8, icms: partilha('38391.60') };
+    const r = await montarNfe(nota({ itens: [{ ...it, produto, impostos }] }), opcoes());
+    expect(icms(r)).toMatchObject({
+      vBC: '29327.34',
+      vICMS: '3519.28',
+      vBCST: '38391.60',
+      vICMSST: '1087.71',
+      pBCOp: '76.39',
+    });
+  });
+
+  test('o IPI entra também com o destinatário contribuinte', async () => {
+    // (15,00 + 1,20) × 76,39% = 12,38. × 12% = 1,49. ST: 16,20 × 12% = 1,94, menos 1,49.
+    const esperado = { vBC: '12.38', vICMS: '1.49', vICMSST: '0.45' };
+    const impostos = { ipi: IPI_8, icms: partilha('16.20') };
+    expect(icms(await montar(impostos, '5102'))).toMatchObject(esperado);
+    const contribuinte: Partial<DadosNfe> = { destinatario: DEST_CONTRIBUINTE, indFinal: '0' };
+    expect(icms(await montar(impostos, '5102', contribuinte))).toMatchObject(esperado);
+  });
+
+  test('vBC informado prevalece, e o vICMS da base cheia é recusado', async () => {
+    const informado = partilha('16.20', { vBC: '10', pRedBC: '10' });
+    expect(icms(await montar({ ipi: IPI_8, icms: informado }, '5102'))).toMatchObject({ vBC: '10.00', vICMS: '1.20' });
+    const r = await montar({ ipi: IPI_8, icms: partilha('16.20', { vICMS: '1.94' }) }, '5102');
+    expect(r.ok ? [] : r.ocorrencias.map((o) => [o.caminho, o.code])).toContainEqual([
+      'itens[0].impostos.icms.vICMS',
+      'valor_divergente',
+    ]);
+  });
+
+  test('sem conta segura, pede o vBC', async () => {
+    const pedido = [['itens[0].impostos.icms.vBC', 'campo_obrigatorio']];
+    // O percentual do convênio já considera a redução: com o pRedBC, a base seria reduzida duas vezes.
+    const casos: Partial<IcmsPartilha>[] = [{ pRedBC: '23.61' }, { pBCOp: '0' }, { pBCOp: '100.01' }];
+    for (const c of casos) expect(bases(await montar({ icms: partilha('15', c) }, '5102'))).toEqual(pedido);
+    const semAliquota = partilha('15', { pBCOp: '0', pICMS: '0' });
+    expect(bases(await montar({ icms: semAliquota }, '5102'))).toEqual([]);
+    // Percentual malformado: só o formato é acusado.
+    const malformado = await montar({ icms: partilha('15', { pBCOp: '76,39' }) }, '5102');
+    expect(malformado.ok ? [] : malformado.ocorrencias.map((o) => [o.caminho, o.code])).toEqual([
+      ['itens[0].impostos.icms.pBCOp', 'decimal_invalido'],
+    ]);
+  });
+
+  test('pBCOp 100 segue a conta do pRedBC', async () => {
+    // 15,00 × 90% = 13,50.
+    const r = await montar({ icms: partilha('15', { pBCOp: '100', pRedBC: '10' }) }, '5102');
+    expect(icms(r)).toMatchObject({ vBC: '13.50', vICMS: '1.62' });
   });
 });
