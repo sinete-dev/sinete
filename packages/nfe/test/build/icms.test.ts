@@ -91,7 +91,7 @@ describe('grupos do ICMS', () => {
   test('10 com IPI: o IPI entra na base do ST por MVA', async () => {
     const base = item({}, { CST: '10', orig: '0', pICMS: '12', st: { modBCST: '4', pMVAST: '40', pICMSST: '18' } });
     const it = { ...base, impostos: { ...base.impostos, ipi: { cEnq: '999', CST: '50' as const, pIPI: '10' } } };
-    const r = await montarNfe(nota({ itens: [it] }), opcoes());
+    const r = await montarNfe(nota({ itens: [it], destinatario: DEST_CONTRIBUINTE }), opcoes());
     if (!r.ok) throw new Error(JSON.stringify(r.ocorrencias));
     // (15 + 1,50) × 1,4 = 23,10; 23,10 × 18% = 4,158 → 4,16 - 1,80 = 2,36
     expect(icmsDe(r.valor).ICMS10).toMatchObject({ vBCST: '23.10', vICMSST: '2.36' });

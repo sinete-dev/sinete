@@ -538,6 +538,40 @@ function semValoresDaOpcao(icms: Icms): Icms {
 }
 
 /**
+ * Na importação, a base do IPI soma o II (Decreto 7.212/2010, art. 190, I, "a"), e a do ICMS, o II, o IPI, o IOF, as
+ * despesas aduaneiras e o próprio ICMS (LC 87/1996, art. 13, V e § 1º). Nem todas as parcelas estão na entrada, então o
+ * valor da operação não serve de padrão, e a base tem de vir informada.
+ */
+function basesDaImportacao(ctx: Ctx, imp: Item['impostos'], vIPI: Decimal, ip: string): void {
+  const positivo = (v: unknown): boolean => v !== undefined && (Decimal.tryOf(v as string)?.gt(0) ?? false);
+  const temII = positivo(imp.ii?.vII);
+  const ipi = imp.ipi as { vBC?: unknown; pIPI?: unknown } | undefined;
+  if (temII && positivo(ipi?.pIPI) && ipi?.vBC === undefined) {
+    ctx.issues.add(
+      `${ip}.ipi.vBC`,
+      'campo_obrigatorio',
+      'na importação com II, informe a base do IPI: a dos tributos aduaneiros mais o II e os encargos cambiais (Decreto 7.212/2010, art. 190, I, a)',
+    );
+  }
+  if (!temII && !vIPI.gt(0)) return;
+  const icms = imp.icms as { vBC?: unknown; pICMS?: unknown; st?: { modBCST?: unknown; vBCST?: unknown } } | undefined;
+  if (icms?.st?.modBCST === '4' && icms.st.vBCST === undefined) {
+    ctx.issues.add(
+      `${ip}.icms.st.vBCST`,
+      'campo_obrigatorio',
+      'na importação com II ou IPI, informe a base da ST: ela parte do valor da operação com os encargos (LC 87/1996, art. 8º, II), e aqui faltam o II e as despesas aduaneiras',
+    );
+  }
+  if (positivo(icms?.pICMS) && icms?.vBC === undefined) {
+    ctx.issues.add(
+      `${ip}.icms.vBC`,
+      'campo_obrigatorio',
+      'na importação com II ou IPI, informe a base do ICMS: mercadoria, II, IPI, IOF, despesas aduaneiras e o próprio ICMS (LC 87/1996, art. 13, V)',
+    );
+  }
+}
+
+/**
  * Monta o item. Com `icmsDepois`, o ICMS do item com IBS e CBS sai provisório, sem ocorrências: quem chama o refaz com
  * `refazerIcms` depois de calcular os dois.
  */
@@ -548,6 +582,7 @@ function montarItem(
   normal: boolean,
   semIe: boolean,
   icmsDepois: boolean,
+  consumidorFinal: boolean,
 ): ItemMontado {
   const path = `itens[${n}]`;
   const p = item.produto;
@@ -675,6 +710,10 @@ function montarItem(
     imposto.IPI = r.grupo;
     v.vIPI = r.vIPI;
   }
+  if (digits(p.CFOP).startsWith('3')) basesDaImportacao(ctx, imp, v.vIPI, ip);
+  // Na devolução, o IPI da venda volta em `impostoDevol`: entra na base como entrou nela.
+  const vIPIDevolvido = Decimal.tryOf(item.impostoDevol?.vIPIDevol ?? '0') ?? z;
+  const vIpiNaBase = consumidorFinal ? v.vIPI.plus(vIPIDevolvido) : z;
   const icmsDoItem: Pick<ItemMontado, 'icms' | 'baseIcmsCalculada'> = {
     icms: zeroIcmsTotais(),
     baseIcmsCalculada: false,
@@ -685,7 +724,7 @@ function montarItem(
     const entradaIcms = imp.icms;
     const cProdANP = p.especifico !== undefined && 'comb' in p.especifico ? p.especifico.comb.cProdANP : undefined;
     const calcular = (c: Ctx, vIbsCbs: Decimal, alvo: Pick<ItemMontado, 'icms' | 'baseIcmsCalculada'>): void => {
-      const r = buildIcms(c, entradaIcms, { vOp, vIPI: v.vIPI, vIbsCbs, cProdANP }, `${ip}.icms`);
+      const r = buildIcms(c, entradaIcms, { vOp, vIPI: v.vIPI, vIbsCbs, vIpiNaBase, cProdANP }, `${ip}.icms`);
       imposto.ICMS = r.grupo;
       alvo.icms = r.totais;
       alvo.baseIcmsCalculada = r.baseCalculada;
@@ -693,12 +732,8 @@ function montarItem(
     if (icmsDepois && imp.ibsCbs !== undefined) {
       calcular(ctx.semOcorrencias(), z, icmsDoItem);
       const semIbsCbs = ctx.conferir ? semValoresDaOpcao(entradaIcms) : entradaIcms;
-      stSemIbsCbs = buildIcms(
-        ctx.semOcorrencias(),
-        semIbsCbs,
-        { vOp, vIPI: v.vIPI, vIbsCbs: z, cProdANP },
-        `${ip}.icms`,
-      ).totais;
+      const base = { vOp, vIPI: v.vIPI, vIbsCbs: z, vIpiNaBase, cProdANP };
+      stSemIbsCbs = buildIcms(ctx.semOcorrencias(), semIbsCbs, base, `${ip}.icms`).totais;
       refazerIcms = (c: Ctx, vIbsCbs: Decimal): void => calcular(c, vIbsCbs, montado);
     } else calcular(ctx, z, icmsDoItem);
   } else if (imp.issqn === undefined && imp.ibsCbs === undefined && !semIe) {
@@ -1113,7 +1148,9 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     issues.add('itens', 'itens_limite', 'a NF-e tem de 1 a 990 itens');
   }
   const semIe = !nfce && entrada.emitente.IE === undefined;
-  const itens = entrada.itens.map((it, n) => montarItem(ctx, it, n, finNFeIn === '1', semIe, ibsCbsNoIcms));
+  const itens = entrada.itens.map((it, n) =>
+    montarItem(ctx, it, n, finNFeIn === '1', semIe, ibsCbsNoIcms, indFinal === '1'),
+  );
   // Na NFC-e e na Tipo 2 (NT 2026.002) em homologação, a descrição do primeiro item é a literal da RV I04-10, como o
   // nome do destinatário da E04-20: o builder a põe, e a descrição informada fica fora do XML de teste.
   const primeiro = itens[0];

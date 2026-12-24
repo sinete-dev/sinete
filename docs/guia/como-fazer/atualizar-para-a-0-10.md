@@ -87,6 +87,16 @@ Num item de 15,00 com IPI de 1,50, vendido a consumidor final:
 - **Item com Imposto Seletivo** também precisa do `vBC` informado. Veja [Informar o IBS e a CBS](ibs-cbs.md).
 - **Na venda a contribuinte que vai revender ou industrializar,** o IPI fica fora da base, e o `vBC` pode ficar de fora da entrada.
 
+## Depois da 0.10: a base com IPI e a da importação
+
+A partir da versão seguinte à 0.10, sem o `vBC` informado:
+
+- **Venda a consumidor final com IPI:** a base do ICMS próprio passa a somar o IPI do item, ou o devolvido (`impostoDevol`) na devolução, e o `vICMS` aumenta (LC 87/1996, art. 13, § 2º).
+- **Importação com II ou IPI:** a montagem recusa com `campo_obrigatorio` até você informar `ipi.vBC`, quando há II, e `icms.vBC`. Na ST por MVA, informe também `icms.st.vBCST`.
+- **Devolução de nota emitida antes desta mudança:** informe o `icms.vBC` da nota de origem. Sem ele, a devolução a consumidor final soma o IPI e estorna mais ICMS do que a venda destacou.
+
+Quem já informa essas bases não precisa mudar nada.
+
 ## Veja também
 
 - [Informar o IBS e a CBS](ibs-cbs.md).
