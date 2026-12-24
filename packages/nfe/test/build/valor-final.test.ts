@@ -39,7 +39,8 @@ function calcular({ q = '1', un, somam = '0', noProduto = '0', dentro = '0', ...
   }
   return r;
 }
-const texto = (r: ValoresFinais) => ({
+type Texto = { un: string; prod: string } & { [K in (typeof NOMES)[number]]?: string[] };
+const texto = (r: ValoresFinais): Texto => ({
   un: r.vUnComFinal.toString(),
   prod: r.vProdFinal.toFixed(2),
   ...Object.fromEntries(NOMES.flatMap((n) => (r[n] ? [[n, [r[n].liquido.toFixed(2), r[n].final.toFixed(2)]]] : []))),
