@@ -201,7 +201,10 @@ test('encerramento do MDF-e com 609: pendente se a consulta está atrasada, recu
   m.falhas = ['recusa 609', 'evento-atrasado'];
   expect(await encerrar(p, d.id, nProt)).toMatchObject({ tipo: 'pendente', cStat: '609' });
   m.falhas = ['recusa 609', 'sem-evento'];
-  expect(await encerrar(p, d.id, nProt)).toMatchObject({ tipo: 'recusado', cStat: '609' });
+  // Encerrado sem o evento legível é final, e quem diz isso é a situação da consulta (132).
+  expect(await encerrar(p, d.id, nProt)).toMatchObject({ tipo: 'recusado', cStat: '132' });
+  m.falhas = ['sem-resposta', 'sem-evento'];
+  expect(await encerrar(p, d.id, nProt)).toMatchObject({ tipo: 'recusado', cStat: '132' });
   m.falhas = ['recusa 609'];
   expect(await encerrar(p, d.id, nProt)).toMatchObject({ tipo: 'registrado', recuperado: true });
 });

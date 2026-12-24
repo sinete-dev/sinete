@@ -2,6 +2,7 @@
 
 import tabela from './data/cstat.json' with { type: 'json' };
 import type { Desfecho, TipoDocumento } from './desfecho.ts';
+import type { ClasseDaRecusa } from './evento.ts';
 
 export interface CodigosDoDocumento {
   /** O documento já existe na SEFAZ (duplicidade, cancelado, denegado, encerrado, na fila): a consulta decide. */
@@ -117,44 +118,20 @@ export function manterImpresso<P, B>(tipo: 'nfe' | 'mdfe', d: Desfecho<P, B>): D
 }
 
 /**
- * A consulta da chave foi recusada pelo serviço (paralisado, consumo indevido, certificado de quem transmite): ela não
- * diz se o evento está registrado, e o pedido recusado por duplicidade ou exceção continua sem resposta.
+ * De que fala a recusa de um pedido de evento (`decidirEvento`). A do serviço ou da transmissão (paralisado, consumo
+ * indevido, certificado de quem transmite) não diz nada de um pedido anterior, que pode ter registrado o evento.
+ * `existe` são os códigos que dizem que o evento já existe ou que o documento já está na situação que ele pede.
  */
-export function consultaSemResposta(
-  tipo: 'nfe' | 'mdfe',
-  c: { readonly tipo: string; readonly cStat: string },
-): boolean {
-  return c.tipo === 'recusado' && IMPRESSOS[tipo].podePassar.has(c.cStat);
+export function classeDaRecusa(tipo: TipoDocumento, cStat: string, existe: ReadonlySet<string>): ClasseDaRecusa {
+  if (existe.has(cStat)) return 'existe';
+  if (SEM_VEREDITO[tipo].has(cStat)) return 'excecao';
+  return PODE_PASSAR[tipo].has(cStat) ? 'servico' : 'pedido';
 }
 
-/**
- * A recusa do pedido de evento é do serviço ou da transmissão (paralisado, consumo indevido, certificado de quem
- * transmite): ela não diz nada de um pedido anterior, que pode ter registrado o evento.
- */
-export function recusaDoServico(tipo: TipoDocumento, cStat: string): boolean {
-  return PODE_PASSAR[tipo].has(cStat);
-}
-
-/**
- * A consulta não acha o documento, ou só acha o EPEC dele. Ela pode estar atrasada, então não decide um evento, nem na
- * consulta que `cancelar` faz antes do pedido, sem o `nProt`.
- */
-export function naoConsta(tipo: 'nfe' | 'mdfe', c: { readonly tipo: string; readonly cStat: string }): boolean {
-  return c.tipo === 'recusado' && tabela[tipo].naoConsta.includes(c.cStat);
-}
-
-/** O serviço de eventos e a consulta concordam que o documento não existe: o evento está recusado. */
-export function documentoInexistente(
-  tipo: 'nfe' | 'mdfe',
-  pedido: { readonly cStat: string },
-  consulta: { readonly tipo: string; readonly cStat: string },
-): boolean {
-  return tabela[tipo].eventoSemDocumento.includes(pedido.cStat) && naoConsta(tipo, consulta);
-}
-
-/** O MDF-e já está na situação que o evento pede (218 no cancelamento, 609 no encerramento). */
-export function eventoMdfeJaFeito(tpEvento: string, cStat: string): boolean {
-  return (tabela.mdfe.eventoJaFeito as Readonly<Record<string, string>>)[tpEvento] === cStat;
+/** Recusas que dizem que o evento do MDF-e já existe: a duplicidade (631) e a situação que ele pede (218, 609). */
+export function eventoMdfeExiste(tpEvento: string): ReadonlySet<string> {
+  const jaFeito = (tabela.mdfe.eventoJaFeito as Readonly<Record<string, string>>)[tpEvento];
+  return new Set([...tabela.mdfe.eventoJaRegistrado, ...(jaFeito === undefined ? [] : [jaFeito])]);
 }
 
 /**

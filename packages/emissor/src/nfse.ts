@@ -40,12 +40,12 @@ import {
 } from '@sinete/nfse';
 import { conteudoDps } from './conteudo.ts';
 import {
+  classeDaRecusa,
   codigosDe,
   eventoNfseExiste,
   eventoRegistradoNfse,
   impedemCancelamentoNfse,
   manterReenviado,
-  recusaDoServico,
 } from './cstat.ts';
 import type { PdfNfseOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
@@ -55,7 +55,7 @@ export type { PdfNfseOpcoes } from './da.ts';
 import type { Desfecho, DesfechoEvento } from './desfecho.ts';
 import type { ContextoEmissor, Emissor, EmissorOpcoes, EmitirOpcoes, PerfilDocumento } from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
-import { eventoRecusado, eventoRegistrado } from './evento.ts';
+import { decidirEvento, eventoRecusado, eventoRegistrado } from './evento.ts';
 import type { EnvioOpcoes } from './sinal.ts';
 import { abortado, causaDaPendencia, conferirSinal, falhaSemResposta } from './sinal.ts';
 
@@ -406,8 +406,10 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
     // A E0802 é do próprio evento pedido: ele existe, e a consulta ainda não o mostra.
     if (eventoNfseExiste.has(falha.cStat))
       return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto };
-    // Recusa que não fala de evento registrado: a consulta também não achou o cancelamento, e ela vale.
-    if (!CODIGOS.eventoJaRegistrado.has(falha.cStat))
+    // A mesma regra dos outros documentos (`decidirEvento`): a consulta respondeu sem o cancelamento, e a recusa só vale
+    // se é do próprio pedido.
+    const classe = classeDaRecusa('nfse', falha.cStat, CODIGOS.eventoJaRegistrado);
+    if (decidirEvento(classe, 'livre') === 'recusado')
       return eventoRecusado<EventoRegistrado, ResultadoNfse<EventoRegistrado>>(falha, falha);
     // A E0840 diz que algum evento já está na nota. Se a consulta mostra outro que impede o cancelamento, é ele. Se não
     // mostra nenhum, ela pode estar atrasada, e o evento pode ser o próprio cancelamento.
@@ -444,7 +446,9 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
     const ja = daLista(o, eventoNfseExiste) ?? daLista(o, CODIGOS.eventoJaRegistrado);
     if (ja !== undefined) return recuperar(p.chave, ja, env);
     // O serviço recusou sem olhar o evento: não diz nada de um pedido anterior.
-    const doServico = [o.cStat, ...o.erros.map((e) => e.codigo)].some((codigo) => recusaDoServico('nfse', codigo));
+    const doServico = [o.cStat, ...o.erros.map((e) => e.codigo)].some(
+      (codigo) => classeDaRecusa('nfse', codigo, CODIGOS.eventoJaRegistrado) === 'servico',
+    );
     if (doServico)
       return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: o.cStat, xMotivo: o.xMotivo, bruto: o };
     // O emissor não sabe se já houve um pedido antes deste: a consulta responde.
