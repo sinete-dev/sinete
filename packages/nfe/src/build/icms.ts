@@ -4,6 +4,7 @@
  */
 
 import type { TNFe_infNFe_det_imposto_ICMS } from '@sinete/schemas/nfe/PL_010i';
+import icmsMonofasico from '../data/icms-monofasico.json' with { type: 'json' };
 import type { DecimalInput } from '../decimal.ts';
 import { Decimal } from '../decimal.ts';
 import type { FormatoDecimal } from '../format.ts';
@@ -79,6 +80,8 @@ export interface IcmsItemBase {
   readonly vIbsCbs: Decimal;
   /** IPI que entra na base do ICMS próprio, em todo grupo que o calcula: o da venda a consumidor final (LC 87/1996, art. 13, § 2º). */
   readonly vIpiNaBase: Decimal;
+  /** Código ANP do item (`comb`): decide o fator da retenção do CST 15. */
+  readonly cProdANP?: string | undefined;
 }
 
 type Out = Record<string, string | undefined>;
@@ -89,6 +92,15 @@ const PO: FormatoDecimal = D0302A04_OPC;
 
 function nonNeg(d: Decimal): Decimal {
   return d.isNegative() ? Decimal.ZERO : d;
+}
+
+/**
+ * Fator da retenção do CST 15 (N41-20, rejeição 964): nos códigos ANP da regra o produtor do biocombustível já recolheu
+ * dois terços do imposto. Vale para toda finalidade, embora a SEFAZ só confira a conta na nota normal.
+ */
+function fatorDaRetencao(cProdANP: string | undefined): Decimal {
+  const { fator, cProdANP: comFator } = icmsMonofasico.retencao;
+  return cProdANP !== undefined && Object.hasOwn(comFator, cProdANP) ? Decimal.of(fator) : Decimal.ONE;
 }
 
 export function buildIcms(
@@ -195,8 +207,17 @@ export function buildIcms(
     const deducao = ctx.opt(i.vICMSDeducaoST, `${sp}.vICMSDeducaoST`, M) ?? vICMSProprio;
     // O optante substituto abate o ICMS da operação própria mesmo sem destacá-lo, e a alíquota dela não está na entrada
     // (Resolução CGSN 140/2018, art. 28, §§ 2º e 3º). Sem a dedução, o valor informado só tem teto.
+    // Com o pICMS do 900 malformado, a dedução sai do ICMS próprio assim que ele for corrigido: só o formato é acusado.
+    const pICMSInvalido =
+      'pICMS' in input &&
+      input.pICMS !== undefined &&
+      ctx.semOcorrencias().opt(input.pICMS, `${path}.pICMS`, P) === undefined;
     const faltaDeducao =
-      'CSOSN' in input && i.vICMSDeducaoST === undefined && vICMSProprio.isZero() && !semDeducao.isZero();
+      'CSOSN' in input &&
+      i.vICMSDeducaoST === undefined &&
+      vICMSProprio.isZero() &&
+      !semDeducao.isZero() &&
+      !pICMSInvalido;
     if (faltaDeducao && i.vICMSST === undefined) {
       ctx.issues.add(
         `${sp}.vICMSDeducaoST`,
@@ -396,7 +417,9 @@ export function buildIcms(
     adRem: Decimal | undefined,
     given: DecimalInput | undefined,
     k: string,
-  ): Decimal => ctx.base(given, (qtd ?? Decimal.ZERO).times(adRem ?? Decimal.ZERO), `${path}.${k}`, M, 'icms');
+    fator = Decimal.ONE,
+  ): Decimal =>
+    ctx.base(given, (qtd ?? Decimal.ZERO).times(adRem ?? Decimal.ZERO).times(fator), `${path}.${k}`, M, 'icms');
 
   let grupo: Record<string, Out>;
   if ('CSOSN' in input) {
@@ -536,7 +559,7 @@ export function buildIcms(
             ctx.issues.add(`${path}.vICMSMonoReten`, 'campo_obrigatorio', 'com pRedAdRem, informe vICMSMonoReten');
           }
         }
-        const vReten = mono(qReten, adRemReten, input.vICMSMonoReten, 'vICMSMonoReten');
+        const vReten = mono(qReten, adRemReten, input.vICMSMonoReten, 'vICMSMonoReten', fatorDaRetencao(base.cProdANP));
         t.mono = true;
         t.qBCMono = t.qBCMono.plus(qBCMono ?? Decimal.ZERO);
         t.vICMSMono = t.vICMSMono.plus(v);

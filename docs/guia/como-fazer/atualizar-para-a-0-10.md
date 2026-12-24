@@ -65,7 +65,31 @@ Vale para os CSOSN 201, 202, 203 e para o 900 com substituição tributária e s
 - **Se você já calcula a retenção,** informe `st.vICMSST`. Ela vai como veio, e só é recusada quando passa da retenção sem abatimento.
 - **Na 0.9.1,** informe `st.vICMSDeducaoST`. O campo já existe e dá o mesmo resultado.
 
-## Base do ICMS e do IPI quando você não informa `vBC`
+## Quando informar o `vBC`
+
+**Nestes dois casos, sem o `vBC` informado, o valor sai errado.** A 0.10 não muda isso, a montagem não avisa, e não achamos regra da SEFAZ que confira a base. Vale também para a 0.9.1.
+
+| Caso | O que informar | Sem informar |
+| --- | --- | --- |
+| Venda a consumidor final com IPI | `icms.vBC` com o IPI do item (LC 87/1996, art. 13, § 2º) | a base e o `vICMS` saem menores |
+| Importação com II | `ipi.vBC` com o II e os encargos cambiais (Decreto 7.212/2010, art. 190, I, "a") | o `vIPI` e o `vNF` saem menores |
+| Importação | `icms.vBC` com II, IPI, IOF, PIS e Cofins da importação, os outros tributos e despesas aduaneiras e o próprio ICMS (LC 87/1996, art. 13, V e § 1º) | a base e o `vICMS` saem menores |
+
+Num item de 15,00 com IPI de 1,50, vendido a consumidor final:
+
+```diff
+-icms: { CST: '00', orig: '0', pICMS: '18' } // vBC 15.00, vICMS 2.70
++icms: { CST: '00', orig: '0', pICMS: '18', vBC: '16.50' } // vICMS 2.97
+```
+
+- **Com `pRedBC`,** o `vBC` informado chega já reduzido: o sinete não o reduz de novo.
+- **Quando IBS e CBS entram na base do ICMS,** some os dois no `vBC` que você informa. Com o `vBC` informado, `ibsCbsNaBaseDoIcms: true` não os acrescenta, e o aviso `icms_sem_ibs_cbs` não vem.
+- **Item com Imposto Seletivo** também precisa do `vBC` informado. Veja [Informar o IBS e a CBS](ibs-cbs.md).
+- **Na venda a contribuinte que vai revender ou industrializar,** o IPI fica fora da base, e o `vBC` pode ficar de fora da entrada.
+
+## Depois da 0.10: a base com IPI e a da importação
+
+A partir da versão seguinte à 0.10, sem o `vBC` informado:
 
 - **Venda a consumidor final com IPI:** a base do ICMS próprio passa a somar o IPI do item, ou o devolvido (`impostoDevol`) na devolução, e o `vICMS` aumenta (LC 87/1996, art. 13, § 2º).
 - **Importação com II ou IPI:** a montagem recusa com `campo_obrigatorio` até você informar `ipi.vBC`, quando há II, e `icms.vBC`. Na ST por MVA, informe também `icms.st.vBCST`.
