@@ -512,7 +512,7 @@ const nota: DadosNfe = {
 
 - **`tpEnteGov`**, quem compra: 1 União, 2 Estado, 3 Distrito Federal, 4 Município, 5 consórcio público e 6 Comitê Gestor do IBS.
 - **`tpOperGov`**, a operação: 1 fornecimento com pagamento posterior, 2 recebimento do pagamento com fornecimento já feito, 3 fornecimento com pagamento já feito e 4 recebimento do pagamento com fornecimento posterior. O 2 e o 3 exigem em `refDFeAnt` a chave da nota anterior, uma só no 2.
-- **`pRedutor`**, a redução das alíquotas, é conferido pela data do fato gerador e pelo regime. O valor errado gera a ocorrência `ibscbs_redutor_divergente`:
+- **`pRedutor`**, a redução das alíquotas, é conferido pela data do fato gerador e pelo regime. No item com `classificacao`, o valor errado gera a ocorrência `ibscbs_redutor_divergente`. Com `ibsCbs.grupo` ou calculadora própria, ele vai para o XML sem conferência:
 
 | Fato gerador | `pRedutor` |
 | --- | --- |

@@ -23,7 +23,7 @@ A rejeição diz qual alíquota a SEFAZ aceita, não qual tributo é devido. O `
 
 - **A 1037 vem sozinha, e o `'misto'` não ajuda.** Com `tpEnteGov` de 1 a 4 (União, Estado, Distrito Federal e Município), a NT não aplica a 1026 nem a 1036. Tanto o `'2026'` quanto o `'misto'` levam a CBS de 0,9% e caem na 1037.
 - **O regime que o texto da NT aceita é o `'2027'`,** que cobra a CBS do órgão. Decida com a contabilidade antes, porque o preço contratado muda.
-- **Mude também o `gCompraGov.pRedutor`:** `'0'` no `'2026'` e no `'misto'`, `'39.7'` no `'2027'`. O valor do outro regime é recusado na montagem com `ibscbs_redutor_divergente`.
+- **Mude também o `gCompraGov.pRedutor`:** `'0'` no `'2026'` e no `'misto'`, `'39.7'` no `'2027'`. No item com `classificacao`, o valor do outro regime é recusado na montagem com `ibscbs_redutor_divergente`. Com grupo pronto ou calculadora própria, o sinete não confere.
 - **Com `tpEnteGov` 5 e 6** (consórcio público e Comitê Gestor), vale a tabela da venda comum, com o `pRedutor` acima.
 
 O grupo está explicado em [Venda a governo](ibs-cbs.md#venda-a-governo).

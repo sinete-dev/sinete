@@ -4,6 +4,8 @@ O que conferir no seu código ao passar do `sinete` 0.9.1 para o 0.10. A lista c
 
 **Suba a faixa e os pacotes juntos.** Quem fixou `^0.9.1` não recebe a 0.10. Se você também importa `@sinete/*` direto, atualize todos na mesma instalação: com duas cópias do `@sinete/nfe`, a compilação falha.
 
+**Atualize todos os processos que usam o mesmo store,** inclusive os de retomada. Um processo na 0.9.1 pode pegar a nota que o novo deixou `pendente`, tratar a resposta como `recusado` e apagar o XML.
+
 ## Antes de 01/01/2027
 
 - **As alíquotas de janeiro e fevereiro mudaram.** O padrão segue a decisão do STF: CBS de 0,9% e IBS de 0,1%, sem somar no total. O texto publicado da NT ainda pede as de 2027, e a SEFAZ pode recusar. Deixe `regimeDaVirada` na sua configuração, para trocar sem publicar de novo. Veja [Trocar o regime da virada](trocar-regime-da-virada.md).
@@ -25,7 +27,7 @@ O que conferir no seu código ao passar do `sinete` 0.9.1 para o 0.10. A lista c
 - **Agende a retomada,** se ainda não o fez. É ela que resolve a nota `pendente`. Veja [Retomar documentos pendentes](retomada.md).
 - **`entradaIgnorada: true`** diz que o `emitir` usou o XML já gravado, e não a entrada que você passou.
 - **Trate `reenvio-recusado` no `aoAlertar`.** O número preso fica mais comum depois de uma queda, e esse aviso pede uma pessoa. Na NFC-e, a contingência off-line automática evita parte dos casos. Veja [Emitir em contingência](contingencia.md).
-- **Confira os 999 antigos.** Nota, cancelamento, carta de correção ou encerramento que saiu `recusado` com 999 na versão anterior pode estar registrado na SEFAZ. Consulte a chave.
+- **Confira as recusas antigas.** Na 0.9.1, o emissor dizia `recusado` em casos que a SEFAZ podia ter registrado. Consulte a chave das notas recusadas com 999, das recusadas na consulta do recibo (106, 108, 109 e 656, por exemplo) e das recusadas no reenvio depois de um envio sem resposta. Faça o mesmo com cancelamento, carta de correção e encerramento recusados com 999, 573, 580 ou 631, e com o cancelamento de NFS-e recusado com E0840. O 217 (não consta) não prova que a nota não existe.
 
 ## O que pode deixar de compilar ou contar diferente
 
