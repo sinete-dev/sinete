@@ -203,7 +203,8 @@ const emissor = await criarEmissorCte({
   ambiente: 'homologacao',
   store,
   aoDecidir: ({ ref, id }, desfecho) => {
-    viagens.set(ref, { chave: id, estado: desfecho.tipo });
+    const cancelado = desfecho.tipo === 'autorizado' && desfecho.situacaoAtual === 'cancelado';
+    viagens.set(ref, { chave: id, estado: cancelado ? 'cancelado' : desfecho.tipo });
     console.log('guardar', ref, desfecho.tipo);
   },
 });
@@ -212,7 +213,7 @@ async function emitirSemResposta(nCT: number, fase: 'antes' | 'depois', entrada 
   sim.injetarFalha({ tipo: 'derrubar', fase }, { servico: 'CTeRecepcaoSincV4' });
   sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'CTeConsultaV4' });
   const d = await emissor.emitir(`viagem-${nCT}`, { ...entrada, nCT });
-  viagens.set(`viagem-${nCT}`, { chave: d.id, estado: d.tipo });
+  if (d.tipo !== 'autorizado') viagens.set(`viagem-${nCT}`, { chave: d.id, estado: d.tipo }); // o aoDecidir já gravou
   console.log(nCT, d.tipo);
 }
 
@@ -221,7 +222,7 @@ function registrar(resumo?: ResumoRetomada) {
   for (const { ref, id, cStat, incerta } of resumo?.recusadas ?? []) {
     // Enquanto o lote rodava, o corrigido pode ter sido autorizado com a mesma ref. Fora isso, grave sempre,
     // mesmo sem linha na tabela: o processo pode ter caído antes de gravá-la.
-    if (viagens.get(ref)?.estado === 'autorizado') continue;
+    if (['autorizado', 'cancelado'].includes(viagens.get(ref)?.estado ?? '')) continue;
     viagens.set(ref, { chave: id, estado: incerta ? 'conferir' : `recusado ${cStat}` });
   }
 }
