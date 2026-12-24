@@ -209,6 +209,17 @@ describe('consultas e eventos fora do contrato', () => {
     await expect(r).rejects.toBeInstanceOf(ErroRespostaInvalida);
   });
 
+  test('consultar eventos: com ausenciaConfirmada, só o 404 vazio ou em JSON é ausência', async () => {
+    const html = { status: 404, body: '<!DOCTYPE html><html><title>404 - File or directory not found.</title></html>' };
+    const c = cliente(falso([html, { status: 404 }, { status: 404, body: '{}' }, html]));
+    const filtro = { tpEvento: '101101', nSeqEvento: 1 };
+    const confirmada = { ausenciaConfirmada: true };
+    expect(await c.consultarEventos(CHAVE, filtro)).toEqual([]);
+    expect(await c.consultarEventos(CHAVE, filtro, confirmada)).toEqual([]);
+    expect(await c.consultarEventos(CHAVE, filtro, confirmada)).toEqual([]);
+    await expect(c.consultarEventos(CHAVE, filtro, confirmada)).rejects.toThrow('HTTP 404 inesperado');
+  });
+
   test('resolver envio sem resposta: o signal vai às consultas', async () => {
     const t = falso([{ status: 200, body: json({ chaveAcesso: CHAVE }) }, { status: 404 }]);
     const ctrl = new AbortController();

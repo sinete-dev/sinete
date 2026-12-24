@@ -4,12 +4,14 @@
  *
  * Fluxo: `bun run version` (changeset version + bun install) já rodou e o build está em dist/. Para cada pacote
  * público, em ordem topológica:
- *   fase 1: `bun pm pack` de todos os pendentes e travas no tarball, antes de publicar qualquer coisa: nenhum
- *           `workspace:` restante, todo range interno aceita a versão atual do irmão (lock desatualizado depois do
- *           changeset version) e todo arquivo de `exports` e `bin` está dentro do tarball;
+ *   fase 1: `bun pm pack` de todos e travas no tarball, antes de publicar qualquer coisa: nenhum `workspace:`
+ *           restante, todo range interno aceita a versão atual do irmão (lock desatualizado depois do changeset
+ *           version), todo arquivo de `exports` e `bin` está dentro do tarball, e versão que já está no registry tem o
+ *           mesmo conteúdo (`lib/registro.ts`);
  *   fase 2: `npm publish <tgz>` (único caminho com OIDC e provenance; `bun publish` ignora publishConfig.registry).
  *
- * Idempotente: pula versão já publicada, então pode ser relançado depois de falha parcial.
+ * Idempotente: pula versão já publicada com o mesmo conteúdo, então pode ser relançado depois de falha parcial. Com
+ * outro conteúdo, falha: pular deixaria a mudança fora do release sem aviso.
  * Fora do CI, publicar no npmjs exige --dry-run: o registry público só recebe release do job com OIDC.
  *
  * Uso: bun scripts/release.ts [--dry-run] [--tag next]
@@ -19,6 +21,7 @@ import { mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { $ } from 'bun';
 import { jaPublicada } from './lib/publicado.ts';
+import { mensagemDeColisao, situacaoNoRegistro } from './lib/registro.ts';
 import type { Manifest } from './lib/workspace.ts';
 import { binTargets, exportTargets, root, topoSort, workspacePackages } from './lib/workspace.ts';
 
@@ -34,16 +37,6 @@ function registryFor(m: Manifest): string {
   return r.endsWith('/') ? r : `${r}/`;
 }
 
-async function isPublished(m: Manifest): Promise<boolean> {
-  const res = await fetch(`${registryFor(m)}${m.name.replace('/', '%2f')}`, {
-    headers: { accept: 'application/vnd.npm.install-v1+json' },
-  });
-  if (res.status === 404) return false;
-  if (!res.ok) throw new Error(`registry respondeu ${res.status} para ${m.name}`);
-  const doc = (await res.json()) as { versions?: Record<string, unknown> };
-  return Boolean(doc.versions?.[m.version]);
-}
-
 await rm(outDir, { recursive: true, force: true });
 await mkdir(outDir, { recursive: true });
 const all = await workspacePackages();
@@ -57,13 +50,10 @@ for (const { manifest: m } of order) {
 }
 
 // Fase 1: empacota e valida tudo antes de publicar qualquer coisa (release parcial é pior que nenhum).
-const pending: { dir: string; m: Manifest; tgz: string }[] = [];
+const pending: { m: Manifest; tgz: string }[] = [];
+const colisoes: { id: string; arquivos: readonly string[] }[] = [];
 for (const { dir, manifest: m } of order) {
   const id = `${m.name}@${m.version}`;
-  if (await isPublished(m)) {
-    console.log(`= ${id} já publicado, pulando`);
-    continue;
-  }
   const tgzName =
     (await $`bun pm pack --quiet --destination ${outDir}`.cwd(dir).text()).trim().split('\n').at(-1) ?? '';
   const tgz = path.isAbsolute(tgzName) ? tgzName : path.join(outDir, path.basename(tgzName));
@@ -92,7 +82,33 @@ for (const { dir, manifest: m } of order) {
       );
     }
   }
-  pending.push({ dir, m, tgz });
+  const situacao = await situacaoNoRegistro(registryFor(m), m.name, m.version, await Bun.file(tgz).bytes(), versions);
+  if (situacao.tipo === 'inexistente') pending.push({ m, tgz });
+  else if (situacao.tipo === 'igual') console.log(`= ${id} já publicado com o mesmo conteúdo, pulando`);
+  else colisoes.push({ id, arquivos: situacao.arquivos });
+}
+if (colisoes.length > 0) throw new Error(mensagemDeColisao(colisoes));
+
+/** A versão que o npm diz já ter, quando o registry passar a mostrá-la. Sem isso em 10 minutos, o release para. */
+async function conferirRecemPublicado(m: Manifest, tgz: string): Promise<void> {
+  const id = `${m.name}@${m.version}`;
+  const bytes = await Bun.file(tgz).bytes();
+  let falha: unknown;
+  for (let i = 0; i < 40; i++) {
+    try {
+      const situacao = await situacaoNoRegistro(registryFor(m), m.name, m.version, bytes, versions);
+      if (situacao.tipo === 'igual') return;
+      if (situacao.tipo === 'diferente') return Promise.reject(new Error(mensagemDeColisao([{ id, ...situacao }])));
+    } catch (e) {
+      // O registry pode mostrar a versão antes do tarball, ou falhar uma vez: só o prazo decide.
+      falha = e;
+    }
+    await Bun.sleep(15_000);
+  }
+  throw new Error(
+    `${id}: o npm recusa a versão como já publicada, mas o registry não a mostra; rode de novo mais tarde`,
+    { cause: falha },
+  );
 }
 
 // Fase 2: publica o tarball com npm (único caminho com OIDC e provenance).
@@ -106,9 +122,10 @@ for (const { m, tgz } of pending) {
   // vez do que está no tarball.
   const r = await $`npm publish ${tgz} ${flags}`.cwd(outDir).quiet().nothrow();
   if (r.exitCode !== 0) {
-    // O `isPublished` da fase 1 lê o registry, que leva minutos para mostrar uma versão recém-publicada: um segundo run
-    // (duas tags do mesmo release) passa por ele e recebe esta recusa. A versão já está lá; o resto segue.
+    // O registry leva minutos para mostrar uma versão recém-publicada: um segundo run (duas tags do mesmo release) passa
+    // pela fase 1 e recebe esta recusa. Só segue depois de conferir o conteúdo, como na fase 1.
     if (jaPublicada(r.stderr.toString())) {
+      await conferirRecemPublicado(m, tgz);
       console.log(`= ${m.name}@${m.version} já publicado (o registry ainda não mostrava), pulando`);
       skipped++;
       continue;
