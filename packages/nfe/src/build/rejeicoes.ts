@@ -146,8 +146,14 @@ export function conferirEmitenteDoCertificado(
 /** A RV C17-42 (NFC-e sem IE) "não se aplica a partir de 2033". */
 const NFCE_SEM_IE_ATE = '2033-01-01';
 
+/** Exceção 3 da N01-10, ICMS na importação sem IE (NT 2026.007 v1.12, cronograma): a data de cada ambiente. */
+const ICMS_NA_IMPORTACAO_SEM_IE_DESDE: Readonly<Record<Ambiente, string>> = {
+  homologacao: '2027-01-11',
+  producao: '2027-01-18',
+};
+
 /**
- * Contribuinte exclusivo do IBS/CBS: a nota sem `emitente.IE` (NT 2026.007 v1.10). Sai daqui o que a NT decide só com o
+ * Contribuinte exclusivo do IBS/CBS: a nota sem `emitente.IE` (NT 2026.007 v1.12). Sai daqui o que a NT decide só com o
  * documento:
  *
  * - NFC-e sem IE, rejeição 156 (RV C17-42), até o fim de 2032; a data é a da emissão e a do fato gerador, e a conferência
@@ -155,7 +161,9 @@ const NFCE_SEM_IE_ATE = '2033-01-01';
  * - NF-e sem IE e sem CNPJ do emitente (emitente CPF), 157 (C17-43);
  * - NF-e sem IE com a IE do substituto tributário, 158 (C18-50);
  * - item com ICMS ou ICMS interestadual (`icmsUfDest`) na NF-e sem IE, 161 (N01-10), menos na devolução (finNFe 4) e na
- *   nota de crédito de retorno por recusa ou não localização (tpNFCredito 03), as duas exceções da regra;
+ *   nota de crédito de retorno por recusa ou não localização (tpNFCredito 03), exceções 1, 2 e 4; na importação (CFOP
+ *   iniciado por 3), o ICMS passa desde 11/01/2027 em homologação e 18/01/2027 em produção (exceção 3), e o interestadual continua
+ *   vedado;
  * - item sem `impostos.ibsCbs` (nem o grupo pronto nem a classificação para a calculadora) na NF-e sem IE, 162
  *   (UB12-11). O item classificado cujo cálculo falhou já tem a ocorrência da calculadora, de montagem.
  *
@@ -164,16 +172,21 @@ const NFCE_SEM_IE_ATE = '2033-01-01';
  */
 export function exclusivoIbsCbs(
   input: DadosNfe,
-  contexto: { readonly nfce: boolean; readonly dhEmi: string; readonly instantes: readonly Instante[] },
+  contexto: {
+    readonly nfce: boolean;
+    readonly ambiente: Ambiente;
+    readonly dhEmi: string;
+    readonly instantes: readonly Instante[];
+  },
   issues: Issues,
 ): void {
   const e = input.emitente;
   if (e.IE !== undefined) return;
+  const datas = [
+    contexto.dhEmi.slice(0, 10),
+    ...contexto.instantes.flatMap((i) => [dataNoFuso(i, OFFSET_BRASILIA), dataNoFuso(i, 0)]),
+  ];
   if (contexto.nfce) {
-    const datas = [
-      contexto.dhEmi.slice(0, 10),
-      ...contexto.instantes.flatMap((i) => [dataNoFuso(i, OFFSET_BRASILIA), dataNoFuso(i, 0)]),
-    ];
     if (datas.every((d) => d < NFCE_SEM_IE_ATE)) {
       issues.add(
         'emitente.IE',
@@ -198,10 +211,12 @@ export function exclusivoIbsCbs(
     );
   }
   const icmsLiberado = (input.finNFe ?? '1') === '4' || input.tpNFCredito === '03';
+  const importacaoLiberada = datas.some((d) => d >= ICMS_NA_IMPORTACAO_SEM_IE_DESDE[contexto.ambiente]);
   input.itens.forEach((it, n) => {
     if (!icmsLiberado) {
+      const importacao = importacaoLiberada && it.produto.CFOP.trim().startsWith('3');
       for (const [campo, grupo] of [
-        ['icms', it.impostos.icms],
+        ['icms', importacao ? undefined : it.impostos.icms],
         ['icmsUfDest', it.impostos.icmsUfDest],
       ] as const) {
         if (grupo === undefined) continue;
@@ -350,12 +365,12 @@ function devolveNotaComDifal(input: DadosNfe): boolean {
  * 4 e 8. CFOP de retorno ou de remessa (Tabela CFOP), e o que não está na tabela; 5. NF-e de entrada;
  * 6. combustível derivado de petróleo; 7. entrega na UF do emitente; 9. CFOP 6552, 6922 e 6929; 10. CST 40 e 41;
  * 11. nota complementar, de ajuste, de crédito e de débito, e recebimento do pagamento por ente público;
- * 12. emitente do Simples Nacional (CRT 1 e 4).
+ * 12. emitente do Simples Nacional (CRT 1 e 4); 13. emitente sem IE (NT 2026.007 v1.12).
  *
  * Quem chama deixa de fora a NF-e com DANFE Simplificado Tipo 2, em que o grupo é vedado (NA01-10, 807).
  *
- * O item de serviço (ISSQN) não tem DIFAL. O sem ICMS e a nota de emitente sem IE também não são recusados aqui: nela o
- * grupo é vedado (N01-10), e é outra regra que confere a falta do ICMS. A exceção 2 (emissão antes de 01/07/2016) não
+ * O item de serviço (ISSQN) não tem DIFAL. O sem ICMS também não é recusado aqui: é outra regra que confere a
+ * falta do ICMS. A exceção 2 (emissão antes de 01/07/2016) não
  * alcança nota montada agora.
  */
 export function difalAusente(
