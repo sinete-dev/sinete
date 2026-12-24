@@ -71,7 +71,7 @@ No `'2027'`, IBS e CBS somam no total. Na alíquota geral, o cliente paga 10,5% 
 | `vTroco` calculado pelo preço sem os tributos | `valor_divergente` | 869 (YA09-10) |
 | pagamento acima do total e sem `vTroco` | nenhuma: o sinete preenche o troco | 866 (YA03-20) |
 
-- **865, 866 ou 869 vindas da SEFAZ não pedem troca de regime.** Elas comparam campos da própria nota. Se aparecerem, o XML foi montado fora do sinete ou com `regras: false`.
+- **865, 866 ou 869 vindas da SEFAZ não pedem troca de regime.** Elas comparam campos da própria nota. Se aparecerem, o XML foi montado ou alterado fora do sinete.
 - **Na NF-e modelo 55,** a 865 ainda é implementação futura na NT. Acerte o `vPag` mesmo assim, ou use `pagamentoIgualTotal: true` quando o pagamento for um só.
 - **No caminho de volta,** do `'2027'` para o `'2026'`, o total cai. Ajuste o preço cobrado no mesmo momento.
 
@@ -80,8 +80,8 @@ No `'2027'`, IBS e CBS somam no total. Na alíquota geral, o cliente paga 10,5% 
 A nota saiu no `'2027'`, o cliente pagou IBS e CBS por fora, e a contabilidade conclui que o certo era o `'2026'` ou o `'misto'`. A autorização não diz que a alíquota é devida.
 
 1. **Mude o regime primeiro,** para não emitir mais notas assim.
-2. **Separe as notas.** São as de janeiro e fevereiro de 2027 com `pCBS` de 10,40. O `virada.regime` guardado com a nota diz o mesmo.
-3. **Dentro do prazo de cancelamento, e sem circulação da mercadoria,** cancele, emita outra nota com outro número no regime certo e devolva a diferença ao cliente. O prazo geral é de 24 horas, e a UF pode ter outro. Fora dele, a SEFAZ responde 501. Veja [Cancelar](cancelamento.md).
+2. **Separe as notas.** São as de janeiro e fevereiro de 2027 com `virada.regime` igual a `'2027'`, se você guardou o resultado da montagem. Sem ele, procure no XML um `pCBS` de 10,40. **Esse filtro não pega tudo:** na venda à União, o `pCBS` sai 10,50, e no combustível da monofasia não há `pCBS`, porque a CBS de 2027 vai em `gCBSMonoAdRem`.
+3. **Dentro do prazo de cancelamento, e sem circulação da mercadoria,** cancele, emita outra nota com outro número no regime certo e devolva a diferença ao cliente. **O prazo geral é de 24 horas na NF-e e de 30 minutos na NFC-e,** e a UF pode ter outro. Fora dele, a SEFAZ responde 501. Veja [Cancelar](cancelamento.md).
 4. **Fora do prazo, leve à contabilidade.** Não achamos orientação oficial sobre a nota emitida com a CBS de 2027 antes da cobrança (conferido em 24/12/2026). A carta de correção não serve, porque não pode mudar valor de imposto. A NT prevê a nota de crédito 04 (redução de valores ou quantidades), que o sinete monta, mas nenhuma fonte que lemos diz que ela é o caminho aqui.
 5. **Se a mercadoria voltar,** a devolução leva as alíquotas da nota de origem, e não as do regime novo: `origemIbsCbs: { fatoGerador: '2027-01-10', regime: '2027' }`. Assim, o valor devolvido é o cobrado.
 
