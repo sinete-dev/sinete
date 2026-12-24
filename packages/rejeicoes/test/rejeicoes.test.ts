@@ -26,7 +26,7 @@ describe('catálogo', () => {
       for (const m of r.modelos) expect(['55', '65']).toContain(m);
       expect(CATEGORIAS_REJEICAO).toContain(r.categoria);
       expect(r.fonte).toMatch(
-        /^(MOC 7\.0 Anexo I|NT 2025\.002 v1\.(?:40|61)|NT 2025\.001 v1\.03|NT 2024\.003 v1\.10|NT 2023\.001 v1\.60|NT 2013\.007 v1\.03|NT 2026\.002 v1\.11|NT 2026\.005 v1\.01|NT 2026\.00[68] v1\.02|NT 2026\.007 v1\.11|NT 2026\.011 v1\.00), (tabela 4\.4\.[23]|regra \S+)$|^(NT 2025\.001 v1\.03, item 90\.1|NT 2023\.002 v1\.02, item 8)$/,
+        /^(MOC 7\.0 Anexo I|NT 2025\.002 v1\.(?:40|61)|NT 2025\.001 v1\.03|NT 2024\.003 v1\.10|NT 2023\.001 v1\.60|NT 2020\.006 v1\.31|NT 2013\.007 v1\.03|NT 2026\.002 v1\.11|NT 2026\.005 v1\.01|NT 2026\.00[68] v1\.02|NT 2026\.007 v1\.11|NT 2026\.011 v1\.00), (tabela 4\.4\.[23]|regra \S+)$|^(NT 2025\.001 v1\.03, item 90\.1|NT 2023\.002 v1\.02, item 8)$/,
       );
       for (const rule of r.regras) expect(docs.has(rule.documento), `${r.codigo} ${rule.documento}`).toBe(true);
       // curadoria vem sempre completa e com a regra citada
@@ -247,10 +247,17 @@ describe('dica da 327 (RV I08-140)', () => {
 describe('rejeições revogadas', () => {
   test('ficam no catálogo, com a versão que removeu a regra', () => {
     const revogadas = REJEICOES.filter((r) => r.revogacao !== undefined).map((r) => r.codigo);
-    expect(revogadas).toEqual('1008 1057 1076 1096 1097 1098 1100 1101 1104 1140 1152 1188 1189'.split(' '));
+    expect(revogadas).toEqual('754 786 1008 1057 1076 1096 1097 1098 1100 1101 1104 1140 1152 1188 1189'.split(' '));
     expect(rejeicaoPorCodigo('1188')?.revogacao).toEqual({ fonte: 'NT 2025.002 v1.61', data: '2026-12-09' });
     expect(rejeicaoPorCodigo('1057')?.mensagem).toStartWith('Finalidade da NFe informada incorretamente');
     expect(rejeicaoPorCodigo('1020')?.revogacao).toBeUndefined();
+    expect(rejeicaoPorCodigo('754')?.revogacao).toEqual({ fonte: 'NT 2023.004 v1.00', data: '2023-12-11' });
+    // A YA02-50 foi eliminada e o 436 passou à YA02-60, com outra mensagem e nos dois modelos (NT 2020.006 v1.20).
+    expect(rejeicaoPorCodigo('436')).toMatchObject({
+      mensagem: 'Código do meio de pagamento inexistente.',
+      modelos: ['55', '65'],
+      regras: [{ documento: 'nt2020006', id: 'YA02-60' }],
+    });
   });
 
   test('códigos das NT de dezembro de 2026', () => {

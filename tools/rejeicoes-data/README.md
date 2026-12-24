@@ -46,6 +46,10 @@ Contra o catálogo que o integrador em produção usava antes (810 códigos, mes
 
 Fora das NT com `mensagens` ou `regras` em `sources.json`, o builder não lê a NT inteira. Um código de outra NT entra por `adicionais` na curadoria, com a mensagem, a regra, os modelos e o documento, que precisa estar em `sources.json` (sha256 conferido). O builder confere que a linha da regra, com o código, existe no texto do PDF, e recusa código que já está no catálogo. Entraram assim o 853 (NT 2025.001 v1.03, RV Y09-40) e o 836 (NT 2024.003 v1.10, RV ZF05-10), que apareceram em rejeições reais de um integrador em produção.
 
+O 964 (NT 2023.001 v1.60, regras N41-10 e N41-20) e o 441 (NT 2020.006 v1.31, regra YA02a-10) entraram porque o montador ou o simulador conferem a regra.
+
+O 436 mudou de regra: a NT 2020.006 v1.20 eliminou a YA02-50 ("Informado 99-Outros como meio de pagamento") e deu o código à YA02-60, com outra mensagem e nos dois modelos. Ele entra com `substitui`, que troca a entrada do Anexo I. O 442 (YA02a-20) fica fora, porque a NT o publica com o efeito "XXX", sem recusa.
+
 O 114 (NT 2013.007 v1.03, regra C03.2) entrou pela issue #79. O 997, que a SEFAZ de MG devolve, fica fora: não está no MOC nem em NT, e só páginas de terceiros o descrevem.
 
 ## Código trocado no Anexo I (`codigoTrocado`)

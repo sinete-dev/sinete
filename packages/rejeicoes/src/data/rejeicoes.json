@@ -119,6 +119,15 @@
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=FZn7+YawPY4=",
       "sha256": "2b18d99fdb4989a12044cd491c176a2199ab19bb2462406a6ac03376b7701fe5",
       "coletadoEm": "2026-12-22"
+    },
+    {
+      "id": "nt2020006",
+      "titulo": "NT 2020.006: Intermediador da operação e meios de pagamento",
+      "versao": "1.31",
+      "citacao": "NT 2020.006 v1.31",
+      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=/RFndRUpZJw=",
+      "sha256": "449c1816a67555082891be24f509c57b8e71096f3f8efaf9a71fcb79c2640600",
+      "coletadoEm": "2026-12-22"
     }
   ],
   "notas": "União da tabela 4.4.2/4.4.3 do Anexo I com os códigos das regras de validação do Anexo I e da NT 2025.002, os códigos de outras NT listados em `adicionais` da curadoria (regra conferida no PDF) os códigos novos das tabelas de mensagens da NT 2025.001 e da NT 2023.002 (NFC-e) e os códigos novos das regras de validação das NT 2026.005, 2026.006, 2026.007, 2026.008 e 2026.011. Código com a regra removida fica, com `revogacao`. Mensagem oficial sem ajuste (placeholders como [nItem: 999] mantidos). `modelos` vem das regras; sem regra localizada, 55 e 65. `categoria` é heurística sobre a mensagem, com correções manuais na curadoria. `causaProvavel` e `comoCorrigir` só onde houve curadoria, com a regra citada em `referencia`.",
@@ -3794,13 +3803,13 @@
     {
       "codigo": "436",
       "efeito": "rejeicao",
-      "mensagem": "Informado 99-Outros como meio de pagamento (NT 2020.006)",
-      "modelos": ["65"],
-      "fonte": "MOC 7.0 Anexo I, tabela 4.4.2",
+      "mensagem": "Código do meio de pagamento inexistente.",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2020.006 v1.31, regra YA02-60",
       "regras": [
         {
-          "documento": "moc70-anexo1",
-          "id": "YA02-50",
+          "documento": "nt2020006",
+          "id": "YA02-60",
           "campo": "YA02"
         }
       ],
@@ -3865,6 +3874,21 @@
         }
       ],
       "categoria": "cadastro"
+    },
+    {
+      "codigo": "441",
+      "efeito": "rejeicao",
+      "mensagem": "Descrição do pagamento obrigatória para meio de pagamento 99-outros",
+      "modelos": ["55", "65"],
+      "fonte": "NT 2020.006 v1.31, regra YA02a-10",
+      "regras": [
+        {
+          "documento": "nt2020006",
+          "id": "YA02a-10",
+          "campo": "YA02a"
+        }
+      ],
+      "categoria": "regra-negocio"
     },
     {
       "codigo": "444",
@@ -7648,7 +7672,11 @@
           "campo": "X03"
         }
       ],
-      "categoria": "regra-negocio"
+      "categoria": "regra-negocio",
+      "revogacao": {
+        "fonte": "NT 2023.004 v1.00",
+        "data": "2023-12-11"
+      }
     },
     {
       "codigo": "755",
@@ -8080,7 +8108,11 @@
           "campo": "X03"
         }
       ],
-      "categoria": "regra-negocio"
+      "categoria": "regra-negocio",
+      "revogacao": {
+        "fonte": "NT 2023.004 v1.00",
+        "data": "2023-12-11"
+      }
     },
     {
       "codigo": "787",

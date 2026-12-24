@@ -325,8 +325,7 @@ describe('NFC-e: regras do modelo 65', () => {
         pagamento: {
           detPag: [
             { tPag: '90', vPag: '0' },
-            { tPag: '14' as '01', vPag: '5' },
-            { tPag: '99', vPag: '10' },
+            { tPag: '14' as '01', vPag: '15' },
           ],
         },
       }),
@@ -336,7 +335,19 @@ describe('NFC-e: regras do modelo 65', () => {
       falha(vedados)
         .filter((i) => i.code === 'pagamento_invalido')
         .map((i) => i.caminho),
-    ).toEqual(['pagamento.detPag[0].tPag', 'pagamento.detPag[1].tPag', 'pagamento.detPag[2].tPag']);
+    ).toEqual(['pagamento.detPag[0].tPag', 'pagamento.detPag[1].tPag']);
+    const outros = ok(
+      await montarNfe(nfce({ pagamento: { detPag: [{ tPag: '99', xPag: 'PERMUTA', vPag: '15' }] } }), opc()),
+    );
+    expect(outros.infNFe.pag).toEqual({ detPag: [{ tPag: '99', xPag: 'PERMUTA', vPag: '15.00' }] });
+    // YA02a-10 (rejeição 441): o 99 descreve o meio de pagamento.
+    for (const xPag of [undefined, '', '  ']) {
+      const semDescricao = await montarNfe(
+        nfce({ pagamento: { detPag: [{ tPag: '99', ...(xPag === undefined ? {} : { xPag }), vPag: '15' }] } }),
+        opc(),
+      );
+      expect(achar(semDescricao, 'pagamento.detPag[0].xPag')?.code).toBe('campo_obrigatorio');
+    }
     const abaixo = await montarNfe(nfce({ pagamento: { detPag: [{ tPag: '01', vPag: '10' }] } }), opc());
     expect(achar(abaixo, 'pagamento.detPag')?.code).toBe('pagamento_invalido');
     const troco = await montarNfe(nfce({ pagamento: { detPag: [{ tPag: '01', vPag: '20' }], vTroco: '4' } }), opc());
@@ -408,10 +419,25 @@ describe('NFC-e: regras do modelo 65', () => {
     expect(em2026.infNFe.pag.vTroco).toBe('5.00');
   });
 
-  test('entrega a domicílio: destinatário, endereço e transportador; frete só nela', async () => {
+  test('entrega a domicílio: destinatário e endereço; frete só nela; transportador livre', async () => {
     const r = await montarNfe(nfce({ indPres: '4' }), opc());
     expect(achar(r, 'destinatario')?.code).toBe('campo_obrigatorio');
-    expect(achar(r, 'transporte.transportador')?.code).toBe('campo_obrigatorio');
+    // X03-10 (754) e X03-20 (786), desabilitadas pela NT 2023.004: o transportador não é exigido nem proibido.
+    expect(achar(r, 'transporte.transportador')).toBeUndefined();
+    const transportador = { CNPJ: CNPJ_DEST, xNome: 'TRANSPORTADORA' };
+    const presencial = await montarNfe(nfce({ transporte: { modFrete: '9', transportador } }), opc());
+    expect(ok(presencial).infNFe.transp).toMatchObject({ modFrete: '9', transporta: transportador });
+    const endereco = {
+      xLgr: 'RUA',
+      nro: '1',
+      xBairro: 'CENTRO',
+      cMun: '3550308',
+      xMun: 'SAO PAULO',
+      UF: 'SP' as const,
+    };
+    const destinatario = { CPF, indIEDest: '9' as const, endereco };
+    ok(await montarNfe(nfce({ indPres: '4', destinatario }), opc()));
+    ok(await montarNfe(nfce({ indPres: '4', destinatario, transporte: { modFrete: '0', transportador } }), opc()));
     const semEndereco = await montarNfe(nfce({ indPres: '4', destinatario: { CPF, indIEDest: '9' } }), opc());
     expect(achar(semEndereco, 'destinatario.endereco')?.code).toBe('campo_obrigatorio');
     const frete = await montarNfe(nfce({ transporte: { modFrete: '0' } }), opc());
@@ -525,7 +551,6 @@ describe('NFC-e: regras do modelo 65', () => {
       expect.arrayContaining([
         'dPrevEntrega',
         'cMunFGIBS',
-        'transporte.transportador',
         'itens[0].produto.tpCredPresIBSZFM',
         'itens[1].impostos.icms',
         'itens[2].impostos.icms',
