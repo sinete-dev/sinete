@@ -417,7 +417,10 @@ export interface Icms10 extends IcmsBase, IcmsProprio, IcmsFcp {
   readonly desoneracaoSt?: DesoneracaoSt;
 }
 
-/** Monofásico próprio e com retenção sobre combustíveis. */
+/**
+ * Monofásico próprio e com retenção sobre combustíveis. `vICMSMono` padrão `qBCMono × adRemICMS`. `vICMSMonoReten`
+ * padrão `qBCMonoReten × adRemICMSReten`, vezes 0,3333 nos códigos ANP da RV N41-20 (`data/icms-monofasico.json`).
+ */
 export interface Icms15 extends IcmsBase {
   readonly CST: '15';
   readonly qBCMono?: DecimalInput;

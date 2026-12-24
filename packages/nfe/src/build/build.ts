@@ -683,8 +683,9 @@ function montarItem(
   let stSemIbsCbs: ItemMontado['stSemIbsCbs'];
   if (imp.icms !== undefined) {
     const entradaIcms = imp.icms;
+    const cProdANP = p.especifico !== undefined && 'comb' in p.especifico ? p.especifico.comb.cProdANP : undefined;
     const calcular = (c: Ctx, vIbsCbs: Decimal, alvo: Pick<ItemMontado, 'icms' | 'baseIcmsCalculada'>): void => {
-      const r = buildIcms(c, entradaIcms, { vOp, vIPI: v.vIPI, vIbsCbs }, `${ip}.icms`);
+      const r = buildIcms(c, entradaIcms, { vOp, vIPI: v.vIPI, vIbsCbs, cProdANP }, `${ip}.icms`);
       imposto.ICMS = r.grupo;
       alvo.icms = r.totais;
       alvo.baseIcmsCalculada = r.baseCalculada;
@@ -692,7 +693,12 @@ function montarItem(
     if (icmsDepois && imp.ibsCbs !== undefined) {
       calcular(ctx.semOcorrencias(), z, icmsDoItem);
       const semIbsCbs = ctx.conferir ? semValoresDaOpcao(entradaIcms) : entradaIcms;
-      stSemIbsCbs = buildIcms(ctx.semOcorrencias(), semIbsCbs, { vOp, vIPI: v.vIPI, vIbsCbs: z }, `${ip}.icms`).totais;
+      stSemIbsCbs = buildIcms(
+        ctx.semOcorrencias(),
+        semIbsCbs,
+        { vOp, vIPI: v.vIPI, vIbsCbs: z, cProdANP },
+        `${ip}.icms`,
+      ).totais;
       refazerIcms = (c: Ctx, vIbsCbs: Decimal): void => calcular(c, vIbsCbs, montado);
     } else calcular(ctx, z, icmsDoItem);
   } else if (imp.issqn === undefined && imp.ibsCbs === undefined && !semIe) {

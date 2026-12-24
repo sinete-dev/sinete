@@ -4,6 +4,7 @@
  */
 
 import type { TNFe_infNFe_det_imposto_ICMS } from '@sinete/schemas/nfe/PL_010i';
+import icmsMonofasico from '../data/icms-monofasico.json' with { type: 'json' };
 import type { DecimalInput } from '../decimal.ts';
 import { Decimal } from '../decimal.ts';
 import type { FormatoDecimal } from '../format.ts';
@@ -77,6 +78,8 @@ export interface IcmsItemBase {
   readonly vIPI: Decimal;
   /** IBS e CBS que entram na base do ICMS próprio do regime normal (`MontarNfeOpcoes.ibsCbsNaBaseDoIcms`). */
   readonly vIbsCbs: Decimal;
+  /** Código ANP do item (`comb`): decide o fator da retenção do CST 15. */
+  readonly cProdANP?: string | undefined;
 }
 
 type Out = Record<string, string | undefined>;
@@ -87,6 +90,15 @@ const PO: FormatoDecimal = D0302A04_OPC;
 
 function nonNeg(d: Decimal): Decimal {
   return d.isNegative() ? Decimal.ZERO : d;
+}
+
+/**
+ * Fator da retenção do CST 15 (N41-20, rejeição 964): nos códigos ANP da regra o produtor do biocombustível já recolheu
+ * dois terços do imposto. Vale para toda finalidade, embora a SEFAZ só confira a conta na nota normal.
+ */
+function fatorDaRetencao(cProdANP: string | undefined): Decimal {
+  const { fator, cProdANP: comFator } = icmsMonofasico.retencao;
+  return cProdANP !== undefined && Object.hasOwn(comFator, cProdANP) ? Decimal.of(fator) : Decimal.ONE;
 }
 
 export function buildIcms(
@@ -393,7 +405,9 @@ export function buildIcms(
     adRem: Decimal | undefined,
     given: DecimalInput | undefined,
     k: string,
-  ): Decimal => ctx.base(given, (qtd ?? Decimal.ZERO).times(adRem ?? Decimal.ZERO), `${path}.${k}`, M, 'icms');
+    fator = Decimal.ONE,
+  ): Decimal =>
+    ctx.base(given, (qtd ?? Decimal.ZERO).times(adRem ?? Decimal.ZERO).times(fator), `${path}.${k}`, M, 'icms');
 
   let grupo: Record<string, Out>;
   if ('CSOSN' in input) {
@@ -533,7 +547,7 @@ export function buildIcms(
             ctx.issues.add(`${path}.vICMSMonoReten`, 'campo_obrigatorio', 'com pRedAdRem, informe vICMSMonoReten');
           }
         }
-        const vReten = mono(qReten, adRemReten, input.vICMSMonoReten, 'vICMSMonoReten');
+        const vReten = mono(qReten, adRemReten, input.vICMSMonoReten, 'vICMSMonoReten', fatorDaRetencao(base.cProdANP));
         t.mono = true;
         t.qBCMono = t.qBCMono.plus(qBCMono ?? Decimal.ZERO);
         t.vICMSMono = t.vICMSMono.plus(v);
