@@ -92,10 +92,11 @@ Num item de 15,00 com IPI de 1,50, vendido a consumidor final:
 A partir da versão seguinte à 0.10, sem o `vBC` informado:
 
 - **Venda a consumidor final com IPI:** a base do ICMS próprio passa a somar o IPI do item, ou o devolvido (`impostoDevol`) na devolução, e o `vICMS` aumenta (LC 87/1996, art. 13, § 2º).
-- **Importação com II ou IPI:** a montagem recusa com `campo_obrigatorio` até você informar `ipi.vBC`, quando há II, e `icms.vBC`. Na ST por MVA, informe também `icms.st.vBCST`.
+- **`vICMS` informado sem `vBC` nessa venda:** passa a ser recusado com `valor_divergente`, porque a conta agora usa a base com o IPI. Vale também para `vICMSOp`, `vFCP` e `vICMSST`. Informe o `vBC` ou corrija os valores.
+- **Importação (CFOP 3xxx) com ICMS ou IPI por alíquota:** a montagem recusa com `campo_obrigatorio` até você informar `icms.vBC` e, quando há II ou IOF, `ipi.vBC`. Na ST por MVA, informe também `icms.st.vBCST`.
 - **Devolução de nota emitida antes desta mudança:** informe o `icms.vBC` da nota de origem. Sem ele, a devolução a consumidor final soma o IPI e estorna mais ICMS do que a venda destacou.
 
-Quem já informa essas bases não precisa mudar nada.
+Quem já informa todas essas bases não precisa mudar nada.
 
 ## Veja também
 

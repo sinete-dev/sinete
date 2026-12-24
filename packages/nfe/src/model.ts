@@ -332,7 +332,7 @@ export interface DesoneracaoSt {
 
 /**
  * Parte própria do ICMS. Sem `vBC`, usa-se o valor da operação, já reduzido por `pRedBC`, com o IPI na venda a consumidor
- * final. Na importação com II ou IPI, o `vBC` é obrigatório. O `vBC` informado fica como veio e já precisa trazer IBS e
+ * final. Na importação, o `vBC` é obrigatório. O `vBC` informado fica como veio e já precisa trazer IBS e
  * CBS, quando entram na base.
  *
  * Valor da operação: vProd + vFrete + vSeg + vOutro - vDesc, com IBS e CBS quando `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` os
@@ -356,7 +356,7 @@ export interface IcmsFcp {
 }
 
 /**
- * ICMS retido por substituição tributária. Com `modBCST` 4 (MVA) e sem `vBCST`, a base é
+ * ICMS retido por substituição tributária. Na importação, o `vBCST` é obrigatório. Fora dela, com `modBCST` 4 (MVA) e sem `vBCST`, a base é
  * (vProd + vFrete + vSeg + vOutro - vDesc + vIPI) × (1 + pMVAST/100) × (1 - pRedBCST/100). `vICMSST` padrão
  * `vBCST × pICMSST / 100 - ICMS próprio` (MOC N23); `vFCPST` padrão `vBCFCPST × pFCPST / 100 - vFCP` (RV N23d-10).
  */
@@ -665,7 +665,7 @@ export interface IcmsUfDest {
 // IPI, II, ISSQN, PIS, COFINS
 // ---------------------------------------------------------------------------------------------------------------
 
-/** IPI tributado (O07): por alíquota (`vBC` padrão valor da operação, obrigatório na importação com II) ou por unidade (`qUnid × vUnid`). */
+/** IPI tributado (O07): por alíquota (`vBC` padrão valor da operação, obrigatório na importação com II ou IOF) ou por unidade (`qUnid × vUnid`). */
 export type IpiTributado = {
   readonly CST: '00' | '49' | '50' | '99';
   readonly vIPI?: DecimalInput;

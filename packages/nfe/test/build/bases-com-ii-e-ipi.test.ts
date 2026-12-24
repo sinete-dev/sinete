@@ -71,7 +71,21 @@ describe('importação', () => {
     expect(bases(await importar({ ii: { ...II, vII: '0' }, ipi: IPI, icms: ICMS }))).toEqual([vBCIcms]);
   });
 
-  test('com II ou IPI, a ST por MVA também pede a base', async () => {
+  test('sem II nem IPI, o ICMS por alíquota pede a base mesmo assim: o imposto integra a própria base', async () => {
+    const semII = { ...II, vII: '0' };
+    for (const ii of [undefined, semII, { ...semII, vDespAdu: '1' }]) {
+      const impostos = ii === undefined ? { icms: ICMS } : { ii, icms: ICMS };
+      expect(bases(await importar(impostos))).toEqual([vBCIcms]);
+    }
+    expect(bases(await importar({ icms: { CST: '51', orig: '1', pICMS: '18', pDif: '100' } }))).toEqual([vBCIcms]);
+  });
+
+  test('IOF sem II: a base do IPI também soma os encargos cambiais', async () => {
+    const ii = { ...II, vII: '0', vIOF: '1' };
+    expect(bases(await importar({ ii, ipi: IPI, icms: { ...ICMS, vBC: '25' } }))).toEqual([vBCIpi]);
+  });
+
+  test('a ST por MVA também pede a base', async () => {
     const vBCST = ['itens[0].impostos.icms.st.vBCST', 'campo_obrigatorio'];
     const st = { modBCST: '4', pMVAST: '40', pICMSST: '18' } as const;
     const cst10 = { ...ICMS, CST: '10', vBC: '25', st } as const;
@@ -79,17 +93,16 @@ describe('importação', () => {
     expect(bases(await importar({ ii: II, ipi, icms: cst10 }))).toEqual([vBCST]);
     expect(bases(await importar({ ipi, icms: { CST: '30', orig: '1', st } }))).toEqual([vBCST]);
     expect(bases(await importar({ ii: II, ipi, icms: { ...cst10, st: { ...st, vBCST: '35' } } }))).toEqual([]);
-    expect(bases(await importar({ icms: cst10 }))).toEqual([]);
+    expect(bases(await importar({ icms: cst10 }))).toEqual([vBCST]);
   });
 
-  test('base informada, IPI por unidade, IPI e ICMS sem alíquota, e importação sem II nem IPI não pedem nada', async () => {
+  test('base informada, IPI por unidade, IPI e ICMS sem alíquota não pedem nada', async () => {
     const comBase = { ii: II, ipi: { ...IPI, vBC: '18' }, icms: { ...ICMS, vBC: '25' } };
     expect(bases(await importar(comBase))).toEqual([]);
     const semBase: Partial<Impostos>[] = [
       { ii: II, ipi: { CST: '00', cEnq: '999', qUnid: '10', vUnid: '0.1' }, icms: { ...ICMS, vBC: '25' } },
       { ii: II, ipi: { CST: '03', cEnq: '999' }, icms: { CST: '41', orig: '1' } },
       { ii: II, ipi: { ...IPI, pIPI: '0' }, icms: { ...ICMS, pICMS: '0' } },
-      { icms: ICMS },
     ];
     for (const i of semBase) expect(bases(await importar(i))).toEqual([]);
   });
@@ -123,6 +136,15 @@ describe('IPI na base do ICMS', () => {
     const simples = { emitente: { ...emitente, CRT: '1' as const } };
     const csosn = { CSOSN: '900', orig: '1', pICMS: '18' } as const;
     expect(icms(await montar({ ipi: IPI, icms: csosn }, '5102', simples))).toMatchObject(esperado);
+  });
+
+  test('consumidor final: vICMS informado sem vBC, calculado sem o IPI, é recusado', async () => {
+    const r = await montar({ ipi: IPI, icms: { ...ICMS, vICMS: '2.70' } }, '5102');
+    expect(r.ok ? [] : r.ocorrencias.map((o) => [o.caminho, o.code])).toEqual([
+      ['itens[0].impostos.icms.vICMS', 'valor_divergente'],
+    ]);
+    const comBase = await montar({ ipi: IPI, icms: { ...ICMS, vBC: '16.50', vICMS: '2.97' } }, '5102');
+    expect(comBase.ok).toBe(true);
   });
 
   test('devolução: o IPI devolvido entra como o da venda', async () => {
