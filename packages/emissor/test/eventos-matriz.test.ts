@@ -82,6 +82,13 @@ const CASOS: readonly Caso[] = [
     pedir: (p, chave) => p.incluirCondutor?.(chave, 1) ?? Promise.reject(new Error('sem inclusão de condutor')),
   },
   {
+    nome: 'incluir DF-e no MDF-e',
+    doc: 'mdfe-posterior',
+    evento: '110115-1',
+    consultaAntes: false,
+    pedir: (p, chave, nProt) => p.incluirDFe?.(chave, nProt, 1) ?? Promise.reject(new Error('sem inclusão de DF-e')),
+  },
+  {
     nome: 'cancelar NFS-e',
     doc: 'nfse',
     evento: '101101-1',
@@ -128,8 +135,8 @@ const REPETICAO_NFSE: readonly Falha[] = [
  * a consulta que responde, mas atrasada, são iguais a uma recusa de verdade no primeiro pedido.
  */
 const ATRASO_COM_RECUSA = (evento: string, repeticao: Falha, consulta: Falha): boolean =>
-  // A CC-e e a inclusão de condutor não mudam a situação do documento: a consulta sem o evento é igual à atrasada.
-  (consulta === 'evento-atrasado' || (consulta === 'sem-evento' && /^11011[04]/.test(evento))) &&
+  // A CC-e e as inclusões de condutor e de DF-e não mudam a situação do documento: a consulta sem o evento é igual à atrasada.
+  (consulta === 'evento-atrasado' || (consulta === 'sem-evento' && /^11011[045]/.test(evento))) &&
   ['recusa 501', 'recusa 9999', 'recusa E0822', 'recusa E9999'].includes(repeticao);
 /** Encerrado sem o evento legível: nenhum pedido muda mais nada, e o desfecho traz a situação (132). */
 const ENCERRADO_SEM_EVENTO = (d: DesfechoEvento): boolean => d.tipo === 'recusado' && d.cStat === '132';

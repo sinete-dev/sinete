@@ -8,6 +8,7 @@ import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import type { RelogioManual } from '@sinete/core';
 import { ErroDeValidacao, relogioManual } from '@sinete/core';
 import * as da from '@sinete/da/mdfe';
+import type { InclusaoDfePedido } from '@sinete/mdfe';
 import type { CertificadoSintetico, SefazSim } from '@sinete/sefaz-sim';
 import {
   certificadoSintetico,
@@ -24,8 +25,10 @@ import type { DesfechoMdfe, EmissorMdfe, EmissorMdfeOpcoes } from '../src/mdfe.t
 import { criarEmissorMdfe } from '../src/mdfe.ts';
 import type { BancoMemoria } from '../src/memoria.ts';
 import { criarBancoMemoria, criarMemoriaStore } from '../src/memoria.ts';
-import { CPF_CONDUTOR, CPF_EMIT, cargaPropria, EMISSAO } from './helpers/mdfe.ts';
+import { CPF_CONDUTOR, CPF_EMIT, cargaPropria, carregamentoPosterior, chaveDoc, EMISSAO } from './helpers/mdfe.ts';
 import { trocarPorRecusa } from './helpers/resposta.ts';
+
+type Doc = InclusaoDfePedido['documentos'][number];
 
 const SENHA = 'senha-sintetica';
 
@@ -514,6 +517,97 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     expect(await c.emissor.incluirCondutor(pedido)).toMatchObject({ tipo: 'pendente', cStat: '631' });
     esconder = false;
     expect(await c.emissor.incluirCondutor(pedido)).toMatchObject({ tipo: 'registrado', recuperado: true });
+  });
+
+  /** Inclusão de duas NF-e no MDF-e de carregamento posterior. */
+  const inclusaoDfe = (d: Extract<DesfechoMdfe, { tipo: 'autorizado' }>): InclusaoDfePedido => ({
+    chave: d.id,
+    nProt: d.protocolo.nProt ?? '',
+    nSeqEvento: 1,
+    carregamento: { cMun: '5103403', xMun: 'CUIABA' },
+    documentos: [
+      { cMunDescarga: '5103403', xMunDescarga: 'CUIABA', chNFe: chaveDoc(1) },
+      { cMunDescarga: '5108402', xMunDescarga: 'VARZEA GRANDE', chNFe: chaveDoc(2) },
+    ],
+  });
+
+  test('inclusão de DF-e sem resposta: o evento vem da consulta, pelo sequencial, municípios e documentos', async () => {
+    const c = await cenario({ timeoutMs: 400 });
+    const d = autorizado(await c.emissor.emitir('mdfe-19', carregamentoPosterior({ nMDF: 19 })));
+    c.clock.avancar(60_000);
+    const pedido = inclusaoDfe(d);
+    const [um, dois] = pedido.documentos as [Doc, Doc];
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'depois' }, { servico: 'MDFeRecepcaoEvento' });
+    const r = await c.emissor.incluirDFe(pedido);
+    if (r.tipo !== 'registrado') throw new Error(`esperava registrado, veio ${r.tipo}`);
+    expect([r.recuperado, r.cStat, r.evento.tpEvento, r.evento.nSeqEvento]).toEqual([true, '135', '110115', '1']);
+    // A repetição volta 631. A ordem dos documentos, a máscara da chave e o nome do município não mudam o pedido.
+    const mascara = um.chNFe.replace(/(.{4})/g, '$1 ');
+    const mesmo = { ...pedido, documentos: [dois, { ...um, chNFe: mascara, xMunDescarga: 'Cuiabá' }] };
+    for (const p of [pedido, mesmo]) {
+      expect(await c.emissor.incluirDFe(p)).toMatchObject({ tipo: 'registrado', recuperado: true });
+    }
+    // O sequencial 1 já é de outro conteúdo: o 631 é a resposta.
+    const outros: InclusaoDfePedido[] = [
+      { ...pedido, carregamento: { cMun: '5108402', xMun: 'VARZEA GRANDE' } },
+      { ...pedido, documentos: [um] },
+      { ...pedido, documentos: [um, dois, { ...um, chNFe: chaveDoc(3) }] },
+      { ...pedido, documentos: [um, { ...dois, chNFe: chaveDoc(3) }] },
+      { ...pedido, documentos: [um, { ...dois, cMunDescarga: '5103403' }] },
+      // Os mesmos municípios e as mesmas chaves, em pares trocados.
+      {
+        ...pedido,
+        documentos: [
+          { ...um, chNFe: dois.chNFe },
+          { ...dois, chNFe: um.chNFe },
+        ],
+      },
+    ];
+    for (const p of outros) expect(await c.emissor.incluirDFe(p)).toMatchObject({ tipo: 'recusado', cStat: '631' });
+    // Com outro sequencial, a NF-e que já está no MDF-e é recusada, e uma nova entra.
+    expect(await c.emissor.incluirDFe({ ...pedido, nSeqEvento: 2 })).toMatchObject({ tipo: 'recusado', cStat: '711' });
+    const segunda = { ...pedido, nSeqEvento: 2, documentos: [{ ...um, chNFe: chaveDoc(3) }] };
+    expect(await c.emissor.incluirDFe(segunda)).toMatchObject({ tipo: 'registrado', recuperado: false });
+    // Com dois eventos do mesmo tipo, a busca é pelo sequencial, e não pelo maior.
+    expect(await c.emissor.incluirDFe(pedido)).toMatchObject({ tipo: 'registrado', procEvento: r.procEvento });
+  });
+
+  test('inclusão de DF-e: sem resposta nem evento na consulta fica pendente, e no encerrado é recusada', async () => {
+    const c = await cenario({ timeoutMs: 400 });
+    const d = autorizado(await c.emissor.emitir('mdfe-20', carregamentoPosterior({ nMDF: 20 })));
+    c.clock.avancar(60_000);
+    const pedido = inclusaoDfe(d);
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, { servico: 'MDFeRecepcaoEvento' });
+    expect(await c.emissor.incluirDFe(pedido)).toMatchObject({ tipo: 'pendente', motivo: 'sem-resposta' });
+    expect((await c.emissor.incluirDFe(pedido)).tipo).toBe('registrado');
+    const fim = { chave: d.id, nProt: pedido.nProt, uf: 'MT', cMun: '5103403' } as const;
+    expect((await c.emissor.encerrar(fim)).tipo).toBe('registrado');
+    const nova = { ...pedido, nSeqEvento: 2, documentos: pedido.documentos.map((x) => ({ ...x, chNFe: chaveDoc(4) })) };
+    expect(await c.emissor.incluirDFe(nova)).toMatchObject({ tipo: 'recusado', cStat: '609' });
+    // A que entrou antes do encerramento continua sendo achada.
+    expect(await c.emissor.incluirDFe(pedido)).toMatchObject({ tipo: 'registrado', recuperado: true });
+  });
+
+  test('inclusão de DF-e com 631 e sem o sequencial na consulta: pendente, com o MDF-e aberto ou encerrado', async () => {
+    let esconder = true;
+    const c = await cenario({ timeoutMs: 400 }, undefined, (caminho, r) => {
+      if (!esconder || !/Consulta/i.test(caminho)) return r;
+      const inclusao =
+        /<procEventoMDFe[^>]*><procEventoMDFe(?:(?!<\/procEventoMDFe>).)*<tpEvento>110115<.*?<\/procEventoMDFe><\/procEventoMDFe>/gs;
+      const texto = r.texto().replaceAll(inclusao, '');
+      return { ...r, corpo: new TextEncoder().encode(texto), texto: () => texto };
+    });
+    const d = autorizado(await c.emissor.emitir('mdfe-21', carregamentoPosterior({ nMDF: 21 })));
+    c.clock.avancar(60_000);
+    const pedido = inclusaoDfe(d);
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'depois' }, { servico: 'MDFeRecepcaoEvento' });
+    expect((await c.emissor.incluirDFe(pedido)).tipo).toBe('pendente');
+    expect(await c.emissor.incluirDFe(pedido)).toMatchObject({ tipo: 'pendente', cStat: '631' });
+    const fim = { chave: d.id, nProt: pedido.nProt, uf: 'MT', cMun: '5103403' } as const;
+    expect((await c.emissor.encerrar(fim)).tipo).toBe('registrado');
+    expect(await c.emissor.incluirDFe(pedido)).toMatchObject({ tipo: 'pendente', cStat: '631' });
+    esconder = false;
+    expect(await c.emissor.incluirDFe(pedido)).toMatchObject({ tipo: 'registrado', recuperado: true });
   });
 
   test('encerramento sem resposta e sem o evento na consulta: pendente, com o erro do pedido', async () => {

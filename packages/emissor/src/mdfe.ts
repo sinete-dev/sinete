@@ -20,6 +20,7 @@ import type {
   EncerramentoPedido,
   EventoRegistrado,
   InclusaoCondutorPedido,
+  InclusaoDfePedido,
   MontarMdfeOpcoes,
   ProtocoloMdfe,
   RecuperacaoEvento,
@@ -73,6 +74,9 @@ export type DesfechoEncerramentoMdfe = DesfechoEvento<EventoRegistrado, Resultad
 /** Desfecho do `incluirCondutor` do MDF-e: o evento, ou a consulta que o recuperou. */
 export type DesfechoInclusaoCondutorMdfe = DesfechoEvento<EventoRegistrado, ResultadoEvento | ResultadoConsulta>;
 
+/** Desfecho do `incluirDFe` do MDF-e: o evento, ou a consulta que o recuperou. */
+export type DesfechoInclusaoDfeMdfe = DesfechoEvento<EventoRegistrado, ResultadoEvento | ResultadoConsulta>;
+
 /** Opções da montagem além do ambiente (relógio da emissão, contingência off-line, responsável técnico). */
 export type MontagemMdfe = Omit<Partial<MontarMdfeOpcoes>, 'ambiente'>;
 
@@ -100,6 +104,8 @@ const CANCELAMENTO = '110111';
 const ENCERRAMENTO = '110112';
 /** Inclusão de condutor (MOC MDF-e 3.00b, evento 110114). */
 const INCLUSAO_CONDUTOR = '110114';
+/** Inclusão de DF-e (MOC MDF-e 3.00b, evento 110115). */
+const INCLUSAO_DFE = '110115';
 
 /** O evento que a recuperação procura na consulta da chave. */
 interface BuscaDoEvento {
@@ -130,6 +136,27 @@ function condutorDaInclusao(procEventoMDFe: string): { readonly xNome?: string; 
     return { ...(xNome === undefined ? {} : { xNome }), ...(CPF === undefined ? {} : { CPF }) };
   }
   return {};
+}
+
+/** Município de carregamento e pares de município e NF-e da inclusão, numa forma que não depende da ordem. */
+function conteudoDaInclusao(cMunCarrega: string, documentos: readonly (readonly [string, string])[]): string {
+  return [cMunCarrega, ...documentos.map((d) => d.join(' ')).sort()].join('\n');
+}
+
+/** O conteúdo da inclusão de DF-e dentro do `procEventoMDFe`. */
+function dfesDaInclusao(procEventoMDFe: string): string {
+  let cMunCarrega = '';
+  const documentos: [string, string][] = [];
+  for (const el of descendentes(lerXml(procEventoMDFe).raiz)) {
+    if (el.local === 'cMunCarrega') cMunCarrega = textoDe(el);
+    if (el.local !== 'infDoc') continue;
+    const campo = (nome: string): string => {
+      for (const f of descendentes(el)) if (f.local === nome) return textoDe(f);
+      return '';
+    };
+    documentos.push([campo('cMunDescarga'), campo('chNFe')]);
+  }
+  return conteudoDaInclusao(cMunCarrega, documentos);
 }
 
 const chaveDe = (xml: string): string => documentoAssinado(xml, 'MDFe', 'infMDFe').id.slice(4);
@@ -415,6 +442,12 @@ export interface EmissorMdfe extends Emissor<EntradaMdfe, ClienteMdfe, Protocolo
    * Com o 631, sem este `nSeqEvento` na consulta, é `pendente`, mesmo com o MDF-e encerrado ou cancelado.
    */
   incluirCondutor(pedido: InclusaoCondutorPedido, opcoes?: EnvioOpcoes): Promise<DesfechoInclusaoCondutorMdfe>;
+  /**
+   * Inclusão de DF-e (110115) no MDF-e de carregamento posterior, com a mesma recuperação do `incluirCondutor`. O evento
+   * é o deste pedido quando a consulta mostra este `nSeqEvento` com os mesmos municípios (pelo código) e as mesmas NF-e,
+   * em qualquer ordem. O sequencial já usado com outro conteúdo é `recusado`, com o 631: repita com o próximo.
+   */
+  incluirDFe(pedido: InclusaoDfePedido, opcoes?: EnvioOpcoes): Promise<DesfechoInclusaoDfeMdfe>;
   /** PDF do DAMDFE a partir do `mdfeProc` (`opcoes` são as do `damdfe` do `@sinete/da/mdfe`). */
   pdf(mdfeProc: string, opcoes?: PdfMdfeOpcoes): Promise<Uint8Array>;
   /**
@@ -456,7 +489,7 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
     if (c.tipo !== 'autorizado') return { leitura: 'nada', bruto: c };
     const nProt = c.valor.protocolo?.nProt;
     if (c.valor.situacao === 'autorizado') return { leitura: 'livre', nProt, bruto: c };
-    // A inclusão de condutor pode ser anterior ao encerramento. Sem evento nenhum legível, a consulta não diz se ela existe.
+    // A inclusão de condutor ou de DF-e pode ser anterior ao encerramento. Sem evento nenhum legível, a consulta não diz se ela existe.
     // Com outros eventos e sem ela, o 609 é a recusa, e o 631, que diz que o sequencial existe, espera a consulta mostrá-lo.
     if (busca.situacao === undefined)
       return { leitura: c.valor.eventos.length === 0 ? 'nada' : 'livre', nProt, bruto: c };
@@ -520,6 +553,30 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
     });
   };
 
+  const incluirDFe = (p: InclusaoDfePedido, env?: EnvioOpcoes): Promise<DesfechoInclusaoDfeMdfe> => {
+    const busca: BuscaDoEvento = {
+      tpEvento: INCLUSAO_DFE,
+      nSeqEvento: p.nSeqEvento,
+      confere: (e: EventoRegistrado): boolean => {
+        // O cliente aceita a chave com máscara e já a conferiu no envio.
+        const documentos = p.documentos.map((d) => {
+          return [d.cMunDescarga, d.chNFe.replace(/[^A-Za-z0-9]/g, '').toUpperCase()] as const;
+        });
+        return dfesDaInclusao(e.procEventoMDFe) === conteudoDaInclusao(p.carregamento.cMun, documentos);
+      },
+    };
+    return pedirEvento<EventoRegistrado, Bruto, ResultadoEvento>({
+      operacao: 'incluirDFe',
+      sinal: env?.signal,
+      consultar: () => consultarEvento(p.chave, busca, env),
+      nProt: null,
+      enviar: () => base.cliente.incluirDFe(p, env),
+      eventoDe,
+      classe: (cStat: string): ClasseDaRecusa => classeDaRecusa('mdfe', cStat, eventoMdfeExiste(INCLUSAO_DFE)),
+      registrado,
+    });
+  };
+
   return {
     tipo: base.tipo,
     titular: base.titular,
@@ -535,6 +592,7 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
     cancelar,
     encerrar,
     incluirCondutor,
+    incluirDFe,
     async pdf(mdfeProc: string, o?: PdfMdfeOpcoes): Promise<Uint8Array> {
       const m = await da();
       return (m.gerarPdf as (doc: unknown) => Uint8Array)(m.damdfe(mdfeProc, o));
