@@ -531,6 +531,20 @@ export function perfilNfe(
           motivos: [...new Set(informadas.map((a) => a.motivo))],
         });
       }
+      // Nota de janeiro e fevereiro de 2027 que o texto publicado da NT ainda recusa (ou cujo
+      // grupo pronto ninguém conferiu): o regime foi escolhido, então só avisa.
+      const { virada } = r.valor;
+      if (
+        virada !== undefined &&
+        (virada.recusasPelaNt.length > 0 || (virada.regime !== '2027' && virada.itensNaoConferidos.length > 0))
+      ) {
+        ctx.logger?.warn('emissor: NF-e montada num regime que a NT 2025.002 publicada ainda pode recusar', {
+          chave: r.valor.chave,
+          regimeDaVirada: virada.regime,
+          rejeicoes: [...new Set(virada.recusasPelaNt.map((x) => `${x.cStat} (${x.regra})`))],
+          itensNaoConferidos: virada.itensNaoConferidos,
+        });
+      }
       for (const a of r.valor.avisos ?? []) {
         ctx.logger?.warn(`emissor: ${a.mensagem}`, { chave: r.valor.chave, code: a.code, itens: a.itens });
       }

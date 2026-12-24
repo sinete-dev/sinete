@@ -4,6 +4,8 @@
  * Os grupos exigidos e vedados vêm dos indicadores do cClassTrib. As contas são as das regras da NT: quantidade x ad rem,
  * base x percentual e, na diferença de mistura, a quantidade de biocombustível pela UB89a-10.
  */
+import type { RegimeDaVirada } from '@sinete/core';
+import { dataDoRegime } from '@sinete/core';
 import type { RegistroClassTrib } from '@sinete/ibs-cbs-dados';
 import cbsData from './data/cbs-combustiveis.json' with { type: 'json' };
 import data from './data/monofasia.json' with { type: 'json' };
@@ -21,14 +23,22 @@ export interface FormasDaMonofasia {
   readonly CBS: FormaDaMonofasia;
 }
 
+/** Forma do tributo na linha do dia, sem olhar o regime: o dia já é o da alíquota (`dataDoRegime`). */
+export function formaNoDia(dia: DataIso, tributo: 'IBS' | 'CBS'): FormaDaMonofasia {
+  const linhas = data.formasPorEmissao;
+  const linha = linhas.findLast((l) => l.desde <= dia) ?? (linhas[0] as (typeof linhas)[number]);
+  return linha[tributo] as FormaDaMonofasia;
+}
+
 /**
  * Forma de cada tributo monofásico numa nota emitida no dia (NT 2025.002, UB85a-10): em 2026 os dois são ad valorem; em
- * 2027 e 2028 a CBS é ad rem; de 2029 em diante, os dois.
+ * 2027 e 2028 a CBS é ad rem; de 2029 em diante, os dois. De 01/01 a 28/02/2027 vale o `regimeDaVirada` (padrão `'2026'`):
+ * com a CBS de 2026, ela segue ad valorem.
  */
-export function formasDaMonofasia(emissao: DataIso): FormasDaMonofasia {
-  const linhas = data.formasPorEmissao;
-  const linha = linhas.findLast((l) => l.desde <= emissao) ?? (linhas[0] as (typeof linhas)[number]);
-  return { IBS: linha.IBS as FormaDaMonofasia, CBS: linha.CBS as FormaDaMonofasia };
+export function formasDaMonofasia(emissao: DataIso, regimeDaVirada?: RegimeDaVirada): FormasDaMonofasia {
+  const forma = (tributo: 'IBS' | 'CBS'): FormaDaMonofasia =>
+    formaNoDia(dataDoRegime(emissao, tributo, regimeDaVirada), tributo);
+  return { IBS: forma('IBS'), CBS: forma('CBS') };
 }
 
 /** Combustíveis do anexo da Portaria MF nº 3.074/2026, na ordem dos incisos I a VIII. */

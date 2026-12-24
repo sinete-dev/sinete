@@ -25,6 +25,7 @@ export const CODIGOS_OCORRENCIA_NFE = [
   'ibscbs_base_ausente',
   'ibscbs_nao_suportado',
   'ibscbs_redutor_divergente',
+  'ibscbs_regime_divergente',
   'ibscbs_regra_nt',
   'totais_divergentes',
   'itens_limite',

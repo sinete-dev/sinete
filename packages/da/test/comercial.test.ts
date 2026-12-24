@@ -524,6 +524,61 @@ describe('DANFE com os valores comerciais', () => {
     expect(texts(doc)).toContain('TRIBUTOS MERAMENTE INFORMATIVOS CBS R$');
   });
 
+  test('NFC-e com só o IS no total: os preços levam o IS, e o bloco não diz que IBS e CBS estão incluídos', () => {
+    const xml = xmlDe(
+      [{ vProd: '1000.00', vIBS: '1.00', vCBS: '9.00', vIS: '100.00' }],
+      { vProd: '1000.00', vNF: '1000.00' },
+      '1100.00',
+      '65',
+    );
+    expect(de(xml)).toMatchObject({ itens: [{ vProd: '1100.00', vUnCom: '1100.00' }], tributosNoTotal: 'is' });
+    const doc = danfe(xml);
+    expect(valorDe(doc, 'Valor total R$')).toBe('1.100,00');
+    expect(texts(doc)).toContain('INFORMATIVOS (Só o IS está incluído no valor a pagar) CBS R$');
+  });
+
+  describe('NFC-e nos três regimes de janeiro e fevereiro de 2027: a frase só sai quando a conta fecha', () => {
+    // 1.000,00 com IS de 100,00, que entra na base do IBS e da CBS. No '2026' e no 'misto', só o IS soma no total.
+    const INCLUIDOS = '(Já incluídos no valor a pagar)';
+    const SO_IS = '(Só o IS está incluído no valor a pagar)';
+    const casos = [
+      { regime: '2026', vIBS: '1.10', vCBS: '9.90', vNFTot: '1100.00', modo: 'is', frase: SO_IS },
+      { regime: 'misto', vIBS: '1.10', vCBS: '9.90', vNFTot: '1100.00', modo: 'is', frase: SO_IS },
+      { regime: '2027', vIBS: '1.10', vCBS: '114.40', vNFTot: '1215.50', modo: 'todos', frase: INCLUIDOS },
+    ] as const;
+    for (const { regime, vIBS, vCBS, vNFTot, modo, frase } of casos)
+      test(regime, () => {
+        const item = { vProd: '1000.00', vBC: '1100.00', vIBS, vCBS, vIS: '100.00' };
+        const tot = { vProd: '1000.00', vNF: '1000.00' };
+        const fecha = xmlDe([item], tot, vNFTot, '65');
+        expect(de(fecha)).toMatchObject({ tributosNoTotal: modo, itens: [{ vProd: vNFTot, vUnCom: vNFTot }] });
+        const t = texts(danfe(fecha));
+        expect([INCLUIDOS, SO_IS].filter((x) => t.includes(x))).toEqual([frase]);
+        // Um centavo a mais no total: a conta não fecha, os itens saem como no XML e nenhuma frase aparece.
+        const naoFecha = xmlDe([item], tot, (Number(vNFTot) + 0.01).toFixed(2), '65');
+        expect(de(naoFecha).tributosNoTotal).toBeUndefined();
+        expect(de(naoFecha).itens[0]).toMatchObject({ vProd: '1000.00' });
+        const n = texts(danfe(naoFecha));
+        expect(n).toContain('TRIBUTOS MERAMENTE INFORMATIVOS');
+        expect([INCLUIDOS, SO_IS].filter((x) => n.includes(x))).toEqual([]);
+        // Sem nenhum tributo no total, como em 2026.
+        const nada = texts(danfe(xmlDe([item], tot, '1000.00', '65')));
+        expect([INCLUIDOS, SO_IS].filter((x) => nada.includes(x))).toEqual([]);
+      });
+  });
+
+  test('só o IS no total: a base do IBS e da CBS não decide sobre o desconto', () => {
+    // IS de 10% sobre os 90,00 líquidos. IBS e CBS, fora do total, sobre o valor cheio.
+    const item = { vUnCom: '100.00', vProd: '100.00', extras: '<vDesc>10.00</vDesc>', vBC: '109.00', vCBS: '0.98' };
+    const xml = (base: string, vIS: string, total: string) =>
+      xmlDe([{ ...item, vIS }], { vProd: '100.00', vDesc: '10.00', vNF: '90.00' }, total)
+        .replace(/<vBCIS>.*?<\/pIS>/, `<vBCIS>${base}</vBCIS><pIS>10.0000</pIS>`)
+        .replace(/<adRemIS>.*?<\/qTrib>/, '');
+    expect(de(xml('90.00', '9.00', '99.00')).itens[0]).toMatchObject({ vProd: '110.00', vDesc: '11.00' });
+    // Com o IS sobre o valor cheio, o desconto fica como no XML.
+    expect(de(xml('100.00', '10.00', '100.00')).itens[0]).toMatchObject({ vProd: '110.00', vDesc: '10.00' });
+  });
+
   test('Imposto Seletivo por percentual e por unidade, cada um com a sua base', () => {
     const t = texts(danfe(xmlDe([{ vProd: '100.00', vIS: '4.00' }], tot, '27.12')));
     expect(t).toContain('IS BC 100,00 2,50% QTD 10,00 LT AD REM 0,15 4,00');
