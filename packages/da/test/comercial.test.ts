@@ -563,14 +563,15 @@ describe('DANFE com os valores comerciais', () => {
     expect(texts(doc)).toContain('INFORMATIVOS (Só o IS está incluído no valor a pagar) CBS R$');
   });
 
-  describe('NFC-e nos três regimes de janeiro e fevereiro de 2027: a frase só sai quando a conta fecha', () => {
-    // 1.000,00 com IS de 100,00, que entra na base do IBS e da CBS. No '2026' e no 'misto', só o IS soma no total.
+  describe('NFC-e nos quatro regimes de janeiro e fevereiro de 2027: a frase só sai quando a conta fecha', () => {
+    // 1.000,00 com IS de 100,00, que entra na base do IBS e da CBS. Fora do '2027', só o IS soma no total.
     const INCLUIDOS = '(Já incluídos no valor a pagar)';
     const SO_IS = '(Só o IS está incluído no valor a pagar)';
     const casos = [
       { regime: '2026', vIBS: '1.10', vCBS: '9.90', vNFTot: '1100.00', modo: 'is', frase: SO_IS },
       { regime: 'misto', vIBS: '1.10', vCBS: '9.90', vNFTot: '1100.00', modo: 'is', frase: SO_IS },
       { regime: '2027', vIBS: '1.10', vCBS: '114.40', vNFTot: '1215.50', modo: 'todos', frase: INCLUIDOS },
+      { regime: '2027-sem-soma', vIBS: '1.10', vCBS: '114.40', vNFTot: '1100.00', modo: 'is', frase: SO_IS },
     ] as const;
     for (const { regime, vIBS, vCBS, vNFTot, modo, frase } of casos)
       test(regime, () => {

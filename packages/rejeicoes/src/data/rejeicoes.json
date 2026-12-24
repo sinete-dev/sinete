@@ -10472,7 +10472,7 @@
       ],
       "categoria": "reforma",
       "causaProvavel": "pIBSUF diferente da alíquota do ano da emissão: 0,1% em 2025 e 2026, 0,05% em 2027 e 2028.",
-      "comoCorrigir": "Use a alíquota de teste do ano da data de emissão (Art. 343 e 344 da LC 214/2025). Na compra governamental de 2027 e 2028, com tpEnteGov de 1 a 4, a regra não se aplica: o IBS dos dois entes vai para o contratante (UB18-20 e UB37-20). A NT v1.61 é anterior à decisão do STF que manteve as alíquotas de 2026 até 28/02/2027: em janeiro e fevereiro, `regimeDaVirada` no sinete decide a alíquota, e os regimes '2027' e 'misto' levam 0,05%.",
+      "comoCorrigir": "Use a alíquota de teste do ano da data de emissão (Art. 343 e 344 da LC 214/2025). Na compra governamental de 2027 e 2028, com tpEnteGov de 1 a 4, a regra não se aplica: o IBS dos dois entes vai para o contratante (UB18-20 e UB37-20). Em janeiro e fevereiro de 2027, `regimeDaVirada` no sinete decide a alíquota: só o regime '2026' leva 0,1% da UF e 0% do município, e os outros levam 0,05% e 0,05%.",
       "referencia": "NT 2025.002 v1.61, RV UB18-10"
     },
     {
@@ -10625,7 +10625,7 @@
       ],
       "categoria": "reforma",
       "causaProvavel": "pIBSMun diferente da alíquota do ano da emissão: 0% em 2025 e 2026, 0,05% em 2027 e 2028.",
-      "comoCorrigir": "Use a alíquota do ano da data de emissão (Art. 343 e 344 da LC 214/2025). Na compra governamental de 2027 e 2028, com tpEnteGov de 1 a 4, a regra não se aplica: o IBS dos dois entes vai para o contratante (UB18-20 e UB37-20). A NT v1.61 é anterior à decisão do STF que manteve as alíquotas de 2026 até 28/02/2027: em janeiro e fevereiro, `regimeDaVirada` no sinete decide a alíquota, e os regimes '2027' e 'misto' levam 0,05%.",
+      "comoCorrigir": "Use a alíquota do ano da data de emissão (Art. 343 e 344 da LC 214/2025). Na compra governamental de 2027 e 2028, com tpEnteGov de 1 a 4, a regra não se aplica: o IBS dos dois entes vai para o contratante (UB18-20 e UB37-20). Em janeiro e fevereiro de 2027, `regimeDaVirada` no sinete decide a alíquota: só o regime '2026' leva 0,1% da UF e 0% do município, e os outros levam 0,05% e 0,05%.",
       "referencia": "NT 2025.002 v1.61, RV UB37-10"
     },
     {
@@ -10648,7 +10648,7 @@
       ],
       "categoria": "reforma",
       "causaProvavel": "pCBS diferente da alíquota da CBS na data da emissão, fora das exceções da regra: 0,9% em 2025 e 2026 (UB56-10) e a vigente a partir de 2027 (UB56-20).",
-      "comoCorrigir": "Use pCBS de 0,9% em 2026 (Art. 346 da LC 214/2025) ou zero nas exceções da regra; a partir de 2027 vale a alíquota vigente, somada à do IBS na compra governamental da União em 2027 e 2028. A NT v1.61 é anterior à decisão do STF que manteve as alíquotas de 2026 até 28/02/2027: em janeiro e fevereiro, `regimeDaVirada` no sinete decide a alíquota, e só o regime '2027' leva 10,4%.",
+      "comoCorrigir": "Use pCBS de 0,9% em 2026 (Art. 346 da LC 214/2025) ou zero nas exceções da regra; a partir de 2027 vale a alíquota vigente, somada à do IBS na compra governamental da União em 2027 e 2028. Em janeiro e fevereiro de 2027, `regimeDaVirada` no sinete decide a alíquota: 10,4% no padrão ('2027-sem-soma') e no '2027', como pede o comunicado conjunto do CGIBS e da Receita Federal de 23/12/2026, e 0,9% no '2026' e no 'misto'.",
       "referencia": "NT 2025.002 v1.61, RV UB56-10 e UB56-20"
     },
     {
@@ -11710,7 +11710,10 @@
           "campo": "VB01"
         }
       ],
-      "categoria": "reforma"
+      "categoria": "reforma",
+      "causaProvavel": "O vItem não é a soma que a regra pede. Em 2025 e 2026 ela deixa IBS, CBS e IS de fora, e a partir de 2027 os inclui.",
+      "comoCorrigir": "Em janeiro e fevereiro de 2027, a rejeição indica que a SEFAZ passou a exigir IBS e CBS no total: mude `regimeDaVirada` no sinete de '2027-sem-soma' (o padrão) para '2027', que cobra os dois do cliente, e decida com a contabilidade. Se já está no '2027', volte para '2027-sem-soma'. Fora desse período, confira se o vItem soma o vProd, os tributos por fora, o frete, o seguro e as outras despesas, menos o desconto e o ICMS desonerado que se deduz.",
+      "referencia": "NT 2026.008 v1.02, RV VB01-10 e VB01-20"
     },
     {
       "codigo": "1106",

@@ -16,7 +16,7 @@
  * com a indicação "(...)".
  */
 
-import { dataDoRegime, ufPorCUf } from '@sinete/core';
+import { PERIODO_DA_VIRADA, ufPorCUf } from '@sinete/core';
 import { decodificarBase64 } from '@sinete/core/xml';
 import { matrizQr } from '../barcode/qr.ts';
 import {
@@ -276,8 +276,8 @@ export function danfseLayout(n: NfseView, options: DanfseOpcoes, marca: MarcaDan
   const linhaBm = [n.valores.tpBM, calcBm, totalDedRed, v.vDescIncond].some(Boolean);
   const issqnLinhas = 2 + (linhaRegime ? 1 : 0) + (linhaBm ? 1 : 0);
   // Tributação federal (2.1.9): a linha de PIS e COFINS sai até a competência de 2026 (nota 7), e os dois continuam em
-  // janeiro e fevereiro de 2027 no regime padrão da virada.
-  const linhaPisCofins = !/^\d{4}/.test(d.dCompet) || dataDoRegime(d.dCompet, 'CBS') < '2027-01-01';
+  // janeiro e fevereiro de 2027, porque a CBS só é cobrada a partir de 01/03/2027 (STF, ADI 8.053).
+  const linhaPisCofins = !/^\d{4}/.test(d.dCompet) || d.dCompet <= PERIODO_DA_VIRADA.fim;
 
   // Simples Nacional (2.1.11): o bloco só sai para o optante (2.3.3 e nota 5). Os valores dele, o regime de apuração para
   // IBS/CBS (2.1.3) e o código da atividade (2.1.7) não têm campo em nenhum XSD publicado até 22/12/2026, então o que é

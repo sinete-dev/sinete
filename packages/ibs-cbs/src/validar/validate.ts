@@ -100,7 +100,7 @@ export function validar(documento: DocumentoDasRegras, opcoes: ValidarOpcoes): R
     return violations;
   };
   const violations = avaliar(regime);
-  // A NT ainda não mudou com a decisão do STF: o texto dela é o regime de 2027.
+  // A NT ainda não mudou com a decisão do STF: as alíquotas do texto dela são as de 2027.
   const noPeriodo = [emission, factDate].some((d) => regimeNaData(d, regime) !== undefined);
   const recusasPelaNt =
     noPeriodo && regime !== '2027'

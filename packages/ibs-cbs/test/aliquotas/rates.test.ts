@@ -34,12 +34,13 @@ describe('tabela oficial', () => {
     expect(r.CBS).toMatchObject({ situacao: 'oficial', legal: 'LC 214/2025, art. 346' });
     expect(r.CBS.nota).toBeUndefined();
     expect(ehSimulada(r)).toBe(false);
-    // Em janeiro e fevereiro de 2027 valem as do regime escolhido. O padrão é o de 2026.
-    const valores = (regime?: '2026' | '2027' | 'misto') => {
+    // Em janeiro e fevereiro de 2027 valem as do regime escolhido. O padrão tem as de 2027.
+    const valores = (regime?: '2026' | '2027' | '2027-sem-soma' | 'misto') => {
       const x = official.nominal('2027-02-28', undefined, regime);
       return [x.CBS.valor, x.IBSUF.valor, x.IBSMun.valor];
     };
-    expect(valores()).toEqual(['0.9', '0.1', '0']);
+    expect(valores()).toEqual(['10.4', '0.05', '0.05']);
+    expect(valores('2027-sem-soma')).toEqual(['10.4', '0.05', '0.05']);
     expect(valores('2026')).toEqual(['0.9', '0.1', '0']);
     expect(valores('2027')).toEqual(['10.4', '0.05', '0.05']);
     expect(valores('misto')).toEqual(['0.9', '0.05', '0.05']);
@@ -52,8 +53,8 @@ describe('tabela oficial', () => {
 
   test('CBS de 2027: 10,5% da Resolução do Senado 61/2026 menos 0,1 ponto (art. 347), só em 2027', () => {
     const cbs = (data: string) => official.nominal(data, place).CBS;
-    expect(cbs('2027-02-28')).toMatchObject({ situacao: 'oficial', valor: '0.9' });
-    for (const data of ['2027-03-01', '2027-12-31']) {
+    expect(cbs('2026-12-31')).toMatchObject({ situacao: 'oficial', valor: '0.9' });
+    for (const data of ['2027-01-01', '2027-02-28', '2027-03-01', '2027-12-31']) {
       expect(cbs(data)).toMatchObject({
         situacao: 'oficial',
         valor: '10.4',

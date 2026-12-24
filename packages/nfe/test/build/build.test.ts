@@ -1196,7 +1196,10 @@ test('a partir de 2027 o vIS soma no item mesmo sem IBSCBS; o fato gerador é li
     },
   };
   const t2 = contextoDeTempo({ emissao: relogioFixo(EMISSAO), fatoGerador: relogio });
-  const m = ok(await montarNfe(nota({ itens: [comIbs] }), opcoes({ ibsCbs: avanca, tempo: t2 })));
+  // A calculadora fixa devolve as alíquotas de 2026.
+  const m = ok(
+    await montarNfe(nota({ itens: [comIbs] }), opcoes({ ibsCbs: avanca, tempo: t2, regimeDaVirada: '2026' })),
+  );
   expect(det(m).vItem).toBe('15.00');
 });
 

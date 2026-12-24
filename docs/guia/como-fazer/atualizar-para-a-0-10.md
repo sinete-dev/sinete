@@ -42,8 +42,8 @@ Se os seus testes montam um desfecho `pendente` à mão, acrescente `podeImprimi
 
 ## Antes de 01/01/2027
 
-- **As alíquotas de janeiro e fevereiro mudaram.** O padrão segue a decisão do STF: CBS de 0,9% e IBS de 0,1%, sem somar no total. O texto publicado da NT ainda pede as de 2027, e a SEFAZ pode recusar. Deixe `regimeDaVirada` na sua configuração, para trocar sem publicar de novo. Veja [Trocar o regime da virada](trocar-regime-da-virada.md).
-- **Venda a governo.** O `gCompraGov.pRedutor` de janeiro e fevereiro passa a `'0'` no regime padrão. O 39,7 é recusado na montagem. Veja [Venda a governo](ibs-cbs.md#venda-a-governo).
+- **O total de janeiro e fevereiro mudou.** A nota continua com CBS de 10,4% e IBS de 0,1%, como pede o comunicado conjunto do Comitê Gestor do IBS e da Receita Federal de 23/12/2026, mas os dois saem do `vItem` e do `vNFTot` até 28/02/2027. O cliente paga o preço sem eles. Não somar é leitura do sinete: o comunicado não fala do total, e a SEFAZ pode passar a exigir a soma, com a rejeição 1105. Deixe `regimeDaVirada` na sua configuração, para trocar sem publicar de novo. Veja [Trocar o regime da virada](trocar-regime-da-virada.md).
+- **Venda a governo.** O `gCompraGov.pRedutor` de 2027 é `'39.7'` desde 01/01, e a nota de janeiro e fevereiro também sai sem os tributos no total. Veja [Venda a governo](ibs-cbs.md#venda-a-governo).
 - **Devolução.** A partir de 01/01/2027, informe `origemIbsCbs`, com a data e o regime da nota de origem. Veja [Devolução e retorno](ibs-cbs.md#devolução-e-retorno-alíquotas-da-nota-de-origem).
 
 ## Antes de 01/03/2027
