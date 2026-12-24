@@ -41,7 +41,7 @@ O achado sobre `publishConfig.registry` saiu de um incidente do próprio spike: 
 **Escolha: rota (b).** É a única com OIDC e provenance, que são o padrão esperado para uma lib de assinatura fiscal. O script `spikes/s0-tooling/a-bun/scripts/release.ts` (cerca de 110 linhas, roda no Bun) faz:
 
 1. lê os workspaces do `package.json` raiz e ordena topologicamente;
-2. pula pacote privado ou versão já publicada (consulta ao registry);
+2. pula pacote privado ou versão já publicada (consulta ao registry). Desde dez/2026, só com o mesmo conteúdo: com outro, para antes de publicar (`scripts/lib/registro.ts`);
 3. **fase 1:** `bun pm pack` de todos os pendentes e duas travas no tarball: nenhum `workspace:` restante, e todo range interno precisa aceitar a versão atual do pacote irmão (`Bun.semver.satisfies`). Com o lock velho ele abortou com `@sinete/xml@0.1.3: @sinete/core@0.3.0 no tarball não aceita a versão atual 0.4.0; rode bun install` e **não publicou nada**, nem o core, que não tinha dependências;
 4. **fase 2:** `npm publish <tgz> --access public --tag <tag>`, com `--provenance` quando `GITHUB_ACTIONS=true`, e `--dry-run` repassado.
 

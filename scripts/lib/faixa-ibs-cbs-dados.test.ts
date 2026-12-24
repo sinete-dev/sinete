@@ -8,6 +8,12 @@ import { workspacePackages } from './workspace.ts';
 
 const DADOS = '@sinete/ibs-cbs-dados';
 
+test('o segundo número da versão é um mês: o changesets soma 1 ao mês 12 e geraria 2026.13.0', async () => {
+  const versao = (await workspacePackages()).find((p) => p.manifest.name === DADOS)?.manifest.version as string;
+  // Num `minor` de dezembro, acerte à mão para <ano seguinte>.1.0 no package.json e no CHANGELOG.md, e rode `bun install`.
+  expect(versao).toMatch(/^20\d\d\.([1-9]|1[0-2])\.\d+$/);
+});
+
 test('quem depende do ibs-cbs-dados aceita o dataset atual e os dos anos seguintes', async () => {
   const pacotes = await workspacePackages();
   const atual = pacotes.find((p) => p.manifest.name === DADOS)?.manifest.version as string;
