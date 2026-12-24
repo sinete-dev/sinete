@@ -105,9 +105,9 @@ No documento impresso antes da autorização (NFC-e e MDF-e off-line, formulári
 | 280 a 285 | trocar o certificado de quem transmite |
 | 410 (244 no MDF-e) | conferir o endereço configurado ou a transmissão |
 | 203, 781, 179 | regularizar o emitente na SEFAZ ou na Receita |
-| 164, 240, 257 (NF-e), 916 (MDF-e) e E0038 (NFS-e), no reenvio | regularizar o emitente, ou esperar o convênio do município. O primeiro envio ainda pode valer |
+| 163, 164, 240, 257 (NF-e), 916 (MDF-e), E0038, E0039, E0119, E0231 e E0289 (NFS-e), no reenvio | regularizar o emitente, ou esperar o convênio do município. O primeiro envio ainda pode valer |
 | 504, 877 e 1321 (NF-e), no reenvio | esperar a data chegar, ou uma pessoa decidir |
-| 228, 239, 291, 293, 294, 317, 322, 376, 505, 569 e 704 (NF-e e NFC-e), 228, 239, 291, 293, 294, 518, 519 e 520 (MDF-e), E0001 e E0050 (NFS-e), no reenvio | uma pessoa decidir: o reenvio chegou tarde, mas o primeiro envio pode ter chegado no prazo. Leve ao atendimento, como abaixo |
+| 228, 239, 291, 293, 294, 317, 322, 376, 463, 505, 569, 704 e 977 (NF-e e NFC-e), 228, 239, 291, 293, 294, 518, 519, 520 e 579 (MDF-e), E0001 e E0050 (NFS-e), no reenvio | uma pessoa decidir: o reenvio chegou tarde, mas o primeiro envio pode ter chegado no prazo. Leve ao atendimento, como abaixo |
 | 114 (NF-e em SVC) e E0046 (NFS-e que substitui outra) | uma pessoa decidir: esperar não resolve. Leve ao atendimento, como abaixo |
 | 468 | registrar o EPEC, ou esperar a UF recebê-lo |
 | 462, 611, 662, 686, 712 (MDF-e) | encerrar o MDF-e anterior, ou incluir os documentos nele |
@@ -121,8 +121,9 @@ Segurar continua melhor, porque avisa quem resolve e não gasta tentativas. Não
 import { type EmissorRetomavel, retomarPendentes } from 'sinete/emissor';
 
 const ESPERAM_ACAO: Partial<Record<string, readonly string[]>> = {
-  nfe: ['179', '203', '468', '781'], // NF-e e NFC-e
-  mdfe: ['203', '462', '528', '611', '655', '662', '671', '675', '686', '712'],
+  nfe: ['163', '164', '179', '203', '240', '257', '468', '781'], // NF-e e NFC-e
+  mdfe: ['203', '462', '528', '611', '655', '662', '671', '675', '686', '712', '916'],
+  nfse: ['E0038', 'E0039', 'E0119', 'E0231', 'E0289'],
 };
 
 const resumo = await retomarPendentes({

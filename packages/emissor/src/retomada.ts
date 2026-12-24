@@ -131,7 +131,7 @@ const MENSAGENS: Readonly<Record<AvisoRetomada['motivo'], string>> = {
   '999-repetido':
     'a SEFAZ respondeu 999 (erro não catalogado) de novo, e a consulta não mostra o documento: o número está preso, e a retomada não o libera sozinha. Não apague o XML: a consulta que não acha a chave não prova que o envio se perdeu. Confira a chave no portal da SEFAZ e leve o caso ao atendimento. Até lá, emitir com a mesma ref reenvia o XML gravado e ignora a entrada nova',
   'reenvio-recusado':
-    'um envio ficou sem resposta, a consulta não mostra o documento, e o reenvio é recusado por algo que esperar não resolve (o cStat diz o quê: emissão atrasada, certificado da assinatura vencido, SVC desligada, nota substituída já cancelada): o número está preso, e a retomada não o libera sozinha. Não apague o XML: a consulta que não acha a chave não prova que o envio se perdeu. Confira a chave no portal da SEFAZ e leve o caso ao atendimento. Até lá, emitir com a mesma ref reenvia o XML gravado e ignora a entrada nova',
+    'um envio anterior pode ter saído sem resposta, a consulta não mostra o documento, e a SEFAZ recusa os bytes por algo que esperar não resolve (o cStat diz o quê: emissão atrasada, certificado da assinatura vencido, SVC desligada, nota substituída já cancelada): o número está preso, e a retomada não o libera sozinha. Não apague o XML: a consulta que não acha a chave não prova que o envio se perdeu. Confira a chave no portal da SEFAZ e leve o caso ao atendimento. Até lá, emitir com a mesma ref reenvia o XML gravado e ignora a entrada nova',
   divergente:
     'a SEFAZ tem outro documento neste número: confira o que está registrado antes de prosseguir, porque tentar de novo não resolve',
   'sem-desfecho':
