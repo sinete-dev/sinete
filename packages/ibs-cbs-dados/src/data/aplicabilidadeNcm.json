@@ -13735,5 +13735,995 @@
     "itemDoAnexo": null,
     "prefixo": "2404",
     "vigencia": { "fim": null, "inicio": "2027-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:0102:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/15",
+    "prefixo": "0102",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:0103:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/15",
+    "prefixo": "0103",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:0104:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/15",
+    "prefixo": "0104",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:01051:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/13",
+    "prefixo": "01051",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:01069000:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/17",
+    "prefixo": "01069000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:0210:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/21",
+    "prefixo": "0210",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:0309:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/21",
+    "prefixo": "0309",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:04071:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/16",
+    "prefixo": "04071",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:0506:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "0506",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:05111000:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/14",
+    "prefixo": "05111000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:05119:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/14",
+    "prefixo": "05119",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:0601:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/11",
+    "prefixo": "0601",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:0602:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/11",
+    "prefixo": "0602",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:07129010:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/21",
+    "prefixo": "07129010",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:07:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/10",
+    "prefixo": "07",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:10:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/10",
+    "prefixo": "10",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:10:2026-01-01#2",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/19",
+    "prefixo": "10",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:11:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/19",
+    "prefixo": "11",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:12011000:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "12011000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:1211:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/5",
+    "prefixo": "1211",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:12130000:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "12130000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:12:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/10",
+    "prefixo": "12",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:12:2026-01-01#2",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/19",
+    "prefixo": "12",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:13019090:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "13019090",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:1302199:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "1302199",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:14019000:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "14019000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:14049090:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "14049090",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:15:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/21",
+    "prefixo": "15",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:21022000:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "21022000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:2301:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/20",
+    "prefixo": "2301",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:2302:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/20",
+    "prefixo": "2302",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:2302:2026-01-01#2",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "2302",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:2303:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/20",
+    "prefixo": "2303",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:2303:2026-01-01#2",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "2303",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:230400:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/20",
+    "prefixo": "230400",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:230400:2026-01-01#2",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "230400",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:23050000:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "23050000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:230500:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/20",
+    "prefixo": "230500",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:2306:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/20",
+    "prefixo": "2306",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:2306:2026-01-01#2",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "2306",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:23080000:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/20",
+    "prefixo": "23080000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:23080000:2026-01-01#2",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "23080000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:230990:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/18",
+    "prefixo": "230990",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:250100:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/21",
+    "prefixo": "250100",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:25030010:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/8",
+    "prefixo": "25030010",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:25030090:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/8",
+    "prefixo": "25030090",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:25101010:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/8",
+    "prefixo": "25101010",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:25101090:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/8",
+    "prefixo": "25101090",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:25102010:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/8",
+    "prefixo": "25102010",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:25102090:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/8",
+    "prefixo": "25102090",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:25210000:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/21",
+    "prefixo": "25210000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:25:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/3",
+    "prefixo": "25",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:27030000:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "27030000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:28020000:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/8",
+    "prefixo": "28020000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:28061020:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/8",
+    "prefixo": "28061020",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:28070010:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/8",
+    "prefixo": "28070010",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:28080010:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/8",
+    "prefixo": "28080010",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:28092011:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/8",
+    "prefixo": "28092011",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:28092019:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/8",
+    "prefixo": "28092019",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:28111920:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/8",
+    "prefixo": "28111920",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:28151100:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/8",
+    "prefixo": "28151100",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:28151200:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/8",
+    "prefixo": "28151200",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:28362010:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/8",
+    "prefixo": "28362010",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:28362090:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/8",
+    "prefixo": "28362090",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:28399010:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "28399010",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:28399050:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "28399050",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:29152100:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/8",
+    "prefixo": "29152100",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:29224:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "29224",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:293040:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/21",
+    "prefixo": "293040",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:293040:2026-01-01#2",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "293040",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:300212:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/12",
+    "prefixo": "300212",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:300215:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/12",
+    "prefixo": "300215",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:300242:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/12",
+    "prefixo": "300242",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:300249:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/4",
+    "prefixo": "300249",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:30029000:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/12",
+    "prefixo": "30029000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:30029000:2026-01-01#2",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/4",
+    "prefixo": "30029000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:3004:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/12",
+    "prefixo": "3004",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:31010000:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/1",
+    "prefixo": "31010000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:31:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/2",
+    "prefixo": "31",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:3301:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "3301",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:3507904:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/9",
+    "prefixo": "3507904",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:38029040:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "38029040",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:380400:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "380400",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:38070000:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/5",
+    "prefixo": "38070000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:3808:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/5",
+    "prefixo": "3808",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:3808:2026-01-01#2",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/6",
+    "prefixo": "3808",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:38210000:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/4",
+    "prefixo": "38210000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:38249971:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "38249971",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:38249977:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/2",
+    "prefixo": "38249977",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:38249979:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/2",
+    "prefixo": "38249979",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:38249989:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/2",
+    "prefixo": "38249989",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:38249989:2026-01-01#2",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/6",
+    "prefixo": "38249989",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:3824:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/5",
+    "prefixo": "3824",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:44013900:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "44013900",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:44014:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "44014",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:44029000:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "44029000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:47010000:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "47010000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:53050090:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "53050090",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "cClassTrib": "510002",
+    "chave": "CBS_IBS:510002:2026-01-01:68062000:2026-01-01",
+    "chaveClassTrib": "CBS_IBS:510002:2026-01-01",
+    "excecoes": [],
+    "familia": "CBS_IBS",
+    "itemDoAnexo": "IX/7",
+    "prefixo": "68062000",
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
   }
 ]

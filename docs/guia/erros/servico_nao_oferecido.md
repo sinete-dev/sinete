@@ -8,7 +8,9 @@ A tabela de serviços usada pelo sinete não contém o serviço para o autorizad
 
 Também ocorre ao pedir inutilização de numeração de NF-e (Nota Fiscal Eletrônica) à SVC (Sefaz Virtual de Contingência, usada como alternativa ao autorizador normal). A SVC não oferece esse serviço, mesmo quando o portal oficial lista uma URL para ele. O sinete considera essa restrição ao montar sua tabela.
 
-E ocorre em `inutilizar()` para emitente do Acre, da Bahia ou de São Paulo a partir de 11/11/2026, na NF-e e na NFC-e: essas UFs desligaram o serviço (Nota Técnica 2023.002 v1.02, itens 2.5 e 5.1), e a SEFAZ responderia 998 (serviço desativado) ou HTTP 404. O cliente compara a data do relógio injetado, no horário da UF, e não envia nada.
+E ocorre em `inutilizar()` para emitente do Acre ou da Bahia a partir de 11/11/2026, na NF-e e na NFC-e: essas UFs desligaram o serviço (Nota Técnica 2023.002 v1.02, itens 2.5 e 5.1), e a SEFAZ responderia 998 (serviço desativado) ou HTTP 404. O cliente compara a data do relógio injetado, no horário da UF, e não envia nada.
+
+Em São Paulo, `inutilizar()` ainda envia o pedido. A nota técnica inclui o estado na mesma data, mas a [SEFAZ-SP](https://portal.fazenda.sp.gov.br/servicos/nfe) avisa que o serviço da NF-e e o da NFC-e seguem disponíveis até março de 2027, sem dizer o dia (consulta em 23/12/2026). A obrigação de inutilizar já acabou lá em 01/11/2026 (Ajustes SINIEF 38/2026, da NFC-e, e 40/2026, da NF-e): no salto de numeração, siga com o número seguinte, sem pedido, e escriture a numeração usada, com o salto. Quando o serviço terminar, a resposta será a da SEFAZ: 998, com desfecho `recusado`, ou HTTP 404, que lança `resposta_invalida` com `detalhes.status` 404.
 
 A consulta de cadastro da NF-e de uma UF atendida pela SVRS (Sefaz Virtual do Rio Grande do Sul) segue para a SVRS quando se usa o autorizador normal da UF, mesmo que ela não apareça na relação específica de consulta de cadastro. Se a SVRS não atender aquela UF, a rejeição vem na resposta do serviço.
 

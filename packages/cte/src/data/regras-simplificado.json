@@ -1,0 +1,53 @@
+{
+  "descricao": "Regras do CT-e Simplificado que correspondem às do CT-e normal: do cStat que a regra do Anexo I do MOC devolve para a regra e o cStat da NT 2024.002. Os números G das duas não coincidem. O que não está aqui vale igual nos dois (IBS, CBS e as regras de NT posterior).",
+  "fonte": "CT-e NT 2024.002 v1.05, grupo G",
+  "regras": {
+    "207": ["G070", "207"],
+    "209": ["G072", "209"],
+    "229": ["G071", "229"],
+    "235": ["G091", "235"],
+    "251": ["G092", "251"],
+    "414": ["G100", "414"],
+    "444": ["G083", "444"],
+    "445": ["G084", "445"],
+    "447": ["G085", "447"],
+    "448": ["G087", "448"],
+    "456": ["G098", "456"],
+    "481": ["G012", "481"],
+    "482": ["G013", "482"],
+    "493": ["G096", "493"],
+    "503": ["G048", "503"],
+    "510": ["G058", "510"],
+    "517": ["G008", "940"],
+    "519": ["G045", "519"],
+    "524": ["G046", "524"],
+    "527": ["G019", "527"],
+    "543": ["G025", "543"],
+    "586": ["G005", "939"],
+    "588": ["G006", "588"],
+    "617": ["G014", "617"],
+    "670": ["G003", "670"],
+    "675": ["G042", "675"],
+    "676": ["G044", "676"],
+    "699": ["G111", "699"],
+    "700": ["G112", "700"],
+    "712": ["G081", "712"],
+    "715": ["G113", "715"],
+    "828": ["G114", "828"],
+    "836": ["G116", "836"],
+    "843": ["G020", "843"],
+    "844": ["G027", "844"],
+    "847": ["G050", "847"],
+    "908": ["G047", "954"],
+    "930": ["G021", "943"],
+    "931": ["G028", "945"]
+  },
+  "tomadorIsento": {
+    "ufsQueRecusam": ["AM", "BA", "CE", "GO", "MG", "MS", "MT", "PE", "RN", "SE", "SP"],
+    "fonte": "CT-e NT 2024.002 v1.05, regra G014 (617). A NT 2025.001 acrescentou PI, PA e RJ só à regra G024, do CT-e normal"
+  },
+  "limites": {
+    "prestacoes": 990,
+    "fonte": "PL_CTe_400_NT2026.005 RTC SN_1.01: o grupo det aceita 999 ocorrências, mas o atributo nItem só vai até 990"
+  }
+}

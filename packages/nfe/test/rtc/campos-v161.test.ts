@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 import { relogioFixo } from '@sinete/core';
 import type { ClassificacaoIbsCbs, DadosNfe, Item, NfeMontada } from '../../src/index.ts';
-import { montarNfe } from '../../src/index.ts';
+import { montarNfe, rotuloDoCaminho } from '../../src/index.ts';
 import type { Local } from './helpers.ts';
 import { CNPJ_DEST, LOCAIS, notaRtc, opcoesRtc } from './helpers.ts';
 
@@ -18,8 +18,8 @@ function nota(classificacao: Partial<ClassificacaoIbsCbs>, produto: Partial<Item
   };
 }
 
-async function montar(n: DadosNfe): Promise<NfeMontada> {
-  const r = await montarNfe(n, { ...opcoesRtc(relogioFixo(EM)), ambiente: 'producao' });
+async function montar(n: DadosNfe, em = EM): Promise<NfeMontada> {
+  const r = await montarNfe(n, { ...opcoesRtc(relogioFixo(em)), ambiente: 'producao' });
   if (!r.ok) throw new Error(JSON.stringify(r.ocorrencias, null, 1));
   return r.valor;
 }
@@ -129,6 +129,13 @@ describe('campos da NT 2025.002 v1.61 na classificação', () => {
     ).toEqual([['itens[0].impostos.ibsCbs', 'UB106-40']]);
   });
 
+  test('nota de débito sem o tipo: o campo que falta aparece junto com a recusa da calculadora', async () => {
+    const c = { CST: '800', cClassTrib: '800002', gTransfCred: periodo };
+    const r = await recusas(apurada(c, { finNFe: '6' }));
+    expect(r).toContainEqual(['tpNFDebito', 'campo_obrigatorio']);
+    expect(rotuloDoCaminho('tpNFDebito')).toBe('Tipo da nota de débito');
+  });
+
   test('ajuste de competência na CST 811', async () => {
     const m = await montar(
       apurada({ CST: '811', cClassTrib: '811001', gAjusteCompet: periodo }, { finNFe: '6', tpNFDebito: '02' }),
@@ -141,7 +148,8 @@ describe('campos da NT 2025.002 v1.61 na classificação', () => {
   test('crédito presumido da Zona Franca na nota de crédito 02', async () => {
     const zfm = { competApur: '2027-04', tpCredPresIBSZFM: '2', vCredPresIBSZFM: '123.4' } as const;
     const c = { CST: '810', cClassTrib: '810001', gCredPresIBSZFM: zfm };
-    const m = await montar(apurada(c, { finNFe: '5', tpNFCredito: '02' }));
+    // A nota de crédito 02 só existe a partir de 2029 (B25.2-30).
+    const m = await montar(apurada(c, { finNFe: '5', tpNFCredito: '02', tpNF: '0' }), '2029-05-03T12:00:00-03:00');
     expect(m.xml).toContain(
       '<cClassTrib>810001</cClassTrib><gCredPresIBSZFM><competApur>2027-04</competApur>' +
         '<tpCredPresIBSZFM>2</tpCredPresIBSZFM><vCredPresIBSZFM>123.40</vCredPresIBSZFM></gCredPresIBSZFM></IBSCBS>',
@@ -151,7 +159,7 @@ describe('campos da NT 2025.002 v1.61 na classificação', () => {
       gCredPresIBSZFM: { competApur: '04/2027', tpCredPresIBSZFM: '5' as '4', vCredPresIBSZFM: 'x' },
     };
     const p = 'itens[0].impostos.ibsCbs.classificacao.gCredPresIBSZFM';
-    const r = await recusas(apurada(invalido, { finNFe: '5', tpNFCredito: '02' }));
+    const r = await recusas(apurada(invalido, { finNFe: '5', tpNFCredito: '02', tpNF: '0' }));
     for (const [campo, code] of [
       ['competApur', 'campo_invalido'],
       ['tpCredPresIBSZFM', 'campo_invalido'],

@@ -31,9 +31,23 @@ switch (d.tipo) {
 - **Sem resposta, 573 ou 580.** O pedido que não teve resposta, ou que voltou com 573 (duplicidade de evento) ou 580 (o evento exige uma NF-e autorizada, resposta que também pode ocorrer para uma nota já cancelada), pode ter sido registrado. Nesses casos, o emissor consulta a chave e só devolve `registrado`, com `recuperado: true`, se encontrar o evento de cancelamento correspondente. Os códigos são do Manual de Orientação do Contribuinte (MOC) 7.0, Anexo I. Nenhum dos dois comprova sozinho o cancelamento: 573 indica duplicidade, e 580 indica que a situação da nota não atende à exigência do evento.
 - **Justificativa.** O campo `xJust` deve ter de 15 a 255 caracteres, conforme o tipo `TJust` do schema XML do evento, no Pacote de Liberação (PL) PL_010d. Ao montar um novo pedido, o cliente rejeita uma justificativa fora desses limites com `ErroDeValidacao`, antes do envio.
 - **Autorizador.** O pedido vai ao autorizador identificado pela chave. A nota autorizada em contingência pela SVC (SEFAZ Virtual de Contingência), com `tpEmis` (tipo de emissão) 6 ou 7, é cancelada na SVC que a autorizou, mesmo que o serviço do estado já tenha voltado ao normal (Nota Técnica 2013.007).
-- **Prazo.** A rejeição 501 indica que o prazo de cancelamento previsto na legislação foi ultrapassado (MOC 7.0, Anexo I). Se a SEFAZ devolver esse código, o desfecho será `recusado`; o sinete não confere o prazo antes do envio.
+- **Prazo.** A rejeição 501 indica que o prazo de cancelamento foi ultrapassado. A regra geral é de 24 horas depois da autorização (MOC 7.0, Visão Geral, regra 2P12-14). Na NFC-e, a NT 2018.004 v1.00 traz 30 minutos na mesma regra. A legislação do estado pode mudar o prazo, então confira o da sua UF. Se a SEFAZ devolver esse código, o desfecho será `recusado`; o sinete não confere o prazo antes do envio.
 
 `pdfCancelado(nfeProc, procEventoNFe)` gera o DANFE (Documento Auxiliar da NF-e) com a marca "CANCELADA" e o protocolo do evento. Se o evento for de outra nota, o método lança um erro, e você decide se mantém o PDF antigo. A aplicação é responsável por guardar o PDF e o evento.
+
+### NFC-e emitida em duplicidade
+
+Quando a venda ficou com duas NFC-e autorizadas, porque a primeira não teve resposta e outra foi emitida em contingência no lugar, a primeira pode ser cancelada por substituição (evento 110112), com a chave da que ficou valendo. As condições são do MOC 7.0, Visão Geral, regras 2P12-18 e 5P31-10 a 5P31-44:
+
+| Condição | Rejeição |
+|---|---|
+| até 168 horas da autorização da nota a cancelar. A UF pode reduzir o prazo | 501 |
+| a substituta está autorizada e não foi cancelada | 912, 913 |
+| a substituta foi emitida em contingência | 920 no Anexo I do MOC, 921 na Visão Geral. Trate as duas |
+| a emissão das duas tem até 2 horas de diferença | 914 |
+| mesmo total, mesmo ICMS, mesmo destinatário e os mesmos itens | 915 a 919 |
+
+O emissor não tem esse método. Use `emissor.cliente.cancelarPorSubstituicao({ chave, nProt, xJust, chNFeRef, cOrgaoAutor, verAplic })`, em que `chNFeRef` é a chave da substituta, `cOrgaoAutor` é o código IBGE da UF e `verAplic` é a versão do seu sistema. O cliente não recupera o evento por consulta: sem resposta, consulte a chave com `emissor.consultar(chave)` antes de repetir.
 
 ## MDF-e
 
@@ -61,11 +75,11 @@ if (d.tipo === 'recusado') console.log(d.cStat, d.xMotivo); // código E da Sefi
 
 - `cMotivo` é o código de justificativa do evento de cancelamento, representado pelo grupo XML `e101101` (`TSCodJustCanc` do schema: `1` erro na emissão, `2` serviço não prestado, `9` outros). O campo `xMotivo` descreve a justificativa e deve ter de 15 a 255 caracteres. O autor, se não for informado, é o titular do certificado.
 - **Nota da outra versão do leiaute.** Se a nota saiu numa versão diferente da configurada no emissor, passe a versão dela no segundo argumento: `nfse.cancelar(pedido, { versaoLeiaute: '1.01' })`. Repita a mesma opção ao tentar de novo.
-- **Sem resposta ou E0840.** O pedido que não teve resposta, ou que voltou com E0840 (evento já vinculado à NFS-e que impede o cancelamento, Anexo II da NFS-e Nacional v1.01, aba RN EVENTO_PED.REG.EVENTO), pode ter sido registrado. Isso pode acontecer quando a resposta do primeiro pedido se perde e você tenta de novo. O emissor consulta o evento de cancelamento na Sefin, com tipo 101101 e sequência 1. Se o encontrar para a mesma chave, devolve `registrado` com `recuperado: true` e o XML do evento registrado em `procEvento` e `evento.xml`. Quando a consulta foi motivada por E0840, `bruto` traz essa rejeição. Se a consulta terminar sem encontrar o evento, o pedido sem resposta fica `pendente`, e a E0840 fica `recusado`. A E0840 pode se referir, por exemplo, ao cancelamento por substituição (`e105102`) de uma NFS-e substituída. Se a própria consulta ficar sem resposta, o resultado será `pendente`, inclusive após E0840.
+- **Sem resposta ou E0840.** O pedido que não teve resposta, ou que voltou com E0840 (evento já vinculado à NFS-e que impede o cancelamento, Anexo II da NFS-e Nacional v1.01, aba RN EVENTO_PED.REG.EVENTO) ou E0802 (o id do evento já existe), pode ter sido registrado. Isso pode acontecer quando a resposta do primeiro pedido se perde e você tenta de novo. O emissor consulta o evento de cancelamento na Sefin, com tipo 101101 e sequência 1. Se o encontrar para a mesma chave, devolve `registrado` com `recuperado: true` e o XML do evento registrado em `procEvento` e `evento.xml`. Quando a consulta foi motivada por E0840, `bruto` traz essa rejeição. Se a consulta terminar sem encontrar o evento, o pedido sem resposta fica `pendente`, a E0840 fica `recusado` e a E0802 fica `pendente`, porque diz que o próprio cancelamento já existe. A E0840 pode se referir, por exemplo, ao cancelamento por substituição (`e105102`) de uma NFS-e substituída. Se a própria consulta ficar sem resposta, o resultado será `pendente`, inclusive após E0840.
 - A Sefin recusa o cancelamento fora do prazo configurado pelo município com E0822 (Anexo II da NFS-e Nacional, v1.01). Fora do prazo, o caminho é a solicitação de análise fiscal (`e101103`), pelo método `nfse.cliente.solicitarAnaliseFiscal`. Essa solicitação pede uma análise; seu registro não confirma o cancelamento.
 - Para trocar uma NFS-e por outra, por exemplo por valor ou tomador incorreto, use a substituição (`nfse.substituir`). Quando a emissão substituta é autorizada, a Sefin gera a nova nota e cancela a anterior na mesma operação. Veja [NFS-e](nfse.md).
 
-Com o desfecho `registrado`, `nfse.pdfCancelado(xmlNfse, d.procEvento)` gera localmente o DANFSe v2 (Documento Auxiliar da NFS-e), por meio de `@sinete/da/nfse`, com a marca "CANCELADA". O primeiro argumento é o XML da NFS-e, e o segundo é o XML do evento registrado. Para um evento de cancelamento por substituição (`e105102`), a marca é "SUBSTITUÍDA". Um evento de outra nota ou de tipo incompatível causa erro `evento_incompativel`. A aplicação é responsável por guardar o PDF e o evento.
+Com o desfecho `registrado`, `nfse.pdfCancelado(xmlNfse, d.procEvento)` gera localmente o DANFSe v2.1 (Documento Auxiliar da NFS-e), por meio de `@sinete/da/nfse`, com a marca "CANCELADA". O primeiro argumento é o XML da NFS-e, e o segundo é o XML do evento registrado. Para um evento de cancelamento por substituição (`e105102`), a marca é "SUBSTITUÍDA". Um evento de outra nota ou de tipo incompatível causa erro `evento_incompativel`. A aplicação é responsável por guardar o PDF e o evento.
 
 ## Armadilhas
 

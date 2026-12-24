@@ -591,8 +591,10 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
   checkGroup(g.gTransfCred, item.transferenciaDeCredito !== undefined, 'gTransfCred', owner, n);
   checkGroup(g.gAjusteCompet, item.ajusteDeCompetencia !== undefined, 'gAjusteCompet', owner, n);
   checkGroup(g.gCredPresIBSZFM, item.creditoZfm !== undefined, 'gCredPresIBSZFM', owner, n);
-  // Perda em estoque: a UB116-10 não se aplica, e a UB116-20 pede o grupo com qualquer cClassTrib, o 410029 inclusive.
-  const reversalIndicator = ctx.op.tpNFDebito === '07' ? 'obrigatorio' : classTrib.grupos.gEstornoCred;
+  // Perda em estoque com cClassTrib que veda o grupo (410029, só de ICMS): a UB116-10 só o recusa a partir de 22/03/2027
+  // (22/02 em homologação). O motor aceita com e sem, e o validador confere pela data. No 410030, a tabela exige.
+  const ownReversal = classTrib.grupos.gEstornoCred;
+  const reversalIndicator = ctx.op.tpNFDebito === '07' && ownReversal === 'vedado' ? 'permitido' : ownReversal;
   checkGroup(reversalIndicator, item.estornoDeCredito !== undefined, 'gEstornoCred', ownerCt, n);
   const ownIndicator = classTrib.grupos.gCredPresOper === 'obrigatorio' ? 'permitido' : classTrib.grupos.gCredPresOper;
   // Bem móvel usado: a UB120-20 não se aplica, e o crédito presumido vale mesmo com cClassTrib que o veda.

@@ -2,7 +2,7 @@
 
 CPF, CNPJ (numérico e alfanumérico), CAEPF, chave de acesso de DF-e e inscrição estadual das 27 UFs. Funções puras, sem API de runtime: rodam igual em Node (`^20.19.0 || >=22.12.0`), Bun, Deno e no browser. Única dependência: `@sinete/core`.
 
-Status: pré-alfa, API instável até a 1.0.
+Status: 0.x, com mudanças de API possíveis até a 1.0.
 
 ```ts
 import { lerChaveAcesso, lerCnpj, lerIe } from '@sinete/validators';

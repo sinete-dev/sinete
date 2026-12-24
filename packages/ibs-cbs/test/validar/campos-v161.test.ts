@@ -185,7 +185,7 @@ describe('transição do art. 408 (indTransicao408)', () => {
 });
 
 describe('data da perda (dPerda)', () => {
-  const perda = { cst: '410', cClassTrib: '410029', base: '1000.00' };
+  const perda = { cst: '410', cClassTrib: '410030', base: '1000.00' };
   const estorno = { vIBSEstCred: '1.00', vCBSEstCred: '104.00' };
   const de07 = { op: { tpNFDebito: '07' }, doc: { finNFe: 6 as const, tpNFDebito: '07' } };
 
@@ -235,6 +235,13 @@ describe('crédito presumido', () => {
       );
     expect(texto(DECLARACAO_DE_PAGAMENTO.semAcentos)).toEqual([]);
     expect(texto('Declaro.')).toEqual(['UB122a-05']);
+    // O 05 não é compra de fornecedor não contribuinte: a declaração sobra (UB122a-10, 1324).
+    const com05 = troca(d, (ib) => ({
+      ...ib,
+      gCredPresOper: { ...(ib.gCredPresOper as NonNullable<typeof ib.gCredPresOper>), cCredPres: 5 },
+    }));
+    expect(regras(com05)).toContain('UB122a-10');
+    expect(regras(d)).not.toContain('UB122a-10');
   });
 
   test('declaração em crédito que não a pede: recusada no motor e na regra', () => {

@@ -2,7 +2,7 @@
   "name": "@sinete/cte",
   "version": "0.0.0",
   "private": true,
-  "description": "CT-e 4.00, modelo 57: tipos e descritores do schema oficial, com os modais, os eventos e as consultas",
+  "description": "CT-e 4.00, modelo 57: modelo de entrada tipado do CT-e normal rodoviário, montagem com as regras de validação antes de assinar, assinatura, transmissão e consulta, e os tipos e descritores do schema oficial",
   "keywords": [
     "cte",
     "dfe",
@@ -18,9 +18,21 @@
     "node": "^20.19.0 || >=22.12.0"
   },
   "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
     "./schemas/4.00": {
       "types": "./dist/schemas/4.00.d.ts",
       "default": "./dist/schemas/4.00.js"
+    },
+    "./schemas/simplificado/4.00": {
+      "types": "./dist/schemas/simplificado/4.00.d.ts",
+      "default": "./dist/schemas/simplificado/4.00.js"
+    },
+    "./schemas/os/4.00": {
+      "types": "./dist/schemas/os/4.00.d.ts",
+      "default": "./dist/schemas/os/4.00.js"
     },
     "./schemas/eventos/4.00": {
       "types": "./dist/schemas/eventos/4.00.d.ts",
@@ -29,6 +41,22 @@
     "./schemas/servicos/4.00": {
       "types": "./dist/schemas/servicos/4.00.d.ts",
       "default": "./dist/schemas/servicos/4.00.js"
+    },
+    "./da": {
+      "types": "./dist/da/index.d.ts",
+      "default": "./dist/da/index.js"
+    },
+    "./emissor": {
+      "types": "./dist/emissor/index.d.ts",
+      "default": "./dist/emissor/index.js"
+    },
+    "./rejeicoes": {
+      "types": "./dist/rejeicoes/index.d.ts",
+      "default": "./dist/rejeicoes/index.js"
+    },
+    "./sefaz-sim": {
+      "types": "./dist/sefaz-sim/index.d.ts",
+      "default": "./dist/sefaz-sim/index.js"
     },
     "./package.json": "./package.json"
   },
@@ -48,6 +76,16 @@
     "build": "bun ../../scripts/build.ts ."
   },
   "dependencies": {
-    "@sinete/schemas": "workspace:^"
+    "@sinete/core": "workspace:^",
+    "@sinete/da": "workspace:^",
+    "@sinete/emissor": "workspace:^",
+    "@sinete/ibs-cbs": "workspace:^",
+    "@sinete/ibs-cbs-dados": "workspace:>=2026.12.0",
+    "@sinete/mdfe": "workspace:^",
+    "@sinete/rejeicoes": "workspace:^",
+    "@sinete/schemas": "workspace:^",
+    "@sinete/sefaz-sim": "workspace:^",
+    "@sinete/transport": "workspace:^",
+    "@sinete/validators": "workspace:^"
   }
 }

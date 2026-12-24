@@ -101,6 +101,18 @@ describe('tributação integral e reduções (2026)', () => {
     expect(r?.IBSCBS.gIBSCBS?.gCBS.gRed).toEqual({ pRedAliq: '60.00', pAliqEfet: '0.36' });
   });
 
+  test('códigos da v1.80 do IT, que a Calculadora ainda não tem, calculam como o código semelhante', () => {
+    const grupo = (cst: string, cClassTrib: string): unknown => {
+      const i = at(op([{ n: 1, cst, cClassTrib, base: '1000.00' }], { modelo: 55 })).itens[0]?.IBSCBS;
+      return { ...i, cClassTrib: '' };
+    };
+    for (const novo of ['200057', '200058', '200059']) expect(grupo('200', novo)).toEqual(grupo('200', '200015'));
+    for (const novo of ['410038', '410039']) expect(grupo('410', novo)).toEqual({ CST: '410', cClassTrib: '' });
+    expect(grupo('820', '820010')).toEqual({ CST: '820', cClassTrib: '' });
+    const g = at(op([{ n: 1, cst: '200', cClassTrib: '200057', base: '1000.00' }])).itens[0]?.IBSCBS.gIBSCBS;
+    expect(g?.gCBS).toEqual({ pCBS: '0.90', gRed: { pRedAliq: '100.00', pAliqEfet: '0.00' }, vCBS: '0.00' });
+  });
+
   test('410: sem gIBSCBS, só CST e cClassTrib', () => {
     const roc = at(op([{ n: 1, cst: '410', cClassTrib: '410001', base: '100.00' }]));
     expect(roc.itens[0]?.IBSCBS).toEqual({ CST: '410', cClassTrib: '410001' });

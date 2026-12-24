@@ -1,5 +1,5 @@
 /**
- * Leiaute do DANFSe v2 como dados (ADR 0006, decisão 2), da NT SE/CGNFS-e 008/2026 v1.03.01 (15/12/2026), "Especificações
+ * Leiaute do DANFSe v2.1 como dados (ADR 0006, decisão 2), da NT SE/CGNFS-e 008/2026 v1.03.01 (15/12/2026), "Especificações
  * Técnicas do DANFSe", seção 2 (DANFSe Padrão), coletada em 22/12/2026 de
  * https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/nt-008-se-cgnfse-danfse-20261215-v-1-03-01.pdf.
  * Medidas em mm (a NT dá em cm); descrições das opções do leiaute pelas anotações dos XSD da NFS-e Nacional 1.01.

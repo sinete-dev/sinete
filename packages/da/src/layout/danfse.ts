@@ -1,5 +1,5 @@
 /**
- * DANFSe v2 em A4 retrato numa página só (NT SE/CGNFS-e 008/2026 v1.03.01): o modelo do Anexo I com as posições e os
+ * DANFSe v2.1 em A4 retrato numa página só (NT SE/CGNFS-e 008/2026 v1.03.01): o modelo do Anexo I com as posições e os
  * tamanhos do 2.4.5 (`data/leiaute-danfse.ts`). Blocos, na ordem do anexo: cabeçalho (2.4.3), identificação da
  * NFS-e com o QR Code (2.1.1 e 2.1.2), prestador (2.1.3), tomador (2.1.4), destinatário (2.1.5), intermediário
  * (2.1.6), serviço (2.1.7), tributação municipal (2.1.8), federal (2.1.9) e IBS/CBS (2.1.10), Simples Nacional

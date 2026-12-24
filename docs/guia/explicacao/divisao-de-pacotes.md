@@ -38,8 +38,8 @@ No Deno com `npm:` e sem `node_modules`, uma peer dependency opcional só é res
 | montar, assinar e chamar diretamente os serviços da Secretaria da Fazenda (SEFAZ) ou da NFS-e Nacional | `sinete/nfe`, `sinete/mdfe`, `sinete/nfse` |
 | IBS/CBS a partir da NF-e | `sinete/nfe` (calculadora) e `sinete/nfe/ibs-cbs` (motor e leitor dos dados) |
 | IBS/CBS sem emitir | `sinete/ibs-cbs` e subpaths, `sinete/ibs-cbs-dados` |
-| documentos auxiliares da NF-e (DANFE), da NFC-e (DANFC-e), do MDF-e (DAMDFE) e da Carta de Correção Eletrônica (DACCe) | `sinete/da/nfe`, `sinete/da/nfce`, `sinete/da/mdfe`, `sinete/da/cce` |
-| documento auxiliar da NFS-e Nacional (DANFSe v2), gerado localmente a partir do XML autorizado | `sinete/da/nfse` |
+| documentos auxiliares da NF-e (DANFE), da NFC-e (DANFC-e), do MDF-e (DAMDFE), da Carta de Correção Eletrônica (DACCe) e dos eventos de cancelamento, de encerramento e de inclusão de condutor | `sinete/da/nfe`, `sinete/da/nfce`, `sinete/da/mdfe`, `sinete/da/cce`, `sinete/da/evento` |
+| documento auxiliar da NFS-e Nacional (DANFSe v2.1), gerado localmente a partir do XML autorizado | `sinete/da/nfse` |
 | certificado A1 em arquivo, cadeia de certificação da Infraestrutura de Chaves Públicas Brasileira (ICP-Brasil) | `sinete/cert` |
 | certificado A3 em token PKCS#11, A3 em nuvem de Prestador de Serviço de Confiança (PSC) ou chave não exportável, pelo helper `sinete-signer` de `helpers/signer-tls` | `sinete/transport/signer` ou `@sinete/transport/signer` para o cliente; `@sinete/signer` para distribuir e iniciar o binário nativo |
 | transporte mTLS, com autenticação por certificado do cliente e do servidor, e endereços dos serviços | `sinete/transport` |

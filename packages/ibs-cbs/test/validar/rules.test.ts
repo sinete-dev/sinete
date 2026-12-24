@@ -108,7 +108,12 @@ describe('catálogo de regras', () => {
     expect(ativa(ub12, doc, 'producao', '2026-08-03')).toBe(true);
     expect(ativa(ub12, doc, 'homologacao', '2026-07-01')).toBe(true);
     expect(ativa(ub12, { ...doc, crt: 1 }, 'producao', '2026-12-31')).toBe(false);
-    expect(ativa(ub12, { ...doc, crt: 1 }, 'producao', '2027-01-04')).toBe(true);
+    const optante = { ...doc, crt: 1, tpRegimeIBSCBS: '1' } as const;
+    expect(ativa(ub12, optante, 'producao', '2026-12-31')).toBe(false);
+    expect(ativa(ub12, optante, 'producao', '2027-01-01')).toBe(true);
+    // Sem a opção pelo regime regular, a regra ainda não está em vigor, e o relatório não a lista como avaliada.
+    expect(ativa(ub12, { ...doc, crt: 1 }, 'producao', '2027-02-28')).toBe(false);
+    expect(ativa(ub12, { ...doc, crt: 1 }, 'producao', '2027-03-01')).toBe(true);
     expect(ativa(ub12, { ...doc, crt: 4 }, 'producao', '2027-01-04')).toBe(false);
     expect(ativa(ub62, doc, 'producao', '2026-08-02')).toBe(false);
     expect(ativa(ub18, doc, 'producao', '2026-10-04')).toBe(false);
@@ -254,6 +259,25 @@ describe('violações', () => {
     expect(run({ ...missing, crt: 4 })).not.toContain('UB12-10');
     expect(run({ ...missing, crt: 1 })).toContain('UB12-10');
   });
+
+  test.each([1, 2] as const)(
+    'UB12-10 no Simples (CRT %d): 01/03/2027 sem o regime regular, 01/01/2027 com ele',
+    (crt) => {
+      const semGrupo: DocumentoDasRegras = { ...doc, crt, itens: [{ nItem: 1 }] };
+      for (const ambiente of ['homologacao', 'producao'] as const) {
+        const em = (d: DocumentoDasRegras, dia: string) =>
+          validar(d, { dataset, tempo: time(dia), ambiente }).violacoes.some((v) => v.regra === 'UB12-10');
+        expect(['2026-12-31', '2027-01-04', '2027-02-28', '2027-03-01'].map((dia) => em(semGrupo, dia))).toEqual([
+          false,
+          false,
+          false,
+          true,
+        ]);
+        const optante = { ...semGrupo, tpRegimeIBSCBS: '1' };
+        expect(['2026-12-31', '2027-01-01'].map((dia) => em(optante, dia))).toEqual([false, true]);
+      }
+    },
+  );
 
   test('misturaObrigatoria: índices e vigências da IT 2025.004 v1.20', () => {
     const comum = ['2015-03-15', '2015-03-16', '2025-07-31', '2025-08-01', '2026-07-31', '2026-08-01', '2027-03-22'];
@@ -607,10 +631,10 @@ describe('violações', () => {
     expect(run(rev)).toContain('UB116-30');
     expect(run({ ...rev, tpNFDebito: '07' })).not.toContain('UB116-30');
     expect(run(patch(rev, ({ gEstornoCred: _e, ...rest }) => rest))).toContain('UB116-20');
-    expect(run({ ...doc, tpNFDebito: '07' })).toContain('UB116-20');
+    expect(run({ ...doc, tpNFDebito: '07' })).not.toContain('UB116-20');
     const e = { vIBSEstCred: '1.00', vCBSEstCred: '1.00' };
     expect(run(patch(doc, (ib) => ({ ...ib, gEstornoCred: e })))).toContain('UB116-10');
-    expect(run({ ...patch(doc, (ib) => ({ ...ib, gEstornoCred: e })), tpNFDebito: '07' })).not.toContain('UB116-10');
+    expect(run({ ...patch(doc, (ib) => ({ ...ib, gEstornoCred: e })), tpNFDebito: '07' })).toContain('UB116-10');
   });
 
   test('crédito presumido', () => {
@@ -759,8 +783,17 @@ describe('NT 2025.002 v1.60 e v1.61', () => {
     } as const;
     expect(em(perda, '2026-12-13')).toContain('UB14-70');
     expect(em(perda, '2026-12-14')).not.toContain('UB14-70');
-    // UB116-20: "ou tpNFDebito=07-Perda em estoque", sem exceção por cClassTrib. O grupo é aceito, zerado inclusive.
-    expect(em(perda, '2026-12-14')).toContain('UB116-20');
+    // A v1.60 riscou "ou tpNFDebito=07-Perda em estoque" da UB116-20 (14/12/2026) e a exceção da UB116-10 (22/03/2027).
+    const comGrupo = patch(perda, (ib) => ({ ...ib, gEstornoCred: { vIBSEstCred: '0.00', vCBSEstCred: '0.00' } }));
+    const grupo = (d: DocumentoDasRegras, dia: string) => em(d, dia).filter((id) => id.startsWith('UB116-'));
+    expect(grupo(perda, '2026-12-13')).toEqual(['UB116-20']);
+    for (const dia of ['2026-12-14', '2026-12-15', '2027-01-05', '2027-03-21', '2027-03-22', '2027-03-23'])
+      expect([dia, grupo(perda, dia)]).toEqual([dia, []]);
+    expect(grupo(comGrupo, '2027-03-21')).toEqual([]);
+    expect(grupo(comGrupo, '2027-03-22')).toEqual(['UB116-10']);
+    // O 410030 exige o grupo pela tabela, em qualquer data.
+    const deIbsCbs = patch(perda, (ib) => ({ ...ib, cClassTrib: '410030' }));
+    for (const dia of ['2026-12-15', '2027-01-05', '2027-03-23']) expect(grupo(deIbsCbs, dia)).toEqual(['UB116-20']);
     const item = { n: 1, cst: '410', cClassTrib: '410029', base: '100.00' };
     const estornoDeCredito = { vIBSEstCred: '0.00', vCBSEstCred: '0.00' };
     const calculado = (tpNFDebito?: string, comEstorno = true) =>
@@ -776,7 +809,11 @@ describe('NT 2025.002 v1.60 e v1.61', () => {
     const roc = calculado('07');
     expect(roc.itens[0]?.IBSCBS.gEstornoCred).toEqual(estornoDeCredito);
     expect(em(documentoDoRoc(roc, { modelo: 55, crt: 3, finNFe: 6, tpNFDebito: '07' }), '2026-12-14')).toEqual([]);
-    expect(() => calculado('07', false)).toThrow('410029 exige o grupo gEstornoCred');
+    const semEstorno = calculado('07', false);
+    expect(semEstorno.itens[0]?.IBSCBS.gEstornoCred).toBeUndefined();
+    expect(em(documentoDoRoc(semEstorno, { modelo: 55, crt: 3, finNFe: 6, tpNFDebito: '07' }), '2026-12-14')).toEqual(
+      [],
+    );
     expect(calculado(undefined, false).itens[0]?.IBSCBS.gEstornoCred).toBeUndefined();
     expect(() => calculado()).toThrow('410029 não permite o grupo gEstornoCred');
     expect(() => calculado('06')).toThrow('410029 não permite o grupo gEstornoCred');

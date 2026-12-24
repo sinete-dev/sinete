@@ -40,7 +40,7 @@ function u16(b: Uint8Array, o: number): number {
 }
 
 /** Identifica o formato e lê as dimensões; lança `imagem_invalida` para o que não for PNG nem JPEG. */
-export function loadImage(bytes: Uint8Array): ImagemDoDocumento {
+export function lerImagem(bytes: Uint8Array): ImagemDoDocumento {
   if (PNG_SIG.every((v, i) => bytes[i] === v)) {
     const { width, height } = pngHeader(bytes);
     return { formato: 'png', bytes, largura: width, altura: height };

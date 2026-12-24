@@ -16,14 +16,16 @@ import {
   pfxSintetico,
   redirecionarParaSim,
 } from '@sinete/sefaz-sim';
+import type { RespostaTransporte } from '@sinete/transport';
 import { criarTransporte, ErroTransporte } from '@sinete/transport';
-import type { Desfecho, TransmissaoStore } from '../src/index.ts';
-import { ErroTransmissaoEmAndamento } from '../src/index.ts';
+import type { Desfecho, EmissorRetomavel, TransmissaoStore } from '../src/index.ts';
+import { ErroTransmissaoEmAndamento, retomarPendentes } from '../src/index.ts';
 import type { DesfechoMdfe, EmissorMdfe, EmissorMdfeOpcoes } from '../src/mdfe.ts';
 import { criarEmissorMdfe } from '../src/mdfe.ts';
 import type { BancoMemoria } from '../src/memoria.ts';
 import { criarBancoMemoria, criarMemoriaStore } from '../src/memoria.ts';
 import { CPF_EMIT, cargaPropria, EMISSAO } from './helpers/mdfe.ts';
+import { trocarPorRecusa } from './helpers/resposta.ts';
 
 const SENHA = 'senha-sintetica';
 
@@ -55,7 +57,11 @@ interface Cenario {
   novoEmissor(): Promise<EmissorMdfe>;
 }
 
-async function cenario(extra: Partial<EmissorMdfeOpcoes> = {}, depois?: (caminho: string) => void): Promise<Cenario> {
+async function cenario(
+  extra: Partial<EmissorMdfeOpcoes> = {},
+  depois?: (caminho: string) => void,
+  responder?: (caminho: string, resposta: RespostaTransporte) => RespostaTransporte,
+): Promise<Cenario> {
   const clock = relogioManual(EMISSAO);
   const sim = criarSefazSim({ relogio: clock, uf: 'MT' });
   const server = await iniciarServidorSefazSim(sim, { certificado: servidor.pem, chave: servidor.chavePem });
@@ -83,7 +89,7 @@ async function cenario(extra: Partial<EmissorMdfeOpcoes> = {}, depois?: (caminho
               caminhos.push(caminho);
               const resposta = await real.enviar(r);
               depois?.(caminho);
-              return resposta;
+              return responder?.(caminho, resposta) ?? resposta;
             },
             fechar: () => real.fechar(),
           },
@@ -192,6 +198,122 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     d.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'MDFeRecepcaoSinc', vezes: 1 });
     autorizado(await d.emissor.emitir('mdfe-5', cargaPropria({ nMDF: 5 })));
     expect(recepcoes(d)).toBe(2);
+  });
+
+  for (const cStat of ['108', '109'] as const) {
+    test(`off-line (tpEmis 2) com o serviço em ${cStat}: os bytes ficam no envio e na retomada, e autorizam depois`, async () => {
+      let sim: SefazSim | undefined;
+      // Só a recepção para: depois da consulta, que diz 217, o reenvio encontra o serviço paralisado.
+      const c = await cenario({ montagem: { tpEmis: '2' } }, (caminho) => {
+        if (caminho.endsWith('/MDFeConsulta')) sim?.definirParalisacaoMdfe(cStat);
+      });
+      c.sim.definirParalisacaoMdfe(cStat);
+      const d = await c.emissor.emitir('mdfe-6', cargaPropria({ nMDF: 6 }));
+      expect(d).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat });
+      const gravado = await c.store.ler('mdfe', 'mdfe-6');
+      if (gravado === undefined) throw new Error('os bytes foram descartados');
+      expect(gravado.id).toBe(d.id);
+
+      sim = c.sim;
+      sim.definirParalisacaoMdfe(undefined);
+      expect(await c.emissor.retomar('mdfe-6')).toMatchObject({ tipo: 'pendente', cStat });
+      expect(recepcoes(c)).toBe(2);
+      expect((await c.store.ler('mdfe', 'mdfe-6'))?.xml).toBe(gravado.xml);
+
+      sim.definirParalisacaoMdfe(undefined);
+      sim = undefined;
+      const r = autorizado(await c.emissor.retomar('mdfe-6'));
+      expect(r.proc).toContain(gravado.xml.replace(/^<\?xml[^>]*\?>/, ''));
+    });
+  }
+
+  test('off-line com o MDF-e anterior da placa aberto (611): fica pendente, e autoriza depois do encerramento', async () => {
+    const c = await cenario();
+    const anterior = autorizado(await c.emissor.emitir('mdfe-8', cargaPropria({ nMDF: 8 })));
+    const offline = { mdfe: cargaPropria({ nMDF: 9 }), montagem: { tpEmis: '2' as const } };
+    const d = await c.emissor.emitir('mdfe-9', offline);
+    expect(d).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat: '611' });
+    // O que o guia da retomada ensina: o desfecho de cada tentativa aparece no usarEmissor, para avisar, e ela continua.
+    const emissor: EmissorRetomavel = c.emissor;
+    const avisados: string[] = [];
+    const executar = () =>
+      retomarPendentes({
+        store: c.store,
+        relogio: c.clock,
+        usarEmissor: (_r, fn) =>
+          fn({
+            retomar: async (ref, opcoes) => {
+              const r = await emissor.retomar(ref, opcoes);
+              if (r?.tipo === 'pendente' && r.cStat === '611') avisados.push(ref);
+              return r;
+            },
+          }),
+        aoAlertar: () => {},
+      });
+    c.clock.avancar(10 * 60_000);
+    expect((await executar()).desfechos).toEqual({ 'sem-desfecho': 1 });
+    c.clock.avancar(10 * 60_000);
+    expect((await executar()).desfechos).toEqual({ 'sem-desfecho': 1 });
+    expect(avisados).toEqual(['mdfe-9', 'mdfe-9']);
+    c.clock.avancar(60_000);
+    expect((await c.emissor.encerrar(encerramento(anterior))).tipo).toBe('registrado');
+    expect(autorizado(await c.emissor.retomar('mdfe-9')).id).toBe(d.id);
+  });
+
+  test('999 depois de a SEFAZ autorizar: a consulta acha o MDF-e, e ele é guardado', async () => {
+    const c = await cenario({}, undefined, (caminho, r) =>
+      /Recepcao/i.test(caminho) && !/Evento/i.test(caminho) ? trocarPorRecusa(r, '999', 'protMDFe') : r,
+    );
+    autorizado(await c.emissor.emitir('mdfe-999', cargaPropria({ nMDF: 12 })));
+    expect(c.caminhos.length).toBe(2);
+    expect(await c.store.ler('mdfe', 'mdfe-999')).toBeUndefined();
+  });
+
+  // Um dia de limpeza da tabela de recusas é o que o guia do store ensinava: a conta some, e as tentativas seguram.
+  for (const { dias, limpeza } of [
+    { dias: 7, limpeza: false },
+    { dias: 3, limpeza: true },
+  ]) {
+    test(`off-line com a mesma rejeição por ${dias} dias${limpeza ? ', com limpeza diária das recusas' : ''}: abaixo das 30 que bloqueiam o emitente`, async () => {
+      const c = await cenario();
+      await c.emissor.emitir('mdfe-10', cargaPropria({ nMDF: 10 }));
+      const emissor: EmissorRetomavel = c.emissor;
+      const recusas: string[] = [];
+      const conta = <D extends { tipo: string; cStat?: string } | undefined>(d: D): D => {
+        if (d?.tipo === 'pendente' && d.cStat !== undefined) recusas.push(d.cStat);
+        return d;
+      };
+      const offline = { mdfe: cargaPropria({ nMDF: 11 }), montagem: { tpEmis: '2' as const } };
+      conta(await c.emissor.emitir('mdfe-11', offline));
+      const noDia: number[] = [];
+      // O job de um integrador, a cada 15 minutos.
+      for (let i = 1; i <= dias * 24 * 4; i++) {
+        c.clock.avancar(15 * 60_000);
+        if (limpeza && i % (24 * 4) === 0) c.banco.recusas.clear();
+        await retomarPendentes({
+          store: c.store,
+          relogio: c.clock,
+          politica: { idadeMaximaMs: dias * 24 * 60 * 60_000 },
+          usarEmissor: (_r, fn) => fn({ retomar: async (ref, o) => conta(await emissor.retomar(ref, o)) }),
+          aoAlertar: () => {},
+        });
+        if (i % (24 * 4) === 0) noDia.push(recusas.length);
+      }
+      expect(new Set(recusas)).toEqual(new Set(['611']));
+      // Espaça, mas não para: ainda há tentativas no terceiro dia.
+      expect(noDia[2]).toBeGreaterThan(noDia[1] ?? 0);
+      expect(recusas.length).toBeLessThanOrEqual(30);
+    });
+  }
+
+  test('emissão normal com o serviço paralisado: recusado, e os bytes saem', async () => {
+    const c = await cenario();
+    c.sim.definirParalisacaoMdfe('108');
+    expect(await c.emissor.emitir('mdfe-7', cargaPropria({ nMDF: 7 }))).toMatchObject({
+      tipo: 'recusado',
+      cStat: '108',
+    });
+    expect(await c.store.ler('mdfe', 'mdfe-7')).toBeUndefined();
   });
 
   test('encerrado ou cancelado fora: guarda com situacaoAtual', async () => {

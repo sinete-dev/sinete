@@ -17,7 +17,18 @@ import {
   XNOME_HOMOLOGACAO,
 } from '../../src/index.ts';
 import { VERSAO_PACOTE } from '../../src/versao-gerada.ts';
-import { CNPJ_DEST, CNPJ_EMIT, CPF, calculadoraFixa, EMISSAO, IE_SP, item, nota, opcoes } from '../helpers/nota.ts';
+import {
+  CNPJ_DEST,
+  CNPJ_EMIT,
+  CPF,
+  calculadoraFixa,
+  EMISSAO,
+  IE_SP,
+  item,
+  itemComDifal,
+  nota,
+  opcoes,
+} from '../helpers/nota.ts';
 import { generateTestKeys } from '../helpers/test-keys.ts';
 
 function ok(r: ResultadoMontagemNfe): NfeMontada {
@@ -91,6 +102,7 @@ describe('montarNfe: identificação e chave', () => {
             CRT: '3',
             endereco: { ...base.emitente.endereco, UF: 'AM', cMun: '1302603' },
           },
+          itens: [itemComDifal()],
         },
         opcoes(),
       ),
@@ -263,6 +275,7 @@ describe('montarNfe: destinatário', () => {
             ...dest,
             endereco: { xLgr: 'RUA', nro: '1', xBairro: 'BAIRRO', cMun: '3304557', xMun: 'RIO DE JANEIRO', UF: 'RJ' },
           },
+          itens: [itemComDifal()],
         },
         opcoes(),
       ),
@@ -625,7 +638,7 @@ describe('montarNfe: tributos do item e totais', () => {
       obsItem: { obsCont: { xCampo: 'X', xTexto: 'Y' } } as unknown as NonNullable<Item['obsItem']>,
       DFeReferenciado: { chaveAcesso: chave, nItem: 1 },
     };
-    const n = ok(await montarNfe(nota({ finNFe: '4', referenciadas: [{ refNFe: chave }], itens: [it] }), opcoes()));
+    const n = ok(await montarNfe(nota({ finNFe: '4', itens: [it] }), opcoes()));
     expect(tot(n)).toMatchObject({ vTotTrib: '4.50', vIPIDevol: '1.50', vNF: '16.50' });
     expect(det(n)).toMatchObject({
       impostoDevol: { pDevol: '100.00', IPI: { vIPIDevol: '1.50' } },

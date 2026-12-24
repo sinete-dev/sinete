@@ -62,6 +62,18 @@ export const DEST_CONTRIBUINTE: NonNullable<DadosNfe['destinatario']> = {
   endereco: { xLgr: 'AVENIDA FICTICIA', nro: '1', xBairro: 'BAIRRO', cMun: '3550308', xMun: 'SAO PAULO', UF: 'SP' },
 };
 
+/** ICMS da UF de destino, que a venda interestadual a consumidor final não contribuinte exige (NA01-20, rejeição 694). */
+export const DIFAL: NonNullable<Item['impostos']['icmsUfDest']> = {
+  vBCUFDest: '15',
+  pICMSUFDest: '18',
+  pICMSInter: '12.00',
+  vICMSUFDest: '0.90',
+};
+export const itemComDifal = (): Item => {
+  const it = item();
+  return { ...it, impostos: { ...it.impostos, icmsUfDest: DIFAL } };
+};
+
 export function nota(extra: Partial<DadosNfe> = {}): DadosNfe {
   return {
     serie: 1,
