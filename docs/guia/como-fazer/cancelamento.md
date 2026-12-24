@@ -37,7 +37,17 @@ switch (d.tipo) {
 
 ### NFC-e emitida em duplicidade
 
-Quando a venda ficou com duas NFC-e autorizadas, porque a primeira não teve resposta e outra foi emitida no lugar, a primeira pode ser cancelada por substituição (evento 110112) em até 168 horas da autorização dela, com a chave da que ficou valendo (MOC 7.0, Visão Geral, regra 2P12-18). A UF pode reduzir o prazo. O emissor não tem esse método: use `emissor.cliente.cancelarPorSubstituicao`, com a nota substituta em `chNFeRef`. Fora do prazo, a resposta também é 501.
+Quando a venda ficou com duas NFC-e autorizadas, porque a primeira não teve resposta e outra foi emitida em contingência no lugar, a primeira pode ser cancelada por substituição (evento 110112), com a chave da que ficou valendo. As condições são do MOC 7.0, Visão Geral, regras 2P12-18 e 5P31-10 a 5P31-44:
+
+| Condição | Rejeição |
+|---|---|
+| até 168 horas da autorização da nota a cancelar. A UF pode reduzir o prazo | 501 |
+| a substituta está autorizada e não foi cancelada | 912, 913 |
+| a substituta foi emitida em contingência | 921 |
+| a emissão das duas tem até 2 horas de diferença | 914 |
+| mesmo total, mesmo ICMS, mesmo destinatário e os mesmos itens | 915 a 919 |
+
+O emissor não tem esse método. Use `emissor.cliente.cancelarPorSubstituicao({ chave, nProt, xJust, chNFeRef, cOrgaoAutor, verAplic })`, em que `chNFeRef` é a chave da substituta, `cOrgaoAutor` é o código IBGE da UF e `verAplic` é a versão do seu sistema. O cliente não recupera o evento por consulta: sem resposta, consulte a chave com `emissor.consultar(chave)` antes de repetir.
 
 ## MDF-e
 
@@ -69,7 +79,7 @@ if (d.tipo === 'recusado') console.log(d.cStat, d.xMotivo); // código E da Sefi
 - A Sefin recusa o cancelamento fora do prazo configurado pelo município com E0822 (Anexo II da NFS-e Nacional, v1.01). Fora do prazo, o caminho é a solicitação de análise fiscal (`e101103`), pelo método `nfse.cliente.solicitarAnaliseFiscal`. Essa solicitação pede uma análise; seu registro não confirma o cancelamento.
 - Para trocar uma NFS-e por outra, por exemplo por valor ou tomador incorreto, use a substituição (`nfse.substituir`). Quando a emissão substituta é autorizada, a Sefin gera a nova nota e cancela a anterior na mesma operação. Veja [NFS-e](nfse.md).
 
-Com o desfecho `registrado`, `nfse.pdfCancelado(xmlNfse, d.procEvento)` gera localmente o DANFSe v2 (Documento Auxiliar da NFS-e), por meio de `@sinete/da/nfse`, com a marca "CANCELADA". O primeiro argumento é o XML da NFS-e, e o segundo é o XML do evento registrado. Para um evento de cancelamento por substituição (`e105102`), a marca é "SUBSTITUÍDA". Um evento de outra nota ou de tipo incompatível causa erro `evento_incompativel`. A aplicação é responsável por guardar o PDF e o evento.
+Com o desfecho `registrado`, `nfse.pdfCancelado(xmlNfse, d.procEvento)` gera localmente o DANFSe v2.1 (Documento Auxiliar da NFS-e), por meio de `@sinete/da/nfse`, com a marca "CANCELADA". O primeiro argumento é o XML da NFS-e, e o segundo é o XML do evento registrado. Para um evento de cancelamento por substituição (`e105102`), a marca é "SUBSTITUÍDA". Um evento de outra nota ou de tipo incompatível causa erro `evento_incompativel`. A aplicação é responsável por guardar o PDF e o evento.
 
 ## Armadilhas
 

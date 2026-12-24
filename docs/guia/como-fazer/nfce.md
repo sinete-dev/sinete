@@ -33,8 +33,8 @@ if (d.tipo === 'autorizado') await imprimir(await nfce.pdf(d.proc));
 
 O grupo `infNFeSupl` fica entre o `infNFe`, que contém os dados da nota, e a `Signature`, que contém a assinatura digital. O `assinarNfe`, também usado pelo emissor, insere esse grupo antes de assinar.
 
-- **Versão 3**, o padrão (NT 2025.001; Manual 6.0, item 4.4): dispensa o CSC (Código de Segurança do Contribuinte). Na emissão normal, o QR Code contém apenas a chave de acesso, a versão e o ambiente.
-- **Versão 2** (Manual 6.0, item 4.3): contém o hash SHA-1 dos parâmetros concatenados ao CSC. O CSC e seu identificador, `idCSC`, são fornecidos ao emitente pela Secretaria da Fazenda (SEFAZ) da UF. O CSC entra no cálculo do hash e nunca é incluído no XML. Essa versão não é aceita para emitente pessoa física.
+- **Versão 3**, o padrão (NT 2025.001; Manual 6.1, item 4.4): dispensa o CSC (Código de Segurança do Contribuinte). Na emissão normal, o QR Code contém apenas a chave de acesso, a versão e o ambiente.
+- **Versão 2** (Manual 6.1, item 4.3): contém o hash SHA-1 dos parâmetros concatenados ao CSC. O CSC e seu identificador, `idCSC`, são fornecidos ao emitente pela Secretaria da Fazenda (SEFAZ) da UF. O CSC entra no cálculo do hash e nunca é incluído no XML. Essa versão não é aceita para emitente pessoa física.
 
 ```ts
 import { criarEmissorNfe } from 'sinete/emissor/nfe';
@@ -57,7 +57,7 @@ Na assinatura em três fases, usada com certificados A3 ou módulos de seguranç
 
 Sem conexão com a SEFAZ, a NFC-e pode ser emitida em contingência off-line, modo que permite assinar e imprimir antes da transmissão (`tpEmis` 9, MOC 7.0, campo B22). A transmissão posterior usa os mesmos bytes gravados.
 
-O QR Code muda nesse modo. Na versão 3, além da chave, da versão e do ambiente, ele contém o dia da emissão, o valor total, o tipo e o número de identificação do destinatário e uma assinatura RSA-SHA1 desses parâmetros com o certificado da nota. Sem destinatário identificado, os campos de tipo e número ficam vazios; para destinatário estrangeiro, o tipo é 3 e o número fica vazio. Na versão 2, são acrescentados o dia, o valor e o `DigestValue`, resumo criptográfico usado na assinatura do XML. O texto desse resumo em Base64 é convertido para hexadecimal, caractere a caractere (Manual 6.0, itens 4.3 e 4.4).
+O QR Code muda nesse modo. Na versão 3, além da chave, da versão e do ambiente, ele contém o dia da emissão, o valor total, o tipo e o número de identificação do destinatário e uma assinatura RSA-SHA1 desses parâmetros com o certificado da nota. Sem destinatário identificado, os campos de tipo e número ficam vazios; para destinatário estrangeiro, o tipo é 3 e o número fica vazio. Na versão 2, são acrescentados o dia, o valor e o `DigestValue`, resumo criptográfico usado na assinatura do XML. O texto desse resumo em Base64 é convertido para hexadecimal, caractere a caractere (Manual 6.1, itens 4.3 e 4.4).
 
 ```ts
 import { danfce, gerarPdf } from 'sinete/da/nfce';

@@ -1,6 +1,6 @@
 # Documentos auxiliares: DANFE, DANFC-e, DAMDFE, DACCe, DANFSe
 
-`@sinete/da`: os documentos auxiliares dos DF-e a partir do XML autorizado, em PDF e em HTML/SVG. DANFE da NF-e (retrato, paisagem, Simplificado, Simplificado - Etiqueta e Simplificado Tipo 2), DANFC-e (o DANFE NFC-e), DAMDFE, DACCe e DANFSe v2 da NFS-e Nacional; o DACTE entra aqui quando chegar. Roda em Node (`^20.19.0 || >=22.12.0`), Bun, Deno e no browser, sem browser headless, sem fonte embutida e sem dependência nativa. A mesma entrada gera os mesmos bytes em qualquer runtime.
+`@sinete/da`: os documentos auxiliares dos DF-e a partir do XML autorizado, em PDF e em HTML/SVG. DANFE da NF-e (retrato, paisagem, Simplificado, Simplificado - Etiqueta e Simplificado Tipo 2), DANFC-e (o DANFE NFC-e), DAMDFE, DACCe e DANFSe v2.1 da NFS-e Nacional; o DACTE entra aqui quando chegar. Roda em Node (`^20.19.0 || >=22.12.0`), Bun, Deno e no browser, sem browser headless, sem fonte embutida e sem dependência nativa. A mesma entrada gera os mesmos bytes em qualquer runtime.
 
 Status: 0.x, com mudanças de API possíveis até a 1.0.
 

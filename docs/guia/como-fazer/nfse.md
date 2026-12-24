@@ -86,7 +86,7 @@ O sinete não sabe qual das duas a Sefin aplica a quem ainda não é obrigado, p
 
 ## O DANFSe
 
-A API de geração do DANFSe (Documento Auxiliar da NFS-e) do ADN (Ambiente de Dados Nacional) foi suspensa em 03/08/2026, conforme a Nota Técnica SE/CGNFS-e 008/2026, seção 1. O emissor gera o DANFSe v2 localmente, pelo `@sinete/da/nfse`.
+A API de geração do DANFSe (Documento Auxiliar da NFS-e) do ADN (Ambiente de Dados Nacional) foi suspensa em 03/08/2026, conforme a Nota Técnica SE/CGNFS-e 008/2026, seção 1. O emissor gera o DANFSe v2.1 localmente, pelo `@sinete/da/nfse`.
 
 `emissor.pdf(d.proc)` gera o PDF a partir do XML de um desfecho autorizado, sem acesso à rede. `emissor.pdfCancelado(nfse, evento)` recebe o XML da NFS-e e o XML do evento registrado e gera o documento com a marca de cancelada ou substituída, conforme o tipo do evento. `emissor.pdfPorChave(chave)` consulta a NFS-e e os eventos que podem marcá-la como cancelada ou substituída e então gera o PDF. Esse método pode fazer cinco consultas e devolve `undefined` se a Sefin não conhecer a chave. Prefira o XML guardado quando ele estiver disponível. Veja [documentos auxiliares](documentos-auxiliares.md#danfse).
 

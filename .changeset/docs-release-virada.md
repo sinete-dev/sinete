@@ -6,6 +6,7 @@
 '@sinete/da': patch
 '@sinete/ibs-cbs': patch
 '@sinete/core': patch
+'@sinete/cert': patch
 'sinete': patch
 ---
 
