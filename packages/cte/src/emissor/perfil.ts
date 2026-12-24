@@ -70,6 +70,11 @@ const conjunto = (l: readonly string[]): ((cStat: string) => boolean) => {
 };
 const duplicidade: (cStat: string) => boolean = conjunto(codigos.duplicidade);
 const talvezDoProprio: (cStat: string) => boolean = conjunto(codigos.talvezDoProprio);
+const semVeredito: (cStat: string) => boolean = conjunto(codigos.semVeredito);
+const mudaEntreEnvios: (cStat: string) => boolean = conjunto([
+  ...codigos.mudaComOMomento,
+  ...codigos.mudaComOutroDocumento,
+]);
 const campoVolatil: (cStat: string) => boolean = conjunto(codigos.campoVolatil);
 const transitorio: (cStat: string) => boolean = conjunto(codigos.transitorio);
 const dasDuasListas: (cStat: string) => boolean = conjunto([
@@ -80,6 +85,13 @@ const svcDesativada: (cStat: string) => boolean = conjunto(codigos.svcDesativada
 /** O mesmo XML pode passar depois dessa recusa, ou ela não está no catálogo e não se sabe. */
 const mesmoXmlPodeVencer = (cStat: string): boolean =>
   dasDuasListas(cStat) || rejeicaoCtePorCodigo(cStat) === undefined;
+
+/**
+ * A recusa do reenvio não diz nada do envio anterior: é do serviço, da base ou do que mudou entre os dois, ou é a do
+ * próprio CT-e já autorizado (570). A de conteúdo (676) vale para os dois envios, que levam os mesmos bytes.
+ */
+const naoJulgaOAnterior = (cStat: string): boolean =>
+  mesmoXmlPodeVencer(cStat) || mudaEntreEnvios(cStat) || talvezDoProprio(cStat);
 
 /**
  * A recusa com esse `cStat` é do serviço, não do CT-e (paralisado, SVC não ativada). Faz pelo CT-e o
@@ -97,10 +109,14 @@ function recusado(xml: string, r: Recusado): Extract<DesfechoCte, { tipo: 'recus
   return { ...idDe(xml), tipo: 'recusado', cStat, xMotivo, ...(dica === undefined ? {} : { dica }), bruto: r };
 }
 
-/** A recusa como pendência: os bytes ficam no store, e a retomada consulta e transmite. */
-function comoPendente(d: Extract<DesfechoCte, { tipo: 'recusado' }>): DesfechoCte {
+/**
+ * A recusa como pendência: os bytes ficam no store, e a retomada consulta e transmite. `naoConsta`: a consulta não achou a
+ * chave, o que não basta para liberar o número.
+ */
+function comoPendente(d: Extract<DesfechoCte, { tipo: 'recusado' }>, naoConsta = false): DesfechoCte {
   const { documento, id, cStat, xMotivo, bruto } = d;
-  return { documento, id, tipo: 'pendente', motivo: 'consulta-indefinida', cStat, xMotivo, bruto };
+  const consta = naoConsta ? { naoConsta } : {};
+  return { documento, id, tipo: 'pendente', motivo: 'consulta-indefinida', cStat, xMotivo, ...consta, bruto };
 }
 
 /**
@@ -113,7 +129,11 @@ function manterOffline(d: DesfechoCte): DesfechoCte {
   return mesmoXmlPodeVencer(d.cStat) ? comoPendente(d) : d;
 }
 
-/** Autoriza; sem resposta, 204, 539, 570 ou reenvio recusado, resolve pela consulta. `reenvia` limita o reenvio a um: falso, este já é o reenvio. */
+/**
+ * Autoriza; sem resposta, 204, 218, 539, 570, 999 ou reenvio recusado, resolve pela consulta. `reenvia` limita o reenvio a
+ * um: falso, este já é o reenvio, e um envio anterior dos mesmos bytes ficou sem veredito. Aí a consulta que não acha a
+ * chave não prova que ele se perdeu, e só a recusa do conteúdo, que vale para os dois, libera o XML (ADR 0010, ajuste 14).
+ */
 async function autorizar(cli: ClienteCte, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoCte> {
   let r: ResultadoAutorizacao;
   try {
@@ -124,15 +144,18 @@ async function autorizar(cli: ClienteCte, xml: string, reenvia: boolean, env?: E
   const { cStat, xMotivo } = r;
   switch (r.tipo) {
     case 'recusado':
-      // O CT-e de substituição já autorizado volta com 570, e não 204. Se não consta, a recusa é definitiva: sem reenvio.
-      if (talvezDoProprio(cStat)) return resolver(cli, xml, { recusa: r }, false, env);
-      if (duplicidade(cStat)) return resolver(cli, xml, { recusa: r }, reenvia, env);
-      if (reenvia) return recusado(xml, r);
-      // Este já é o reenvio, e o primeiro envio ainda pode chegar à SEFAZ. A recusa que o mesmo XML vence depois (108, 661)
-      // não impede que ele seja autorizado: os bytes ficam. As outras valem para os dois, mas o primeiro pode ter sido
-      // autorizado antes delas (114, 228), e só a consulta diz.
-      if (mesmoXmlPodeVencer(cStat) && !svcDesativada(cStat)) return comoPendente(recusado(xml, r));
-      return resolver(cli, xml, { recusa: r }, false, env);
+      if (duplicidade(cStat)) return resolver(cli, xml, { recusa: r, segura: true }, reenvia, env);
+      // A exceção pode ter vindo depois da autorização.
+      if (semVeredito(cStat)) return resolver(cli, xml, { recusa: r, segura: true }, false, env);
+      if (reenvia) {
+        // O 570 (G082) vem antes da duplicidade (G157, G158), mas a resposta ao único envio destes bytes é de outro
+        // substituto: se a chave não consta, a recusa é definitiva.
+        return talvezDoProprio(cStat) ? resolver(cli, xml, { recusa: r }, false, env) : recusado(xml, r);
+      }
+      // A consulta entre os dois envios não achou a chave, e outra logo depois do serviço parado não diria mais. As outras
+      // recusas podem ter vindo depois de o primeiro envio ser autorizado (114, 228), e a consulta diz.
+      if (mesmoXmlPodeVencer(cStat) && !svcDesativada(cStat)) return comoPendente(recusado(xml, r), true);
+      return resolver(cli, xml, { recusa: r, segura: naoJulgaOAnterior(cStat) }, false, env);
     case 'autorizado':
       // Protocolo sem digVal: nada prova que é destes bytes, e a consulta decide.
       if (r.valor.cteProc === undefined) return resolver(cli, xml, {}, false, env);
@@ -154,12 +177,14 @@ async function autorizar(cli: ClienteCte, xml: string, reenvia: boolean, env?: E
 interface Anterior {
   readonly erro?: unknown;
   readonly recusa?: Recusado;
+  /** A `recusa` não basta para liberar o XML quando a consulta não acha a chave. */
+  readonly segura?: boolean;
 }
 
 async function resolver(
   cli: ClienteCte,
   xml: string,
-  { erro, recusa }: Anterior,
+  { erro, recusa, segura = false }: Anterior,
   reenvia: boolean,
   env?: EnvioOpcoes,
 ): Promise<DesfechoCte> {
@@ -225,12 +250,12 @@ async function resolver(
         bruto: res.consulta,
       };
     case 'recusada':
-      return recusado(xml, res.motivo);
+      return segura ? comoPendente(recusado(xml, res.motivo), true) : recusado(xml, res.motivo);
     case 'reenviar': {
       // Abortado durante a consulta: nada de reenvio.
       if (abortado(env?.signal)) return semDecisao();
       if (reenvia) return autorizar(cli, res.cteAssinado, false, env);
-      if (recusa !== undefined) return recusado(xml, recusa);
+      if (recusa !== undefined) return segura ? comoPendente(recusado(xml, recusa), true) : recusado(xml, recusa);
       if (erro !== undefined) return semDecisao();
       const xMotivo = 'o CT-e não consta depois do reenvio';
       return { ...id, tipo: 'pendente', motivo: 'consulta-indefinida', xMotivo };

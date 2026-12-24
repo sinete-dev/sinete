@@ -111,6 +111,8 @@ export function contingenciaCte(cliente: (ctx: ContextoEmissor, uf: Uf) => Clien
       (d.tipo === 'pendente' && d.motivo === 'sem-resposta') ||
       ((d.tipo === 'recusado' || (d.tipo === 'pendente' && d.motivo === 'consulta-indefinida')) &&
         codigos.paralisado.includes(d.cStat ?? '')),
-    svcDesativada: (d: Desfecho): boolean => d.tipo === 'recusado' && codigos.svcDesativada.includes(d.cStat),
+    // Depois de um envio sem veredito, o 114 vem como pendência.
+    svcDesativada: (d: Desfecho): boolean =>
+      (d.tipo === 'recusado' || d.tipo === 'pendente') && codigos.svcDesativada.includes(d.cStat ?? ''),
   };
 }

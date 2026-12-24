@@ -7,10 +7,13 @@ import { criarBancoMemoria, criarMemoriaStore } from '@sinete/emissor/memoria';
 import type { CertificadoSintetico } from '@sinete/sefaz-sim';
 import { certificadoSintetico, pfxSintetico, transporteSim, URL_BASE_SIM } from '@sinete/sefaz-sim';
 import type { PedidoTransporte, PoliticaDeHosts } from '@sinete/transport';
+import tabela from '../src/data/emissor.json' with { type: 'json' };
+import matriz from '../src/data/matriz-regras.json' with { type: 'json' };
 import type { DesfechoCte, EmissorCte, EmissorCteOpcoes } from '../src/emissor/index.ts';
 import { criarEmissorCte, ehTransitorioCte, perfilCte } from '../src/emissor/index.ts';
 import type { DadosCte, DadosCteOs, DadosCteSimplificado } from '../src/index.ts';
 import { cteHostsDoAmbiente } from '../src/index.ts';
+import { rejeicaoCtePorCodigo } from '../src/rejeicoes/index.ts';
 import type { SefazSimCte } from '../src/sefaz-sim/index.ts';
 import { criarSefazSimCte, redirecionarCteParaSim } from '../src/sefaz-sim/index.ts';
 import { CNPJ_EMIT, cte, EMISSAO, EXTERIOR } from './helpers/cte.ts';
@@ -312,6 +315,53 @@ describe('emitir e retomar', () => {
     }
   });
 
+  test('todo código das tabelas do emissor está no catálogo, menos o 999, e nenhum está em duas listas de destino', () => {
+    const {
+      duplicidade,
+      semVeredito,
+      talvezDoProprio,
+      mudaComOMomento,
+      mudaComOutroDocumento,
+      mesmoXmlPodePassar,
+      mesmoXmlTalvezPasse,
+    } = tabela;
+    const listas = [
+      duplicidade,
+      semVeredito,
+      talvezDoProprio,
+      mudaComOMomento,
+      mudaComOutroDocumento,
+      mesmoXmlPodePassar,
+      mesmoXmlTalvezPasse,
+    ];
+    const todos = listas.flat();
+    expect(todos.filter((c) => rejeicaoCtePorCodigo(c) === undefined)).toEqual(['999']);
+    expect(new Set(todos).size).toBe(todos.length);
+  });
+
+  test('a recusa que depende do cadastro ou da base só libera o número quando os dois envios a recebem', () => {
+    const destinos = [
+      ...tabela.duplicidade,
+      ...tabela.mudaComOMomento,
+      ...tabela.mudaComOutroDocumento,
+      ...tabela.mesmoXmlPodePassar,
+      ...tabela.mesmoXmlTalvezPasse,
+    ];
+    const naoSegura = new Set<string>();
+    for (const regras of Object.values(matriz.regras as Record<string, Record<string, string>>)) {
+      for (const [regra, situacao] of Object.entries(regras)) {
+        const cStat = regra.split('/').pop() as string;
+        // As regras 5.x e 6.x da Visão Geral, e as O e Q das NT, são de evento, que não passa pelo store.
+        if (situacao === 'cadastro' && !/^(5\.1\.\d|6\.\d\.1|[OQ]\d)/.test(regra) && !destinos.includes(cStat))
+          naoSegura.add(cStat);
+      }
+    }
+    // Chave referenciada que difere da registrada: antes de o outro documento existir, a recusa era a de inexistente.
+    const chaveDiferente = ['662', '671', '673', '691', '710', '749', '825', '884', '893', '952', '1032', '1075'];
+    // 832: compara com os municípios de um CT-e que já existe, e eles não mudam.
+    expect([...naoSegura].sort()).toEqual([...chaveDiferente, '832'].sort());
+  });
+
   test('outra hora de emissão e outro cCT são o mesmo conteúdo para a barreira; outro valor não é', async () => {
     const c = await cenario();
     const { conteudoParaRecusa: conteudo, recusaPorCampoVolatil: volatil } = perfilCte({ uf: 'MT' });
@@ -451,6 +501,21 @@ describe('contingência automática', () => {
     for (const n of [1, 2]) await emitir(c, n);
     c.sim.definirSvc('MT', false);
     expect(await emitir(c, 3)).toBe('recusado 114 tpEmis 7');
+    expect(await emitir(c, 4)).toBe('recusado 108 tpEmis 1');
+    expect(avisos).toEqual(['entrou 57 MT', 'saiu 57 MT']);
+  });
+
+  test('o 114 depois de um envio sem resposta guarda o XML e também encerra a contingência', async () => {
+    const { c, avisos } = await foraDoAr({});
+    for (const n of [1, 2]) await emitir(c, n);
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, { ...RECEPCAO, vezes: 1 });
+    c.aoResponder = (t): string => {
+      // A consulta não acha a chave, e a SVC é desligada antes do reenvio.
+      if (t.includes('<cStat>217<')) c.sim.definirSvc('MT', false);
+      return t;
+    };
+    expect(await emitir(c, 3)).toBe('pendente consulta-indefinida 114 tpEmis 7');
+    expect(await c.store.ler('cte' as never, 'cte-3')).toBeDefined();
     expect(await emitir(c, 4)).toBe('recusado 108 tpEmis 1');
     expect(avisos).toEqual(['entrou 57 MT', 'saiu 57 MT']);
   });
