@@ -317,6 +317,16 @@ describe('terceiro lote, 26/04/2027 (BC01, I17c, VC01-70 e VC04)', () => {
     expect(await recusas({ itens: [comum({ gPagAntecipado: [chave()] })] }, ABRIL)).toEqual([]);
   });
 
+  test('na NFC-e, a 1290 manda tirar o grupo, que o item também não aceita', async () => {
+    const mensagem = async (extra: Partial<DadosNfe>): Promise<string | undefined> => {
+      const entrada = nota({ destinatario: DEST_CONTRIBUINTE, itens: [comum()], ...extra, gPagAntecipado: [chave()] });
+      const r = await montarNfe(entrada, opcoes({ ambiente: 'producao', ibsCbs: calculadoraFixa }, ABRIL));
+      return r.ok ? undefined : r.ocorrencias.find((o) => o.caminho === 'gPagAntecipado')?.mensagem;
+    };
+    expect(await mensagem(nfce)).toBe('a NFC-e não referencia a nota de pagamento antecipado (BC01-10, rejeição 1290)');
+    expect(await mensagem({})).toContain('vai no item');
+  });
+
   test('bem móvel usado não vai na NFC-e (1306)', async () => {
     const itens = [comum({ produto: { ...base.produto, indBemMovelUsado: '1' } })];
     const recusa = 'itens[0].produto.indBemMovelUsado 1306';

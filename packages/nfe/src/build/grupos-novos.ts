@@ -140,7 +140,9 @@ function loteDeAbril(input: DadosNfe, nfce: boolean, perda: boolean, issues: Iss
     issues.add(
       'gPagAntecipado',
       'grupo_vedado',
-      'a nota de pagamento antecipado vai no item, e não mais no cabeçalho (BC01-10, rejeição 1290)',
+      nfce
+        ? 'a NFC-e não referencia a nota de pagamento antecipado (BC01-10, rejeição 1290)'
+        : 'a nota de pagamento antecipado vai no item, e não mais no cabeçalho (BC01-10, rejeição 1290)',
     );
   if (nfce) {
     if (!comIbsCbs) return;
