@@ -10,7 +10,7 @@ A base padrão do ICMS e do IPI deixava fora tributos que a norma manda somar. S
 - **`vICMS` informado sem `vBC` nessa venda:** passa a ser recusado com `valor_divergente`. Vale também para `vICMSOp`, `vFCP` e `vICMSST`. Informe o `vBC` ou corrija os valores.
 - **Importação com ICMS ou IPI por alíquota:** a montagem recusa com `campo_obrigatorio` até você informar `icms.vBC` e `ipi.vBC` (com II ou IOF). Antes, o IPI era calculado sem o II, e o `vNF` saía menor. O ICMS saía sobre o valor da operação, sem o próprio imposto na base. Nem todas as parcelas da base estão na entrada, por isso o sinete não a calcula.
 - **Importação com ST por MVA:** pede o `icms.st.vBCST`, mesmo sem ICMS próprio (CST 30 e CSOSN 201, 202 e 203).
-- **Devolução com ST por MVA:** o IPI devolvido (`impostoDevol`) entra no `vBCST`, como entrou na venda. O `vICMSST` e o `vNF` aumentam. O `vICMSST` ou o `vFCPST` informado pela conta antiga passa a ser recusado com `valor_divergente`: informe o `st.vBCST` ou corrija o valor.
+- **Devolução com ST por MVA:** o IPI devolvido (`impostoDevol`) entra no `vBCST`, como entrou na venda. O `vICMSST` e o `vNF` aumentam. O `vICMSST` ou o `vFCPST` informado pela conta antiga passa a ser recusado com `valor_divergente`: informe o `st.vBCST` ou corrija o valor. No Simples sem `st.vICMSDeducaoST`, não há recusa: o `vICMSST` informado segue como veio, e é você quem precisa recalculá-lo.
 - **CSOSN 900 com `pICMS` ou `vICMS` malformado:** a montagem não pede mais a dedução da ST junto com o erro de formato.
 - **Devolução de nota emitida antes desta versão:** informe o `icms.vBC` da nota de origem. Sem ele, a devolução a consumidor final soma o IPI e estorna mais ICMS do que a venda destacou.
 
