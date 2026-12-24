@@ -19,7 +19,7 @@ import type {
   MotivoDesoneracaoIcms,
 } from '../model.ts';
 import type { Ctx } from './values.ts';
-import { clean } from './values.ts';
+import { clean, TOLERANCIA } from './values.ts';
 
 /** O que o grupo ICMS do item soma nos totais (W02 a W06a e os monofásicos). */
 export interface IcmsTotais {
@@ -44,6 +44,8 @@ export interface IcmsTotais {
   vICMSMonoRet: Decimal;
   /** O item tem algum grupo monofásico (os totais monofásicos só vão para o XML nesse caso). */
   mono: boolean;
+  /** CST 15: o `vICMSMonoReten` informado difere da conta da N41-10 ou da N41-20 em mais de 0,01. */
+  retencaoDivergente: boolean;
 }
 
 export function zeroIcmsTotais(): IcmsTotais {
@@ -67,6 +69,7 @@ export function zeroIcmsTotais(): IcmsTotais {
     qBCMonoRet: z,
     vICMSMonoRet: z,
     mono: false,
+    retencaoDivergente: false,
   };
 }
 
@@ -530,15 +533,22 @@ export function buildIcms(
         const qReten = q(input.qBCMonoReten, 'qBCMonoReten');
         const adRemReten = ctx.req(input.adRemICMSReten, `${path}.adRemICMSReten`, P);
         if (input.pRedAdRem !== undefined) {
-          // Com redução da ad rem (pRedAdRem, motRedAdRem) a conta de cada valor não está nas fontes que este pacote
-          // cita (NT 2023.001 não versionada aqui): os valores vêm informados em vez de derivados sem a redução.
+          // A NT 2023.001 v1.60 não traz a conta com redução da ad rem (pRedAdRem, motRedAdRem): os valores vêm
+          // informados, em vez de derivados sem ela. Só que a N41-10 e a N41-20 não abrem exceção para a redução, ao
+          // contrário da N38-10. Pelo texto, a SEFAZ compara com a conta sem redução, e o aviso abaixo faz o mesmo.
           if (input.vICMSMono === undefined)
             ctx.issues.add(`${path}.vICMSMono`, 'campo_obrigatorio', 'com pRedAdRem, informe vICMSMono');
           if (input.vICMSMonoReten === undefined) {
             ctx.issues.add(`${path}.vICMSMonoReten`, 'campo_obrigatorio', 'com pRedAdRem, informe vICMSMonoReten');
           }
         }
-        const vReten = mono(qReten, adRemReten, input.vICMSMonoReten, 'vICMSMonoReten', fatorDaRetencao(base.cProdANP));
+        const fator = fatorDaRetencao(base.cProdANP);
+        const vReten = mono(qReten, adRemReten, input.vICMSMonoReten, 'vICMSMonoReten', fator);
+        // N41-10 e N41-20 só comparam com a quantidade informada. A falta dela é a N39a-10 (rejeição 768).
+        if (input.vICMSMonoReten !== undefined && qReten !== undefined) {
+          const conta = ctx.round(qReten.times(adRemReten).times(fator), M, 'icms');
+          t.retencaoDivergente = vReten.minus(conta).abs().gt(TOLERANCIA);
+        }
         t.mono = true;
         t.qBCMono = t.qBCMono.plus(qBCMono ?? Decimal.ZERO);
         t.vICMSMono = t.vICMSMono.plus(v);

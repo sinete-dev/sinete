@@ -267,6 +267,11 @@ export interface AvisoNfe {
    * redução de valores), emitida a partir de 01/01/2027 sem `DadosNfe.origemIbsCbs`. As alíquotas calculadas e a soma de
    * IBS e CBS no `vItem` e no `vNFTot` são as do fato gerador e do regime de quem emite, e podem não ser as da nota de
    * origem. Com grupo pronto, as alíquotas são as informadas, e o aviso é só da soma.
+   *
+   * `retencao_monofasica_divergente`: no CST 15, o `vICMSMonoReten` informado difere em mais de 0,01 de
+   * `qBCMonoReten × adRemICMSReten`, vezes 0,3333 nos códigos ANP da N41-20 (NT 2023.001 v1.60). O valor informado
+   * continua na nota e no total. Na NF-e normal, a SEFAZ recusa com 964. Nas outras finalidades nenhuma regra confere, e
+   * o valor errado passa. Com `pRedAdRem`, a conta é a mesma, sem a redução, porque as regras não abrem exceção para ela.
    */
   readonly code:
     | 'icms_sem_ibs_cbs'
@@ -275,7 +280,8 @@ export interface AvisoNfe {
     | 'icms_com_ibs_deduzido'
     | 'credito_presumido_a_conferir'
     | 'cobranca_difere_do_total'
-    | 'devolucao_sem_origem';
+    | 'devolucao_sem_origem'
+    | 'retencao_monofasica_divergente';
   readonly mensagem: string;
   /** Números dos itens (`nItem`). Vazio quando o aviso é da nota inteira. */
   readonly itens: readonly number[];
@@ -1482,6 +1488,17 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       mensagem:
         'com IBS e CBS na base, o ICMS ou o FCP próprio deduzido da substituição tributária aumentou, e a retenção calculada diminuiu; confira a regra do seu estado e mude vBCST ou vICMSDeducaoST (no FCP, vBCFCPST), ou confirme o valor em vICMSST e vFCPST',
       itens: stMenor,
+    });
+  const retencaoDivergente = itens.filter((m) => m.icms.retencaoDivergente).map(nItemDe);
+  if (retencaoDivergente.length > 0)
+    avisos.push({
+      code: 'retencao_monofasica_divergente',
+      mensagem: `o vICMSMonoReten informado difere de qBCMonoReten × adRemICMSReten (vezes 0,3333 nos códigos ANP da N41-20) em mais de 0,01; ${
+        !nfce && finNFeIn === '1'
+          ? 'a SEFAZ recusa a nota normal com essa diferença (N41-10 e N41-20, rejeição 964)'
+          : 'a SEFAZ não confere essa conta nesta nota, e o valor errado passaria'
+      }; confira o valor`,
+      itens: retencaoDivergente,
     });
   const soma = (f: (m: ItemMontado) => Decimal, filtro: (m: ItemMontado) => boolean = () => true): Decimal =>
     itens.filter(filtro).reduce((acc, m) => acc.plus(f(m)), Decimal.ZERO);
