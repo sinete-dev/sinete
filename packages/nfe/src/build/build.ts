@@ -270,7 +270,8 @@ export interface AvisoNfe {
    * IBS e CBS no `vItem` e no `vNFTot` são as do fato gerador e do regime de quem emite, e podem não ser as da nota de
    * origem. Com grupo pronto, as alíquotas são as informadas, e o aviso é só da soma.
    *
-   * `regime_fora_do_comunicado`: nota de 01/01 a 28/02/2027 num regime que mantém a CBS de 2026 (`'2026'` ou `'misto'`).
+   * `regime_fora_do_comunicado`: item com CBS destacada, em nota de 01/01 a 28/02/2027 num regime que mantém a CBS de 2026
+   * (`'2026'` ou `'misto'`).
    * O comunicado conjunto do CGIBS e da Receita Federal de 23/12/2026 pede as alíquotas de 2027.
    */
   readonly code:
@@ -1454,11 +1455,18 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       itens: semOrigem.map(nItemDe),
     });
   // A nota que pode repetir a origem fica de fora: a alíquota de 2026 pode ser a certa nela.
-  if (gruposIbsCbs.length > 0 && !podeSeguirOrigem(entrada) && regimeNaData(diaDoFato, regimeDaVirada)?.CBS === 2026)
+  const comCbsDe2026 =
+    podeSeguirOrigem(entrada) || regimeNaData(diaDoFato, regimeDaVirada)?.CBS !== 2026
+      ? []
+      : itens.filter((m) => {
+          const g = (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS;
+          return Number(g?.gIBSCBS?.gCBS?.pCBS ?? 0) > 0 || g?.gIBSCBSMono?.gCBSMonoAdValorem !== undefined;
+        });
+  if (comCbsDe2026.length > 0)
     avisos.push({
       code: 'regime_fora_do_comunicado',
-      mensagem: `regimeDaVirada '${regimeDaVirada}' destaca CBS de 0,9%, e o comunicado conjunto do CGIBS e da Receita Federal de 23/12/2026 pede as alíquotas de 2027 desde 01/01 (CBS de 10,4% e IBS de 0,1%, com os redutores); o padrão, '${REGIME_DA_VIRADA_PADRAO}', já as usa`,
-      itens: [],
+      mensagem: `regimeDaVirada '${regimeDaVirada}' mantém a CBS de 2026 (0,9% na alíquota geral), e o comunicado conjunto do CGIBS e da Receita Federal de 23/12/2026 pede as alíquotas de 2027 desde 01/01 (CBS de 10,4% e IBS de 0,1%, com os redutores); o padrão, '${REGIME_DA_VIRADA_PADRAO}', já as usa`,
+      itens: comCbsDe2026.map(nItemDe),
     });
   if (comDiferido.length > 0)
     avisos.push({

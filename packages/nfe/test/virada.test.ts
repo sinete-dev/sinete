@@ -438,6 +438,19 @@ test('regime que mantém a CBS de 2026: a nota de janeiro avisa que o comunicado
   expect(await codigos('2027-01-15T10:00:00', '2026', devolucao)).toBeUndefined();
   const r = await montar(comIbsCbs('65'), '2027-01-15T10:00:00', 'misto');
   expect(r.avisos?.[0]?.mensagem).toMatch(/^regimeDaVirada 'misto' .*10,4%.*'2027-sem-soma'/);
+  // O item sem CBS destacada (não tributado) sai igual em qualquer regime: não entra na lista, e sozinho não avisa.
+  const [tributado] = comIbsCbs('55').itens;
+  if (!tributado) throw new Error('sem item');
+  const semTributo = { classificacao: { CST: '410', cClassTrib: '410001', vBC: '1000.00' } };
+  const naoTributado = { ...tributado, impostos: { ...tributado.impostos, ibsCbs: semTributo } };
+  const pagamento = { detPag: [{ tPag: '01', vPag: '2000' }] };
+  const mista = await montar(
+    comIbsCbs('55', { itens: [naoTributado, tributado], pagamento } as Partial<DadosNfe>),
+    '2027-01-15T10:00:00',
+    '2026',
+  );
+  expect(mista.avisos?.map((a) => [a.code, a.itens])).toEqual([['regime_fora_do_comunicado', [2]]]);
+  expect(await codigos('2027-01-15T10:00:00', '2026', { itens: [naoTributado] })).toBeUndefined();
 });
 
 describe('devolução e retorno seguem a nota de origem (origemIbsCbs)', () => {
