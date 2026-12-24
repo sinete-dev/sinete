@@ -83,6 +83,7 @@ import type { DadosNfe } from 'sinete/nfe';
 type IbsCbs = NonNullable<DadosNfe['itens'][number]['impostos']['ibsCbs']>;
 
 // Os percentuais do Simples são só um exemplo. Os seus vêm da contabilidade.
+// O IBS do `crt2` é o de fatos geradores a partir de 01/03/2027.
 const crt1: IbsCbs = {
   grupo: {
     CST: '000',
@@ -106,7 +107,8 @@ const crt2: IbsCbs = {
 };
 ```
 
-- **O total.** O `gTribSN` não soma: a nota do `CRT` 1 fica com o preço da mercadoria, e a do `CRT` 2 soma só o IBS. Confira o `vNFTot` antes de emitir a primeira.
+- **`CRT` 2 em janeiro e fevereiro de 2027.** O IBS do grupo segue o regime: 0,1% da UF e 0% do município no `'2026'` (padrão), 0,05% de cada um no `'misto'` e no `'2027'`. Trocado, a montagem recusa com `ibscbs_regime_divergente`.
+- **O total.** O `gTribSN` não soma: a nota do `CRT` 1 fica com o preço da mercadoria. A do `CRT` 2 soma só o IBS, a partir de 01/03/2027, ou de 01/01/2027 no `'2027'`. Confira o `vNFTot` antes de emitir a primeira.
 - **O sinete não confere as contas do `gTribSN`.** As alíquotas efetivas e os valores são seus.
 - **Três casos seguem outra regra.** O combustível da monofasia (CST 620) não leva `gTribSN`. A devolução e o retorno por recusa repetem os grupos da nota de origem (item 2.4 da NT). Na venda à União, o `pIBSSN` é zero e o `pCBSSN` leva a soma das duas alíquotas efetivas.
 
