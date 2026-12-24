@@ -114,7 +114,9 @@ describe('CFOP da devolução e do retorno, a partir de 22/03/2027 (I08-140 e I0
   test('o MEI só usa seis CFOP, salvo com o exterior (1179)', async () => {
     const mei = (CFOP: string, extra: Partial<DadosNfe> = {}): DadosNfe => {
       const n = nf({ finNFe: '4', ...extra }, CFOP);
-      return { ...n, emitente: { ...n.emitente, CRT: '4' } };
+      // O MEI não informa o grupo do IBS e da CBS (NT 2026.005).
+      const itens = n.itens.map((it) => ({ ...it, impostos: item().impostos }));
+      return { ...n, itens, emitente: { ...n.emitente, CRT: '4' } };
     };
     expect(await doCfop(mei('5202'))).toEqual([]);
     // O 5.411 é de devolução, e por isso passa na 327.
@@ -123,9 +125,5 @@ describe('CFOP da devolução e do retorno, a partir de 22/03/2027 (I08-140 e I0
     expect(await doCfop(mei('5102'))).toEqual(recusa(327));
     expect(await doCfop(mei('5411'), '2027-03-21T10:00:00-03:00')).toEqual([]);
     expect(await doCfop(mei('7202', { idDest: '3' }))).toEqual([]);
-    // As regras da NT são da nota com IBS e CBS.
-    const sem = mei('5411');
-    const itens = sem.itens.map((it) => ({ ...it, impostos: item().impostos }));
-    expect(await doCfop({ ...sem, itens })).toEqual([]);
   });
 });

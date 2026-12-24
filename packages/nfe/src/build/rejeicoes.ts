@@ -291,7 +291,8 @@ const CFOP_DEVOLUCAO_MEI: ReadonlySet<string> = new Set(['1202', '1553', '2202',
  * CFOP que não é de devolução na devolução, na nota de crédito 03 e 06 e na de débito 09: rejeição 327 (I08-140). No MEI,
  * CFOP fora dos seis aceitos: 1179 (I08-141). NT 2025.002 v1.61, p. 45, só no modelo 55 e pela data do segundo lote, em que
  * as duas ganharam a nota de débito 09. A 327 já existia, e antes da data a nota sai como sempre saiu. CFOP fora da tabela
- * versionada não é recusado. A 1179 é regra da reforma, então só vale na nota com IBS e CBS.
+ * versionada não é recusado. A 1179 vale também sem IBS e CBS: o MEI não informa o grupo (NT 2026.005), e a NT só dispensa da
+ * nota sem ele as validações específicas desses tributos.
  */
 export function cfopDaDevolucao(
   input: DadosNfe,
@@ -306,8 +307,7 @@ export function cfopDaDevolucao(
     (fin === '5' && CREDITO_DE_RETORNO.has(input.tpNFCredito ?? '')) ||
     (fin === '6' && input.tpNFDebito === DEBITO_COM_DEVOLUCAO);
   if (!devolve) return;
-  const mei =
-    input.emitente.CRT === '4' && contexto.idDest !== '3' && input.itens.some((it) => it.impostos.ibsCbs !== undefined);
+  const mei = input.emitente.CRT === '4' && contexto.idDest !== '3';
   input.itens.forEach((it, n) => {
     const cfop = it.produto.CFOP.replace(/\D/g, '');
     const indicadores = indicadoresCfop(cfop);
