@@ -1315,7 +1315,7 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(c.caminhos.filter((p) => p.endsWith('/NFeRecepcaoEvento4'))).toHaveLength(2);
     });
 
-    test('sem nProt: tira da consulta; já cancelada, devolve o evento; não consta, recusa', async () => {
+    test('sem nProt: tira da consulta; já cancelada, devolve o evento; não consta, fica pendente', async () => {
       const c = await cenario();
       const d = autorizado(await c.emissor.emitir('nota-22', n(22)));
       c.clock.avancar(60_000);
@@ -1326,7 +1326,7 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       expect(c.caminhos.filter((p) => p.endsWith('/NFeRecepcaoEvento4'))).toHaveLength(1);
       const inedita = await c.emissor.assinar(n(23));
       const nada = await c.emissor.cancelar({ chave: inedita.id, xJust: 'CANCELAMENTO DE TESTE SINTETICO' });
-      expect([nada.tipo, nada.tipo === 'recusado' && nada.cStat]).toEqual(['recusado', '217']);
+      expect(nada).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat: '217' });
     });
 
     test('sem resposta e sem o evento na consulta: pendente, com o erro do pedido', async () => {

@@ -172,6 +172,15 @@ export interface EnvioOpcoes {
   readonly signal?: AbortSignal;
 }
 
+/** Opções da consulta de uma chave. */
+export interface ConsultaChaveOpcoes extends EnvioOpcoes {
+  /**
+   * Pergunta ao autorizador da UF, e não à SVC que autorizou a nota (`tpEmis` 6 ou 7). É ele que tem a carta de
+   * correção, que a SVC não recebe (NT 2013.007). Nas outras notas, nada muda.
+   */
+  readonly naUf?: boolean;
+}
+
 /** Opções da consulta de um recibo. */
 export interface ConsultaReciboOpcoes extends EnvioOpcoes {
   /**
@@ -412,7 +421,7 @@ export interface CreditoPresumidoPedido extends EventoRtcOpcoes {
   readonly ufAutor?: Uf;
   /**
    * 1 a 99, padrão 1. O evento não se cancela, e cada solicitação nova da mesma nota soma às anteriores e leva o número
-   * seguinte. Sem resposta, reenvie com o mesmo número: 573 quer dizer que ele já está registrado, e o seguinte pediria o
+   * seguinte. Sem resposta ou com 999, reenvie com o mesmo número: 573 quer dizer que ele já está registrado, e o seguinte pediria o
    * crédito de novo.
    */
   readonly nSeqEvento?: number;
@@ -433,8 +442,8 @@ export interface PrevisaoEntregaPedido extends EventoRtcOpcoes {
   /** UF do emitente (`cOrgaoAutor`). Padrão: a da chave. */
   readonly ufAutor?: Uf;
   /**
-   * 1 a 99, padrão 1. Cada atualização da mesma nota substitui a anterior e leva o número seguinte. Sem resposta,
-   * reenvie com o mesmo número: 573 quer dizer que ele já está registrado.
+   * 1 a 99, padrão 1. Cada atualização da mesma nota substitui a anterior e leva o número seguinte. Sem resposta ou com
+   * 999, reenvie com o mesmo número: 573 quer dizer que ele já está registrado.
    */
   readonly nSeqEvento?: number;
   /** Padrão: o CNPJ ou CPF do emitente na chave. */
@@ -461,8 +470,8 @@ export interface ImobilizacaoPedido extends EventoRtcOpcoes {
   /** UF de quem comprou (`cOrgaoAutor`). Padrão: `ClienteNfeOpcoes.uf`. */
   readonly ufAutor?: Uf;
   /**
-   * 1 a 99, padrão 1. Cada imobilização nova da mesma nota soma às anteriores e leva o número seguinte. Sem resposta,
-   * reenvie com o mesmo número: 573 quer dizer que ele já está registrado.
+   * 1 a 99, padrão 1. Cada imobilização nova da mesma nota soma às anteriores e leva o número seguinte. Sem resposta ou com
+   * 999, reenvie com o mesmo número: 573 quer dizer que ele já está registrado.
    */
   readonly nSeqEvento?: number;
   /** Quem comprou. Padrão: `ClienteNfeOpcoes.autor`. */
@@ -477,7 +486,7 @@ export interface EventoDoEmitentePorItem<I> extends EventoRtcOpcoes {
   /** UF do emitente (`cOrgaoAutor`). Padrão: a da chave. */
   readonly ufAutor?: Uf;
   /**
-   * 1 a 99, padrão 1. Cada evento novo da mesma nota soma aos anteriores e leva o número seguinte. Sem resposta, reenvie
+   * 1 a 99, padrão 1. Cada evento novo da mesma nota soma aos anteriores e leva o número seguinte. Sem resposta ou com 999, reenvie
    * com o mesmo número: 573 quer dizer que ele já está registrado, e o número seguinte repetiria os valores.
    */
   readonly nSeqEvento?: number;
@@ -493,7 +502,7 @@ export interface EventoDoDestinatarioPorItem<I> extends EventoRtcOpcoes {
   /** UF do destinatário (`cOrgaoAutor`). Padrão: `ClienteNfeOpcoes.uf`. */
   readonly ufAutor?: Uf;
   /**
-   * 1 a 99, padrão 1. Cada evento novo da mesma nota soma aos anteriores e leva o número seguinte. Sem resposta, reenvie
+   * 1 a 99, padrão 1. Cada evento novo da mesma nota soma aos anteriores e leva o número seguinte. Sem resposta ou com 999, reenvie
    * com o mesmo número: 573 quer dizer que ele já está registrado, e o número seguinte repetiria os valores.
    */
   readonly nSeqEvento?: number;
@@ -597,7 +606,7 @@ export interface ClienteNfe {
   consultarRecibo(nRec: string, nfeAssinada?: string, opcoes?: ConsultaReciboOpcoes): Promise<ResultadoAutorizacao>;
   /** Consulta o recibo até sair de pendente ou esgotar a política. */
   aguardarRecibo(nRec: string, nfeAssinada?: string, politica?: PoliticaRecibo): Promise<ResultadoAutorizacao>;
-  consultar(chave: string, nfeAssinada?: string, opcoes?: EnvioOpcoes): Promise<ResultadoConsulta>;
+  consultar(chave: string, nfeAssinada?: string, opcoes?: ConsultaChaveOpcoes): Promise<ResultadoConsulta>;
   cancelar(p: CancelamentoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
   /** Cancelamento por substituição (110112): só NFC-e (modelo 65). */
   cancelarPorSubstituicao(p: CancelamentoSubstituicaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
@@ -1031,12 +1040,16 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
     return rejeitado(status);
   }
 
-  async function consultar(chave: string, nfeAssinada?: string, opcoes?: EnvioOpcoes): Promise<ResultadoConsulta> {
+  async function consultar(
+    chave: string,
+    nfeAssinada?: string,
+    opcoes?: ConsultaChaveOpcoes,
+  ): Promise<ResultadoConsulta> {
     const c = chaveValida(chave, 'chNFe');
     const a = nfeAssinada === undefined ? undefined : documentoAssinado(nfeAssinada, 'NFe', 'infNFe');
     if (a && a.id !== `NFe${c.chave}`) throw new ErroDeConfiguracao('a NF-e assinada não é a da chave consultada');
     const msg = serializarRaiz(consSitNFeElement, { versao: '4.00', tpAmb, xServ: 'CONSULTAR', chNFe: c.chave });
-    const ep = endpointDaChave('NfeConsultaProtocolo', c, false, semIeOuOpcao(a));
+    const ep = endpointDaChave('NfeConsultaProtocolo', c, opcoes?.naUf === true, semIeOuOpcao(a));
     const r = await call(ep, 'NfeConsultaProtocolo', msg, 'retConsSitNFe', opcoes?.signal);
     const v = decodificar(TRetConsSitNFe, r.ret, r.doc.texto).valor;
     const status = { cStat: v.cStat, xMotivo: v.xMotivo };

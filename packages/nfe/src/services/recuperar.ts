@@ -69,12 +69,17 @@ function lerProcEvento(xml: string): EventoRegistrado | undefined {
   };
 }
 
+const CARTA_CORRECAO = '110110';
+
 /**
  * Consulta a chave e devolve o evento `tpEvento` que a SEFAZ registrou para ela (o de maior `nSeqEvento`, quando há
  * vários, como na CC-e; com `nSeqEvento`, só o dessa sequência). Serve depois de um pedido de evento sem resposta ou
  * respondido com 573 ou 580: nunca conclua que o evento existe só pelo `cStat` do pedido. `registrado: false` quer
  * dizer que a consulta não mostrou o evento (ou não decidiu: veja `consulta`); não quer dizer que o evento não existe.
  * `opcoes.signal` cancela a consulta.
+ *
+ * A pergunta vai a quem recebe o evento. A carta de correção (110110) vai sempre à UF, então a da nota autorizada na SVC
+ * (`tpEmis` 6 ou 7) também se procura na UF. Os outros eventos se procuram no autorizador da chave.
  */
 export async function recuperarEventoRegistrado(
   cliente: ClienteNfe,
@@ -83,7 +88,11 @@ export async function recuperarEventoRegistrado(
   nSeqEvento?: number,
   opcoes?: EnvioOpcoes,
 ): Promise<RecuperacaoEvento> {
-  const consulta = await cliente.consultar(chave, undefined, opcoes);
+  const consulta = await cliente.consultar(
+    chave,
+    undefined,
+    tpEvento === CARTA_CORRECAO ? { ...opcoes, naUf: true } : opcoes,
+  );
   // Com 124, a chave só tem o EPEC, e ele vem numa consulta recusada.
   const eventos =
     consulta.tipo === 'recusado' ? consulta.eventos : consulta.tipo === 'pendente' ? undefined : consulta.valor.eventos;
