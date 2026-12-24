@@ -1,11 +1,9 @@
 /**
- * Contrato do `signal` e desfecho de evento, iguais aos do `@sinete/emissor`, que os tem como internos (`sinal.ts`,
- * `evento.ts` e `conteudo.ts`). Saem daqui quando o emissor do CT-e for para lá, na publicação (ADR 0017, decisão 2).
+ * Contrato do `signal` e conteúdo do CT-e assinado, como os do `@sinete/emissor`, que os tem como internos (`sinal.ts` e
+ * `conteudo.ts`). Saem daqui quando o emissor do CT-e for para lá, na publicação (ADR 0017, decisão 2).
  */
 
-import type { Recusado } from '@sinete/core';
 import { ehErroSinete } from '@sinete/core';
-import type { DesfechoEvento } from '@sinete/emissor';
 import { semResposta } from '@sinete/emissor';
 import { ErroTransporte } from '@sinete/transport';
 
@@ -32,11 +30,6 @@ export function causaDaPendencia(signal: AbortSignal | undefined, ...candidatas:
     return candidatas.find((c) => ehErroSinete(c, 'cancelado')) ?? erroCancelado(signal, 'consulta');
   }
   return candidatas.find((c) => c !== undefined);
-}
-
-export function eventoRecusado<E, B>(r: Recusado, bruto: B): DesfechoEvento<E, B> {
-  const { cStat, xMotivo, dica } = r;
-  return { tipo: 'recusado', cStat, xMotivo, ...(dica === undefined ? {} : { dica }), bruto };
 }
 
 const VOLATEIS = ['Signature', 'infCTeSupl', 'dhEmi', 'cCT', 'cDV', 'hashCSRT'] as const;
