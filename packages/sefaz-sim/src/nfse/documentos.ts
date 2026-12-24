@@ -170,6 +170,9 @@ function ibsCbsDe(g: GeracaoNfse, cLoc: string, xLoc: string): TCRTCIBSCBS {
   const vIBSUF = porcentagem(vBC, a.pIBSUF);
   const vIBSMun = porcentagem(vBC, a.pIBSMun);
   const vCBS = porcentagem(vBC, a.pCBS);
+  // E1555 (Anexo I v1.02, aba RN DPS_NFS-e, linha 106): o líquido em 2026, e o líquido com IBS e CBS a partir de 2027. O
+  // ano é o da competência.
+  const porFora = g.dps.infDPS.dCompet >= '2027-01-01' ? vIBSUF + vIBSMun + vCBS : 0n;
   return {
     cLocalidadeIncid: cLoc,
     xLocalidadeIncid: xLoc,
@@ -180,7 +183,7 @@ function ibsCbsDe(g: GeracaoNfse, cLoc: string, xLoc: string): TCRTCIBSCBS {
       fed: { pCBS: a.pCBS, pAliqEfetCBS: a.pCBS },
     },
     totCIBS: {
-      vTotNF: reais(centavos(v.vServPrest.vServ)),
+      vTotNF: reais(centavos(valoresDe(g).vLiq) + porFora),
       gIBS: {
         vIBSTot: reais(vIBSUF + vIBSMun),
         gIBSUFTot: { vIBSUF: reais(vIBSUF) },

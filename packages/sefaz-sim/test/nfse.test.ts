@@ -276,6 +276,24 @@ describe('emissão', () => {
     expect(x.xml).not.toContain('<vISSQN>');
   });
 
+  test.each([
+    { dia: '2026-12-31', emissao: '2026-12-31T10:00:00-03:00', soma: false },
+    { dia: '2026-12-31', emissao: '2027-01-02T10:00:00-03:00', soma: false },
+    { dia: '2027-01-01', emissao: '2027-01-02T10:00:00-03:00', soma: true },
+  ])('vTotNF da competência $dia emitida em $emissao soma IBS e CBS: $soma (E1555)', async ({ dia, emissao, soma }) => {
+    const s = ctx({ aliquotasIbsCbs: { pCBS: '8.80', pIBSUF: '0.05', pIBSMun: '0.05' } });
+    s.clock.ajustar(emissao);
+    const d = dps({ dCompet: dia, ibsCbs: true, tpRetISSQN: '2', desconto: true });
+    const xml = d.xml.replace('2026-09-26T10:00:00', emissao.slice(0, 19));
+    const n = await nfseDe(await s.emitir(await assinar({ id: d.id, xml }, c.emitente)));
+    const valor = (campo: string): number =>
+      Math.round(Number(new RegExp(`<${campo}>([^<]+)<`).exec(n.xml)?.[1]) * 100);
+    // O líquido já saiu com o desconto e o ISSQN retido, então difere do valor do serviço.
+    expect(valor('vLiq')).toBeLessThan(valor('vServ'));
+    expect(valor('vCBS')).toBeGreaterThan(0);
+    expect(valor('vTotNF')).toBe(valor('vLiq') + (soma ? valor('vIBSTot') + valor('vCBS') : 0));
+  });
+
   test('tomador emitente: chave, emit e cadastro vêm do tomador, não do prestador', async () => {
     const s = ctx({ contribuintes: [{ CNPJ: DESTINATARIO, xNome: 'TOMADOR CADASTRADO' }] });
     const n = await nfseDe(await s.emitir(await assinar(dps({ tpEmit: '2' }), c.destinatario), c.destinatario));
