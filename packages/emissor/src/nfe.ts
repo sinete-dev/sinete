@@ -52,6 +52,7 @@ import {
   codigosDe,
   codigosSvc,
   consultaSemResposta,
+  documentoInexistente,
   manterImpresso,
   manterIndefinido,
   manterReenviado,
@@ -670,6 +671,8 @@ export async function criarEmissorNfe(opcoes: EmissorNfeOpcoes): Promise<Emissor
         tipo: 'pendente',
         motivo: 'sem-resposta',
         causa: causaDaPendencia(o?.signal, 'erro' in falha ? falha.erro : undefined, f),
+        // A recusa do pedido aparece: o emitente precisa ver o que a SEFAZ respondeu.
+        ...('erro' in falha ? {} : { cStat: falha.cStat, xMotivo: falha.xMotivo, bruto: falha }),
       };
     }
     if (rec.registrado && (busca.confere?.(rec.evento) ?? true)) return registrado(rec.evento, true, rec.consulta);
@@ -690,18 +693,16 @@ export async function criarEmissorNfe(opcoes: EmissorNfeOpcoes): Promise<Emissor
       !porSubstituicao(c);
     if (semEvento)
       return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
-    // O pedido diz que o evento pode existir (573, 580 ou 999). A consulta que mostra a nota autorizada sem ele pode
-    // estar atrasada, e a recusada, com qualquer código, não diz nada do evento. O mesmo pedido, depois, recupera o
-    // evento ou o registra.
+    // Outro evento da busca registrado (outro texto, outro município): a consulta decidiu.
+    if (rec.registrado) return eventoRecusado(falha, c);
+    // O emissor não sabe se já houve um pedido antes deste. A consulta recusada, com qualquer código, não diz nada do
+    // evento, então nenhuma recusa vale com ela, menos quando os dois serviços dizem que o documento não existe.
+    if (c.tipo === 'recusado')
+      return documentoInexistente('nfe', falha, c) ? eventoRecusado(falha, falha) : indefinido(falha, c);
+    // O pedido diz que o evento pode existir (573, 580 ou 999), e a consulta que mostra o documento
+    // autorizado sem ele pode estar atrasada. O mesmo pedido, depois, recupera o evento ou o registra.
     const emDuvida = EVENTO_A_CONFERIR.has(falha.cStat);
-    if (
-      emDuvida &&
-      !rec.registrado &&
-      (c.tipo === 'recusado' || (c.tipo === 'autorizado' && c.valor.situacao === 'autorizada'))
-    )
-      return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto: c };
-    // Outra recusa: o emissor não sabe se já houve um pedido antes deste, então a consulta também tem de responder.
-    if (consultaSemResposta('nfe', c)) return indefinido(falha, c);
+    if (emDuvida && c.tipo === 'autorizado' && c.valor.situacao === 'autorizada') return indefinido(falha, c);
     return eventoRecusado(falha, emDuvida ? c : falha);
   }
 

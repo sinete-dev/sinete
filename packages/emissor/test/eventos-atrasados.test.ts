@@ -124,9 +124,14 @@ describe.each([...CASOS])('$nome', ({ doc, antes, repetido, evento, pedir }) => 
       expect((await pedir(p, d.id, nProt)).tipo).toBe('pendente');
       m.falhas = [...consultas, `recusa ${codigo}`];
       expect((await pedir(p, d.id, nProt)).tipo).toBe(codigo === '501' ? 'registrado' : 'pendente');
+      // A consulta recusada, com qualquer código, não decide, com nenhuma recusa do pedido.
+      for (const daConsulta of ['217', '526']) {
+        m.falhas = [...consultas, 'recusa 501', `recusa ${daConsulta}`];
+        expect(await pedir(p, d.id, nProt)).toMatchObject({ tipo: 'pendente', cStat: '501' });
+      }
       // Sem resposta da consulta, a recusa também não decide.
       m.falhas = [...consultas, 'recusa 501', 'sem-resposta'];
-      expect((await pedir(p, d.id, nProt)).tipo).toBe('pendente');
+      expect(await pedir(p, d.id, nProt)).toMatchObject({ tipo: 'pendente', motivo: 'sem-resposta', cStat: '501' });
       m.falhas = [];
       expect(await pedir(p, d.id, nProt)).toMatchObject({ tipo: 'registrado', recuperado: true });
       expect(m.eventos(d.id)).toEqual([evento]);
@@ -183,4 +188,20 @@ test('cancelamento da NFS-e: a repetição recusada com outro código procura o 
   expect(await p.cancelar(chave)).toMatchObject({ tipo: 'pendente', cStat: 'E1206' });
   m.falhas = ['recusa E0822'];
   expect(await p.cancelar(chave)).toMatchObject({ tipo: 'registrado', recuperado: true });
+});
+
+test('encerramento do MDF-e com 609: pendente se a consulta está atrasada, recusado se ele está encerrado sem o evento', async () => {
+  const m = mundo('mdfe', certs);
+  const p = await m.processo();
+  const d = await p.emitir();
+  const nProt = d.tipo === 'autorizado' ? ((d.protocolo as { nProt?: string }).nProt ?? '') : '';
+  m.clock.avancar(60_000);
+  m.falhas = ['999-depois', 'evento-atrasado'];
+  expect((await encerrar(p, d.id, nProt)).tipo).toBe('pendente');
+  m.falhas = ['recusa 609', 'evento-atrasado'];
+  expect(await encerrar(p, d.id, nProt)).toMatchObject({ tipo: 'pendente', cStat: '609' });
+  m.falhas = ['recusa 609', 'sem-evento'];
+  expect(await encerrar(p, d.id, nProt)).toMatchObject({ tipo: 'recusado', cStat: '609' });
+  m.falhas = ['recusa 609'];
+  expect(await encerrar(p, d.id, nProt)).toMatchObject({ tipo: 'registrado', recuperado: true });
 });

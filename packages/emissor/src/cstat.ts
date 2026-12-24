@@ -143,6 +143,20 @@ export function naoConsta(tipo: 'nfe' | 'mdfe', c: { readonly tipo: string; read
   return c.tipo === 'recusado' && tabela[tipo].naoConsta.includes(c.cStat);
 }
 
+/** O serviço de eventos e a consulta concordam que o documento não existe: o evento está recusado. */
+export function documentoInexistente(
+  tipo: 'nfe' | 'mdfe',
+  pedido: { readonly cStat: string },
+  consulta: { readonly tipo: string; readonly cStat: string },
+): boolean {
+  return tabela[tipo].eventoSemDocumento.includes(pedido.cStat) && naoConsta(tipo, consulta);
+}
+
+/** O MDF-e já está na situação que o evento pede (218 no cancelamento, 609 no encerramento). */
+export function eventoMdfeJaFeito(tpEvento: string, cStat: string): boolean {
+  return (tabela.mdfe.eventoJaFeito as Readonly<Record<string, string>>)[tpEvento] === cStat;
+}
+
 /**
  * A regra só olha o próprio documento: todo envio destes bytes recebe a mesma recusa. Um código fora daqui, inclusive o
  * que ninguém conhece, não prova nada do envio anterior (`docs/adr/0010-caminhos-que-apagam.md`, grupo C).

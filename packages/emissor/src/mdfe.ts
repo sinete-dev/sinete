@@ -39,6 +39,8 @@ import { conteudoMdfe } from './conteudo.ts';
 import {
   codigosDe,
   consultaSemResposta,
+  documentoInexistente,
+  eventoMdfeJaFeito,
   manterImpresso,
   manterIndefinido,
   manterReenviado,
@@ -447,6 +449,8 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
         tipo: 'pendente',
         motivo: 'sem-resposta',
         causa: causaDaPendencia(env?.signal, 'erro' in falha ? falha.erro : undefined, f),
+        // A recusa do pedido aparece: o emitente precisa ver o que a SEFAZ respondeu.
+        ...('erro' in falha ? {} : { cStat: falha.cStat, xMotivo: falha.xMotivo, bruto: falha }),
       };
     }
     if (rec.registrado && (busca.confere?.(rec.evento) ?? true)) return registrado(rec.evento, true, rec.consulta);
@@ -458,22 +462,22 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
       c.tipo === 'autorizado' &&
       c.valor.situacao === busca.situacao
     ) {
+      // 218 e 609: a SEFAZ já respondeu. Sem o evento na consulta, outro pedido teria a mesma resposta.
+      if (!('erro' in falha) && eventoMdfeJaFeito(busca.tpEvento, falha.cStat)) return eventoRecusado(falha, c);
       return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
     }
     if ('erro' in falha)
       return { tipo: 'pendente', motivo: 'sem-resposta', causa: causaDaPendencia(env?.signal, falha.erro), bruto: c };
-    // O pedido diz que o evento pode existir (631 ou 999). A consulta que mostra o MDF-e autorizado sem ele pode
-    // estar atrasada, e a recusada, com qualquer código, não diz nada do evento. O mesmo pedido, depois, recupera o
-    // evento ou o registra.
-    const emDuvida = EVENTO_A_CONFERIR.has(falha.cStat);
-    if (
-      emDuvida &&
-      !rec.registrado &&
-      (c.tipo === 'recusado' || (c.tipo === 'autorizado' && c.valor.situacao === 'autorizado'))
-    )
-      return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto: c };
-    // Outra recusa: o emissor não sabe se já houve um pedido antes deste, então a consulta também tem de responder.
-    if (consultaSemResposta('mdfe', c)) return indefinido(falha, c);
+    // Outro evento da busca registrado (outro texto, outro município): a consulta decidiu.
+    if (rec.registrado) return eventoRecusado(falha, c);
+    // O emissor não sabe se já houve um pedido antes deste. A consulta recusada, com qualquer código, não diz nada do
+    // evento, então nenhuma recusa vale com ela, menos quando os dois serviços dizem que o documento não existe.
+    if (c.tipo === 'recusado')
+      return documentoInexistente('mdfe', falha, c) ? eventoRecusado(falha, falha) : indefinido(falha, c);
+    // O pedido diz que o evento pode existir (631, 999, ou 218 e 609, conforme o evento), e a consulta que mostra o documento
+    // autorizado sem ele pode estar atrasada. O mesmo pedido, depois, recupera o evento ou o registra.
+    const emDuvida = EVENTO_A_CONFERIR.has(falha.cStat) || eventoMdfeJaFeito(busca.tpEvento, falha.cStat);
+    if (emDuvida && c.tipo === 'autorizado' && c.valor.situacao === 'autorizado') return indefinido(falha, c);
     return eventoRecusado(falha, emDuvida ? c : falha);
   }
 
