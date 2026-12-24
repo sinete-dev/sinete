@@ -31,9 +31,9 @@ async function emitirSemResposta(nCT: number, fase: 'antes' | 'depois', entrada 
 /** Os bytes das recusadas já saíram do store, e nenhum outro gancho avisa. Na `incerta`, o descarte falhou. */
 function registrar(resumo?: ResumoRetomada) {
   for (const { ref, id, cStat, incerta } of resumo?.recusadas ?? []) {
-    const viagem = viagens.get(ref);
-    // Enquanto o lote rodava, alguém pode ter emitido o corrigido com a mesma ref: aí a chave é outra.
-    if (viagem?.chave !== id || !['pendente', 'conferir'].includes(viagem.estado)) continue;
+    // Enquanto o lote rodava, o corrigido pode ter sido autorizado com a mesma ref. Fora isso, grave sempre,
+    // mesmo sem linha na tabela: o processo pode ter caído antes de gravá-la.
+    if (viagens.get(ref)?.estado === 'autorizado') continue;
     viagens.set(ref, { chave: id, estado: incerta ? 'conferir' : `recusado ${cStat}` });
   }
 }
