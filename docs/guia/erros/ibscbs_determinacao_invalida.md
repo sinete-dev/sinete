@@ -22,4 +22,4 @@ Ao retornar uma decisão, um resolvedor próprio deve escolher um cClassTrib pre
 
 ## Armadilha
 
-Cada pergunta em `itens[].pendente` tem um `id`: `idDaPergunta(n)` nas perguntas do resolvedor padrão `perguntarAoUsuario()`, em que `n` é o número do item, ou um identificador definido pelo resolvedor próprio. Na próxima chamada a `determinar`, envie a resposta nas opções como `answers[id]`, com o cClassTrib escolhido. Se usar outro identificador, a resposta não será associada à pergunta, que poderá aparecer novamente.
+Cada pergunta em `itens[].pendente` tem um `id`: `idDaPergunta(n)` nas perguntas do resolvedor padrão `perguntarAoUsuario()`, em que `n` é o número do item, ou um identificador definido pelo resolvedor próprio. Na próxima chamada a `determinar`, envie a resposta nas opções como `respostas[id]`, com o cClassTrib escolhido. Se usar outro identificador, a resposta não será associada à pergunta, que poderá aparecer novamente.
