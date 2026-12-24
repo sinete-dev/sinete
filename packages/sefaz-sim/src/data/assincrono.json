@@ -1,0 +1,9 @@
+{
+  "versaoDoFormato": 1,
+  "descricao": "Fim da autorização assíncrona (indSinc 0) da NF-e e da NFC-e, por ambiente. A partir da data, 129.",
+  "fonte": "NT 2023.002 v1.02, cronograma (p. 4) e RV GAP03a-6 (item 3.1)",
+  "url": "https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=04BIflQt1aY=",
+  "coletadoEm": "2026-12-24",
+  "nota": "Em homologação a NT diz 'até 01/02/2027', e o autorizador pode antecipar.",
+  "fim": { "homologacao": "2027-02-01", "producao": "2027-04-05" }
+}

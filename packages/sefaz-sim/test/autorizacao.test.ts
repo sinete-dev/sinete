@@ -253,6 +253,28 @@ describe('autorização assíncrona', () => {
     expect(cStat(await h.send('NFeRetAutorizacao', consReciNFe(nRec, '1')))).toEqual(['252']);
   });
 
+  test('fim do assíncrono (GAP03a-6): 129 a partir da data do ambiente, e o recibo de antes ainda se consulta', async () => {
+    for (const [ambiente, virada] of [
+      ['homologacao', '2027-02-01T03:00:00Z'],
+      ['producao', '2027-04-05T03:00:00Z'],
+    ] as const) {
+      const tpAmb = ambiente === 'producao' ? '1' : '2';
+      const h = await harness({ ambiente });
+      const dhEmi = tpAmb === '2' ? '2027-01-31T20:00:00-03:00' : '2027-04-04T20:00:00-03:00';
+      const n = await nfe({ tpAmb, dhEmi });
+      h.clock.ajustar(virada);
+      h.clock.avancar(-1000);
+      const antes = await h.send('NFeAutorizacao', enviNFe([n.xml], '0'));
+      expect([ambiente, cStat(antes)]).toEqual([ambiente, ['103']]);
+      h.clock.ajustar(virada);
+      expect(cStat(await h.send('NFeAutorizacao', enviNFe([n.xml], '0')))).toEqual(['129']);
+      expect(cStat(await h.send('NFeRetAutorizacao', consReciNFe(tag(antes, 'nRec') as string, tpAmb)))[0]).toBe('104');
+      expect(cStat(await h.send('NFeAutorizacao', enviNFe([(await nfe({ tpAmb, dhEmi, nNF: 2 })).xml])))[0]).toBe(
+        '104',
+      );
+    }
+  });
+
   test('processarLotes() processa sem pedido; 223 para outro transmissor; indSinc=1 vira recibo com respostaSincrona assíncrona', async () => {
     const h = await harness({ respostaSincrona: 'assincrona' });
     const rec = await h.send('NFeAutorizacao', enviNFe([(await nfe()).xml], '1'));

@@ -73,6 +73,7 @@ import type { EndpointResolvido, NfeServico, Transporte } from '@sinete/transpor
 import { inutilizacaoEncerrada, nfceEndpoint, nfeContingenciaDaUf, nfeEndpoint } from '@sinete/transport';
 import type { ChaveAcesso } from '@sinete/validators';
 import { lerChaveAcesso, lerCnpj, lerCpf } from '@sinete/validators';
+import servicos from '../data/servicos.json' with { type: 'json' };
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
 import type { ItemDoCreditoPresumido } from './credito-presumido.ts';
 import { detCreditoPresumido } from './credito-presumido.ts';
@@ -333,8 +334,10 @@ export type ManifestacaoTipo = 'ciencia' | 'confirmacao' | 'desconhecimento' | '
 
 export interface AutorizarOpcoes extends EnvioOpcoes {
   /**
-   * `indSinc` 1 (padrão) ou 0 (lote assíncrono com recibo). O assíncrono acaba até 01/02/2027 em homologação e em
-   * 05/04/2027 em produção: depois disso, a SEFAZ recusa o `false` com 129 (NT 2023.002 v1.02, regra GAP03a-6).
+   * `indSinc` 1 (padrão) ou 0 (lote assíncrono com recibo). O assíncrono acaba em 01/02/2027 em homologação e em
+   * 05/04/2027 em produção, quando a SEFAZ passa a recusá-lo com 129 (NT 2023.002 v1.02, regra GAP03a-6). A partir
+   * dessas datas, pelo `relogio`, o `false` é ignorado: o pedido sai síncrono, o logger recebe um aviso, e o desfecho
+   * vem direto, sem o recibo.
    */
   readonly sincrono?: boolean;
 }
@@ -1207,13 +1210,18 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
 
     async autorizar(nfeAssinada: string, opcoes: AutorizarOpcoes = {}): Promise<ResultadoAutorizacao> {
       const a = documentoAssinado(nfeAssinada, 'NFe', 'infNFe');
-      const sincrono = opcoes.sincrono ?? true;
+      const chave = chaveDoDocumento(a);
+      const fim = servicos.servicos.NFeAutorizacao.fimDoAssincrono[opcoesDoCliente.ambiente];
+      const encerrado = formatarDh(opcoesDoCliente.relogio.agora(), offsetDe(chave.uf)).slice(0, 10) >= fim;
+      const sincrono = encerrado || (opcoes.sincrono ?? true);
+      if (encerrado && opcoes.sincrono === false)
+        logger.warn('nfe.autorizacao.assincrono_encerrado', { chNFe: a.id.slice(3), desde: fim });
       const msg = envelope('enviNFe', '4.00', [
         `<idLote>${idLote()}</idLote><indSinc>${sincrono ? '1' : '0'}</indSinc>`,
         a.xml,
       ]);
       // O autorizador é o do documento: a UF do cUF e, assinada em SVC (tpEmis 6 ou 7), o SVC da chave.
-      const ep = endpointDaChave('NFeAutorizacao', chaveDoDocumento(a), false, semIeOuOpcao(a));
+      const ep = endpointDaChave('NFeAutorizacao', chave, false, semIeOuOpcao(a));
       const r = await call(ep, 'NFeAutorizacao', msg, 'retEnviNFe', opcoes.signal);
       const v = decodificar(TRetEnviNFe, r.ret, r.doc.texto).valor;
       const status = { cStat: v.cStat, xMotivo: v.xMotivo };

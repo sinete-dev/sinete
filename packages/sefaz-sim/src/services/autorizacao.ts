@@ -4,7 +4,8 @@
  * Síncrono (`indSinc=1`): o lote de uma NF-e é processado na hora e o `retEnviNFe` traz o `protNFe` (cStat 104).
  * Assíncrono (`indSinc=0`): o lote recebe um recibo (103) e é processado quando o relógio injetado passa do atraso
  * configurado; até lá a consulta do recibo devolve 105. O processamento é preguiçoso e determinístico: acontece no
- * primeiro pedido depois do instante (ou em `processarLotes()`), sempre na ordem de recebimento.
+ * primeiro pedido depois do instante (ou em `processarLotes()`), sempre na ordem de recebimento. O assíncrono acaba na
+ * data de `data/assincrono.json` (129), e o recibo de antes dela segue consultável.
  */
 
 import type { DocumentoXml, ElementoXml } from '@sinete/core/xml';
@@ -18,6 +19,7 @@ import * as PL_010i from '@sinete/schemas/nfe/PL_010i';
 import { conferirAssinaturaDoDocumento } from '../certs.ts';
 import type { ContextoDoPedido, EstadoDeExecucao, Status, Svc } from '../context.ts';
 import { dh, omitirDigVal, prelude, status, svcAtual, tipoAutorizador, verAplic } from '../context.ts';
+import assincrono from '../data/assincrono.json' with { type: 'json' };
 import { standalone } from '../docs.ts';
 import { ehDenegacao, motivo } from '../messages.ts';
 import { assinaturaDoQrCodeConfere, parametrosDoQrCode } from '../nfce.ts';
@@ -323,6 +325,9 @@ export async function autorizacao(ctx: ContextoDoPedido): Promise<string> {
   if (modelos.size > 1) return retEnviNFe(ctx, status('765'));
   // GAP03a-4 (NT 2023.002 v1.00, item 3.1): o lote de NFC-e tem uma nota só.
   if (modelos.has('65') && nfes.length > 1) return retEnviNFe(ctx, status('126'));
+  // GAP03a-6 (NT 2023.002 v1.02, item 3.1): fim da autorização assíncrona, no dia do autorizador.
+  if (indSinc === '0' && dh(ctx, ctx.agora).slice(0, 10) >= assincrono.fim[ctx.rt.configuracao.ambiente])
+    return retEnviNFe(ctx, status('129'));
   const cUFs = new Set(nfes.map((n) => text(n, 'infNFe/ide/cUF')));
   // B05: UF atendida pelo web service (410), antes das regras de cada NF-e. A SVRS recebe a NF-e sem IE de qualquer UF
   // (contribuinte exclusivo do IBS/CBS, NT 2026.007 v1.10, C17-11).
