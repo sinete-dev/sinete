@@ -43,6 +43,7 @@ import {
 import type { CriarTransporteOpcoes, RespostaTransporte } from '@sinete/transport';
 import { criarTransporte, ErroPolitica, ErroTransporte } from '@sinete/transport';
 import { conteudoNfe } from '../src/conteudo.ts';
+import type { DesfechoDoPerfil } from '../src/desfecho.ts';
 import type { AvisoRetomada, Desfecho, RegistroTransmissao, TransmissaoStore } from '../src/index.ts';
 import {
   criarPoolDeEmissores,
@@ -223,7 +224,7 @@ async function cenario(extra: Partial<EmissorNfeOpcoes> = {}, opcoes: OpcoesCena
 const autorizacoes = (c: Cenario): number => c.caminhos.filter((p) => p.endsWith('/NFeAutorizacao4')).length;
 const noSim = (c: Cenario, nNF: number) => c.sim.inspecao.nfes().filter((x) => x.nNF === String(nNF));
 
-function autorizado(d: Desfecho | undefined): Extract<DesfechoNfe, { tipo: 'autorizado' }> {
+function autorizado(d: DesfechoDoPerfil | undefined): Extract<DesfechoNfe, { tipo: 'autorizado' }> {
   if (d?.tipo !== 'autorizado') throw new Error(`esperava autorizado, veio ${JSON.stringify(d?.tipo)}`);
   return d as Extract<DesfechoNfe, { tipo: 'autorizado' }>;
 }

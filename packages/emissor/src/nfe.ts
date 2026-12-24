@@ -55,6 +55,7 @@ import {
   manterImpresso,
   manterIndefinido,
   manterReenviado,
+  REGRA_DE_IMPRESSAO,
   recusaDoRecibo,
 } from './cstat.ts';
 import type { PdfNfeOpcoes } from './da.ts';
@@ -62,11 +63,12 @@ import { carregadorDa } from './da.ts';
 
 export type { FormatoPdfNfe, PdfNfeOpcoes, ProtocoloDoEvento } from './da.ts';
 
-import type { ConteudoRegistrado, Desfecho, DesfechoEvento } from './desfecho.ts';
+import type { ConteudoRegistrado, Desfecho, DesfechoDoPerfil, DesfechoEvento } from './desfecho.ts';
 import type { ContextoEmissor, Emissor, EmissorOpcoes, PerfilDocumento } from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
 import type { ClasseDaRecusa, ConsultaDoEvento } from './evento.ts';
 import { eventoRegistrado, pedirEvento, statusDoRetorno } from './evento.ts';
+import { ouvirPrimeiroEnvio } from './impressao.ts';
 import type { EnvioOpcoes } from './sinal.ts';
 import { abortado, causaDaPendencia, conferirSinal, falhaSemResposta } from './sinal.ts';
 import { fimDaSvcPeloMotivo } from './svc.ts';
@@ -76,6 +78,8 @@ export type BrutoNfe = ResultadoAutorizacao | ResultadoConsulta;
 
 /** Desfecho de `emitir` e `retomar` da NF-e. */
 export type DesfechoNfe = Desfecho<ProtocoloNfe, BrutoNfe>;
+/** O mesmo, antes de o emissor responder o `podeImprimir`. */
+type DoPerfil = DesfechoDoPerfil<ProtocoloNfe, BrutoNfe>;
 
 /** Desfecho do `cancelar` da NF-e: o evento, ou a consulta que o recuperou. */
 export type DesfechoCancelamentoNfe = DesfechoEvento<EventoRegistrado, ResultadoEvento | ResultadoConsulta>;
@@ -171,7 +175,7 @@ function autorDe(ctx: ContextoEmissor): AutorDocumento | undefined {
 export function perfilNfe(
   opcoes: PerfilNfeOpcoes = {},
 ): PerfilDocumento<EntradaNfe, ClienteNfe, ProtocoloNfe, BrutoNfe> {
-  const recusado = (id: string, r: Recusado, bruto: BrutoNfe): DesfechoNfe => ({
+  const recusado = (id: string, r: Recusado, bruto: BrutoNfe): DoPerfil => ({
     documento: 'nfe',
     tipo: 'recusado',
     id,
@@ -185,7 +189,7 @@ export function perfilNfe(
    * Uso denegado: definitivo com qualquer `conteudo`, porque a denegação é da chave (MOC 7.0 Anexo I, tabela 4.4.3). O
    * `nfeProc` só vai quando o `digVal` prova que o conteúdo registrado é o destes bytes.
    */
-  const denegado = (id: string, xml: string, o: Denegado<ProtocoloNfe>, conteudo: ConteudoRegistrado): DesfechoNfe => ({
+  const denegado = (id: string, xml: string, o: Denegado<ProtocoloNfe>, conteudo: ConteudoRegistrado): DoPerfil => ({
     documento: 'nfe',
     tipo: 'denegado',
     id,
@@ -199,7 +203,7 @@ export function perfilNfe(
   });
 
   /** Autoriza; 103 espera o recibo; sem resposta, 204, 205, 218, 539, 635 ou 999, resolve pela consulta. */
-  async function autorizar(cli: ClienteNfe, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoNfe> {
+  async function autorizar(cli: ClienteNfe, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DoPerfil> {
     const id = chaveDe(xml);
     let r: ResultadoAutorizacao;
     let nRec: string | undefined;
@@ -283,7 +287,7 @@ export function perfilNfe(
     erroEnvio: unknown,
     reenvia: boolean,
     env?: EnvioOpcoes,
-  ): Promise<DesfechoNfe> {
+  ): Promise<DoPerfil> {
     const id = chaveDe(xml);
     // A recusa que levou à consulta vai junto da pendência: é o que o emitente precisa ver.
     const ant = anterior === undefined ? {} : { anterior: { cStat: anterior.cStat, xMotivo: anterior.xMotivo } };
@@ -565,16 +569,11 @@ export function perfilNfe(
       xml: string,
       modo: 'primeiro' | 'retomada',
       env?: EnvioOpcoes,
-    ): Promise<DesfechoNfe> =>
-      manterIndefinido(
-        CODIGOS.indefinido,
-        manterImpresso(
-          'nfe',
-          await (modo === 'primeiro'
-            ? autorizar(cli, xml, true, env)
-            : resolver(cli, xml, undefined, undefined, true, env)),
-        ),
-      ),
+    ): Promise<DoPerfil> => {
+      const decidir = (d: DoPerfil): DoPerfil => manterIndefinido(CODIGOS.indefinido, manterImpresso('nfe', d));
+      if (modo === 'retomada') return decidir(await resolver(cli, xml, undefined, undefined, true, env));
+      return ouvirPrimeiroEnvio(cli, REGRA_DE_IMPRESSAO.nfe, async (c) => decidir(await autorizar(c, xml, true, env)));
+    },
   };
 }
 

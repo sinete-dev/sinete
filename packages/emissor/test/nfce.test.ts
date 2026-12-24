@@ -215,7 +215,7 @@ describe('NFC-e pelo criarEmissorNfe', () => {
     });
     const d = await c.emissor.emitir('cupom-3', offline);
     if (d.tipo !== 'pendente') throw new Error(`esperava pendente, veio ${d.tipo}`);
-    expect(d.motivo).toBe('sem-resposta');
+    expect([d.motivo, d.podeImprimir]).toEqual(['sem-resposta', true]);
     expect(d.causa).toBeInstanceOf(ErroTransporte);
 
     // Os bytes gravados já são a nota: QR Code com o dia, o valor e a assinatura (versão 3 off-line).
@@ -240,16 +240,16 @@ describe('NFC-e pelo criarEmissorNfe', () => {
     expect(await c.store.ler('nfe', 'cupom-3')).toBeUndefined();
   });
 
-  describe('off-line com a recusa do serviço: a nota já está com o consumidor, e o XML dela fica', () => {
+  describe('off-line com a recusa que não julga a nota: ela pode ser impressa, e o XML dela fica', () => {
     const offline = nfce(4, {
       contingencia: { tpEmis: '9', dhCont: new Date(EMISSAO), xJust: 'FALHA DE COMUNICACAO COM A SEFAZ AUTORIZADORA' },
     });
-    for (const cStat of ['108', '109', '656', '999', '781', '703', '284']) {
+    for (const cStat of ['108', '109', '656', '999']) {
       test(`${cStat} no envio direto: pendente, e a retomada autoriza os mesmos bytes`, async () => {
         const c = await cenario();
         c.recusa.cStat = cStat;
         const d = await c.emissor.emitir('cupom-4', offline);
-        expect(d).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat });
+        expect(d).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat, podeImprimir: true });
         const gravado = await c.store.ler('nfe', 'cupom-4');
         if (gravado === undefined) throw new Error('os bytes foram descartados');
         expect(gravado.id).toBe(d.id);
