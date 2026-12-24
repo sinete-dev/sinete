@@ -13,6 +13,12 @@ import { LOCAIS, notaRtc, opcoesRtc } from './rtc/helpers.ts';
 
 type Regime = RegimeDaVirada | undefined;
 const CHAVE_REF = '35261211222333000181550010000001231123456780';
+/** A mesma chave, emitida em outro mês (`AAMM`), com o dígito verificador refeito. */
+const chaveDe = (aamm: string): string => {
+  const c = `35${aamm}${CHAVE_REF.slice(6, 43)}`;
+  const resto = [...c].reduce((s, d, i) => s + Number(d) * (2 + ((42 - i) % 8)), 0) % 11;
+  return c + (resto < 2 ? 0 : 11 - resto);
+};
 const PADRAO = '2027-sem-soma';
 const REGIMES: readonly Regime[] = [undefined, '2026', '2027', '2027-sem-soma', 'misto'];
 const CLASSIFICACAO = { classificacao: { CST: '000', cClassTrib: '000001', vBC: '1000.00' } };
@@ -161,19 +167,22 @@ describe('compra governamental da União', () => {
 
   test('devolução em março repete as alíquotas da venda, somadas ou não', async () => {
     const base = compra('39.7');
-    const devolucao = (fatoGerador: string, regime?: RegimeDaVirada): DadosNfe =>
+    const devolucao = (mes: string, fatoGerador: string, regime?: RegimeDaVirada): DadosNfe =>
       ({
         ...base,
         finNFe: '4',
         natOp: 'DEVOLUCAO',
-        referenciadas: [{ refNFe: CHAVE_REF }],
+        referenciadas: [{ refNFe: chaveDe(mes) }],
         pagamento: { detPag: [{ tPag: '90', vPag: '0' }] },
         origemIbsCbs: { fatoGerador, ...(regime === undefined ? {} : { regime }) },
         itens: base.itens.map((i) => ({ ...i, produto: { ...i.produto, CFOP: '5202' } })),
       }) as DadosNfe;
     const p = async (d: DadosNfe) => resumo(await montar(d, '2027-03-20T10:00:00', undefined)).p;
-    expect(await p(devolucao('2027-01-10', PADRAO))).toEqual([10.4, 0.05, 0.05]);
-    expect(await p(devolucao('2027-03-10'))).toEqual([10.5, 0, 0]);
+    expect(await p(devolucao('2701', '2027-01-10', PADRAO))).toEqual([10.4, 0.05, 0.05]);
+    expect(await p(devolucao('2703', '2027-03-10'))).toEqual([10.5, 0, 0]);
+    // Vale a emissão da venda, que a chave traz, e não o fato gerador dela.
+    expect(await p(devolucao('2702', '2027-03-05'))).toEqual([10.4, 0.05, 0.05]);
+    expect(await p(devolucao('2703', '2027-02-20', PADRAO))).toEqual([10.5, 0, 0]);
   });
 
   test('a partir de 01/03, os quatro regimes dão a redistribuição de 2027', async () => {

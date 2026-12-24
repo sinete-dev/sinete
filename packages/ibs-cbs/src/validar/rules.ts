@@ -499,6 +499,9 @@ function rateRuleCompraGov(id: string, cStat: string, e: EnteSpec, contratante: 
   return rule(id, cStat, `alíquota do ${e.label} na compra governamental de 2027 e 2028`, BOTH, (ctx, report) => {
     const ente = enteDaNominal(ctx);
     if (ente === undefined || rateRuleExempt161(ctx)) return;
+    // Antes de 01/03/2027 a UB56-20 pede a CBS da União sem a soma (v1.62). Pedir aqui o IBS zerado não deixaria alíquota
+    // que passe nas três, e nenhuma nota desse período alcança a ativação destas duas.
+    if (ente === 'uniao' && !enteNaNominal(1, ctx.emissao)) return;
     const row = rateByYear(anoDoRegime(ctx, 'IBS'));
     const vigente = ente === contratante ? dec(row?.pIBSUF).add(dec(row?.pIBSMun)) : ZERO;
     withIbscbs(ctx, (it, ib, r) => {
@@ -991,7 +994,7 @@ export const REGRAS: readonly Regra[] = [
       const rate = ctx.aliquotas.referencia(dataDaAliquota(ctx, 'CBS'), '2027').CBS;
       if (rate.valor === null) return;
       // Exceção 6 (v1.62): na compra da União emitida a partir de 01/03/2027, a CBS leva também as alíquotas do IBS dos
-      // dois entes. A UB18-20 e a UB37-20, que pedem o IBS zerado já no ano de 2027, só começam depois dessa data.
+      // dois entes.
       const somada = enteDaNominal(ctx) === 'uniao' && enteNaNominal(1, ctx.emissao);
       const ano = somada ? rateByYear(anoDoRegime(ctx, 'IBS')) : undefined;
       const vigente = dec(rate.valor).add(dec(ano?.pIBSUF)).add(dec(ano?.pIBSMun));

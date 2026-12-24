@@ -43,12 +43,17 @@ function calcular(tpEnteGov: TpEnteGov, it: ItemClassificado, data = '2027-06-01
   return calcularEm(op, { dataset, aliquotas, data });
 }
 
-function conferir(roc: ReturnType<typeof calcular>, data = '2027-06-01'): RelatorioDeValidacao {
+function conferir(
+  roc: ReturnType<typeof calcular>,
+  data = '2027-06-01',
+  ignorarAtivacao = false,
+): RelatorioDeValidacao {
   return validar(documentoDoRoc(roc, { modelo: 55, crt: 3, finNFe: 1 }), {
     dataset,
     aliquotas,
     tempo: contextoDeTempo({ emissao: relogioFixo(`${data}T12:00:00-03:00`) }),
     ambiente: 'producao',
+    ignorarAtivacao,
   });
 }
 
@@ -89,6 +94,7 @@ describe('redistribuição na alíquota nominal', () => {
         const report = conferir(calcular(tp, it, data), data);
         expect(report.avaliadas).toContain('UB56-20');
         expect(report.violacoes).toEqual([]);
+        expect(conferir(calcular(tp, it, data), data, true).violacoes).toEqual([]);
       }
     });
   }
