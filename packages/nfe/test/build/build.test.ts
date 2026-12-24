@@ -974,6 +974,48 @@ describe('montarNfe: transporte, cobrança, pagamento e informações adicionais
     });
   });
 
+  test('tPag 99 sem a descrição em xPag é recusado antes do envio (YA02a-10, rejeição 441)', async () => {
+    const com = (xPag: string | undefined, tpImp: '1' | '6' = '1') =>
+      montarNfe(
+        nota({
+          tpImp,
+          pagamento: {
+            detPag: [
+              { tPag: TipoPagamento.DINHEIRO, vPag: '10' },
+              { tPag: TipoPagamento.OUTROS, vPag: '5', ...(xPag === undefined ? {} : { xPag }) },
+            ],
+          },
+        }),
+        opcoes(),
+      );
+    const doPagamento = async (r: ReturnType<typeof com>) =>
+      falha(await r)
+        .filter((o) => o.caminho.startsWith('pagamento'))
+        .map((o) => [o.caminho, o.code, o.origem]);
+    const esperado = [['pagamento.detPag[1].xPag', 'campo_obrigatorio', 'entrada']];
+    // Ausente, vazia ou só com espaços: uma ocorrência, a mesma nos três casos.
+    expect(await doPagamento(com(undefined))).toEqual(esperado);
+    expect(await doPagamento(com(''))).toEqual(esperado);
+    expect(await doPagamento(com('  '))).toEqual(esperado);
+    // A NF-e do DANFE Simplificado Tipo 2 é modelo 55.
+    expect(await doPagamento(com(undefined, '6'))).toEqual(esperado);
+    expect(ok(await com('PERMUTA')).infNFe.pag?.detPag[1]).toMatchObject({ tPag: '99', xPag: 'PERMUTA' });
+  });
+
+  test('outro tPag não pede xPag, e a descrição informada nele continua na nota (YA02a-20 não recusa)', async () => {
+    const com = (xPag?: string) =>
+      montarNfe(
+        nota({
+          pagamento: {
+            detPag: [{ tPag: TipoPagamento.DINHEIRO, vPag: '15', ...(xPag === undefined ? {} : { xPag }) }],
+          },
+        }),
+        opcoes(),
+      );
+    expect(ok(await com()).infNFe.pag?.detPag[0]).not.toHaveProperty('xPag');
+    expect(ok(await com('CAIXA 2')).infNFe.pag?.detPag[0]).toMatchObject({ tPag: '01', xPag: 'CAIXA 2' });
+  });
+
   test('duplicatas demais; fatura só com vLiq', async () => {
     const dup = Array.from({ length: 121 }, () => ({ vDup: '1' }));
     expect(codes(await montarNfe(nota({ cobranca: { duplicatas: dup } }), opcoes()))).toContain('campo_invalido');
