@@ -331,11 +331,13 @@ export interface DesoneracaoSt {
 }
 
 /**
- * Parte própria do ICMS. `vBC` padrão: valor da operação (vProd + vFrete + vSeg + vOutro - vDesc) já reduzido por `pRedBC`,
- * com o IPI do item na venda a consumidor final (LC 87/1996, art. 13, § 2º) e com IBS e CBS quando
- * `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` os inclui. Na importação com II ou IPI não há padrão: o `vBC` é obrigatório (LC
- * 87/1996, art. 13, V). O `vBC` informado fica como veio. O `vBCST` da
- * substituição tributária não segue a opção.
+ * Parte própria do ICMS. Sem `vBC`, usa-se o valor da operação, já reduzido por `pRedBC`, com o IPI na venda a consumidor
+ * final. Na importação com II ou IPI, o `vBC` é obrigatório. O `vBC` informado fica como veio e já precisa trazer IBS e
+ * CBS, quando entram na base.
+ *
+ * Valor da operação: vProd + vFrete + vSeg + vOutro - vDesc, com IBS e CBS quando `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` os
+ * inclui. O IPI entra pela LC 87/1996, art. 13, § 2º, e a base da importação é a do art. 13, V. O `vBCST` da substituição
+ * tributária não segue a opção.
  */
 export interface IcmsProprio {
   /** Padrão `'3'` (valor da operação). */
@@ -432,7 +434,7 @@ export interface Icms15 extends IcmsBase {
   readonly motRedAdRem?: '1' | '9';
 }
 
-/** Com redução de base de cálculo. `vBC` padrão: valor da operação × (1 - pRedBC/100). */
+/** Com redução de base de cálculo. `vBC` padrão: o de `IcmsProprio`, vezes (1 - pRedBC/100). */
 export interface Icms20 extends IcmsBase, IcmsProprio, IcmsFcp {
   readonly CST: '20';
   readonly pRedBC: DecimalInput;
@@ -660,7 +662,7 @@ export interface IcmsUfDest {
 // IPI, II, ISSQN, PIS, COFINS
 // ---------------------------------------------------------------------------------------------------------------
 
-/** IPI tributado (O07): por alíquota (`vBC` padrão valor da operação) ou por unidade (`qUnid × vUnid`). */
+/** IPI tributado (O07): por alíquota (`vBC` padrão valor da operação, obrigatório na importação com II) ou por unidade (`qUnid × vUnid`). */
 export type IpiTributado = {
   readonly CST: '00' | '49' | '50' | '99';
   readonly vIPI?: DecimalInput;

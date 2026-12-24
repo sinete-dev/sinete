@@ -553,8 +553,16 @@ function basesDaImportacao(ctx: Ctx, imp: Item['impostos'], vIPI: Decimal, ip: s
       'na importação com II, informe a base do IPI: a dos tributos aduaneiros mais o II e os encargos cambiais (Decreto 7.212/2010, art. 190, I, a)',
     );
   }
-  const icms = imp.icms as { vBC?: unknown; pICMS?: unknown } | undefined;
-  if ((temII || vIPI.gt(0)) && positivo(icms?.pICMS) && icms?.vBC === undefined) {
+  if (!temII && !vIPI.gt(0)) return;
+  const icms = imp.icms as { vBC?: unknown; pICMS?: unknown; st?: { modBCST?: unknown; vBCST?: unknown } } | undefined;
+  if (icms?.st?.modBCST === '4' && icms.st.vBCST === undefined) {
+    ctx.issues.add(
+      `${ip}.icms.st.vBCST`,
+      'campo_obrigatorio',
+      'na importação com II ou IPI, informe a base da ST: ela parte do valor da operação com os encargos (LC 87/1996, art. 8º, II), e aqui faltam o II e as despesas aduaneiras',
+    );
+  }
+  if (positivo(icms?.pICMS) && icms?.vBC === undefined) {
     ctx.issues.add(
       `${ip}.icms.vBC`,
       'campo_obrigatorio',

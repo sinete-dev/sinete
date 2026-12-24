@@ -47,7 +47,7 @@ const importar = (impostos: Partial<Impostos>): Promise<ResultadoMontagemNfe> =>
 
 /** Só as ocorrências das bases: a nota sintética de importação não leva DI. */
 const bases = (r: ResultadoMontagemNfe): string[][] =>
-  r.ok ? [] : r.ocorrencias.filter((o) => o.caminho.endsWith('.vBC')).map((o) => [o.caminho, o.code]);
+  r.ok ? [] : r.ocorrencias.filter((o) => /\.vBC(ST)?$/.test(o.caminho)).map((o) => [o.caminho, o.code]);
 
 function icms(r: ResultadoMontagemNfe): Record<string, string> {
   if (!r.ok) throw new Error(JSON.stringify(r.ocorrencias, null, 1));
@@ -68,6 +68,17 @@ describe('importação', () => {
   test('sem II, o IPI usa o valor da operação, e o ICMS pede a base', async () => {
     expect(bases(await importar({ ipi: IPI, icms: ICMS }))).toEqual([vBCIcms]);
     expect(bases(await importar({ ii: { ...II, vII: '0' }, ipi: IPI, icms: ICMS }))).toEqual([vBCIcms]);
+  });
+
+  test('com II ou IPI, a ST por MVA também pede a base', async () => {
+    const vBCST = ['itens[0].impostos.icms.st.vBCST', 'campo_obrigatorio'];
+    const st = { modBCST: '4', pMVAST: '40', pICMSST: '18' } as const;
+    const cst10 = { ...ICMS, CST: '10', vBC: '25', st } as const;
+    const ipi = { ...IPI, vBC: '18' };
+    expect(bases(await importar({ ii: II, ipi, icms: cst10 }))).toEqual([vBCST]);
+    expect(bases(await importar({ ipi, icms: { CST: '30', orig: '1', st } }))).toEqual([vBCST]);
+    expect(bases(await importar({ ii: II, ipi, icms: { ...cst10, st: { ...st, vBCST: '35' } } }))).toEqual([]);
+    expect(bases(await importar({ icms: cst10 }))).toEqual([]);
   });
 
   test('base informada, IPI por unidade, IPI e ICMS sem alíquota, e importação sem II nem IPI não pedem nada', async () => {

@@ -91,7 +91,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `Icms02` (estende `IcmsBase`): Monofásico próprio sobre combustíveis. `vICMSMono` padrão `qBCMono × adRemICMS`. Membros: `CST`, `qBCMono`, `adRemICMS`, `vICMSMono`.
 - `Icms10` (estende `IcmsBase, IcmsProprio, IcmsFcp`): Membros: `CST`, `st`, `desoneracaoSt`.
 - `Icms15` (estende `IcmsBase`): Monofásico próprio e com retenção sobre combustíveis. Membros: `CST`, `qBCMono`, `adRemICMS`, `vICMSMono`, `qBCMonoReten`, `adRemICMSReten`, `vICMSMonoReten`, `pRedAdRem`, `motRedAdRem`.
-- `Icms20` (estende `IcmsBase, IcmsProprio, IcmsFcp`): Com redução de base de cálculo. `vBC` padrão: valor da operação × (1 - pRedBC/100). Membros: `CST`, `pRedBC`, `desoneracao`.
+- `Icms20` (estende `IcmsBase, IcmsProprio, IcmsFcp`): Com redução de base de cálculo. `vBC` padrão: o de `IcmsProprio`, vezes (1 - pRedBC/100). Membros: `CST`, `pRedBC`, `desoneracao`.
 - `Icms30` (estende `IcmsBase`): Isenta ou não tributada, com ST. Membros: `CST`, `st`, `desoneracao`.
 - `Icms40` (estende `IcmsBase`): 40 isenta, 41 não tributada, 50 suspensão. Membros: `CST`, `desoneracao`.
 - `Icms51` (estende `IcmsBase, IcmsFcp`): Diferimento (CST 51). Com `pICMS` e sem valores: `vICMSOp = vBC × pICMS`, `vICMSDif = vICMSOp × pDif`, `vICMS = vICMSOp - vICMSDif` (RV N16a e N16c); o FCP segue a mesma conta com `pFCPDif`. Membros: `CST`, `modBC`, `pRedBC`, `cBenefRBC`, `vBC`, `pICMS`, `vICMSOp`, `pDif`, `vICMSDif`, `vICMS`, `pFCPDif`, `vFCPDif`, `vFCPEfet`.
@@ -103,7 +103,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `IcmsFcp`: FCP da operação própria. `vBCFCP` padrão `vBC`; `vFCP` padrão `vBCFCP × pFCP / 100`. Membros: `vBCFCP`, `pFCP`, `vFCP`.
 - `IcmsPartilha` (estende `Omit<IcmsProprio, 'modBC'>`): Partilha do ICMS entre UF de origem e destino (ICMSPart), CST 10 ou 90 (ou 20). Membros: `grupo`, `orig`, `CST`, `modBC`, `pRedBC`, `st`, `pBCOp`, `UFST`, `desoneracao`.
 - `IcmsPrevistoPagtoAntecip`: ICMS previsto no pagamento antecipado (NB01, NT 2026.008): só na nota de débito 06 (pagamento antecipado) ou na compra governamental com `tpOperGov` 4. Informe o ICMS que vai incidir no fornecimento, ou zero. Não soma nos totais. A partir do PL_010i. Membros: `grupo`, `vICMSPrevisto`.
-- `IcmsProprio`: Parte própria do ICMS. Membros: `modBC`, `vBC`, `pICMS`, `vICMS`.
+- `IcmsProprio`: Parte própria do ICMS. Sem `vBC`, usa-se o valor da operação, já reduzido por `pRedBC`, com o IPI na venda a consumidor final. Na importação com II ou IPI, o `vBC` é obrigatório. O `vBC` informado fica como veio e já precisa trazer IBS e CBS, quando entram na base. Membros: `modBC`, `vBC`, `pICMS`, `vICMS`.
 - `IcmsRepasseSt` (estende `IcmsStRetido`): Repasse de ICMS-ST retido anteriormente para a UF de destino (ICMSST), CST 41 ou 60. Membros: `grupo`, `orig`, `CST`, `vBCSTRet`, `vICMSSTRet`, `vBCSTDest`, `vICMSSTDest`.
 - `IcmsSn101` (estende `IcmsBase`): Simples Nacional 101: com permissão de crédito. `vCredICMSSN` padrão: valor da operação × pCredSN / 100. Membros: `CSOSN`, `pCredSN`, `vCredICMSSN`.
 - `IcmsSn102`: Simples Nacional 102, 103, 300, 400. Membros: `CSOSN`, `orig`, `grupo`.
@@ -191,7 +191,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `IndIEDest`: Indicador da IE do destinatário (E16a): 1 contribuinte do ICMS; 2 contribuinte isento de inscrição (não informar a IE); 9 não contribuinte. `type IndIEDest = '1' | '2' | '9'`
 - `Instante`: Instante no tempo, como os relógios do `@sinete/core` o devolvem (o tipo `Date`, sem tocar no global). `type Instante = ReturnType<Relogio['agora']>`
 - `Ipi`: `type Ipi = (IpiTributado | IpiNaoTributado) & { /** Código de enquadramento legal; `999` quando não há. */ readonly cEnq: string; readonly CNPJProd?: string; readonly cSelo?: string; readonly qSelo?: string; }`
-- `IpiTributado`: IPI tributado (O07): por alíquota (`vBC` padrão valor da operação) ou por unidade (`qUnid × vUnid`).
+- `IpiTributado`: IPI tributado (O07): por alíquota (`vBC` padrão valor da operação, obrigatório na importação com II) ou por unidade (`qUnid × vUnid`).
 - `Local`: Local de retirada ou de entrega (grupos F e G), quando diferente do endereço do emitente ou destinatário. `type Local = DocumentoPessoa & Endereco & { readonly xNome?: string; readonly email?: string; readonly IE?: string; }`
 - `ManifestacaoTipo`: `type ManifestacaoTipo = 'ciencia' | 'confirmacao' | 'desconhecimento' | 'nao-realizada'`
 - `ModBC`: Modalidade da BC do ICMS (N13): 0 MVA; 1 pauta; 2 preço tabelado máximo; 3 valor da operação. `type ModBC = '0' | '1' | '2' | '3'`

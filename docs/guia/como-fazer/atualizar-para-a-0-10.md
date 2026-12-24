@@ -68,7 +68,8 @@ Vale para os CSOSN 201, 202, 203 e para o 900 com substituição tributária e s
 ## Base do ICMS e do IPI quando você não informa `vBC`
 
 - **Venda a consumidor final com IPI:** a base do ICMS próprio passa a somar o IPI do item, e o `vICMS` aumenta (LC 87/1996, art. 13, § 2º).
-- **Importação com II ou IPI:** a montagem recusa com `campo_obrigatorio` até você informar `ipi.vBC`, quando há II, e `icms.vBC`.
+- **Importação com II ou IPI:** a montagem recusa com `campo_obrigatorio` até você informar `ipi.vBC`, quando há II, e `icms.vBC`. Na ST por MVA, informe também `icms.st.vBCST`.
+- **Devolução de nota emitida antes desta mudança:** informe o `icms.vBC` da nota de origem. Sem ele, a devolução a consumidor final soma o IPI e estorna mais ICMS do que a venda destacou.
 
 Quem já informa `vBC` não precisa mudar nada.
 
