@@ -709,9 +709,9 @@ function montarItem(
     v.vIPI = r.vIPI;
   }
   if (digits(p.CFOP).startsWith('3')) basesDaImportacao(ctx, imp, ip);
-  // Na devolução, o IPI da venda volta em `impostoDevol`: entra na base como entrou nela.
-  const vIPIDevolvido = Decimal.tryOf(item.impostoDevol?.vIPIDevol ?? '0') ?? z;
-  const vIpiNaBase = consumidorFinal ? v.vIPI.plus(vIPIDevolvido) : z;
+  // Na devolução, o IPI da venda volta em `impostoDevol`: entra nas bases do ICMS e da ST como entrou nela.
+  const vIpiDoItem = v.vIPI.plus(Decimal.tryOf(item.impostoDevol?.vIPIDevol ?? '0') ?? z);
+  const vIpiNaBase = consumidorFinal ? vIpiDoItem : z;
   const icmsDoItem: Pick<ItemMontado, 'icms' | 'baseIcmsCalculada'> = {
     icms: zeroIcmsTotais(),
     baseIcmsCalculada: false,
@@ -722,7 +722,7 @@ function montarItem(
     const entradaIcms = imp.icms;
     const cProdANP = p.especifico !== undefined && 'comb' in p.especifico ? p.especifico.comb.cProdANP : undefined;
     const calcular = (c: Ctx, vIbsCbs: Decimal, alvo: Pick<ItemMontado, 'icms' | 'baseIcmsCalculada'>): void => {
-      const r = buildIcms(c, entradaIcms, { vOp, vIPI: v.vIPI, vIbsCbs, vIpiNaBase, cProdANP }, `${ip}.icms`);
+      const r = buildIcms(c, entradaIcms, { vOp, vIPI: vIpiDoItem, vIbsCbs, vIpiNaBase, cProdANP }, `${ip}.icms`);
       imposto.ICMS = r.grupo;
       alvo.icms = r.totais;
       alvo.baseIcmsCalculada = r.baseCalculada;
@@ -730,7 +730,7 @@ function montarItem(
     if (icmsDepois && imp.ibsCbs !== undefined) {
       calcular(ctx.semOcorrencias(), z, icmsDoItem);
       const semIbsCbs = ctx.conferir ? semValoresDaOpcao(entradaIcms) : entradaIcms;
-      const base = { vOp, vIPI: v.vIPI, vIbsCbs: z, vIpiNaBase, cProdANP };
+      const base = { vOp, vIPI: vIpiDoItem, vIbsCbs: z, vIpiNaBase, cProdANP };
       stSemIbsCbs = buildIcms(ctx.semOcorrencias(), semIbsCbs, base, `${ip}.icms`).totais;
       refazerIcms = (c: Ctx, vIbsCbs: Decimal): void => calcular(c, vIbsCbs, montado);
     } else calcular(ctx, z, icmsDoItem);

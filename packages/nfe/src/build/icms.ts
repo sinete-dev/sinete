@@ -174,6 +174,15 @@ export function buildIcms(
     return { ...(withBase ? { vBCFCP: S(vBCFCP) } : {}), pFCP: ctx.so(pFCP, PO), vFCP: S(vFCP) };
   };
 
+  /** Algum campo do ICMS próprio veio e não é decimal válido (a ocorrência já saiu em `proprio`). */
+  const proprioInvalido = (): boolean => {
+    const i = input as { vBC?: DecimalInput; pICMS?: DecimalInput; vICMS?: DecimalInput };
+    const mudo = ctx.semOcorrencias();
+    const invalido = (v: DecimalInput | undefined, f: typeof M): boolean =>
+      v !== undefined && mudo.opt(v, path, f) === undefined;
+    return invalido(i.vBC, M) || invalido(i.pICMS, P) || invalido(i.vICMS, M);
+  };
+
   /**
    * ICMS-ST (N18 a N23d). Base por MVA (modBCST 4) quando `vBCST` não vem: (vOp + vIPI) × (1 + pMVAST) × (1 - pRedBCST).
    * `vICMSST = vBCST × pICMSST - ICMS próprio` (MOC N23); `vFCPST = vBCFCPST × pFCPST - vFCP` (RV N23d-10).
@@ -207,18 +216,10 @@ export function buildIcms(
     const deducao = ctx.opt(i.vICMSDeducaoST, `${sp}.vICMSDeducaoST`, M) ?? vICMSProprio;
     // O optante substituto abate o ICMS da operação própria mesmo sem destacá-lo, e a alíquota dela não está na entrada
     // (Resolução CGSN 140/2018, art. 28, §§ 2º e 3º). Sem a dedução, o valor informado só tem teto.
-    // Com o pICMS do 900 malformado, a dedução sai do ICMS próprio assim que ele for corrigido: só o formato é acusado.
-    const pICMSInvalido =
-      'pICMS' in input &&
-      input.pICMS !== undefined &&
-      ctx.semOcorrencias().opt(input.pICMS, `${path}.pICMS`, P) === undefined;
     const faltaDeducao =
-      'CSOSN' in input &&
-      i.vICMSDeducaoST === undefined &&
-      vICMSProprio.isZero() &&
-      !semDeducao.isZero() &&
-      !pICMSInvalido;
-    if (faltaDeducao && i.vICMSST === undefined) {
+      'CSOSN' in input && i.vICMSDeducaoST === undefined && vICMSProprio.isZero() && !semDeducao.isZero();
+    // Com o ICMS próprio do 900 malformado, a dedução sai dele assim que for corrigido: só o formato é acusado.
+    if (faltaDeducao && i.vICMSST === undefined && !proprioInvalido()) {
       ctx.issues.add(
         `${sp}.vICMSDeducaoST`,
         'campo_obrigatorio',

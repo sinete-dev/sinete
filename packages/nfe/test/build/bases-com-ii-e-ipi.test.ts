@@ -157,6 +157,18 @@ describe('IPI na base do ICMS', () => {
     expect(icms(revenda)).toMatchObject({ vBC: '15.00', vICMS: '2.70' });
   });
 
+  test('devolução com ST por MVA: o IPI devolvido entra no vBCST como o da venda', async () => {
+    const chNFe = '35261211222333000181550010000001221000001222';
+    const st = { modBCST: '4', pMVAST: '40', pICMSST: '18' } as const;
+    const cst10 = { ...ICMS, CST: '10', st } as const;
+    // (15,00 + 1,50) × 1,40 = 23,10. Retenção: 23,10 × 18% = 4,16, menos o ICMS próprio de 2,70.
+    const esperado = { vBCST: '23.10', vICMSST: '1.46' };
+    expect(icms(await montar({ ipi: IPI, icms: cst10 }, '5401', fora))).toMatchObject(esperado);
+    const devolucao: Partial<DadosNfe> = { ...fora, finNFe: '4', tpNF: '0', referenciadas: [{ refNFe: chNFe }] };
+    const doItem = { impostoDevol: { pDevol: '100', vIPIDevol: '1.50' } };
+    expect(icms(await montar({ icms: cst10 }, '1410', devolucao, doItem))).toMatchObject(esperado);
+  });
+
   test('contribuinte que revende ou industrializa: o IPI fica fora', async () => {
     expect(icms(await montar({ ipi: IPI, icms: ICMS }, '5102', fora))).toMatchObject({ vBC: '15.00', vICMS: '2.70' });
   });

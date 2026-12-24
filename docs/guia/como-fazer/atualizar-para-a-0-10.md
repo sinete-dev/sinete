@@ -93,7 +93,9 @@ A partir da versão seguinte à 0.10, sem o `vBC` informado:
 
 - **Venda a consumidor final com IPI:** a base do ICMS próprio passa a somar o IPI do item, ou o devolvido (`impostoDevol`) na devolução, e o `vICMS` aumenta (LC 87/1996, art. 13, § 2º).
 - **`vICMS` informado sem `vBC` nessa venda:** passa a ser recusado com `valor_divergente`, porque a conta agora usa a base com o IPI. Vale também para `vICMSOp`, `vFCP` e `vICMSST`. Informe o `vBC` ou corrija os valores.
-- **Importação (CFOP 3xxx) com ICMS ou IPI por alíquota:** a montagem recusa com `campo_obrigatorio` até você informar `icms.vBC` e, quando há II ou IOF, `ipi.vBC`. Na ST por MVA, informe também `icms.st.vBCST`.
+- **Importação (CFOP 3xxx) com ICMS ou IPI por alíquota:** a montagem recusa com `campo_obrigatorio` até você informar `icms.vBC` e, quando há II ou IOF, `ipi.vBC`.
+- **Importação com ST por MVA:** pede também `icms.st.vBCST`, mesmo sem ICMS próprio (CST 30 e CSOSN 201, 202 e 203).
+- **Devolução com ST por MVA:** o IPI devolvido (`impostoDevol`) entra no `vBCST`, como entrou na venda. O `vICMSST` e o `vNF` aumentam. Na devolução de nota emitida antes com outra base, informe o `st.vBCST` de origem. O `vICMSST` ou o `vFCPST` informado pela conta antiga, sem `vBCST`, passa a ser recusado com `valor_divergente`. No Simples sem `st.vICMSDeducaoST`, não há recusa: o `vICMSST` informado segue como veio, e é você quem precisa recalculá-lo.
 - **Devolução de nota emitida antes desta mudança:** informe o `icms.vBC` da nota de origem. Sem ele, a devolução a consumidor final soma o IPI e estorna mais ICMS do que a venda destacou.
 
 Quem já informa todas essas bases não precisa mudar nada.

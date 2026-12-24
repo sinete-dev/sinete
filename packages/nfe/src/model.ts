@@ -337,7 +337,7 @@ export interface DesoneracaoSt {
  *
  * Valor da operação: vProd + vFrete + vSeg + vOutro - vDesc, com IBS e CBS quando `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` os
  * inclui. O IPI entra pela LC 87/1996, art. 13, § 2º, e a base da importação é a do art. 13, V. O `vBCST` da substituição
- * tributária não segue a opção.
+ * tributária não segue a opção. O item com Imposto Seletivo também precisa do `vBC`: o sinete ainda não soma o IS à base.
  */
 export interface IcmsProprio {
   /** Padrão `'3'` (valor da operação). */
@@ -357,7 +357,7 @@ export interface IcmsFcp {
 
 /**
  * ICMS retido por substituição tributária. Na importação, o `vBCST` é obrigatório. Fora dela, com `modBCST` 4 (MVA) e sem `vBCST`, a base é
- * (vProd + vFrete + vSeg + vOutro - vDesc + vIPI) × (1 + pMVAST/100) × (1 - pRedBCST/100). `vICMSST` padrão
+ * (vProd + vFrete + vSeg + vOutro - vDesc + vIPI + vIPIDevol) × (1 + pMVAST/100) × (1 - pRedBCST/100). `vICMSST` padrão
  * `vBCST × pICMSST / 100 - ICMS próprio` (MOC N23); `vFCPST` padrão `vBCFCPST × pFCPST / 100 - vFCP` (RV N23d-10).
  */
 export interface IcmsSt {
