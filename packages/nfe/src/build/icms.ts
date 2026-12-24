@@ -77,6 +77,8 @@ export interface IcmsItemBase {
   readonly vIPI: Decimal;
   /** IBS e CBS que entram na base do ICMS próprio do regime normal (`MontarNfeOpcoes.ibsCbsNaBaseDoIcms`). */
   readonly vIbsCbs: Decimal;
+  /** IPI que entra na base do ICMS próprio do regime normal: o da venda a consumidor final (LC 87/1996, art. 13, § 2º). */
+  readonly vIpiNaBase: Decimal;
 }
 
 type Out = Record<string, string | undefined>;
@@ -103,7 +105,7 @@ export function buildIcms(
   const t = zeroIcmsTotais();
   // Simples Nacional (CSOSN) e partilha (ICMSPart) ficam fora da opção: nenhuma fonte trata da base deles.
   const aceitaIbsCbs = !('CSOSN' in input) && input.grupo === undefined;
-  const vOpProprio = aceitaIbsCbs ? base.vOp.plus(base.vIbsCbs) : base.vOp;
+  const vOpProprio = aceitaIbsCbs ? base.vOp.plus(base.vIbsCbs).plus(base.vIpiNaBase) : base.vOp;
   let baseCalculada = false;
   const S = (d: Decimal): string => ctx.s(d, M);
 

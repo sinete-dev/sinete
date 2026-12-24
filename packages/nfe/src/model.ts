@@ -332,7 +332,9 @@ export interface DesoneracaoSt {
 
 /**
  * Parte própria do ICMS. `vBC` padrão: valor da operação (vProd + vFrete + vSeg + vOutro - vDesc) já reduzido por `pRedBC`,
- * com IBS e CBS quando `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` os inclui. O `vBC` informado fica como veio. O `vBCST` da
+ * com o IPI do item na venda a consumidor final (LC 87/1996, art. 13, § 2º) e com IBS e CBS quando
+ * `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` os inclui. Na importação com II ou IPI não há padrão: o `vBC` é obrigatório (LC
+ * 87/1996, art. 13, V). O `vBC` informado fica como veio. O `vBCST` da
  * substituição tributária não segue a opção.
  */
 export interface IcmsProprio {
