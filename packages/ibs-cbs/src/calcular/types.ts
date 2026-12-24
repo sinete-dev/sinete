@@ -200,7 +200,7 @@ export interface OperacaoClassificada {
   readonly modelo: number;
   readonly local: LocalDaOperacao;
   readonly compraGovernamental?: CompraGovernamental;
-  /** Tipo de nota de débito. Na perda em estoque (`07`), o estorno de crédito é obrigatório com qualquer cClassTrib (UB116-20). */
+  /** Tipo de nota de débito. Na perda em estoque (`07`), o estorno de crédito também é aceito com o 410029, até a UB116-10 vedar (22/03/2027). */
   readonly tpNFDebito?: string;
   readonly itens: readonly ItemClassificado[];
 }

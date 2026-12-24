@@ -6,8 +6,9 @@ import { aliquotasOficiais, comAliquotasInformadas } from '@sinete/ibs-cbs/aliqu
 import { calcularEm } from '@sinete/ibs-cbs/calcular';
 import type { Regra } from '@sinete/ibs-cbs/validar';
 import { datasetEmbarcado } from '@sinete/ibs-cbs-dados/embarcado';
-import type { Item, PedidoIbsCbsItem, PedidoIbsCbsNota } from '../../src/index.ts';
+import type { Item, MontarNfeOpcoes, PedidoIbsCbsItem, PedidoIbsCbsNota } from '../../src/index.ts';
 import { calculadoraIbsCbs, carregarDatasetEmbarcado, Decimal, localDaOperacao, montarNfe } from '../../src/index.ts';
+import type { Local } from './helpers.ts';
 import { LOCAIS, notaRtc, opcoesRtc } from './helpers.ts';
 
 const dataset = datasetEmbarcado();
@@ -370,7 +371,7 @@ describe('calculadoraIbsCbs', () => {
     const perda = (dPerda?: string) =>
       item({
         CST: '410',
-        cClassTrib: '410029',
+        cClassTrib: '410030',
         gEstornoCred: {
           vIBSEstCred: Decimal.of('1'),
           vCBSEstCred: Decimal.of('104'),
@@ -398,6 +399,87 @@ describe('calculadoraIbsCbs', () => {
     };
     expect(await de2026('2027-01-15T12:00:00-03:00')).toEqual([]);
     expect(await de2026('2027-03-22T12:00:00-03:00')).toEqual(['UB118a-30']);
+  });
+
+  test('perda em estoque só de ICMS (410029): a nota sai sem o estorno de IBS e CBS', async () => {
+    const montar = async (quando: string, comEstorno: boolean) => {
+      const base = notaRtc(LOCAIS.SP, [{ CST: '410', cClassTrib: '410029', base: '1000.00' }]);
+      const itens = base.itens.map((it) => ({
+        ...it,
+        impostos: {
+          ...it.impostos,
+          ibsCbs: {
+            classificacao: {
+              CST: '410',
+              cClassTrib: '410029',
+              vBC: '0',
+              ...(comEstorno ? { gEstornoCred: { vIBSEstCred: '0.00', vCBSEstCred: '0.00' } } : {}),
+            },
+          },
+        },
+      }));
+      const r = await montarNfe(
+        { ...base, finNFe: '6', tpNFDebito: '07', itens },
+        { ...opcoesRtc(relogioFixo(quando)), ambiente: 'producao' },
+      );
+      return r.ok
+        ? /<IBSCBS>.*?<\/IBSCBS>/.exec(r.valor.xml)?.[0]
+        : r.ocorrencias.map((o) => `${o.caminho} ${/rejeição (\d+)/.exec(o.mensagem)?.[1]}`);
+    };
+    const grupo = '<IBSCBS><CST>410</CST><cClassTrib>410029</cClassTrib></IBSCBS>';
+    for (const dia of ['2026-12-15', '2027-01-05', '2027-03-23'])
+      expect([dia, await montar(`${dia}T12:00:00-03:00`, false)]).toEqual([dia, grupo]);
+    expect(await montar('2027-01-05T12:00:00-03:00', true)).toContain('<gEstornoCred>');
+    expect(await montar('2027-03-23T12:00:00-03:00', true)).toEqual(['itens[0].impostos.ibsCbs 1172']);
+  });
+
+  test('a data do cálculo é a do dhEmi, no fuso da UF: 23h30 no Amazonas ainda é o dia anterior', async () => {
+    const montar = async (local: Local, quando: string, opcoes: Partial<MontarNfeOpcoes> = {}) => {
+      const r = await montarNfe(notaRtc(local, [{ CST: '000', cClassTrib: '000001', base: '1000.00' }]), {
+        ...opcoesRtc(relogioFixo(quando)),
+        ambiente: 'producao',
+        ...opcoes,
+      });
+      if (!r.ok) throw new Error(JSON.stringify(r.ocorrencias));
+      const campo = (t: string) => new RegExp(`<${t}>([^<]*)`).exec(r.valor.xml)?.[1];
+      return [campo('dhEmi'), campo('pCBS'), campo('vNFTot')];
+    };
+    const am = LOCAIS.AM;
+    expect(await montar(am, '2026-12-31T23:30:00-04:00')).toEqual(['2026-12-31T23:30:00-04:00', '0.90', '1000.00']);
+    expect(await montar(am, '2027-01-01T00:00:00-04:00')).toEqual(['2027-01-01T00:00:00-04:00', '10.40', '1105.00']);
+    // O mesmo instante em São Paulo já é janeiro.
+    expect(await montar(LOCAIS.SP, '2026-12-31T23:30:00-04:00')).toEqual([
+      '2027-01-01T00:30:00-03:00',
+      '10.40',
+      '1105.00',
+    ]);
+    // O fuso informado no montarNfe vale para o dhEmi e para o cálculo.
+    expect(await montar(am, '2026-12-31T23:30:00-04:00', { deslocamentoMin: -180 })).toEqual([
+      '2027-01-01T00:30:00-03:00',
+      '10.40',
+      '1105.00',
+    ]);
+  });
+
+  test('o fuso do pedido prevalece sobre o da calculadora, para a alíquota não divergir do total', async () => {
+    const quando = relogioFixo('2026-12-31T23:30:00-04:00');
+    const brasilia = calculadoraIbsCbs({ dataset, deslocamentoMin: -180 });
+    const r = await montarNfe(notaRtc(LOCAIS.AM, [{ CST: '000', cClassTrib: '000001', base: '1000.00' }]), {
+      ...opcoesRtc(quando, brasilia),
+      ambiente: 'producao',
+    });
+    expect(r.ok && [/<pCBS>([^<]*)/.exec(r.valor.xml)?.[1], /<vNFTot>([^<]*)/.exec(r.valor.xml)?.[1]]).toEqual([
+      '0.90',
+      '1000.00',
+    ]);
+    // Pedido sem fuso, de quem chama a calculadora direto: vale a opção, e Brasília sem ela.
+    const em = quando.agora();
+    const direto = async (deslocamentoMin?: number) => {
+      const calc = calculadoraIbsCbs({ dataset, ...(deslocamentoMin === undefined ? {} : { deslocamentoMin }) });
+      const pedido = nota({ fatoGerador: em, emissao: em, ambiente: 'producao' });
+      return (await calc.calcular({ nota: pedido, itens: [item()] })).itens[0]?.IBSCBS.gIBSCBS?.gCBS.pCBS;
+    };
+    expect([await direto(), await direto(-180), await direto(-240)]).toEqual(['10.40', '10.40', '0.90']);
   });
 
   test('regime do IBS e da CBS e inscrição na Suframa do emitente chegam às regras', async () => {
