@@ -115,16 +115,20 @@ No documento impresso antes da autorização (NFC-e e MDF-e off-line, formulári
 
 Quando falta uma ação num documento impresso antes da autorização, segure-o até ela acontecer. Mais de 30 rejeições iguais do mesmo documento podem bloquear todas as emissões do emitente por até uma hora (MOC 7.0 Anexo I, item 4.3.1; MOC MDF-e, item 8.2). Com `registrarRecusa` e `recusaRecente` [no store](store-sql.md#lembrar-recusas-opcional), o `retomarPendentes` se contém sozinho: depois de 10 rejeições, tenta o documento a cada 8 horas, o que dá até 30 envios em 168 horas, e conta as esperas em `adiadas`. O serviço paralisado (108 e 109) não entra nessa conta. `emitir` e `retomar(ref)` enviam na hora, então os cliques somam. Sem os dois métodos no store, a retomada repete de hora em hora e passa das 30 em pouco mais de um dia.
 
-Nesses documentos, segurar continua melhor, porque avisa quem resolve e não gasta tentativas. Se um envio deles ficou sem resposta, consulte a chave antes de segurar. Em emissão normal, na SVC e na NFS-e, o `pendente` quer dizer que um envio anterior ainda pode ser autorizado: avise quem resolve, mas deixe a retomada consultar. Não dependa do `aoAlertar` para isso: ele é chamado uma vez por gravação, e a vez pode ter ido para um 108 durante a queda. Olhe o desfecho de cada tentativa no `usarEmissor`, e também o do primeiro `emitir`:
+Nesses documentos, segurar continua melhor, porque avisa quem resolve e não gasta tentativas. Se um envio deles ficou sem resposta, consulte a chave antes de segurar. Em emissão normal, na SVC e na NFS-e, o `pendente` quer dizer que um envio anterior ainda pode ser autorizado: avise quem resolve, mas deixe a retomada consultar. Se o seu store não tem os dois métodos, passe `politica: { intervaloDepoisDoAlertaMs: 8 * 60 * 60 * 1000 }` ao `retomarPendentes`, para não repetir a mesma rejeição de hora em hora. Não dependa do `aoAlertar` para isso: ele é chamado uma vez por gravação, e a vez pode ter ido para um 108 durante a queda. Olhe o desfecho de cada tentativa no `usarEmissor`, e também o do primeiro `emitir`:
 
 ```ts
 import { type EmissorRetomavel, retomarPendentes } from 'sinete/emissor';
 
-// Só o documento impresso antes da autorização: a forma de emissão é o 35º dígito da chave.
-const ESPERAM_ACAO: Partial<Record<string, { tpEmis: string; cStat: readonly string[] }>> = {
-  nfe: { tpEmis: '2459', cStat: ['179', '203', '468', '781'] }, // NF-e e NFC-e
-  mdfe: { tpEmis: '2', cStat: ['203', '462', '528', '611', '655', '662', '671', '675', '686', '712'] },
+const ESPERAM_ACAO: Partial<Record<string, readonly string[]>> = {
+  nfe: ['164', '179', '203', '240', '257', '468', '781'], // NF-e e NFC-e
+  mdfe: ['203', '462', '528', '611', '655', '662', '671', '675', '682', '686', '712', '912', '916'],
+  nfse: ['E0038', 'E0039', 'E0119', 'E0231', 'E0289'],
 };
+// Impresso antes da autorização: a forma de emissão é o 35º dígito da chave da NF-e, da NFC-e e do MDF-e.
+const IMPRESSO_ANTES: Partial<Record<string, string>> = { nfe: '2459', mdfe: '2' };
+// Só o reenvio devolve estes: um envio anterior ainda pode valer, mesmo no documento impresso.
+const SO_NO_REENVIO = ['164', '240', '257', '682', '912', '916'];
 
 const resumo = await retomarPendentes({
   store,
@@ -133,9 +137,10 @@ const resumo = await retomarPendentes({
       fn({
         retomar: async (ref, opcoes) => {
           const d = await emissor.retomar(ref, opcoes);
-          const espera = ESPERAM_ACAO[registro.tipo];
-          if (d?.tipo === 'pendente' && d.cStat && espera?.tpEmis.includes(d.id.charAt(34)) && espera.cStat.includes(d.cStat)) {
-            await segurar(registro.tipo, ref, d.cStat);
+          if (d?.tipo === 'pendente' && d.cStat && ESPERAM_ACAO[registro.tipo]?.includes(d.cStat)) {
+            await avisarQuemResolve(registro.tipo, ref, d.cStat);
+            const impresso = IMPRESSO_ANTES[registro.tipo]?.includes(d.id.charAt(34)) ?? false;
+            if (impresso && !SO_NO_REENVIO.includes(d.cStat)) await segurar(registro.tipo, ref);
           }
           return d;
         },
@@ -147,7 +152,7 @@ const resumo = await retomarPendentes({
 // Leia `resumo.recusadas`, como no primeiro exemplo: a recusa definitiva não passa pelo `segurar`.
 ```
 
-`segurar` grava a marca e avisa quem resolve. A marca é do par `tipo` e `ref`, como no store: só pela `ref`, segurar um MDF-e seguraria também a nota de mesma `ref`. Depois da ação, tire a marca e chame `emissor.retomar(ref)`. Não espere pela execução seguinte: a retomada automática ignora a gravação com mais de `idadeMaximaMs` (3 dias por padrão), e segurar o documento não renova essa idade. Ele ficaria sem autorização e sem alerta. Os bytes continuam no store, e `retomar` funciona em qualquer idade. O prazo legal de transmissão continua correndo enquanto o documento está seguro (veja `prazoContingencia`).
+`avisarQuemResolve` avisa uma vez por documento e código, porque a retomada passa ali a cada tentativa. `segurar` grava a marca. A marca é do par `tipo` e `ref`, como no store: só pela `ref`, segurar um MDF-e seguraria também a nota de mesma `ref`. Depois da ação, tire a marca e chame `emissor.retomar(ref)`. Não espere pela execução seguinte: a retomada automática ignora a gravação com mais de `idadeMaximaMs` (3 dias por padrão), e segurar o documento não renova essa idade. Ele ficaria sem autorização e sem alerta. Os bytes continuam no store, e `retomar` funciona em qualquer idade. O prazo legal de transmissão continua correndo enquanto o documento está seguro (veja `prazoContingencia`).
 
 Se o erro está no próprio documento (a chave errada de uma NF-e da carga, por exemplo, ou o 999 que se repete), a retomada nunca vai resolver. A recusa que não é da nota, como o 203 no reenvio de um envio sem resposta, também prende o número até a causa ser resolvida. Enquanto houver bytes gravados, `emitir` reenvia esses bytes e ignora a entrada corrigida. O desfecho diz isso com `entradaIgnorada: true`: mostre a quem está emitindo que a correção não foi usada.
 
