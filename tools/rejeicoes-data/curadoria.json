@@ -636,6 +636,14 @@
     }
   },
   "adicionais": {
+    "964": {
+      "message": "Valor do ICMS com retenção difere do calculado. [nItem:999]",
+      "doc": "nt2023001",
+      "rule": "N41-20",
+      "modelos": ["55"],
+      "effect": "rejeicao",
+      "outras": [{ "rule": "N41-10" }]
+    },
     "114": {
       "message": "SVC não ativada para a SEFAZ do Emitente",
       "doc": "nt2013007",

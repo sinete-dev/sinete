@@ -135,6 +135,15 @@
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=b4h3Pi+Helo=",
       "file": "NT2013.007_v1.03.pdf",
       "sha256": "e8d4e4f4b31a1e8c3d6b5ad33e94a387e22a78273009cdc8bceda70458d14d83"
+    },
+    {
+      "id": "nt2023001",
+      "title": "NT 2023.001: Tributação Monofásica sobre Combustíveis",
+      "versao": "1.60",
+      "citation": "NT 2023.001 v1.60",
+      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=FZn7+YawPY4=",
+      "file": "NT2023.001_v1.60.pdf",
+      "sha256": "2b18d99fdb4989a12044cd491c176a2199ab19bb2462406a6ac03376b7701fe5"
     }
   ]
 }
