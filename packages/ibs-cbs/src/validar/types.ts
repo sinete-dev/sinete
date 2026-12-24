@@ -85,7 +85,7 @@ export interface DescricaoDaRegra {
   /** Descrição curta do que a regra confere. */
   readonly titulo: string;
   readonly modelos: readonly Modelo[];
-  /** Uma ou mais janelas: a primeira que casar com o CRT vale. */
+  /** Uma ou mais janelas: a primeira que casar com o CRT e com o regime do emitente vale. */
   readonly ativacao: readonly Ativacao[];
   /** `NT 2025.002 v1.61, UB35-10`. */
   readonly fonte: string;
@@ -110,9 +110,9 @@ export interface NaoImplementada {
 
 export interface RelatorioDeValidacao {
   readonly violacoes: readonly Violacao[];
-  /** Regras avaliadas (ativas na data, no ambiente, no modelo e no CRT). */
+  /** Regras avaliadas (ativas na data, no ambiente, no modelo, no CRT e no regime do emitente). */
   readonly avaliadas: readonly string[];
-  /** Regras fora da vigência de implantação na data de emissão, ou de outro modelo ou CRT. */
+  /** Regras fora da vigência de implantação na data de emissão, ou de outro modelo, CRT ou regime. */
   readonly inativas: readonly string[];
   /** Data civil de emissão usada para a implantação e para as regras que dependem do ano de emissão. */
   readonly dataDaEmissao: DataIso;

@@ -2,7 +2,7 @@
 
 A NFC-e (Nota Fiscal de Consumidor Eletrônica, modelo 65) documenta a venda ao consumidor final, inclusive com entrega a domicílio. No sinete, ela usa a mesma entrada da NF-e (Nota Fiscal Eletrônica), `DadosNfe`, com `modelo: '65'`. É montada pelo mesmo `montarNfe` e transmitida pelo mesmo `criarEmissorNfe`. O que muda são as regras de montagem, o QR Code no grupo de informações suplementares do XML (`infNFeSupl`) e o DANFC-e, documento auxiliar da NFC-e, em bobina.
 
-As regras implementadas vêm do Manual de Orientação do Contribuinte (MOC) 7.0, Anexo I, nas regras de aplicação obrigatória para o modelo 65; da Nota Técnica (NT) 2023.002 v1.01, sobre emitente pessoa física; da NT 2025.001 v1.03, sobre QR Code versão 3 e pagamentos; e da NT 2025.002 v1.51, sobre a reforma tributária. O leiaute do QR Code segue o Manual de Padrões Técnicos do DANFE NFC-e e QR Code, versão 6.0.
+As regras implementadas vêm do Manual de Orientação do Contribuinte (MOC) 7.0, Anexo I, nas regras de aplicação obrigatória para o modelo 65; da Nota Técnica (NT) 2023.002 v1.02, sobre emitente pessoa física; da NT 2025.001 v1.03, sobre QR Code versão 3 e pagamentos; e da NT 2025.002 v1.61, sobre a reforma tributária. O leiaute do QR Code segue o Manual de Padrões Técnicos do DANFE NFC-e e QR Code, versão 6.1.
 
 ## Emitir
 

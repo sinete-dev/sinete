@@ -31,9 +31,13 @@ switch (d.tipo) {
 - **Sem resposta, 573 ou 580.** O pedido que não teve resposta, ou que voltou com 573 (duplicidade de evento) ou 580 (o evento exige uma NF-e autorizada, resposta que também pode ocorrer para uma nota já cancelada), pode ter sido registrado. Nesses casos, o emissor consulta a chave e só devolve `registrado`, com `recuperado: true`, se encontrar o evento de cancelamento correspondente. Os códigos são do Manual de Orientação do Contribuinte (MOC) 7.0, Anexo I. Nenhum dos dois comprova sozinho o cancelamento: 573 indica duplicidade, e 580 indica que a situação da nota não atende à exigência do evento.
 - **Justificativa.** O campo `xJust` deve ter de 15 a 255 caracteres, conforme o tipo `TJust` do schema XML do evento, no Pacote de Liberação (PL) PL_010d. Ao montar um novo pedido, o cliente rejeita uma justificativa fora desses limites com `ErroDeValidacao`, antes do envio.
 - **Autorizador.** O pedido vai ao autorizador identificado pela chave. A nota autorizada em contingência pela SVC (SEFAZ Virtual de Contingência), com `tpEmis` (tipo de emissão) 6 ou 7, é cancelada na SVC que a autorizou, mesmo que o serviço do estado já tenha voltado ao normal (Nota Técnica 2013.007).
-- **Prazo.** A rejeição 501 indica que o prazo de cancelamento previsto na legislação foi ultrapassado (MOC 7.0, Anexo I). Se a SEFAZ devolver esse código, o desfecho será `recusado`; o sinete não confere o prazo antes do envio.
+- **Prazo.** A rejeição 501 indica que o prazo de cancelamento foi ultrapassado. A regra geral é de 24 horas depois da autorização (MOC 7.0, Visão Geral, regra 2P12-14). Na NFC-e, a NT 2018.004 v1.00 traz 30 minutos na mesma regra. A legislação do estado pode mudar o prazo, então confira o da sua UF. Se a SEFAZ devolver esse código, o desfecho será `recusado`; o sinete não confere o prazo antes do envio.
 
 `pdfCancelado(nfeProc, procEventoNFe)` gera o DANFE (Documento Auxiliar da NF-e) com a marca "CANCELADA" e o protocolo do evento. Se o evento for de outra nota, o método lança um erro, e você decide se mantém o PDF antigo. A aplicação é responsável por guardar o PDF e o evento.
+
+### NFC-e emitida em duplicidade
+
+Quando a venda ficou com duas NFC-e autorizadas, porque a primeira não teve resposta e outra foi emitida no lugar, a primeira pode ser cancelada por substituição (evento 110112) em até 168 horas da autorização dela, com a chave da que ficou valendo (MOC 7.0, Visão Geral, regra 2P12-18). A UF pode reduzir o prazo. O emissor não tem esse método: use `emissor.cliente.cancelarPorSubstituicao`, com a nota substituta em `chNFeRef`. Fora do prazo, a resposta também é 501.
 
 ## MDF-e
 

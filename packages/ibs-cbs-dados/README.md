@@ -2,7 +2,7 @@
 
 Dados oficiais do IBS e da CBS, versionados e com proveniência: CST, cClassTrib (tratamentos, reduções, alíquotas fixas, vínculo com cada DF-e, fundamentação na LC 214/2025, tudo com vigência), cCredPres, expressões de cálculo, aplicabilidade de NCM e NBS por anexo, atores, tipos de DF-e, redutor de compras governamentais e transferência da CBS. Extraído do SQLite da Calculadora offline da RFB e do IT 2025.002, fixados por hash (ADR 0007); o redutor de compras governamentais vem da resolução do Senado (39,7% em 2027, Resolução 61/2026), e ano sem redutor fixado fica fora da tabela. Puro: roda em Node, Bun, Deno e no browser.
 
-Status: pré-alfa, API instável até a 1.0.
+Status: 0.x, com mudanças de API possíveis até a 1.0.
 
 ```ts
 import { datasetEmbarcado } from '@sinete/ibs-cbs-dados/embarcado';

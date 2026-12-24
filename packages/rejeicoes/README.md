@@ -2,7 +2,7 @@
 
 Catálogo versionado das rejeições e denegações da SEFAZ para NF-e e NFC-e: código (`cStat` de 3 ou 4 dígitos), mensagem oficial, modelos, regra de validação de origem, categoria e, nos códigos mais comuns, causa provável e correção. Sem dependências além do `@sinete/core` e sem API de runtime: roda em Node (`^20.19.0 || >=22.12.0`), Bun, Deno e no browser.
 
-Status: pré-alfa, API instável até a 1.0.
+Status: 0.x, com mudanças de API possíveis até a 1.0.
 
 ```ts
 import { criarRecusado } from '@sinete/core';

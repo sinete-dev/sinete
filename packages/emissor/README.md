@@ -2,7 +2,7 @@
 
 A camada que emite, retoma e cancela DF-e com estado entre chamadas: os bytes assinados gravados antes do envio, a trava entre processos, a política do que fazer com os bytes depois de cada resposta da SEFAZ, a retomada automática, o cancelamento com recuperação e o pool de emissores por certificado. Um emissor por documento, cada um no seu subpath: `@sinete/emissor/nfe`, `/mdfe` e `/nfse`.
 
-Status: pré-alfa, 0.x, a camada mais nova do sinete; a API muda enquanto o primeiro integrador migra para ela. Testado contra o `@sinete/sefaz-sim` por HTTPS com mTLS, nunca contra a SEFAZ real (os serviços que ele usa foram, na NF-e: veja o `@sinete/nfe`). A fronteira com os pacotes de documento está no [ADR 0010](../../docs/adr/0010-fronteira-emissor.md).
+Status: 0.x, com mudanças de API possíveis até a 1.0. É a camada mais nova do sinete, testada contra o `@sinete/sefaz-sim` por HTTPS com mTLS. O que já roda em produção e em homologação está no [estado do projeto](../../README.md#estado-do-projeto). A fronteira com os pacotes de documento está no [ADR 0010](../../docs/adr/0010-fronteira-emissor.md).
 
 ```sh
 npm i @sinete/emissor @sinete/nfe        # ou @sinete/mdfe, @sinete/nfse; o guarda-chuva `sinete` traz tudo
