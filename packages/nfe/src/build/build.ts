@@ -94,6 +94,7 @@ import {
   parametrosQrCode,
   urlsNfce,
 } from './nfce.ts';
+import { conferirOrigemIbsCbs, devolveOperacao, podeSeguirOrigem } from './origem.ts';
 import { camposForaDoPl, escolherPl, tipoDoImposto } from './pl.ts';
 import { referencias } from './referencias.ts';
 import {
@@ -261,6 +262,11 @@ export interface AvisoNfe {
    * `cobranca_difere_do_total`: IBS, CBS ou IS somam no `vNFTot`, e o valor da `cobranca` é outro. Pode estar certo
    * (entrada, cobrança parcial, retenção): nenhuma regra da SEFAZ liga os dois. Confira se a cobrança deixou os tributos
    * de fora.
+   *
+   * `devolucao_sem_origem`: devolução ou retorno emitido a partir de 01/01/2027 sem `DadosNfe.origemIbsCbs`. As alíquotas
+   * de IBS e CBS são as do fato gerador e do regime de quem emite, e podem não ser as da operação original. Com grupo
+   * pronto, as alíquotas são as informadas, mas a soma dos tributos no `vItem` e no `vNFTot` segue a data e o regime de
+   * quem emite: o aviso vem também no complemento e nas outras notas que aceitam `origemIbsCbs`.
    */
   readonly code:
     | 'icms_sem_ibs_cbs'
@@ -268,7 +274,8 @@ export interface AvisoNfe {
     | 'icms_com_ibs_cbs_diferido'
     | 'icms_com_ibs_deduzido'
     | 'credito_presumido_a_conferir'
-    | 'cobranca_difere_do_total';
+    | 'cobranca_difere_do_total'
+    | 'devolucao_sem_origem';
   readonly mensagem: string;
   /** Números dos itens (`nItem`). Vazio quando o aviso é da nota inteira. */
   readonly itens: readonly number[];
@@ -866,8 +873,12 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   const offset = opcoes.deslocamentoMin ?? deslocamentoDaUf(emitUf);
   const agora = opcoes.tempo.emissao.agora();
   // Um instante de fato gerador por montagem: o mesmo vai para a calculadora e para a regra de composição do vItem.
-  const fatoGerador = opcoes.tempo.fatoGerador.agora();
-  const regimeDaVirada = exigirRegimeDaVirada(opcoes.regimeDaVirada);
+  const fatoDaNota = opcoes.tempo.fatoGerador.agora();
+  const regimeDoEmitente = exigirRegimeDaVirada(opcoes.regimeDaVirada);
+  // A devolução e as outras notas que repetem a origem seguem a data e o regime dela (LC 214/2025, art. 17).
+  const origem = conferirOrigemIbsCbs(entrada, issues);
+  const fatoGerador = origem?.fatoGerador ?? fatoDaNota;
+  const regimeDaVirada = origem?.regime ?? regimeDoEmitente;
   // O ponto único de quando IBS e CBS são cobrados na nota: decide o vItem, o vNFTot e a base do ICMS. O regime da
   // virada decide a CBS e o IBS. O vIS, quando informado, segue a data da NT.
   // O dia é o do fuso do dhEmi, o mesmo que a calculadora recebe: o total e a alíquota não podem ler dias diferentes.
@@ -1343,7 +1354,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   conferirTextosDaEntrada(entrada, pl.infNFe as ComplexType, issues, new Set(substituidos));
   // Nota sem IE do emitente (NT 2026.007, ADR 0012): conferida antes de parar nas ocorrências dos itens, para todas as
   // violações voltarem juntas.
-  exclusivoIbsCbs(entrada, { nfce, dhEmi, instantes: [agora, fatoGerador] }, issues);
+  exclusivoIbsCbs(entrada, { nfce, dhEmi, instantes: [agora, fatoDaNota] }, issues);
   if (!issues.empty) return { ok: false, ocorrencias: issues.classificadas };
 
   // Totais (grupo W)
@@ -1351,17 +1362,23 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     .map((m) => (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS)
     .filter((g): g is TTribNFe => g !== undefined);
   // Grupo pronto, calculadora de fora ou alíquota informada: com as do outro regime, o total sairia sem o tributo destacado.
-  if (finNFeIn === '1') {
+  // A nota que pode repetir as alíquotas da origem e não a informa só é acusada com a CBS de 2027 num regime que não soma.
+  const semSaberDaOrigem = origem === undefined && podeSeguirOrigem(entrada);
+  if (!semSaberDaOrigem || !somaTributosNoItem) {
     itens.forEach((m, n) => {
       const g = (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS;
       const pronto = entrada.itens[n]?.impostos.ibsCbs?.grupo !== undefined;
-      const diverge =
-        g === undefined ? [] : aliquotasDeOutroRegime(g, diaDoFato, regimeDaVirada, entrada.gCompraGov !== undefined);
+      const soCbs = semSaberDaOrigem || entrada.gCompraGov !== undefined;
+      const diverge = g === undefined ? [] : aliquotasDeOutroRegime(g, diaDoFato, regimeDaVirada, soCbs);
       if (diverge.length > 0)
         issues.add(
           `itens[${n}].impostos.ibsCbs${pronto ? '.grupo' : ''}`,
           'ibscbs_regime_divergente',
-          `grupo com ${diverge.join(', ')} numa nota de ${diaDoFato} no regime '${regimeDaVirada}'; escolha em regimeDaVirada o regime com que o grupo foi calculado, ou faça a calculadora seguir nota.regimeDaVirada`,
+          `grupo com ${diverge.join(', ')} numa nota de ${diaDoFato} no regime '${regimeDaVirada}'; ${
+            podeSeguirOrigem(entrada)
+              ? 'informe em origemIbsCbs a data e o regime da nota de origem'
+              : 'escolha em regimeDaVirada o regime com que o grupo foi calculado'
+          }, ou faça a calculadora seguir nota.regimeDaVirada`,
         );
     });
     if (!issues.empty) return { ok: false, ocorrencias: issues.classificadas };
@@ -1402,6 +1419,22 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       mensagem:
         'a base do ICMS foi calculada sem IBS e CBS; confira a regra do seu estado e informe ibsCbsNaBaseDoIcms (true ou false)',
       itens: comBaseCalculada.map(nItemDe),
+    });
+  // Sem a origem, o item calculado sai com a alíquota da data. O de grupo pronto traz a de quem integra, mas o total soma
+  // ou não os tributos pela data: também no complemento e nas outras notas que podem repetir a origem.
+  const semOrigem =
+    origem !== undefined || dhEmi.slice(0, 10) < reforma.vItemSomaTributosDesde
+      ? []
+      : itens.filter((m, n) => {
+          const ibsCbs = entrada.itens[n]?.impostos.ibsCbs;
+          if (ibsCbs?.grupo === undefined) return ibsCbs !== undefined && devolveOperacao(entrada);
+          return podeSeguirOrigem(entrada) && ibsCbsNoTotal(ibsCbs.grupo, m.faturamentoDireto)?.isZero() === false;
+        });
+  if (semOrigem.length > 0)
+    avisos.push({
+      code: 'devolucao_sem_origem',
+      mensagem: `nota sem a data e o regime da operação de origem: as alíquotas calculadas e a soma de IBS e CBS no total seguem o fato gerador de ${diaDoFato}, e têm de ser as da operação original; informe origemIbsCbs`,
+      itens: semOrigem.map(nItemDe),
     });
   if (comDiferido.length > 0)
     avisos.push({
@@ -1692,7 +1725,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   // e a YA09-10, na NFC-e em produção desde 14/12/2026. Os dois só divergem com fato gerador a partir de 2027, quando o
   // vItem passa a somar IBS, CBS e IS.
   const aPagar = temReforma ? vNFTot : vNF;
-  const cobrado = somaTributosNoItem && !aPagar.eq(vNF) ? cobrancaDivergente(cobr, aPagar) : undefined;
+  const cobrado = somaIsNoItem && !aPagar.eq(vNF) ? cobrancaDivergente(cobr, aPagar) : undefined;
   if (cobrado !== undefined)
     avisos.push({
       code: 'cobranca_difere_do_total',

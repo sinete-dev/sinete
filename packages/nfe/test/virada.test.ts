@@ -12,6 +12,7 @@ import { DEST_CONTRIBUINTE, item, nota, opcoes } from './helpers/nota.ts';
 import { LOCAIS, notaRtc, opcoesRtc } from './rtc/helpers.ts';
 
 type Regime = RegimeDaVirada | undefined;
+const CHAVE_REF = '35261211222333000181550010000001231123456780';
 const REGIMES: readonly Regime[] = [undefined, '2026', '2027', 'misto'];
 const CLASSIFICACAO = { classificacao: { CST: '000', cClassTrib: '000001', vBC: '1000.00' } };
 
@@ -66,6 +67,14 @@ function resumo({ infNFe, virada }: NfeMontada) {
     vNFTot: infNFe.total.vNFTot,
     recusas: virada?.recusasPelaNt.map((r) => r.cStat),
   };
+}
+
+/** A nota de um item com o grupo pronto, calculado no regime. */
+async function pronta(modelo: '55' | '65', regime: RegimeDaVirada, extra: Partial<DadosNfe> = {}): Promise<DadosNfe> {
+  const r = await montar(comIbsCbs(modelo), '2027-01-15T10:00:00', regime);
+  const grupo = (r.infNFe.det[0] as unknown as { imposto: { IBSCBS: never } }).imposto.IBSCBS;
+  const d = comIbsCbs(modelo, extra);
+  return { ...d, itens: d.itens.map((i) => ({ ...i, impostos: { ...i.impostos, ibsCbs: { grupo } } })) };
 }
 
 const TOTAL = { '2026': '1000.00', '2027': '1105.00', misto: '1000.00' } as const;
@@ -136,7 +145,7 @@ test('devolução em janeiro de nota de 2026: segue o regime, e a NT não recusa
     finNFe: '4',
     natOp: 'DEVOLUCAO',
     destinatario: DEST_CONTRIBUINTE,
-    NFref: [{ refNFe: '35261211222333000181550010000001231123456784' }],
+    referenciadas: [{ refNFe: CHAVE_REF }],
     pagamento: { detPag: [{ tPag: '90', vPag: '0' }] },
   } as Partial<DadosNfe>);
   const itens = devolucao.itens.map((i) => ({ ...i, produto: { ...i.produto, CFOP: '5202' } }));
@@ -167,13 +176,6 @@ describe('nota off-line que atravessa a virada', () => {
 
 describe('grupo pronto e Imposto Seletivo', () => {
   /** Grupo IBSCBS que outro sistema calcularia, tirado de uma nota no regime dado. */
-  async function pronta(modelo: '55' | '65', regime: RegimeDaVirada, extra: Partial<DadosNfe> = {}): Promise<DadosNfe> {
-    const r = await montar(comIbsCbs(modelo), '2027-01-15T10:00:00', regime);
-    const grupo = (r.infNFe.det[0] as unknown as { imposto: { IBSCBS: never } }).imposto.IBSCBS;
-    const d = comIbsCbs(modelo, extra);
-    return { ...d, itens: d.itens.map((i) => ({ ...i, impostos: { ...i.impostos, ibsCbs: { grupo } } })) };
-  }
-
   test('com as alíquotas do regime escolhido, passa e sai como não conferido', async () => {
     for (const [regime, esperado] of Object.entries(NO_PERIODO)) {
       const r = await montar(
@@ -225,11 +227,39 @@ describe('grupo pronto e Imposto Seletivo', () => {
       finNFe: '4',
       natOp: 'DEVOLUCAO',
       destinatario: DEST_CONTRIBUINTE,
-      NFref: [{ refNFe: '35261211222333000181550010000001231123456784' }],
+      referenciadas: [{ refNFe: CHAVE_REF }],
       pagamento: { detPag: [{ tPag: '90', vPag: '0' }] },
     } as Partial<DadosNfe>);
     const itens = devolucao.itens.map((i) => ({ ...i, produto: { ...i.produto, CFOP: '5202' } }));
     expect(resumo(await montar({ ...devolucao, itens }, '2027-01-15T10:00:00', '2027')).p).toEqual(DE_2026.p);
+
+    // Sem a origem, o total soma tributos que a compra não cobrou: a nota avisa. Com ela, repete o total da compra.
+    for (const [quando, regime] of [
+      ['2027-01-15T10:00:00', '2027'],
+      ['2027-03-15T10:00:00', undefined],
+    ] as const)
+      for (const finNFe of ['4', '2'] as const) {
+        const d = { ...devolucao, finNFe, itens };
+        const sem = await montar(d, quando, regime, { ibsCbsNaBaseDoIcms: false });
+        expect(sem.infNFe.total.vNFTot).toBe('1010.00');
+        expect(sem.avisos?.map((a) => [a.code, a.itens])).toEqual([['devolucao_sem_origem', [1]]]);
+        const origemIbsCbs = { fatoGerador: '2027-01-10', regime: '2026' } as const;
+        const com = await montar({ ...d, origemIbsCbs }, quando, regime);
+        expect(com.infNFe.total.vNFTot).toBe('1000.00');
+        expect(com.avisos).toBeUndefined();
+      }
+  });
+
+  test('a recusa do grupo de outro regime só manda informar a origem na nota que a aceita', async () => {
+    const recusa = async (extra: Partial<DadosNfe>, erro: RegExp): Promise<void> => {
+      const d = await pronta('55', '2027', { destinatario: DEST_CONTRIBUINTE, ...extra });
+      await expect(montar(d, '2027-01-15T10:00:00', '2026')).rejects.toThrow(erro);
+    };
+    await recusa({ finNFe: '2', referenciadas: [{ refNFe: CHAVE_REF }] }, /ibscbs_regime_divergente.*origemIbsCbs/);
+    await recusa({ finNFe: '3' }, /ibscbs_regime_divergente.*escolha em regimeDaVirada/);
+    // No regime que soma, a nota que não repete origem também é comparada: o total sairia fora dos dois regimes.
+    const ajuste = await pronta('55', '2026', { destinatario: DEST_CONTRIBUINTE, finNFe: '3' });
+    await expect(montar(ajuste, '2027-01-15T10:00:00', '2027')).rejects.toThrow(/ibscbs_regime_divergente/);
   });
 
   test('na compra do estado com o regime de 2027, o IBS de 0,1% da UF é da redistribuição', async () => {
@@ -247,6 +277,35 @@ describe('grupo pronto e Imposto Seletivo', () => {
     });
     const r = await montar({ ...d, itens } as unknown as DadosNfe, '2027-01-15T10:00:00', '2027');
     expect(resumo(r).p).toEqual([10.4, 0.1, 0]);
+  });
+
+  test('complementar, débito e devolução com o grupo de 2027 num regime que não soma: a montagem recusa', async () => {
+    for (const extra of [
+      { finNFe: '2' },
+      { finNFe: '6', tpNFDebito: '04' },
+      { finNFe: '4', pagamento: { detPag: [{ tPag: '90', vPag: '0' }] } },
+    ]) {
+      const d = await pronta('55', '2027', {
+        ...extra,
+        destinatario: DEST_CONTRIBUINTE,
+        referenciadas: [{ refNFe: CHAVE_REF }],
+      } as Partial<DadosNfe>);
+      for (const regime of ['2026', 'misto'] as const)
+        await expect(montar(d, '2027-01-15T10:00:00', regime)).rejects.toThrow(/ibscbs_regime_divergente/);
+    }
+  });
+
+  test('devolução e complemento repetem o IBS da origem, de 2026 ou do misto, nos regimes que não somam', async () => {
+    for (const origem of ['2026', 'misto'] as const)
+      for (const extra of [{ finNFe: '2' }, { finNFe: '4', pagamento: { detPag: [{ tPag: '90', vPag: '0' }] } }]) {
+        const d = await pronta('55', origem, {
+          ...extra,
+          destinatario: DEST_CONTRIBUINTE,
+          referenciadas: [{ refNFe: CHAVE_REF }],
+        } as Partial<DadosNfe>);
+        for (const regime of ['2026', 'misto'] as const)
+          expect((await montar(d, '2027-01-15T10:00:00', regime)).infNFe.total.vNFTot).toBe('1000.00');
+      }
   });
 
   test('o vIS informado soma no total nos três regimes', async () => {
@@ -269,6 +328,123 @@ test('operação de fevereiro emitida em março: vale o regime, e a recusa da NT
     const r = await montar(comIbsCbs('55'), '2027-03-01T08:00:00', regime as RegimeDaVirada, { tempo });
     expect(resumo(r)).toEqual(esperado);
   }
+});
+
+test('nota de fevereiro para operação de março: alíquotas de 2027 nos três regimes, sem recusa', async () => {
+  const tempo = contextoDeTempo({
+    emissao: relogioFixo('2027-02-26T10:00:00-03:00'),
+    fatoGerador: relogioFixo('2027-03-01T10:00:00-03:00'),
+  });
+  for (const regime of REGIMES) {
+    expect(resumo(await montar(comIbsCbs('55'), '2027-02-26T10:00:00', regime, { tempo }))).toEqual({
+      ...DE_2027,
+      recusas: [],
+    });
+  }
+});
+
+test('nota de janeiro para operação de dezembro: valem as alíquotas de 2026, e o regime de 2026 a monta', async () => {
+  const tempo = contextoDeTempo({
+    emissao: relogioFixo('2027-01-02T10:00:00-03:00'),
+    fatoGerador: relogioFixo('2026-12-31T10:00:00-03:00'),
+  });
+  expect(resumo(await montar(comIbsCbs('55'), '2027-01-02T10:00:00', '2026', { tempo }))).toEqual(NO_PERIODO['2026']);
+  // A NT confere pela emissão, e o cálculo segue o fato gerador: com o IBS ou a CBS de 2027 a conta não fecha.
+  for (const regime of ['2027', 'misto'] as const)
+    await expect(montar(comIbsCbs('55'), '2027-01-02T10:00:00', regime, { tempo })).rejects.toThrow(/UB18-10/);
+});
+
+describe('devolução e retorno seguem a nota de origem (origemIbsCbs)', () => {
+  const SEM_PAGAMENTO = { detPag: [{ tPag: '90', vPag: '0' }] };
+  const DEVOLUCAO = { finNFe: '4', pagamento: SEM_PAGAMENTO };
+  const RETORNO_TOTAL = { finNFe: '5', tpNFCredito: '03', pagamento: SEM_PAGAMENTO };
+  const RETORNO_PARCIAL = { finNFe: '5', tpNFCredito: '06', pagamento: SEM_PAGAMENTO };
+  const TODOS = ['2026', '2027', 'misto'] as const;
+  const devolver = (de: object, origemIbsCbs?: DadosNfe['origemIbsCbs']): DadosNfe =>
+    comIbsCbs('55', {
+      ...de,
+      destinatario: DEST_CONTRIBUINTE,
+      referenciadas: [{ refNFe: CHAVE_REF }],
+      ...(origemIbsCbs ? { origemIbsCbs } : {}),
+    } as Partial<DadosNfe>);
+  const semRecusa = (r: RegimeDaVirada): object => ({ ...NO_PERIODO[r], recusas: [] });
+
+  for (const [nome, tipo] of Object.entries({ DEVOLUCAO, RETORNO_TOTAL, RETORNO_PARCIAL }))
+    test(`${nome}: origem em cada regime, emitida em cada regime, em janeiro e em março`, async () => {
+      for (const origem of TODOS)
+        for (const emitente of TODOS) {
+          const d = devolver(tipo, { fatoGerador: '2027-01-10', regime: origem });
+          const janeiro = await montar(d, '2027-01-20T10:00:00', emitente);
+          expect(resumo(janeiro)).toEqual(semRecusa(origem) as never);
+          expect(janeiro.virada?.regime).toBe(origem);
+          expect(resumo(await montar(d, '2027-03-15T10:00:00', emitente))).toEqual(semRecusa(origem) as never);
+        }
+    });
+
+  test('devolução parcial: as alíquotas da origem sobre a parte devolvida', async () => {
+    const d = devolver(DEVOLUCAO, { fatoGerador: '2027-01-10', regime: '2027' });
+    const itens = d.itens.map((i) => ({
+      ...i,
+      produto: { ...i.produto, qCom: '0.4' },
+      impostos: { ...i.impostos, ibsCbs: { classificacao: { CST: '000', cClassTrib: '000001', vBC: '400.00' } } },
+    }));
+    const r = await montar({ ...d, itens } as DadosNfe, '2027-01-20T10:00:00', '2026');
+    expect(resumo(r)).toEqual({ p: [10.4, 0.05, 0.05], vItem: '442.00', vNF: '400.00', vNFTot: '442.00', recusas: [] });
+  });
+
+  test('grupo pronto da origem: passa com o regime dela e é recusado com outro', async () => {
+    for (const regime of TODOS) {
+      const base = await pronta('55', regime, {
+        ...DEVOLUCAO,
+        destinatario: DEST_CONTRIBUINTE,
+        referenciadas: [{ refNFe: CHAVE_REF }],
+      } as Partial<DadosNfe>);
+      for (const outro of TODOS) {
+        const d = { ...base, origemIbsCbs: { fatoGerador: '2027-01-10', regime: outro } } as DadosNfe;
+        const r = montar(d, '2027-01-20T10:00:00', '2026');
+        if (outro === regime) expect((await r).infNFe.total.vNFTot).toBe(TOTAL[regime]);
+        else await expect(r).rejects.toThrow(/ibscbs_regime_divergente/);
+      }
+    }
+  });
+
+  test('origem de dezembro ou de março: a data basta, e o regime de quem emite não conta', async () => {
+    for (const emitente of TODOS) {
+      const dezembro = devolver(DEVOLUCAO, { fatoGerador: '2026-12-10' });
+      expect(resumo(await montar(dezembro, '2027-01-20T10:00:00', emitente))).toEqual({ ...DE_2026, recusas: [] });
+      const marco = await montar(devolver(DEVOLUCAO, { fatoGerador: '2027-03-02' }), '2027-03-15T10:00:00', emitente);
+      // Complemento de 27/02 da nota emitida em 26/02 para entrega em 01/03: a origem é posterior à emissão.
+      const complemento = devolver({ finNFe: '2' }, { fatoGerador: '2027-03-01' });
+      expect((await montar(complemento, '2027-02-27T10:00:00', emitente)).xml).toContain('<pCBS>10.4');
+      expect(resumo(marco)).toEqual({ ...DE_2027, recusas: undefined });
+    }
+  });
+
+  test('sem a origem, a devolução calculada avisa; com ela, em venda ou antes de 2027, não', async () => {
+    const codigos = async (d: DadosNfe, quando: string): Promise<unknown> =>
+      (await montar(d, quando, '2026', { ibsCbsNaBaseDoIcms: false })).avisos?.map((a) => [a.code, a.itens]);
+    const avisa = [['devolucao_sem_origem', [1]]];
+    for (const tipo of [DEVOLUCAO, RETORNO_TOTAL, RETORNO_PARCIAL])
+      for (const quando of ['2027-01-20T10:00:00', '2027-03-15T10:00:00'])
+        expect(await codigos(devolver(tipo), quando)).toEqual(avisa);
+    expect(await codigos(devolver(DEVOLUCAO, { fatoGerador: '2026-12-10' }), '2027-03-15T10:00:00')).toBeUndefined();
+    expect(await codigos(devolver({ finNFe: '2' }), '2027-01-20T10:00:00')).toBeUndefined();
+    expect(await codigos(comIbsCbs('55'), '2027-01-20T10:00:00')).toBeUndefined();
+    expect(await codigos(devolver(DEVOLUCAO), '2026-12-20T10:00:00')).toBeUndefined();
+  });
+
+  test('origem incompleta, inválida ou em nota que não a usa: ocorrência no campo', async () => {
+    const recusa = async (d: DadosNfe, erro: RegExp): Promise<void> =>
+      expect(montar(d, '2027-01-20T10:00:00', '2026')).rejects.toThrow(erro);
+    await recusa(devolver(DEVOLUCAO, { fatoGerador: '2027-01-10' }), /origemIbsCbs\.regime.*campo_obrigatorio/);
+    await recusa(devolver(DEVOLUCAO, { fatoGerador: '2027-02-30', regime: '2026' }), /origemIbsCbs\.fatoGerador/);
+    await recusa(devolver(DEVOLUCAO, { fatoGerador: '10/01/2027', regime: '2026' }), /origemIbsCbs\.fatoGerador/);
+    await recusa(devolver(DEVOLUCAO, { fatoGerador: '2027-01-10', regime: '2025' as never }), /origemIbsCbs\.regime/);
+    await recusa(
+      comIbsCbs('55', { origemIbsCbs: { fatoGerador: '2027-01-10', regime: '2026' } }),
+      /origemIbsCbs".*combinacao_invalida/,
+    );
+  });
 });
 
 test('nota sem IBS e CBS não ganha o campo virada, e regime inválido é erro de configuração', async () => {

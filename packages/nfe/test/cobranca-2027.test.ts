@@ -6,7 +6,12 @@ import { montarNfe } from '../src/index.ts';
 import { DEST_CONTRIBUINTE, item, nota, opcoes } from './helpers/nota.ts';
 
 /** Um item de 1.000,00 com 105,00 de IBS e CBS: `vNF` 1000.00 e `vNFTot` 1105.00 em março de 2027. */
-async function montar(cobranca: Cobranca | undefined, quando = '2027-03-15', ibsCbs = true): Promise<NfeMontada> {
+async function montar(
+  cobranca: Cobranca | undefined,
+  quando = '2027-03-15',
+  ibsCbs = true,
+  vIS?: string,
+): Promise<NfeMontada> {
   const b = item();
   const relogio = relogioFixo(`${quando}T10:00:00-03:00`);
   const r = await montarNfe(
@@ -19,6 +24,7 @@ async function montar(cobranca: Cobranca | undefined, quando = '2027-03-15', ibs
           impostos: {
             ...b.impostos,
             ...(ibsCbs ? { ibsCbs: { classificacao: { CST: '000', cClassTrib: '000001', vBC: '1000.00' } } } : {}),
+            ...(vIS ? { is: { CSTIS: '000', cClassTribIS: '000001', vBCIS: '1000.00', pIS: '10.0000', vIS } } : {}),
           },
         },
       ],
@@ -70,4 +76,11 @@ test('sem aviso: cobrança pelo vNFTot, com desconto na fatura, sem cobrança, s
 test('fatura pelo vNFTot e parcelas pelo vNF: o aviso traz a soma das parcelas', async () => {
   const n = await montar({ ...fatura('1105.00'), ...duplicatas('500.00', '500.00') });
   expect(n.avisos?.map((a) => a.mensagem)).toEqual([expect.stringMatching(/1000\.00.*1105\.00/)]);
+});
+
+test('em janeiro, com IBS e CBS fora do total, o IS sozinho também muda o vNFTot e avisa', async () => {
+  const n = await montar(fatura('1000.00'), '2027-01-15', true, '100.00');
+  expect(n.infNFe.total.vNFTot).toBe('1100.00');
+  expect(n.avisos?.map((a) => a.code)).toEqual(['cobranca_difere_do_total']);
+  expect((await montar(fatura('1100.00'), '2027-01-15', true, '100.00')).avisos).toBeUndefined();
 });

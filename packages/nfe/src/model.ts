@@ -16,7 +16,7 @@
  *   monofasia do IBS/CBS) entram já no tipo gerado do schema, sem tradução: o builder só os repassa.
  */
 
-import type { Uf } from '@sinete/core';
+import type { RegimeDaVirada, Uf } from '@sinete/core';
 import type {
   TCIBS_NFe,
   TIS,
@@ -1164,6 +1164,18 @@ export interface Contingencia {
   readonly xJust: string;
 }
 
+/**
+ * Nota que originou a devolução, o retorno ou o complemento, no que ela decide do IBS e da CBS. A devolução usa
+ * as alíquotas da operação original (LC 214/2025, art. 17). De 01/01 a 28/02/2027 a data não basta, porque o mesmo dia
+ * admite três regimes.
+ */
+export interface OrigemIbsCbs {
+  /** Dia do fato gerador da operação original (`AAAA-MM-DD`): o da emissão dela, se ela não informou outro. */
+  readonly fatoGerador: string;
+  /** Regime com que a nota de origem foi emitida. Obrigatório com `fatoGerador` de 01/01 a 28/02/2027. */
+  readonly regime?: RegimeDaVirada;
+}
+
 /** Entrada completa de uma NF-e. */
 export interface DadosNfe {
   /**
@@ -1181,6 +1193,12 @@ export interface DadosNfe {
   readonly finNFe?: FinNFe;
   readonly tpNFDebito?: '01' | '02' | '03' | '04' | '05' | '06' | '07' | '08' | '09';
   readonly tpNFCredito?: '01' | '02' | '03' | '04' | '05' | '06';
+  /**
+   * Devolução, retorno, complemento, multa e juros e redução de valores: data e regime da nota de origem. Decide as alíquotas de IBS e CBS e se eles
+   * somam no total, no lugar do relógio de fato gerador e de `MontarNfeOpcoes.regimeDaVirada`. Vale para a nota inteira:
+   * itens de notas de regimes diferentes vão em devoluções separadas.
+   */
+  readonly origemIbsCbs?: OrigemIbsCbs;
   /** Padrão: 3 com destinatário estrangeiro, 2 com UF de destino diferente da do emitente, 1 nos demais casos. */
   readonly idDest?: '1' | '2' | '3';
   /** Padrão: 1 na NFC-e e quando o destinatário é não contribuinte (`indIEDest` 9), 0 nos demais. */
