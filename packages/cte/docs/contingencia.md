@@ -147,10 +147,10 @@ O job só pega o que foi gravado há até 3 dias. Se a falta de acesso puder dur
 
 ### Se o off-line for recusado
 
-A carga já saiu com o DACTE dele, então não troque o número. **Só refaça o CT-e quando a recusa é do conteúdo**, como um dado errado:
+A carga já saiu com o DACTE dele, então não troque o número. **Só refaça o CT-e quando a recusa é dele, e não do serviço, e nenhum envio pode ter sido autorizado:**
 
 - **com o emissor**, é o desfecho `recusado`. O `pendente` não libera o número: veja [o off-line preso](#o-off-line-preso);
-- **com o cliente**, é a recusa do conteúdo, como a do CFOP (676). Muitas outras não servem: veja [como separar](sem-resposta.md#sem-o-emissor).
+- **com o cliente**, serve a recusa do conteúdo, como a do CFOP (676). Se todos os envios foram respondidos e [não há dúvida](sem-resposta.md#sem-o-emissor), serve também a de um dado que só outro CT-e corrige, como a NF-e cancelada (652).
 
 O MOC (Visão Geral, item 11.5.2) manda gerar o CT-e de novo com a mesma série e o mesmo número, corrigir o erro e pedir a autorização. Não podem mudar o valor, o imposto, o emitente, o tomador, o remetente, o destinatário nem a data de emissão. Passe também o código numérico da chave original, em `cCT: chave.slice(35, 43)`. Sem ele, o sinete sorteia outro, a chave muda e o DACTE que acompanha a carga deixa de valer. Com a mesma chave, imprima e entregue de novo só se a correção mudar o que está impresso.
 

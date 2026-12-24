@@ -7,29 +7,35 @@ import { prepararSimulador } from './simulador.ts';
 
 const { gerarPfx, relogio, sim } = await prepararSimulador();
 const store = criarMemoriaStore({ relogio }); // em produção, um TransmissaoStore sobre o seu banco
+const viagens = new Map<string, { chave: string; estado: string }>(); // em produção, a tabela do seu sistema
 const emissor = await criarEmissorCte({
   ...(await gerarPfx()),
   relogio, // só no simulador
   uf: 'MT',
   ambiente: 'homologacao',
   store,
-  aoDecidir: (registro, desfecho) => console.log('guardar', registro.ref, desfecho.tipo),
+  aoDecidir: ({ ref, id }, desfecho) => {
+    const cancelado = desfecho.tipo === 'autorizado' && desfecho.situacaoAtual === 'cancelado';
+    viagens.set(ref, { chave: id, estado: cancelado ? 'cancelado' : desfecho.tipo });
+    console.log('guardar', ref, desfecho.tipo);
+  },
 });
 
 async function emitirSemResposta(nCT: number, fase: 'antes' | 'depois', entrada = dados) {
   sim.injetarFalha({ tipo: 'derrubar', fase }, { servico: 'CTeRecepcaoSincV4' });
   sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'CTeConsultaV4' });
-  console.log(nCT, (await emissor.emitir(`viagem-${nCT}`, { ...entrada, nCT })).tipo);
+  const d = await emissor.emitir(`viagem-${nCT}`, { ...entrada, nCT });
+  if (d.tipo !== 'autorizado') viagens.set(`viagem-${nCT}`, { chave: d.id, estado: d.tipo }); // o aoDecidir já gravou
+  console.log(nCT, d.tipo);
 }
-
-// Em produção, duas marcas no seu banco.
-const paraCorrigir = new Map<string, { chave: string; cStat: string }>();
-const paraConferir = new Map<string, { chave: string; cStat: string }>();
 
 /** Os bytes das recusadas já saíram do store, e nenhum outro gancho avisa. Na `incerta`, o descarte falhou. */
 function registrar(resumo?: ResumoRetomada) {
   for (const { ref, id, cStat, incerta } of resumo?.recusadas ?? []) {
-    (incerta ? paraConferir : paraCorrigir).set(ref, { chave: id, cStat });
+    // Enquanto o lote rodava, o corrigido pode ter sido autorizado com a mesma ref. Fora isso, grave sempre,
+    // mesmo sem linha na tabela: o processo pode ter caído antes de gravá-la.
+    if (['autorizado', 'cancelado'].includes(viagens.get(ref)?.estado ?? '')) continue;
+    viagens.set(ref, { chave: id, estado: incerta ? 'conferir' : `recusado ${cStat}` });
   }
 }
 
@@ -70,5 +76,5 @@ const { IE, xNome, CRT, endereco } = dados.emitente;
 const outraEmpresa = { CNPJ: '11444777000161', IE, xNome, CRT, endereco };
 await emitirSemResposta(74, 'antes', { ...dados, emitente: outraEmpresa });
 await job();
-for (const [ref, { cStat }] of paraCorrigir) console.log('para corrigir:', ref, cStat);
+for (const [ref, { estado }] of viagens) console.log(ref, estado);
 await emissor.fechar();
