@@ -350,7 +350,11 @@ describe('fora da tabela 2.3', () => {
   });
 
   describe('a entrada não é fornecimento de quem a emite', () => {
-    const entrada = (CFOP: string, emitente: Emitente, ibsCbs = classificacao): Promise<ResultadoMontagemNfe> => {
+    const entrada = (
+      CFOP: string,
+      emitente: Emitente,
+      ibsCbs: IbsCbsItem = classificacao,
+    ): Promise<ResultadoMontagemNfe> => {
       const it = it1000(emitente, ibsCbs);
       const itens = [{ ...it, produto: { ...it.produto, CFOP } }];
       return montarNfe(dados(emitente, itens, { tpNF: '0' }), opcoes({ ambiente: 'producao' }, MARCO));
@@ -360,13 +364,65 @@ describe('fora da tabela 2.3', () => {
       r.ok ? avisos(r) : recusas(r).filter((x) => x.includes('ibsCbs') || x.includes('tpRegime'));
 
     test('importação do optante com a tributação regular: o IBS e a CBS dela não estão no Simples', async () => {
-      expect(doRegime(await entrada('3102', { CRT: '1' }))).toEqual([]);
-      expect(doRegime(await entrada('3102', { CRT: '2' }))).toEqual([]);
+      expect(avisos(await entrada('3102', { CRT: '1' }))).toEqual([]);
+      expect(avisos(await entrada('3102', { CRT: '2' }))).toEqual([]);
     });
 
     test('outra entrada: a NT não diz, e a nota sai com aviso', async () => {
       for (const CFOP of ['1102', '2102'])
         expect(doRegime(await entrada(CFOP, { CRT: '1' }))).toEqual(['simples_entrada_a_conferir']);
+    });
+
+    test('importação com os grupos do Simples: avisa que falta a tributação regular', async () => {
+      const soSimples: IbsCbsItem = { grupo: { ...c, gTribSN: { ...IBS_SN, ...CBS_SN } } };
+      const cbsZerada: IbsCbsItem = { grupo: { ...c, gIBSCBS: CBS_ZERO, gTribSN: CBS_SN } };
+      const r = await entrada('3102', { CRT: '1' }, soSimples);
+      expect(avisos(r)).toEqual(['simples_entrada_a_conferir', 'simples_entrada_a_conferir']);
+      expect(avisos(await entrada('3102', { CRT: '2' }, cbsZerada))).toEqual([
+        'simples_entrada_a_conferir',
+        'simples_entrada_a_conferir',
+      ]);
+    });
+
+    test('importação não pede a atividade do Simples', async () => {
+      const it = it1000({ CRT: '1' }, classificacao, false);
+      const itens = [{ ...it, produto: { ...it.produto, CFOP: '3102' } }];
+      const r = await montarNfe(dados({ CRT: '1' }, itens, { tpNF: '0' }), opcoes({ ambiente: 'producao' }, MARCO));
+      expect(avisos(r)).toEqual([]);
+    });
+
+    test('quem não informa o gTribSN segue recusado com ele, também na entrada', async () => {
+      const comSn: IbsCbsItem = { grupo: { ...c, gIBSCBS: CHEIO, gTribSN: CBS_SN } };
+      for (const e of [{ CRT: '3' }, { CRT: '1', tpRegimeIBSCBS: '1' }] as const)
+        for (const CFOP of ['1102', '3102'])
+          expect(doRegime(await entrada(CFOP, e, comSn))).toEqual([`${ITEM}.grupo.gTribSN combinacao_invalida`]);
+    });
+
+    test('CST 620 com gTribSN segue recusada na entrada', async () => {
+      const mono = { grupo: { CST: '620', cClassTrib: '620007', gTribSN: { ...IBS_SN, ...CBS_SN } } } as IbsCbsItem;
+      for (const CFOP of ['1102', '3102'])
+        expect(doRegime(await entrada(CFOP, { CRT: '1' }, mono))).toEqual([
+          `${ITEM}.grupo.gTribSN combinacao_invalida`,
+        ]);
+    });
+
+    test('nota de crédito de redução da própria venda não é entrada de terceiro: segue recusada', async () => {
+      const credito = {
+        tpNF: '0',
+        finNFe: '5',
+        tpNFCredito: '04',
+        referenciadas: [{ refNFe: CHAVE_REF }],
+      } as unknown as Partial<DadosNfe>;
+      expect(recusas(await montar({ CRT: '1' }, classificacao, MARCO, credito))).toContain(
+        `${ITEM}.classificacao campo_obrigatorio`,
+      );
+    });
+
+    test('devolução da própria exportação não é importação', async () => {
+      const it = it1000({ CRT: '1' }, classificacao);
+      const itens = [{ ...it, produto: { ...it.produto, CFOP: '3201' } }];
+      const r = await montarNfe(dados({ CRT: '1' }, itens, devolucao), opcoes({ ambiente: 'producao' }, MARCO));
+      expect(avisos(r)).toEqual(['simples_origem_divergente']);
     });
 
     test('o MEI e a combinação que não existe seguem recusados', async () => {
