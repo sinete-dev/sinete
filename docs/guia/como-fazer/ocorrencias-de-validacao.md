@@ -78,6 +78,9 @@ Na tabela, RV significa regra de validação, CST é o Código de Situação Tri
 | mesma data: um `DFeReferenciado` por item, menos na nota de débito 07, e notas devolvidas do mesmo emitente (RV VC01-60 e VC02-60) | 1326, 1193 | `combinacao_invalida` em `itens[n].DFeReferenciado` |
 | mesma data: `indRefPerda` só na nota de débito 07, com o grupo do tributo que ele estorna (RV VC04) | 1331 e 1333 a 1335 | `grupo_vedado` ou `combinacao_invalida` em `itens[n].DFeReferenciado`, ou `campo_obrigatorio` no imposto |
 | mesma data: `gPagAntecipado` do item sem repetição, de modelo 55, sem o do cabeçalho e fora da NFC-e (RV VD01 e VD03) | 1146, 1338, 1339, 1341 | `grupo_vedado` ou `combinacao_invalida` em `itens[n].gPagAntecipado` |
+| a partir de 26/04/2027 (29/03 em homologação): `gPagAntecipado` só no item da NF-e, e não mais no cabeçalho. A NFC-e não leva o grupo (NT 2025.002 v1.61, RV BC01-10) | 1290 | `grupo_vedado` em `gPagAntecipado` |
+| mesma data: `indBemMovelUsado` fora da NFC-e (RV I17c-10) | 1306 | `grupo_vedado` em `itens[n].produto.indBemMovelUsado` |
+| mesma data: na nota de débito 07, `indRefPerda` em todo documento do item, e um documento que estorne cada tributo do item (RV VC01-70, VC04-20, VC04-50 e VC04-60) | 1327, 1332, 1336, 1337 | `campo_obrigatorio` ou `combinacao_invalida` em `itens[n].DFeReferenciado` |
 | CST fora de 00, 20, 40, 41, 60 e 61 com destinatário não contribuinte, fora das exceções da regra (RV N12-70; NT 2023.001 v1.60 e NT 2023.003 v1.40) | 508 | `combinacao_invalida` em `itens[n].impostos.icms.CST` |
 | venda interestadual a consumidor final não contribuinte sem o DIFAL, fora das exceções da regra (NT 2025.002 v1.61, RV NA01-20) | 694 | `campo_obrigatorio` em `itens[n].impostos.icmsUfDest` |
 | IE do emitente `ISENTO` (RV C17-30) | 554 | `combinacao_invalida` em `emitente.IE` |

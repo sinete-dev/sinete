@@ -1225,7 +1225,10 @@ export interface DadosNfe {
     readonly tpOperGov: '1' | '2' | '3' | '4';
     readonly refDFeAnt?: readonly string[];
   };
-  /** NF-e de antecipação de pagamento, para a nota inteira. Por item, use o `gPagAntecipado` do item. */
+  /**
+   * NF-e de antecipação de pagamento, para a nota inteira. A partir de 26/04/2027 em produção (29/03 em homologação), a
+   * SEFAZ só aceita no item da NF-e: use o `gPagAntecipado` dele. A NFC-e não leva o grupo.
+   */
   readonly gPagAntecipado?: readonly string[];
   readonly emitente: Emitente;
   readonly destinatario?: Destinatario;
