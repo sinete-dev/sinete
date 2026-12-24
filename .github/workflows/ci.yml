@@ -19,16 +19,6 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    # Trava do `descartar` do emissor entre dois processos (packages/emissor/test/descartar-postgres.test.ts).
-    services:
-      postgres:
-        image: postgres:16.10-alpine
-        env:
-          POSTGRES_HOST_AUTH_METHOD: trust
-        ports: ['5432:5432']
-        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
-    env:
-      SINETE_TESTE_PG_URL: postgres://postgres@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2

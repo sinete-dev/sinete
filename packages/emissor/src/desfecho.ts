@@ -41,8 +41,8 @@ interface DesfechoBase {
   readonly id: string;
   /**
    * Só no `emitir`: já havia bytes gravados para a `ref`, e o desfecho é o deles. **A entrada passada agora não foi
-   * usada nem conferida.** Se ela tem uma correção, resolva primeiro os gravados (`retomar`, ou `descartar` quando a
-   * SEFAZ não tem o documento) e emita de novo.
+   * usada nem conferida.** Se ela tem uma correção, resolva primeiro os
+   * gravados (`retomar`) e emita de novo depois de a SEFAZ decidir.
    */
   readonly entradaIgnorada?: true;
 }
@@ -122,12 +122,6 @@ export interface DesfechoPendente<B = unknown> extends DesfechoBase {
    * `digVal`), quando a consulta não decidiu: é o que o emitente precisa ver, mais que o motivo da pendência.
    */
   readonly anterior?: { readonly cStat: string; readonly xMotivo: string };
-  /**
-   * A resposta, nesta mesma chamada, de que a SEFAZ tem o documento ou recebeu o lote dele (a duplicidade, o 103, a
-   * autorização sem o `digVal`), mesmo que a consulta ou o reenvio seguinte tenha respondido outra coisa. O
-   * `descartar` não apaga os bytes com ela.
-   */
-  readonly podeConstar?: { readonly cStat: string; readonly xMotivo: string };
   /**
    * A consulta respondeu que o documento não consta, e o `cStat` é a recusa do envio, que não basta para liberar o
    * número. Sem o campo, o `cStat` pode ser da própria consulta, e o documento pode existir.

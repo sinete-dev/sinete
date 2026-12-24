@@ -20,20 +20,13 @@ import type { CertificadoAberto } from './certificado.ts';
 import { abrirCertificado } from './certificado.ts';
 import type { ContingenciaDoPerfil, ContingenciaOpcoes, MudancaContingencia } from './contingencia.ts';
 import { criarContingencia } from './contingencia.ts';
-import { respostaALembrar } from './cstat.ts';
+import { rejeicaoComBytes } from './cstat.ts';
 import type { Desfecho, DesfechoDecidido, SituacaoPosterior, TipoDocumento } from './desfecho.ts';
 import { destinoDosBytes } from './desfecho.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
-import {
-  comMarcas,
-  evidenciaEmVigor,
-  JANELA_RECUSA_PENDENTE_MS,
-  lerRecusa,
-  resumo,
-  sequenciaDeRecusas,
-} from './recusa-pendente.ts';
+import { herdarMarca, JANELA_RECUSA_PENDENTE_MS, lerRecusa, resumo, sequenciaDeRecusas } from './recusa-pendente.ts';
 import type { EnvioOpcoes } from './sinal.ts';
-import { conferirSinal, falhaSemResposta } from './sinal.ts';
+import { conferirSinal } from './sinal.ts';
 import type { RegistroTransmissao, TransmissaoStore, Trava } from './store.ts';
 
 /** O que o perfil recebe do emissor: certificado aberto, relógio e o transporte do certificado. */
@@ -97,8 +90,6 @@ export interface PerfilDocumento<Entrada, Cliente, P = unknown, B = unknown> {
    * `pendente` com `motivo: 'sem-resposta'` e o erro `cancelado` em `causa`.
    */
   enviar(cliente: Cliente, xml: string, modo: ModoEnvio, opcoes?: EnvioOpcoes): Promise<Desfecho<P, B>>;
-  /** Consulta a SEFAZ pelo documento gravado, sem enviar. Sem ela, `descartar` lança `ErroDeConfiguracao`. */
-  situacao?(cliente: Cliente, xml: string, opcoes?: EnvioOpcoes): Promise<SituacaoNaSefaz>;
 }
 
 /**
@@ -240,59 +231,6 @@ export interface EntradaPreparada<Entrada> {
  */
 export type PrepararEntrada<Entrada> = () => Promise<EntradaPreparada<Entrada>>;
 
-/** O que a SEFAZ diz da chave gravada, para o `descartar`. */
-export interface SituacaoNaSefaz {
-  /** `indefinida`: a consulta respondeu, mas não diz se o documento está lá. */
-  readonly situacao: 'consta' | 'nao-consta' | 'indefinida';
-  readonly cStat?: string;
-  readonly xMotivo?: string;
-}
-
-export interface DescartarOpcoes extends EnvioOpcoes {
-  /** Só descarta esta gravação (`registro.gravacao`): se os bytes mudaram, devolve `undefined`. */
-  readonly gravacao?: string;
-}
-
-/**
- * Resultado do `descartar`. Em `descartado` os bytes saíram e o número está livre; `registro` é o que saiu, para quem
- * quer guardar uma cópia. Em `mantido` nada mudou:
- *
- * - `consta`: a SEFAZ tem o documento. Chame `retomar`, que guarda o que existe.
- * - `consulta-indefinida`: a resposta não diz se ele está lá (serviço parado, consumo indevido).
- * - `ultima-resposta`: a consulta não acha o documento, mas uma resposta ao envio destes bytes, em `cStat`, disse que a
- *   SEFAZ o tem (duplicidade) ou o recebeu num lote sem resultado, há menos de 24 horas. Chame `retomar`: a resposta
- *   nova decide.
- * - `sem-resposta`: a consulta falhou; o erro está em `causa`.
- * - `recente`: há um envio em curso, ou o último (feito à mão ou pela retomada), a gravação ou outro `descartar` tem
- *   menos de 5 minutos, e a consulta ainda pode não mostrar um documento recém-gravado. Tente depois.
- *
- * `motivo` pode ganhar casos em versão minor (ADR 0016): em todos, os bytes ficaram.
- */
-export type ResultadoDescarte =
-  | { readonly tipo: 'descartado'; readonly registro: RegistroTransmissao }
-  | {
-      readonly tipo: 'mantido';
-      readonly motivo: 'consta' | 'consulta-indefinida' | 'ultima-resposta' | 'sem-resposta' | 'recente';
-      readonly id: string;
-      readonly cStat?: string;
-      readonly xMotivo?: string;
-      readonly causa?: unknown;
-    };
-
-/** O emissor que descarta os bytes presos. Fora de `Emissor` para não obrigar quem implementa a interface. */
-export interface EmissorComDescarte {
-  /**
-   * Descarta os bytes gravados de `ref`, para liberar o número de um documento que a SEFAZ nunca vai aceitar (o 999 que
-   * se repete por causa da própria nota, por exemplo). Pega a trava, consulta a SEFAZ e só apaga se ela disser que o
-   * documento **não consta**. `undefined` se não há nada gravado. Não roda sozinho: quem decide é uma pessoa.
-   *
-   * Não use para um documento já impresso em contingência, que precisa ser transmitido. `ErroTravaPerdida` se
-   * a trava venceu durante a consulta, `ErroDeConfiguracao` se o store não tem `travarParado`, `registrarRecusa` e
-   * `recusaRecente`.
-   */
-  descartar(ref: string, opcoes?: DescartarOpcoes): Promise<ResultadoDescarte | undefined>;
-}
-
 export interface Emissor<Entrada, Cliente, P = unknown, B = unknown> {
   readonly tipo: TipoDocumento;
   readonly titular: IdentidadeIcp;
@@ -325,8 +263,6 @@ export interface Emissor<Entrada, Cliente, P = unknown, B = unknown> {
 }
 
 const PRAZO_PADRAO_MS = 10 * 60 * 1000;
-/** Tempo que a consulta tem para mostrar um documento recém-gravado, antes de o `descartar` confiar no "não consta". */
-const ESPERA_DO_DESCARTE_MS = 5 * 60 * 1000;
 /** MOC 7.0 Anexo I, item 4.3.1: bloqueio de até 1 hora (critério de referência, parametrizável pela UF). */
 const JANELA_RECUSA_PADRAO_MS = 60 * 60 * 1000;
 const LIMITE_RECUSA_PADRAO = 3;
@@ -424,7 +360,7 @@ function comoDivergente<P, B>(d: Desfecho<P, B>): Desfecho<P, B> {
 export async function criarEmissor<Entrada, Cliente, P, B>(
   perfil: PerfilDocumento<Entrada, Cliente, P, B>,
   opcoes: EmissorOpcoes<P, B>,
-): Promise<Emissor<Entrada, Cliente, P, B> & EmissorComDescarte> {
+): Promise<Emissor<Entrada, Cliente, P, B>> {
   const { prazoMs, renovarACadaMs } = conferirOpcoes(opcoes as EmissorOpcoes<never, never>);
   const barreira = barreiraDaRecusa(opcoes as EmissorOpcoes<never, never>);
   const { store, ambiente } = opcoes;
@@ -538,17 +474,16 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
           });
         }
         if (recusas !== undefined) {
-          const recusa = respostaALembrar(perfil.tipo, d);
+          const recusa = rejeicaoComBytes(d);
           if (recusa === undefined) return;
           // Como acima, a falha do banco aqui não muda o desfecho.
           try {
-            const { evidencia, ...rejeicao } = recusa;
-            const r = { digest: await resumo(registro.xml), ...rejeicao };
+            const r = { digest: await resumo(registro.xml), ...recusa };
             const anterior = await sequenciaDeRecusas(store, registro);
             await recusas.registrarRecusa(
               perfil.tipo,
               registro.ref,
-              comMarcas(anterior, r, evidencia, clock.agora().getTime()),
+              herdarMarca(anterior, r),
               JANELA_RECUSA_PENDENTE_MS,
             );
           } catch (e) {
@@ -584,67 +519,6 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
     };
     await aplicar(trava, registro, d, aoDecidir);
     return d;
-  }
-
-  async function descartar(ref: string, o?: DescartarOpcoes): Promise<ResultadoDescarte | undefined> {
-    if (perfil.situacao === undefined) {
-      throw new ErroDeConfiguracao(`descartar: o emissor de ${perfil.tipo} não sabe consultar o documento gravado`);
-    }
-    conferirSinal(o?.signal, 'descartar');
-    if (store.travarParado === undefined || recusas === undefined) {
-      const faltam = (['travarParado', 'registrarRecusa', 'recusaRecente'] as const).filter(
-        (m) => typeof store[m] !== 'function',
-      );
-      throw new ErroDeConfiguracao(
-        `descartar: falta no store ${faltam.join(', ')}. Sem isso, não há como saber se houve um envio agora há pouco ou se a SEFAZ já disse que tem o documento. O código está em ${GUIA_DO_STORE}`,
-        { detalhes: { faltam } },
-      );
-    }
-    const gravado = await store.ler(perfil.tipo, ref);
-    if (gravado === undefined || (o?.gravacao !== undefined && gravado.gravacao !== o.gravacao)) return undefined;
-    // Num comando só com a trava: separadas, um envio inteiro cabe entre a conferência e ela. A que não pega não conta
-    // como atividade, então quem insiste não empurra a própria espera.
-    const trava = await store.travarParado(perfil.tipo, ref, prazoMs, ESPERA_DO_DESCARTE_MS);
-    if (trava === undefined) return { tipo: 'mantido', motivo: 'recente', id: gravado.id };
-    const parar = renovando(trava);
-    try {
-      const registro = await store.ler(perfil.tipo, ref);
-      if (registro === undefined || registro.gravacao !== gravado.gravacao) return undefined;
-      const { id } = registro;
-      let s: SituacaoNaSefaz;
-      try {
-        s = await perfil.situacao(cliente(), registro.xml, o?.signal === undefined ? undefined : { signal: o.signal });
-      } catch (e) {
-        const falha = falhaSemResposta(e, o?.signal);
-        if (falha === undefined) throw e;
-        return { tipo: 'mantido', motivo: 'sem-resposta', id, causa: falha };
-      }
-      const resposta = {
-        ...(s.cStat === undefined ? {} : { cStat: s.cStat }),
-        ...(s.xMotivo === undefined ? {} : { xMotivo: s.xMotivo }),
-      };
-      if (s.situacao !== 'nao-consta') {
-        return { tipo: 'mantido', motivo: s.situacao === 'consta' ? 'consta' : 'consulta-indefinida', id, ...resposta };
-      }
-      // A SEFAZ já disse que tem este documento, ou que o tem na fila: o "não consta" de agora não desmente.
-      const ultima = await lerRecusa(recusas, perfil.tipo, ref, JANELA_RECUSA_PENDENTE_MS);
-      const visto = evidenciaEmVigor(ultima, await resumo(registro.xml), clock.agora().getTime());
-      if (visto !== undefined) {
-        const { cStat } = visto;
-        const texto = ultima?.cStat === cStat ? { xMotivo: ultima.xMotivo } : {};
-        return { tipo: 'mantido', motivo: 'ultima-resposta', id, cStat, ...texto };
-      }
-      if (!(await store.renovar(trava, prazoMs))) {
-        throw new ErroTravaPerdida('a trava venceu durante a consulta; outro processo pode ter assumido');
-      }
-      await store.descartar(trava);
-      return { tipo: 'descartado', registro };
-    } finally {
-      parar();
-      await store.soltar(trava).catch((e: unknown) => {
-        logger.warn('emissor: soltar a trava falhou', { tipo: trava.tipo, erro: String(e) });
-      });
-    }
   }
 
   async function transmitir(
@@ -780,7 +654,6 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
     assinar: (entrada: Entrada): Promise<DocumentoAssinado> => perfil.assinar(entrada, ctx),
     retomar: async (ref: string, o?: RetomarOpcoes<P, B>): Promise<Desfecho<P, B> | undefined> =>
       transmitir(ref, undefined, guardaDe(o), o?.gravacao, false, o?.signal),
-    descartar,
     get cliente(): Cliente {
       return cliente();
     },

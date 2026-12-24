@@ -183,7 +183,7 @@ describe('chamadas que apagam', () => {
 
   // Se só a linha mudou de lugar, atualize a página. Se a chamada é nova, justifique-a lá.
   test('todo descartar e concluir está na página, na linha certa', () => {
-    expect(achar(/(?<!\b(?:base|emissor))\.(descartar|concluir)\b/)).toEqual(naPagina('As chamadas que apagam'));
+    expect(achar(/\.(descartar|concluir)\b/)).toEqual(naPagina('As chamadas que apagam'));
   });
 
   test('cada caminho da página aponta para um teste que existe', () => {

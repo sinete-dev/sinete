@@ -39,7 +39,6 @@ import {
   recuperarEventoRegistrado,
   resolverEnvioSemResposta,
 } from '@sinete/nfe';
-import { conferirAmbienteGravado } from './ambiente-gravado.ts';
 import { conteudoNfe } from './conteudo.ts';
 import type {
   ContingenciaAplicada,
@@ -49,11 +48,9 @@ import type {
   Sonda,
   SondaSvc,
 } from './contingencia.ts';
-import type { VistoNaSefaz } from './cstat.ts';
 import {
   codigosDe,
   codigosSvc,
-  comVisto,
   consultaSemResposta,
   manterImpresso,
   manterIndefinido,
@@ -66,14 +63,7 @@ import { carregadorDa } from './da.ts';
 export type { FormatoPdfNfe, PdfNfeOpcoes, ProtocoloDoEvento } from './da.ts';
 
 import type { ConteudoRegistrado, Desfecho, DesfechoEvento } from './desfecho.ts';
-import type {
-  ContextoEmissor,
-  Emissor,
-  EmissorComDescarte,
-  EmissorOpcoes,
-  PerfilDocumento,
-  SituacaoNaSefaz,
-} from './emissor.ts';
+import type { ContextoEmissor, Emissor, EmissorOpcoes, PerfilDocumento } from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
 import { eventoRecusado, eventoRegistrado, statusDoRetorno } from './evento.ts';
 import type { EnvioOpcoes } from './sinal.ts';
@@ -166,8 +156,6 @@ const porSubstituicao = (c: ResultadoConsulta): boolean =>
   (c.valor.eventos ?? []).some((e) => /<tpEvento>110112<\/tpEvento>/.test(e));
 
 const chaveDe = (xml: string): string => documentoAssinado(xml, 'NFe', 'infNFe').id.slice(3);
-/** A chave não consta na base da SEFAZ: a única resposta que deixa o `descartar` apagar. */
-const NAO_CONSTA = '217';
 
 function autorDe(ctx: ContextoEmissor): AutorDocumento | undefined {
   if (ctx.titular.cnpj !== undefined) return { CNPJ: ctx.titular.cnpj };
@@ -213,17 +201,6 @@ export function perfilNfe(
 
   /** Autoriza; 103 espera o recibo; sem resposta, 204, 205, 218, 539, 635 ou 999, resolve pela consulta. */
   async function autorizar(cli: ClienteNfe, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoNfe> {
-    const visto: VistoNaSefaz = {};
-    return comVisto(await enviarEResolver(cli, xml, reenvia, visto, env), visto);
-  }
-
-  async function enviarEResolver(
-    cli: ClienteNfe,
-    xml: string,
-    reenvia: boolean,
-    visto: VistoNaSefaz,
-    env?: EnvioOpcoes,
-  ): Promise<DesfechoNfe> {
     const id = chaveDe(xml);
     let r: ResultadoAutorizacao;
     let nRec: string | undefined;
@@ -232,15 +209,11 @@ export function perfilNfe(
       // Mesmo com indSinc 1, a SEFAZ pode responder 103 e processar o lote depois: espera o recibo antes de decidir.
       if (r.tipo === 'pendente' && r.referencia !== undefined) {
         nRec = r.referencia;
-        // Até o recibo dar o resultado, a nota pode estar na fila: vale mais que a resposta de qualquer reenvio.
-        visto.resposta = { cStat: '103', xMotivo: 'Lote recebido, sem o resultado' };
         r = await cli.aguardarRecibo(
           nRec,
           xml,
           env?.signal === undefined ? opcoes.recibo : { ...opcoes.recibo, ...env },
         );
-        // O recibo já trouxe o resultado do lote: a nota saiu da fila.
-        if (r.tipo !== 'pendente' && (r.tipo !== 'recusado' || r.loteProcessado === true)) delete visto.resposta;
         // A recusa é da consulta do recibo, e a nota pode estar autorizada: os bytes ficam, e `retomar` consulta a chave.
         if (r.tipo === 'recusado' && recusaDoRecibo.has(r.cStat)) {
           const { cStat, xMotivo } = r;
@@ -265,7 +238,6 @@ export function perfilNfe(
     }
     switch (r.tipo) {
       case 'pendente':
-        visto.resposta = r;
         // O recibo não saiu de pendente dentro da espera: os bytes ficam, e `retomar` consulta a chave depois.
         return {
           documento: 'nfe',
@@ -280,9 +252,7 @@ export function perfilNfe(
       case 'recusado':
         // 999: a exceção pode ter vindo depois da autorização. Se a chave não consta, fica pendente, sem reenvio.
         if (CODIGOS.semVeredito.has(r.cStat)) return resolver(cli, xml, r, undefined, false, env);
-        if (!CODIGOS.duplicidade.has(r.cStat)) return recusado(id, r, r);
-        visto.resposta = r;
-        return resolver(cli, xml, r, undefined, reenvia, env);
+        return CODIGOS.duplicidade.has(r.cStat) ? resolver(cli, xml, r, undefined, reenvia, env) : recusado(id, r, r);
       case 'denegado':
         // Resposta ao envio destes bytes: o cliente já recusou um digVal diferente, então só falta ou confere.
         return denegado(id, xml, r, r.valor.nfeProc === undefined ? 'sem-digval' : 'confere');
@@ -290,7 +260,6 @@ export function perfilNfe(
         const p = r.valor;
         // Autorização sem digVal: nada prova que é destes bytes; a consulta decide.
         if (p.nfeProc === undefined) {
-          visto.resposta = r;
           const d = await resolver(cli, xml, undefined, undefined, false, env);
           return d.tipo === 'pendente' ? { ...d, anterior: { cStat: r.cStat, xMotivo: r.xMotivo } } : d;
         }
@@ -578,12 +547,6 @@ export function perfilNfe(
       }
       return { id: r.valor.chave, xml: await assinarNfe(r.valor, ctx.assinador) };
     },
-    async situacao(cli: ClienteNfe, xml: string, env?: EnvioOpcoes): Promise<SituacaoNaSefaz> {
-      conferirAmbienteGravado(xml, cli.opcoes.ambiente);
-      const r = await cli.consultar(chaveDe(xml), xml, env);
-      if (r.tipo !== 'recusado') return { situacao: 'consta', cStat: r.cStat, xMotivo: r.xMotivo };
-      return { situacao: r.cStat === NAO_CONSTA ? 'nao-consta' : 'indefinida', cStat: r.cStat, xMotivo: r.xMotivo };
-    },
     enviar: async (
       cli: ClienteNfe,
       xml: string,
@@ -625,7 +588,7 @@ export interface CancelamentoNfeEmissor {
   readonly autor?: AutorDocumento;
 }
 
-export interface EmissorNfe extends Emissor<EntradaNfe, ClienteNfe, ProtocoloNfe, BrutoNfe>, EmissorComDescarte {
+export interface EmissorNfe extends Emissor<EntradaNfe, ClienteNfe, ProtocoloNfe, BrutoNfe> {
   /** Passagem direta para `cliente.consultar` (ADR 0010): a situação da chave na SEFAZ, sem estado do emissor. */
   consultar(chave: string, nfeAssinada?: string, opcoes?: EnvioOpcoes): Promise<ResultadoConsulta>;
   /**
@@ -806,7 +769,6 @@ export async function criarEmissorNfe(opcoes: EmissorNfeOpcoes): Promise<Emissor
     emitir: base.emitir,
     assinar: base.assinar,
     retomar: base.retomar,
-    descartar: base.descartar,
     fechar: base.fechar,
     get cliente(): ClienteNfe {
       return base.cliente;

@@ -35,31 +35,15 @@ import {
   recuperarEventoRegistrado,
   resolverEnvioSemResposta,
 } from '@sinete/mdfe';
-import { conferirAmbienteGravado } from './ambiente-gravado.ts';
 import { conteudoMdfe } from './conteudo.ts';
-import type { VistoNaSefaz } from './cstat.ts';
-import {
-  codigosDe,
-  comVisto,
-  consultaSemResposta,
-  manterImpresso,
-  manterIndefinido,
-  manterReenviado,
-} from './cstat.ts';
+import { codigosDe, consultaSemResposta, manterImpresso, manterIndefinido, manterReenviado } from './cstat.ts';
 import type { PdfMdfeOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
 
 export type { PdfMdfeOpcoes, ProtocoloDoEvento } from './da.ts';
 
 import type { Desfecho, DesfechoEvento } from './desfecho.ts';
-import type {
-  ContextoEmissor,
-  Emissor,
-  EmissorComDescarte,
-  EmissorOpcoes,
-  PerfilDocumento,
-  SituacaoNaSefaz,
-} from './emissor.ts';
+import type { ContextoEmissor, Emissor, EmissorOpcoes, PerfilDocumento } from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
 import { eventoRecusado, eventoRegistrado, statusDoRetorno } from './evento.ts';
 import type { EnvioOpcoes } from './sinal.ts';
@@ -121,8 +105,6 @@ function cMunDoEncerramento(procEventoMDFe: string): string | undefined {
 }
 
 const chaveDe = (xml: string): string => documentoAssinado(xml, 'MDFe', 'infMDFe').id.slice(4);
-/** A chave não consta na base da SEFAZ: a única resposta que deixa o `descartar` apagar. */
-const NAO_CONSTA = '217';
 
 function autorDe(ctx: ContextoEmissor): AutorDocumento | undefined {
   if (ctx.titular.cnpj !== undefined) return { CNPJ: ctx.titular.cnpj };
@@ -151,17 +133,6 @@ export function perfilMdfe(
 
   /** Autoriza; sem resposta, 204, 218, 539, 609 ou 999, resolve pela consulta. */
   async function autorizar(cli: ClienteMdfe, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoMdfe> {
-    const visto: VistoNaSefaz = {};
-    return comVisto(await enviarEResolver(cli, xml, reenvia, visto, env), visto);
-  }
-
-  async function enviarEResolver(
-    cli: ClienteMdfe,
-    xml: string,
-    reenvia: boolean,
-    visto: VistoNaSefaz,
-    env?: EnvioOpcoes,
-  ): Promise<DesfechoMdfe> {
     const id = chaveDe(xml);
     let r: ResultadoAutorizacao;
     try {
@@ -175,14 +146,11 @@ export function perfilMdfe(
       case 'recusado':
         // 999: a exceção pode ter vindo depois da autorização. Se a chave não consta, fica pendente, sem reenvio.
         if (CODIGOS.semVeredito.has(r.cStat)) return resolver(cli, xml, r, undefined, false, env);
-        if (!CODIGOS.duplicidade.has(r.cStat)) return recusado(id, r, r);
-        visto.resposta = r;
-        return resolver(cli, xml, r, undefined, reenvia, env);
+        return CODIGOS.duplicidade.has(r.cStat) ? resolver(cli, xml, r, undefined, reenvia, env) : recusado(id, r, r);
       case 'autorizado': {
         const p = r.valor;
         // Protocolo sem digVal: nada prova que é destes bytes; a consulta decide.
         if (p.mdfeProc === undefined) {
-          visto.resposta = r;
           const d = await resolver(cli, xml, undefined, undefined, false, env);
           return d.tipo === 'pendente' ? { ...d, anterior: { cStat: r.cStat, xMotivo: r.xMotivo } } : d;
         }
@@ -198,7 +166,6 @@ export function perfilMdfe(
         };
       }
       default:
-        visto.resposta = r;
         // Sem lote assíncrono no MDF-e: pendência na recepção síncrona só pode ser resolvida pela consulta.
         return {
           documento: 'mdfe',
@@ -356,12 +323,6 @@ export function perfilMdfe(
       if (!r.ok) throw new ErroDeValidacao('o MDF-e não passou na validação', r.ocorrencias);
       return { id: r.valor.chave, xml: await assinarMdfe(r.valor, ctx.assinador) };
     },
-    async situacao(cli: ClienteMdfe, xml: string, env?: EnvioOpcoes): Promise<SituacaoNaSefaz> {
-      conferirAmbienteGravado(xml, cli.opcoes.ambiente);
-      const r = await cli.consultar(chaveDe(xml), xml, env);
-      if (r.tipo !== 'recusado') return { situacao: 'consta', cStat: r.cStat, xMotivo: r.xMotivo };
-      return { situacao: r.cStat === NAO_CONSTA ? 'nao-consta' : 'indefinida', cStat: r.cStat, xMotivo: r.xMotivo };
-    },
     enviar: async (
       cli: ClienteMdfe,
       xml: string,
@@ -401,7 +362,7 @@ export interface CancelamentoMdfeEmissor {
   readonly nProt?: string | undefined;
 }
 
-export interface EmissorMdfe extends Emissor<EntradaMdfe, ClienteMdfe, ProtocoloMdfe, BrutoMdfe>, EmissorComDescarte {
+export interface EmissorMdfe extends Emissor<EntradaMdfe, ClienteMdfe, ProtocoloMdfe, BrutoMdfe> {
   /** Passagem direta para `cliente.consultar` (ADR 0010): a situação da chave na SEFAZ, sem estado do emissor. */
   consultar(chave: string, mdfeAssinado?: string, opcoes?: EnvioOpcoes): Promise<ResultadoConsulta>;
   /**
@@ -567,7 +528,6 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
     emitir: base.emitir,
     assinar: base.assinar,
     retomar: base.retomar,
-    descartar: base.descartar,
     fechar: base.fechar,
     get cliente(): ClienteMdfe {
       return base.cliente;

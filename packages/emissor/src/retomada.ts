@@ -103,9 +103,9 @@ export interface AvisoRetomada {
 
 const MENSAGENS: Readonly<Record<AvisoRetomada['motivo'], string>> = {
   '999-repetido':
-    'a SEFAZ respondeu 999 (erro não catalogado) de novo, e a consulta não mostra o documento: o número está preso, e a retomada não o libera sozinha. Se o erro está no documento, chame `emissor.descartar(ref)`, que consulta a SEFAZ e só apaga se o documento não constar, e emita o corrigido com o mesmo número. Se o documento já foi impresso em contingência e entregue, não descarte: ele precisa ser transmitido. Até lá, emitir com a mesma ref reenvia o XML gravado e ignora a entrada nova',
+    'a SEFAZ respondeu 999 (erro não catalogado) de novo, e a consulta não mostra o documento: o número está preso, e a retomada não o libera sozinha. Não apague o XML: a consulta que não acha a chave não prova que o envio se perdeu. Confira a chave no portal da SEFAZ e leve o caso ao atendimento. Até lá, emitir com a mesma ref reenvia o XML gravado e ignora a entrada nova',
   'reenvio-recusado':
-    'um envio ficou sem resposta, a consulta não mostra o documento, e o reenvio é recusado por algo que esperar não resolve (114, a SVC foi desligada; E0046, a nota substituída já está cancelada): o número está preso, e a retomada não o libera sozinha. Chame `emissor.descartar(ref)`, que consulta a SEFAZ e só apaga se o documento não constar, e emita de novo com o mesmo número. Se o documento já foi impresso em contingência e entregue, não descarte: ele precisa ser transmitido. Até lá, emitir com a mesma ref reenvia o XML gravado e ignora a entrada nova',
+    'um envio ficou sem resposta, a consulta não mostra o documento, e o reenvio é recusado por algo que esperar não resolve (114, a SVC foi desligada; E0046, a nota substituída já está cancelada): o número está preso, e a retomada não o libera sozinha. Não apague o XML: a consulta que não acha a chave não prova que o envio se perdeu. Confira a chave no portal da SEFAZ e leve o caso ao atendimento. Até lá, emitir com a mesma ref reenvia o XML gravado e ignora a entrada nova',
   divergente:
     'a SEFAZ tem outro documento neste número: confira o que está registrado antes de prosseguir, porque tentar de novo não resolve',
   'sem-desfecho':
@@ -114,7 +114,7 @@ const MENSAGENS: Readonly<Record<AvisoRetomada['motivo'], string>> = {
 
 /** Sem a sequência de recusas, a conta é a de tentativas, que inclui as que ficaram sem resposta. */
 const SEM_MEMORIA =
-  '. O store não lembrou as recusas anteriores, então esta pode ter sido a primeira: antes de descartar, veja se a próxima tentativa também volta recusada';
+  '. O store não lembrou as recusas anteriores, então esta pode ter sido a primeira: antes de levar ao atendimento, veja se a próxima tentativa também volta recusada';
 
 export interface ResumoRetomada {
   /** Gravações que a seleção trouxe (todas, mesmo as que ficaram fora do lote). */

@@ -93,13 +93,13 @@ No documento impresso antes da autorização (NFC-e e MDF-e off-line, formulári
 
 | `cStat` | O que falta |
 |---|---|
-| 108, 109, 999, 286, 296 | esperar o serviço. O 999 que se repete pode vir da própria nota: corrija e descarte os bytes, como abaixo |
+| 108, 109, 999, 286, 296 | esperar o serviço. O 999 que se repete pode vir da própria nota, e aí o número fica preso: veja abaixo |
 | 656 (678 no MDF-e) | esperar o fim do bloqueio, de até uma hora |
 | 703 e 558 (212 no MDF-e) | esperar a hora de emissão, que saiu adiantada, e acertar o relógio |
 | 280 a 285 | trocar o certificado de quem transmite |
 | 410 (244 no MDF-e) | conferir o endereço configurado ou a transmissão |
 | 203, 781, 179 | regularizar o emitente na SEFAZ ou na Receita |
-| 114 (NF-e em SVC) e E0046 (NFS-e que substitui outra) | uma pessoa decidir: esperar não resolve. Libere o número com `descartar`, como abaixo |
+| 114 (NF-e em SVC) e E0046 (NFS-e que substitui outra) | uma pessoa decidir: esperar não resolve. Leve ao atendimento, como abaixo |
 | 468 | registrar o EPEC, ou esperar a UF recebê-lo |
 | 462, 611, 662, 686, 712 (MDF-e) | encerrar o MDF-e anterior, ou incluir os documentos nele |
 | 528, 655, 671, 675 (MDF-e) | autorizar antes o documento da carga, ou esperar a SEFAZ recebê-lo |
@@ -139,21 +139,12 @@ await retomarPendentes({
 
 Se o erro está no próprio documento (a chave errada de uma NF-e da carga, por exemplo, ou o 999 que se repete), a retomada nunca vai resolver. A recusa que não é da nota, como o 203 no reenvio de um envio sem resposta, também prende o número até a causa ser resolvida. Enquanto houver bytes gravados, `emitir` reenvia esses bytes e ignora a entrada corrigida. O desfecho diz isso com `entradaIgnorada: true`: mostre a quem está emitindo que a correção não foi usada.
 
-Para liberar o número, uma pessoa decide e chama `descartar`. Ele pega a trava, consulta a SEFAZ e só apaga os bytes se ela disser que o documento não consta. Não apague a linha do store à mão. O store precisa dos métodos opcionais `travarParado`, `registrarRecusa` e `recusaRecente` ([exemplo em SQL](store-sql.md)), que não pedem coluna nova. Sem eles, `descartar` lança `ErroDeConfiguracao`, que diz qual falta, e nada sai. Depois, emita o documento corrigido, com o mesmo número:
+**O emissor não libera esse número, e nenhum código seu deve apagar o XML para liberá-lo.** O 217 (não consta) não prova que a nota não existe: um envio que ficou sem resposta pode ser autorizado depois da consulta, e apagar o XML de uma nota autorizada não tem volta. Leve o caso ao atendimento, com uma pessoa que decide:
 
-```ts
-const r = await emissor.descartar(ref);
-if (r?.tipo === 'mantido') {
-  // consta e ultima-resposta: chame retomar(ref). Os outros motivos: tente de novo mais tarde.
-  console.log(r.motivo, r.cStat, r.xMotivo);
-} else if (r?.tipo === 'descartado') {
-  await emissor.emitir(ref, corrigida);
-}
-```
-
-`undefined` quer dizer que não havia o que descartar. Outra pessoa ou a retomada pode ter acabado de decidir o documento: confira no seu sistema se ele já foi autorizado antes de emitir de novo.
-
-`mantido` com `motivo: 'recente'` quer dizer que há um envio em curso, ou que o último envio, à mão ou da retomada, tem menos de 5 minutos: a consulta ainda pode não mostrar um documento que acabou de entrar. `ultima-resposta` quer dizer que a consulta não acha o documento, mas uma resposta ao envio destes bytes, em `cStat`, disse que a SEFAZ o tem ou o tem na fila (duplicidade, lote recebido), e nada depois desmentiu. O lote recebido sem resultado vale 24 horas. A duplicidade não vence. Chame `retomar`, e a resposta nova decide. Se ela for sempre a mesma, confira a chave no portal da SEFAZ antes de qualquer outra coisa. Na NFS-e, `sem-resposta` inclui o 404 que não veio da Sefin, como a página de erro de uma rota fora do ar. Um `descartar` que chegou a consultar também conta: se ele voltou `mantido`, espere 5 minutos para tentar de novo. Não descarte um documento cujo papel já saiu em contingência com a mercadoria: ele precisa ser transmitido.
+1. Guarde uma cópia do XML, com a chave (o `id` da DPS, na NFS-e), o `cStat`, o `xMotivo` e o `nRec`, se houver.
+2. Confira o documento no portal da SEFAZ ou da NFS-e, em mais de um momento.
+3. Se ele aparece, chame `retomar(ref)`: o emissor guarda o documento que existe. Não emita outro.
+4. Se ele não aparece, mantenha o XML no store e fale com o suporte da SEFAZ ou da Sefin, com a chave e o recibo, e com o contador. São eles que dizem o que fazer com o número. Emitir a mesma venda com outro número antes disso pode deixar duas notas para ela.
 
 ## Armadilhas
 
