@@ -418,7 +418,7 @@ A LC 214/2025 cobra a CBS e muda o IBS em 01/01/2027. Na ADI 8.053 (decisão de 
 | `'2027'` | 10,4% | 0,05% e 0,05% | sim | nada |
 | `'misto'` | 0,9% | 0,05% e 0,05% | não | 1037 (UB56-20) |
 
-O padrão segue a decisão do STF. Situação conferida em 23/12/2026.
+O padrão segue a decisão do STF. Situação conferida em 23/12/2026. Se a SEFAZ recusar a nota com 1026, 1036 ou 1037, veja [como trocar o regime](trocar-regime-da-virada.md).
 
 ```ts
 import { criarEmissorNfe } from 'sinete/emissor/nfe';

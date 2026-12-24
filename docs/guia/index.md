@@ -23,6 +23,7 @@ Esta pasta contém a documentação da versão instalada e acompanha os pacotes 
 - [Baixar as NFS-e recebidas](como-fazer/nfse-recebidas.md) pela distribuição do Ambiente de Dados Nacional (ADN)
 - [Confirmar ou rejeitar uma NFS-e recebida](como-fazer/nfse-manifestacao.md)
 - [Informar o IBS e a CBS](como-fazer/ibs-cbs.md)
+- [Trocar o regime da virada](como-fazer/trocar-regime-da-virada.md), quando a SEFAZ recusar a alíquota da CBS ou do IBS em janeiro e fevereiro de 2027
 - [Usar no navegador com a transmissão no servidor](como-fazer/browser.md)
 - [Usar certificado A3 e chave fora do processo](como-fazer/certificado-a3.md): token pela interface PKCS#11, A3 em nuvem de um Prestador de Serviço de Confiança (PSC), OpenBao e `CryptoKey` não exportável, com o programa auxiliar `sinete-signer`
 - [Gerar DANFE, DANFC-e, DAMDFE, DACCe e DANFSe](como-fazer/documentos-auxiliares.md), os documentos auxiliares da NF-e, NFC-e, MDF-e, carta de correção eletrônica e NFS-e, respectivamente

@@ -18,6 +18,17 @@ Regime da CBS e do IBS de 01/01 a 28/02/2027, escolhido em `regimeDaVirada` no `
 | 01/01 a 28/02/2027 | `'0'` | `'39.7'` |
 | 01/03 a 31/12/2027 | `'39.7'` | `'39.7'` |
 
+**Se a SEFAZ recusar o regime, a troca é de configuração, sem versão nova.** Mude `montagem.regimeDaVirada` e recrie o emissor:
+
+| Regime em uso | Rejeição | Mude para |
+| --- | --- | --- |
+| `'2026'` | 1026 ou 1036 | `'misto'` |
+| `'misto'` | 1037 | `'2027'`, que cobra a CBS de 10,4% do cliente: decida com a contabilidade |
+| `'misto'` ou `'2027'` | 1026 ou 1036 | `'2026'` |
+| `'2027'` | 1037 | `'misto'` |
+
+A nota `recusado` sai de novo com o mesmo número. A que ficou `pendente` depois de um envio sem resposta não muda de regime. No `'2027'`, o caixa passa a cobrar o `vNFTot`, para não receber 865 nem 869. A página nova do guia, `como-fazer/trocar-regime-da-virada.md`, traz o passo a passo e o que fazer com a nota já autorizada no regime errado.
+
 **O regime de cada nota:**
 
 | Valor | CBS | IBS da UF e do Município | Somam no `vNFTot` |
