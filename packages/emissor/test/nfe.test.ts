@@ -1059,6 +1059,38 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       c.clock.avancar(10 * 60_000);
     }
 
+    test('a nota recusada no reenvio em lote vem em recusadas, com o código e o motivo da SEFAZ', async () => {
+      const recusar: RegraSim<ContextoAutorizacao> = {
+        id: 'TESTE',
+        fonte: 'recusa forçada pelo teste',
+        conferir: () => ({ cStat: '228' }),
+      };
+      const c = await cenario(
+        {},
+        { sim: { regras: { ...REGRAS_PADRAO, autorizacao: [recusar, ...REGRAS_PADRAO.autorizacao] } } },
+      );
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { vezes: Infinity });
+      const p = await c.emissor.emitir('nota-228', n(28), { meta: { pedido: 7 } });
+      expect(p.tipo).toBe('pendente');
+      c.sim.limparFalhas();
+      c.clock.avancar(10 * 60_000);
+      const r = await retomarPendentes({
+        store: c.store,
+        relogio: c.clock,
+        usarEmissor: (_r, fn) => fn(c.emissor),
+        aoAlertar: () => {
+          throw new Error('não devia alertar');
+        },
+      });
+      expect(r.desfechos).toEqual({ recusada: 1 });
+      expect(r.recusadas).toMatchObject([
+        { tipo: 'nfe', ref: 'nota-228', id: p.id, meta: { pedido: 7 }, cStat: '228' },
+      ]);
+      expect(r.recusadas[0]?.xMotivo).toMatch(/Rejei/);
+      expect(c.guardados).toEqual([]);
+      expect(await c.store.ler('nfe', 'nota-228')).toBeUndefined();
+    });
+
     test('guarda sozinho a nota que a SEFAZ autorizou e cuja resposta se perdeu, pelo pool', async () => {
       const c = await cenario();
       await semResposta(c, 'nota-17', 17);
@@ -1135,7 +1167,14 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
           alertas.push(ultimo as Desfecho);
         },
       });
-      expect(r).toEqual({ candidatas: 1, desfechos: { 'sem-desfecho': 1 }, alertas: 1, adiadas: 0 });
+      expect(r).toEqual({
+        candidatas: 1,
+        desfechos: { 'sem-desfecho': 1 },
+        recusadas: [],
+        encerradas: 0,
+        alertas: 1,
+        adiadas: 0,
+      });
       expect(alertas[0]?.tipo).toBe('divergente');
       expect((await c.store.ler('nfe', 'b'))?.tentativas).toBe(1);
     });

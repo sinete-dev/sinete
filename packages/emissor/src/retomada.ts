@@ -28,7 +28,8 @@
 import type { Relogio } from '@sinete/core';
 import { ErroDeConfiguracao, ehErroSinete, relogioDoSistema } from '@sinete/core';
 import { numeroPreso } from './cstat.ts';
-import type { Desfecho } from './desfecho.ts';
+import { apagouOsBytes, recusaDoErro } from './descarte.ts';
+import type { Desfecho, TipoDocumento } from './desfecho.ts';
 import type { AoDecidir, JaGuardado, RetomarOpcoes } from './emissor.ts';
 import {
   esperaPelaRecusa,
@@ -70,8 +71,10 @@ export interface EmissorRetomavel {
 
 /** Como terminou cada gravação selecionada. */
 export type DesfechoRetomada =
-  /** A gravação saiu: o documento foi guardado, ou recusado e descartado. */
+  /** A gravação saiu com o documento guardado, ou outra execução já a tinha resolvido. */
   | 'resolvida'
+  /** A SEFAZ recusou, e os bytes saíram: o documento não existe, e o número está livre. Está em `recusadas`. */
+  | 'recusada'
   /** Os bytes continuam gravados: conta uma tentativa. */
   | 'sem-desfecho'
   /**
@@ -83,6 +86,24 @@ export type DesfechoRetomada =
   | 'sem-bytes'
   /** `deveRetomar` recusou: não conta no lote. */
   | 'ignorada';
+
+/** Uma gravação que a SEFAZ recusou de vez nesta execução. */
+export interface RecusadaNaRetomada {
+  readonly tipo: TipoDocumento;
+  /** A `ref` passada ao `emitir`. */
+  readonly ref: string;
+  /** Chave do documento, ou o Id da DPS. */
+  readonly id: string;
+  readonly meta: RegistroTransmissao['meta'];
+  readonly cStat: string;
+  readonly xMotivo: string;
+  /**
+   * O banco falhou no descarte, e não se sabe se os bytes saíram, nem se outro processo assumiu o documento. Não marque
+   * como recusado por ela. Se os bytes ficaram, uma próxima execução retoma o documento; se ele não está mais no store,
+   * consulte a chave antes de liberar o número.
+   */
+  readonly incerta?: true;
+}
 
 /** Por que a retomada alertou, e o que fazer. */
 export interface AvisoRetomada {
@@ -121,6 +142,14 @@ export interface ResumoRetomada {
   /** Gravações que a seleção trouxe (todas, mesmo as que ficaram fora do lote). */
   readonly candidatas: number;
   readonly desfechos: Readonly<Partial<Record<DesfechoRetomada, number>>>;
+  /**
+   * As recusadas de vez, contadas em `desfechos.recusada`. Os bytes já saíram do store (menos na `incerta`) e o `aoDecidir` não roda para a
+   * recusa: é daqui que o seu sistema fica sabendo. Se a execução lançar no meio, `resumoParcial(erro)` traz a lista;
+   * se o processo cair, ela se perde.
+   */
+  readonly recusadas: readonly RecusadaNaRetomada[];
+  /** `resolvida` mais `recusada`: o total que `resolvida` contava antes de a recusa ganhar contagem própria. */
+  readonly encerradas: number;
   readonly alertas: number;
   /** Paradas pelo prazo da execução, ou à espera por causa da mesma rejeição repetida; ficam para uma próxima. */
   readonly adiadas: number;
@@ -169,6 +198,16 @@ export interface RetomadaOpcoes {
   readonly signal?: AbortSignal;
 }
 
+const parciais = new WeakMap<object, ResumoRetomada>();
+
+/**
+ * O resumo do que a execução fez antes de lançar `erro` (o `aoAlertar` que falhou, o banco fora do ar), com as
+ * `recusadas` que ela já tinha achado. `undefined` se o erro não veio de `retomarPendentes`, ou se não é um objeto.
+ */
+export function resumoParcial(erro: unknown): ResumoRetomada | undefined {
+  return typeof erro === 'object' && erro !== null ? parciais.get(erro) : undefined;
+}
+
 /**
  * Quantas gravações a primeira seleção traz. Se o lote não enche com elas (as que `deveRetomar` recusa ficam onde
  * estão, na frente da fila), a seleção dobra e segue das ainda não vistas, até a fila acabar ou o prazo vencer.
@@ -207,43 +246,75 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
   const conta = (d: DesfechoRetomada): void => {
     desfechos[d] = (desfechos[d] ?? 0) + 1;
   };
+  const recusadas: RecusadaNaRetomada[] = [];
   const vistas = new Set<string>();
   let alertas = 0;
   let adiadas = 0;
   let tentadas = 0;
   const esgotado = (): boolean =>
     opcoes.signal?.aborted === true || clock.agora().getTime() - inicio >= politica.prazoMs;
-  for (let limite = SELECAO; ; limite *= 2) {
-    const lista = await store.listarPendentes({ ...filtro, limite });
-    // Uma por vez: cada retomada pode esperar a SEFAZ, e o lote é pequeno.
-    for (const r of lista) {
-      const chave = `${r.tipo}\u0000${r.ref}\u0000${r.gravacao}`;
-      if (vistas.has(chave)) continue;
-      vistas.add(chave);
-      if (tentadas >= politica.lote) continue;
-      if (esgotado()) {
-        adiadas++;
-        continue;
+  const resumo = (): ResumoRetomada => ({
+    candidatas: vistas.size,
+    desfechos,
+    recusadas,
+    encerradas: (desfechos.resolvida ?? 0) + (desfechos.recusada ?? 0),
+    alertas,
+    adiadas,
+  });
+  try {
+    for (let limite = SELECAO; ; limite *= 2) {
+      const lista = await store.listarPendentes({ ...filtro, limite });
+      // Uma por vez: cada retomada pode esperar a SEFAZ, e o lote é pequeno.
+      for (const r of lista) {
+        const chave = `${r.tipo}\u0000${r.ref}\u0000${r.gravacao}`;
+        if (vistas.has(chave)) continue;
+        vistas.add(chave);
+        if (tentadas >= politica.lote) continue;
+        if (esgotado()) {
+          adiadas++;
+          continue;
+        }
+        if (opcoes.deveRetomar !== undefined && !(await opcoes.deveRetomar(r))) {
+          conta('ignorada');
+          continue;
+        }
+        if (await esperaPelaRecusa(store, r, clock)) {
+          adiadas++;
+          continue;
+        }
+        const d = await retomarUma(r);
+        if (d === 'adiada') {
+          adiadas++;
+          continue;
+        }
+        tentadas++;
+        conta(d);
       }
-      if (opcoes.deveRetomar !== undefined && !(await opcoes.deveRetomar(r))) {
-        conta('ignorada');
-        continue;
-      }
-      if (await esperaPelaRecusa(store, r, clock)) {
-        adiadas++;
-        continue;
-      }
-      const d = await retomarUma(r);
-      if (d === 'adiada') {
-        adiadas++;
-        continue;
-      }
-      tentadas++;
-      conta(d);
+      if (lista.length < limite || tentadas >= politica.lote || esgotado()) break;
     }
-    if (lista.length < limite || tentadas >= politica.lote || esgotado()) break;
+  } catch (e) {
+    if (typeof e === 'object' && e !== null) parciais.set(e, resumo());
+    throw e;
   }
-  return { candidatas: vistas.size, desfechos, alertas, adiadas };
+  return resumo();
+
+  function recusada(
+    r: RegistroTransmissao,
+    d: { readonly cStat: string; readonly xMotivo: string },
+    incerta = false,
+  ): 'recusada' {
+    const { tipo, ref, id, meta } = r;
+    recusadas.push({
+      tipo,
+      ref,
+      id,
+      meta,
+      cStat: d.cStat,
+      xMotivo: d.xMotivo,
+      ...(incerta ? { incerta: true as const } : {}),
+    });
+    return 'recusada';
+  }
 
   /**
    * Retoma uma gravação. O prazo e a gravação são conferidos de novo logo antes do `retomar`: o filtro do integrador e
@@ -251,6 +322,8 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
    */
   async function retomarUma(r: RegistroTransmissao): Promise<DesfechoRetomada | 'adiada'> {
     let ultimo: Desfecho | { readonly erro: unknown };
+    let veio: Desfecho | undefined;
+    let doEmissor: unknown;
     try {
       const res = await opcoes.usarEmissor(r, async (e): Promise<Desfecho | DesfechoRetomada | 'adiada'> => {
         if (esgotado()) return 'adiada';
@@ -266,7 +339,14 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
           ...(opcoes.jaGuardado === undefined ? {} : { jaGuardado: opcoes.jaGuardado }),
           ...(opcoes.signal === undefined ? {} : { signal: opcoes.signal }),
         };
-        return (await e.retomar(r.ref, o as RetomarOpcoes<never, never>)) ?? 'sem-bytes';
+        try {
+          veio = await e.retomar(r.ref, o as RetomarOpcoes<never, never>);
+        } catch (erro) {
+          // O `usarEmissor` pode embrulhar o erro, e a recusa vai com o original.
+          doEmissor = erro;
+          throw erro;
+        }
+        return veio ?? 'sem-bytes';
       });
       if (typeof res === 'string') return res;
       // NFC-e off-line com o autorizador ainda fora (ADR 0013): nada foi enviado, então não conta tentativa nem alerta.
@@ -275,13 +355,32 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
       if (opcoes.signal?.aborted === true && res.tipo === 'pendente' && res.motivo === 'sem-resposta') return 'adiada';
       ultimo = res;
     } catch (e) {
-      if (opcoes.signal?.aborted === true && ehErroSinete(e, 'cancelado')) return 'adiada';
-      // Outro processo tem a trava, ou a assumiu no meio desta retomada: é ele quem conta, não esta execução.
-      if (ehErroSinete(e, 'transmissao_em_andamento') || ehErroSinete(e, 'trava_perdida')) return 'ocupada';
-      ultimo = { erro: e };
+      // O `usarEmissor` pode lançar depois de o desfecho chegar (ao fechar o emissor): o desfecho vale.
+      if (veio?.tipo === 'recusado') ultimo = veio;
+      else {
+        if (opcoes.signal?.aborted === true && ehErroSinete(e, 'cancelado')) return 'adiada';
+        // Outro processo tem a trava, ou a assumiu no meio desta retomada: é ele quem conta, não esta execução.
+        if (ehErroSinete(e, 'transmissao_em_andamento') || ehErroSinete(e, 'trava_perdida')) return 'ocupada';
+        ultimo = { erro: e };
+      }
     }
-    const agora = await store.ler(r.tipo, r.ref);
-    if (agora === undefined || agora.gravacao !== r.gravacao) return 'resolvida';
+    const semConfirmar = 'erro' in ultimo ? recusaDoErro(doEmissor) : undefined;
+    const recusa = 'tipo' in ultimo && ultimo.tipo === 'recusado' ? ultimo : semConfirmar;
+    const apagou = recusa === undefined ? undefined : apagouOsBytes(recusa);
+    // O emissor confirmou que apagou: não depende de outra leitura do banco.
+    if (recusa !== undefined && apagou === true) return recusada(r, recusa);
+    let agora: RegistroTransmissao | undefined;
+    try {
+      agora = await store.ler(r.tipo, r.ref);
+    } catch (e) {
+      // Sem saber se o descarte valeu, a recusa vai na lista, marcada.
+      if (semConfirmar !== undefined && apagou === undefined) conta(recusada(r, semConfirmar, true));
+      throw e;
+    }
+    if (agora === undefined || agora.gravacao !== r.gravacao) {
+      // Recusa que manteve os bytes (`false`): se eles saíram, foi outro processo que decidiu.
+      return recusa !== undefined && apagou !== false ? recusada(r, recusa, semConfirmar !== undefined) : 'resolvida';
+    }
     const tentativas = r.tentativas + 1;
     const divergente = 'tipo' in ultimo && ultimo.tipo === 'divergente';
     const preso = 'tipo' in ultimo ? numeroPreso(r.tipo, ultimo) : undefined;
@@ -303,7 +402,12 @@ export async function retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRe
       const motivo = divergente ? 'divergente' : (preso ?? 'sem-desfecho');
       const semMemoria = preso !== undefined && sequencia === undefined;
       const mensagem = semMemoria ? MENSAGENS[motivo] + SEM_MEMORIA : MENSAGENS[motivo];
-      await opcoes.aoAlertar(r, ultimo, tentativas, { motivo, mensagem });
+      try {
+        await opcoes.aoAlertar(r, ultimo, tentativas, { motivo, mensagem });
+      } catch (e) {
+        conta('sem-desfecho');
+        throw e;
+      }
     }
     return 'sem-desfecho';
   }

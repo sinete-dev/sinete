@@ -59,6 +59,11 @@ const resumo = await retomarPendentes({
   deveRetomar: (registro) => registro.tipo === 'nfe',
   // aoDecidir e jaGuardado: opcionais, passados a cada retomar (senão, valem os do emissor)
 });
+// Recusadas de vez: os bytes já saíram do store, e nenhum outro gancho avisa.
+for (const r of resumo.recusadas) {
+  if (r.incerta) await conferirDepois(r.tipo, r.ref, r.id);
+  else await marcarRecusada(r.tipo, r.ref, r.id, r.cStat, r.xMotivo);
+}
 console.log(resumo.candidatas, resumo.desfechos, resumo.alertas, resumo.adiadas);
 ```
 
@@ -66,6 +71,7 @@ console.log(resumo.candidatas, resumo.desfechos, resumo.alertas, resumo.adiadas)
 - O quarto argumento do `aoAlertar`, `aviso`, traz o `motivo` e uma `mensagem` que diz o que fazer. `999-repetido` é o que mais importa: a SEFAZ devolve sempre o 999 (erro não catalogado), a consulta não mostra o documento, e **o número fica preso até uma pessoa decidir**. Ele alerta uma vez por gravação, na primeira execução que encontra a recusa repetida, mesmo que o alerta comum já tenha saído e que parte das tentativas tenha sido à mão, se o store guarda as recusas (`registrarRecusa` e `recusaRecente`). Se não guarda, alerta na primeira recusa dessas a partir das `alertarDepoisDe` tentativas, a mensagem avisa que pode ter sido a primeira, e um job que sobe um processo novo a cada execução repete o aviso, no máximo uma vez por `intervaloDepoisDoAlertaMs` (1 hora por padrão, até 24 avisos por dia), até a nota sair da retomada. Implemente os dois métodos para o aviso sair uma vez só. `reenvio-recusado` é o mesmo aperto com outra causa: o reenvio volta com uma recusa que esperar não resolve, como 228 ou 704 (emissão atrasada), 291 (certificado da assinatura vencido), 114 (a SVC foi desligada) ou E0046 (a nota substituída já está cancelada). O que fazer está em [o pendente que espera uma ação](#o-pendente-que-espera-uma-ação).
 - `aoAlertar` é obrigatório e é chamado uma vez por gravação, e mais uma se o número ficar preso (`999-repetido`, `reenvio-recusado`) depois do primeiro alerta: depois de `alertarDepoisDe` tentativas sem desfecho (3 por padrão), ou já na primeira quando o desfecho é `divergente`, porque tentar de novo não resolve a divergência. `ultimo` é o desfecho da última tentativa ou `{ erro }`, quando ela lançou, inclusive de dentro do `usarEmissor`: o erro conta como tentativa sem desfecho e não para o job. O erro do sinete vai inteiro para o JSON, com `code` e detalhes. Um `Error` comum vira `{}`, por isso o exemplo grava o texto dele. O alerta é marcado no store antes da chamada. Para entregar o alerta com novas tentativas, grave-o numa fila do próprio banco dentro do `aoAlertar` e entregue de lá. Se o próprio `aoAlertar` lançar um erro, a execução é interrompida e a marcação não é desfeita; essa falha precisa ser acompanhada pela aplicação.
 - `aoDecidir` e `jaGuardado`, quando passados, substituem os do emissor em cada retomada. `jaGuardado` verifica se o documento já foi salvo no seu sistema. O emissor do pool pode não ter `aoDecidir` próprio, desde que a função seja passada à retomada (veja [vários emitentes](varios-emitentes.md)).
+- `resumo.recusadas` lista as recusas definitivas da execução: `tipo`, `ref`, `id` (a chave), `meta`, `cStat` e `xMotivo`. **Leia essa lista.** Na recusa, o `aoDecidir` e o `aoAlertar` não rodam, e sem ela o seu sistema continua mostrando o documento como pendente. O número está livre: corrija e emita de novo com a mesma `ref`. A exceção é a que vem com `incerta: true`: o banco falhou no descarte, e não se sabe se os bytes saíram. Não a marque como recusada. Se eles ficaram, uma próxima execução retoma o documento. Se ele não está mais no store, consulte a chave antes de liberar o número. Nas outras, compare a chave: marque como recusado só se o documento do seu sistema ainda tem a chave `r.id` e está pendente. A lista chega no fim do lote, e nesse meio tempo alguém pode ter emitido a nota corrigida com a mesma `ref`. Se `retomarPendentes` lançar (o seu `aoAlertar` falhou, o banco caiu), `resumoParcial(erro)`, de `sinete/emissor`, traz a lista até ali. Se o processo cair no meio da execução, ela se perde, então trate como recusado ou nunca enviado o documento que o seu sistema tem como pendente e que não está mais no store.
 - `deveRetomar` é o seu filtro (uma configuração por emitente, por exemplo). O que ele recusa não conta no lote.
 - Você pode retomar NF-e e NFC-e (`tipo: 'nfe'`), MDF-e, o Manifesto Eletrônico de Documentos Fiscais (`tipo: 'mdfe'`), e NFS-e Nacional (`tipo: 'nfse'`). O `tipo` do registro diz qual emissor disponibilizar.
 
@@ -85,7 +91,7 @@ O campo `cStat` é o código de status retornado pelo serviço autorizador. O `d
 | `pendente` | ainda sem decisão; os bytes ficam. Inclui a recusa que o mesmo XML pode vencer depois, num documento impresso antes da autorização ou no reenvio depois de um envio sem resposta (veja [o pendente que espera uma ação](#o-pendente-que-espera-uma-ação)). `anterior` traz a recusa que levou à consulta quando ela não decidiu, como as duplicidades 204 e 539 e a 635 (nota na fila de processamento) na NF-e ou E0014 na NFS-e. Na NFS-e, inclui a E0008 (relógio adiantado) as E1200 a E1209 e a E0715 (certificados) no reenvio | aguardar a próxima execução; se `anterior` estiver presente, mostrar também essa recusa |
 | `divergente` | o serviço autorizador tem outro documento no número desses bytes, ou a chave está autorizada e nem a resposta nem a consulta trazem o `digVal` (`conteudo: 'sem-digval'`). Também pode indicar documento já cancelado ou encerrado, com a opção `situacaoPosterior: 'divergente'` | alguém precisa analisar: o alerta sai na primeira tentativa da retomada automática, e ela ainda tenta uma vez por intervalo, espaçada depois de 10 rejeições, até a idade máxima; veja [o que fazer com `divergente`](../explicacao/bytes-antes-do-envio.md) |
 
-No resumo, `candidatas` conta todas as gravações encontradas pela seleção, inclusive as que ficaram fora do lote. As processadas entram em `desfechos` como `resolvida` (a gravação original saiu do store ou foi substituída), `sem-desfecho` (os bytes continuam gravados e conta uma tentativa), `ocupada` (outro processo tinha ou assumiu a trava, ou outra execução já tentou a gravação; não conta tentativa), `sem-bytes` (os bytes já não estavam disponíveis quando conferidos) ou `ignorada` (o `deveRetomar` recusou). `alertas` conta os alertas emitidos. `adiadas` conta as retomadas adiadas pelo prazo da execução, porque a NFC-e continua em contingência off-line ou porque a mesma rejeição se repetiu e a próxima tentativa ainda espera; estas não contam tentativa nem geram alerta.
+No resumo, `candidatas` conta todas as gravações encontradas pela seleção, inclusive as que ficaram fora do lote. As processadas entram em `desfechos` como `resolvida` (o documento foi guardado, ou a gravação já tinha saído ou sido substituída), `recusada` (a SEFAZ recusou e os bytes saíram), `sem-desfecho` (os bytes continuam gravados e conta uma tentativa), `ocupada` (outro processo tinha ou assumiu a trava, ou outra execução já tentou a gravação; não conta tentativa), `sem-bytes` (os bytes já não estavam disponíveis quando conferidos) ou `ignorada` (o `deveRetomar` recusou). `alertas` conta os alertas emitidos. `adiadas` conta as retomadas adiadas pelo prazo da execução, porque a NFC-e continua em contingência off-line ou porque a mesma rejeição se repetiu e a próxima tentativa ainda espera; estas não contam tentativa nem geram alerta.
 
 ## O pendente que espera uma ação
 
@@ -119,7 +125,7 @@ const ESPERAM_ACAO: Partial<Record<string, readonly string[]>> = {
   mdfe: ['203', '462', '528', '611', '655', '662', '671', '675', '686', '712'],
 };
 
-await retomarPendentes({
+const resumo = await retomarPendentes({
   store,
   usarEmissor: async (registro, fn) =>
     pool.usar(await certificadoDoEmitente(registro.meta), (emissor: EmissorRetomavel) =>
@@ -136,6 +142,7 @@ await retomarPendentes({
   deveRetomar: async (registro) => !(await estaSegurado(registro.tipo, registro.ref)),
   aoAlertar,
 });
+// Leia `resumo.recusadas`, como no primeiro exemplo: a recusa definitiva não passa pelo `segurar`.
 ```
 
 `segurar` grava a marca e avisa quem resolve. A marca é do par `tipo` e `ref`, como no store: só pela `ref`, segurar um MDF-e seguraria também a nota de mesma `ref`. Depois da ação, tire a marca e chame `emissor.retomar(ref)`. Não espere pela execução seguinte: a retomada automática ignora a gravação com mais de `idadeMaximaMs` (3 dias por padrão), e segurar o documento não renova essa idade. Ele ficaria sem autorização e sem alerta. Os bytes continuam no store, e `retomar` funciona em qualquer idade. O prazo legal de transmissão continua correndo enquanto o documento está seguro (veja `prazoContingencia`).

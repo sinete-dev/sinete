@@ -14,6 +14,7 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 - `criarPoolDeEmissores`: Cria o pool. `E` é qualquer emissor do pacote (ou qualquer coisa com `fechar`); `C`, o certificado que `criar` recebe (padrão: `CertificadoA1`). `criarPoolDeEmissores<E extends { fechar(): Promise<void>; }, C = CertificadoA1>(opcoes: PoolOpcoes<E, C>): PoolDeEmissores<E, C>`
 - `destinoDosBytes`: Política dos bytes (ADR 0010, decisão 3): decidido (autorizado ou denegado) grava o documento e conclui; já guardado conclui; pendente e divergente mantêm; recusado descarta, menos quando o `cStat` está entre os indefinidos do documento (`indefinido`, da tabela de cada perfil), que mantêm. `destinoDosBytes(d: Desfecho, indefinido: (cStat: string) => boolean): DestinoDosBytes`
 - `ehTransitorio`: A recusa com esse `cStat` é do serviço, não do documento: paralisado (108 e 109), SVC não ativada (114) ou erro não catalogado (999), conforme o documento. `ehTransitorio(tipo: TipoDocumento, cStat: string): boolean`
+- `resumoParcial`: O resumo do que a execução fez antes de lançar `erro` (o `aoAlertar` que falhou, o banco fora do ar), com as `recusadas` que ela já tinha achado. `undefined` se o erro não veio de `retomarPendentes`, ou se não é um objeto. `resumoParcial(erro: unknown): ResumoRetomada | undefined`
 - `retomarPendentes`: Roda uma execução da retomada automática e devolve o resumo. `retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRetomada>`
 - `semResposta`: O erro é de um envio que pode ter chegado (veja `SEM_RESPOSTA`). `semResposta(e: unknown): boolean`
 
@@ -53,10 +54,11 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 - `PoolDeEmissores`: Membros: `usar()`, `fechar()`.
 - `PoolOpcoes`: Membros: `criar`, `chave`, `validadeMs`, `maximo`, `relogio`.
 - `Recusa`: O que o emissor lembra de uma recusa definitiva: o resumo dos bytes recusados e o que a SEFAZ respondeu. Membros: `digest`, `cStat`, `xMotivo`.
+- `RecusadaNaRetomada`: Uma gravação que a SEFAZ recusou de vez nesta execução. Membros: `tipo`, `ref`, `id`, `meta`, `cStat`, `xMotivo`, `incerta`.
 - `RecusaRegistrada` (estende `Recusa`): Recusa lembrada, pelo relógio do banco: a última da sequência (`recusadaEm`) e quantas vezes a mesma recusa (mesmo `digest` e mesmo `cStat`) voltou desde a primeira dela (`primeiraEm`). Membros: `recusadaEm`, `vezes`, `primeiraEm`.
 - `RecusaRepetidaOpcoes`: Barreira contra reenviar a mesma nota recusada. Membros: `janelaMs`, `limite`.
 - `RegistroTransmissao`: Bytes gravados de um documento, com a contagem da retomada automática. Membros: `tipo`, `ref`, `xml`, `id`, `gravacao`, `assinadoEm`, `meta`, `tentativas`, `ultimaTentativaEm`, `alertadoEm`.
-- `ResumoRetomada`: Membros: `candidatas`, `desfechos`, `alertas`, `adiadas`.
+- `ResumoRetomada`: Membros: `candidatas`, `desfechos`, `recusadas`, `encerradas`, `alertas`, `adiadas`.
 - `RetomadaOpcoes`: Membros: `store`, `usarEmissor`, `politica`, `deveRetomar`, `aoAlertar`, `aoDecidir`, `jaGuardado`, `relogio`, `signal`.
 - `RetomarOpcoes` (estende `GuardaOpcoes<P, B>, EnvioOpcoes`): Opções de `retomar`. `signal` segue o contrato de `emitir`. Membros: `gravacao`.
 - `TransmissaoStore`: Membros: `travar()`, `renovar()`, `soltar()`, `ler()`, `gravar()`, `descartar()`, `concluir()`, `listarPendentes()`, `registrarTentativa()`, `registrarRecusa()`, `recusaRecente()`, `registrarFalhaDoAutorizador()`, `contingenciaAtiva()`, `entrarEmContingencia()`, `sairDaContingencia()`, `reservarSonda()`, `marcarFimDaSvc()`.
