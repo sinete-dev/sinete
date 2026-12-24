@@ -67,13 +67,14 @@ Vale para os CSOSN 201, 202, 203 e para o 900 com substituição tributária e s
 
 ## Quando informar o `vBC`
 
-**Nestes dois casos, sem o `vBC` informado, o valor sai errado.** A 0.10 não muda isso, a montagem não avisa, e não achamos regra da SEFAZ que confira a base. Vale também para a 0.9.1.
+**Nestes casos, sem o `vBC` informado, o valor sai errado.** A 0.10 não muda isso, a montagem não avisa, e não achamos regra da SEFAZ que confira a base. Vale também para a 0.9.1.
 
 | Caso | O que informar | Sem informar |
 | --- | --- | --- |
 | Venda a consumidor final com IPI | `icms.vBC` com o IPI do item (LC 87/1996, art. 13, § 2º) | a base e o `vICMS` saem menores |
 | Importação com II | `ipi.vBC` com o II e os encargos cambiais (Decreto 7.212/2010, art. 190, I, "a") | o `vIPI` e o `vNF` saem menores |
 | Importação | `icms.vBC` com II, IPI, IOF, PIS e Cofins da importação, os outros tributos e despesas aduaneiras e o próprio ICMS (LC 87/1996, art. 13, V e § 1º) | a base e o `vICMS` saem menores |
+| Partilha do ICMS (`ICMSPart`) com `pBCOp` menor que 100 | `icms.vBC` com o `pBCOp` aplicado ao valor da operação com o IPI, sem aplicar o `pRedBC` de novo (Convênio ICMS 51/00, cláusula segunda, § 1º) | sem `pRedBC`, o `vICMS` sai maior e o `vICMSST` calculado, menor. Com `pRedBC`, pode ser o contrário |
 
 Num item de 15,00 com IPI de 1,50, vendido a consumidor final:
 
@@ -93,6 +94,7 @@ A partir da versão seguinte à 0.10, sem o `vBC` informado:
 
 - **Venda a consumidor final com IPI:** a base do ICMS próprio passa a somar o IPI do item, ou o devolvido (`impostoDevol`) na devolução, e o `vICMS` aumenta (LC 87/1996, art. 13, § 2º).
 - **`vICMS` informado sem `vBC` nessa venda:** passa a ser recusado com `valor_divergente`, porque a conta agora usa a base com o IPI. Vale também para `vICMSOp`, `vFCP` e `vICMSST`. Informe o `vBC` ou corrija os valores.
+- **Partilha do ICMS (`ICMSPart`), do faturamento direto de veículos:** a base do ICMS próprio passa a ser o `pBCOp` aplicado ao valor da operação com o IPI (Convênio ICMS 51/00, cláusula segunda, § 1º, e NT 2009/005). Com os percentuais do convênio e sem `pRedBC`, o `vICMS` diminui e o `vICMSST` calculado aumenta. O IPI entra também com destinatário contribuinte. O `vICMS` ou o `vICMSST` informado pela conta antiga, sem `vBC`, passa a ser recusado com `valor_divergente`. Quando o `pBCOp` menor que 100 vem com `pRedBC`, ou é zero ou maior que 100, a montagem pede o `icms.vBC` com `campo_obrigatorio`.
 - **Importação (CFOP 3xxx) com ICMS ou IPI por alíquota:** a montagem recusa com `campo_obrigatorio` até você informar `icms.vBC` e, quando há II ou IOF, `ipi.vBC`.
 - **Importação com ST por MVA:** pede também `icms.st.vBCST`, mesmo sem ICMS próprio (CST 30 e CSOSN 201, 202 e 203).
 - **Devolução com ST por MVA:** o IPI devolvido (`impostoDevol`) entra no `vBCST`, como entrou na venda. O `vICMSST` e o `vNF` aumentam. Na devolução de nota emitida antes com outra base, informe o `st.vBCST` de origem. O `vICMSST` ou o `vFCPST` informado pela conta antiga, sem `vBCST`, passa a ser recusado com `valor_divergente`. No Simples sem `st.vICMSDeducaoST`, não há recusa: o `vICMSST` informado segue como veio, e é você quem precisa recalculá-lo.

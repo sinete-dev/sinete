@@ -533,7 +533,11 @@ export interface Icms90 extends IcmsBase, IcmsFcp {
   readonly desoneracaoSt?: DesoneracaoSt;
 }
 
-/** Partilha do ICMS entre UF de origem e destino (ICMSPart), CST 10 ou 90 (ou 20). */
+/**
+ * Partilha do ICMS entre UF de origem e destino (ICMSPart), CST 10 ou 90 (ou 20). Sem `vBC`, a base da operação própria é
+ * `pBCOp` × (valor da operação + IPI) / 100 (Convênio ICMS 51/00, cláusula segunda, § 1º, e NT 2009/005). O `vBC` é
+ * obrigatório quando `pBCOp` menor que 100 vem com `pRedBC`, porque o percentual do convênio já considera a redução.
+ */
 export interface IcmsPartilha extends Omit<IcmsProprio, 'modBC'> {
   readonly grupo: 'Part';
   readonly orig: Origem;
@@ -541,7 +545,7 @@ export interface IcmsPartilha extends Omit<IcmsProprio, 'modBC'> {
   readonly modBC: ModBC;
   readonly pRedBC?: DecimalInput;
   readonly st: IcmsSt;
-  /** Percentual da base da operação própria. */
+  /** Percentual da base da operação própria, maior que zero e até 100. Fora dessa faixa, informe o `vBC`. */
   readonly pBCOp: DecimalInput;
   /** UF para a qual o ICMS-ST é devido. */
   readonly UFST: Uf | 'EX';
