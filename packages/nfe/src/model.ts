@@ -213,7 +213,10 @@ export interface Produto {
   readonly gCred?: readonly TNFe_infNFe_det_prod_gCred[];
   readonly tpCredPresIBSZFM?: '0' | '1' | '2' | '3' | '4';
   readonly EXTIPI?: string;
-  /** Número do Demonstrativo de Produto Internado (DPI). A partir do PL_010i. */
+  /**
+   * Número do Demonstrativo de Produto Internado (DPI). A partir do PL_010i. Com ele em qualquer item, o Imposto de
+   * Importação fica fora do `vII` e do `vNF` totais (W11-10), e continua no item.
+   */
   readonly nDPI?: string;
   /** CFOP de 4 dígitos. */
   readonly CFOP: string;

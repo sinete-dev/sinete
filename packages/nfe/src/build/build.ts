@@ -881,7 +881,8 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   const regimeDaVirada = origem?.regime ?? regimeDoEmitente;
   // O ponto único de quando IBS e CBS são cobrados na nota: decide o vItem, o vNFTot e a base do ICMS. O regime da
   // virada decide a CBS e o IBS. O vIS, quando informado, segue a data da NT.
-  const diaDoFato = diaBrasilia(fatoGerador);
+  // O dia é o do fuso do dhEmi, o mesmo que a calculadora recebe: o total e a alíquota não podem ler dias diferentes.
+  const diaDoFato = formatarDh(fatoGerador, offset).slice(0, 10);
   const somaIsNoItem = diaDoFato >= reforma.vItemSomaTributosDesde;
   const somaTributosNoItem = regimeNaData(diaDoFato, regimeDaVirada)?.somaNoTotal ?? somaIsNoItem;
   const ibsCbsNoIcms = somaTributosNoItem && opcoes.ibsCbsNaBaseDoIcms === true;
@@ -1122,7 +1123,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   let recusasPelaNt: readonly RecusaPelaNt[] | undefined;
   // Com item classificado, a B25.1-30 é da calculadora, com as regras das opções dela. Sem nenhum, ela não roda.
   if (classificados.length === 0 && !nfce) {
-    notaDeDebitoBloqueada(entrada, finNFeIn, { ambiente: opcoes.ambiente, emissao: diaBrasilia(agora) }, issues);
+    notaDeDebitoBloqueada(entrada, finNFeIn, { ambiente: opcoes.ambiente, emissao: dhEmi.slice(0, 10) }, issues);
   }
   if (classificados.length > 0) {
     const calculadora = opcoes.ibsCbs ?? calculadoraPadrao();
@@ -1217,6 +1218,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       fatoGerador,
       emissao: agora,
       regimeDaVirada,
+      deslocamentoMin: offset,
       ambiente: opcoes.ambiente,
       mod,
       tpNF: entrada.tpNF,
@@ -1421,7 +1423,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   // Sem a origem, o item calculado sai com a alíquota da data. O de grupo pronto traz a de quem integra, mas o total soma
   // ou não os tributos pela data: também no complemento e nas outras notas que podem repetir a origem.
   const semOrigem =
-    origem !== undefined || diaBrasilia(agora) < reforma.vItemSomaTributosDesde
+    origem !== undefined || dhEmi.slice(0, 10) < reforma.vItemSomaTributosDesde
       ? []
       : itens.filter((m, n) => {
           const ibsCbs = entrada.itens[n]?.impostos.ibsCbs;
@@ -1483,7 +1485,14 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     (m) => m.v.vProd,
     (m) => m.indTot && m.issqn,
   );
-  const vNF = itens.reduce((acc, m) => acc.plus(composicao(m, m.indTot && !m.issqn)), Decimal.ZERO).plus(vServ);
+  // Internação da Zona Franca: com nDPI em qualquer item, o vII total é zero (NT 2025.002 v1.61, W11-10, rejeição 601), e
+  // o vNF soma esse total (W16-10, 610). O II continua no item e no vItem, que a VB01-10 soma sem exceção.
+  const comDpi = entrada.itens.some((it) => it.produto.nDPI !== undefined);
+  const vIITot = comDpi ? Decimal.ZERO : soma((m) => m.v.vII);
+  const vNF = itens
+    .reduce((acc, m) => acc.plus(composicao(m, m.indTot && !m.issqn)).minus(m.v.vII), Decimal.ZERO)
+    .plus(vIITot)
+    .plus(vServ);
   const S = (x: Decimal): string => ctx.s(x, D1302);
   const mono = itens.some((m) => m.icms.mono);
   const ufDest = itens.some((m) => m.temUfDest);
@@ -1509,7 +1518,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     vFrete: S(soma((m) => m.v.vFrete)),
     vSeg: S(soma((m) => m.v.vSeg)),
     vDesc: S(soma((m) => m.v.vDesc)),
-    vII: S(soma((m) => m.v.vII)),
+    vII: S(vIITot),
     vIPI: S(soma((m) => m.v.vIPI)),
     vIPIDevol: S(soma((m) => m.v.vIPIDevol)),
     vPIS: S(soma((m) => m.v.vPIS, icmsItens)),
@@ -1922,7 +1931,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       infNFe: inf,
       xml,
       ...(aliquotasInformadas.length === 0 ? {} : { aliquotasInformadas }),
-      ...(temReforma && [agora, fatoGerador].some((i) => regimeNaData(diaBrasilia(i), regimeDaVirada) !== undefined)
+      ...(temReforma && [dhEmi.slice(0, 10), diaDoFato].some((d) => regimeNaData(d, regimeDaVirada) !== undefined)
         ? {
             virada: {
               regime: regimeDaVirada,
