@@ -161,6 +161,25 @@ describe('valores finais e líquidos do item', () => {
     expect(texto(calcular(fora))).toMatchObject({ vFrete: ['20.00', '22.00'], vDesc: ['60.00', '60.00'] });
   });
 
+  test('base sem relação com o valor do item: o líquido usa a proporção da base real, e não zera', () => {
+    // ICMS de 18% sobre 110,00: 19,80, e base do IBS e da CBS de 90,20. O frete de 10,00 tem 1,80 de ICMS.
+    const simbolico = { un: '1', vFrete: '10', somam: '9.42', dentro: '19.80', maiorBase: '90.20' };
+    expect(texto(calcular(simbolico)).vFrete).toEqual(['8.20', '10.00']);
+    const importado = { un: '1000', vDesc: '990', somam: '13.13', dentro: '27.72', maiorBase: '126.28' };
+    expect(texto(calcular(importado)).vDesc).toEqual(['811.80', '990.00']);
+    // Sem tributo no preço, o líquido é o próprio valor.
+    expect(texto(calcular({ ...simbolico, dentro: '0' })).vFrete).toEqual(['10.00', '10.00']);
+  });
+
+  test('sem tributo no produto, o preço final é o da nota, e não o total dividido pelo peso', () => {
+    expect(texto(calcular({ q: '0.150', un: '39.96' }))).toEqual({ un: '39.96', prod: '5.99' });
+    expect(texto(calcular({ q: '0.150', un: '39.99' }))).toEqual({ un: '39.99', prod: '6.00' });
+    // Um vProd que não fecha com o preço passaria da tolerância da 1370: vale a divisão.
+    expect(texto(calcular({ q: '3', un: '10', vProd: '30.05' }))).toEqual({ un: '10.0166666667', prod: '30.05' });
+    // Com tributo no produto, também vale a divisão.
+    expect(texto(calcular({ q: '0.150', un: '39.96', somam: '0.60' }))).toEqual({ un: '43.9333333333', prod: '6.59' });
+  });
+
   test('quantidade zero com o preço informado: o valor vem do produto, e não da multiplicação', () => {
     const r = calcular({ q: '0', un: '100', vProd: '100', somam: '10', vUnComFinal: '110' });
     expect(texto(r)).toEqual({ un: '110', prod: '110.00' });

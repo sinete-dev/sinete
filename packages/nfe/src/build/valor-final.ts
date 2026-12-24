@@ -96,8 +96,10 @@ export function valoresFinais(item: ItemDoValorFinal): ValoresFinais {
   const semTributo = (v: Decimal): Decimal => {
     if (item.vProdLiq !== undefined && !vProd.isZero())
       return centavos(v.times(item.vProdLiq).dividedBy(vProd, CASAS, 'HALF_UP'));
-    if (base.isZero()) return v;
-    const liquido = centavos(v.minus(v.times(item.dentroDoPreco).dividedBy(base, CASAS, 'HALF_UP')));
+    // Sem relação com o valor cobrado, a proporção é a da base real, que não tem os tributos do preço: somados, dão o cheio.
+    const cheio = semRelacao && item.maiorBase !== undefined ? item.maiorBase.plus(item.dentroDoPreco) : base;
+    if (cheio.isZero()) return v;
+    const liquido = centavos(v.minus(v.times(item.dentroDoPreco).dividedBy(cheio, CASAS, 'HALF_UP')));
     return liquido.isNegative() ? Decimal.ZERO : liquido;
   };
   const parcelas = Object.fromEntries(
@@ -107,6 +109,10 @@ export function valoresFinais(item: ItemDoValorFinal): ValoresFinais {
   if (item.vUnComFinal !== undefined && !item.qCom.isZero())
     return { vUnComFinal: item.vUnComFinal, vProdFinal: centavos(item.qCom.times(item.vUnComFinal)), ...parcelas };
   const vProdFinal = doProduto();
+  // Sem tributo no produto, o preço final é o da nota: a divisão traria o arredondamento do vProd (0,150 kg a 39,96).
+  const foraDoPreco = centavos(item.qCom.times(item.vUnCom)).minus(vProdFinal).abs().gt(CENTAVO);
+  if (vProdFinal.eq(vProd) && !foraDoPreco && !item.qCom.isZero())
+    return { vUnComFinal: item.vUnCom, vProdFinal, ...parcelas };
   // Com quantidade zero, o unitário é o informado ou o da nota: a 1370 só confere a nota normal.
   const vUnComFinal = item.qCom.isZero()
     ? (item.vUnComFinal ?? item.vUnCom)
