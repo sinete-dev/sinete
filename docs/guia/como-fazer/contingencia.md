@@ -176,10 +176,6 @@ O MDF-e em contingência off-line (`tpEmis` 2) pode ser emitido sem autorizaçã
 import { damdfe, gerarPdf } from 'sinete/da/mdfe';
 import { criarEmissorMdfe } from 'sinete/emissor/mdfe';
 
-// No seu banco, por tipo e `ref`: a recusa que ainda não foi resolvida.
-declare function guardarRecusa(tipo: string, ref: string, cStat: string): Promise<void>;
-declare function lerRecusa(tipo: string, ref: string): Promise<string | undefined>;
-
 const offline = await criarEmissorMdfe({
   pfx,
   senha,
@@ -189,12 +185,12 @@ const offline = await criarEmissorMdfe({
   montagem: { tpEmis: '2' },
 });
 const d = await offline.emitir('viagem-8', mdfe);
-// Os códigos em que a SEFAZ não processou (678 é o consumo indevido). Outro cStat (611, por exemplo) é uma recusa a resolver.
-const semServico = ['108', '109', '678', '999'];
+// Só o primeiro `emitir` da `ref` decide. Com `entradaIgnorada`, já havia bytes gravados, e uma recusa anterior pode não aparecer aqui.
 const cStat = d.tipo === 'pendente' ? (d.anterior?.cStat ?? d.cStat) : undefined;
-if (cStat !== undefined && !semServico.includes(cStat)) await guardarRecusa('mdfe', 'viagem-8', cStat);
-// Vale a recusa guardada, e não só este desfecho: numa nova tentativa sem rede, ele não conta a recusa anterior.
-if (d.tipo === 'pendente' && (await lerRecusa('mdfe', 'viagem-8')) === undefined) {
+// Sem resposta, ou a SEFAZ não processou (678 é o consumo indevido). Com outro cStat (611, por exemplo), a viagem não sai.
+const semServico =
+  d.tipo === 'pendente' && !d.entradaIgnorada && (cStat === undefined || ['108', '109', '678', '999'].includes(cStat));
+if (semServico) {
   // A autorização não foi confirmada: os bytes ficaram gravados e a viagem sai com o DAMDFE deles.
   const gravado = await store.ler('mdfe', 'viagem-8');
   if (gravado !== undefined) {
@@ -203,7 +199,7 @@ if (d.tipo === 'pendente' && (await lerRecusa('mdfe', 'viagem-8')) === undefined
 }
 ```
 
-**Guarde a recusa de toda tentativa,** a do `emitir`, a do `retomar` e a do job de [retomada](retomada.md), antes de imprimir. Enquanto ela estiver guardada, o documento não sai, mesmo que a tentativa seguinte volte sem `cStat` ou com 108. Apague a marca quando o desfecho deixar de ser `pendente`. Sem recusa guardada, você pode imprimir de novo, por exemplo depois de uma falha da impressora.
+**Imprima só no primeiro `emitir` da `ref`, e guarde esse PDF.** Se a impressora falhar, a segunda via sai dele, e não de outro `emitir`. Nas tentativas seguintes o desfecho não serve para decidir: sem rede, ele volta sem `cStat` mesmo que a SEFAZ já tenha recusado o documento. Se uma delas for recusada antes de a viagem sair, não use o PDF guardado. Se o processo caiu antes de imprimir, espere a [retomada](retomada.md) resolver o documento.
 
 O emissor tenta enviar na hora. Se a SEFAZ autoriza, o MDF-e sai autorizado como qualquer outro; uma rejeição do próprio manifesto continua sendo uma recusa. Se o mesmo XML pode ser autorizado depois, o desfecho é `pendente`, com o `cStat`, porque o DAMDFE já pode ter saído com a carga. É o caso do serviço paralisado (108 e 109), do MDF-e anterior ainda aberto (611, 462, 662 e 686), que você encerra antes de retomar, e da NF-e ou do CT-e que a SEFAZ ainda não tem (675 e 671). Se um desses vier já no `emitir`, não imprima nem libere a viagem: a SEFAZ respondeu, então resolva a causa e chame `retomar`. **O `retomar` reenvia, e no reenvio só a recusa do conteúdo do manifesto volta como `recusado`.** Qualquer outra (um cadastro, uma tabela) deixa o desfecho em `pendente` e prende o número, como em [o pendente que espera uma ação](retomada.md#o-pendente-que-espera-uma-ação). Se não for possível confirmar o resultado, o desfecho é `pendente`, os bytes ficam gravados no `store`, o armazenamento de transmissões, e a [retomada](retomada.md) tenta resolver depois, com os mesmos bytes.
 
