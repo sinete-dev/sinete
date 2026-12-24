@@ -237,6 +237,20 @@ describe('regras legais', () => {
     expect(det.itens[2]?.pendente).toHaveLength(1);
   });
 
+  test('devolução leva o código da nota de origem, mesmo depois do corte da ligação com o comprador', async () => {
+    // Ator 19 (pessoa com deficiência): o IT 2025.002 v1.80 tira o 200015 dele depois de 04/01/2027.
+    const fevereiro = dataset.em('2027-02-10');
+    const adquirente = { atores: [19] };
+    const referenciado = { cst: '200', cClassTrib: '200015' };
+    const venda = restringirEm(op({ adquirente }), fevereiro)[0] as RestricoesDoItem;
+    expect(reasonOf(venda, '200015')).toBe('atores');
+    const det = await determinarEm(op({ adquirente, itens: [{ n: 1, tipo: 'devolucao', referenciado }] }), fevereiro, {
+      relogio: clock,
+    });
+    expect(det.itens[0]?.decidido?.candidato.cClassTrib).toBe('200015');
+    expect(det.itens[0]?.regras[0]).toMatchObject({ regra: 'devolucao-espelha-original', conflito: false });
+  });
+
   test('regra que pede código já excluído marca conflito e deixa o item sem candidato', async () => {
     const det = await determinarEm(
       op({ modelo: 65, itens: [{ n: 1, tipo: 'devolucao', referenciado: { cst: '000', cClassTrib: '000002' } }] }),

@@ -4,7 +4,7 @@
  *
  * Ordem das restrições (vale o primeiro motivo): vigência, DF-e, tipo de nota, nomenclatura, anexo de NCM ou NBS,
  * atores. Fato desconhecido não exclui nada: sem NCM, a aplicabilidade por NCM não é conferida; sem atores, o vínculo
- * por atores também não.
+ * por atores também não. Na devolução, o código da nota de origem não passa pelos atores.
  */
 import type { ContextoDeTempo } from '@sinete/core';
 import type { ConteudoTributario, DatasetIbsCbs, RegistroClassTrib } from '@sinete/ibs-cbs-dados';
@@ -213,7 +213,10 @@ function checks(facts: FatosDaOperacao, content: ConteudoTributario): readonly C
       }
       return undefined;
     },
-    (ct: RegistroClassTrib): Excluded => {
+    (ct: RegistroClassTrib, item: FatosDoItem): Excluded => {
+      // A devolução leva o código da nota de origem, e o vínculo com as partes valeu na data dela.
+      const espelha = (item.tipo ?? facts.tipo) === 'devolucao' && item.referenciado?.cClassTrib === ct.codigo;
+      if (espelha) return undefined;
       const bySupplier = supplier !== undefined && !supplier.has(ct.codigo);
       const byBuyer = buyer !== undefined && !buyer.has(ct.codigo);
       if (!bySupplier && !byBuyer) return undefined;

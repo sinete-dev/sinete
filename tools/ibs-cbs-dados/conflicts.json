@@ -1,5 +1,5 @@
 {
-  "comment": "Divergências revisadas entre a tabela da Calculadora e a do IT 2025.002 (mesmo código, mesma vigência, valor diferente). O extrator falha em divergência fora desta lista e em entrada que deixou de divergir. Em conflito, o dataset segue a Calculadora e guarda o valor do IT só onde a Calculadora não tem a coluna; cada entrada diz por que isso é aceitável.",
+  "comment": "Divergências revisadas entre a tabela da Calculadora e a do IT 2025.002 (mesmo código, mesma vigência, valor diferente). O extrator falha em divergência fora desta lista e em entrada que deixou de divergir. Em conflito, o dataset segue a Calculadora, menos na entrada com `segue: \"it\"` (indicador de DF-e que a tabela do IT mudou depois da Calculadora): nela, o modelo entra com a vigência do código, ou sai no dia de `ultimoDia`. O dataset guarda o valor do IT só onde a Calculadora não tem a coluna; cada entrada diz por que isso é aceitável.",
   "entries": [
     {
       "id": "classTrib:200006:annex",
@@ -15,6 +15,20 @@
       "id": "classTrib:200013:annex",
       "reason": "O IT cita o anexo técnico 91471 e a Calculadora não preenche a coluna. Anexo técnico é referência documental; a aplicabilidade por NCM continua vindo das tabelas de vínculo da Calculadora.",
       "source": "IT 2025.002 v1.71; Calculadora V0074"
+    },
+    {
+      "id": "classTrib:200015:dfe.65",
+      "reason": "A v1.80 tirou o código da NFC-e (indNFCe). O IT dá até 04/01/2027 para a produção mudar, então o modelo sai depois desse dia.",
+      "source": "IT 2025.002 v1.80, item 07.11 e tabela cClassTrib; Calculadora V0074 (26/11/2026), anterior à v1.80",
+      "segue": "it",
+      "ultimoDia": "2027-01-04"
+    },
+    {
+      "id": "classTrib:200032:dfe.95",
+      "reason": "A v1.80 tirou o código da DIR (indDIR). Mesmo prazo do 200015.",
+      "source": "IT 2025.002 v1.80, item 07.11 e tabela cClassTrib; Calculadora V0074 (26/11/2026), anterior à v1.80",
+      "segue": "it",
+      "ultimoDia": "2027-01-04"
     },
     {
       "id": "classTrib:200041:annex",
@@ -50,6 +64,12 @@
       "id": "classTrib:410028:pRedIBSUF",
       "reason": "Ver classTrib:410027:pRedCBS.",
       "source": "IT 2025.002 v1.71; Calculadora V0074"
+    },
+    {
+      "id": "classTrib:410029:dfe.62",
+      "reason": "A v1.80 ligou o código na NFCom (indNFCom).",
+      "source": "IT 2025.002 v1.80, item 07.11 e tabela cClassTrib; Calculadora V0074 (26/11/2026), anterior à v1.80",
+      "segue": "it"
     },
     {
       "id": "classTrib:410029:pRedCBS",
@@ -100,6 +120,30 @@
       "id": "classTrib:510001:rateKind",
       "reason": "O IT publica 510001 (diferimento de energia elétrica) como 'Sem alíquota' e a Calculadora como 'Padrão'. Diferimento pressupõe tributo calculado à alíquota vigente e depois diferido (LC 214/2025, art. 28, § 1º, e grupo gDif com pDif e vDif na NT 2025.002), o que só é possível com alíquota; o dataset segue a Calculadora, que calcula assim.",
       "source": "IT 2025.002 v1.71; Calculadora V0074 (TIPO_ALIQUOTA 'Padrão'); LC 214/2025, art. 28"
+    },
+    {
+      "id": "classTrib:510002:rateKind",
+      "reason": "Mesmo caso do 510001: o IT publica 'Sem alíquota' no diferimento, e o cálculo diferido pressupõe alíquota. O código só vale na Duimp.",
+      "source": "IT 2025.002 v1.80, item 07.11 e tabela cClassTrib; Calculadora V0074 (26/11/2026), anterior à v1.80"
+    },
+    {
+      "id": "classTrib:515001:dfe.96",
+      "reason": "A v1.80 tirou o código da Duimp (indDUIMP). Mesmo prazo do 200015.",
+      "source": "IT 2025.002 v1.80, item 07.11 e tabela cClassTrib; Calculadora V0074 (26/11/2026), anterior à v1.80",
+      "segue": "it",
+      "ultimoDia": "2027-01-04"
+    },
+    {
+      "id": "classTrib:550024:dfe.55",
+      "reason": "A v1.80 ligou o código na NF-e (indNFe).",
+      "source": "IT 2025.002 v1.80, item 07.11 e tabela cClassTrib; Calculadora V0074 (26/11/2026), anterior à v1.80",
+      "segue": "it"
+    },
+    {
+      "id": "classTrib:550025:dfe.55",
+      "reason": "A v1.80 ligou o código na NF-e (indNFe).",
+      "source": "IT 2025.002 v1.80, item 07.11 e tabela cClassTrib; Calculadora V0074 (26/11/2026), anterior à v1.80",
+      "segue": "it"
     }
   ]
 }
