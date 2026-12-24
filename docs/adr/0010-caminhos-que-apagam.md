@@ -17,11 +17,11 @@ O desfecho `autorizado` só existe com o `digVal` do protocolo conferido contra 
 
 | Onde | Quando | Por que é seguro |
 | --- | --- | --- |
-| `packages/emissor/src/nfe.ts:255` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. Os grupos S e R são separados antes de apagar |
+| `packages/emissor/src/nfe.ts:255` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. Os grupos S, M e R são separados antes de apagar |
 | `packages/emissor/src/nfe.ts:383` | o 999, quando a consulta não acha a chave, e a duplicidade depois do reenvio | não apaga: `manterIndefinido` segura os dois |
-| `packages/emissor/src/mdfe.ts:149` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. Os grupos S e R são separados antes de apagar |
+| `packages/emissor/src/mdfe.ts:149` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. Os grupos S, M e R são separados antes de apagar |
 | `packages/emissor/src/mdfe.ts:282` | o mesmo da NF-e | a consulta diz que não consta. **Limite:** ela pode não ver uma autorização recém-gravada |
-| `packages/emissor/src/nfse.ts:174` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. Os grupos S e R são separados antes de apagar |
+| `packages/emissor/src/nfse.ts:174` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. Os grupos S, M e R são separados antes de apagar |
 | `packages/emissor/src/nfse.ts:241` | a E0014 depois do reenvio, que o grupo E segura | não apaga |
 
 A resposta de autorização, cancelamento, denegação ou encerramento sem o protocolo não é recusa: o cliente lança `resposta_invalida`, e o emissor consulta a chave, como num envio sem resposta.
@@ -37,11 +37,11 @@ A resposta de autorização, cancelamento, denegação ou encerramento sem o pro
 | --- | --- | --- |
 | nfe | E | 103, 105, 204, 205, 218, 539, 635, 999 |
 | nfe | S | 108, 109, 114, 179, 203, 280, 281, 282, 283, 284, 285, 286, 296, 410, 468, 558, 656, 703, 781, 999 |
-| nfe | M | 163, 164, 228, 239, 240, 257, 291, 293, 294, 317, 322, 376, 463, 488, 504, 505, 569, 704, 877, 977, 1321 |
+| nfe | M | 163, 164, 228, 239, 240, 257, 291, 293, 294, 317, 322, 376, 463, 488, 504, 505, 569, 704, 797, 877, 977, 1160, 1321 |
 | nfe | R | 106, 108, 109, 114, 214, 215, 223, 239, 243, 248, 252, 280, 281, 282, 283, 284, 285, 286, 296, 402, 404, 410, 516, 517, 553, 587, 588, 656, 999 |
 | mdfe | E | 103, 105, 204, 218, 539, 609, 999 |
 | mdfe | S | 108, 109, 203, 212, 244, 280, 281, 282, 283, 284, 285, 286, 296, 462, 528, 611, 655, 662, 671, 675, 678, 686, 712, 999 |
-| mdfe | M | 228, 239, 291, 293, 294, 518, 519, 520, 579, 682, 912, 916 |
+| mdfe | M | 228, 239, 291, 293, 294, 518, 519, 520, 525, 579, 682, 912, 916 |
 | nfse | E | E0014 |
 | nfse | S | E0008, E0046, E0715, E1200, E1203, E1205, E1206, E1207, E1208, E1209 |
 | nfse | M | E0001, E0038, E0039, E0050, E0068, E0070, E0072, E0074, E0076, E0119, E0231, E0289 |
@@ -151,4 +151,5 @@ O `caminhos.test.ts` confere que cada teste citado existe.
 
 - **999 que vem da própria nota.** O número nunca sai sozinho. O pacote não o libera: o alerta `999-repetido` da retomada manda levar o caso ao atendimento (ADR 0010, ajuste 14).
 - **114 e E0046 depois de um envio sem resposta.** O número também nunca sai sozinho. O alerta `reenvio-recusado` manda o mesmo.
+- **Recusa do grupo M que o tempo não vence, no reenvio.** É o 704 da NFC-e atrasada, o 228, o 291 e os outros de `naoPassaSozinha`. O número só sai se a consulta achar a nota. O alerta é o mesmo, e a issue #244 trata de soltar o número com prova de que nada saiu.
 - **Regra nova da SEFAZ.** Um código novo que queira dizer "o documento existe" apaga até entrar no grupo E. O teste obriga a decidir quando ele entra no catálogo.

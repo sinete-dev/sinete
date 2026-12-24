@@ -36,14 +36,15 @@ Códigos que podem vir em `pendente` nesta versão, somando as outras mudanças 
 | --- | --- | --- |
 | Primeira resposta em emissão normal ou SVC | 999, se a consulta não acha a chave | 999, se a consulta não acha a chave |
 | Reenvio depois de um envio sem resposta, em qualquer forma de emissão | 108, 109, 114, 179, 203, 280 a 286, 296, 410, 468, 558, 656, 703, 781, 999 | 108, 109, 203, 212, 244, 280 a 286, 296, 462, 528, 611, 655, 662, 671, 675, 678, 686, 712, 999 |
+| Reenvio recusado por atraso ou pela situação do emitente naquela hora, em qualquer forma de emissão | 163, 164, 228, 239, 240, 257, 291, 293, 294, 317, 322, 376, 463, 488, 504, 505, 569, 704, 797, 877, 977, 1160, 1321 | 228, 239, 291, 293, 294, 518, 519, 520, 525, 579, 682, 912, 916 |
 | Reenvio com duplicidade, e a consulta não mostra a chave | 204, 539 | 204, 539 |
-| Impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC) | os mesmos do reenvio | os mesmos do reenvio |
+| Impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC) | no primeiro envio, 108 a 999 da segunda linha. No reenvio, também os da terceira | o mesmo |
 | Consulta do recibo recusada, depois do 103 | 106, 108, 109, 214, 215, 223, 239, 243, 248, 252, 280 a 286, 296, 402, 404, 410, 516, 517, 553, 587, 588, 656, 999 | não há |
 
 - O 114 fica pendente no reenvio, na mesma chamada ou na retomada, e no documento impresso. Na primeira resposta, continua `recusado`.
 - Quando a consulta da chave não decide, o `cStat` é o dela, e pode ser outro.
 - Em emissão normal, 108, 109 e 656 (678 no MDF-e) na primeira resposta continuam `recusado`: a SEFAZ recusa antes de processar a nota.
 - **O custo do 999: o número fica preso.** Quando o 999 vem sempre, a retomada não libera o número, e `emitir` com a mesma `ref` reenvia o XML gravado e ignora a entrada corrigida. O emissor não o libera, porque o 217 não prova que a nota não existe: o caso vai para o atendimento, como diz o guia da retomada.
-- **O alerta diz por quê.** `aoAlertar` recebe um quarto argumento, `aviso`, com `motivo` (`999-repetido`, `divergente` ou `sem-desfecho`) e `mensagem`. O `999-repetido` alerta na segunda vez, se o store implementa `recusaRecente`. Quem usa os três argumentos de antes não muda nada.
+- **O alerta diz por quê.** `aoAlertar` recebe um quarto argumento, `aviso`, com `motivo` (`999-repetido`, `reenvio-recusado`, `divergente` ou `sem-desfecho`) e `mensagem`. O `999-repetido` alerta na segunda vez, se o store implementa `recusaRecente`. Quem usa os três argumentos de antes não muda nada.
 
 Fontes: MOC 7.0 Anexo I, tabela 4.4.2, itens 4.3.1 e 4.3.4 e regras B03 e B04.
