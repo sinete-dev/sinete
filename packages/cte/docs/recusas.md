@@ -56,8 +56,8 @@ O CT-e recusado no primeiro envio não existe na SEFAZ, e o número dele continu
 
 Há três exceções:
 
-- **Os mesmos bytes já tinham saído, sem resposta.** Nenhuma recusa prova que o CT-e não existe: ele pode ter sido autorizado da outra vez. [Consulte a chave](sem-resposta.md) antes de emitir outro.
-- **204, 539 e 570** falam de um CT-e que já existe. [Consulte antes de qualquer coisa](sem-resposta.md).
+- **Os mesmos bytes já tinham saído, sem resposta.** Nenhuma recusa prova que o CT-e não existe: ele pode ter sido autorizado da outra vez. [Consulte a chave](sem-resposta.md). Se ela não consta, isso também não prova: [não emita outro](sem-resposta.md#se-a-dúvida-não-acaba).
+- **204, 539 e 570** falam de um CT-e que já existe, e o **999** pode vir depois da autorização. [Consulte antes de qualquer coisa](sem-resposta.md).
 - **108 e 109** dizem que o serviço está parado. A nova emissão pode sair pela contingência, que não reaproveita o número de um CT-e já enviado como normal. Por isso, [use outro `nCT`](contingencia.md).
 
 ## O que o programa escreve

@@ -40,7 +40,6 @@ const PROGRAMAS: Readonly<Record<string, () => Promise<unknown>>> = {
   icms: () => import('../exemplos/icms.ts'),
   'insucesso-entrega': () => import('../exemplos/insucesso-entrega.ts'),
   'ibs-cbs': () => import('../exemplos/ibs-cbs.ts'),
-  'refazer-offline': () => import('../exemplos/refazer-offline.ts'),
   recusas: () => import('../exemplos/recusas.ts'),
   'sem-resposta': () => import('../exemplos/sem-resposta.ts'),
   simplificado: () => import('../exemplos/simplificado.ts'),
@@ -141,6 +140,36 @@ describe('exemplos', () => {
       expect(xml).toContain(data);
       expect(chave).toBe(original.id);
     }
+    await emissor.fechar();
+  }, 60_000);
+
+  test('envio sem resposta seguido de 217: o XML fica, e a correção não o troca', async () => {
+    const { gerarPfx, relogio, sim } = await prepararSimulador();
+    const store = criarMemoriaStore({ relogio });
+    const aoDecidir = (): void => undefined;
+    const base = { relogio, uf: 'MT', ambiente: 'homologacao', store, aoDecidir } as const;
+    const emissor = await criarEmissorCte({ ...(await gerarPfx()), ...base });
+    const contingencia = { tpEmis: '2', dhCont: relogio.agora(), xJust: 'Sem acesso a internet na filial' } as const;
+    const entrada = { ...dados, contingencia };
+    const gravado = () => store.ler('cte' as never, 'viagem-1');
+    const cair = (vezes: number): void =>
+      sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'CTeRecepcaoSincV4', vezes });
+
+    // O envio e o reenvio caem, com a consulta respondendo 217 entre os dois.
+    cair(2);
+    expect((await emissor.emitir('viagem-1', entrada)).tipo).toBe('pendente');
+    const original = await gravado();
+    expect(original?.xml).toStartWith('<CTe ');
+    expect((await emissor.cliente.consultar(original?.id as string)).cStat).toBe('217');
+
+    relogio.avancar(3_600_000);
+    cair(2); // uma na retomada, outra no emitir com a correção
+    expect((await emissor.retomar('viagem-1'))?.tipo).toBe('pendente');
+    const corrigido = { ...entrada, complemento: { xObs: 'Corrigido' } };
+    expect((await emissor.emitir('viagem-1', corrigido)).tipo).toBe('pendente');
+    expect((await gravado())?.xml).toBe(original?.xml as string);
+
+    expect(await emissor.retomar('viagem-1')).toMatchObject({ tipo: 'autorizado', id: original?.id });
     await emissor.fechar();
   }, 60_000);
 

@@ -32,31 +32,35 @@ async function guardar(r: ResultadoAutorizacao | undefined): Promise<string | un
   return `autorizado ${r.cStat}`;
 }
 
-/** Envia bytes que a SEFAZ não tem: nunca saíram, ou a consulta acabou de dizer que não constam. Só aí a recusa vale. */
-async function enviar(assinado: string, reenvios = 1): Promise<string> {
+/** Envia os bytes. A recusa só é definitiva no primeiro envio deles: no reenvio, o anterior ainda pode ser autorizado. */
+async function enviar(assinado: string, reenvio = false): Promise<string> {
   const r = await cliente.autorizar(assinado).catch(duvida);
   const guardado = await guardar(r);
   if (guardado !== undefined) return guardado;
-  // 204, 539 e 570 falam de um CT-e que já existe: a consulta decide, como no envio sem resposta.
-  if (r?.tipo === 'recusado' && !['204', '539', '570'].includes(r.cStat)) return `recusado ${r.cStat}`;
-  return retomar(assinado, r, reenvios);
+  // 204, 539 e 570 falam de um CT-e que já existe, e o 999 pode vir depois da autorização: a consulta decide.
+  if (r?.tipo === 'recusado' && !['204', '539', '570', '999'].includes(r.cStat)) {
+    return reenvio ? `pendente, com o reenvio recusado: ${r.cStat}` : `recusado ${r.cStat}`;
+  }
+  return retomar(assinado, r, !reenvio);
 }
 
 /** Continua um envio que ficou sem decisão, na hora ou no dia seguinte. Começa sempre pela consulta. */
-async function retomar(assinado: string, anterior?: ResultadoAutorizacao, reenvios = 1): Promise<string> {
+async function retomar(assinado: string, anterior?: ResultadoAutorizacao, reenviar = true): Promise<string> {
   const resolucao = await resolverEnvioSemResposta(cliente, assinado, anterior).catch(duvida);
   console.log('consulta:', resolucao?.acao ?? 'sem resposta');
   if (resolucao?.acao === 'concluida') {
     const guardado = (await guardar(resolucao.resultado)) ?? 'sem-prova';
     return resolucao.situacao === 'cancelado' ? `${guardado}, e já cancelado` : guardado;
   }
-  if (resolucao?.acao === 'reenviar' && reenvios > 0) return enviar(resolucao.cteAssinado, reenvios - 1);
+  if (resolucao?.acao === 'reenviar' && reenviar) return enviar(resolucao.cteAssinado, true);
   if (resolucao === undefined || ['reenviar', 'indefinida'].includes(resolucao.acao)) return 'pendente'; // tente mais tarde
   return resolucao.acao; // divergente, recusada ou sem-prova: não se repete, veja a tabela
 }
 ```
 
-`enviar` e `retomar` são separados de propósito. A recusa só vale quando a SEFAZ com certeza não tem aqueles bytes: no primeiro envio, ou logo depois de a consulta dizer que a chave não consta. Fora disso, ela não prova nada, porque a SEFAZ responde 108 (serviço parado), 228 (prazo) ou 678 (consumo indevido) antes de olhar se o CT-e já foi autorizado. Por isso, quem volta a um CT-e sem decisão chama `retomar`, nunca `enviar`.
+`enviar` e `retomar` são separados de propósito. A recusa só é definitiva no primeiro envio daqueles bytes. Depois de um envio sem resposta ela não prova nada, nem logo depois de a consulta responder 217 (não consta): o primeiro envio ainda pode ser autorizado, e a SEFAZ responde 108 (serviço parado) ou 678 (consumo indevido) antes de olhar o CT-e. Por isso, o reenvio recusado fica `pendente`, e quem volta a um CT-e sem decisão chama `retomar`, nunca `enviar`.
+
+Se o reenvio continua recusado, veja [se a dúvida não acaba](#se-a-dúvida-não-acaba).
 
 `semResposta` separa o erro de um pedido que pode ter chegado do erro que com certeza não saiu da máquina, como uma configuração errada. Só o primeiro pede consulta.
 
@@ -67,7 +71,7 @@ async function retomar(assinado: string, anterior?: ResultadoAutorizacao, reenvi
 | `concluida` | a SEFAZ tem este CT-e | guarde `resolucao.resultado.valor.cteProc`, quando `resultado.tipo` é `autorizado`. Confira `situacao`: ele pode já estar cancelado |
 | `reenviar` | a chave não consta | envie `cteAssinado`, os mesmos bytes |
 | `divergente` | o número é de outro CT-e, ou a chave tem outro conteúdo | não reenvie. Recupere o registrado, pela `chCTe` quando ela vier |
-| `recusada` | o CT-e que este substituiria já foi substituído por outro | não reenvie |
+| `recusada` | o CT-e a substituir já foi substituído, e a chave deste não consta | não reenvie. Se algum envio dele ficou sem resposta, consulte de novo mais tarde |
 | `sem-prova` | a chave consta, mas a resposta não prova que o conteúdo é o seu | não reenvie nem descarte. Alguém precisa olhar |
 | `indefinida` | a consulta não decidiu, por exemplo com o serviço parado | chame `retomar` mais tarde |
 
@@ -171,7 +175,7 @@ O primeiro desfecho é `pendente`: ninguém sabe ainda, e os bytes ficaram no st
 |---|---|
 | `autorizado` | nada: o `aoDecidir` já guardou. Se `situacaoAtual` vier `cancelado`, o CT-e foi autorizado e já está cancelado: o seu `aoDecidir` precisa guardá-lo assim |
 | `ja-guardado` | nada: a função `jaGuardado`, que você pode passar a `criarEmissorCte` ao lado do `aoDecidir`, respondeu que o CT-e já está no seu sistema |
-| `recusado` | mostrar o motivo, corrigir e emitir de novo com a mesma `ref`. Os bytes recusados saem do store, menos no 204 e no 539: ali eles ficam, e um novo `emitir` com a mesma `ref` os retransmite. Consulte a chave antes |
+| `recusado` | se nenhum envio ficou sem resposta e a recusa é do documento, mostrar o motivo, corrigir e emitir de novo com a mesma `ref`. Senão, não emita outro: veja [se a dúvida não acaba](#se-a-dúvida-não-acaba). O desfecho não conta se houve uma queda. Os bytes recusados saem do store, menos no 204 e no 539: ali eles ficam, e um novo `emitir` com a mesma `ref` os retransmite |
 | `pendente` | chamar `retomar` mais tarde, ou deixar para o job. Se a carga já saiu com outro CT-e, [não retome](contingencia.md#o-ct-e-que-ficou-para-trás) |
 | `divergente` | alguém precisa olhar. A SEFAZ tem outro CT-e no número ou, com `conteudo: 'sem-digval'`, a chave está autorizada, mas a resposta não prova que o conteúdo é o seu. Não emita outro antes de conferir |
 
@@ -180,6 +184,22 @@ A entrada que não passa na montagem lança `ErroDeValidacao`, com as [mesmas oc
 Para retomar tudo o que ficou parado, agende o `retomarPendentes` do `@sinete/emissor`, como em [retomar documentos pendentes](../../../docs/guia/como-fazer/retomada.md). Ele só pega o que foi gravado há até 3 dias, prazo que muda em `politica.idadeMaximaMs`. Os registros do CT-e têm o `tipo` `cte`, que as páginas gerais ainda não listam e o tipo TypeScript `TipoDocumento` ainda não inclui.
 
 **A recusa no reenvio conta como `resolvida`, sem aviso.** Se a SEFAZ recusa o CT-e e os bytes saem do store, o `retomarPendentes` não chama `aoDecidir` nem `aoAlertar`. Não leia `resolvida` como autorizado: o autorizado é o que passou por `aoDecidir`.
+
+## Se a dúvida não acaba
+
+Um envio ficou sem resposta, a consulta responde 217 e o reenvio é recusado. **Nenhum 217 libera o número, nem repetido:** o primeiro envio ainda pode ser autorizado.
+
+1. Guarde o XML e a chave. O `recusado` do emissor traz a chave em `id`, mas não o XML, que já saiu do store. Para não depender disso, faça o `gravar` do seu store manter uma cópia.
+2. Não emita outro CT-e para a mesma prestação, nem com a mesma `ref`.
+3. Consulte a chave em mais de um momento. Se ela aparece autorizada, passe a cópia a `resolverEnvioSemResposta` e guarde o `cteProc`.
+4. Se ela não aparece, fale com o suporte da SEFAZ e com o contador. São eles que dizem o que fazer com o número.
+
+Para saber se há dúvida, anote cada envio à recepção **antes** de ele sair. O emissor reenvia sozinho dentro de uma chamada, então a anotação precisa ficar no `transporte`, e não em volta do `emitir`.
+
+- **Feche a anotação** só quando o corpo da resposta é o retorno da recepção, legível e com `cStat`.
+- **Deixe aberta** em todo o resto: queda, erro HTTP (o `transporte` devolve um 502 do proxy como resposta normal), falha SOAP, corpo ilegível ou cortado, e o processo que morreu no meio do envio.
+
+Anotação aberta, ou falta dela, é dúvida, mesmo que um envio posterior tenha sido respondido.
 
 ## Armadilhas
 
