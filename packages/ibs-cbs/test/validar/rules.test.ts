@@ -810,7 +810,9 @@ describe('NT 2025.002 v1.60 e v1.61', () => {
     expect(em(documentoDoRoc(roc, { modelo: 55, crt: 3, finNFe: 6, tpNFDebito: '07' }), '2026-12-14')).toEqual([]);
     const semEstorno = calculado('07', false);
     expect(semEstorno.itens[0]?.IBSCBS.gEstornoCred).toBeUndefined();
-    expect(em(documentoDoRoc(semEstorno, { modelo: 55, crt: 3, finNFe: 6, tpNFDebito: '07' }), '2026-12-14')).toEqual([]);
+    expect(em(documentoDoRoc(semEstorno, { modelo: 55, crt: 3, finNFe: 6, tpNFDebito: '07' }), '2026-12-14')).toEqual(
+      [],
+    );
     expect(calculado(undefined, false).itens[0]?.IBSCBS.gEstornoCred).toBeUndefined();
     expect(() => calculado()).toThrow('410029 não permite o grupo gEstornoCred');
     expect(() => calculado('06')).toThrow('410029 não permite o grupo gEstornoCred');

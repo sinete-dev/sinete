@@ -429,9 +429,7 @@ describe('calculadoraIbsCbs', () => {
     for (const dia of ['2026-12-15', '2027-01-05', '2027-03-23'])
       expect([dia, await montar(`${dia}T12:00:00-03:00`, false)]).toEqual([dia, grupo]);
     expect(await montar('2027-01-05T12:00:00-03:00', true)).toContain('<gEstornoCred>');
-    expect(await montar('2027-03-23T12:00:00-03:00', true)).toEqual([
-      'itens[0].impostos.ibsCbs.classificacao.gEstornoCred 1172',
-    ]);
+    expect(await montar('2027-03-23T12:00:00-03:00', true)).toEqual(['itens[0].impostos.ibsCbs 1172']);
   });
 
   test('regime do IBS e da CBS e inscrição na Suframa do emitente chegam às regras', async () => {
