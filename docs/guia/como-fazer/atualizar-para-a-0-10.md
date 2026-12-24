@@ -6,7 +6,7 @@ O que conferir no seu código ao passar do `sinete` 0.9.1 para o 0.10. A lista c
 
 **Atualize todos os processos que usam o mesmo store antes de voltar a emitir,** inclusive os de retomada. Um processo na 0.9.1 pode pegar a nota que o novo deixou `pendente`, tratar a resposta como `recusado` e apagar o XML, sem alerta. As tabelas são as mesmas, então nada impede as duas versões de rodarem juntas.
 
-**Não volte para a 0.9.1 com notas pendentes no store.** Se precisar voltar, pare antes a emissão e a retomada e guarde uma cópia dos XML pendentes.
+**Não volte para a 0.9.1 com notas pendentes no store.** O caminho seguro é resolver os pendentes na 0.10 antes. Se precisar voltar com algum, pare a emissão e a retomada e guarde uma cópia dos XML. Na 0.9.1, não religue a retomada nem chame `emitir` com essas `ref` enquanto elas estiverem no store, e não libere o número delas por um `recusado`: siga [o pendente que espera uma ação](retomada.md#o-pendente-que-espera-uma-ação).
 
 ## Antes de 01/01/2027
 
