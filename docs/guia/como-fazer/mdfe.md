@@ -93,6 +93,30 @@ else agendarNovaTentativa(chave, r.motivo);
 - `nSeqEvento` começa em 1 e cresce a cada condutor incluído no mesmo MDF-e. Guarde o número usado: a repetição de um pedido `pendente` vai com o mesmo número e o mesmo condutor.
 - **Resposta perdida.** A recuperação é a do encerramento. O evento volta como `registrado` com `recuperado: true` quando a consulta mostra este `nSeqEvento` com este nome e CPF. Se o número já foi usado com outro condutor, o desfecho é `recusado` com o 631: repita com o próximo. Se a consulta não mostra esse número, o 631 sai `pendente`, mesmo com o MDF-e encerrado: nada prova de quem ele é.
 
+## Incluir as NF-e no carregamento posterior
+
+Para o MDF-e emitido com `indCarregaPosterior: true`, sem os documentos, as NF-e entram depois, por evento:
+
+```ts
+import { criarEmissorMdfe } from 'sinete/emissor/mdfe';
+
+const emissor = await criarEmissorMdfe({ pfx, senha, ambiente: 'homologacao', store, aoDecidir });
+const r = await emissor.incluirDFe({
+  chave,
+  nProt,
+  nSeqEvento: 1,
+  carregamento: { cMun: '5103403', xMun: 'CUIABA' },
+  documentos: [{ cMunDescarga: '5108402', xMunDescarga: 'VARZEA GRANDE', chNFe }],
+});
+if (r.tipo === 'registrado') await guardarEvento(chave, r.procEvento);
+else if (r.tipo === 'recusado') console.log(r.cStat, r.xMotivo, r.dica);
+else agendarNovaTentativa(chave, r.motivo);
+```
+
+- `nSeqEvento` começa em 1 e cresce a cada inclusão no mesmo MDF-e. Guarde o número usado: a repetição de um pedido `pendente` vai com o mesmo número, os mesmos municípios e as mesmas NF-e.
+- **Resposta perdida.** A recuperação é a da inclusão de condutor. O evento volta como `registrado` com `recuperado: true` quando a consulta mostra este `nSeqEvento` com os mesmos códigos de município e as mesmas NF-e, em qualquer ordem. Se o número já foi usado com outro conteúdo, o desfecho é `recusado` com o 631: repita com o próximo. Se a consulta não mostra esse número, o 631 sai `pendente`.
+- **Não troque o número de um pedido `pendente`.** Se o primeiro tiver sido registrado, a SEFAZ recusa a mesma NF-e com outro número (711).
+
 ## Contingência off-line
 
 Com a SEFAZ fora do ar, o MDF-e pode ser emitido em contingência off-line, para transmissão posterior: veja [contingência](contingencia.md).

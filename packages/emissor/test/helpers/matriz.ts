@@ -86,7 +86,17 @@ export const FALHAS_SOAP: readonly Falha[] = [
 export const FALHAS_NFSE: readonly Falha[] = FALHAS_SOAP.slice(0, 7);
 
 /** `-auto`: a nota emitida com a contingência automática já ligada pela falha de outra (SVC na NF-e, off-line na NFC-e). */
-export type Doc = 'nfe' | 'nfe-recibo' | 'nfe-auto' | 'nfce-offline' | 'nfce-auto' | 'mdfe' | 'mdfe-offline' | 'nfse';
+export type Doc =
+  | 'nfe'
+  | 'nfe-recibo'
+  | 'nfe-auto'
+  | 'nfce-offline'
+  | 'nfce-auto'
+  | 'mdfe'
+  | 'mdfe-offline'
+  // Carregamento posterior: só existe na matriz de eventos, para a inclusão de DF-e.
+  | 'mdfe-posterior'
+  | 'nfse';
 export const DOCS: readonly Doc[] = [
   'nfe',
   'nfe-recibo',
@@ -141,6 +151,8 @@ export interface Processo {
   encerrar?(chave: string, nProt: string): Promise<DesfechoEvento>;
   /** Inclusão de condutor do MDF-e. */
   incluirCondutor?(chave: string, nSeqEvento: number): Promise<DesfechoEvento>;
+  /** Inclusão de DF-e do MDF-e de carregamento posterior. */
+  incluirDFe?(chave: string, nProt: string, nSeqEvento: number): Promise<DesfechoEvento>;
 }
 
 export const REF = 'doc';
@@ -405,8 +417,8 @@ export function mundo(doc: Doc, certs: Certs): Mundo {
       }
       if (TIPO(doc) === 'mdfe') {
         const e = await criarEmissorMdfe({ ...comum, certificado: certs.mdfe });
-        const dados = mdfe.cargaPropria();
-        const entrada = doc === 'mdfe' ? dados : { mdfe: dados, montagem: { tpEmis: '2' as const } };
+        const dados = doc === 'mdfe-posterior' ? mdfe.carregamentoPosterior() : mdfe.cargaPropria();
+        const entrada = doc === 'mdfe-offline' ? { mdfe: dados, montagem: { tpEmis: '2' as const } } : dados;
         return {
           emitir: () => e.emitir(REF, entrada),
           retomar: () => e.retomar(REF),
@@ -419,6 +431,14 @@ export function mundo(doc: Doc, certs: Certs): Mundo {
               chave,
               nSeqEvento,
               condutor: { xNome: 'CONDUTOR DOIS SINTETICO', CPF: mdfe.CPF_EMIT },
+            }),
+          incluirDFe: (chave, nProt, nSeqEvento) =>
+            e.incluirDFe({
+              chave,
+              nProt,
+              nSeqEvento,
+              carregamento: { cMun: '5103403', xMun: 'CUIABA' },
+              documentos: [{ cMunDescarga: '5103403', xMunDescarga: 'CUIABA', chNFe: mdfe.chaveDoc(1) }],
             }),
         };
       }

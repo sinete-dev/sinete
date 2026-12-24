@@ -70,3 +70,14 @@ export function cargaPropria(extra: Partial<DadosMdfeRodoviario> = {}): DadosMdf
     ...extra,
   };
 }
+
+/** A mesma carga, dentro de MT, com o carregamento depois da emissão: as NF-e entram pelo evento 110115. */
+export function carregamentoPosterior(extra: Partial<DadosMdfeRodoviario> = {}): DadosMdfeRodoviario {
+  return cargaPropria({
+    indCarregaPosterior: true,
+    ufFim: 'MT',
+    percurso: [],
+    descarregamentos: [{ cMun: '5103403', xMun: 'CUIABA' }],
+    ...extra,
+  });
+}

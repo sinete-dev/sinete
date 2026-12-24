@@ -138,7 +138,7 @@ Mesma política da NF-e, com as diferenças do protocolo: a recepção é síncr
 ### Interfaces
 
 - `CancelamentoMdfeEmissor`: Pedido de cancelamento do emissor. Sem `nProt`, o emissor o tira da consulta da chave. Membros: `chave`, `xJust`, `nProt`.
-- `EmissorMdfe` (estende `Emissor<EntradaMdfe, ClienteMdfe, ProtocoloMdfe, BrutoMdfe>`): Membros: `consultar()`, `cancelar()`, `encerrar()`, `incluirCondutor()`, `pdf()`, `pdfCancelado()`.
+- `EmissorMdfe` (estende `Emissor<EntradaMdfe, ClienteMdfe, ProtocoloMdfe, BrutoMdfe>`): Membros: `consultar()`, `cancelar()`, `encerrar()`, `incluirCondutor()`, `incluirDFe()`, `pdf()`, `pdfCancelado()`.
 - `EmissorMdfeOpcoes` (estende `EmissorOpcoes<ProtocoloMdfe, BrutoMdfe>, PerfilMdfeOpcoes`): Membros: `da`.
 - `ManifestoComMontagem`: O manifesto com opções de montagem só dele (a data de emissão que o integrador fixou), por cima das do emissor. Membros: `mdfe`, `montagem`.
 - `ModuloDamdfe`: O que o emissor precisa do `@sinete/da`: o módulo `@sinete/da/mdfe` serve como está. Membros: `damdfe()`, `gerarPdf()`.
@@ -152,6 +152,7 @@ Mesma política da NF-e, com as diferenças do protocolo: a recepção é síncr
 - `DesfechoCancelamentoMdfe`: Desfecho do `cancelar` do MDF-e: o evento, ou a consulta que o recuperou. `type DesfechoCancelamentoMdfe = DesfechoEvento<EventoRegistrado, ResultadoEvento | ResultadoConsulta>`
 - `DesfechoEncerramentoMdfe`: Desfecho do `encerrar` do MDF-e: o evento, ou a consulta que o recuperou. `type DesfechoEncerramentoMdfe = DesfechoEvento<EventoRegistrado, ResultadoEvento | ResultadoConsulta>`
 - `DesfechoInclusaoCondutorMdfe`: Desfecho do `incluirCondutor` do MDF-e: o evento, ou a consulta que o recuperou. `type DesfechoInclusaoCondutorMdfe = DesfechoEvento<EventoRegistrado, ResultadoEvento | ResultadoConsulta>`
+- `DesfechoInclusaoDfeMdfe`: Desfecho do `incluirDFe` do MDF-e: o evento, ou a consulta que o recuperou. `type DesfechoInclusaoDfeMdfe = DesfechoEvento<EventoRegistrado, ResultadoEvento | ResultadoConsulta>`
 - `DesfechoMdfe`: Desfecho de `emitir` e `retomar` do MDF-e. Nunca `denegado`. `type DesfechoMdfe = Desfecho<ProtocoloMdfe, BrutoMdfe>`
 - `EntradaMdfe`: A entrada do emissor de MDF-e: o manifesto, ou o manifesto com a montagem dele. `type EntradaMdfe = DadosMdfe | ManifestoComMontagem`
 - `MontagemMdfe`: Opções da montagem além do ambiente (relógio da emissão, contingência off-line, responsável técnico). `type MontagemMdfe = Omit<Partial<MontarMdfeOpcoes>, 'ambiente'>`
