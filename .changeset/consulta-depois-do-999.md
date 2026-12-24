@@ -39,12 +39,13 @@ Códigos que podem vir em `pendente` nesta versão, somando as outras mudanças 
 | Reenvio recusado por atraso ou pela situação do emitente naquela hora, em qualquer forma de emissão | 163, 164, 228, 239, 240, 257, 291, 293, 294, 317, 322, 376, 463, 488, 504, 505, 569, 704, 797, 877, 977, 1160, 1321 | 228, 239, 291, 293, 294, 518, 519, 520, 525, 579, 682, 912, 916 |
 | Reenvio com qualquer outra recusa que não seja do conteúdo da nota (veja a mudança própria), em qualquer forma de emissão | os demais, inclusive um código que o pacote não conhece | os demais, inclusive um código que o pacote não conhece |
 | Reenvio com duplicidade, e a consulta não mostra a chave | 204, 539 | 204, 539 |
-| Impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC) | no primeiro envio, 108 a 999 da segunda linha. No reenvio, qualquer código fora da lista do conteúdo | o mesmo |
+| NFC-e e MDF-e off-line | no primeiro envio, 108, 109, 656 e 999. No reenvio e na retomada, qualquer código fora da lista do conteúdo | no primeiro envio, 108, 109, 678 e 999. No reenvio e na retomada, o mesmo |
+| Formulário de segurança e EPEC | no primeiro envio, 108 a 999 da segunda linha. No reenvio, qualquer código fora da lista do conteúdo | não há |
 | Consulta do recibo recusada, depois do 103 | 106, 108, 109, 214, 215, 223, 239, 243, 248, 252, 280 a 286, 296, 402, 404, 410, 516, 517, 553, 587, 588, 656, 999 | não há |
 
 Não copie a tabela para um `if`: a lista de códigos não é fechada. Decida pelo `tipo` do desfecho. A NFS-e segue a mesma regra no reenvio, com os códigos dela.
 
-- O 114 fica pendente no reenvio, na mesma chamada ou na retomada, e no documento impresso. Na primeira resposta, continua `recusado`.
+- O 114 fica pendente no reenvio, na mesma chamada ou na retomada, e no formulário de segurança e no EPEC. Na primeira resposta, continua `recusado`.
 - Quando a consulta da chave não decide, o `cStat` é o dela, e pode ser outro.
 - Em emissão normal, 108, 109 e 656 (678 no MDF-e) na primeira resposta continuam `recusado`: a SEFAZ recusa antes de processar a nota.
 - **O custo do 999: o número fica preso.** Quando o 999 vem sempre, a retomada não libera o número, e `emitir` com a mesma `ref` reenvia o XML gravado e ignora a entrada corrigida. O emissor não o libera, porque o 217 não prova que a nota não existe: o caso vai para o atendimento, como diz o guia da retomada.

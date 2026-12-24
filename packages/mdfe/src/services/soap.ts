@@ -10,7 +10,13 @@ import { ErroRespostaInvalida } from '@sinete/core';
 import type { DocumentoXml, ElementoXml } from '@sinete/core/xml';
 import { descendentes, lerXml, primeiroFilho } from '@sinete/core/xml';
 import type { EndpointResolvido, MdfeServico, Transporte } from '@sinete/transport';
-import { contentTypeSoap12, envelopeSoap12, lerMotivoDaSefaz, lerSoapFault } from '@sinete/transport';
+import {
+  contentTypeSoap12,
+  envelopeSoap12,
+  lerMotivoDaSefaz,
+  lerSoapFault,
+  semRespostaDaSefaz,
+} from '@sinete/transport';
 import servicos from '../data/servicos.json' with { type: 'json' };
 import { comprimirGzipBase64 } from './gzip.ts';
 import { MDFE_NS } from './proc.ts';
@@ -103,7 +109,12 @@ export async function chamar(c: ChamadaSoap): Promise<RespostaSoap> {
     const m = comMotivo(text);
     throw new ErroRespostaInvalida(`resposta de ${c.endpoint.host} não é XML (HTTP ${res.status})${m.sufixo}`, {
       cause,
-      detalhes: { status: res.status, servico: c.servico, ...m.detalhes },
+      detalhes: {
+        status: res.status,
+        servico: c.servico,
+        semRespostaDaSefaz: semRespostaDaSefaz(res.status, text),
+        ...m.detalhes,
+      },
     });
   }
   let ret: ElementoXml | undefined;
@@ -118,7 +129,12 @@ export async function chamar(c: ChamadaSoap): Promise<RespostaSoap> {
     throw new ErroRespostaInvalida(
       `resposta de ${c.endpoint.host} sem <${c.retorno}> (HTTP ${res.status})${m.sufixo}`,
       {
-        detalhes: { status: res.status, servico: c.servico, ...m.detalhes },
+        detalhes: {
+          status: res.status,
+          servico: c.servico,
+          semRespostaDaSefaz: semRespostaDaSefaz(res.status, text),
+          ...m.detalhes,
+        },
       },
     );
   }
