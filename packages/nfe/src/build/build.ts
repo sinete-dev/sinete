@@ -280,9 +280,11 @@ export interface AvisoNfe {
    * regime. A NT só a define para o fornecimento. A importação (CFOP 3xxx) fica fora do Simples Nacional: avisa quando
    * traz o `gTribSN` ou vem sem a tributação regular.
    *
-   * `devolucao_a_conferir`: devolução ou retorno que não é de venda do próprio emitente, de 01/03/2027 em diante, com o IBS e
-   * a CBS calculados pela tributação regular. Os grupos da origem não estão na nota: confira o XML dela. O grupo pronto não
+   * `devolucao_a_conferir`: devolução ou retorno de outro emitente, de 01/03/2027 em diante, com o IBS e a CBS
+   * calculados pela tributação regular. Os grupos da origem não estão na nota: confira o XML dela. O grupo pronto não
    * avisa. A classificação com `gTribSN` só avisa sem o `vBC`, em qualquer data, porque a origem pode ter também o `gIBSCBS`.
+   * Na devolução da própria venda, avisa quando só o regime informado nesta nota decidiu o `gIBSCBS`: o da venda pode ter
+   * sido outro.
    *
    * `simples_sem_grupo`: a partir de 01/03/2027, item sem tributação e sem o `gTribSN` que a tabela do regime pede. Nenhuma
    * regra da SEFAZ confere essa falta.

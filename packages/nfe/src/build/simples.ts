@@ -287,6 +287,7 @@ export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: Context
   const daEntrada: Problema[] = [];
   const deOutroEmitente: number[] = [];
   const semBase: number[] = [];
+  const peloRegime: number[] = [];
   const itensSemGrupo: number[] = [];
   if (regime === undefined) {
     const aceito =
@@ -315,6 +316,10 @@ export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: Context
       }
       const tributado = itemTributado(g.CST, entrada.tpNFDebito);
       const item = { ib: `itens[${n}].impostos.ibsCbs`, pronto, tributado };
+      const cl = entrada.itens[n]?.impostos.ibsCbs?.classificacao;
+      // O que a classificação não diz saiu do regime de hoje, e a venda pode ter saído em outro.
+      const incompleta = cl?.gTribSN !== undefined && (cl.vBC === undefined || cl.gTribSN.gIBSSN === undefined);
+      if (devolve && !pronto && tributado && incompleta) peloRegime.push(n + 1);
       const aConferir = naEntrada && !monofasica(g);
       const importado = aConferir && importa(entrada, n);
       const doItem = importado ? problemasDaImportacao(g, regime, item) : problemasDoItem(g, regime, item);
@@ -322,25 +327,27 @@ export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: Context
       if (!devolve && !importado && !tributado && semGrupo(g, regime)) itensSemGrupo.push(n + 1);
     });
   }
-  // Em qualquer data: só existe com o gTribSN na classificação, e a falta do gIBSCBS tira tributo do total.
-  const daBase: AvisoNfe[] =
-    semBase.length === 0
-      ? []
-      : [
-          {
-            code: 'devolucao_a_conferir',
-            mensagem:
-              'item só com o gTribSN, porque a classificação não traz o vBC: confira o XML da origem (NT 2026.005, item 2.4). Se ela tem também o gIBSCBS, informe o vBC no próprio item, porque a opção base da calculadora não é consultada aqui',
-            itens: semBase,
-          },
-        ];
+  // Em qualquer data: só existem com o gTribSN na classificação, e a escolha errada muda o tributo do total.
+  const daBase = [
+    [
+      semBase,
+      'item só com o gTribSN, porque a classificação não traz o vBC: confira o XML da origem (NT 2026.005, item 2.4). Se ela tem também o gIBSCBS, informe o vBC no próprio item, porque a opção base da calculadora não é consultada aqui',
+    ],
+    [
+      peloRegime,
+      'o gIBSCBS do item segue o regime que o emitente informou nesta nota, e tem de ser o da venda desfeita (NT 2026.005, item 2.4): se a venda saiu em outro regime, informe em ibsCbs.grupo os grupos do XML dela',
+    ],
+  ] as const;
+  const daDevolucao = daBase.flatMap(([itens, mensagem]): AvisoNfe[] =>
+    itens.length === 0 ? [] : [{ code: 'devolucao_a_conferir', mensagem, itens }],
+  );
   if (obrigatorio) {
     for (const p of problemas) issues.add(p.caminho, p.code, p.mensagem);
     const semAtividade = regime?.cAtivSN
       ? entrada.itens.flatMap((it, n) => (it.produto.cAtivSN === undefined && !importa(entrada, n) ? [n + 1] : []))
       : [];
     return [
-      ...daBase,
+      ...daDevolucao,
       ...avisosPorMensagem(
         daOrigem,
         'simples_origem_divergente',
@@ -383,7 +390,7 @@ export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: Context
     ];
   }
   return [
-    ...daBase,
+    ...daDevolucao,
     ...avisosPorMensagem(
       problemas,
       'regime_ibs_cbs_divergente',

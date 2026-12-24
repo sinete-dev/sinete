@@ -241,6 +241,18 @@ describe('compra governamental', () => {
       const xml = xmlDe(await montar({ CRT: '1' }, { gTribSN }, { dados: compra('1') }));
       expect(campos(xml, ...SN)).toEqual(['0.00', '0.00', '1.623', '16.23']);
     }
+    // 1,50 e 0,12 arredondados em separado somam 1,62, e a conta única dá 1,63.
+    const centavo = (vCBSSN: string): Partial<ClassificacaoIbsCbs> => ({
+      gTribSN: {
+        receitaBruta: '100.30',
+        gIBSSN: { pIBSSN: '1.50', vIBSSN: '1.50' },
+        gCBSSN: { pCBSSN: '0.123', vCBSSN },
+      },
+    });
+    expect(campo(xmlDe(await montar({ CRT: '1' }, centavo('0.12'), { dados: compra('1') })), 'vCBSSN')).toBe('1.63');
+    expect(recusas(await montar({ CRT: '1' }, centavo('0.15'), { dados: compra('1') }))).toEqual([
+      `${CL}.gTribSN.gCBSSN.vCBSSN valor_divergente`,
+    ]);
     // Já somado por quem emite: nada a passar.
     const somado: Simples = { gIBSSN: { pIBSSN: '0' }, gCBSSN: { pCBSSN: '1.623', vCBSSN: '16.23' } };
     const r = await montar({ CRT: '1' }, { gTribSN: { ...somado, receitaBruta: '1000.00' } }, { dados: compra('1') });
@@ -307,7 +319,14 @@ describe('devolução repete a nota de origem', () => {
     expect(campos(xmlDe(crt2), 'vIBS', 'vCBS', 'vCBSSN')).toEqual(['0.82', '0.00', '8.00']);
     const pendente = await montar({ CRT: '3', tpRegimeIBSCBS: '3' }, venda, { dados: devolucao });
     expect(campos(xmlDe(pendente), 'vIBS', 'vCBS', 'vCBSSN')).toEqual(['0.82', '85.28', '8.00']);
-    expect([codigos(crt2), codigos(pendente)]).toEqual([[], []]);
+    // Só o regime de hoje diz se a CBS da venda era zerada ou cheia, e ele pode ter mudado desde ela.
+    expect([codigos(crt2), codigos(pendente)]).toEqual([['devolucao_a_conferir'], ['devolucao_a_conferir']]);
+    // O mesmo no gIBSCBS que não sai: a venda pode ter sido no CRT 3 com opção pendente, com os dois grupos.
+    const crt1 = await montar({ CRT: '1' }, { gTribSN: AMBOS }, { dados: devolucao });
+    expect(codigos(crt1)).toEqual(['devolucao_a_conferir']);
+    // Com o vBC e os dois subgrupos, a classificação já diz tudo.
+    const dois = { vBC: '820.00', gTribSN: AMBOS };
+    expect(codigos(await montar({ CRT: '3', tpRegimeIBSCBS: '2' }, dois, { dados: devolucao }))).toEqual([]);
     // A base do gIBSCBS falta, e o regime diz que ele sai.
     const semBase = await montar({ CRT: '2' }, { gTribSN: SO_CBS }, { dados: devolucao });
     expect(semBase.ok).toBe(false);

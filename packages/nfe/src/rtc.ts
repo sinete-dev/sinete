@@ -183,6 +183,8 @@ function simplesDoMotor(
       origem: 'montagem',
     });
   const receita = g.receitaBruta ?? (daOpcao === undefined || !valida ? undefined : Decimal.of(daOpcao));
+  const { gIBSSN, gCBSSN } = g;
+  const somaDaUniao = nota.compraGov?.tpEnteGov === '1' && gIBSSN?.pIBSSN.isZero() === true;
   let falta = false;
   const valor = (campo: string, aliquota: Decimal, informado: Decimal | undefined): string => {
     if (receita === undefined) {
@@ -190,6 +192,9 @@ function simplesDoMotor(
       return (informado ?? Decimal.ZERO).toFixed(2);
     }
     const calculado = receita.percent(aliquota).round(2, 'HALF_EVEN');
+    // Na compra da União, o informado soma dois valores já arredondados: um centavo é do arredondamento.
+    if (informado !== undefined && somaDaUniao && !informado.minus(calculado).abs().gt('0.01'))
+      return calculado.toFixed(2);
     // Na nota complementar e na de ajuste, o valor completa outra nota e não segue a conta do item.
     if (informado !== undefined && !informado.eq(calculado) && nota.finNFe !== '2' && nota.finNFe !== '3')
       issues.push({
@@ -200,7 +205,6 @@ function simplesDoMotor(
       });
     return (informado ?? calculado).toFixed(2);
   };
-  const { gIBSSN, gCBSSN } = g;
   const simples: SimplesNacional = {
     ...(gIBSSN === undefined
       ? {}
