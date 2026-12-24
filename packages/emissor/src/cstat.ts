@@ -142,7 +142,8 @@ const DO_CONTEUDO: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
  * documento, mesmo com a consulta entre os dois dizendo que não consta. Só a recusa do conteúdo libera o número, porque
  * o envio anterior recebe a mesma. Com qualquer outra os bytes ficam, em qualquer `tpEmis`, e a retomada consulta de novo
  * (ADR 0010, ajuste 16). Nenhum prazo prova que o envio anterior se perdeu, e quem libera o número é uma pessoa.
- * `codigos` são os da resposta: a Sefin manda uma lista, e todos precisam ser do conteúdo.
+ * `codigos` são os da resposta: a Sefin manda uma lista, e todos precisam ser do conteúdo. O desfecho leva o que prende o
+ * número, se algum prende.
  */
 export function manterReenviado<P, B>(
   tipo: TipoDocumento,
@@ -150,10 +151,12 @@ export function manterReenviado<P, B>(
   codigos: readonly RecusaDaLista[] = [],
 ): Desfecho<P, B> {
   if (d.tipo !== 'recusado') return d;
-  const segura = (c: string): boolean => !DO_CONTEUDO[tipo].has(c);
-  if (segura(d.cStat)) return pendenteDaRecusa(d);
-  const outro = codigos.find((c) => segura(c.codigo));
-  return outro === undefined ? d : pendenteDaRecusa({ ...d, cStat: outro.codigo, xMotivo: outro.descricao });
+  const seguram = [{ codigo: d.cStat, descricao: d.xMotivo }, ...codigos].filter(
+    (c) => !DO_CONTEUDO[tipo].has(c.codigo),
+  );
+  // O código que prende o número vai na frente do que passa sozinho: é ele que pede uma pessoa (`numeroPreso`).
+  const quem = seguram.find((c) => !podePassarDepois(tipo, c.codigo)) ?? seguram[0];
+  return quem === undefined ? d : pendenteDaRecusa({ ...d, cStat: quem.codigo, xMotivo: quem.descricao });
 }
 
 /** Um erro da lista que a Sefin devolve. */

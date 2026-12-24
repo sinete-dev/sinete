@@ -111,7 +111,12 @@ console.log(nota.tipo, nota.cStat);
 
 ### Nota rejeitada depois do EPEC
 
-O EPEC só confere o resumo, então a nota completa ainda pode ser recusada (uma regra de item, por exemplo), e nessa recusa o emissor descarta os bytes. A nota corrigida precisa ter a **mesma chave** e a mesma data, senão volta com 691 ou 467. Sem `cNF` na entrada, a montagem sorteia outro. Por isso, fixe o `cNF` e a emissão antes do primeiro `emitir` e guarde os dois com a venda:
+O EPEC só confere o resumo, então a nota completa ainda pode ser recusada. O que acontece depende do código, porque a nota já é um reenvio para o emissor:
+
+- **Recusa do conteúdo da nota** (o desconto maior que o produto, 483, por exemplo): o desfecho é `recusado`, e o emissor descarta os bytes. Corrija como abaixo.
+- **Qualquer outra** (NCM fora da tabela, conta de imposto, cadastro, IBS e CBS): o desfecho é `pendente`, e o XML fica no store. Chamar `emitir` com os dados corrigidos reenvia o XML antigo e devolve a diferença em `entradaIgnorada`. Leve o caso ao atendimento logo, como em [o pendente que espera uma ação](retomada.md#o-pendente-que-espera-uma-ação), porque o prazo de 168 horas do EPEC continua correndo.
+
+Por isso, confira as `ocorrencias` da montagem antes de registrar o EPEC. A nota corrigida precisa ter a **mesma chave** e a mesma data, senão volta com 691 ou 467. Sem `cNF` na entrada, a montagem sorteia outro. Por isso, fixe o `cNF` e a emissão antes do primeiro `emitir` e guarde os dois com a venda:
 
 ```ts
 import { contextoDeTempo, relogioFixo } from 'sinete/core';
@@ -119,7 +124,7 @@ import { contextoDeTempo, relogioFixo } from 'sinete/core';
 // cNF: 8 algarismos sorteados uma vez. emitidaEm: o instante da primeira emissão. Os dois ficam gravados na venda.
 const montagem = { tempo: contextoDeTempo({ emissao: relogioFixo(venda.emitidaEm) }) };
 const d = await nfe.emitir('venda-9', { nfe: { ...dados, cNF: venda.cNF }, montagem });
-// Recusada: corrija `dados` e chame de novo, com a mesma ref, o mesmo cNF e a mesma emissão.
+// `recusado`: corrija `dados` e chame de novo, com a mesma ref, o mesmo cNF e a mesma emissão.
 ```
 
 Não mude o que o EPEC registrou: destinatário, UF, inscrições, tipo da nota e os valores total, do ICMS e do ICMS-ST (MOC 7.0 Anexo I, regra 2AB08-30).

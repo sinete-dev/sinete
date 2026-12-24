@@ -285,6 +285,31 @@ describe('número preso', () => {
     },
   );
 
+  test.each([
+    [['E0119', 'E0240'], 'E0240', 'reenvio-recusado'],
+    [['E1206', 'E7777', 'E0240'], 'E7777', 'reenvio-recusado'],
+    [['E0431', 'E0119', 'E0240'], 'E0240', 'reenvio-recusado'],
+    [['E0431', 'E0119'], 'E0119', undefined],
+  ] as const)('nfse: na lista %j, o desfecho leva %s, o código que prende o número', (codigos, cStat, aviso) => {
+    const lista = codigos.map((codigo) => ({ codigo, descricao: `texto de ${codigo}` }));
+    const [primeiro] = lista;
+    if (primeiro === undefined) throw new Error('lista vazia');
+    const d = manterReenviado<unknown, unknown>(
+      'nfse',
+      {
+        documento: 'nfse',
+        tipo: 'recusado',
+        id: '1',
+        cStat: primeiro.codigo,
+        xMotivo: primeiro.descricao,
+        bruto: undefined,
+      },
+      lista,
+    );
+    expect(d).toMatchObject({ tipo: 'pendente', cStat, xMotivo: `texto de ${cStat}` });
+    expect(numeroPreso('nfse', d)).toBe(aviso);
+  });
+
   test('outro documento com o mesmo emissor (o CT-e) fica com o aviso comum', () => {
     const d = {
       documento: 'cte',
