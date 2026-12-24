@@ -12,7 +12,7 @@ Qualquer uma dessas falhas, ou um erro lançado pelo próprio `AssinadorTls`, co
 
 ## Correção
 
-Confira `hostsPermitidos`: `hostsDoAmbiente('producao')` e `hostsDoAmbiente('homologacao')`, de `@sinete/transport`, devolvem os hosts dos endpoints cadastrados para cada ambiente. Selecione os hosts nos quais a chave deve autenticar. Confira também a cadeia devolvida por `certificateChain()` e se a chave do PSC ou do OpenBao corresponde ao primeiro certificado da cadeia, o certificado do titular.
+Confira `hostsPermitidos`: `hostsDoAmbiente('producao')` e `hostsDoAmbiente('homologacao')`, de `@sinete/transport`, devolvem os hosts dos endpoints cadastrados para cada ambiente. Selecione os hosts nos quais a chave deve autenticar. Confira também a cadeia devolvida por `cadeia()` e se a chave do PSC ou do OpenBao corresponde ao primeiro certificado da cadeia, o certificado do titular.
 
 Verifique se o `AssinadorTls` assina conforme o modo declarado: em `message`, ele recebe o transcript inteiro; em `digest`, recebe o hash SHA-256 de 32 bytes. A assinatura deve usar RSA PKCS#1 v1.5 com SHA-256. A mensagem do erro traz o motivo da recusa do cliente ou de quem assina, ou a falha detectada pelo helper ao conferir a resposta.
 

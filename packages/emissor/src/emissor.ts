@@ -13,16 +13,19 @@
 
 import type { IdentidadeIcp } from '@sinete/cert';
 import type { Ambiente, Assinador, Logger, Relogio } from '@sinete/core';
-import { ErroDeConfiguracao, loggerSilencioso, relogioDoSistema, tpAmbDoAmbiente } from '@sinete/core';
+import { ErroDeConfiguracao, ehErroSinete, loggerSilencioso, relogioDoSistema, tpAmbDoAmbiente } from '@sinete/core';
 import type { CriarTransporteOpcoes, Transporte } from '@sinete/transport';
 import { criarTransporte, hostsDoAmbiente, politicaDeHostsPermitidos } from '@sinete/transport';
 import type { CertificadoAberto } from './certificado.ts';
 import { abrirCertificado } from './certificado.ts';
 import type { ContingenciaDoPerfil, ContingenciaOpcoes, MudancaContingencia } from './contingencia.ts';
 import { criarContingencia } from './contingencia.ts';
+import { rejeicaoComBytes } from './cstat.ts';
+import { anotarBytes, anotarRecusa } from './descarte.ts';
 import type { Desfecho, DesfechoDecidido, SituacaoPosterior, TipoDocumento } from './desfecho.ts';
 import { destinoDosBytes } from './desfecho.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
+import { herdarMarca, JANELA_RECUSA_PENDENTE_MS, lerRecusa, resumo, sequenciaDeRecusas } from './recusa-pendente.ts';
 import type { EnvioOpcoes } from './sinal.ts';
 import { conferirSinal } from './sinal.ts';
 import type { RegistroTransmissao, TransmissaoStore, Trava } from './store.ts';
@@ -164,8 +167,9 @@ export interface EmissorOpcoes<P = unknown, B = unknown> extends GuardaOpcoes<P,
   readonly situacaoPosterior?: 'guardar' | 'divergente';
   /**
    * Barreira contra reenviar os mesmos bytes recusados (veja `RecusaRepetidaOpcoes`). Ligada por padrão quando o
-   * `store` implementa `registrarRecusa` e `recusaRecente`; `false` desliga. Sem esses métodos no store, não há
-   * barreira (o store em memória os tem; num store SQL, são opcionais).
+   * `store` implementa `registrarRecusa` e `recusaRecente`; `false` desliga a
+   * barreira, e a conta das rejeições que deixam os bytes gravados continua, para a retomada espaçar e avisar. Sem esses
+   * métodos no store, não há barreira (o store em memória os tem; num store SQL, são opcionais).
    */
   readonly recusaRepetida?: false | RecusaRepetidaOpcoes;
   /**
@@ -264,12 +268,6 @@ const PRAZO_PADRAO_MS = 10 * 60 * 1000;
 const JANELA_RECUSA_PADRAO_MS = 60 * 60 * 1000;
 const LIMITE_RECUSA_PADRAO = 3;
 
-/** SHA-256 do texto, em hexadecimal: o que o store lembra de uma recusa. */
-async function resumo(xml: string): Promise<string> {
-  const d = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(xml));
-  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
 /**
  * O que a barreira lembra de uma recusa: o resumo do conteúdo (sem o que muda a cada montagem), ou o dos bytes quando a
  * recusa pode ser corrigida justamente num desses campos.
@@ -283,6 +281,9 @@ function resumoParaRecusa(
   return resumo(perfil.conteudoParaRecusa?.(xml) ?? xml);
 }
 
+/** Onde está o texto dos métodos do store, no guia que vai no pacote. */
+const GUIA_DO_STORE = 'docs/guia/como-fazer/store-sql.md';
+
 type StoreComRecusas = TransmissaoStore & Required<Pick<TransmissaoStore, 'registrarRecusa' | 'recusaRecente'>>;
 
 /** Janela e limite da barreira de recusa repetida, ou `undefined` sem barreira (desligada ou store sem os métodos). */
@@ -292,7 +293,11 @@ function barreiraDaRecusa(
   const s = opcoes.store;
   const temRegistrar = typeof s.registrarRecusa === 'function';
   if (temRegistrar !== (typeof s.recusaRecente === 'function')) {
-    throw new ErroDeConfiguracao('o store implementa registrarRecusa e recusaRecente juntos, ou nenhum dos dois');
+    const falta = temRegistrar ? 'recusaRecente' : 'registrarRecusa';
+    throw new ErroDeConfiguracao(
+      `o store implementa registrarRecusa e recusaRecente juntos, ou nenhum dos dois: falta ${falta}. O código está em ${GUIA_DO_STORE}`,
+      { detalhes: { faltam: [falta] } },
+    );
   }
   if (opcoes.recusaRepetida === false || !temRegistrar) return undefined;
   const janelaMs = opcoes.recusaRepetida?.janelaMs ?? JANELA_RECUSA_PADRAO_MS;
@@ -360,7 +365,8 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
   const { prazoMs, renovarACadaMs } = conferirOpcoes(opcoes as EmissorOpcoes<never, never>);
   const barreira = barreiraDaRecusa(opcoes as EmissorOpcoes<never, never>);
   const { store, ambiente } = opcoes;
-  const recusas = barreira === undefined ? undefined : (store as StoreComRecusas);
+  // Sem a barreira (`recusaRepetida: false`), a memória continua: a retomada espaça e avisa por ela.
+  const recusas = typeof store.registrarRecusa === 'function' ? (store as StoreComRecusas) : undefined;
   const clock = opcoes.relogio ?? relogioDoSistema;
   const logger = opcoes.logger ?? loggerSilencioso;
   const contingencia = criarContingencia<Entrada, ContextoEmissor>({
@@ -434,7 +440,24 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         await store.concluir(trava);
         return;
       case 'descartar':
-        await store.descartar(trava);
+        try {
+          await store.descartar(trava);
+        } catch (e) {
+          // O banco pode ter apagado sem confirmar. O erro sobe, e leva a recusa para a retomada em lote não a perder.
+          // Só a trava ainda nossa prova que a falta dos bytes é deste descarte: sem ela, outro processo pode ter
+          // assumido, autorizado e concluído.
+          if (!ehErroSinete(e, 'trava_perdida')) {
+            anotarRecusa(e, d);
+            try {
+              if (await store.renovar(trava, prazoMs))
+                anotarBytes(d, (await store.ler(perfil.tipo, registro.ref)) === undefined);
+            } catch {
+              // Sem resposta do banco, a retomada trata a recusa como incerta.
+            }
+          }
+          throw e;
+        }
+        anotarBytes(d, true);
         if (
           recusas !== undefined &&
           barreira !== undefined &&
@@ -456,6 +479,7 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         }
         return;
       case 'manter':
+        anotarBytes(d, false);
         // Os bytes ficam, mas quem perdeu a trava não responde pela transmissão: quem assumiu a retoma e decide. Se a
         // conferência falha no banco, nada foi gravado e o desfecho vale.
         if (
@@ -467,6 +491,23 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
           throw new ErroTravaPerdida('a trava venceu durante a transmissão; outro processo pode ter assumido', {
             detalhes: { desfecho: d.tipo },
           });
+        }
+        if (recusas !== undefined) {
+          const recusa = rejeicaoComBytes(d);
+          if (recusa === undefined) return;
+          // Como acima, a falha do banco aqui não muda o desfecho.
+          try {
+            const r = { digest: await resumo(registro.xml), ...recusa };
+            const anterior = await sequenciaDeRecusas(store, registro);
+            await recusas.registrarRecusa(
+              perfil.tipo,
+              registro.ref,
+              herdarMarca(anterior, r),
+              JANELA_RECUSA_PENDENTE_MS,
+            );
+          } catch (e) {
+            logger.warn('emissor: registrar a recusa falhou', { tipo: perfil.tipo, erro: String(e) });
+          }
         }
         return;
     }
@@ -541,7 +582,7 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         }
         const a = await perfil.assinar(entrada as Entrada, ctx);
         if (recusas !== undefined && barreira !== undefined && !reenviarRecusado) {
-          const r = await recusas.recusaRecente(perfil.tipo, ref, barreira.janelaMs);
+          const r = await lerRecusa(recusas, perfil.tipo, ref, barreira.janelaMs);
           if (
             r !== undefined &&
             r.vezes >= barreira.limite &&
@@ -613,16 +654,21 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
       entrada: Entrada | PrepararEntrada<Entrada>,
       o?: EmitirOpcoes<P, B>,
     ): Promise<Desfecho<P, B>> {
+      let montou = false;
+      const preparar: PrepararEntrada<Entrada> = async () => {
+        montou = true;
+        return typeof entrada === 'function' ? (entrada as PrepararEntrada<Entrada>)() : { entrada };
+      };
       const d = await transmitir(
         ref,
-        { entrada, meta: o?.meta ?? {} },
+        { entrada: preparar, meta: o?.meta ?? {} },
         guardaDe(o),
         undefined,
         o?.reenviarRecusado,
         o?.signal,
       );
       // Com a fonte dada, `transmitir` sempre chega a um desfecho.
-      return d as Desfecho<P, B>;
+      return (montou ? d : { ...d, entradaIgnorada: true }) as Desfecho<P, B>;
     },
     assinar: (entrada: Entrada): Promise<DocumentoAssinado> => perfil.assinar(entrada, ctx),
     retomar: async (ref: string, o?: RetomarOpcoes<P, B>): Promise<Desfecho<P, B> | undefined> =>

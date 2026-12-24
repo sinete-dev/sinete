@@ -250,8 +250,8 @@ export interface InutilizacaoEncerrada {
 }
 
 /**
- * Fim do serviço de inutilização da UF, da NF-e e da NFC-e (NT 2023.002 v1.02: AC, BA e SP), ou `undefined` na UF que
- * ainda o oferece. A partir de `desde`, a SEFAZ responde 998 (serviço desativado) ou HTTP 404. O endpoint segue na
+ * Fim do serviço de inutilização da UF, da NF-e e da NFC-e (NT 2023.002 v1.02: AC e BA), ou `undefined` na UF que
+ * ainda o oferece. SP está na NT, mas a SEFAZ-SP mantém o serviço até março de 2027. A partir de `desde`, a SEFAZ responde 998 (serviço desativado) ou HTTP 404. O endpoint segue na
  * tabela, porque o portal ainda o lista: quem tem o relógio compara a data.
  */
 export function inutilizacaoEncerrada(uf: Uf, ambiente: Ambiente): InutilizacaoEncerrada | undefined {

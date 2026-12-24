@@ -66,8 +66,13 @@ import type { Instante } from '../time.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
 import { VERSAO_PACOTE } from '../versao-gerada.ts';
 import { apuradosDoPedido } from './apurados.ts';
+import { chaveDoXml } from './chaves.ts';
+import { regrasDaOperacao } from './compra-gov.ts';
 import { avisosDoCredito, creditoDoPedido } from './credito.ts';
 import { conferirDestinatario } from './destinatario.ts';
+import { tipoDaNota } from './finalidade.ts';
+import { gruposDaFinalidade } from './grupos.ts';
+import { gruposNovos } from './grupos-novos.ts';
 import {
   aliquotasDeOutroRegime,
   decimaisInvalidos,
@@ -91,11 +96,15 @@ import {
 } from './nfce.ts';
 import { conferirOrigemIbsCbs, devolveOperacao, podeSeguirOrigem } from './origem.ts';
 import { camposForaDoPl, escolherPl, tipoDoImposto } from './pl.ts';
+import { referencias } from './referencias.ts';
 import {
   cfopDeDevolucao,
   cstComIsento,
   cstComNaoContribuinte,
+  difalAusente,
+  emitenteIsento,
   exclusivoIbsCbs,
+  icmsNaImportacaoSemIe,
   notaDeDebitoBloqueada,
   vencimentos,
 } from './rejeicoes.ts';
@@ -1317,6 +1326,21 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     m.refazerIcms(doIcms, vIbsCbs ?? Decimal.ZERO);
     issues.addAll(doIcms.issues.list.filter((o) => vIbsCbs !== undefined || o.code !== 'valor_divergente'));
   });
+  // Tipo da nota e grupos do item contra a finalidade (ADR 0012): antes de parar nas ocorrências dos itens, porque a
+  // calculadora recusa o item pela mesma causa.
+  const daEmissao = {
+    nfce,
+    finNFe: finNFeIn,
+    dias: [dhEmi.slice(0, 10), diaBrasilia(agora)],
+    ambiente: opcoes.ambiente,
+  };
+  gruposDaFinalidade(entrada, daEmissao, issues);
+  gruposNovos(entrada, daEmissao, issues);
+  icmsNaImportacaoSemIe(entrada, daEmissao, issues);
+  if (!nfce) tipoDaNota(entrada, finNFeIn, agora, issues);
+  const saida = (entrada.dhSaiEnt === undefined ? dhEmi : formatarDh(entrada.dhSaiEnt, offset)).slice(0, 10);
+  regrasDaOperacao(entrada, { nfce, finNFe: finNFeIn, saida }, issues);
+  referencias(entrada, { finNFe: finNFeIn, semReferencia: nfce || tipo2, cUF }, issues);
   // Texto e tamanho dos campos de texto pelo tipo do PL, com o caminho da entrada (ADR 0011); o campo que outra
   // conferência já recusou fica só com a ocorrência dela.
   // Em homologação, o nome do destinatário e, na NFC-e e na Tipo 2, a descrição do primeiro item são as literais da E04-20
@@ -1590,9 +1614,12 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
             tpEnteGov: entrada.gCompraGov.tpEnteGov,
             pRedutor: ctx.s(pRedutorGov ?? Decimal.ZERO, D0302A04),
             tpOperGov: entrada.gCompraGov.tpOperGov,
-            refDFeAnt: entrada.gCompraGov.refDFeAnt as string[] | undefined,
+            refDFeAnt: entrada.gCompraGov.refDFeAnt?.map((c, i) => chaveDoXml(c, `gCompraGov.refDFeAnt[${i}]`, issues)),
           }),
-    gPagAntecipado: entrada.gPagAntecipado === undefined ? undefined : { refNFe: [...entrada.gPagAntecipado] },
+    gPagAntecipado:
+      entrada.gPagAntecipado === undefined
+        ? undefined
+        : { refNFe: entrada.gPagAntecipado.map((c, i) => chaveDoXml(c, `gPagAntecipado[${i}]`, issues)) },
   });
 
   // Locais, autorizados, transporte, cobrança, pagamento, informações adicionais
@@ -1797,9 +1824,11 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
 
   // Regras da SEFAZ que só dependem do documento (ADR 0012).
   cstComIsento(entrada, idDest, issues);
+  emitenteIsento(entrada, issues);
   if (!nfce) {
     cfopDeDevolucao(entrada, issues);
     cstComNaoContribuinte(entrada, { idDest, uf: emitUf }, issues);
+    if (!tipo2) difalAusente(entrada, { idDest, indFinal, uf: emitUf }, issues);
   }
   vencimentos(entrada, { dhEmi, instante: agora }, issues);
 

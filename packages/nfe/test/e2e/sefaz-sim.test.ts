@@ -831,6 +831,7 @@ describe('previsão de entrega (112150) e aceite da nota de crédito (211128), N
       nNF: 2,
       finNFe: '5',
       tpNFCredito: '01',
+      tpNF: '0',
       referenciadas: [{ refNFe: venda.chave }],
     });
     expect((await s.client.autorizar(credito.xml)).tipo).toBe('autorizado');

@@ -73,6 +73,7 @@ export interface FatosNfe {
     readonly indFinal: string;
     readonly indPres: string;
     readonly tpNFCredito?: string;
+    readonly tpNFDebito?: string;
   };
   readonly vNF?: string;
   /** Campos que a NF-e repete do EPEC, pelos nomes do `detEvento` (2AB08-30); ausentes em fatos montados à mão. */
@@ -461,12 +462,13 @@ const autorizacao: RegraSim<ContextoAutorizacao>[] = [
   },
   {
     id: 'I08-144',
-    fonte: `${ANEXO_I}, RV I08-144, com a exceção da nota de crédito 03, 04 e 06 da NT 2025.002 v1.52 (Tabela CFOP, indDevol)`,
+    fonte: `${ANEXO_I}, RV I08-144, com as exceções da nota de crédito 03, 04 e 06 e da nota de débito 09 da NT 2025.002 v1.61 (Tabela CFOP, indDevol)`,
     conferir({ nfe }: ContextoAutorizacao): RejeicaoSim | undefined {
       const ide = nfe.ide;
       if (nfe.mod !== '55' || ide === undefined || nfe.itens === undefined) return undefined;
       if (ide.finNFe === '2' || ide.finNFe === '4') return undefined;
       if (ide.finNFe === '5' && ['03', '04', '06'].includes(ide.tpNFCredito ?? '')) return undefined;
+      if (ide.finNFe === '6' && ide.tpNFDebito === '09') return undefined;
       const n = nfe.itens.findIndex((it) => indicadoresCfop(it.CFOP)?.indDevol === true);
       return n < 0 ? undefined : reject('328', { nItem: String(n + 1) });
     },

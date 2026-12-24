@@ -2,7 +2,7 @@
 
 A camada que emite, retoma e cancela DF-e com estado entre chamadas: os bytes assinados gravados antes do envio, a trava entre processos, a política do que fazer com os bytes depois de cada resposta da SEFAZ, a retomada automática, o cancelamento com recuperação e o pool de emissores por certificado. Um emissor por documento, cada um no seu subpath: `@sinete/emissor/nfe`, `/mdfe` e `/nfse`.
 
-Status: pré-alfa, 0.x, a camada mais nova do sinete; a API muda enquanto o primeiro integrador migra para ela. Testado contra o `@sinete/sefaz-sim` por HTTPS com mTLS, nunca contra a SEFAZ real (os serviços que ele usa foram, na NF-e: veja o `@sinete/nfe`). A fronteira com os pacotes de documento está no [ADR 0010](../../docs/adr/0010-fronteira-emissor.md).
+Status: 0.x, com mudanças de API possíveis até a 1.0. É a camada mais nova do sinete, testada contra o `@sinete/sefaz-sim` por HTTPS com mTLS. O que já roda em produção e em homologação está no [estado do projeto](../../README.md#estado-do-projeto). A fronteira com os pacotes de documento está no [ADR 0010](../../docs/adr/0010-fronteira-emissor.md).
 
 ```sh
 npm i @sinete/emissor @sinete/nfe        # ou @sinete/mdfe, @sinete/nfse; o guarda-chuva `sinete` traz tudo
@@ -52,7 +52,7 @@ O `Desfecho` é uma união aberta: um caso novo pode entrar numa versão minor (
 `emitir(ref, entrada)` trava o documento `ref`, lê o que estiver gravado para ele e:
 
 - **sem bytes gravados**: monta, valida (entrada inválida lança `ErroDeValidacao`, antes de gravar; na NF-e, também o emitente de outro CNPJ-base ou CPF que o certificado, rejeição 213 ou 227), assina, grava os bytes no `store` e só então envia;
-- **com bytes gravados** (uma transmissão anterior ficou sem desfecho): retoma com eles e ignora a entrada. O documento nunca é montado de novo: remontar gera outro `cNF` e outro `dhEmi`, e a SEFAZ responde 539 ou autoriza um segundo documento para o mesmo número.
+- **com bytes gravados** (uma transmissão anterior ficou sem desfecho): retoma com eles e ignora a entrada. O desfecho traz `entradaIgnorada: true`, porque a entrada desta chamada não foi usada. O documento nunca é montado de novo: remontar gera outro `cNF` e outro `dhEmi`, e a SEFAZ responde 539 ou autoriza um segundo documento para o mesmo número.
 
 `entrada` também pode ser uma função que prepara a entrada só quando for montar, já com a trava e só sem bytes gravados: é onde o integrador confere que o documento ainda pode ser emitido e lê do banco o que vai na montagem, e o `meta` que ela devolve é o que fica gravado com os bytes. Numa retomada, nada disso roda.
 
@@ -75,7 +75,9 @@ Enquanto espera a SEFAZ, renova a trava (padrão: prazo de 10 minutos, renovado 
 
 **Recusa repetida.** Reenviar a mesma nota com a mesma rejeição é o que a SEFAZ conta como consumo indevido e pune com até uma hora de bloqueio do emitente (rejeição 656, MOC 7.0 Anexo I, item 4.3.1). Com um `store` que lembra recusas (`registrarRecusa` e `recusaRecente`, opcionais), o emissor conta as recusas da nota pelo SHA-256 do conteúdo descartado (sem a hora de emissão, o código numérico da chave e a assinatura, que mudam a cada montagem) e pelo `cStat`. Quando a mesma recusa chega ao limite dentro da janela (`recusaRepetida: { janelaMs, limite }`, 3 vezes em 1 hora por padrão, contada desde a primeira), a próxima emissão da mesma `ref` com o mesmo conteúdo lança `ErroRecusaRepetida` antes de gravar e sem ir à SEFAZ: a 4ª tentativa igual não sai, bem antes das 30 da regra. Abaixo do limite a mesma nota vai, para quem resolveu a causa fora dela. A nota corrigida (outro conteúdo) passa e recomeça a conta; a retomada de bytes gravados nunca é barrada; a recusa do serviço (108, 109, 114, 999) não conta, e `ehTransitorio(tipo, cStat)` diz se um código é uma dessas, para a interface pedir que se espere em vez de corrigir. Depois de resolver uma causa que está fora da nota (o credenciamento do emitente, 203), `emitir(ref, entrada, { reenviarRecusado: true })` envia assim mesmo. `recusaRepetida: false` desliga.
 
-O envio espera o recibo quando a SEFAZ responde 103 (mesmo no envio síncrono), trata o envio sem resposta (timeout, conexão caída, resposta fora do leiaute, abort depois de o pedido sair) e a duplicidade (204, 539; E0014 na NFS-e) pela consulta da chave com os mesmos bytes, e reenvia os mesmos bytes uma vez quando o documento não consta. Vai sempre ao autorizador do documento e da chave (cUF e, em SVC, o tpEmis): um emissor atende todas as UFs do certificado.
+O envio espera o recibo quando a SEFAZ responde 103 (mesmo no envio síncrono), trata o envio sem resposta (timeout, conexão caída, resposta fora do leiaute, abort depois de o pedido sair), o documento que a SEFAZ diz já ter (204, 205, 218, 539 e 635 na NF-e; 204, 218, 539 e 609 no MDF-e; E0014 na NFS-e) e o erro não catalogado (999) pela consulta da chave com os mesmos bytes, e reenvia os mesmos bytes uma vez quando o documento não consta (menos depois do 999, que sai como `pendente`, e a retomada consulta de novo). Vai sempre ao autorizador do documento e da chave (cUF e, em SVC, o tpEmis): um emissor atende todas as UFs do certificado.
+
+Para registrar que uma NF-e passou por recibo, qualquer que seja o desfecho, leia o `logger`: o evento `nfe.autorizacao` com `cStat: '103'` traz `chNFe` (o `id` do desfecho) e `nRec`.
 
 ## Desfecho
 
@@ -86,8 +88,8 @@ Normalizado entre os documentos, com o desfecho bruto do pacote do documento em 
 | `autorizado` | autorizado; `proc` é o `nfeProc`/`mdfeProc`/NFS-e com os bytes gravados; `situacaoAtual` (`cancelado`, `encerrado`) quando a consulta acha o documento já cancelado ou encerrado fora deste fluxo | `aoDecidir`, depois apagados |
 | `denegado` | uso denegado (só NF-e); o número fica consumido. A denegação é da chave, então é definitiva mesmo quando o protocolo não prova o conteúdo: `conteudo` diz se o `digVal` confere (`confere`, com o `proc`), falta (`sem-digval`) ou prova outro conteúdo na mesma chave (`difere`); sem `proc`, o desfecho traz os bytes em `xml` e o `protNFe` em `protocolo` | `aoDecidir`, depois apagados |
 | `ja-guardado` | o gancho `jaGuardado` disse que o documento destes bytes já foi guardado; nada foi à SEFAZ | apagados, sem `aoDecidir` |
-| `recusado` | a SEFAZ recusou os bytes (`cStat`, `xMotivo`, `dica`) | apagados, menos os `cStat` indefinidos do documento (a duplicidade que a consulta não resolveu, o lote em processamento), que ficam |
-| `pendente` | `motivo`: `sem-resposta` (o erro em `causa`), `consulta-indefinida` (serviço paralisado, por exemplo) ou `lote-em-processamento` (o recibo em `nRec`); `anterior` traz a recusa que levou à consulta (a duplicidade, 204 ou 539) quando a consulta não decidiu | ficam |
+| `recusado` | a SEFAZ recusou os bytes (`cStat`, `xMotivo`, `dica`) | apagados |
+| `pendente` | `motivo`: `sem-resposta` (o erro em `causa`), `consulta-indefinida` (serviço paralisado, por exemplo; a duplicidade ou o 999 que a consulta não resolveu; no documento impresso antes da autorização, também a recusa que o mesmo XML pode vencer depois, como 108 ou, no MDF-e, 611, e, no reenvio depois de um envio sem resposta, em qualquer emissão, toda recusa que não seja do conteúdo do próprio documento, como 108, 704, 305 ou um código desconhecido) ou `lote-em-processamento` (o recibo em `nRec`); `anterior` traz a recusa que levou à consulta (a duplicidade, 204 ou 539, ou o 999) quando a consulta não decidiu | ficam |
 | `divergente` | a SEFAZ tem outro documento no número: a mesma chave com outro conteúdo (`conteudo: 'difere'`), ou outra chave (539, E0014; a registrada em `chaveRegistrada`). Também a chave autorizada cujo protocolo não traz o `digVal` nem na resposta nem na consulta (`conteudo: 'sem-digval'`): nada prova que o documento autorizado é o destes bytes. Com a opção `situacaoPosterior: 'divergente'`, também o documento autorizado que a consulta acha cancelado ou encerrado fora deste fluxo (`situacaoAtual` e `proc`), para quem não o guarda como ativo | ficam |
 
 A regra está em `destinoDosBytes(desfecho, perfil.indefinido)`, e os códigos, em `src/data/cstat.json`, com a fonte.
@@ -99,7 +101,7 @@ A persistência é do integrador: o emissor não conhece o seu banco. A interfac
 - `travar(tipo, ref, prazoMs)` pega a trava se não houver outra em vigor (a vencida é assumida); `renovar` estende a própria trava ainda em vigor; `soltar` só solta a própria.
 - `gravar(trava, { xml, id, meta })` só com a trava em vigor e sem bytes já gravados; é onde a numeração do emitente é reservada, na mesma transação. `descartar` também exige a trava em vigor; `concluir` exige só o dono (o documento já foi guardado) e é idempotente.
 - `listarPendentes` e `registrarTentativa` servem à retomada automática.
-- `registrarRecusa` e `recusaRecente`, opcionais e sempre juntos, contam as recusas iguais de cada documento para a barreira da recusa repetida, numa instrução atômica (dois processos que registram juntos não perdem uma). Guarde fora da linha dos bytes, que `soltar` apaga; a suíte de contrato confere os dois, e o adaptador que não os implementa passa `recusas: false`.
+- `registrarRecusa` e `recusaRecente`, opcionais e sempre juntos, contam as recusas iguais de cada documento, para a barreira da recusa repetida e para a retomada espaçar o documento que volta sempre com a mesma rejeição, numa instrução atômica (dois processos que registram juntos não perdem uma). Guarde fora da linha dos bytes, que `soltar` apaga; a suíte de contrato confere os dois, e o adaptador que não os implementa passa `recusas: false`.
 
 **Prazo e renovação usam o relógio do banco, não o do processo.** Dois processos com relógios diferentes decidiriam de forma diferente se uma trava venceu. A interface recebe durações (`prazoMs`, `idadeMaximaMs`, `paradaHaMs`), nunca instantes calculados no processo, e o adaptador as compara com o `NOW()` do banco. Um esboço em SQL: a trava é `UPDATE ... SET token = ?, trava_ate = NOW(6) + INTERVAL ? SECOND WHERE tipo = ? AND ref = ? AND (trava_ate IS NULL OR trava_ate <= NOW(6))` (com `prazoMs / 1000`) e vale se afetou uma linha.
 
@@ -131,12 +133,15 @@ const resumo = await retomarPendentes({
   store,
   usarEmissor: async (registro, fn) => pool.usar(await certificadoDe(registro), fn),
   aoDecidir: guardarDocumento, // opcional: senão, vale o do emissor; `registro.tipo` e `registro.ref` dizem qual
-  aoAlertar: (registro, ultimo, tentativas) => canalDeErros.enviar({ registro, ultimo, tentativas }),
+  aoAlertar: (registro, ultimo, tentativas, aviso) => canalDeErros.enviar({ registro, ultimo, tentativas, aviso }),
   deveRetomar: (registro) => flags.retomada(registro.meta.emitente),
 });
+for (const r of resumo.recusadas) if (!r.incerta) await marcarRecusada(r.tipo, r.ref, r.id, r.cStat, r.xMotivo);
 ```
 
-Política (`PoliticaRetomada`, todos com padrão): só gravações de até `idadeMaximaMs` (3 dias; finita e positiva, nunca infinita: depois disso, a chance de o emitente já ter feito outro documento para a mesma operação é alta, e a gravação espera o `emitir` do usuário), paradas há `paradaHaMs` (5 minutos) e sem trava em vigor; `lote` por execução (5), as nunca tentadas primeiro; nenhuma nova depois de `prazoMs` (7 minutos); alerta único (marcado no store antes do `aoAlertar`: no máximo uma vez; se a entrega pode falhar, o `aoAlertar` grava numa fila do próprio banco) depois de `alertarDepoisDe` tentativas sem desfecho (3), ou na primeira quando o desfecho é `divergente`; depois do alerta, uma tentativa por `intervaloDepoisDoAlertaMs` (1 hora). A retomada que perde a trava para o usuário não conta tentativa.
+A recusa definitiva tira os bytes do store sem chamar `aoDecidir` nem `aoAlertar`: quem avisa é `resumo.recusadas` (`tipo`, `ref`, `id`, `meta`, `cStat`, `xMotivo`), contada em `desfechos.recusada`. Só marque o documento que ainda está pendente com a chave `id`: a nota corrigida pode ter saído com a mesma `ref`. Se a execução lançar no meio, `resumoParcial(erro)` traz a lista até ali. Com `incerta: true`, o banco falhou no descarte: não marque, e consulte a chave se o documento sumiu do store.
+
+Política (`PoliticaRetomada`, todos com padrão): só gravações de até `idadeMaximaMs` (3 dias; finita e positiva, nunca infinita: depois disso, a chance de o emitente já ter feito outro documento para a mesma operação é alta, e a gravação espera o `emitir` do usuário), paradas há `paradaHaMs` (5 minutos) e sem trava em vigor; `lote` por execução (5), as nunca tentadas primeiro; nenhuma nova depois de `prazoMs` (7 minutos); alerta único (marcado no store antes do `aoAlertar`: no máximo uma vez; se a entrega pode falhar, o `aoAlertar` grava numa fila do próprio banco) depois de `alertarDepoisDe` tentativas sem desfecho (3), ou na primeira quando o desfecho é `divergente`; depois do alerta, uma tentativa por `intervaloDepoisDoAlertaMs` (1 hora), e a cada 8 horas depois de 10 rejeições, com o store que conta recusas. A retomada que perde a trava para o usuário não conta tentativa.
 
 ## Pool de emissores
 
@@ -167,7 +172,7 @@ const pool = criarPoolDeEmissores({
 | consultar | `consultar(chave, xml?, { signal }?)` | `consultar(chave, xml?, { signal }?)` | `consultar(chave, { signal }?)` |
 | cancelar | com recuperação: sem `nProt`, pela consulta; sem resposta, 573 ou 580, confirma pela consulta (`recuperado: true`) | idem, com 631 | sem resposta ou E0840, confirma pelo evento 101101 na Sefin (`recuperado: true`) |
 | outros eventos | `cartaCorrecao`, com a mesma recuperação, pela sequência e pelo texto | `encerrar`, com a mesma recuperação, pelo município | pelo `cliente` |
-| PDF | `pdf(nfeProc)`, `pdfCancelado(nfeProc, procEventoNFe)` | `pdf(mdfeProc)`, `pdfCancelado(mdfeProc, procEventoMDFe)` | `pdf(nfse)`, `pdfCancelado(nfse, evento)` e `pdfPorChave(chave)`: o DANFSe v2 local |
+| PDF | `pdf(nfeProc)`, `pdfCancelado(nfeProc, procEventoNFe)` | `pdf(mdfeProc)`, `pdfCancelado(mdfeProc, procEventoMDFe)` | `pdf(nfse)`, `pdfCancelado(nfse, evento)` e `pdfPorChave(chave)`: o DANFSe v2.1 local |
 
 `cancelar`, `cartaCorrecao` e `encerrar` devolvem um `DesfechoEvento` (`registrado`, `recusado`, `pendente`) e nunca concluem pelo `cStat` sozinho: 573, 580 e E0840 dizem que algo foi registrado, não que foi este evento; a prova é o evento na consulta (`recuperarEventoRegistrado` do pacote do documento, `consultarEventos` na NFS-e).
 
@@ -181,7 +186,7 @@ Opções comuns: `pfx` e `senha` ou `certificado`, `ambiente` e `store` (obrigat
 
 **PDF.** O `@sinete/da` é peer dependency opcional. Em Node e Bun o emissor o importa na primeira chamada; sem o pacote, `pdf()` lança `ErroDeConfiguracao`. No browser e no Deno, importe-o de forma estática e passe o módulo: `import * as da from '@sinete/da/nfe'` e `criarEmissorNfe({ ..., da })`. Se a marca de cancelado falhar (evento de outro documento), `pdfCancelado` lança, e o integrador decide manter o PDF antigo. As opções do PDF são tipadas no emissor (`PdfNfeOpcoes`, `PdfMdfeOpcoes`, `PdfNfseOpcoes`) com os mesmos membros das do `@sinete/da` (`DanfeOpcoes`, `DamdfeOpcoes`, `DanfseOpcoes`), sem exigir o pacote para compilar.
 
-**DANFSe.** A API de geração do ADN foi suspensa em 03/08/2026 (NT SE/CGNFS-e 008/2026, 1), então o emissor de NFS-e gera o DANFSe v2 pelo `@sinete/da/nfse`, como os outros documentos. `pdf(nfse)` usa o XML da NFS-e (o `proc` do desfecho autorizado, que o `aoDecidir` guardou) e não vai à rede. `pdfCancelado(nfse, evento)` põe a marca d'água pelo evento registrado: "SUBSTITUÍDA" com o e105102, "CANCELADA" com o e101101, o e105104 ou o e305101. Quem não guardou o XML usa `pdfPorChave(chave)`: consulta a NFS-e e os quatro eventos que marcam o documento na Sefin, põe a marca que achar e devolve `undefined` se a Sefin não conhece a chave.
+**DANFSe.** A API de geração do ADN foi suspensa em 03/08/2026 (NT SE/CGNFS-e 008/2026, 1), então o emissor de NFS-e gera o DANFSe v2.1 pelo `@sinete/da/nfse`, como os outros documentos. `pdf(nfse)` usa o XML da NFS-e (o `proc` do desfecho autorizado, que o `aoDecidir` guardou) e não vai à rede. `pdfCancelado(nfse, evento)` põe a marca d'água pelo evento registrado: "SUBSTITUÍDA" com o e105102, "CANCELADA" com o e101101, o e105104 ou o e305101. Quem não guardou o XML usa `pdfPorChave(chave)`: consulta a NFS-e e os quatro eventos que marcam o documento na Sefin, põe a marca que achar e devolve `undefined` se a Sefin não conhece a chave.
 
 ## Dependências
 

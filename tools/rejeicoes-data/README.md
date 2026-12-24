@@ -80,7 +80,10 @@ Gera `packages/rejeicoes/src/data/nfse-erros.json` (o subpath `@sinete/rejeicoes
 # planilhas baixadas da Documentação Atual do Portal NFS-e, com os nomes de sources-nfse.json
 bun tools/rejeicoes-data/nfse.ts --xlsx-dir <dir>            # grava o JSON
 bun tools/rejeicoes-data/nfse.ts --xlsx-dir <dir> --check    # só confere se o JSON versionado é o gerado
+bun tools/rejeicoes-data/nfse.ts --xlsx-dir <dir> --leiaute 1.02   # sources-nfse-102.json para nfse-erros-102.json
 ```
+
+A curadoria é uma só, escrita sobre o 1.01. No 1.02, ela vale para o código com a mesma mensagem ou marcado com `mesmaRegraNo102`, e a `referencia` é refeita. O builder lista os que ficaram de fora.
 
 Requer `unzip`. O sha256 de cada planilha é conferido antes da leitura; as planilhas não entram no repositório. O xlsx é lido como o zip de XML que é (workbook, relações, sharedStrings e a aba), com o parser do `@sinete/core/xml`; o texto fonético (`rPh`) das strings compartilhadas é ignorado.
 

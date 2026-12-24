@@ -239,6 +239,36 @@ describe('contribuinte exclusivo do IBS/CBS, nota sem IE (NT 2026.007 v1.10)', (
     expect(citam(r2, '161').map((i) => i.caminho)).toEqual(['itens[1].impostos.icmsUfDest']);
   });
 
+  test.each([
+    ['homologacao', '2027-01-10', '2027-01-11'],
+    ['producao', '2027-01-17', '2027-01-18'],
+  ] as const)(
+    'importação sem IE leva ICMS em %s só desde a data da exceção 3 da N01-10',
+    async (ambiente, antes, desde) => {
+      const importado = (extra: object = {}) => {
+        const i = comIcms();
+        return { ...i, produto: { ...i.produto, CFOP: '3102' }, impostos: { ...i.impostos, ...extra } };
+      };
+      const em = async (dia: string, item: Item = importado()) =>
+        citam(await montarNfe(semIe({ itens: [item] }), { ...o(`${dia}T10:00:00-03:00`), ambiente }), '161').map(
+          (x) => x.caminho,
+        );
+      expect(await em(antes)).toEqual(['itens[0].impostos.icms']);
+      expect(await em(desde)).toEqual([]);
+      // Operação interna continua vedada, e o ICMS interestadual também, na importação.
+      expect(await em(desde, comIcms())).toEqual(['itens[0].impostos.icms']);
+      const difal = {
+        vBCUFDest: '15.00',
+        pFCPUFDest: '0',
+        pICMSUFDest: '18',
+        pICMSInter: '12.00',
+        vICMSUFDest: '0.90',
+        vFCPUFDest: '0.00',
+      };
+      expect(await em(desde, importado({ icmsUfDest: difal }))).toEqual(['itens[0].impostos.icmsUfDest']);
+    },
+  );
+
   test('devolução e nota de crédito de retorno (tpNFCredito 03) passam com ICMS; outro tpNFCredito não', async () => {
     const dev = await montarNfe(semIe({ finNFe: '4', referenciadas: [{ refNFe: chaveRef }], itens: [comIcms()] }), o());
     expect(citam(dev, '161')).toEqual([]);

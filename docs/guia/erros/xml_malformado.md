@@ -8,7 +8,7 @@ O texto viola as regras de XML 1.0 com namespaces, que associam nomes de element
 
 ## Correção
 
-Se o XML veio de fora, por importação ou de outro emissor, confira a causa indicada pelo erro antes de concluir que ele está corrompido: DTD e profundidade acima do limite também provocam a recusa. Se a cópia de um documento autorizado contém um problema de formação, como `&` sem escape, investigue se alguma etapa de transporte ou armazenamento alterou o texto e busque a cópia original. Se o XML é seu, consulte o `offset` e corrija o código que gerou o texto.
+Se o XML veio de fora, por importação ou de outro emissor, confira a causa indicada pelo erro antes de concluir que ele está corrompido: DTD e profundidade acima do limite também provocam a recusa. Se a cópia de um documento autorizado contém um problema de formação, como `&` sem escape, investigue se alguma etapa de transporte ou armazenamento alterou o texto e busque a cópia original. Se o XML é seu, consulte a `posicao` do erro e corrija o código que gerou o texto.
 
 ## Armadilha
 

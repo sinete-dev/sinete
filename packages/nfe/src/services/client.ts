@@ -100,7 +100,7 @@ import {
   detRespostaDaSucessao,
 } from './eventos-rtc.ts';
 import { descomprimirGzipBase64 } from './gzip.ts';
-import { cstatEm, rejeitado } from './outcome.ts';
+import { cstatEm, exigeProtocolo, rejeitado } from './outcome.ts';
 import type { DocumentoAssinado } from './proc.ts';
 import { documentoAssinado, envelope, NFE_NS, recortarElemento } from './proc.ts';
 import type { RespostaSoap } from './soap.ts';
@@ -226,8 +226,16 @@ export interface ProtocoloNfe {
   readonly nfeProc?: string;
 }
 
+/**
+ * Rejeição da NF-e. `loteProcessado` quer dizer que ela veio no protocolo da nota, com o lote já julgado. Sem o campo, a
+ * recusa é do pedido (o envio ou a consulta do recibo), e um lote recebido antes ainda pode estar na fila.
+ */
+export interface RecusadoAutorizacao extends Recusado {
+  readonly loteProcessado?: true;
+}
+
 /** Desfecho da autorização: autorizada, denegada (número consumido), rejeitada ou pendente (recibo em `referencia`). */
-export type ResultadoAutorizacao = ResultadoSefaz<ProtocoloNfe, ProtocoloNfe>;
+export type ResultadoAutorizacao = Exclude<ResultadoSefaz<ProtocoloNfe, ProtocoloNfe>, Recusado> | RecusadoAutorizacao;
 
 /** Situação da NF-e na consulta protocolo. */
 export interface ConsultaNfe {
@@ -662,8 +670,9 @@ export interface ClienteNfe {
   /** Cancela um evento da reforma tributária (110001, NT 2026.011), na SVRS. Quem cancela é o autor do evento. */
   cancelarEvento(p: CancelamentoDeEventoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
   /**
-   * Inutiliza uma faixa de números no autorizador normal da UF. AC, BA e SP desligaram o serviço em 11/11/2026: a partir
-   * daí, lança `ErroServicoNaoOferecido` sem enviar (NT 2023.002 v1.02, itens 2.5 e 5.1).
+   * Inutiliza uma faixa de números no autorizador normal da UF. AC e BA desligaram o serviço em 11/11/2026: a partir
+   * daí, lança `ErroServicoNaoOferecido` sem enviar (NT 2023.002 v1.02, itens 2.5 e 5.1). Em SP o pedido sai: a SEFAZ-SP
+   * mantém o serviço até março de 2027.
    */
   inutilizar(p: InutilizacaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoInutilizacao>;
   consultarCadastro(p: CadastroPedido, opcoes?: EnvioOpcoes): Promise<ResultadoSefaz<Cadastro, never>>;
@@ -810,7 +819,7 @@ function desfechoDoProtocolo({ p, embutido }: ProtocoloLido, a: DocumentoAssinad
   const status = { cStat: p.cStat, xMotivo: p.xMotivo };
   const autorizada = cstatEm(p.cStat, 'autorizada');
   const denegada = cstatEm(p.cStat, 'denegada');
-  if (!autorizada && !denegada) return rejeitado(status);
+  if (!autorizada && !denegada) return { ...rejeitado(status), loteProcessado: true };
   let full: ProtocoloNfe = p;
   if (a) {
     if (`NFe${p.chNFe}` !== a.id) {
@@ -1003,19 +1012,20 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
     const r = await call(ep, 'NFeRetAutorizacao', msg, 'retConsReciNFe', opcoes.signal);
     const v = decodificar(TRetConsReciNFe, r.ret, r.doc.texto).valor;
     const status = { cStat: v.cStat, xMotivo: v.xMotivo };
-    logger.info('nfe.recibo', { nRec, cStat: v.cStat });
+    logger.info('nfe.recibo', { ...(a === undefined ? {} : { chNFe: a.id.slice(3) }), nRec, cStat: v.cStat });
     const doLote =
       cstatEm(v.cStat, 'loteEmProcessamento') || cstatEm(v.cStat, 'loteRecebido') || cstatEm(v.cStat, 'loteProcessado');
     // Rejeição da consulta antes de conferir o recibo: ela pode vir com o nRec vazio, e conferir antes a descartaria.
-    if (!doLote) return rejeitado(status);
+    if (!doLote && !exigeProtocolo(v.cStat)) return rejeitado(status);
     if (v.nRec !== undefined && v.nRec !== nRec) {
       throw new ErroRespostaInvalida('retorno de outro recibo', { detalhes: { nRec: v.nRec } });
     }
     if (cstatEm(v.cStat, 'loteEmProcessamento') || cstatEm(v.cStat, 'loteRecebido'))
       return criarPendente(status, { referencia: nRec });
-    if (cstatEm(v.cStat, 'loteProcessado')) {
+    if (exigeProtocolo(v.cStat)) {
       const el = protNFeDaChave(r.ret, a);
-      if (!el) throw new ErroRespostaInvalida('lote processado sem o protNFe da NF-e', { detalhes: { nRec } });
+      if (!el)
+        throw new ErroRespostaInvalida('lote processado sem o protNFe da NF-e', { detalhes: { nRec, cStat: v.cStat } });
       return desfechoDoProtocolo(lerProtocolo(r.doc, el), a);
     }
     return rejeitado(status);
@@ -1207,7 +1217,13 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
       const r = await call(ep, 'NFeAutorizacao', msg, 'retEnviNFe', opcoes.signal);
       const v = decodificar(TRetEnviNFe, r.ret, r.doc.texto).valor;
       const status = { cStat: v.cStat, xMotivo: v.xMotivo };
-      logger.info('nfe.autorizacao', { chNFe: a.id.slice(3), cStat: v.cStat, sincrono });
+      const recibo = v.infRec?.nRec;
+      logger.info('nfe.autorizacao', {
+        chNFe: a.id.slice(3),
+        cStat: v.cStat,
+        sincrono,
+        ...(recibo === undefined ? {} : { nRec: recibo }),
+      });
       if (cstatEm(v.cStat, 'loteRecebido')) {
         const nRec = v.infRec?.nRec;
         if (!nRec) throw new ErroRespostaInvalida('lote recebido sem número de recibo');
@@ -1216,6 +1232,11 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
       }
       const protEl = protNFeDaChave(r.ret, a);
       if (protEl) return desfechoDoProtocolo(lerProtocolo(r.doc, protEl), a);
+      if (exigeProtocolo(v.cStat)) {
+        throw new ErroRespostaInvalida('resposta da autorização sem o protNFe da NF-e', {
+          detalhes: { cStat: v.cStat },
+        });
+      }
       return rejeitado(status);
     },
 

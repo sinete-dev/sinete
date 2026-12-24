@@ -13,8 +13,12 @@
  *     H código, I mensagem, J nível (1 leiaute, 2 geral, 3 parametrização municipal). Linha sem B e C continua o
  *     campo da linha anterior.
  *
+ * O 1.02 tem planilhas próprias, em que vários códigos mudaram de sentido. Com `--leiaute 1.02`, as fontes são as de
+ * `sources-nfse-102.json` e a saída é `nfse-erros-102.json`. A curadoria é a mesma, escrita sobre o 1.01: ela só passa
+ * para o código que tem a mesma mensagem nas duas versões, com a `referencia` refeita para a linha da planilha do 1.02.
+ *
  * Uso:
- *   bun tools/rejeicoes-data/nfse.ts --xlsx-dir <dir com as planilhas> [--check]
+ *   bun tools/rejeicoes-data/nfse.ts --xlsx-dir <dir com as planilhas> [--leiaute 1.01|1.02] [--check]
  *   --check  não grava; sai com 1 se o JSON gerado diferir do versionado
  */
 import path from 'node:path';
@@ -48,23 +52,37 @@ type Doc = {
 };
 // Regra e entrada com os tipos do pacote: um membro renomeado no `@sinete/rejeicoes` quebra a compilação aqui.
 type Regra = NfseErroRegra;
-type Curated = { categoria?: Categoria; causaProvavel?: string; comoCorrigir?: string; referencia?: string };
+type Curated = {
+  categoria?: Categoria;
+  causaProvavel?: string;
+  comoCorrigir?: string;
+  referencia?: string;
+  /** O texto da mensagem mudou no 1.02 e a regra continua a mesma: a curadoria vale nas duas versões. */
+  mesmaRegraNo102?: boolean;
+};
 type Entry = NfseErro;
 
 const here = import.meta.dir;
 const root = path.resolve(here, '../..');
-const out = path.join(root, 'packages/rejeicoes/src/data/nfse-erros.json');
 const arg = (name: string): string | undefined => {
   const i = process.argv.indexOf(name);
   return i > 0 ? process.argv[i + 1] : undefined;
 };
+const versaoDoLeiaute = arg('--leiaute') ?? '1.01';
+if (versaoDoLeiaute !== '1.01' && versaoDoLeiaute !== '1.02') {
+  console.error(`nfse-erros: leiaute desconhecido: ${versaoDoLeiaute}`);
+  process.exit(1);
+}
+const sufixo = versaoDoLeiaute === '1.02' ? '-102' : '';
+const dataDir = path.join(root, 'packages/rejeicoes/src/data');
+const out = path.join(dataDir, `nfse-erros${sufixo}.json`);
 const xlsxDir = arg('--xlsx-dir') ?? process.env.SINETE_XLSX_DIR;
 if (!xlsxDir) {
-  console.error('nfse-erros: informe --xlsx-dir (ou SINETE_XLSX_DIR) com as planilhas de sources-nfse.json');
+  console.error('nfse-erros: informe --xlsx-dir (ou SINETE_XLSX_DIR) com as planilhas das fontes');
   process.exit(1);
 }
 
-const sources = (await Bun.file(path.join(here, 'sources-nfse.json')).json()) as {
+const sources = (await Bun.file(path.join(here, `sources-nfse${sufixo}.json`)).json()) as {
   retrievedAt: string;
   page: string;
   documents: Doc[];
@@ -168,7 +186,7 @@ const oddEffects: string[] = [];
 for (const d of sources.documents) {
   const sheets = await readSheets(path.join(xlsxDir, d.file), d.sheets);
   for (const [aba, rows] of sheets) {
-    const recepcao = aba === 'RN_RECEPCAO_DPS';
+    const recepcao = aba.startsWith('RN_RECEP');
     const col = recepcao
       ? { efeito: 'E', code: 'F', msg: 'G', regra: 'B' }
       : { efeito: 'G', code: 'H', msg: 'I', regra: 'D' };
@@ -213,7 +231,7 @@ function categoria(fs: readonly Found[], nivel: Nivel | undefined): Categoria {
   const regras = fs.map((f) => f.regra);
   const msgs = fs.map((f) => f.mensagem).join(' ');
   if (regras.some((r) => /(^|\/)Signature$/.test(r.caminho ?? ''))) return 'assinatura';
-  if (regras.some((r) => r.aba === 'RN_RECEPCAO_DPS')) {
+  if (regras.some((r) => r.aba.startsWith('RN_RECEP'))) {
     return /certificado/i.test(msgs) ? 'certificado' : 'recepcao';
   }
   if (/já (existe|foi)|duplicid|em duplicidade/i.test(msgs)) return 'duplicidade';
@@ -225,6 +243,17 @@ function categoria(fs: readonly Found[], nivel: Nivel | undefined): Categoria {
   return 'regra-negocio';
 }
 
+/** Mensagem do 1.01 por código: diz se a curadoria, escrita sobre ele, vale também no 1.02. */
+const mensagem101 = new Map<string, string>(
+  versaoDoLeiaute === '1.01'
+    ? []
+    : ((await Bun.file(path.join(dataDir, 'nfse-erros.json')).json()) as { erros: NfseErro[] }).erros.map((e) => [
+        e.codigo,
+        e.mensagem,
+      ]),
+);
+const semCuradoria: string[] = [];
+
 const result: Entry[] = [];
 for (const code of [...byCode.keys()].sort()) {
   const fs = byCode.get(code) as Found[];
@@ -232,7 +261,12 @@ for (const code of [...byCode.keys()].sort()) {
   const niveis = fs.map((f) => f.regra.nivel).filter((n): n is Nivel => n !== undefined);
   const nivel = niveis.length > 0 ? (niveis.sort()[0] as Nivel) : undefined;
   const first = fs[0]?.regra as Regra;
-  const cur = curadoria.entradas[code];
+  const mesmaRegra =
+    versaoDoLeiaute === '1.01' ||
+    mensagem101.get(code) === mensagens[0] ||
+    curadoria.entradas[code]?.mesmaRegraNo102 === true;
+  const cur = mesmaRegra ? curadoria.entradas[code] : undefined;
+  if (!mesmaRegra && curadoria.entradas[code] !== undefined) semCuradoria.push(code);
   const e: Entry = {
     codigo: code,
     mensagem: mensagens[0] ?? '',
@@ -246,7 +280,21 @@ for (const code of [...byCode.keys()].sort()) {
     if (cur.comoCorrigir === undefined || cur.referencia === undefined) {
       throw new Error(`curadoria de ${code} incompleta: causaProvavel, comoCorrigir e referencia andam juntos`);
     }
-    Object.assign(e, { causaProvavel: cur.causaProvavel, comoCorrigir: cur.comoCorrigir, referencia: cur.referencia });
+    const referencia =
+      versaoDoLeiaute === '1.01'
+        ? cur.referencia
+        : `${e.fonte}, linha ${first.linha}${first.caminho === undefined ? '' : ` (${first.caminho})`}`;
+    Object.assign(e, { causaProvavel: cur.causaProvavel, comoCorrigir: cur.comoCorrigir, referencia });
+  }
+  // O mesmo código com um sentido na DPS (Anexo I) e outro no evento (Anexo II): só o 1.02 tem.
+  const doEvento = fs.filter((f) => f.regra.documento === 'anexo-ii');
+  const daDps = new Set(fs.filter((f) => f.regra.documento === 'anexo-i').map((f) => f.mensagem));
+  const outroSentido = doEvento.filter((f) => !daDps.has(f.mensagem));
+  if (versaoDoLeiaute === '1.02' && daDps.size > 0 && outroSentido.length > 0) {
+    const primeira = outroSentido[0] as Found;
+    Object.assign(e, {
+      noEvento: { mensagem: primeira.mensagem, categoria: categoria(doEvento, primeira.regra.nivel) },
+    });
   }
   if (e.mensagem === '') throw new Error(`${code} sem mensagem oficial`);
   result.push(e);
@@ -256,6 +304,12 @@ if (unknown.length > 0) {
   console.error(`nfse-erros: curadoria cita código fora do catálogo: ${unknown.join(' ')}`);
   process.exit(1);
 }
+
+const abasDo = (id: Doc['id']): string =>
+  sources.documents
+    .filter((d) => d.id === id)
+    .flatMap((d) => d.sheets)
+    .join(' e ');
 
 const data: DescricaoTabelaRejeicoes & { geradoPor: string; notas: string; erros: readonly NfseErro[] } = {
   versaoDoFormato: 1,
@@ -271,7 +325,14 @@ const data: DescricaoTabelaRejeicoes & { geradoPor: string; notas: string; erros
     coletadoEm: sources.retrievedAt,
   })),
   notas:
-    'União dos códigos de erro das abas de regras de negócio do Anexo I (RN_RECEPCAO_DPS e RN DPS_NFS-e) e do Anexo II (RN EVENTO_PED.REG.EVENTO) do leiaute da NFS-e Nacional. Mensagem oficial com espaços normalizados; `mensagens` quando o mesmo código aparece com textos diferentes. `nivel` é o menor nível entre as regras (1 leiaute, 2 geral, 3 parametrização municipal). `categoria` é heurística sobre aba, caminho, nível e mensagem, com correções na curadoria. `causaProvavel` e `comoCorrigir` só onde houve curadoria, com a regra citada em `referencia`. Três regras do Anexo I (E0675, E0676, E0677) trazem "Obrig." na coluna de efeito; tratadas como rejeição, como as demais.',
+    'União dos códigos de erro das abas de regras de negócio do Anexo I (' +
+    abasDo('anexo-i') +
+    ') e do Anexo II (' +
+    abasDo('anexo-ii') +
+    ') do leiaute da NFS-e Nacional. Mensagem oficial com espaços normalizados; `mensagens` quando o mesmo código aparece com textos diferentes. `nivel` é o menor nível entre as regras (1 leiaute, 2 geral, 3 parametrização municipal). `categoria` é heurística sobre aba, caminho, nível e mensagem, com correções na curadoria. `causaProvavel` e `comoCorrigir` só onde houve curadoria, com a regra citada em `referencia`.' +
+    (versaoDoLeiaute === '1.01'
+      ? ' Três regras do Anexo I (E0675, E0676, E0677) trazem "Obrig." na coluna de efeito; tratadas como rejeição, como as demais.'
+      : ' Uma regra do Anexo I (E0677) traz "Obrig." na coluna de efeito; tratada como rejeição, como as demais.'),
   erros: result,
 };
 
@@ -291,6 +352,7 @@ console.log(
     .map(([k, v]) => `${k}=${v}`)
     .join(' ')}; com curadoria: ${result.filter((e) => 'causaProvavel' in e).length}`,
 );
+if (semCuradoria.length > 0) console.log(`curadoria do 1.01 que não vale no 1.02: ${semCuradoria.join(' ')}`);
 if (oddEffects.length > 0)
   console.log(`efeito diferente de "Rej." (tratado como rejeição):\n  ${oddEffects.join('\n  ')}`);
 

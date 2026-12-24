@@ -10,12 +10,13 @@ import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import type { RelogioManual } from '@sinete/core';
 import { contextoDeTempo, relogioManual } from '@sinete/core';
 import type { DadosNfe } from '@sinete/nfe';
-import type { CertificadoSintetico, SefazSim } from '@sinete/sefaz-sim';
+import type { CertificadoSintetico, ContextoAutorizacao, RegraSim, SefazSim, SefazSimOpcoes } from '@sinete/sefaz-sim';
 import {
   certificadoSintetico,
   criarSefazSim,
   iniciarServidorSefazSim,
   pfxSintetico,
+  REGRAS_PADRAO,
   redirecionarParaSim,
 } from '@sinete/sefaz-sim';
 import { criarTransporte } from '@sinete/transport';
@@ -74,12 +75,16 @@ interface Cenario {
 
 const CONTINGENCIA = { automatica: true, limiteFalhas: 2, janelaMs: 5 * MINUTO, sondaMs: 5 * MINUTO } as const;
 
-async function cenario(extra: Partial<EmissorNfeOpcoes> = {}): Promise<Cenario> {
+async function cenario(
+  extra: Partial<EmissorNfeOpcoes> = {},
+  simOpcoes: Pick<SefazSimOpcoes, 'regras'> = {},
+): Promise<Cenario> {
   const clock = relogioManual(EMISSAO);
   const sim = criarSefazSim({
     relogio: clock,
     uf: 'SP',
     cadastro: [{ UF: 'SP', IE: IE_SP, CNPJ: CNPJ_EMIT, xNome: 'EMPRESA SINTETICA LTDA' }],
+    ...simOpcoes,
   });
   const server = await iniciarServidorSefazSim(sim, { certificado: servidor.pem, chave: servidor.chavePem });
   const banco = criarBancoMemoria();
@@ -341,7 +346,7 @@ describe('contingência automática da NF-e: SVC da UF', () => {
     expect(consultasSvc(c)).toBe(consultas);
   });
 
-  test('nota presa na SVC sem resposta: a sonda imediata volta à UF, e a retomada recebe 114 e descarta os bytes', async () => {
+  test('nota presa na SVC sem resposta: a sonda imediata volta à UF, e o 114 na retomada não libera o número, nem depois de uma hora', async () => {
     const c = await cenario();
     c.sim.definirContingencia('SVC-AN');
     await c.emissor.emitir('nota-1', nota({ nNF: 1 }));
@@ -357,12 +362,48 @@ describe('contingência automática da NF-e: SVC da UF', () => {
     expect(c.mudancas.map((m) => m.tipo)).toEqual(['entrou', 'saiu']);
     expect(tpEmisDa(autorizado(await c.emissor.emitir('nota-4', nota({ nNF: 4 }))).id)).toBe('1');
 
-    // A SVC volta a responder: a consulta não acha a nota, o reenvio dos mesmos bytes recebe 114, e eles saem.
+    // A SVC volta a responder: a consulta não acha a nota, e o reenvio dos mesmos bytes recebe 114. Nenhum prazo prova
+    // que o envio sem resposta se perdeu: os bytes ficam, à mão e no job, que avisa que o número está preso.
     c.sim.limparFalhas();
-    const r3 = await c.emissor.retomar('nota-3');
-    if (r3?.tipo !== 'recusado') throw new Error(`esperava recusado, veio ${r3?.tipo}`);
-    expect([r3.cStat, r3.id]).toEqual(['114', p3.id]);
-    expect(await c.store.ler('nfe', 'nota-3')).toBeUndefined();
+    expect(await c.emissor.retomar('nota-3')).toMatchObject({ tipo: 'pendente', cStat: '114', id: p3.id });
+    const avisos: (string | undefined)[] = [];
+    for (let i = 0; i < 3; i++) {
+      c.clock.avancar(61 * 60_000);
+      await retomarPendentes({
+        store: c.store,
+        relogio: c.clock,
+        usarEmissor: (_r, fn) => fn(c.emissor),
+        aoAlertar: (_r, _u, _t, aviso) => {
+          avisos.push(aviso?.motivo);
+        },
+      });
+    }
+    expect(avisos).toEqual(['reenvio-recusado']);
+    expect((await c.store.ler('nfe', 'nota-3'))?.id).toBe(p3.id);
+  });
+
+  test('999 na SVC, e a SVC é desligada: o 114 não libera o número, nem depois de uma hora, nem na segunda vez', async () => {
+    let excecao = false;
+    const recusar: RegraSim<ContextoAutorizacao> = {
+      id: 'TESTE',
+      fonte: 'exceção forçada pelo teste',
+      conferir: () => (excecao ? { cStat: '999' } : undefined),
+    };
+    const c = await cenario({}, { regras: { ...REGRAS_PADRAO, autorizacao: [recusar, ...REGRAS_PADRAO.autorizacao] } });
+    c.sim.definirContingencia('SVC-AN');
+    await c.emissor.emitir('nota-1', nota({ nNF: 1 }));
+    await c.emissor.emitir('nota-2', nota({ nNF: 2 }));
+    excecao = true;
+    const p = await c.emissor.emitir('nota-3', nota({ nNF: 3 }));
+    expect(p).toMatchObject({ tipo: 'pendente', cStat: '999', naoConsta: true });
+    expect(tpEmisDa(p.id)).toBe('6');
+    excecao = false;
+    c.sim.definirContingencia(undefined);
+    for (let i = 0; i < 2; i++) {
+      c.clock.avancar(2 * 60 * 60_000);
+      expect(await c.emissor.retomar('nota-3')).toMatchObject({ tipo: 'pendente', cStat: '114', id: p.id });
+    }
+    expect((await c.store.ler('nfe', 'nota-3'))?.id).toBe(p.id);
   });
 
   test('a nota pendente em emissão normal nunca vai à SVC: a retomada consulta a UF com os mesmos bytes', async () => {
