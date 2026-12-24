@@ -218,9 +218,21 @@ test('cancelamento da NFS-e: a repetição recusada com outro código procura o 
   m.falhas = ['ok', 'http-403'];
   expect(await p.cancelar(chave)).toMatchObject({
     tipo: 'pendente',
+    cStat: 'E0840',
     bruto: { cStat: 'E0840' },
     causa: { code: 'certificado_ausente_ou_recusado' },
   });
+  // A consulta recusada não diz nada do evento: a página de erro com 404, ou a nota que a Sefin não acha.
+  for (const consulta of [
+    ['http-404'],
+    ['evento-atrasado', 'evento-atrasado'],
+    ['evento-atrasado', 'http-503'],
+  ] as const)
+    for (const recusa of ['recusa E0822', 'recusa E9999'] as const) {
+      m.falhas = [recusa, ...consulta];
+      expect(await p.cancelar(chave)).toMatchObject({ tipo: 'pendente', cStat: recusa.slice('recusa '.length) });
+      expect(m.falhas).toEqual([]);
+    }
   m.falhas = ['recusa E1206'];
   expect(await p.cancelar(chave)).toMatchObject({ tipo: 'pendente', cStat: 'E1206' });
   m.falhas = ['recusa E0822'];
@@ -240,8 +252,11 @@ test('encerramento do MDF-e com 609: pendente se a consulta está atrasada, recu
   m.falhas = ['recusa 609', 'sem-evento'];
   // Encerrado sem o evento legível é final, e quem diz isso é a situação da consulta (132).
   expect(await encerrar(p, d.id, nProt)).toMatchObject({ tipo: 'recusado', cStat: '132' });
-  m.falhas = ['sem-resposta', 'sem-evento'];
-  expect(await encerrar(p, d.id, nProt)).toMatchObject({ tipo: 'recusado', cStat: '132' });
+  // Sem resposta ou com 999, este pedido pode ter encerrado: a repetição decide.
+  for (const pedido of ['sem-resposta', '999-depois'] as const) {
+    m.falhas = [pedido, 'sem-evento'];
+    expect((await encerrar(p, d.id, nProt)).tipo).toBe('pendente');
+  }
   m.falhas = ['recusa 609'];
   expect(await encerrar(p, d.id, nProt)).toMatchObject({ tipo: 'registrado', recuperado: true });
 });

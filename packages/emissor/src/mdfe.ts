@@ -382,7 +382,8 @@ export interface EmissorMdfe extends Emissor<EntradaMdfe, ClienteMdfe, Protocolo
    * Encerramento na chegada (110112) com a mesma recuperação do `cancelar`: sem resposta, ou com duplicidade de evento
    * (631) ou erro não catalogado (999), confirma pela consulta se a SEFAZ registrou o encerramento neste município (`recuperado: true`). Já
    * encerrado em outro município, a SEFAZ recusa o pedido e o desfecho é `recusado`; encerrado sem o evento legível na
-   * consulta, `pendente`.
+   * consulta, também, com o 132 dela. Se o pedido ficou sem resposta ou voltou 999, ele pode ter encerrado agora, e o
+   * desfecho é `pendente` até a repetição.
    */
   encerrar(pedido: EncerramentoPedido, opcoes?: EnvioOpcoes): Promise<DesfechoEncerramentoMdfe>;
   /** PDF do DAMDFE a partir do `mdfeProc` (`opcoes` são as do `damdfe` do `@sinete/da/mdfe`). */

@@ -28,8 +28,9 @@ describe('decidirEvento, a tabela inteira', () => {
   test.each(Object.entries(tabela))('consulta: %s', (leitura, esperado) => {
     expect(PEDIDOS.map((p) => decidirEvento(p, leitura as LeituraDoEvento))).toEqual([...esperado] as never);
   });
-  test('encerramento já feito, com ou sem o evento legível: final em qualquer pedido', () => {
-    expect(PEDIDOS.map((p) => decidirEvento(p, 'feito', true))).toEqual(PEDIDOS.map(() => 'recusado'));
+  test('encerramento já feito, sem o evento legível: final, fora o pedido que pode ter encerrado agora', () => {
+    const esperado = ['recusado', 'pendente', 'recusado', 'pendente', 'recusado', 'recusado'];
+    expect(PEDIDOS.map((p) => decidirEvento(p, 'feito', true))).toEqual(esperado as never);
   });
 });
 
@@ -149,6 +150,7 @@ describe.each([...CASOS])('$nome: evento registrado nunca sai recusado', ({ doc,
       const consultas = CONSULTA.filter(
         (c) => !nfse || ['ok', 'evento-atrasado', 'sem-resposta', 'http-503'].includes(c),
       );
+      if (nfse) consultas.push('http-404');
       // O primeiro pedido registra o evento, qualquer que seja a consulta.
       m.falhas = [...(consultaAntes ? (['ok'] as const) : []), primeiro, 'evento-atrasado'];
       conferir('primeiro', await pedir(p, chave, nProt), false);

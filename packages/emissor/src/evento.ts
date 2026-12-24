@@ -63,8 +63,9 @@ export type EstadoDoPedido = 'antes' | 'sem-resposta' | ClasseDaRecusa;
 
 /**
  * A regra dos eventos, num lugar só. `feitoEncerra` é o do encerramento do MDF-e: encerrado, com ou sem o evento
- * legível, nenhum pedido muda mais nada. No cancelamento, `feito` fica pendente: a nota está cancelada, e dizer
- * `recusado` a deixaria válida no sistema de quem usa.
+ * legível, nenhum pedido muda mais nada. A exceção é o pedido sem resposta ou com 999: ele mesmo pode ter encerrado, e a
+ * repetição traz o evento ou a recusa. No cancelamento, `feito` fica pendente: a nota está cancelada, e dizer `recusado`
+ * a deixaria válida no sistema de quem usa.
  */
 export function decidirEvento(
   pedido: EstadoDoPedido,
@@ -72,7 +73,7 @@ export function decidirEvento(
   feitoEncerra = false,
 ): 'registrado' | 'recusado' | 'enviar' | 'pendente' {
   if (leitura === 'este') return 'registrado';
-  if (leitura === 'feito' && feitoEncerra) return 'recusado';
+  if (leitura === 'feito' && feitoEncerra && pedido !== 'sem-resposta' && pedido !== 'excecao') return 'recusado';
   if (pedido === 'antes') return leitura === 'livre' ? 'enviar' : leitura === 'impedido' ? 'recusado' : 'pendente';
   const respondeu = leitura === 'livre' || leitura === 'outro' || leitura === 'impedido';
   if (respondeu && pedido === 'pedido') return 'recusado';

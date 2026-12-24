@@ -15,6 +15,7 @@ export type {
   ClienteNfse,
   ClienteNfseOpcoes,
   ConsultaDpsOpcoes,
+  ConsultaEventosNfseOpcoes,
   EnvioOpcoes,
   EventoRegistrado,
   FiltroEventos,
