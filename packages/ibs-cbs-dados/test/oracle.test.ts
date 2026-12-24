@@ -7,6 +7,14 @@ import { datasetEmbarcado } from '../src/embarcado.ts';
 import fixture from './fixtures/oracle-data.json' with { type: 'json' };
 
 const ds = datasetEmbarcado();
+/** Códigos que só o IT tem (`tools/ibs-cbs-dados/so-no-it.json`): a Calculadora gravada não os conhece. */
+const soNoIt = new Set(
+  ds.tabelas.classTrib.filter((x) => !x.fontes.some((f) => f.startsWith('calculadora'))).map((x) => x.codigo),
+);
+const daCalculadora = (codigo: string): boolean =>
+  !soNoIt.has(codigo) || fixture.lists.some((l) => l.classTrib.includes(codigo));
+/** Códigos da Calculadora que a v1.80 do IT ligou num DF-e em que a gravação não os tem (Renaval na NF-e). */
+const ligadosPeloIt = new Map([['NFE', new Set(['550024', '550025'])]]);
 
 describe('dataset x Calculadora (respostas gravadas)', () => {
   test('gravado da Calculadora fixada', () => {
@@ -37,9 +45,9 @@ describe('dataset x Calculadora (respostas gravadas)', () => {
 
   test('cClassTrib por atores', () => {
     for (const a of fixture.actors) {
-      const ours = [
-        ...ds.em(a.date).porAtores({ fornecedor: a.supplier, adquirente: a.buyer, modelo: a.modelo }),
-      ].sort();
+      const ours = [...ds.em(a.date).porAtores({ fornecedor: a.supplier, adquirente: a.buyer, modelo: a.modelo })]
+        .filter((codigo) => daCalculadora(codigo) && !ligadosPeloIt.get(a.sigla)?.has(codigo))
+        .sort();
       expect(ours, `${a.supplier}x${a.buyer} ${a.sigla} ${a.date}`).toEqual(a.codes);
     }
   });
@@ -51,6 +59,7 @@ describe('dataset x Calculadora (respostas gravadas)', () => {
         c
           .classTribs()
           .map((x) => x.codigo)
+          .filter(daCalculadora)
           .sort(),
       ).toEqual(l.classTrib);
       const cst = ds.tabelas.cst

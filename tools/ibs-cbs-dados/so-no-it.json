@@ -1,0 +1,50 @@
+{
+  "comment": "Códigos que a tabela cClassTrib do IT já tem e a Calculadora fixada ainda não. O IT dá o código, o nome, a CST, os indicadores, as reduções, os DF-e e a vigência. O que só a Calculadora publica (tratamento do cálculo, nomenclatura, crédito e modelo da memória) vem do código `semelhante`, da mesma CST, pelo motivo escrito aqui. O extrator falha se a Calculadora passar a trazer o código: aí a entrada sai.",
+  "entries": [
+    {
+      "codigo": "200057",
+      "semelhante": "200015",
+      "motivo": "A v1.80 dividiu o 200015, que era de motoristas profissionais e de pessoas com deficiência (LC 214/2025, art. 149, I e II). A alíquota zero é a mesma."
+    },
+    {
+      "codigo": "200058",
+      "semelhante": "200015",
+      "motivo": "A v1.80 dividiu o 200015, que era de motoristas profissionais e de pessoas com deficiência (LC 214/2025, art. 149, I e II). A alíquota zero é a mesma."
+    },
+    {
+      "codigo": "200059",
+      "semelhante": "200015",
+      "motivo": "A v1.80 dividiu o 200015, que era de motoristas profissionais e de pessoas com deficiência (LC 214/2025, art. 149, I e II). A alíquota zero é a mesma."
+    },
+    {
+      "codigo": "410038",
+      "semelhante": "410999",
+      "motivo": "Não incidência da CST 410, sem valor de IBS nem de CBS (LC 214/2025, art. 412, IV e V). O 410999 é o código das operações sem previsão específica, que servia antes."
+    },
+    {
+      "codigo": "410039",
+      "semelhante": "410999",
+      "motivo": "Não incidência da CST 410, sem valor de IBS nem de CBS (LC 214/2025, art. 412, IV e V). O 410999 é o código das operações sem previsão específica, que servia antes."
+    },
+    {
+      "codigo": "510002",
+      "semelhante": "510001",
+      "motivo": "O outro diferimento da CST 510. O código só vale na Duimp (LC 214/2025, art. 138, § 2º)."
+    },
+    {
+      "codigo": "550030",
+      "semelhante": "550026",
+      "motivo": "Permanência temporária do mesmo art. 89 da LC 214/2025, com suspensão e tributação regular informada."
+    },
+    {
+      "codigo": "550031",
+      "semelhante": "550026",
+      "motivo": "Permanência temporária do mesmo art. 89 da LC 214/2025, com suspensão e tributação regular informada."
+    },
+    {
+      "codigo": "820010",
+      "semelhante": "820009",
+      "motivo": "Mesmo art. 60 da LC 214/2025: a tributação está em outro documento, e este só registra."
+    }
+  ]
+}

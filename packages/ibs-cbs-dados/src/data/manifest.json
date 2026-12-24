@@ -1,5 +1,5 @@
 {
-  "conhecidoEm": "2026-12-11",
+  "conhecidoEm": "2026-12-23",
   "fontes": [
     {
       "data": "2026-11-26",
@@ -19,13 +19,13 @@
       "versao": "V0074"
     },
     {
-      "data": "2026-10-30",
-      "id": "it-2025.002-v1.71-cclasstrib",
-      "sha256": "d104ce4df4d2fd8ea6329ce794d8d8ce03855f3adc1692b99f5446d87c4c71f8",
+      "data": "2026-12-23",
+      "id": "it-2025.002-v1.80-cclasstrib",
+      "sha256": "e4cbe31a983f60e11dc14f377b0b417a1a3732915029040a75c2a8fe9d27e007",
       "tipo": "IT",
-      "titulo": "IT 2025.002 v1.71: Tabela de Classificação Tributária do IBS e CBS (CST e cClassTrib)",
-      "url": "https://dfe-portal.svrs.rs.gov.br/DFE/DownloadArquivoEstatico/?sistema=DFE&tipoArquivo=12&nomeArquivo=Tabela%20IT%202025.002%20v.1.71%20-%20cClassTrib.xlsx",
-      "versao": "v1.71"
+      "titulo": "IT 2025.002 v1.80: Tabela de Classificação Tributária do IBS e CBS (CST e cClassTrib)",
+      "url": "https://dfe-portal.svrs.rs.gov.br/DFE/DownloadArquivoEstatico/?sistema=DFE&tipoArquivo=12&nomeArquivo=IT%202025.002%20v.1.80%20-%20cClassTrib.xlsx",
+      "versao": "v1.80"
     },
     {
       "data": "2026-10-01",
@@ -47,17 +47,17 @@
       "versao": "RSF-61-2026"
     }
   ],
-  "sha256DoDataset": "4c34fbe7676cd283c630e7a05902e1c07e15025bc038fa3e3aff8f9d03b28cc0",
+  "sha256DoDataset": "0efb8fac192b728f9b4a666b1eb959620e066979b5672cbfa4a70f9055421c0c",
   "tabelas": [
     {
       "nome": "cst",
       "registros": 25,
-      "sha256": "ba971fec931360657d1c95d6980486d9a001b720325bf04e7ca73496f3bbc85d"
+      "sha256": "84524ea6ae1fce6e959d427b654ce3a2f3f415524691ae04dc283ab0f82b17c1"
     },
     {
       "nome": "classTrib",
-      "registros": 202,
-      "sha256": "871c07cae254c99bf7d243f320bdcb529ae00cb3b959679c0c43e71299665329"
+      "registros": 211,
+      "sha256": "9e8f383268a0063bce48e789cf7b9bd6bfd3305914808c67b44a21d1e900aa5b"
     },
     {
       "nome": "tratamentos",

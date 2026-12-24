@@ -44,7 +44,29 @@ describe('pacote e manifest', () => {
     expect(m.tabelas.map((t) => t.nome)).toEqual([...NOMES_DAS_TABELAS]);
     expect(m.conhecidoEm).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(ds.versaoDoConteudo).toBe(versaoDoConteudo(m));
-    expect(ds.versaoDoConteudo).toMatch(/^2026\.12\+V0074\+v1\.71\+v1\.70\+RSF-61-2026#[0-9a-f]{12}$/);
+    expect(ds.versaoDoConteudo).toMatch(/^2026\.12\+V0074\+v1\.80\+v1\.70\+RSF-61-2026#[0-9a-f]{12}$/);
+  });
+
+  test('IT 2025.002 v1.80: códigos novos, e os DF-e que ela mudou, com o prazo de 04/01/2027 para sair', () => {
+    const modelos = (data: string, codigo: string): number[] =>
+      ds.tabelas.classTrib
+        .filter((x) => x.codigo === codigo && x.familia === 'CBS_IBS')
+        .flatMap((x) => x.dfe)
+        .filter((x) => x.vigencia.inicio <= data && (x.vigencia.fim ?? '9999') >= data)
+        .map((x) => x.modelo);
+    const naNfe = ['200057', '200058', '200059', '410038', '410039', '550030', '550031', '820010'];
+    for (const codigo of naNfe) expect(modelos('2027-01-05', codigo), codigo).toContain(55);
+    for (const codigo of naNfe) expect(modelos('2027-01-05', codigo), codigo).not.toContain(65);
+    expect(modelos('2027-01-05', '510002')).toEqual([96]);
+    expect(modelos('2027-01-05', '550024')).toEqual([55, 96]);
+    expect(modelos('2027-01-05', '550025')).toEqual([55, 96]);
+    expect(modelos('2027-01-05', '410029')).toContain(62);
+    expect([modelos('2027-01-04', '200015'), modelos('2027-01-05', '200015')]).toEqual([[55, 65], [55]]);
+    expect([modelos('2027-01-04', '200032').includes(95), modelos('2027-01-05', '200032').includes(95)]).toEqual([
+      true,
+      false,
+    ]);
+    expect(modelos('2027-01-05', '515001')).not.toContain(96);
   });
 
   test('datasetEmbarcado carrega uma vez', () => {

@@ -30,7 +30,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -84,7 +84,7 @@
     "descricao": "Exploração de via",
     "dfe": [{ "modelo": 92, "sigla": "NFS-e Via", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -138,7 +138,7 @@
     "descricao": "Regime automotivo - projetos incentivados (art. 311)",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "permitido",
       "gEstornoCred": "vedado",
@@ -192,7 +192,7 @@
     "descricao": "Regime automotivo - projetos incentivados (art. 312)",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "permitido",
       "gEstornoCred": "vedado",
@@ -246,7 +246,7 @@
     "descricao": "Operação com EAC destinado à mistura com gasolina A, mas com saída do biocombustível com destinação diversa",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -300,7 +300,7 @@
     "descricao": "Situações tributadas integralmente pelo IBS e CBS realizadas por autônomo",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -361,7 +361,7 @@
       { "modelo": 94, "sigla": "DERE", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -422,7 +422,7 @@
       { "modelo": 94, "sigla": "DERE", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -476,7 +476,7 @@
     "descricao": "Planos de assistência funerária.",
     "dfe": [{ "modelo": 94, "sigla": "DERE", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -530,7 +530,7 @@
     "descricao": "Planos de assistência à saúde",
     "dfe": [{ "modelo": 94, "sigla": "DERE", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -584,7 +584,7 @@
     "descricao": "Intermediação de planos de assistência à saúde",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -638,7 +638,7 @@
     "descricao": "Concursos e prognósticos",
     "dfe": [{ "modelo": 94, "sigla": "DERE", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -692,7 +692,7 @@
     "descricao": "Planos de assistência à saúde de animais domésticos",
     "dfe": [{ "modelo": 94, "sigla": "DERE", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -749,7 +749,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -807,7 +807,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -865,7 +865,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -924,7 +924,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -982,7 +982,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -1041,7 +1041,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -1100,7 +1100,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -1158,7 +1158,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -1217,7 +1217,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -1275,7 +1275,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -1332,7 +1332,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -1390,7 +1390,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -1448,7 +1448,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -1506,7 +1506,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -1560,10 +1560,10 @@
     "descricao": "Venda de automóveis de passageiros de fabricação nacional adquiridos por motoristas profissionais ou pessoas com deficiência",
     "dfe": [
       { "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
-      { "modelo": 65, "sigla": "NFC-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
+      { "modelo": 65, "sigla": "NFC-e", "vigencia": { "fim": "2027-01-04", "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -1583,11 +1583,11 @@
           "vigencia": { "fim": null, "inicio": "2026-01-01" }
         }
       ],
-      "lc214": "Art. 149",
+      "lc214": "Art. 149, I",
       "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art149"
     },
     "memoriaTemplate": "Operação de consumo com enquadramento legal em [norma], tributada conforme [tratamento]. A base de cálculo utilizada é de R$ [base_calculo], com alíquota de zero.",
-    "nome": "Venda de automóveis de passageiros de fabricação nacional adquiridos por motoristas profissionais ou pessoas com deficiência",
+    "nome": "Venda de automóveis de passageiros de fabricação nacional adquiridos por motoristas profissionais",
     "nomenclatura": "NCM",
     "reducoes": [
       { "pRed": "100", "tributo": "CBS", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
@@ -1617,7 +1617,7 @@
     "descricao": "Prestação de serviços de pesquisa e desenvolvimento por Instituição Científica, Tecnológica e de Inovação (ICT)",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -1674,7 +1674,7 @@
       { "modelo": 94, "sigla": "DERE", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -1728,7 +1728,7 @@
     "descricao": "Operações de resseguro e retrocessão",
     "dfe": [{ "modelo": 94, "sigla": "DERE", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -1785,7 +1785,7 @@
       { "modelo": 94, "sigla": "DERE", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -1845,7 +1845,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -1902,7 +1902,7 @@
       { "modelo": 93, "sigla": "BP-e TM", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -1956,7 +1956,7 @@
     "descricao": "Operação originada fora da ZFM que destine bem material industrializado a contribuinte estabelecido na ZFM",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -2010,7 +2010,7 @@
     "descricao": "Operação realizada por indústria incentivada que destine bem material intermediário para outra indústria incentivada na ZFM",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -2064,7 +2064,7 @@
     "descricao": "Operação originada fora das Áreas de Livre Comércio destinadas a contribuinte estabelecido nas Áreas de Livre Comércio",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -2118,7 +2118,7 @@
     "descricao": "Fornecimento dos serviços de educação relacionados ao Programa Universidade para Todos (Prouni)",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -2172,7 +2172,7 @@
     "descricao": "Locação de imóveis localizados nas zonas reabilitadas",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -2226,7 +2226,7 @@
     "descricao": "Operações de locação, cessão onerosa e arrendamento de bens imóveis",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -2280,7 +2280,7 @@
     "descricao": "Fornecimento dos serviços de educação (Anexo II)",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -2334,7 +2334,7 @@
     "descricao": "Fornecimento dos serviços de saúde humana (Anexo III)",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -2393,7 +2393,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -2452,7 +2452,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -2507,11 +2507,11 @@
     "dfe": [
       { "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
       { "modelo": 65, "sigla": "NFC-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
-      { "modelo": 95, "sigla": "DIR", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "modelo": 95, "sigla": "DIR", "vigencia": { "fim": "2027-01-04", "inicio": "2026-01-01" } },
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -2569,7 +2569,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -2627,7 +2627,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -2685,7 +2685,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -2743,7 +2743,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -2797,7 +2797,7 @@
     "descricao": "Fornecimento de serviços ambientais de conservação ou recuperação da vegetação nativa",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -2856,7 +2856,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -2914,7 +2914,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -2968,7 +2968,7 @@
     "descricao": "Fornecimento de serviços de comunicação institucional à administração pública",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -3022,7 +3022,7 @@
     "descricao": "Fornecimento de serviço de educação desportiva (art. 141. I)",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -3076,7 +3076,7 @@
     "descricao": "Fornecimento de serviço de gestão e exploração do desporto (art. 141. II)",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -3135,7 +3135,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -3192,7 +3192,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -3249,7 +3249,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -3306,7 +3306,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -3363,7 +3363,7 @@
       { "modelo": 65, "sigla": "NFC-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -3417,7 +3417,7 @@
     "descricao": "Hotelaria, Parques de Diversão e Parques Temáticos",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -3471,7 +3471,7 @@
     "descricao": "Transporte coletivo de passageiros rodoviário, ferroviário e hidroviário",
     "dfe": [{ "modelo": 63, "sigla": "BP-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -3529,7 +3529,7 @@
       { "modelo": 83, "sigla": "BP-e TA", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -3583,7 +3583,7 @@
     "descricao": "Agências de Turismo",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -3637,7 +3637,7 @@
     "descricao": "Prestação de serviços de profissões intelectuais",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -3696,7 +3696,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -3754,7 +3754,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "obrigatorio",
@@ -3808,7 +3808,7 @@
     "descricao": "Fornecimento dos serviços com redução de alíquota de 60% realizado por autônomo",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -3862,7 +3862,7 @@
     "descricao": "Fornecimento dos serviços com redução de alíquota de 30% realizado por autônomo",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -3916,7 +3916,7 @@
     "descricao": "Incorporação imobiliária submetida ao regime especial de tributação",
     "dfe": [{ "modelo": 77, "sigla": "NF-e ABI", "vigencia": { "fim": "2026-01-01", "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -3970,7 +3970,7 @@
     "descricao": "Incorporação imobiliária submetida ao regime especial de tributação",
     "dfe": [{ "modelo": 77, "sigla": "NF-e ABI", "vigencia": { "fim": "2026-01-01", "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -4024,7 +4024,7 @@
     "descricao": "Alienação de imóvel decorrente de parcelamento do solo",
     "dfe": [{ "modelo": 77, "sigla": "NF-e ABI", "vigencia": { "fim": "2026-01-01", "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -4082,7 +4082,7 @@
     "descricao": "Locação, cessão onerosa ou arrendamento de bem imóvel com alíquota sobre a receita bruta",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -4136,7 +4136,7 @@
     "descricao": "Incorporação imobiliária submetida ao regime especial de tributação",
     "dfe": [{ "modelo": 77, "sigla": "NF-e ABI", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -4190,7 +4190,7 @@
     "descricao": "Incorporação imobiliária submetida ao regime especial de tributação",
     "dfe": [{ "modelo": 77, "sigla": "NF-e ABI", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -4244,7 +4244,7 @@
     "descricao": "Alienação de imóvel decorrente de parcelamento do solo",
     "dfe": [{ "modelo": 77, "sigla": "NF-e ABI", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -4302,7 +4302,7 @@
       { "modelo": 83, "sigla": "BP-e TA", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -4360,7 +4360,7 @@
       { "modelo": 93, "sigla": "BP-e TM", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -4414,7 +4414,7 @@
     "descricao": "Fornecimento de serviços de transporte público coletivo de passageiros rodoviário e metroviário com medição por quilômetro rodado",
     "dfe": [{ "modelo": 67, "sigla": "CT-e OS", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -4471,7 +4471,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -4528,7 +4528,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -4596,7 +4596,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -4650,7 +4650,7 @@
     "descricao": "Transferências entre estabelecimentos pertencentes ao mesmo contribuinte",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -4720,7 +4720,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -4783,7 +4783,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -4842,7 +4842,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -4900,7 +4900,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -4958,7 +4958,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -5019,7 +5019,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -5080,7 +5080,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -5138,7 +5138,7 @@
       { "modelo": 94, "sigla": "DERE", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -5192,7 +5192,7 @@
     "descricao": "Fornecimentos de ouro, quando definido em lei como ativo financeiro ou instrumento cambial",
     "dfe": [],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -5250,7 +5250,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -5304,7 +5304,7 @@
     "descricao": "Exportações de combustíveis",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -5362,7 +5362,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -5419,7 +5419,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -5473,7 +5473,7 @@
     "descricao": "Fornecimento ou aquisição de resíduos sólidos",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "permitido",
       "gEstornoCred": "vedado",
@@ -5527,7 +5527,7 @@
     "descricao": "Aquisição de bem móvel com crédito presumido sob condição de revenda realizada",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -5584,7 +5584,7 @@
       { "modelo": 94, "sigla": "DERE", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -5641,7 +5641,7 @@
       { "modelo": 65, "sigla": "NFC-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -5698,7 +5698,7 @@
       { "modelo": 65, "sigla": "NFC-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -5752,7 +5752,7 @@
     "descricao": "Contribuição de que trata o art. 149-A da Constituição Federal",
     "dfe": [{ "modelo": 66, "sigla": "NF3-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -5809,7 +5809,7 @@
       { "modelo": 77, "sigla": "NF-e ABI", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -5866,7 +5866,7 @@
       { "modelo": 77, "sigla": "NF-e ABI", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -5923,7 +5923,7 @@
       { "modelo": 77, "sigla": "NF-e ABI", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -5980,7 +5980,7 @@
       { "modelo": 77, "sigla": "NF-e ABI", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -6048,7 +6048,7 @@
       { "modelo": 94, "sigla": "DERE", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "obrigatorio",
@@ -6107,7 +6107,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -6161,7 +6161,7 @@
     "descricao": "Operações com bens imóveis realizadas por pessoas físicas não consideradas contribuintes",
     "dfe": [],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -6215,10 +6215,11 @@
     "descricao": "Operações acobertadas somente pelo ICMS",
     "dfe": [
       { "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "modelo": 62, "sigla": "NFCom", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
       { "modelo": 65, "sigla": "NFC-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -6272,7 +6273,7 @@
     "descricao": "Estorno de crédito por perecimento, deteriorização, roubo, furto ou extravio.",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "obrigatorio",
@@ -6296,7 +6297,7 @@
       "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art47"
     },
     "memoriaTemplate": "Operação de consumo com enquadramento legal em [norma], tributada conforme [tratamento]. A base de cálculo utilizada é de R$ [base_calculo], sendo que esta operação não possui alíquota.",
-    "nome": "Estorno de crédito por perecimento, deteriorização, roubo, furto ou extravio.",
+    "nome": "Estorno de crédito por perecimento, deterioração, roubo, furto ou extravio.",
     "nomenclatura": "NCM",
     "reducoes": [
       { "pRed": "100", "tributo": "CBS", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
@@ -6332,7 +6333,7 @@
       { "modelo": 76, "sigla": "NFGas", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -6391,7 +6392,7 @@
       { "modelo": 76, "sigla": "NFGas", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -6448,7 +6449,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -6502,7 +6503,7 @@
     "descricao": "Operações de fundos de investimento",
     "dfe": [],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -6562,7 +6563,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -6621,7 +6622,7 @@
       { "modelo": 76, "sigla": "NFGas", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -6678,7 +6679,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -6748,7 +6749,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -6806,7 +6807,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -6861,10 +6862,10 @@
     "dfe": [
       { "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
-      { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
+      { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": "2027-01-04", "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -6918,7 +6919,7 @@
     "descricao": "Exportações de bens materiais",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -6972,7 +6973,7 @@
     "descricao": "Regime de Trânsito",
     "dfe": [{ "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -7029,7 +7030,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -7086,7 +7087,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -7140,7 +7141,7 @@
     "descricao": "Regimes de Depósito (art. 87, Parágrafo único)",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -7197,7 +7198,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -7254,7 +7255,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -7311,7 +7312,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -7368,7 +7369,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -7425,7 +7426,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -7482,7 +7483,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -7536,7 +7537,7 @@
     "descricao": "Repetro-Nacional",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -7593,7 +7594,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -7650,7 +7651,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -7707,7 +7708,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -7765,7 +7766,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -7822,7 +7823,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -7879,7 +7880,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -7936,7 +7937,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -7993,7 +7994,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -8047,7 +8048,7 @@
     "descricao": "Industrialização destinada a exportações",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -8105,7 +8106,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -8162,7 +8163,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -8214,9 +8215,12 @@
     },
     "cst": "550",
     "descricao": "Regime Tributário para Incentivo à Atividade Naval - Renaval (Art. 107, II)",
-    "dfe": [{ "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
+    "dfe": [
+      { "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
+    ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -8268,9 +8272,12 @@
     },
     "cst": "550",
     "descricao": "Regime Tributário para Incentivo à Atividade Naval - Renaval (Art. 107, III)",
-    "dfe": [{ "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
+    "dfe": [
+      { "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
+    ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -8327,7 +8334,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -8384,7 +8391,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -8441,7 +8448,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -8495,7 +8502,7 @@
     "descricao": "Zona de Processamento de Exportação",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -8516,7 +8523,7 @@
         }
       ],
       "lc214": "Art. 102",
-      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art99"
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art102"
     },
     "memoriaTemplate": "Operação de consumo com enquadramento legal em [norma], tributada conforme [tratamento]. A base de cálculo utilizada é de R$ [base_calculo], sendo que esta operação não possui alíquota.",
     "nome": "Zona de Processamento de Exportação",
@@ -8552,7 +8559,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -8609,7 +8616,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -8666,7 +8673,7 @@
       { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -8720,7 +8727,7 @@
     "descricao": "Tributação monofásica sobre mistura de EAC com gasolina A em percentual superior ao obrigatório",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -8774,7 +8781,7 @@
     "descricao": "Tributação monofásica sobre mistura de EAC com gasolina A em percentual inferior ao obrigatório",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -8831,7 +8838,7 @@
       { "modelo": 65, "sigla": "NFC-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -8885,7 +8892,7 @@
     "descricao": "Perecimento, deteriorização, roubo, furto ou extravio no regime monofásico",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -8909,7 +8916,7 @@
       "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art47"
     },
     "memoriaTemplate": "Operação de consumo com enquadramento legal em [norma], tributada conforme [tratamento]. A base de cálculo utilizada é de [quantidade] [unidade], com alíquota ad rem de R$ [aliquota_ad_rem].",
-    "nome": "Perecimento, deteriorização, roubo, furto ou extravio no regime monofásico",
+    "nome": "Perecimento, deterioração, roubo, furto ou extravio no regime monofásico",
     "nomenclatura": "NCM",
     "reducoes": [
       { "pRed": "0", "tributo": "CBS", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
@@ -8942,7 +8949,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -8999,7 +9006,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -9053,7 +9060,7 @@
     "descricao": "Crédito presumido de IBS sobre o valor apurado nos fornecimentos a partir da ZFM",
     "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -9110,7 +9117,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -9167,7 +9174,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -9224,7 +9231,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -9278,7 +9285,7 @@
     "descricao": "Documento com informações de fornecimento de serviços de planos de assistência à saúde elencados no art. 234 da Lei Complementar nº214, de 2025",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -9332,7 +9339,7 @@
     "descricao": "Documento com informações de fornecimento de serviços de planos de assistência funerária",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -9386,7 +9393,7 @@
     "descricao": "Documento com informações de fornecimento de serviços de planos de assistência à saúde de animais domésticos",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -9440,7 +9447,7 @@
     "descricao": "Documento com informações de prestação de serviços de consursos de prognósticos",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -9464,7 +9471,7 @@
       "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art248"
     },
     "memoriaTemplate": "Operação de consumo com enquadramento legal em [norma], tributada conforme [tratamento]. A base de cálculo utilizada é de R$ [base_calculo], sendo que esta operação não possui alíquota.",
-    "nome": "Documento com informações de prestação de serviços de consursos de prognósticos",
+    "nome": "Documento com informações de prestação de serviços de concursos de prognósticos",
     "nomenclatura": "NBS",
     "reducoes": [
       { "pRed": "0", "tributo": "CBS", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
@@ -9494,7 +9501,7 @@
     "descricao": "Documento com informações de alienação de bens imóveis",
     "dfe": [{ "modelo": 77, "sigla": "NF-e ABI", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -9548,7 +9555,7 @@
     "descricao": "Documento com informações de fornecimento de serviços de exploração de via",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -9602,7 +9609,7 @@
     "descricao": "Documento com informações de fornecimento de serviços financeiros",
     "dfe": [{ "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -9661,7 +9668,7 @@
       { "modelo": 76, "sigla": "NFGas", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -9722,7 +9729,7 @@
       { "modelo": 91, "sigla": "NFS-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -9779,7 +9786,7 @@
       { "modelo": 66, "sigla": "NF3-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
     ],
     "familia": "CBS_IBS",
-    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.71-cclasstrib"],
+    "fontes": ["calculadora-offline-V0074", "it-2025.002-v1.80-cclasstrib"],
     "grupos": {
       "gCredPresOper": "vedado",
       "gEstornoCred": "vedado",
@@ -11265,5 +11272,434 @@
     "tpRBSN": 0,
     "tratamentos": [{ "tratamento": 2, "vigencia": { "fim": null, "inicio": "2027-01-01" } }],
     "vigencia": { "fim": null, "inicio": "2027-01-01" }
+  },
+  {
+    "aliquotasFixas": [],
+    "anexo": null,
+    "atualizadoEm": "2026-12-01",
+    "chave": "CBS_IBS:200057:2026-01-01",
+    "codigo": "200057",
+    "credito": {
+      "adquirenteCbs": false,
+      "adquirenteIbs": false,
+      "operacaoAnterior": "Manutenção",
+      "presumidoAdquirente": false,
+      "presumidoFornecedor": false
+    },
+    "cst": "200",
+    "descricao": "Venda de automóveis de passageiros de fabricação nacional de, no mínimo, 4 (quatro) portas, inclusive a de acesso ao bagageiro, quando adquiridos por pessoas com deficiência física, visual ou auditiva, com aplicação de alíquota zero sobre todo o preço de venda, observado o disposto no art. 149 da Lei Complementar nº 214, de 2025.",
+    "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
+    "familia": "CBS_IBS",
+    "fontes": ["it-2025.002-v1.80-cclasstrib"],
+    "grupos": {
+      "gCredPresOper": "vedado",
+      "gEstornoCred": "vedado",
+      "gMonoDif": "vedado",
+      "gMonoPadrao": "vedado",
+      "gMonoRet": "vedado",
+      "gMonoReten": "vedado",
+      "gTribRegular": "vedado",
+      "gpBioDiferenca": "vedado"
+    },
+    "legal": {
+      "fundamento": [],
+      "lc214": "Art. 149, II, a",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art149"
+    },
+    "memoriaTemplate": "Operação de consumo com enquadramento legal em [norma], tributada conforme [tratamento]. A base de cálculo utilizada é de R$ [base_calculo], com alíquota de zero.",
+    "nome": "Venda de automóveis de passageiros de fabricação nacional adquiridos por pessoas com deficiência física, visual ou auditiva",
+    "nomenclatura": "NCM",
+    "reducoes": [
+      { "pRed": "100", "tributo": "CBS", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "pRed": "100", "tributo": "IBSMun", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "pRed": "100", "tributo": "IBSUF", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
+    ],
+    "tipoDeAliquota": "Padrão",
+    "tpDoacao": 0,
+    "tpRBSN": 1,
+    "tratamentos": [{ "tratamento": 9, "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "aliquotasFixas": [],
+    "anexo": null,
+    "atualizadoEm": "2026-12-01",
+    "chave": "CBS_IBS:200058:2026-01-01",
+    "codigo": "200058",
+    "credito": {
+      "adquirenteCbs": false,
+      "adquirenteIbs": false,
+      "operacaoAnterior": "Manutenção",
+      "presumidoAdquirente": false,
+      "presumidoFornecedor": false
+    },
+    "cst": "200",
+    "descricao": "Venda de automóveis de passageiros de fabricação nacional de, no mínimo, 4 (quatro) portas, inclusive a de acesso ao bagageiro, quando adquiridos por pessoas com deficiência mental severa ou profunda, com aplicação de alíquota zero sobre todo o preço de venda, observado o disposto no art. 149 da Lei Complementar nº 214, de 2025.",
+    "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
+    "familia": "CBS_IBS",
+    "fontes": ["it-2025.002-v1.80-cclasstrib"],
+    "grupos": {
+      "gCredPresOper": "vedado",
+      "gEstornoCred": "vedado",
+      "gMonoDif": "vedado",
+      "gMonoPadrao": "vedado",
+      "gMonoRet": "vedado",
+      "gMonoReten": "vedado",
+      "gTribRegular": "vedado",
+      "gpBioDiferenca": "vedado"
+    },
+    "legal": {
+      "fundamento": [],
+      "lc214": "Art. 149, II, b",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art149"
+    },
+    "memoriaTemplate": "Operação de consumo com enquadramento legal em [norma], tributada conforme [tratamento]. A base de cálculo utilizada é de R$ [base_calculo], com alíquota de zero.",
+    "nome": "Venda de automóveis de passageiros de fabricação nacional adquiridos por pessoas com deficiência mental severa ou profunda",
+    "nomenclatura": "NCM",
+    "reducoes": [
+      { "pRed": "100", "tributo": "CBS", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "pRed": "100", "tributo": "IBSMun", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "pRed": "100", "tributo": "IBSUF", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
+    ],
+    "tipoDeAliquota": "Padrão",
+    "tpDoacao": 0,
+    "tpRBSN": 1,
+    "tratamentos": [{ "tratamento": 9, "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "aliquotasFixas": [],
+    "anexo": null,
+    "atualizadoEm": "2026-12-01",
+    "chave": "CBS_IBS:200059:2026-01-01",
+    "codigo": "200059",
+    "credito": {
+      "adquirenteCbs": false,
+      "adquirenteIbs": false,
+      "operacaoAnterior": "Manutenção",
+      "presumidoAdquirente": false,
+      "presumidoFornecedor": false
+    },
+    "cst": "200",
+    "descricao": "Venda de automóveis de passageiros de fabricação nacional de, no mínimo, 4 (quatro) portas, inclusive a de acesso ao bagageiro, quando adquiridos por pessoas com transtorno do espectro autista, com aplicação de alíquota zero sobre todo o preço de venda, observado o disposto no art. 149 da Lei Complementar nº 214, de 2025.",
+    "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
+    "familia": "CBS_IBS",
+    "fontes": ["it-2025.002-v1.80-cclasstrib"],
+    "grupos": {
+      "gCredPresOper": "vedado",
+      "gEstornoCred": "vedado",
+      "gMonoDif": "vedado",
+      "gMonoPadrao": "vedado",
+      "gMonoRet": "vedado",
+      "gMonoReten": "vedado",
+      "gTribRegular": "vedado",
+      "gpBioDiferenca": "vedado"
+    },
+    "legal": {
+      "fundamento": [],
+      "lc214": "Art. 149, II, c",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art149"
+    },
+    "memoriaTemplate": "Operação de consumo com enquadramento legal em [norma], tributada conforme [tratamento]. A base de cálculo utilizada é de R$ [base_calculo], com alíquota de zero.",
+    "nome": "Venda de automóveis de passageiros de fabricação nacional adquiridos por pessoas com transtorno do espectro autista",
+    "nomenclatura": "NCM",
+    "reducoes": [
+      { "pRed": "100", "tributo": "CBS", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "pRed": "100", "tributo": "IBSMun", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "pRed": "100", "tributo": "IBSUF", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
+    ],
+    "tipoDeAliquota": "Padrão",
+    "tpDoacao": 0,
+    "tpRBSN": 1,
+    "tratamentos": [{ "tratamento": 9, "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "aliquotasFixas": [],
+    "anexo": null,
+    "atualizadoEm": "2026-12-01",
+    "chave": "CBS_IBS:410038:2026-01-01",
+    "codigo": "410038",
+    "credito": {
+      "adquirenteCbs": false,
+      "adquirenteIbs": false,
+      "operacaoAnterior": "Manutenção",
+      "presumidoAdquirente": false,
+      "presumidoFornecedor": false
+    },
+    "cst": "410",
+    "descricao": "Incorporação do bem ao ativo imobilizado pelo fabricante, observado o art. 412 da Lei Complementar nº 214, de 2025.",
+    "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
+    "familia": "CBS_IBS",
+    "fontes": ["it-2025.002-v1.80-cclasstrib"],
+    "grupos": {
+      "gCredPresOper": "vedado",
+      "gEstornoCred": "vedado",
+      "gMonoDif": "vedado",
+      "gMonoPadrao": "vedado",
+      "gMonoRet": "vedado",
+      "gMonoReten": "vedado",
+      "gTribRegular": "vedado",
+      "gpBioDiferenca": "vedado"
+    },
+    "legal": {
+      "fundamento": [],
+      "lc214": "Art. 412, IV",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art412"
+    },
+    "memoriaTemplate": "Operação de consumo com enquadramento legal em [norma], tributada conforme [tratamento]. A base de cálculo utilizada é de R$ [base_calculo], sendo que esta operação não possui alíquota.",
+    "nome": "Incorporação do bem ao ativo imobilizado pelo fabricante",
+    "nomenclatura": "NBS ou NCM",
+    "reducoes": [
+      { "pRed": "0", "tributo": "CBS", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "pRed": "0", "tributo": "IBSMun", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "pRed": "0", "tributo": "IBSUF", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
+    ],
+    "tipoDeAliquota": "Sem alíquota",
+    "tpDoacao": 0,
+    "tpRBSN": 0,
+    "tratamentos": [{ "tratamento": 19, "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "aliquotasFixas": [],
+    "anexo": null,
+    "atualizadoEm": "2026-12-01",
+    "chave": "CBS_IBS:410039:2026-01-01",
+    "codigo": "410039",
+    "credito": {
+      "adquirenteCbs": false,
+      "adquirenteIbs": false,
+      "operacaoAnterior": "Manutenção",
+      "presumidoAdquirente": false,
+      "presumidoFornecedor": false
+    },
+    "cst": "410",
+    "descricao": "Extração de bem mineral, observado o art. 412 da Lei Complementar nº 214, de 2025.",
+    "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
+    "familia": "CBS_IBS",
+    "fontes": ["it-2025.002-v1.80-cclasstrib"],
+    "grupos": {
+      "gCredPresOper": "vedado",
+      "gEstornoCred": "vedado",
+      "gMonoDif": "vedado",
+      "gMonoPadrao": "vedado",
+      "gMonoRet": "vedado",
+      "gMonoReten": "vedado",
+      "gTribRegular": "vedado",
+      "gpBioDiferenca": "vedado"
+    },
+    "legal": {
+      "fundamento": [],
+      "lc214": "Art. 412, V",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art412"
+    },
+    "memoriaTemplate": "Operação de consumo com enquadramento legal em [norma], tributada conforme [tratamento]. A base de cálculo utilizada é de R$ [base_calculo], sendo que esta operação não possui alíquota.",
+    "nome": "Extração de bem mineral",
+    "nomenclatura": "NBS ou NCM",
+    "reducoes": [
+      { "pRed": "0", "tributo": "CBS", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "pRed": "0", "tributo": "IBSMun", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "pRed": "0", "tributo": "IBSUF", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
+    ],
+    "tipoDeAliquota": "Sem alíquota",
+    "tpDoacao": 0,
+    "tpRBSN": 0,
+    "tratamentos": [{ "tratamento": 19, "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "aliquotasFixas": [],
+    "anexo": "9",
+    "atualizadoEm": "2026-12-01",
+    "chave": "CBS_IBS:510002:2026-01-01",
+    "codigo": "510002",
+    "credito": {
+      "adquirenteCbs": false,
+      "adquirenteIbs": false,
+      "operacaoAnterior": "Manutenção",
+      "presumidoAdquirente": false,
+      "presumidoFornecedor": false
+    },
+    "cst": "510",
+    "descricao": "Operações, sujeitas a diferimento, com insumos agropecuários e aquícolas, observado o art. 138 da Lei Complementar nº 214, de 2025.",
+    "dfe": [{ "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
+    "familia": "CBS_IBS",
+    "fontes": ["it-2025.002-v1.80-cclasstrib"],
+    "grupos": {
+      "gCredPresOper": "vedado",
+      "gEstornoCred": "vedado",
+      "gMonoDif": "vedado",
+      "gMonoPadrao": "vedado",
+      "gMonoRet": "vedado",
+      "gMonoReten": "vedado",
+      "gTribRegular": "vedado",
+      "gpBioDiferenca": "vedado"
+    },
+    "legal": {
+      "fundamento": [],
+      "lc214": "Art. 138, § 2º",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art138"
+    },
+    "memoriaTemplate": "Operação de consumo com enquadramento legal em [norma], tributada conforme [tratamento]. A base de cálculo utilizada é de R$ [base_calculo], sendo que esta operação não possui alíquota.",
+    "nome": "Operações, sujeitas a diferimento, com insumos agropecuários e aquícolas (Anexo IX) - DUIMP",
+    "nomenclatura": "NCM",
+    "reducoes": [
+      { "pRed": "0", "tributo": "CBS", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "pRed": "0", "tributo": "IBSMun", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "pRed": "0", "tributo": "IBSUF", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
+    ],
+    "tipoDeAliquota": "Padrão",
+    "tpDoacao": 0,
+    "tpRBSN": 1,
+    "tratamentos": [{ "tratamento": 20, "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "aliquotasFixas": [],
+    "anexo": null,
+    "atualizadoEm": "2026-12-01",
+    "chave": "CBS_IBS:550030:2026-01-01",
+    "codigo": "550030",
+    "credito": {
+      "adquirenteCbs": false,
+      "adquirenteIbs": false,
+      "operacaoAnterior": "Manutenção",
+      "presumidoAdquirente": false,
+      "presumidoFornecedor": false
+    },
+    "cst": "550",
+    "descricao": "Regimes de Permanência Temporária para utilização econômica com pagamento proporcional, observado o art. 89 da Lei Complementar nº 214, de 2025.",
+    "dfe": [
+      { "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
+    ],
+    "familia": "CBS_IBS",
+    "fontes": ["it-2025.002-v1.80-cclasstrib"],
+    "grupos": {
+      "gCredPresOper": "vedado",
+      "gEstornoCred": "vedado",
+      "gMonoDif": "vedado",
+      "gMonoPadrao": "vedado",
+      "gMonoRet": "vedado",
+      "gMonoReten": "vedado",
+      "gTribRegular": "obrigatorio",
+      "gpBioDiferenca": "vedado"
+    },
+    "legal": {
+      "fundamento": [],
+      "lc214": "Art. 89",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art89"
+    },
+    "memoriaTemplate": "Operação de consumo com enquadramento legal em [norma], tributada conforme [tratamento]. A base de cálculo utilizada é de R$ [base_calculo], sendo que esta operação não possui alíquota.",
+    "nome": "Regimes de Permanência Temporária para utilização econômica com pagamento proporcional",
+    "nomenclatura": "NCM",
+    "reducoes": [
+      { "pRed": "0", "tributo": "CBS", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "pRed": "0", "tributo": "IBSMun", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "pRed": "0", "tributo": "IBSUF", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
+    ],
+    "tipoDeAliquota": "Sem alíquota",
+    "tpDoacao": 0,
+    "tpRBSN": 0,
+    "tratamentos": [{ "tratamento": 22, "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "aliquotasFixas": [],
+    "anexo": null,
+    "atualizadoEm": "2026-12-01",
+    "chave": "CBS_IBS:550031:2026-01-01",
+    "codigo": "550031",
+    "credito": {
+      "adquirenteCbs": false,
+      "adquirenteIbs": false,
+      "operacaoAnterior": "Manutenção",
+      "presumidoAdquirente": false,
+      "presumidoFornecedor": false
+    },
+    "cst": "550",
+    "descricao": "Regimes de Permanência Temporária de aeronaves, seus componentes e motores, com dispensa de pagamento, observado o art. 89 da Lei Complementar nº 214, de 2025.",
+    "dfe": [
+      { "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "modelo": 96, "sigla": "Duimp", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
+    ],
+    "familia": "CBS_IBS",
+    "fontes": ["it-2025.002-v1.80-cclasstrib"],
+    "grupos": {
+      "gCredPresOper": "vedado",
+      "gEstornoCred": "vedado",
+      "gMonoDif": "vedado",
+      "gMonoPadrao": "vedado",
+      "gMonoRet": "vedado",
+      "gMonoReten": "vedado",
+      "gTribRegular": "obrigatorio",
+      "gpBioDiferenca": "vedado"
+    },
+    "legal": {
+      "fundamento": [],
+      "lc214": "Art. 89, § 4º",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art89"
+    },
+    "memoriaTemplate": "Operação de consumo com enquadramento legal em [norma], tributada conforme [tratamento]. A base de cálculo utilizada é de R$ [base_calculo], sendo que esta operação não possui alíquota.",
+    "nome": "Regimes de Permanência Temporária de aeronaves, seus componentes e motores, com dispensa de pagamento",
+    "nomenclatura": "NCM",
+    "reducoes": [
+      { "pRed": "0", "tributo": "CBS", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "pRed": "0", "tributo": "IBSMun", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "pRed": "0", "tributo": "IBSUF", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
+    ],
+    "tipoDeAliquota": "Sem alíquota",
+    "tpDoacao": 0,
+    "tpRBSN": 0,
+    "tratamentos": [{ "tratamento": 22, "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
+  },
+  {
+    "aliquotasFixas": [],
+    "anexo": null,
+    "atualizadoEm": "2026-12-01",
+    "chave": "CBS_IBS:820010:2026-01-01",
+    "codigo": "820010",
+    "credito": {
+      "adquirenteCbs": false,
+      "adquirenteIbs": false,
+      "operacaoAnterior": "Manutenção",
+      "presumidoAdquirente": false,
+      "presumidoFornecedor": false
+    },
+    "cst": "820",
+    "descricao": "Contranota para registro da aquisição de bens e serviços de produtor rural contribuinte, com tributação declarada no documento fiscal do fornecedor, observado o art. 60 da Lei Complementar nº 214, de 2025.",
+    "dfe": [{ "modelo": 55, "sigla": "NF-e", "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
+    "familia": "CBS_IBS",
+    "fontes": ["it-2025.002-v1.80-cclasstrib"],
+    "grupos": {
+      "gCredPresOper": "vedado",
+      "gEstornoCred": "vedado",
+      "gMonoDif": "vedado",
+      "gMonoPadrao": "vedado",
+      "gMonoRet": "vedado",
+      "gMonoReten": "vedado",
+      "gTribRegular": "vedado",
+      "gpBioDiferenca": "vedado"
+    },
+    "legal": {
+      "fundamento": [],
+      "lc214": "Art. 60",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art60"
+    },
+    "memoriaTemplate": "Operação de consumo com enquadramento legal em [norma], tributada conforme [tratamento]. A base de cálculo utilizada é de R$ [base_calculo], sendo que esta operação não possui alíquota.",
+    "nome": "Contranota para registro da aquisição de bens e serviços de produtor rural contribuinte",
+    "nomenclatura": "NBS ou NCM",
+    "reducoes": [
+      { "pRed": "0", "tributo": "CBS", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "pRed": "0", "tributo": "IBSMun", "vigencia": { "fim": null, "inicio": "2026-01-01" } },
+      { "pRed": "0", "tributo": "IBSUF", "vigencia": { "fim": null, "inicio": "2026-01-01" } }
+    ],
+    "tipoDeAliquota": "Sem alíquota",
+    "tpDoacao": 0,
+    "tpRBSN": 0,
+    "tratamentos": [{ "tratamento": 32, "vigencia": { "fim": null, "inicio": "2026-01-01" } }],
+    "vigencia": { "fim": null, "inicio": "2026-01-01" }
   }
 ]
