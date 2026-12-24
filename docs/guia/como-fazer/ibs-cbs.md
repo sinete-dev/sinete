@@ -179,7 +179,7 @@ const r = await criarClienteNfe(opcoes).informarQuitacao({ chave, tpAutor: '1' }
 if (r.tipo !== 'autorizado') throw new Error(`${r.cStat} ${r.xMotivo}`);
 ```
 
-- **Nota de entrada.** Quando a nota é de quem compra (`tpNF` 0), quem informa é o destinatário dela, com `tpAutor: '2'`. Trocado, a SEFAZ recusa com 1347.
+- **Nota de entrada.** Quando a nota é de quem compra (`tpNF` 0), quem informa é o destinatário dela, com `tpAutor: '2'`. Trocado, o evento é recusado, e o código varia: 1347, 574, 575 ou 213.
 - **Em produção, só a partir de 2028.** Antes disso a SEFAZ recusa com 1354, e o sinete recusa antes de assinar, pelo `relogio`. Em homologação sai em qualquer data.
 - **Não tem cancelamento.** Confira o pagamento antes de enviar. Sem resposta, vale o mesmo do crédito presumido: guarde o evento com `aoAssinar` e reenvie com o mesmo `nSeqEvento`.
 - **O que não foi conferido.** Nada foi enviado à SEFAZ, e vale aqui a mesma dúvida do `cOrgao` do crédito presumido.

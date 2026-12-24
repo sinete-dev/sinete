@@ -406,7 +406,7 @@ export interface CreditoPresumidoPedido extends EventoRtcOpcoes {
   readonly chave: string;
   /**
    * Quem solicita: `1` o emitente, na nota de entrada que ele mesmo emitiu (tpNF 0), ou `2` o destinatário, na nota de
-   * saída do fornecedor (tpNF 1). Trocado, a SEFAZ recusa com 1347.
+   * saída do fornecedor (tpNF 1). Trocado, é recusado: 1347, 574, 575 ou 213.
    */
   readonly tpAutor: '1' | '2';
   readonly itens: readonly ItemDoCreditoPresumido[];
@@ -432,7 +432,7 @@ export interface QuitacaoPedido extends EventoRtcOpcoes {
   readonly chave: string;
   /**
    * Quem informa: `1` o emitente, na nota de saída (tpNF 1), ou `2` o destinatário, na nota de entrada (tpNF 0). Trocado,
-   * a SEFAZ recusa com 1347.
+   * o evento é recusado, e o código varia: 1347, 574, 575 ou 213.
    */
   readonly tpAutor: '1' | '2';
   /** UF de quem informa (`cOrgaoAutor`). Padrão: a da chave para o emitente e `ClienteNfeOpcoes.uf` para o destinatário. */
