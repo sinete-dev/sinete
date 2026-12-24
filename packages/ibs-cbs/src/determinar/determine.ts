@@ -272,7 +272,7 @@ export interface EntradaDaOperacao {
   readonly modelo: number;
   readonly local: LocalDaOperacao;
   readonly compraGovernamental?: CompraGovernamental;
-  /** Tipo de nota de débito, o mesmo dos fatos: a perda em estoque (`07`) aceita o estorno de crédito com o 410029. */
+  /** Tipo de nota de débito, o mesmo dos fatos: a perda em estoque (`07`) aceita o estorno com o 410029 até 21/03/2027. */
   readonly tpNFDebito?: string;
 }
 

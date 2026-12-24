@@ -2,7 +2,7 @@
 
 Transporte mTLS dos DF-e: `Transporte` com identidade TLS plugável, endpoints e perfis TLS por host como dados, SOAP 1.2, política de hosts e erros tipados a partir do que a SEFAZ faz de fato. Node e Bun sobre `node:https`; Deno sobre `Deno.createHttpClient`, com recusa explícita dos hosts que o rustls não alcança.
 
-Status: pré-alfa, API instável até a 1.0.
+Status: 0.x, com mudanças de API possíveis até a 1.0.
 
 ```ts
 import { relogioDoSistema } from '@sinete/core';

@@ -1232,15 +1232,18 @@ export const REGRAS: readonly Regra[] = [
     (r) => r.ct?.grupos.gEstornoCred,
     (ib) => !!ib.gEstornoCred,
     'vedado',
-    perdaEmEstoque,
+    // A exceção da perda em estoque está riscada na v1.60, no lote de março de 2027.
+    (ctx) => perdaEmEstoque(ctx) && !emVigor(ctx, V160_LOTE2),
   ),
-  rule('UB116-20', '1173', 'grupo gEstornoCred exigido', NFE, (ctx, report) =>
+  rule('UB116-20', '1173', 'grupo gEstornoCred exigido', NFE, (ctx, report) => {
+    // A v1.60 riscou o "ou tpNFDebito=07-Perda em estoque": desde então, só o indicador do cClassTrib exige o grupo.
+    const todaPerda = perdaEmEstoque(ctx) && !emVigor(ctx, V160);
     withIbscbs(ctx, (it, ib, r) => {
-      if ((r.ct?.grupos.gEstornoCred === 'obrigatorio' || perdaEmEstoque(ctx)) && !ib.gEstornoCred) {
+      if ((r.ct?.grupos.gEstornoCred === 'obrigatorio' || todaPerda) && !ib.gEstornoCred) {
         report(it.nItem, 'grupo gEstornoCred não informado');
       }
-    }),
-  ),
+    });
+  }),
   rule('UB116-30', '1174', 'estorno de crédito com valor', NFE, (ctx, report) => {
     if (perdaEmEstoque(ctx)) return;
     withIbscbs(ctx, (it, ib) => {

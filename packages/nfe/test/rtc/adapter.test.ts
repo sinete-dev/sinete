@@ -370,7 +370,7 @@ describe('calculadoraIbsCbs', () => {
     const perda = (dPerda?: string) =>
       item({
         CST: '410',
-        cClassTrib: '410029',
+        cClassTrib: '410030',
         gEstornoCred: {
           vIBSEstCred: Decimal.of('1'),
           vCBSEstCred: Decimal.of('104'),
@@ -398,6 +398,38 @@ describe('calculadoraIbsCbs', () => {
     };
     expect(await de2026('2027-01-15T12:00:00-03:00')).toEqual([]);
     expect(await de2026('2027-03-22T12:00:00-03:00')).toEqual(['UB118a-30']);
+  });
+
+  test('perda em estoque só de ICMS (410029): a nota sai sem o estorno de IBS e CBS', async () => {
+    const montar = async (quando: string, comEstorno: boolean) => {
+      const base = notaRtc(LOCAIS.SP, [{ CST: '410', cClassTrib: '410029', base: '1000.00' }]);
+      const itens = base.itens.map((it) => ({
+        ...it,
+        impostos: {
+          ...it.impostos,
+          ibsCbs: {
+            classificacao: {
+              CST: '410',
+              cClassTrib: '410029',
+              vBC: '0',
+              ...(comEstorno ? { gEstornoCred: { vIBSEstCred: '0.00', vCBSEstCred: '0.00' } } : {}),
+            },
+          },
+        },
+      }));
+      const r = await montarNfe(
+        { ...base, finNFe: '6', tpNFDebito: '07', itens },
+        { ...opcoesRtc(relogioFixo(quando)), ambiente: 'producao' },
+      );
+      return r.ok
+        ? /<IBSCBS>.*?<\/IBSCBS>/.exec(r.valor.xml)?.[0]
+        : r.ocorrencias.map((o) => `${o.caminho} ${/rejeição (\d+)/.exec(o.mensagem)?.[1]}`);
+    };
+    const grupo = '<IBSCBS><CST>410</CST><cClassTrib>410029</cClassTrib></IBSCBS>';
+    for (const dia of ['2026-12-15', '2027-01-05', '2027-03-23'])
+      expect([dia, await montar(`${dia}T12:00:00-03:00`, false)]).toEqual([dia, grupo]);
+    expect(await montar('2027-01-05T12:00:00-03:00', true)).toContain('<gEstornoCred>');
+    expect(await montar('2027-03-23T12:00:00-03:00', true)).toEqual(['itens[0].impostos.ibsCbs 1172']);
   });
 
   test('regime do IBS e da CBS e inscrição na Suframa do emitente chegam às regras', async () => {

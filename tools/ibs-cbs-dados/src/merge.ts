@@ -17,6 +17,7 @@ import type {
 import type { CalcClassTrib, CalcCst } from './calculadora.ts';
 import type { ItClassTrib, ItCst } from './it.ts';
 import { IT_DFE_COLUMNS } from './it.ts';
+import type { CodigoRestrito, CodigoSoNoIt } from './ligacoes.ts';
 
 export interface Conflict {
   /** Id estável: `tabela:código:campo`. */
@@ -32,6 +33,10 @@ export interface LedgerEntry {
   readonly id: string;
   readonly reason: string;
   readonly source: string;
+  /** Só em `dfe.<modelo>`: o dataset segue o IT, que mudou o indicador depois da Calculadora fixada. */
+  readonly segue?: 'it';
+  /** Com `segue: 'it'` num modelo que saiu do IT: o último dia dele, o prazo do IT para a produção mudar. */
+  readonly ultimoDia?: DataIso;
 }
 
 export interface MergeResult {
@@ -71,6 +76,17 @@ export function merge(
   ids: { calculadora: string; it: string },
   /** Data da tabela do IT: é nela que se comparam valores com vigência (reduções, DF-e). */
   itDate: DataIso,
+  curadoria: {
+    ledger: readonly LedgerEntry[];
+    soNoIt: readonly CodigoSoNoIt[];
+    restritos: readonly CodigoRestrito[];
+    siglas: ReadonlyMap<number, string>;
+  } = {
+    ledger: [],
+    soNoIt: [],
+    restritos: [],
+    siglas: new Map(),
+  },
 ): MergeResult {
   const conflicts: Conflict[] = [];
   const push = (
@@ -115,7 +131,44 @@ export function merge(
   for (const i of it.classTrib) itByCode.set(i.code, [...(itByCode.get(i.code) ?? []), i]);
   const itModels = new Set(Object.values(IT_DFE_COLUMNS));
 
-  const classTrib: RegistroClassTrib[] = calc.classTrib.map(({ _id, fundamento, ...c }) => {
+  const seguemOIt = new Map(curadoria.ledger.filter((l) => l.segue === 'it').map((l) => [l.id, l]));
+  const soNoIt = new Map(curadoria.soNoIt.map((x) => [x.codigo, x]));
+  const daCalculadora = calc.classTrib.filter((c) => c.familia === 'CBS_IBS');
+  const emprestados: CalcClassTrib[] = [];
+  for (const { codigo, semelhante } of curadoria.soNoIt) {
+    const i = itByCode.get(codigo)?.[0];
+    const s = daCalculadora.find((c) => c.codigo === semelhante && inForce(c.vigencia, itDate));
+    if (i === undefined || s === undefined || s.cst !== i.cst)
+      throw new Error(`so-no-it.json: ${codigo} fora do IT, ou ${semelhante} fora da Calculadora ou de outra CST`);
+    if (daCalculadora.some((c) => c.codigo === codigo))
+      throw new Error(`so-no-it.json: a Calculadora já traz o ${codigo}; tire a entrada`);
+    const { validity: vigencia } = i;
+    emprestados.push({
+      ...s,
+      chave: `CBS_IBS:${codigo}:${vigencia.inicio}`,
+      codigo,
+      descricao: i.description,
+      anexo: i.annex,
+      tpRBSN: i.tpRBSN,
+      tpDoacao: i.tpDoacao,
+      tratamentos: s.tratamentos.filter((t) => inForce(t.vigencia, itDate)).map((t) => ({ ...t, vigencia })),
+      reducoes: (['CBS', 'IBSMun', 'IBSUF'] as const).map((tributo) => ({
+        tributo,
+        pRed: num(tributo === 'CBS' ? i.pRedCBS : i.pRedIBS),
+        vigencia,
+      })),
+      dfe: i.dfe.map((modelo) => {
+        const sigla = curadoria.siglas.get(modelo);
+        if (sigla === undefined) throw new Error(`so-no-it.json: ${codigo} com modelo ${modelo} sem sigla`);
+        return { sigla, modelo, vigencia };
+      }),
+      vigencia,
+      atualizadoEm: i.updatedAt,
+      fundamento: [],
+    });
+  }
+
+  const classTrib: RegistroClassTrib[] = [...calc.classTrib, ...emprestados].map(({ _id, fundamento, ...c }) => {
     const base = { ...c, legal: { lc214: null, url: null, fundamento } };
     const at = (v: Vigencia): DataIso => (inForce(v, itDate) ? itDate : v.inicio);
     const tr = c.tratamentos.find((t) => inForce(t.vigencia, at(c.vigencia)));
@@ -167,8 +220,23 @@ export function merge(
         push('classTrib', c.codigo, `dfe.${m}`, calcDfe.includes(m), i.dfe.includes(m));
       }
     }
+    const dfe = c.dfe.map((x) => {
+      const fim = i.dfe.includes(x.modelo)
+        ? undefined
+        : seguemOIt.get(`classTrib:${c.codigo}:dfe.${x.modelo}`)?.ultimoDia;
+      return fim === undefined || !inForce(x.vigencia, d) ? x : { ...x, vigencia: { ...x.vigencia, fim } };
+    });
+    for (const modelo of i.dfe) {
+      const sigla = curadoria.siglas.get(modelo);
+      if (calcDfe.includes(modelo) || !seguemOIt.has(`classTrib:${c.codigo}:dfe.${modelo}`) || sigla === undefined)
+        continue;
+      dfe.push({ sigla, modelo, vigencia: c.vigencia });
+    }
+    dfe.sort((x, y) => x.modelo - y.modelo || (x.vigencia.inicio < y.vigencia.inicio ? -1 : 1));
     return {
       ...base,
+      dfe,
+      ...(curadoria.restritos.some((r) => r.codigo === c.codigo) ? { descricao: i.description } : {}),
       nome: i.name,
       legal: { lc214: i.lc214, url: i.link, fundamento },
       grupos: {
@@ -176,11 +244,12 @@ export function merge(
         gTribRegular: ind(i.indicators.ind_gTribRegular === true),
         gpBioDiferenca: ind(i.indicators.ind_gpBioDiferenca === true),
       },
-      fontes: [ids.calculadora, ids.it],
+      fontes: soNoIt.has(c.codigo) ? [ids.it] : [ids.calculadora, ids.it],
     };
   });
   for (const i of it.classTrib) {
     if (
+      !soNoIt.has(i.code) &&
       !calc.classTrib.some(
         (c) => c.familia === 'CBS_IBS' && c.codigo === i.code && c.vigencia.inicio === i.validity.inicio,
       )

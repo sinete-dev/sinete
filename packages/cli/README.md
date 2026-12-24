@@ -2,7 +2,7 @@
 
 CLI `sinete`: o `doctor`, que confere o certificado A1, a cadeia ICP-Brasil, o relógio e o handshake TLS com um endpoint, sem nunca mostrar chave, senha ou o PFX; e o `agents-md`, que põe o bloco do sinete no `AGENTS.md` do projeto e instala a skill `sinete`. Validar, assinar, enviar e consultar vêm depois.
 
-Status: pré-alfa, API instável até a 1.0.
+Status: 0.x, com mudanças de API possíveis até a 1.0.
 
 ```sh
 export SINETE_PFX_SENHA=...        # ou deixe sem e digite no prompt (sem eco)
