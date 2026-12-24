@@ -155,6 +155,16 @@ export interface ConsultaDpsOpcoes extends OperacaoNfseOpcoes {
   readonly ausenciaConfirmada?: boolean;
 }
 
+/** Opções da consulta de um evento. */
+export interface ConsultaEventosNfseOpcoes extends OperacaoNfseOpcoes {
+  /**
+   * `true`: o 404 só vale como "evento não registrado" com o corpo vazio ou em JSON. Com outro corpo, como a página de
+   * erro do servidor web para rota fora do ar, lança `ErroRespostaInvalida`. Use antes de concluir que um evento não
+   * existe. Padrão `false`: qualquer 404 é ausência.
+   */
+  readonly ausenciaConfirmada?: boolean;
+}
+
 export interface ClienteNfse {
   /** As opções com que o cliente foi criado, como `ClienteNfe.opcoes` e `ClienteMdfe.opcoes`. */
   readonly opcoes: ClienteNfseOpcoes;
@@ -194,12 +204,13 @@ export interface ClienteNfse {
   manifestar(pedido: ManifestacaoPedido, opcoes?: OperacaoNfseOpcoes): Promise<ResultadoNfse<EventoRegistrado>>;
   /**
    * Evento de um tipo e de uma sequência (`GET /nfse/{chave}/eventos/{tipo}/{seq}`), ou lista vazia se a Sefin
-   * responder 404. A Sefin real não lista os eventos sem os dois (ver `FiltroEventos`).
+   * responder 404. A Sefin real não lista os eventos sem os dois (ver `FiltroEventos`). O 404 também pode ser da nota
+   * que ela não acha: antes de concluir que o evento não existe, use `ausenciaConfirmada` e consulte a nota.
    */
   consultarEventos(
     chave: string,
     filtro: FiltroEventos,
-    opcoes?: OperacaoNfseOpcoes,
+    opcoes?: ConsultaEventosNfseOpcoes,
   ): Promise<readonly EventoRegistrado[]>;
   /**
    * Documentos do ADN em que o interessado é emitente, tomador ou intermediário (`GET /contribuintes/DFe/{NSU}`): NFS-e
@@ -495,7 +506,7 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
     async consultarEventos(
       chave: string,
       filtro: FiltroEventos,
-      opcoes?: OperacaoNfseOpcoes,
+      opcoes?: ConsultaEventosNfseOpcoes,
     ): Promise<readonly EventoRegistrado[]> {
       conferirChave(chave);
       const { tpEvento, nSeqEvento } = filtro ?? ({} as Partial<FiltroEventos>);
@@ -517,12 +528,15 @@ export function criarClienteNfse(opcoesDoCliente: ClienteNfseOpcoes): ClienteNfs
         'consultarEventos',
         opcoes?.versaoLeiaute,
       );
-      // 404 é "evento não registrado", com qualquer corpo. O caminho completo é o único que a Sefin atende, então o
-      // 404 não vem de rota errada; e o corpo do 404 de evento inexistente não foi observado (o do caminho sem a
-      // sequência é a página HTML do IIS). Ler o 404 como ausência só leva a `pendente` no emissor, nunca a um
-      // cancelamento que não houve.
-      if (res.status === 404) return [];
       const json = lerJson(res.texto());
+      // 404 é "evento não registrado", com qualquer corpo: o do evento inexistente não foi observado (o do caminho sem a
+      // sequência é a página HTML do IIS). Quem vai concluir que o evento não existe pede `ausenciaConfirmada`.
+      if (res.status === 404) {
+        if (opcoes?.ausenciaConfirmada === true && json === undefined && res.texto().trim() !== '') {
+          throw foraDoContrato('consultarEventos', res);
+        }
+        return [];
+      }
       if (res.status !== 200 || json === undefined) throw foraDoContrato('consultarEventos', res);
       const out: EventoRegistrado[] = [];
       for (const d of documentosDosEventos(json, 'consultarEventos')) {
