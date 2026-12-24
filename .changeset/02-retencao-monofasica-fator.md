@@ -1,6 +1,6 @@
 ---
-'@sinete/nfe': patch
-'sinete': patch
+'@sinete/nfe': minor
+'sinete': minor
 ---
 
 **Retenção do ICMS monofásico (CST 15) saía três vezes maior.** O `montarNfe` calculava o `vICMSMonoReten` como quantidade vezes alíquota ad rem, sem o fator 0,3333 que a regra N41-20 da NT 2023.001 v1.60 manda aplicar em 12 códigos ANP: 420102004, 420102005, 420105001, 820101003, 820101011, 820101012, 820101013, 820101026, 820101027, 820101032, 820101033 e 820101034. No exemplo oficial da NT, a retenção é 52,26 e saía 156,80. O valor a mais entrava também no `vNF`.
