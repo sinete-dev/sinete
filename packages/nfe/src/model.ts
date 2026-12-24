@@ -331,7 +331,8 @@ export interface DesoneracaoSt {
 }
 
 /**
- * Parte própria do ICMS. `vBC` padrão: valor da operação (vProd + vFrete + vSeg + vOutro - vDesc) já reduzido por `pRedBC`,
+ * Parte própria do ICMS. Informe o `vBC` na importação e na venda a consumidor final com IPI: sem ele, o valor sai errado.
+ * Nos outros casos, sem o `vBC`, vale o valor da operação (vProd + vFrete + vSeg + vOutro - vDesc) já reduzido por `pRedBC`,
  * com IBS e CBS quando `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` os inclui. O `vBC` informado fica como veio. O `vBCST` da
  * substituição tributária não segue a opção.
  */
@@ -661,7 +662,7 @@ export interface IcmsUfDest {
 // IPI, II, ISSQN, PIS, COFINS
 // ---------------------------------------------------------------------------------------------------------------
 
-/** IPI tributado (O07): por alíquota (`vBC` padrão valor da operação) ou por unidade (`qUnid × vUnid`). */
+/** IPI tributado (O07): por alíquota (sem o `vBC`, usa o valor da operação, que sai errado na importação com II) ou por unidade (`qUnid × vUnid`). */
 export type IpiTributado = {
   readonly CST: '00' | '49' | '50' | '99';
   readonly vIPI?: DecimalInput;
