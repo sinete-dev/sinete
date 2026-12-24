@@ -9,6 +9,7 @@ import { aliquotasOficiais, comAliquotasInformadas } from '../src/ibs-cbs.ts';
 import type { DadosNfe, NfeMontada } from '../src/index.ts';
 import { calculadoraIbsCbs, montarNfe } from '../src/index.ts';
 import { DEST_CONTRIBUINTE, item, nota, opcoes } from './helpers/nota.ts';
+import { LOCAIS, notaRtc, opcoesRtc } from './rtc/helpers.ts';
 
 type Regime = RegimeDaVirada | undefined;
 const CHAVE_REF = '35261211222333000181550010000001231123456780';
@@ -523,4 +524,61 @@ test('nota sem IBS e CBS não ganha o campo virada, e regime inválido é erro d
   const r = await montar(nota(), '2027-01-15T10:00:00', '2026');
   expect(r.virada).toBeUndefined();
   await expect(montar(nota(), '2027-01-15T10:00:00', '2025' as never)).rejects.toThrow(/regimeDaVirada inválido/);
+});
+
+describe('as noites da virada no Amazonas (-04:00): vale o dia do dhEmi', () => {
+  // [instante, regime vigente no dia do dhEmi]
+  const NOITES = [
+    ['2026-12-31T23:30:00-04:00', 'antes'],
+    ['2027-01-01T00:00:00-04:00', 'dentro'],
+    ['2027-02-28T23:30:00-04:00', 'dentro'],
+    ['2027-03-01T00:00:00-04:00', 'depois'],
+  ] as const;
+  for (const [quando, onde] of NOITES)
+    for (const regime of ['2026', '2027', 'misto'] as const)
+      test(`${quando}, regime ${regime}`, async () => {
+        const relogio = relogioFixo(quando);
+        const r = await montarNfe(notaRtc(LOCAIS.AM, [{ CST: '000', cClassTrib: '000001', base: '1000.00' }]), {
+          ...opcoesRtc(relogio),
+          ambiente: 'producao',
+          regimeDaVirada: regime,
+        });
+        if (!r.ok) throw new Error(JSON.stringify(r.ocorrencias));
+        expect(r.valor.dhEmi).toBe(quando);
+        // Alíquotas, vItem e vNFTot saem do mesmo dia, e as recusas pela NT só existem de 01/01 a 28/02.
+        expect(resumo(r.valor)).toMatchObject(
+          onde === 'dentro'
+            ? NO_PERIODO[regime]
+            : { ...(onde === 'antes' ? DE_2026 : DE_2027), recusas: undefined as never },
+        );
+      });
+});
+
+describe('item com Imposto de Importação, nos três regimes', () => {
+  const DPI = '202612345678907';
+  const comII = (nDPI?: string): DadosNfe => {
+    const dados = comIbsCbs('55', { destinatario: DEST_CONTRIBUINTE } as Partial<DadosNfe>);
+    return {
+      ...dados,
+      itens: dados.itens.map((it) => ({
+        ...it,
+        ...(nDPI === undefined ? {} : { produto: { ...it.produto, nDPI } }),
+        impostos: { ...it.impostos, ii: { vBC: '1000.00', vDespAdu: '0', vII: '30.00', vIOF: '0' } },
+      })),
+    };
+  };
+  test.each([
+    ['2026', '1030.00'],
+    ['misto', '1030.00'],
+    ['2027', '1135.00'],
+  ] as const)('regime %s: o vNFTot leva o II, e só o vNF muda com a DPI', async (regime, comImposto) => {
+    const de = async (nDPI?: string) => {
+      const { infNFe } = await montar(comII(nDPI), '2027-01-15T10:00:00', regime);
+      const { vII, vNF } = infNFe.total.ICMSTot;
+      return { vII, vNF, vItem: infNFe.det[0]?.vItem, vNFTot: infNFe.total.vNFTot };
+    };
+    expect(await de()).toEqual({ vII: '30.00', vNF: '1030.00', vItem: comImposto, vNFTot: comImposto });
+    // Internação da Zona Franca (W11-10 e W16-10): o II fica no item, no vItem e no vNFTot, e sai do vII e do vNF.
+    expect(await de(DPI)).toEqual({ vII: '0.00', vNF: '1000.00', vItem: comImposto, vNFTot: comImposto });
+  });
 });
