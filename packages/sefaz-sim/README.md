@@ -2,7 +2,7 @@
 
 SEFAZ simulada com estado, para os testes de integração dos pacotes e dos consumidores. Atende os web services da NF-e 4.00 e do MDF-e 3.00b com os nomes reais dos WSDL, valida na ordem da SEFAZ com as mensagens oficiais do `@sinete/rejeicoes`, guarda notas, eventos, inutilizações e a fila de distribuição em memória e lê o tempo só do `Relogio` injetado. O `@sinete/transport` real conversa com ela como conversaria com a SEFAZ: em processo pelo `transporteSim` ou por HTTPS com mTLS pelo `iniciarServidorSefazSim`.
 
-Status: pré-alfa, API instável até a 1.0. Nada aqui fala com SEFAZ real.
+Status: 0.x, com mudanças de API possíveis até a 1.0. Nada aqui fala com SEFAZ real.
 
 ```ts
 import { relogioManual } from '@sinete/core';
@@ -53,7 +53,7 @@ import { criarMemoriaStore } from '@sinete/emissor/memoria';
 const nfe = await criarEmissorNfe({
   pfx: pfxSintetico(emitente, 'senha', { cadeia: [ac] }), senha: 'senha', ambiente: 'homologacao', relogio: clock,
   store: criarMemoriaStore({ relogio: clock }),
-  aoDecidir: (registro, desfecho) => decididas.set(registro.ref, desfecho),
+  aoDecidir: (registro, desfecho) => { decididas.set(registro.ref, desfecho); },
   transporte: ({ politica: policy, ...o }) => redirecionarParaSim(criarTransporteNode({ ...o, acsAdicionais: [ac.pem] }), server.urlBase),
 });
 ```

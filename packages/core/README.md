@@ -2,7 +2,7 @@
 
 A base de todos os pacotes do sinete: erros tipados, desfechos discriminados da SEFAZ, relógio injetável, logger estruturado, ambiente e tabela de UFs e, no subpath `@sinete/core/xml`, o parser XML estrito, o C14N e o XMLDSig no perfil dos DF-e. Sem dependências e sem API de runtime: roda igual em Node (`^20.19.0 || >=22.12.0`), Bun, Deno e no browser.
 
-Status: pré-alfa, API instável até a 1.0.
+Status: 0.x, com mudanças de API possíveis até a 1.0.
 
 ```ts
 import { relogioFixo, formatarDataHoraComFuso, tratarResultado, ufPorSigla } from '@sinete/core';
@@ -14,7 +14,7 @@ ufPorSigla('MT'); // { sigla: 'MT', cUF: '51', nome: 'Mato Grosso', regiao: 'CO'
 
 ## Convenções
 
-- Identificadores da API em inglês; termos do leiaute com o nome do MOC (`cStat`, `xMotivo`, `cUF`, `tpAmb`); termos fiscais sem tradução boa em português (`Ambiente`, `emissao`, `fatoGerador`).
+- Identificadores da API em português (ADR 0015); termos do leiaute com o nome do MOC (`cStat`, `xMotivo`, `cUF`, `tpAmb`); termos fiscais sem tradução boa em português (`Ambiente`, `emissao`, `fatoGerador`).
 - Valores do leiaute na forma lexical do XML: `cStat` é `'100'`, `cUF` é `'35'`, `tpAmb` é `'2'`. Conversão de número e data fica na borda. Na NFS-e Nacional o `cStat` da rejeição é o código de erro do Anexo I ou II (`'E0312'`), e `ehCStat` aceita as duas formas.
 
 ## Erros

@@ -4,7 +4,7 @@ O IBS e a CBS da reforma tributária do consumo para qualquer DF-e: alíquotas p
 
 Os dados oficiais (CST, cClassTrib, tratamentos, anexos, atores) ficam no [`@sinete/ibs-cbs-dados`](../ibs-cbs-dados), que é versionado pelo mês dos dados e muda num ritmo diferente do código.
 
-Status: pré-alfa, API instável até a 1.0.
+Status: 0.x, com mudanças de API possíveis até a 1.0.
 
 ## Quem usa o quê
 
@@ -120,7 +120,7 @@ report.violacoes; // [{ regra: 'UB35-10', cStat: '1041', item: 1, message: '...'
 
 ### Os dois relógios
 
-O relógio de emissão decide quais regras já estão implantadas no ambiente (cronograma da NT por versão e, na UB12-10, por CRT) e as regras amarradas ao ano de emissão; o de fato gerador decide as tabelas do `@sinete/ibs-cbs-dados`. Quando a NT muda o texto de uma regra, a emissão anterior à mudança segue o texto antigo, e a regra removida deixa de ser avaliada na data em que saiu. `ignorarAtivacao` avalia tudo pelo texto mais novo, para se antecipar ao cronograma.
+O relógio de emissão decide quais regras já estão implantadas no ambiente (cronograma da NT por versão e, na UB12-10, por CRT e pelo regime do emitente) e as regras amarradas ao ano de emissão; o de fato gerador decide as tabelas do `@sinete/ibs-cbs-dados`. Quando a NT muda o texto de uma regra, a emissão anterior à mudança segue o texto antigo, e a regra removida deixa de ser avaliada na data em que saiu. `ignorarAtivacao` avalia tudo pelo texto mais novo, para se antecipar ao cronograma.
 
 ### Pontos em que a NT e a Calculadora não fecham
 

@@ -40,7 +40,12 @@ export function ativa(
   emissao: string,
 ): boolean {
   if (!regra.modelos.includes(documento.modelo)) return false;
-  const window = regra.ativacao.find((a) => a.crt === undefined || a.crt.includes(documento.crt));
+  const regimeRegular = documento.tpRegimeIBSCBS === '1';
+  const window = regra.ativacao.find(
+    (a) =>
+      (a.crt === undefined || a.crt.includes(documento.crt)) &&
+      (a.regimeRegular === undefined || a.regimeRegular === regimeRegular),
+  );
   if (window === undefined || window[ambiente] > emissao) return false;
   return window.fim === undefined || emissao <= window.fim[ambiente];
 }

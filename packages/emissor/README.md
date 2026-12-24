@@ -2,7 +2,7 @@
 
 A camada que emite, retoma e cancela DF-e com estado entre chamadas: os bytes assinados gravados antes do envio, a trava entre processos, a política do que fazer com os bytes depois de cada resposta da SEFAZ, a retomada automática, o cancelamento com recuperação e o pool de emissores por certificado. Um emissor por documento, cada um no seu subpath: `@sinete/emissor/nfe`, `/mdfe` e `/nfse`.
 
-Status: pré-alfa, 0.x, a camada mais nova do sinete; a API muda enquanto o primeiro integrador migra para ela. Testado contra o `@sinete/sefaz-sim` por HTTPS com mTLS, nunca contra a SEFAZ real (os serviços que ele usa foram, na NF-e: veja o `@sinete/nfe`). A fronteira com os pacotes de documento está no [ADR 0010](../../docs/adr/0010-fronteira-emissor.md).
+Status: 0.x, com mudanças de API possíveis até a 1.0. É a camada mais nova do sinete, testada contra o `@sinete/sefaz-sim` por HTTPS com mTLS. O que já roda em produção e em homologação está no [estado do projeto](../../README.md#estado-do-projeto). A fronteira com os pacotes de documento está no [ADR 0010](../../docs/adr/0010-fronteira-emissor.md).
 
 ```sh
 npm i @sinete/emissor @sinete/nfe        # ou @sinete/mdfe, @sinete/nfse; o guarda-chuva `sinete` traz tudo
@@ -172,7 +172,7 @@ const pool = criarPoolDeEmissores({
 | consultar | `consultar(chave, xml?, { signal }?)` | `consultar(chave, xml?, { signal }?)` | `consultar(chave, { signal }?)` |
 | cancelar | com recuperação: sem `nProt`, pela consulta; sem resposta, 573, 580 ou 999, confirma pela consulta (`recuperado: true`) | idem, com 631 ou 999 | sem resposta ou E0840, confirma pelo evento 101101 na Sefin (`recuperado: true`) |
 | outros eventos | `cartaCorrecao`, com a mesma recuperação, pela sequência e pelo texto | `encerrar`, com a mesma recuperação, pelo município | pelo `cliente` |
-| PDF | `pdf(nfeProc)`, `pdfCancelado(nfeProc, procEventoNFe)` | `pdf(mdfeProc)`, `pdfCancelado(mdfeProc, procEventoMDFe)` | `pdf(nfse)`, `pdfCancelado(nfse, evento)` e `pdfPorChave(chave)`: o DANFSe v2 local |
+| PDF | `pdf(nfeProc)`, `pdfCancelado(nfeProc, procEventoNFe)` | `pdf(mdfeProc)`, `pdfCancelado(mdfeProc, procEventoMDFe)` | `pdf(nfse)`, `pdfCancelado(nfse, evento)` e `pdfPorChave(chave)`: o DANFSe v2.1 local |
 
 `cancelar`, `cartaCorrecao` e `encerrar` devolvem um `DesfechoEvento` (`registrado`, `recusado`, `pendente`) e nunca concluem pelo `cStat` sozinho: 573, 580 e E0840 dizem que algo foi registrado, não que foi este evento; a prova é o evento na consulta (`recuperarEventoRegistrado` do pacote do documento, `consultarEventos` na NFS-e). Com um desses códigos ou com o 999, e a consulta mostrando o documento autorizado sem o evento, o desfecho é `pendente`. Outra recusa também passa pela consulta, porque pode ser a de uma repetição, e só vira `recusado` se o evento não aparece. A recusa do serviço (108, 656, certificado de quem transmite) sai `pendente`. O evento não passa pelo store: a retomada não o procura, e quem recebe `pendente` chama de novo com os mesmos dados.
 
@@ -186,7 +186,7 @@ Opções comuns: `pfx` e `senha` ou `certificado`, `ambiente` e `store` (obrigat
 
 **PDF.** O `@sinete/da` é peer dependency opcional. Em Node e Bun o emissor o importa na primeira chamada; sem o pacote, `pdf()` lança `ErroDeConfiguracao`. No browser e no Deno, importe-o de forma estática e passe o módulo: `import * as da from '@sinete/da/nfe'` e `criarEmissorNfe({ ..., da })`. Se a marca de cancelado falhar (evento de outro documento), `pdfCancelado` lança, e o integrador decide manter o PDF antigo. As opções do PDF são tipadas no emissor (`PdfNfeOpcoes`, `PdfMdfeOpcoes`, `PdfNfseOpcoes`) com os mesmos membros das do `@sinete/da` (`DanfeOpcoes`, `DamdfeOpcoes`, `DanfseOpcoes`), sem exigir o pacote para compilar.
 
-**DANFSe.** A API de geração do ADN foi suspensa em 03/08/2026 (NT SE/CGNFS-e 008/2026, 1), então o emissor de NFS-e gera o DANFSe v2 pelo `@sinete/da/nfse`, como os outros documentos. `pdf(nfse)` usa o XML da NFS-e (o `proc` do desfecho autorizado, que o `aoDecidir` guardou) e não vai à rede. `pdfCancelado(nfse, evento)` põe a marca d'água pelo evento registrado: "SUBSTITUÍDA" com o e105102, "CANCELADA" com o e101101, o e105104 ou o e305101. Quem não guardou o XML usa `pdfPorChave(chave)`: consulta a NFS-e e os quatro eventos que marcam o documento na Sefin, põe a marca que achar e devolve `undefined` se a Sefin não conhece a chave.
+**DANFSe.** A API de geração do ADN foi suspensa em 03/08/2026 (NT SE/CGNFS-e 008/2026, 1), então o emissor de NFS-e gera o DANFSe v2.1 pelo `@sinete/da/nfse`, como os outros documentos. `pdf(nfse)` usa o XML da NFS-e (o `proc` do desfecho autorizado, que o `aoDecidir` guardou) e não vai à rede. `pdfCancelado(nfse, evento)` põe a marca d'água pelo evento registrado: "SUBSTITUÍDA" com o e105102, "CANCELADA" com o e101101, o e105104 ou o e305101. Quem não guardou o XML usa `pdfPorChave(chave)`: consulta a NFS-e e os quatro eventos que marcam o documento na Sefin, põe a marca que achar e devolve `undefined` se a Sefin não conhece a chave.
 
 ## Dependências
 

@@ -42,7 +42,7 @@ export interface DocumentoDasRegras {
   readonly crt: 1 | 2 | 3 | 4;
   /** `finNFe`: 1 normal, 2 complementar, 3 ajuste, 4 devolução, 5 nota de crédito, 6 nota de débito. */
   readonly finNFe: 1 | 2 | 3 | 4 | 5 | 6;
-  /** `tpRegimeIBSCBS` (NT 2026.005): sem ele, o Simples Nacional não está no regime regular (UB13-30, UB56-10 e UB56-20). */
+  /** `tpRegimeIBSCBS` (NT 2026.005): sem ele, o Simples Nacional não está no regime regular (UB12-10, UB13-30, UB56-10 e UB56-20). */
   readonly tpRegimeIBSCBS?: string;
   /** Inscrição do emitente na Suframa (UB120-20, exceção 2). */
   readonly ISUFEmit?: string;
@@ -70,6 +70,11 @@ export interface Ativacao {
   readonly fim?: { readonly homologacao: DataIso; readonly producao: DataIso };
   /** Só para estes CRT (UB12-10). */
   readonly crt?: readonly (1 | 2 | 3 | 4)[];
+  /**
+   * Só para quem optou pelo regime regular do IBS e da CBS (`true`, `tpRegimeIBSCBS` 1) ou só para quem não optou
+   * (`false`). Ausente: os dois (UB12-10).
+   */
+  readonly regimeRegular?: boolean;
 }
 
 export interface DescricaoDaRegra {

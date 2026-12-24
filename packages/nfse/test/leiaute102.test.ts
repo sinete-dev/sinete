@@ -36,6 +36,48 @@ async function xmlDe(entrada: DadosDps, opcoes: MontarDpsOpcoes = V102): Promise
   return r.valor.xml;
 }
 
+describe('aviso da E0855 (grupo do IBS e da CBS)', () => {
+  const avisos = async (entrada: DadosDps, opcoes: Partial<MontarDpsOpcoes> = {}) => {
+    const r = await montarDps(entrada, { ...V102, ...opcoes });
+    if (!r.ok) throw new Error(JSON.stringify(r.ocorrencias));
+    return r.valor.avisos;
+  };
+  const regime = (opSimpNac: '1' | '3'): Partial<DadosDps> =>
+    opSimpNac === '3'
+      ? {}
+      : {
+          prestador: { CNPJ: PRESTADOR, regTrib: { opSimpNac, regEspTrib: '0' } },
+          tributacao: {
+            issqn: { tribISSQN: '1', tpRetISSQN: '1' },
+            totTrib: { pTotTrib: { pTotTribFed: '10.00', pTotTribEst: '0.00', pTotTribMun: '2.00' } },
+          },
+        };
+
+  test('sem o grupo, avisa e monta. Com o grupo, não avisa', async () => {
+    expect(await avisos(dps(regime('1')))).toEqual([
+      { code: 'ibs_cbs_ausente', caminho: 'ibsCbs', mensagem: expect.stringMatching(/E0855.*01\/10\/2026$/) },
+    ]);
+    expect(await avisos(dps({ ...regime('1'), ibsCbs: IBS }))).toBeUndefined();
+  });
+
+  test('a competência decide, e não a emissão', async () => {
+    expect(await avisos(dps({ dCompet: '2026-09-30' }))).toBeUndefined();
+    expect(await avisos(dps({ dCompet: '2026-10-01' }))).toHaveLength(1);
+  });
+
+  test('no Simples, o aviso cita o Ato Conjunto 27 só até fevereiro de 2027', async () => {
+    expect((await avisos(dps()))?.[0]?.mensagem).toContain('nº 27/2026');
+    const marco = await avisos(dps({ dCompet: '2027-03-01' }), { tempo: tempo('2027-03-02T10:00:00-03:00') });
+    expect(marco?.[0]?.mensagem).not.toContain('nº 27/2026');
+  });
+
+  test('no 1.01, só na produção restrita: a planilha da produção não tem a regra', async () => {
+    expect(await avisos(dps(), { versaoLeiaute: '1.01' })).toHaveLength(1);
+    expect(await avisos(dps(), { versaoLeiaute: '1.01', ambiente: 'producao' })).toBeUndefined();
+    expect(await avisos(dps(), { ambiente: 'producao' })).toHaveLength(1);
+  });
+});
+
 describe('montagem', () => {
   test('finalidade e destinatário sobem para o infDPS, com ou sem IBS/CBS', async () => {
     const sem = await xmlDe(dps());
@@ -258,6 +300,47 @@ describe('envio', () => {
       'https://sefin.nfse.gov.br/SefinNacional/dps',
       'https://sefin.nfse.gov.br/v2/dps',
     ]);
+  });
+
+  test('o catálogo da rejeição é o da versão do documento enviado: DPS e evento', async () => {
+    let codigo = 'E0855';
+    const s = await novo();
+    const cliente = criarClienteNfse({
+      ...s.client.opcoes,
+      transporte: {
+        ...s.transport,
+        enviar: () => {
+          const corpo = new TextEncoder().encode(`{"erros":[{"Codigo":"${codigo}","Descricao":"da Sefin"}]}`);
+          return Promise.resolve({
+            status: 400,
+            cabecalhos: {},
+            corpo,
+            tls: { protocolo: undefined, cifra: undefined, retomada: undefined, certificadoLocalCarregado: undefined },
+            texto: () => new TextDecoder().decode(corpo),
+          });
+        },
+      },
+    });
+    const catalogo = async (r: ReturnType<typeof cliente.autorizar> | ReturnType<typeof cliente.cancelar>) => {
+      const d = await r;
+      return d.tipo === 'recusado' ? `${d.xMotivo}: ${d.erros[0]?.catalogo?.mensagem}` : d.tipo;
+    };
+    const novoSentido = expect.stringMatching(/^da Sefin: É obrigatório declarar informações de IBS\/CBS/);
+    const antigo = expect.stringMatching(/^da Sefin: .*EVENTO DE CANCELAMENTO/);
+    expect(await catalogo(cliente.autorizar(await assinada(dps(), '1.02')))).toEqual(novoSentido);
+    expect(await catalogo(cliente.autorizar(await assinada(dps(), '1.01')))).toEqual(antigo);
+    const pedido = {
+      chave: `${SAO_PAULO}22${PRESTADOR}${'1'.padStart(13, '0')}2609${'1'.padStart(9, '0')}7`,
+      autor: { CNPJ: PRESTADOR },
+      cMotivo: '1',
+      xMotivo: 'Erro na descrição do serviço',
+    } as const;
+    expect(await catalogo(cliente.cancelar(pedido, { versaoLeiaute: '1.02' }))).toEqual(novoSentido);
+    expect(await catalogo(cliente.cancelar(pedido, { versaoLeiaute: '1.01' }))).toEqual(antigo);
+    // No 1.02, a E0860 é da DPS (cIndOp) e do evento (confirmação do prestador).
+    codigo = 'E0860';
+    expect(await catalogo(cliente.autorizar(await assinada(dps(), '1.02')))).toContain('cIndOp');
+    expect(await catalogo(cliente.cancelar(pedido, { versaoLeiaute: '1.02' }))).toContain('CONFIRMAÇÃO DO PRESTADOR');
   });
 
   test('evento e consulta seguem a versão da nota informada na chamada, nos dois sentidos', async () => {

@@ -4,7 +4,7 @@ O sinete monta, valida, assina, transmite e guarda NF-e, NFC-e, MDF-e e NFS-e Na
 
 Roda em Node (`^20.19.0 || >=22.12.0`), Bun, Deno e no browser, conforme o suporte de cada pacote. No browser, monta, valida e assina; a transmissão fica no servidor.
 
-**Pré-alfa, API instável até a 1.0.** Os comandos abaixo descrevem a instalação e o diagnóstico do pacote:
+**0.x, com mudanças de API possíveis até a 1.0.** Os comandos abaixo descrevem a instalação e o diagnóstico do pacote:
 
 ```sh
 npm install sinete
@@ -56,7 +56,7 @@ O bin `sinete` executa a CLI de `@sinete/cli`, com `doctor` e `agents-md`. O sim
 | `sinete/mdfe` | `@sinete/mdfe` |
 | `sinete/nfse` | `@sinete/nfse` |
 | `sinete/emissor`, `sinete/emissor/nfe`, `/mdfe`, `/nfse`, `/memoria`, `/contrato`, `sinete/emissor/perfil` (experimental) | `@sinete/emissor` |
-| `sinete/da`, `sinete/da/nfe`, `sinete/da/nfce`, `sinete/da/mdfe`, `sinete/da/cce` | `@sinete/da` |
+| `sinete/da`, `sinete/da/nfe`, `sinete/da/nfce`, `sinete/da/mdfe`, `sinete/da/nfse`, `sinete/da/cce`, `sinete/da/evento` | `@sinete/da` |
 | `sinete/ibs-cbs`, `sinete/ibs-cbs/aliquotas`, `/calcular`, `/validar`, `/determinar` | `@sinete/ibs-cbs` |
 | `sinete/ibs-cbs-dados`, `sinete/ibs-cbs-dados/embarcado` | `@sinete/ibs-cbs-dados` |
 | `sinete/validators` | `@sinete/validators` |
