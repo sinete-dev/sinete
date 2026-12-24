@@ -6,7 +6,10 @@
  * se o primeiro foi autorizado. Por isso, depois de um timeout ou de um 204, consulte a chave aqui e siga a `acao`.
  *
  * A substituição é a exceção: a regra do CT-e já substituído (G082, 570) vem antes da duplicidade, e o reenvio de uma
- * substituição autorizada volta com 570. Depois dele, consulte a chave também: se ela não consta, a recusa é definitiva.
+ * substituição autorizada volta com 570. Depois dele, consulte a chave também.
+ *
+ * "Não consta" não prova que um envio sem resposta se perdeu: ele ainda pode ser autorizado. Só apague o XML quando nenhum
+ * envio destes bytes ficou sem resposta, nem voltou com 204, 218, 539 ou 999, ou quando a recusa é do conteúdo.
  *
  * Fontes: MOC CT-e 4.00 Anexo I, regras G157 (539) e G158 (204); Visão Geral, item 4.5.5 (L04 a L06).
  */
@@ -24,7 +27,8 @@ export type ResolucaoEnvio =
   | { readonly acao: 'concluida'; readonly situacao: Situacao; readonly resultado: ResultadoAutorizacao }
   /** O CT-e não consta (217): reenvie `cteAssinado`, os mesmos bytes. */
   | { readonly acao: 'reenviar'; readonly cteAssinado: string }
-  /** A recusa por CT-e já substituído (570) é de outro substituto: a chave deste não consta. Não reenvie. */
+  /** Recusa por CT-e já substituído (570), e a chave deste não consta: não reenvie. É de outro substituto se nenhum envio
+   * destes bytes ficou sem resposta. Senão, guarde o XML e consulte de novo. */
   | { readonly acao: 'recusada'; readonly motivo: Recusado }
   /**
    * O número é de outro CT-e: a mesma chave com outro conteúdo ou outra chave (539 no envio, 216 ou 600 na consulta;
