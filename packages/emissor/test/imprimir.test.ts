@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import type { RelogioManual } from '@sinete/core';
-import { relogioManual } from '@sinete/core';
+import { contextoDeTempo, relogioFixo, relogioManual } from '@sinete/core';
 import type { CertificadoSintetico } from '@sinete/sefaz-sim';
 import {
   certificadoSintetico,
@@ -395,6 +395,26 @@ for (const tipo of ['nfe', 'mdfe'] as const) {
     });
   });
 }
+
+test('MDF-e na estrada, recusado pelo conteúdo no retomar: com o mesmo cMDF e a mesma emissão, a chave é a do DAMDFE', async () => {
+  const c = await cenario('mdfe');
+  const montagem = { tpEmis: '2', tempo: contextoDeTempo({ emissao: relogioFixo(EMISSAO_MDFE) }) };
+  const viagem = (tara: number, cMDF?: string): unknown => {
+    const { rodoviario, ...resto } = cargaPropria({ nMDF: 1, ...(cMDF === undefined ? {} : { cMDF }) });
+    return { mdfe: { ...resto, rodoviario: { ...rodoviario, tracao: { ...rodoviario.tracao, tara } } }, montagem };
+  };
+  c.roteiro = ['sem-rede', 'sem-rede'];
+  const d = await c.emissor.emitir('a', viagem(10_000, '27182818'));
+  expect(resumo(d)).toBe('pendente sem-resposta, podeImprimir: true');
+  c.clock.avancar(6 * 24 * 60 * MINUTO);
+  c.roteiro = ['227'];
+  expect(resumo(await c.emissor.retomar('a'))).toBe('recusado 227');
+  const refeito = await c.emissor.emitir('a', viagem(11_000, '27182818'));
+  expect([refeito.tipo, refeito.id]).toEqual(['autorizado', d.id]);
+  // Sem o cMDF, o número é o mesmo, e a chave, não.
+  const outro = await cenario('mdfe');
+  expect((await outro.emissor.emitir('a', viagem(11_000))).id).not.toBe(d.id);
+});
 
 /** O store sem as travas do protótipo: cada método chama o original. */
 function delegado(store: TransmissaoStore): TransmissaoStore {

@@ -203,7 +203,20 @@ O emissor tenta enviar na hora:
 - **`pendente` com `podeImprimir: false`:** não imprima nem libere a viagem. A SEFAZ recusou um segundo envio, respondeu algo que não deu para ler, ou o MDF-e já tinha sido gravado antes desta chamada. O `cStat`, quando vem, diz o que falta. Resolva e chame `retomar`.
 - **`recusado`:** não libere a viagem. O XML saiu do store e o número está livre. Resolva a causa e emita de novo com a mesma `ref`. É o caso do MDF-e anterior ainda aberto (611, 462, 662 e 686), que você encerra antes, e da NF-e ou do CT-e que a SEFAZ ainda não tem (675 e 671).
 
-**Com a viagem na estrada, a recusa vem no `retomar`.** Essas mesmas causas saem como `pendente`, com o `cStat`: resolva e chame `retomar` de novo, porque o mesmo XML ainda passa. Só a recusa do conteúdo do manifesto volta como `recusado`: corrija, emita de novo com o mesmo número, a mesma série e o mesmo tipo de emissão, e peça nova autorização (Ajuste SINIEF 21/10, cláusula décima segunda, III). O DAMDFE que está na viagem só vale se o MDF-e for autorizado (§ 1º). Qualquer outra recusa (um cadastro, uma tabela) deixa o desfecho em `pendente` e prende o número, como em [o pendente que espera uma ação](retomada.md#o-pendente-que-espera-uma-ação).
+**Com a viagem na estrada, a recusa vem no `retomar`.** Essas mesmas causas saem como `pendente`, com o `cStat`: resolva e chame `retomar` de novo, porque o mesmo XML ainda passa. Só a recusa do conteúdo do manifesto volta como `recusado`: corrija e emita de novo com o mesmo número, a mesma série e o mesmo tipo de emissão (Ajuste SINIEF 21/10, cláusula décima segunda, III). O DAMDFE que está na viagem só vale se o MDF-e dele for autorizado (§ 1º), então a **chave precisa ser a mesma**. Qualquer outra recusa (um cadastro, uma tabela) deixa o desfecho em `pendente` e prende o número, como em [o pendente que espera uma ação](retomada.md#o-pendente-que-espera-uma-ação).
+
+Sem `cMDF` na entrada, a montagem sorteia outro, e a chave muda. Por isso, fixe o `cMDF` e a emissão antes do primeiro `emitir` e guarde os dois com a viagem:
+
+```ts
+import { contextoDeTempo, relogioFixo } from 'sinete/core';
+
+// cMDF: 8 algarismos sorteados uma vez. emitidaEm: o instante da primeira emissão. Os dois ficam gravados na viagem.
+const montagem = { tempo: contextoDeTempo({ emissao: relogioFixo(viagem.emitidaEm) }) };
+const d = await offline.emitir('viagem-9', { mdfe: { ...mdfe, cMDF: viagem.cMDF }, montagem });
+// `recusado` com a viagem na estrada: corrija o manifesto e chame de novo, com a mesma ref, o mesmo cMDF e a mesma emissão.
+```
+
+Se a correção mudar o que está impresso, ou se a chave mudou, troque o DAMDFE que está no veículo depois da autorização.
 
 Retome dentro das 168 horas, que é o prazo do MOC para a transmissão. A função `prazoContingencia`, exportada por `sinete/mdfe`, calcula o vencimento a partir de um `Date` com o instante de emissão. Use a data e hora do campo `dhEmi` do XML gravado. Não use `gravado.assinadoEm` para esse cálculo: apesar do nome, esse campo registra o instante da gravação pelo relógio do banco, que pode diferir da emissão.
 
