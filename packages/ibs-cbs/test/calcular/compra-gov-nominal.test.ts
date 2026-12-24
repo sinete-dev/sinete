@@ -116,8 +116,10 @@ describe('redistribuição na alíquota nominal', () => {
       const g = calcularEm(op(modelo), { dataset, aliquotas, data }).itens[0]?.IBSCBS.gIBSCBS;
       return [g?.gCBS.pCBS, g?.gIBSUF.pIBSUF, g?.gIBSUF.vIBSUF];
     };
-    expect(em(55, '2027-02-28')).toEqual(['10.40', '0.05', '0.50']);
-    expect(em(57, '2027-02-28')).toEqual(['10.40', '0.05', '0.50']);
+    expect(em(55, '2026-12-31')).toEqual(['10.40', '0.05', '0.50']);
+    expect(em(57, '2026-12-31')).toEqual(['10.40', '0.05', '0.50']);
+    // A redistribuição acompanha a CBS de 2027 desde 01/01, no padrão.
+    expect(em(55, '2027-01-01')).toEqual(em(55, '2027-03-01'));
     expect(em(55, '2029-01-01')).toEqual(['10.40', '0.05', '0.00']);
   });
 });

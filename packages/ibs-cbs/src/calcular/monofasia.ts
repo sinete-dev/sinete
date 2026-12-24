@@ -32,8 +32,8 @@ export function formaNoDia(dia: DataIso, tributo: 'IBS' | 'CBS'): FormaDaMonofas
 
 /**
  * Forma de cada tributo monofásico numa nota emitida no dia (NT 2025.002, UB85a-10): em 2026 os dois são ad valorem; em
- * 2027 e 2028 a CBS é ad rem; de 2029 em diante, os dois. De 01/01 a 28/02/2027 vale o `regimeDaVirada` (padrão `'2026'`):
- * com a CBS de 2026, ela segue ad valorem.
+ * 2027 e 2028 a CBS é ad rem; de 2029 em diante, os dois. De 01/01 a 28/02/2027 vale o `regimeDaVirada`: ad rem no
+ * padrão (`'2027-sem-soma'`) e no `'2027'`, ad valorem nos que mantêm a CBS de 2026.
  */
 export function formasDaMonofasia(emissao: DataIso, regimeDaVirada?: RegimeDaVirada): FormasDaMonofasia {
   const forma = (tributo: 'IBS' | 'CBS'): FormaDaMonofasia =>

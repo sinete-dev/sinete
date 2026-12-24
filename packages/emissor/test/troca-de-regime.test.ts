@@ -37,6 +37,8 @@ interface Exigencia {
   readonly pIBSUF: string;
   readonly pIBSMun: string;
   readonly pCBS: string;
+  /** Se IBS e CBS têm de somar no total (VB01-10), ou de ficar fora dele. Ausente: ninguém confere, como hoje. */
+  readonly soma?: boolean;
 }
 /** O texto publicado da NT 2025.002 v1.61. */
 const PELA_NT: Exigencia = { pIBSUF: '0.05', pIBSMun: '0.05', pCBS: '10.40' };
@@ -52,7 +54,20 @@ function sefaz(exigencia: Exigencia) {
   const estado = { exigencia };
   let enviado = '';
   // UB18-10, UB37-10 e UB56-20. A devolução fica fora (exceção 2 das três).
-  const aliquota = (id: string, tag: keyof Exigencia, cStat: string): RegraSim<ContextoAutorizacao> => ({
+  const total: RegraSim<ContextoAutorizacao> = {
+    id: 'VB01-10',
+    fonte: 'NT 2026.008 v1.02, implementação futura',
+    conferir: () => {
+      const { soma } = estado.exigencia;
+      const somou = campo(enviado, 'vNFTot') !== campo(enviado, 'vNF');
+      return soma === undefined || soma === somou ? undefined : { cStat: '1105', parametros: { nItem: '1' } };
+    },
+  };
+  const aliquota = (
+    id: string,
+    tag: Exclude<keyof Exigencia, 'soma'>,
+    cStat: string,
+  ): RegraSim<ContextoAutorizacao> => ({
     id,
     fonte: 'NT 2025.002 v1.61',
     conferir: ({ nfe }) =>
@@ -72,6 +87,7 @@ function sefaz(exigencia: Exigencia) {
         aliquota('UB18-10', 'pIBSUF', '1026'),
         aliquota('UB37-10', 'pIBSMun', '1036'),
         aliquota('UB56-20', 'pCBS', '1037'),
+        total,
       ],
     },
   });
@@ -127,11 +143,33 @@ const proc = (d: DesfechoNfe | undefined): string => {
 
 describe('a rejeição diz para qual regime mudar', () => {
   test.each([
-    ['NT publicada', PELA_NT, { '2026': '1026', misto: '1037', '2027': undefined }],
-    ['só a tabela da CBS atualizada', SO_A_CBS_DE_2026, { '2026': '1026', misto: undefined, '2027': '1037' }],
-    ['regras ajustadas ao STF', PELO_STF, { '2026': undefined, misto: '1026', '2027': '1026' }],
+    [
+      'NT publicada, sem conferir o total',
+      PELA_NT,
+      { '2027-sem-soma': undefined, '2027': undefined, '2026': '1026', misto: '1037' },
+    ],
+    [
+      'NT ajustada que manda somar no total',
+      { ...PELA_NT, soma: true },
+      { '2027-sem-soma': '1105', '2027': undefined, '2026': '1026', misto: '1037' },
+    ],
+    [
+      'NT ajustada que manda deixar fora do total',
+      { ...PELA_NT, soma: false },
+      { '2027-sem-soma': undefined, '2027': '1105', '2026': '1026', misto: '1037' },
+    ],
+    [
+      'só a tabela da CBS atualizada',
+      SO_A_CBS_DE_2026,
+      { '2027-sem-soma': '1037', '2027': '1037', '2026': '1026', misto: undefined },
+    ],
+    [
+      'regras ajustadas às alíquotas de 2026',
+      PELO_STF,
+      { '2027-sem-soma': '1026', '2027': '1026', '2026': undefined, misto: '1026' },
+    ],
   ] as const)('%s', async (_nome, exigencia, esperado) => {
-    for (const regime of ['2026', 'misto', '2027'] as const) {
+    for (const regime of ['2027-sem-soma', '2027', '2026', 'misto'] as const) {
       const e = await sefaz(exigencia).emissor(regime);
       const rejeicao = esperado[regime];
       expect([regime, cStat(await e.emitir('v', venda()))]).toEqual([
@@ -149,11 +187,21 @@ describe('a rejeição diz para qual regime mudar', () => {
 
 describe('a troca', () => {
   test('sem versão nova: o emissor com outro regime emite a mesma nota, com a mesma `ref` e o mesmo número', async () => {
-    const s = sefaz(PELA_NT);
-    expect(cStat(await (await s.emissor()).emitir('v', venda()))).toBe('recusado 1026');
-    expect(cStat(await (await s.emissor('misto')).emitir('v', venda()))).toBe('recusado 1037');
+    const s = sefaz({ ...PELA_NT, soma: true });
+    expect(cStat(await (await s.emissor()).emitir('v', venda()))).toBe('recusado 1105');
     const xml = proc(await (await s.emissor('2027')).emitir('v', venda()));
     expect([campo(xml, 'nNF'), campo(xml, 'pCBS'), campo(xml, 'vNFTot')]).toEqual(['1', '10.40', '16.58']);
+  });
+
+  test('sem escolher o regime, a nota sai com as alíquotas de 2027 e o preço sem os tributos no total', async () => {
+    const xml = proc(await (await sefaz(PELA_NT).emissor()).emitir('v', cupom('15.00')));
+    expect(['pCBS', 'pIBSUF', 'pIBSMun', 'vNFTot', 'vTroco'].map((t) => campo(xml, t))).toEqual([
+      '10.40',
+      '0.05',
+      '0.05',
+      '15.00',
+      undefined,
+    ]);
   });
 
   test('só numa nota, para experimentar: a opção dela passa por cima da do emissor', async () => {

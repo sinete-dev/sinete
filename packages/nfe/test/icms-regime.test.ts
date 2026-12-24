@@ -31,18 +31,22 @@ const FEVEREIRO = '2027-02-26T10:00:00-03:00';
 const MARCO = '2027-03-02T10:00:00-03:00';
 
 test('janeiro e fevereiro: a opção e o aviso só valem no regime que soma no total', async () => {
-  for (const regimeDaVirada of ['2026', 'misto', '2027'] as const) {
+  for (const regimeDaVirada of ['2026', 'misto', '2027', '2027-sem-soma'] as const) {
     const soma = regimeDaVirada === '2027';
+    const antigo = ['2026', 'misto'].includes(regimeDaVirada) ? ['regime_fora_do_comunicado' as const] : undefined;
     const calada = await montar({ regimeDaVirada }, JANEIRO);
     const inclui = await montar({ regimeDaVirada, ibsCbsNaBaseDoIcms: true }, JANEIRO);
     expect(
       calada.avisos?.map((a) => a.code),
       regimeDaVirada,
-    ).toEqual(soma ? ['icms_sem_ibs_cbs'] : undefined);
+    ).toEqual(soma ? ['icms_sem_ibs_cbs'] : antigo);
     expect(calada.infNFe.total.ICMSTot.vBC, regimeDaVirada).toBe('100.00');
     expect(inclui.infNFe.total.ICMSTot.vBC, regimeDaVirada).toBe(soma ? '110.50' : '100.00');
     expect(inclui.infNFe.total.vNFTot, regimeDaVirada).toBe(soma ? '110.50' : '100.00');
-    expect(inclui.avisos, regimeDaVirada).toBeUndefined();
+    expect(
+      inclui.avisos?.map((a) => a.code),
+      regimeDaVirada,
+    ).toEqual(antigo);
   }
 });
 

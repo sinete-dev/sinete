@@ -12,6 +12,7 @@ import {
   ehUf,
   exigirRegimeDaVirada,
   formatarVerProc,
+  REGIME_DA_VIRADA_PADRAO,
   regimeNaData,
   relogioFixo,
   tpAmbDoAmbiente,
@@ -152,10 +153,11 @@ export interface MontarNfeOpcoes {
    */
   readonly ibsCbsNaBaseDoIcms?: boolean;
   /**
-   * Regime da CBS e do IBS de 01/01 a 28/02/2027: `'2026'` (CBS 0,9% e IBS 0,1%, fora do total), `'2027'` (CBS 10,4% e
-   * IBS 0,05% e 0,05%, no total) ou `'misto'` (CBS 0,9% e IBS 0,05% e 0,05%, fora do total). O valor vale para cálculo,
-   * total, pagamento, compra governamental e regras da NT. Fora do período não muda nada. Padrão: `'2026'`, a decisão do
-   * STF na ADI 8.053, conferida em 23/12/2026.
+   * Regime da CBS e do IBS de 01/01 a 28/02/2027: `'2027-sem-soma'` (CBS 10,4% e IBS 0,05% e 0,05%, fora do total),
+   * `'2027'` (as mesmas alíquotas, no total), `'2026'` (CBS 0,9% e IBS 0,1%, fora do total) ou `'misto'` (CBS 0,9% e IBS
+   * 0,05% e 0,05%, fora do total). O valor vale para cálculo, total, pagamento, compra governamental e regras da NT. Fora
+   * do período não muda nada. Padrão: `'2027-sem-soma'`, com as alíquotas do comunicado conjunto do CGIBS e da Receita
+   * Federal de 23/12/2026. Não somar é leitura do sinete, porque o comunicado não trata do total.
    */
   readonly regimeDaVirada?: RegimeDaVirada;
   /** Fuso do emitente em minutos; padrão pela UF (`data/fusos.json`). */
@@ -267,6 +269,10 @@ export interface AvisoNfe {
    * redução de valores), emitida a partir de 01/01/2027 sem `DadosNfe.origemIbsCbs`. As alíquotas calculadas e a soma de
    * IBS e CBS no `vItem` e no `vNFTot` são as do fato gerador e do regime de quem emite, e podem não ser as da nota de
    * origem. Com grupo pronto, as alíquotas são as informadas, e o aviso é só da soma.
+   *
+   * `regime_fora_do_comunicado`: item com CBS destacada, em nota de 01/01 a 28/02/2027 num regime que mantém a CBS de 2026
+   * (`'2026'` ou `'misto'`).
+   * O comunicado conjunto do CGIBS e da Receita Federal de 23/12/2026 pede as alíquotas de 2027.
    */
   readonly code:
     | 'icms_sem_ibs_cbs'
@@ -275,7 +281,8 @@ export interface AvisoNfe {
     | 'icms_com_ibs_deduzido'
     | 'credito_presumido_a_conferir'
     | 'cobranca_difere_do_total'
-    | 'devolucao_sem_origem';
+    | 'devolucao_sem_origem'
+    | 'regime_fora_do_comunicado';
   readonly mensagem: string;
   /** Números dos itens (`nItem`). Vazio quando o aviso é da nota inteira. */
   readonly itens: readonly number[];
@@ -1368,9 +1375,10 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     .map((m) => (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS)
     .filter((g): g is TTribNFe => g !== undefined);
   // Grupo pronto, calculadora de fora ou alíquota informada: com as do outro regime, o total sairia sem o tributo destacado.
-  // A nota que pode repetir as alíquotas da origem e não a informa só é acusada com a CBS de 2027 num regime que não soma.
+  // A nota que pode repetir as alíquotas da origem e não a informa só é acusada com a CBS de 2027 num regime que mantém a
+  // de 2026: a de 0,9% pode ser a da compra de dezembro.
   const semSaberDaOrigem = origem === undefined && podeSeguirOrigem(entrada);
-  if (!semSaberDaOrigem || !somaTributosNoItem) {
+  if (!semSaberDaOrigem || regimeNaData(diaDoFato, regimeDaVirada)?.CBS === 2026) {
     itens.forEach((m, n) => {
       const g = (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS;
       const pronto = entrada.itens[n]?.impostos.ibsCbs?.grupo !== undefined;
@@ -1445,6 +1453,20 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       code: 'devolucao_sem_origem',
       mensagem: avisoSemOrigem(entrada, diaDoFato),
       itens: semOrigem.map(nItemDe),
+    });
+  // A nota que pode repetir a origem fica de fora: a alíquota de 2026 pode ser a certa nela.
+  const comCbsDe2026 =
+    podeSeguirOrigem(entrada) || regimeNaData(diaDoFato, regimeDaVirada)?.CBS !== 2026
+      ? []
+      : itens.filter((m) => {
+          const g = (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS;
+          return Number(g?.gIBSCBS?.gCBS?.pCBS ?? 0) > 0 || g?.gIBSCBSMono?.gCBSMonoAdValorem !== undefined;
+        });
+  if (comCbsDe2026.length > 0)
+    avisos.push({
+      code: 'regime_fora_do_comunicado',
+      mensagem: `regimeDaVirada '${regimeDaVirada}' mantém a CBS de 2026 (0,9% na alíquota geral), e o comunicado conjunto do CGIBS e da Receita Federal de 23/12/2026 pede as alíquotas de 2027 desde 01/01 (CBS de 10,4% e IBS de 0,1%, com os redutores); o padrão, '${REGIME_DA_VIRADA_PADRAO}', já as usa`,
+      itens: comCbsDe2026.map(nItemDe),
     });
   if (comDiferido.length > 0)
     avisos.push({
