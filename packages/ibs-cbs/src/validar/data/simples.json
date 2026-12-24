@@ -1,0 +1,20 @@
+{
+  "descricao": "Grupos de IBS e CBS do item da NF-e e da NFC-e por CRT e tpRegimeIBSCBS do emitente (chave `CRT` ou `CRT/tpRegimeIBSCBS`). `IBSCBS`: o item pode levar o grupo. `cAtivSN`: o item leva a atividade do Simples Nacional. `gIBSCBS`: a tributação regular, quando a CST a exige. `cbsZerada`: o gIBSCBS leva a CBS com alíquota zero. `gTribSN`: subgrupos obrigatórios. A combinação ausente não existe na NT. A tabela não vale para a CST 620 nem para a devolução e o retorno por recusa, que repetem o item da nota referenciada.",
+  "regimes": {
+    "1": { "IBSCBS": true, "cAtivSN": true, "gIBSCBS": false, "cbsZerada": false, "gTribSN": ["gIBSSN", "gCBSSN"] },
+    "1/1": { "IBSCBS": true, "cAtivSN": true, "gIBSCBS": true, "cbsZerada": false, "gTribSN": [] },
+    "2": { "IBSCBS": true, "cAtivSN": true, "gIBSCBS": true, "cbsZerada": true, "gTribSN": ["gCBSSN"] },
+    "2/1": { "IBSCBS": true, "cAtivSN": true, "gIBSCBS": true, "cbsZerada": false, "gTribSN": [] },
+    "3": { "IBSCBS": true, "cAtivSN": false, "gIBSCBS": true, "cbsZerada": false, "gTribSN": [] },
+    "3/2": { "IBSCBS": true, "cAtivSN": true, "gIBSCBS": true, "cbsZerada": false, "gTribSN": ["gIBSSN", "gCBSSN"] },
+    "3/3": { "IBSCBS": true, "cAtivSN": true, "gIBSCBS": true, "cbsZerada": false, "gTribSN": ["gCBSSN"] },
+    "3/4": { "IBSCBS": true, "cAtivSN": true, "gIBSCBS": true, "cbsZerada": false, "gTribSN": [] },
+    "4": { "IBSCBS": false, "cAtivSN": false, "gIBSCBS": false, "cbsZerada": false, "gTribSN": [] }
+  },
+  "obrigatorioDesde": "2027-03-01",
+  "atualizadoEm": "2026-12-24",
+  "fontes": [
+    "NF-e NT 2026.005 v1.01, itens 2.1 a 2.4 (páginas 5 a 7), em produção desde 14/12/2026",
+    "Ato Conjunto RFB/CGIBS nº 4/2026, art. 1º, § 1º, na redação do nº 27, de 22/12/2026: optante do Simples Nacional fora do regime regular, a partir de 01/03/2027"
+  ]
+}

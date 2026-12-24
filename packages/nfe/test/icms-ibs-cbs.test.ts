@@ -186,7 +186,13 @@ describe('na data em que IBS e CBS somam no total', () => {
     ];
     for (const icms of casos) {
       const d = dados(icms);
-      const nota1 = 'CSOSN' in icms ? { ...d, emitente: { ...d.emitente, CRT: '1' as const } } : d;
+      // O optante pelo regime regular é o CRT 1 que leva IBS e CBS no total.
+      const optante = (): DadosNfe => ({
+        ...d,
+        emitente: { ...d.emitente, CRT: '1', tpRegimeIBSCBS: '1' },
+        itens: d.itens.map((it) => ({ ...it, produto: { ...it.produto, cAtivSN: '01' } })),
+      });
+      const nota1 = 'CSOSN' in icms ? optante() : d;
       const calada = await montar(nota1);
       expect(calada.avisos, JSON.stringify(icms)).toBeUndefined();
       expect((await montar(nota1, INCLUI)).xml, JSON.stringify(icms)).toBe(calada.xml);

@@ -53,6 +53,11 @@ function elementTypes(p: Particle, acc: Map<string, ComplexType>): Map<string, C
   return acc;
 }
 
+/** O tipo do PL declara o campo. */
+export function aceitaCampo(ct: ComplexType | undefined, nome: string): boolean {
+  return ct?.c !== undefined && memberNames(ct.c, new Set()).has(nome);
+}
+
 /** Tipo de um grupo do `imposto` do item (`IBSCBS`, `IS`) no PL escolhido, ou `undefined` se o PL não o tem. */
 export function tipoDoImposto(infNFe: ComplexType, grupo: string): ComplexType | undefined {
   let ct: ComplexType | undefined = infNFe;

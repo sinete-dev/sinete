@@ -324,6 +324,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 
 - `ativa`: A regra está implantada para o documento na data de emissão e no ambiente, e a NT ainda não a removeu. `ativa(regra: DescricaoDaRegra, documento: DocumentoDasRegras, ambiente: Ambiente, emissao: string): boolean`
 - `documentoDoRoc`: Documento para `validar` a partir do `Roc` do motor, com os campos de identificação que o `Roc` não tem. `documentoDoRoc(roc: Roc, identificacao: Omit<DocumentoDasRegras, 'itens' | 'IBSCBSTot' | 'gCompraGov'> & { readonly itens?: readonly Omit<DocumentoDasRegras['itens'][number], 'IBSCBS'>[]; }): DocumentoDasRegras`
+- `gruposDoRegime`: Os grupos do regime, pelo `CRT` e pelo `tpRegimeIBSCBS` do emitente. `undefined` quando a NT não prevê a combinação. Não vale para a CST 620 nem para a devolução e o retorno por recusa, que repetem o item da nota referenciada. `gruposDoRegime(CRT: string, tpRegimeIBSCBS?: string): GruposDoRegime | undefined`
 - `misturaObrigatoria`: Percentual obrigatório de etanol anidro do produto no dia, pela tabela da IT 2025.004 (`pBioObrig`). `undefined` para o produto que não está na tabela, que só tem gasolinas, e para dia anterior a ela. `misturaObrigatoria(cProdANP: string, dia: DataIso): string | undefined`
 - `validar`: `validar(documento: DocumentoDasRegras, opcoes: ValidarOpcoes): RelatorioDeValidacao`
 
@@ -333,6 +334,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 - `ContextoDaRegra`: Contexto de uma validação. Membros: `documento`, `conteudo`, `emissao`, `ambiente`, `ignorarAtivacao`, `aliquotas`, `regimeDaVirada`, `dataDoFato`.
 - `DescricaoDaRegra`: Membros: `id`, `cStat`, `titulo`, `modelos`, `ativacao`, `fonte`, `nota`.
 - `DocumentoDasRegras`: Membros: `modelo`, `crt`, `finNFe`, `tpRegimeIBSCBS`, `ISUFEmit`, `tpNFDebito`, `tpNFCredito`, `emissaoReferenciada`, `munEmitente`, `munDestinatario`, `gCompraGov`, `itens`, `IBSCBSTot`.
+- `GruposDoRegime`: O que o item da NF-e ou da NFC-e leva no regime do emitente. Fontes em `data/simples.json`. Membros: `IBSCBS`, `cAtivSN`, `gIBSCBS`, `cbsZerada`, `gTribSN`.
 - `ItemDasRegras`: Membros: `nItem`, `IBSCBS`, `ncm`, `vProd`, `combustivelMonofasico`, `qTrib`, `combustivel`, `bemMovelUsado`, `bemDeCapital`.
 - `NaoImplementada`: Regra da NT que este pacote não confere, com o motivo. Membros: `id`, `motivo`.
 - `Regra` (estende `DescricaoDaRegra`): Membros: `conferir()`.
@@ -352,6 +354,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 
 - `NAO_IMPLEMENTADAS`: Regras da NT que este pacote ainda não confere, com o motivo. `NAO_IMPLEMENTADAS: readonly NaoImplementada[]`
 - `REGRAS`: `REGRAS: readonly Regra[]`
+- `SIMPLES_OBRIGATORIO_DESDE`: Primeiro dia da emissão obrigatória com IBS e CBS para o optante do Simples Nacional fora do regime regular. `SIMPLES_OBRIGATORIO_DESDE: string`
 - `TABELAS_NT`: Tabelas da NT embarcadas neste pacote. `TABELAS_NT: TabelasNt`
 
 ## `@sinete/ibs-cbs/determinar`
