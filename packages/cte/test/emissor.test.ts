@@ -637,4 +637,22 @@ describe('eventos', () => {
     await expect(c.emissor.cancelar({ chave, xJust: XJUST }, { signal })).rejects.toMatchObject({ code: 'cancelado' });
     expect(c.sim.cte(chave)?.situacao).toBe('autorizado');
   });
+
+  test('abortado depois de sair, fica pendente com o cancelado na causa, e não consulta mais', async () => {
+    for (const aborta of ['CTeRecepcaoEventoV4', 'CTeConsultaV4']) {
+      const c = await cenario();
+      const { id: chave, protocolo } = await autorizado(c);
+      const controle = new AbortController();
+      c.servicos.length = 0;
+      c.aoChamar = (servico) => {
+        if (servico === aborta) controle.abort();
+      };
+      // O pedido se perde: só a consulta diria o que houve, e o sinal a impede ou a interrompe.
+      c.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, EVENTO);
+      const pedido = { chave, xJust: XJUST, nProt: protocolo.nProt as string };
+      const d = await c.emissor.cancelar(pedido, { signal: controle.signal });
+      expect(d).toMatchObject({ tipo: 'pendente', motivo: 'sem-resposta', causa: { code: 'cancelado' } });
+      expect(c.servicos.at(-1)).toBe(aborta);
+    }
+  });
 });
