@@ -906,8 +906,8 @@ export interface ClassificacaoIbsCbs {
    */
   readonly gALCZFMCBS?: { readonly tpALCZFMCBS: '1' | '2'; readonly nProcSuframa?: string };
   /**
-   * Estorno de crédito (UB116), já apurado. Obrigatório na nota de débito de perda em estoque (`tpNFDebito` 07), que
-   * leva também o dia da perda (`dPerda`, `AAAA-MM-DD`).
+   * Estorno de crédito (UB116), já apurado. Na nota de débito de perda em estoque (`tpNFDebito` 07), vai com o cClassTrib
+   * 410030, com o dia da perda (`dPerda`, `AAAA-MM-DD`). Com o 410029, só de ICMS, não informe.
    */
   readonly gEstornoCred?: {
     readonly vIBSEstCred: DecimalInput;

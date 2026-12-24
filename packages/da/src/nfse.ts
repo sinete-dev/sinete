@@ -1,5 +1,5 @@
 /**
- * `@sinete/da/nfse`: DANFSe v2, o documento auxiliar da NFS-e Nacional, a partir do XML autorizado (o `NFSe` que a
+ * `@sinete/da/nfse`: DANFSe v2.1, o documento auxiliar da NFS-e Nacional, a partir do XML autorizado (o `NFSe` que a
  * Sefin Nacional devolve, com a DPS dentro), pela NT SE/CGNFS-e 008/2026 v1.03.01. A API de geração do DANFSe do ADN foi
  * suspensa em 03/08/2026 (NT 008/2026, 1), e o documento passou a ser gerado pelo emissor. Não carrega nenhum layout
  * nem schema da NF-e ou do MDF-e. Os renderizadores (`gerarPdf`, `gerarHtml`, `gerarSvg`) são reexportados aqui para bastar um
