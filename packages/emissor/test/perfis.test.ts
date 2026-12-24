@@ -17,7 +17,8 @@ import type { ClienteNfe } from '@sinete/nfe';
 import type { ClienteNfse } from '@sinete/nfse';
 import { certificadoSintetico, pfxSintetico } from '@sinete/sefaz-sim';
 import { ErroTransporte } from '@sinete/transport';
-import type { Desfecho, DocumentoAssinado, EmissorOpcoes } from '../src/index.ts';
+import type { DesfechoDoPerfil } from '../src/desfecho.ts';
+import type { DocumentoAssinado, EmissorOpcoes } from '../src/index.ts';
 import { criarEmissorMdfe, perfilMdfe } from '../src/mdfe.ts';
 import { criarMemoriaStore } from '../src/memoria.ts';
 import { criarEmissorNfe, perfilNfe } from '../src/nfe.ts';
@@ -90,7 +91,7 @@ function cliente<C>(filas: Record<string, unknown[]>): C {
   return c as C;
 }
 
-const tipo = (d: Desfecho): string => (d.tipo === 'pendente' ? `pendente/${d.motivo}` : d.tipo);
+const tipo = (d: DesfechoDoPerfil): string => (d.tipo === 'pendente' ? `pendente/${d.motivo}` : d.tipo);
 
 describe('perfil da NF-e', () => {
   const enviar = (c: Partial<Record<string, unknown[]>>, modo: 'primeiro' | 'retomada' = 'primeiro') =>

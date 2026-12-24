@@ -6,7 +6,14 @@
 import type { Recusado, Uf } from '@sinete/core';
 import { contextoDeTempo, ErroDeValidacao } from '@sinete/core';
 import type { Desfecho, EnvioOpcoes } from '@sinete/emissor';
-import type { ContextoEmissor, ModoEnvio, PerfilDocumento } from '@sinete/emissor/perfil';
+import type {
+  ContextoEmissor,
+  DesfechoDoPerfil,
+  ModoEnvio,
+  PerfilDocumento,
+  RegraDeImpressao,
+} from '@sinete/emissor/perfil';
+import { ouvirPrimeiroEnvio } from '@sinete/emissor/perfil';
 import { assinarCte } from '../assinar.ts';
 import type { MontarCteOpcoes } from '../build/build.ts';
 import { montarCte } from '../build/build.ts';
@@ -35,6 +42,8 @@ export type BrutoCte = ResultadoAutorizacao | ResultadoConsulta;
 
 /** Desfecho de `emitir` e `retomar` do CT-e. Nunca `denegado`. O `documento` é `'cte'` em runtime. */
 export type DesfechoCte = Desfecho<ProtocoloCte, BrutoCte>;
+/** O mesmo, antes de o emissor responder o `podeImprimir`. */
+type DoPerfil = DesfechoDoPerfil<ProtocoloCte, BrutoCte>;
 
 /** Opções da montagem além do ambiente. */
 export type MontagemCte = Omit<Partial<MontarCteOpcoes>, 'ambiente'>;
@@ -104,7 +113,7 @@ const idDe = (xml: string): { readonly documento: typeof TIPO_CTE; readonly id: 
   id: lerCteAssinado(xml).id.slice(3),
 });
 
-function recusado(xml: string, r: Recusado): Extract<DesfechoCte, { tipo: 'recusado' }> {
+function recusado(xml: string, r: Recusado): Extract<DoPerfil, { tipo: 'recusado' }> {
   const { cStat, xMotivo, dica } = r;
   return { ...idDe(xml), tipo: 'recusado', cStat, xMotivo, ...(dica === undefined ? {} : { dica }), bruto: r };
 }
@@ -113,20 +122,23 @@ function recusado(xml: string, r: Recusado): Extract<DesfechoCte, { tipo: 'recus
  * A recusa como pendência: os bytes ficam no store, e a retomada consulta e transmite. `naoConsta`: a consulta não achou a
  * chave, o que não basta para liberar o número.
  */
-function comoPendente(d: Extract<DesfechoCte, { tipo: 'recusado' }>, naoConsta = false): DesfechoCte {
+function comoPendente(d: Extract<DoPerfil, { tipo: 'recusado' }>, naoConsta = false): DoPerfil {
   const { documento, id, cStat, xMotivo, bruto } = d;
   const consta = naoConsta ? { naoConsta } : {};
   return { documento, id, tipo: 'pendente', motivo: 'consulta-indefinida', cStat, xMotivo, ...consta, bruto };
 }
 
+/** O off-line (`tpEmis` 2) se imprime sem a autorização, e só estas recusas não julgam o CT-e. */
+const REGRA_DE_IMPRESSAO: RegraDeImpressao = { tpEmis: new Set(['2']), naoJulga: new Set(codigos.naoJulga) };
+
 /**
- * O CT-e off-line (`tpEmis` 2) já foi impresso e saiu com a carga: só descarta os bytes a
- * recusa conhecida que o mesmo XML nunca vence. A do serviço (108), a que depende da base da SEFAZ (661) e a que não está
- * no catálogo (999) viram pendência. Nos outros, ninguém tem o documento, e o número pode ser emitido de novo.
+ * A recusa da primeira resposta ao CT-e off-line (`tpEmis` 2). O papel ainda não saiu, porque quem manda imprimir é o
+ * `podeImprimir` desta resposta: sem envio anterior, ela é o veredito, e o número está livre. Só a que não julga o CT-e
+ * vira pendência (ADR 0010, ajuste 18).
  */
-function manterOffline(d: DesfechoCte): DesfechoCte {
-  if (d.tipo !== 'recusado' || d.id.slice(34, 35) !== '2') return d;
-  return mesmoXmlPodeVencer(d.cStat) ? comoPendente(d) : d;
+function manterOffline(d: DoPerfil): DoPerfil {
+  if (d.tipo !== 'recusado' || !REGRA_DE_IMPRESSAO.tpEmis.has(d.id.charAt(34))) return d;
+  return REGRA_DE_IMPRESSAO.naoJulga.has(d.cStat) ? comoPendente(d) : d;
 }
 
 /**
@@ -134,7 +146,7 @@ function manterOffline(d: DesfechoCte): DesfechoCte {
  * um: falso, este já é o reenvio, e um envio anterior dos mesmos bytes ficou sem veredito. Aí a consulta que não acha a
  * chave não prova que ele se perdeu, e só a recusa do conteúdo, que vale para os dois, libera o XML (ADR 0010, ajuste 14).
  */
-async function autorizar(cli: ClienteCte, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoCte> {
+async function autorizar(cli: ClienteCte, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DoPerfil> {
   let r: ResultadoAutorizacao;
   try {
     r = await cli.autorizar(xml, env);
@@ -187,11 +199,11 @@ async function resolver(
   { erro, recusa, segura = false }: Anterior,
   reenvia: boolean,
   env?: EnvioOpcoes,
-): Promise<DesfechoCte> {
+): Promise<DoPerfil> {
   const id = idDe(xml);
   // A recusa que levou à consulta vai junto da pendência: é o que o emitente precisa ver.
   const anterior = recusa === undefined ? {} : { anterior: { cStat: recusa.cStat, xMotivo: recusa.xMotivo } };
-  const semDecisao = (outroErro?: unknown): DesfechoCte => {
+  const semDecisao = (outroErro?: unknown): DoPerfil => {
     const causa = causaDaPendencia(env?.signal, erro, outroErro);
     return { ...id, tipo: 'pendente', motivo: 'sem-resposta', causa, ...anterior };
   };
@@ -294,7 +306,9 @@ export function perfilCte(opcoes: PerfilCteOpcoes): PerfilDocumento<EntradaCte, 
       if (!r.ok) throw new ErroDeValidacao('o CT-e não passou na validação', r.ocorrencias);
       return { id: r.valor.chave, xml: await assinarCte(r.valor, ctx.assinador) };
     },
-    enviar: async (cli: ClienteCte, xml: string, modo: ModoEnvio, env?: EnvioOpcoes): Promise<DesfechoCte> =>
-      manterOffline(await (modo === 'primeiro' ? autorizar(cli, xml, true, env) : resolver(cli, xml, {}, true, env))),
+    enviar: async (cli: ClienteCte, xml: string, modo: ModoEnvio, env?: EnvioOpcoes): Promise<DoPerfil> =>
+      modo === 'primeiro'
+        ? ouvirPrimeiroEnvio(cli, REGRA_DE_IMPRESSAO, async (c) => manterOffline(await autorizar(c, xml, true, env)))
+        : resolver(cli, xml, {}, true, env),
   };
 }

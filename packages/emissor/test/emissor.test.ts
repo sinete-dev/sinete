@@ -87,7 +87,13 @@ const recusado = (cStat: string): Desfecho => ({
   xMotivo: 'x',
   bruto: {},
 });
-const pendente: Desfecho = { documento: 'nfe', tipo: 'pendente', id: 'chave-1', motivo: 'sem-resposta' };
+const pendente: Desfecho = {
+  documento: 'nfe',
+  tipo: 'pendente',
+  id: 'chave-1',
+  motivo: 'sem-resposta',
+  podeImprimir: false,
+};
 
 interface Montagem {
   readonly store: TransmissaoStore;

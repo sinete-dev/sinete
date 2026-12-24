@@ -1,8 +1,9 @@
 /** Leitura de `data/cstat.json`: os códigos que o emissor trata de forma própria em cada documento. */
 
 import tabela from './data/cstat.json' with { type: 'json' };
-import type { Desfecho, TipoDocumento } from './desfecho.ts';
+import type { DesfechoDoPerfil, DesfechoRecusado, TipoDocumento } from './desfecho.ts';
 import type { ClasseDaRecusa } from './evento.ts';
+import type { RegraDeImpressao } from './impressao.ts';
 
 export interface CodigosDoDocumento {
   /** O documento já existe na SEFAZ (duplicidade, cancelado, denegado, encerrado, na fila): a consulta decide. */
@@ -70,10 +71,30 @@ export function ehTransitorio(tipo: TipoDocumento, cStat: string): boolean {
   return TRANSITORIOS[tipo].has(cStat);
 }
 
-const IMPRESSOS = {
-  nfe: { tpEmis: new Set(tabela.nfe.impressoSemAutorizacao), podePassar: new Set(tabela.nfe.mesmoXmlPodePassar) },
-  mdfe: { tpEmis: new Set(tabela.mdfe.impressoSemAutorizacao), podePassar: new Set(tabela.mdfe.mesmoXmlPodePassar) },
-} as const;
+interface Impressos {
+  /** O papel sai antes de qualquer resposta da SEFAZ (formulário de segurança, EPEC). */
+  readonly antes: ReadonlySet<string>;
+  /** O papel só sai depois da primeira resposta, pelo `podeImprimir` (NFC-e e MDF-e off-line). */
+  readonly depois: ReadonlySet<string>;
+  readonly podePassar: ReadonlySet<string>;
+  readonly naoJulga: ReadonlySet<string>;
+}
+const impressosDe = (t: typeof tabela.nfe | typeof tabela.mdfe): Impressos => ({
+  antes: new Set<string>(t.impressoSemAutorizacao),
+  depois: new Set<string>(t.impressoDepoisDaResposta),
+  podePassar: new Set<string>(t.mesmoXmlPodePassar),
+  naoJulga: new Set<string>(t.naoJulga),
+});
+const IMPRESSOS: Readonly<Record<'nfe' | 'mdfe', Impressos>> = {
+  nfe: impressosDe(tabela.nfe),
+  mdfe: impressosDe(tabela.mdfe),
+};
+
+/** Quando o `podeImprimir` é verdadeiro, por documento (`impressao.ts`). */
+export const REGRA_DE_IMPRESSAO: Readonly<Record<'nfe' | 'mdfe', RegraDeImpressao>> = {
+  nfe: { tpEmis: new Set(tabela.nfe.podeImprimir), naoJulga: IMPRESSOS.nfe.naoJulga },
+  mdfe: { tpEmis: new Set(tabela.mdfe.podeImprimir), naoJulga: IMPRESSOS.mdfe.naoJulga },
+};
 
 /** Recusa de um cancelamento da NFS-e que diz que o próprio evento pedido já existe (E0802). */
 export const eventoNfseExiste: ReadonlySet<string> = new Set(tabela.nfse.eventoExiste);
@@ -104,17 +125,24 @@ const MUDA_COM_O_MOMENTO: Readonly<Record<TipoDocumento, ReadonlySet<string>>> =
 export const recusaDoRecibo: ReadonlySet<string> = new Set(tabela.nfe.recusaDoRecibo);
 
 /**
- * O documento impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC) já circula com a
- * chave dos bytes gravados. A recusa que o mesmo XML pode vencer depois (serviço paralisado, certificado de quem
- * transmite, emitente ainda não habilitado, MDF-e anterior aberto) vira pendência, com os bytes no store, para a
- * retomada mandar o mesmo XML (ADR 0010, ajuste 9). A que pede correção do documento segue recusada: o Ajuste SINIEF
- * manda gerar o arquivo de novo com o mesmo número. Nos outros `tpEmis` ninguém tem o papel, e o desfecho fica como
- * veio. O `tpEmis` é o 35º dígito da chave.
+ * A primeira resposta aos bytes é uma recusa. O destino depende de o papel já ter saído (ADR 0010, ajustes 9 e 18), e o
+ * `tpEmis` é o 35º dígito da chave:
+ *
+ * - formulário de segurança e EPEC: o papel já circula com esta chave. A recusa que o mesmo XML pode vencer depois
+ *   (serviço, certificado de quem transmite, emitente ainda não habilitado) vira pendência, para a retomada mandar o
+ *   mesmo XML. A que pede correção segue recusada: o Ajuste SINIEF manda gerar o arquivo de novo com o mesmo número.
+ * - NFC-e e MDF-e off-line: o papel ainda não saiu, porque quem manda imprimir é o `podeImprimir` desta resposta. Sem
+ *   envio anterior, a recusa é o veredito, e o número está livre. Só a que não julga o documento vira pendência.
+ * - os outros: ninguém tem o papel, e o desfecho fica como veio.
+ *
+ * No reenvio, a recusa já chega decidida por `manterReenviado`.
  */
-export function manterImpresso<P, B>(tipo: 'nfe' | 'mdfe', d: Desfecho<P, B>): Desfecho<P, B> {
+export function manterImpresso<P, B>(tipo: 'nfe' | 'mdfe', d: DesfechoDoPerfil<P, B>): DesfechoDoPerfil<P, B> {
   if (d.tipo !== 'recusado') return d;
-  const { tpEmis, podePassar } = IMPRESSOS[tipo];
-  return tpEmis.has(d.id.charAt(34)) && podePassar.has(d.cStat) ? pendenteDaRecusa(d, false) : d;
+  const { antes, depois, podePassar, naoJulga } = IMPRESSOS[tipo];
+  const tpEmis = d.id.charAt(34);
+  const fica = (antes.has(tpEmis) && podePassar.has(d.cStat)) || (depois.has(tpEmis) && naoJulga.has(d.cStat));
+  return fica ? pendenteDaRecusa(d, false) : d;
 }
 
 /**
@@ -154,9 +182,9 @@ const DO_CONTEUDO: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
  */
 export function manterReenviado<P, B>(
   tipo: TipoDocumento,
-  d: Desfecho<P, B>,
+  d: DesfechoDoPerfil<P, B>,
   codigos: readonly RecusaDaLista[] = [],
-): Desfecho<P, B> {
+): DesfechoDoPerfil<P, B> {
   if (d.tipo !== 'recusado') return d;
   const seguram = [{ codigo: d.cStat, descricao: d.xMotivo }, ...codigos].filter(
     (c) => !DO_CONTEUDO[tipo].has(c.codigo),
@@ -176,7 +204,10 @@ export interface RecusaDaLista {
  * O código diz que a SEFAZ tem o documento, ou o tem na fila, e a consulta não o achou: ninguém decidiu. `recusado`
  * liberaria o número de um documento que existe, então o desfecho é `pendente`, com os bytes guardados.
  */
-export function manterIndefinido<P, B>(indefinido: ReadonlySet<string>, d: Desfecho<P, B>): Desfecho<P, B> {
+export function manterIndefinido<P, B>(
+  indefinido: ReadonlySet<string>,
+  d: DesfechoDoPerfil<P, B>,
+): DesfechoDoPerfil<P, B> {
   return d.tipo === 'recusado' && indefinido.has(d.cStat) ? pendenteDaRecusa(d) : d;
 }
 
@@ -209,7 +240,7 @@ function podePassarDepois(tipo: TipoDocumento, cStat: string): boolean {
  * Esta resposta prende o número até uma pessoa decidir? O 999 ao documento (no envio, com a consulta dizendo que ele não
  * consta, ou no recibo), e toda recusa do reenvio que não libera o número nem passa sozinha.
  */
-export function numeroPreso(tipo: TipoDocumento, d: Desfecho): '999-repetido' | 'reenvio-recusado' | undefined {
+export function numeroPreso(tipo: TipoDocumento, d: DesfechoDoPerfil): '999-repetido' | 'reenvio-recusado' | undefined {
   if (d.tipo !== 'pendente' || d.cStat === undefined) return undefined;
   const doRecibo = d.motivo === 'lote-em-processamento';
   if (d.naoConsta !== true && !doRecibo) return undefined;
@@ -220,7 +251,7 @@ export function numeroPreso(tipo: TipoDocumento, d: Desfecho): '999-repetido' | 
   return preso ? 'reenvio-recusado' : undefined;
 }
 
-function pendenteDaRecusa<P, B>(d: Extract<Desfecho<P, B>, { tipo: 'recusado' }>, naoConsta = true): Desfecho<P, B> {
+function pendenteDaRecusa<P, B>(d: DesfechoRecusado<B>, naoConsta = true): DesfechoDoPerfil<P, B> {
   const { documento, id, cStat, xMotivo, bruto } = d;
   return {
     documento,
@@ -247,7 +278,7 @@ const NAO_CONTAM: ReadonlySet<string> = new Set([
  * qual for o desfecho (pendente, divergente ou a duplicidade que a consulta não resolveu). O serviço paralisado (108 e
  * 109) não conta, para a retomada voltar logo que ele voltar, nem o lote em processamento.
  */
-export function rejeicaoComBytes<P, B>(d: Desfecho<P, B>): { cStat: string; xMotivo: string } | undefined {
+export function rejeicaoComBytes<P, B>(d: DesfechoDoPerfil<P, B>): { cStat: string; xMotivo: string } | undefined {
   if (d.tipo !== 'pendente' && d.tipo !== 'divergente' && d.tipo !== 'recusado') return undefined;
   if (d.cStat === undefined || NAO_CONTAM.has(d.cStat)) return undefined;
   return { cStat: d.cStat, xMotivo: d.xMotivo ?? '' };

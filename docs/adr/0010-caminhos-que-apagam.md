@@ -8,8 +8,8 @@ Só `aplicar`, em `emissor.ts`, chama o store para apagar. O cancelamento e os o
 
 | Onde | Quando | Por que é seguro |
 | --- | --- | --- |
-| `packages/emissor/src/emissor.ts:440` | `autorizado` e `denegado`, depois do `aoDecidir`, e `ja-guardado` | a trava é renovada antes. O `aoDecidir` que falha lança, e o XML fica. **Depende de quem integra:** o `aoDecidir` só pode terminar com o documento guardado, e o `jaGuardado` só pode dizer sim quando o encontrou no banco |
-| `packages/emissor/src/emissor.ts:444` | `recusado`, pelos códigos das tabelas abaixo | quem perdeu a trava recebe `ErroTravaPerdida`, e o XML fica |
+| `packages/emissor/src/emissor.ts:443` | `autorizado` e `denegado`, depois do `aoDecidir`, e `ja-guardado` | a trava é renovada antes. O `aoDecidir` que falha lança, e o XML fica. **Depende de quem integra:** o `aoDecidir` só pode terminar com o documento guardado, e o `jaGuardado` só pode dizer sim quando o encontrou no banco |
+| `packages/emissor/src/emissor.ts:447` | `recusado`, pelos códigos das tabelas abaixo | quem perdeu a trava recebe `ErroTravaPerdida`, e o XML fica |
 
 O desfecho `autorizado` só existe com o `digVal` do protocolo conferido contra estes bytes. O `denegado` leva o XML em `xml`, e o número não volta a ser usado.
 
@@ -17,12 +17,12 @@ O desfecho `autorizado` só existe com o `digVal` do protocolo conferido contra 
 
 | Onde | Quando | Por que é seguro |
 | --- | --- | --- |
-| `packages/emissor/src/nfe.ts:254` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
-| `packages/emissor/src/nfe.ts:382` | o 999, quando a consulta não acha a chave, e a duplicidade depois do reenvio | não apaga: `manterIndefinido` segura os dois |
-| `packages/emissor/src/mdfe.ts:155` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
-| `packages/emissor/src/mdfe.ts:288` | o mesmo da NF-e | a consulta diz que não consta. **Limite:** ela pode não ver uma autorização recém-gravada |
-| `packages/emissor/src/nfse.ts:181` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
-| `packages/emissor/src/nfse.ts:248` | a E0014 depois do reenvio, que o grupo E segura | não apaga |
+| `packages/emissor/src/nfe.ts:258` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
+| `packages/emissor/src/nfe.ts:386` | o 999, quando a consulta não acha a chave, e a duplicidade depois do reenvio | não apaga: `manterIndefinido` segura os dois |
+| `packages/emissor/src/mdfe.ts:159` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
+| `packages/emissor/src/mdfe.ts:292` | o mesmo da NF-e | a consulta diz que não consta. **Limite:** ela pode não ver uma autorização recém-gravada |
+| `packages/emissor/src/nfse.ts:183` | a resposta ao envio, ao reenvio ou ao recibo é uma recusa fora do grupo E | é o veredito destes bytes. No reenvio, só o grupo C apaga |
+| `packages/emissor/src/nfse.ts:250` | a E0014 depois do reenvio, que o grupo E segura | não apaga |
 
 A resposta de autorização, cancelamento, denegação ou encerramento sem o protocolo não é recusa: o cliente lança `resposta_invalida`, e o emissor consulta a chave, como num envio sem resposta.
 
@@ -30,6 +30,7 @@ A resposta de autorização, cancelamento, denegação ou encerramento sem o pro
 
 - **E:** a SEFAZ tem o documento, ou o tem na fila. A consulta da chave decide, e se ela não acha o documento o desfecho é `pendente`.
 - **S:** o mesmo XML pode passar depois, porque a recusa é do serviço, da transmissão, da hora, da habilitação ou de um fato fora do documento.
+- **I (não julga):** a recusa saiu sem que a SEFAZ olhasse o documento (serviço paralisado, consumo indevido), ou de uma exceção que nada diz dele (999). É a única que ainda permite imprimir o documento off-line (`podeImprimir`), e está em `naoJulga`, no `packages/emissor/src/data/cstat.json`.
 - **C (do conteúdo):** a regra compara campos do próprio documento entre si, ou com uma constante da própria regra. Todo envio dos mesmos bytes recebe a mesma recusa. Depois de um envio sem veredito, **só este grupo apaga**, e o que não está nele fica, inclusive o código fora do catálogo. A regra oficial de cada código está em `doConteudo`, no `packages/emissor/src/data/cstat.json`.
 - **M:** a regra compara o documento com a data ou a hora do processamento, com a situação do emitente naquela hora ou com um evento registrado depois na NFS-e que ele substitui. Fica no reenvio, como tudo o que não é do grupo C. A lista só diz à retomada qual aviso dar.
 - **R:** a recusa é da consulta do recibo, não da nota. O 114 entra porque o lote já foi recebido.
@@ -38,11 +39,13 @@ A resposta de autorização, cancelamento, denegação ou encerramento sem o pro
 | --- | --- | --- |
 | nfe | E | 103, 105, 204, 205, 218, 539, 635, 999 |
 | nfe | S | 108, 109, 114, 179, 203, 280, 281, 282, 283, 284, 285, 286, 296, 410, 468, 558, 656, 703, 781, 999 |
+| nfe | I | 108, 109, 656, 999 |
 | nfe | M | 163, 164, 228, 239, 240, 257, 291, 293, 294, 317, 322, 376, 463, 488, 504, 505, 569, 704, 797, 877, 977, 1160, 1321 |
 | nfe | C | 206, 220, 237, 271, 273, 275, 277, 279, 316, 331, 333, 334, 336, 338, 355, 356, 363, 364, 365, 366, 367, 368, 372, 374, 379, 403, 435, 438, 439, 478, 483, 509, 513, 515, 543, 556, 557, 559, 696, 709, 710, 719, 720, 721, 724, 726, 727, 728, 729, 730, 731, 732, 733, 754, 772, 773, 786, 788, 789, 790, 791, 792, 793, 794, 798, 799, 800, 814, 857, 859, 861, 862, 864, 870, 871, 876, 879, 880, 881, 885, 886, 897, 899, 925, 926 |
 | nfe | R | 106, 108, 109, 114, 214, 215, 223, 239, 243, 248, 252, 280, 281, 282, 283, 284, 285, 286, 296, 402, 404, 410, 516, 517, 553, 587, 588, 656, 999 |
 | mdfe | E | 103, 105, 204, 218, 539, 609, 999 |
 | mdfe | S | 108, 109, 203, 212, 244, 280, 281, 282, 283, 284, 285, 286, 296, 462, 528, 611, 655, 662, 671, 675, 678, 686, 712, 999 |
+| mdfe | I | 108, 109, 678, 999 |
 | mdfe | M | 228, 239, 291, 293, 294, 518, 519, 520, 525, 579, 682, 912, 916 |
 | mdfe | C | 210, 227, 229, 232, 233, 234, 407, 456, 459, 540, 541, 542, 577, 578, 602, 603, 606, 607, 612, 616, 638, 639, 645, 646, 647, 648, 661, 667, 668, 669, 680, 685, 698, 699, 702, 703, 704, 705, 706, 707, 724, 729, 731, 735, 736, 737, 738, 739, 740, 741, 742, 743, 744, 745, 746, 902 |
 | nfse | E | E0014 |
@@ -50,7 +53,7 @@ A resposta de autorização, cancelamento, denegação ou encerramento sem o pro
 | nfse | M | E0001, E0038, E0039, E0050, E0068, E0070, E0072, E0074, E0076, E0119, E0231, E0289 |
 | nfse | C | E0029, E0034, E0078, E0096, E0112, E0113, E0114, E0121, E0122, E0123, E0128, E0129, E0142, E0148, E0202, E0206, E0222, E0223, E0224, E0233, E0235, E0236, E0237, E0242, E0247, E0266, E0280, E0281, E0284, E0291, E0292, E0293, E0298, E0300, E0352, E0354, E0356, E0382, E0384, E0400, E0402, E0420, E0423, E0424, E0431, E0432, E0435, E0453, E0468, E0470, E0474, E0476, E0477, E0484, E0492, E0498, E0592, E0675, E0677, E0699, E0700, E0702, E0703, E0704 |
 
-Na primeira resposta, sem envio anterior em dúvida, todo código fora de E, S (no documento impresso) e R recusa o documento e apaga. Depois de um envio sem veredito, só o grupo C apaga.
+Na primeira resposta, sem envio anterior em dúvida, todo código fora de E, S (no formulário de segurança e no EPEC), I (na NFC-e e no MDF-e off-line) e R recusa o documento e apaga. Depois de um envio sem veredito, só o grupo C apaga.
 
 O que fica fora do grupo C, e por quê:
 
@@ -96,18 +99,18 @@ As fases: `envio` é a primeira resposta. `recibo` é a consulta depois do 103. 
 | nfe | 65 | 1 | reenvio depois do grupo E | tudo - C | A regra só olha o próprio documento: o primeiro envio leva os mesmos bytes e recebe a mesma recusa |
 | nfe | 65 | 1 | retomada | tudo - C | A regra só olha o próprio documento: o primeiro envio leva os mesmos bytes e recebe a mesma recusa |
 | nfe | 65 | 1 | retomada com recibo | tudo - C | A regra só olha o próprio documento: o primeiro envio leva os mesmos bytes e recebe a mesma recusa |
-| nfe | 65 | 9 | envio | E + S | O papel circula com esta chave: só apaga a recusa que pede correção do documento, que o Ajuste SINIEF manda gerar de novo com o mesmo número |
+| nfe | 65 | 9 | envio | E + I | Nenhum envio anterior, e o papel ainda não saiu: quem manda imprimir é o `podeImprimir` desta resposta. A recusa é o veredito, e o número está livre. O grupo I não julga o documento |
 | nfe | 65 | 9 | reenvio | tudo - C | A regra só olha o próprio documento: o primeiro envio leva os mesmos bytes e recebe a mesma recusa |
 | nfe | 65 | 9 | reenvio com recibo | tudo - C | A regra só olha o próprio documento: o primeiro envio leva os mesmos bytes e recebe a mesma recusa |
 | nfe | 65 | 9 | reenvio depois do grupo E | tudo - C | A regra só olha o próprio documento: o primeiro envio leva os mesmos bytes e recebe a mesma recusa |
 | nfe | 65 | 9 | retomada | tudo - C | A regra só olha o próprio documento: o primeiro envio leva os mesmos bytes e recebe a mesma recusa |
 | nfe | 65 | 9 | retomada com recibo | tudo - C | A regra só olha o próprio documento: o primeiro envio leva os mesmos bytes e recebe a mesma recusa |
-| nfe | 65 | 9 | recibo | E + S + R | O papel circula com esta chave: só apaga a recusa que pede correção do documento, que o Ajuste SINIEF manda gerar de novo com o mesmo número |
+| nfe | 65 | 9 | recibo | E + I + R | A consulta do recibo respondeu com a rejeição da nota, e o papel não saiu, porque a nota no lote não se imprime. A recusa da própria consulta (grupo R) nada diz dela |
 | mdfe | 58 | 1 | envio | E | A SEFAZ respondeu a estes bytes, e nenhum envio anterior ficou sem resposta. Os códigos do serviço recusam a mensagem antes do documento. O 999 nunca apaga |
 | mdfe | 58 | 1 | reenvio | tudo - C | A regra só olha o próprio documento: o primeiro envio leva os mesmos bytes e recebe a mesma recusa |
 | mdfe | 58 | 1 | reenvio depois do grupo E | tudo - C | A regra só olha o próprio documento: o primeiro envio leva os mesmos bytes e recebe a mesma recusa |
 | mdfe | 58 | 1 | retomada | tudo - C | A regra só olha o próprio documento: o primeiro envio leva os mesmos bytes e recebe a mesma recusa |
-| mdfe | 58 | 2 | envio | E + S | O papel circula com esta chave: só apaga a recusa que pede correção do documento, que o Ajuste SINIEF manda gerar de novo com o mesmo número |
+| mdfe | 58 | 2 | envio | E + I | Nenhum envio anterior, e o papel ainda não saiu: quem manda imprimir é o `podeImprimir` desta resposta. A recusa é o veredito, e o número está livre. O grupo I não julga o documento |
 | mdfe | 58 | 2 | reenvio | tudo - C | A regra só olha o próprio documento: o primeiro envio leva os mesmos bytes e recebe a mesma recusa |
 | mdfe | 58 | 2 | reenvio depois do grupo E | tudo - C | A regra só olha o próprio documento: o primeiro envio leva os mesmos bytes e recebe a mesma recusa |
 | mdfe | 58 | 2 | retomada | tudo - C | A regra só olha o próprio documento: o primeiro envio leva os mesmos bytes e recebe a mesma recusa |

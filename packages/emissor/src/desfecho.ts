@@ -24,11 +24,11 @@ export type SituacaoPosterior = 'cancelado' | 'encerrado';
  *
  * - `sem-resposta`: o envio (ou a consulta que o resolveria) não teve resposta; o erro vai em `causa`.
  * - `consulta-indefinida`: a SEFAZ respondeu sem decidir (serviço paralisado, consumo indevido). É a resposta da consulta
- *   da chave ou, no documento impresso antes da autorização (NFC-e e MDF-e off-line, formulário de segurança, EPEC), a
- *   recusa da autorização que o mesmo XML pode vencer depois. Também **toda recusa num reenvio que não seja do conteúdo
- *   da nota**, inclusive um código que o pacote não conhece: ela não prova que o envio anterior se perdeu, e o número
- *   fica preso até uma pessoa resolver. O `cStat` diz se falta esperar, agir (habilitar o emitente, encerrar o MDF-e
- *   anterior) ou levar o caso ao atendimento.
+ *   da chave; na NFC-e e no MDF-e off-line, a recusa que não julga o documento (108, 109, 999, consumo indevido); no
+ *   formulário de segurança e no EPEC, a recusa que o mesmo XML pode vencer depois. Também **toda recusa num reenvio
+ *   que não seja do conteúdo da nota**, inclusive um código que o pacote não conhece: ela não prova que o envio
+ *   anterior se perdeu, e o número fica preso até uma pessoa resolver. O `cStat` diz se falta esperar, agir (habilitar
+ *   o emitente, encerrar o MDF-e anterior) ou levar o caso ao atendimento.
  * - `lote-em-processamento`: a SEFAZ recebeu o lote (103) e o recibo não saiu de pendente dentro da espera, ou a
  *   consulta dele foi recusada (106, 108); o número do recibo vai em `nRec`. Só na NF-e.
  * - `contingencia`: NFC-e em contingência off-line (tpEmis 9), gravada sem envio enquanto o autorizador está fora; a
@@ -111,6 +111,17 @@ export interface DesfechoRecusado<B = unknown> extends DesfechoBase {
 export interface DesfechoPendente<B = unknown> extends DesfechoBase {
   readonly tipo: 'pendente';
   readonly motivo: MotivoPendencia;
+  /**
+   * O documento de contingência (NFC-e e MDF-e off-line, NF-e em formulário de segurança) pode ser impresso agora, sem a
+   * autorização. É a condição inteira: não compare o `cStat`.
+   *
+   * `true` só no `emitir` que gravou os bytes, quando a SEFAZ não respondeu, quando ela respondeu sem julgar o documento
+   * (108, 109, 999, e o consumo indevido: 656 na NF-e e na NFC-e, 678 no MDF-e) ou quando a contingência automática
+   * gravou a NFC-e sem enviar. `false` em todo o resto: outra recusa, resposta que não deu para ler, `retomar`, `emitir`
+   * que reaproveitou os bytes (`entradaIgnorada`), banco que não confirmou a trava, emissão normal, SVC, EPEC (o emissor
+   * não sabe se o evento foi registrado) e NFS-e. Para a segunda via, guarde o PDF da primeira.
+   */
+  readonly podeImprimir: boolean;
   /** Status da última resposta, quando houve uma (a consulta indecisa, o recibo pendente). */
   readonly cStat?: string;
   readonly xMotivo?: string;
@@ -174,6 +185,18 @@ export type Desfecho<P = unknown, B = unknown> =
   | DesfechoDivergente<B>
   | DesfechoJaGuardado;
 
+/**
+ * O desfecho que um perfil devolve (`PerfilDocumento.enviar`). No `pendente`, o `podeImprimir` é opcional, e sem ele o
+ * emissor responde `false`.
+ */
+export type DesfechoDoPerfil<P = unknown, B = unknown> =
+  | DesfechoAutorizado<P, B>
+  | DesfechoDenegado<P, B>
+  | DesfechoRecusado<B>
+  | (Omit<DesfechoPendente<B>, 'podeImprimir'> & { readonly podeImprimir?: boolean })
+  | DesfechoDivergente<B>
+  | DesfechoJaGuardado;
+
 /** Desfecho que decide o documento: ele existe na SEFAZ e o integrador o guarda (`aoDecidir`). */
 export type DesfechoDecidido<P = unknown, B = unknown> = DesfechoAutorizado<P, B> | DesfechoDenegado<P, B>;
 
@@ -216,7 +239,7 @@ export type DestinoDosBytes = 'concluir' | 'manter' | 'descartar';
  * conclui; pendente e divergente mantêm; recusado descarta, menos quando o `cStat` está entre os indefinidos do
  * documento (`indefinido`, da tabela de cada perfil), que mantêm.
  */
-export function destinoDosBytes(d: Desfecho, indefinido: (cStat: string) => boolean): DestinoDosBytes {
+export function destinoDosBytes(d: DesfechoDoPerfil, indefinido: (cStat: string) => boolean): DestinoDosBytes {
   switch (d.tipo) {
     case 'autorizado':
     case 'denegado':

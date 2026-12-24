@@ -283,36 +283,63 @@ describe('emitir e retomar', () => {
     }
   });
 
-  test('no off-line, só descarta a recusa que o mesmo XML nunca vence; no normal, que ninguém imprimiu, a do serviço também', async () => {
-    const c = await cenario();
-    c.sim.definirParalisacao('108', 'MT');
-    expect(resumo(await c.emissor.emitir('normal', cte()))).toBe('recusado 108');
-    expect(await c.emissor.retomar('normal')).toBeUndefined();
-
-    c.sim.definirParalisacao(undefined, 'MT');
+  describe('recusa na primeira resposta', () => {
     const contingencia = {
       tpEmis: '2',
       dhCont: relogioManual(EMISSAO).agora(),
       xJust: 'Sem acesso à internet na filial',
     } as const;
-    let nCT = 10;
-    const recusar = (cStat: string): Promise<DesfechoCte> => {
-      c.aoResponder = (t) => t.replace(/<cStat>100<\/cStat>/g, `<cStat>${cStat}</cStat>`);
-      return c.emissor.emitir(cStat, cte({ nCT: nCT++, contingencia }));
-    };
-    const guardado = async (ref: string): Promise<boolean> => (await c.store.ler('cte' as never, ref)) !== undefined;
-    // O CFOP (519), a assinatura (294) e a IE de outro CNPJ (490) só outro XML resolve.
-    for (const cStat of ['519', '294', '490']) {
-      expect(resumo(await recusar(cStat))).toBe(`recusado ${cStat}`);
-      expect(await guardado(cStat)).toBe(false);
-    }
-    // O mesmo XML pode passar depois: quem transmite (280, 286), a LCR fora (296), o consumo indevido (678), o
-    // credenciamento (203), a IE não cadastrada (230), a NF-e que ainda não está na base (661), o CT-e referenciado que
-    // ainda não foi cancelado (826), a hora adiantada (212) e o erro fora do catálogo (999).
-    for (const cStat of ['280', '286', '296', '678', '203', '230', '661', '826', '212', '999']) {
-      expect(resumo(await recusar(cStat))).toBe(`pendente consulta-indefinida ${cStat}`);
-      expect(await guardado(cStat)).toBe(true);
-    }
+    const NAO_JULGA = ['108', '109', '678', '999'];
+    // O CFOP (519) pede outro XML. As outras o mesmo XML poderia vencer: certificado de quem transmite (280), web service
+    // (286), credenciamento (203), IE não cadastrada (230), NF-e fora da base (661), CT-e referenciado (826), hora
+    // adiantada (212), SVC desativada (114) e código fora do catálogo (7777).
+    const RECUSAS = ['519', '294', '490', '280', '286', '203', '230', '661', '826', '212', '114', '7777'];
+
+    test('off-line: só a que não julga o CT-e guarda o XML e permite imprimir; as outras liberam o número', async () => {
+      const c = await cenario();
+      const guardado = async (ref: string): Promise<boolean> => (await c.store.ler('cte' as never, ref)) !== undefined;
+      let nCT = 10;
+      for (const cStat of [...RECUSAS, ...NAO_JULGA]) {
+        c.aoResponder = (t) => t.replace(/<cStat>100<\/cStat>/g, `<cStat>${cStat}</cStat>`);
+        const d = await c.emissor.emitir(cStat, cte({ nCT: nCT++, contingencia }));
+        const fica = NAO_JULGA.includes(cStat);
+        expect(resumo(d)).toBe(fica ? `pendente consulta-indefinida ${cStat}` : `recusado ${cStat}`);
+        expect([cStat, d.tipo === 'pendente' && d.podeImprimir, await guardado(cStat)]).toEqual([cStat, fica, fica]);
+        if (!fica) continue;
+        // A mesma resposta na retomada, ou num novo `emitir`, não autoriza mais.
+        const r = await c.emissor.retomar(cStat);
+        expect([cStat, r?.tipo === 'pendente' && r.podeImprimir]).toEqual([cStat, false]);
+        const e = await c.emissor.emitir(cStat, cte({ nCT: nCT - 1, contingencia }));
+        expect([cStat, e.tipo === 'pendente' && e.podeImprimir]).toEqual([cStat, false]);
+      }
+    });
+
+    test('off-line sem resposta imprime; a queda com recusa no reenvio, não', async () => {
+      const c = await cenario();
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { ...RECEPCAO, vezes: 2 });
+      expect(await c.emissor.emitir('a', cte({ nCT: 1, contingencia }))).toMatchObject({
+        tipo: 'pendente',
+        motivo: 'sem-resposta',
+        podeImprimir: true,
+      });
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, RECEPCAO);
+      c.aoResponder = (t) => t.replace(/<cStat>100<\/cStat>/g, '<cStat>661</cStat>');
+      expect(await c.emissor.emitir('b', cte({ nCT: 2, contingencia }))).toMatchObject({
+        tipo: 'pendente',
+        cStat: '661',
+        podeImprimir: false,
+      });
+    });
+
+    test('emissão normal: a do serviço também libera o número, e sem resposta não se imprime', async () => {
+      const c = await cenario();
+      c.sim.definirParalisacao('108', 'MT');
+      expect(resumo(await c.emissor.emitir('normal', cte()))).toBe('recusado 108');
+      expect(await c.emissor.retomar('normal')).toBeUndefined();
+      c.sim.definirParalisacao(undefined, 'MT');
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { ...RECEPCAO, vezes: 2 });
+      expect(await c.emissor.emitir('queda', cte())).toMatchObject({ tipo: 'pendente', podeImprimir: false });
+    });
   });
 
   test('todo código das tabelas do emissor está no catálogo, menos o 999, e nenhum está em duas listas de destino', () => {
