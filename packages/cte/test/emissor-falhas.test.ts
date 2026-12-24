@@ -3,13 +3,16 @@
  * do store. Em nenhuma o CT-e que existe na SEFAZ, ou já impresso, pode ficar sem os bytes.
  */
 import { beforeAll, describe, expect, test } from 'bun:test';
+import type { RelogioManual } from '@sinete/core';
 import { relogioManual } from '@sinete/core';
-import type { TransmissaoStore } from '@sinete/emissor';
+import type { CertificadoAberto, TransmissaoStore } from '@sinete/emissor';
+import { abrirCertificado, retomarPendentes } from '@sinete/emissor';
 import { criarBancoMemoria, criarMemoriaStore } from '@sinete/emissor/memoria';
 import type { CertificadoSintetico } from '@sinete/sefaz-sim';
 import { certificadoSintetico, pfxSintetico, transporteSim, URL_BASE_SIM } from '@sinete/sefaz-sim';
 import type { PedidoTransporte } from '@sinete/transport';
 import { ErroTransporte } from '@sinete/transport';
+import tabela from '../src/data/emissor.json' with { type: 'json' };
 import type { DesfechoCte, EmissorCte } from '../src/emissor/index.ts';
 import { criarEmissorCte } from '../src/emissor/index.ts';
 import type { DadosCte } from '../src/index.ts';
@@ -22,22 +25,26 @@ import { CNPJ_EMIT, cte, EMISSAO } from './helpers/cte.ts';
  * recusada sem a SEFAZ olhar o CT-e.
  */
 const ACOES = ['responde', 'perde-ida', 'perde-volta', 'atrasa', '108', '678', '999'] as const;
-type Acao = (typeof ACOES)[number] | '114' | '228' | '661' | '676';
+/** Um cStat sozinho responde sem a SEFAZ olhar o CT-e; `processa`, depois de ela o julgar. */
+type Acao = (typeof ACOES)[number] | `${number}` | `processa ${number}`;
 
 const SENHA = 'senha-sintetica';
 const REF = 'cte-1';
 const TIPO = 'cte' as never;
 
 let titular: CertificadoSintetico;
-let pfx: Uint8Array;
+/** Aberto uma vez: cada cenário cria um emissor, e abrir o PFX é a parte lenta. */
+let certificado: CertificadoAberto;
 beforeAll(async () => {
   const relogio = relogioManual(EMISSAO);
   const ac = await certificadoSintetico({ relogio, papel: 'ac', diasDeValidade: 3650 });
   titular = await certificadoSintetico({ relogio, papel: 'titular', cnpj: CNPJ_EMIT, emissor: ac });
-  pfx = pfxSintetico(titular, SENHA, { cadeia: [ac] });
+  const pfx = pfxSintetico(titular, SENHA, { cadeia: [ac] });
+  certificado = await abrirCertificado({ pfx, senha: SENHA }, { relogio });
 }, 60_000);
 
 interface Cenario {
+  readonly relogio: RelogioManual;
   readonly sim: SefazSimCte;
   readonly store: TransmissaoStore;
   readonly emissor: EmissorCte;
@@ -59,8 +66,7 @@ async function cenario(store?: (s: TransmissaoStore) => TransmissaoStore): Promi
   const naRede: (() => Promise<unknown>)[] = [];
   const guardados: string[] = [];
   const emissor = await criarEmissorCte({
-    pfx,
-    senha: SENHA,
+    certificado,
     ambiente: 'homologacao',
     uf: 'MT',
     relogio,
@@ -75,14 +81,15 @@ async function cenario(store?: (s: TransmissaoStore) => TransmissaoStore): Promi
         if (c.chamadas === c.chegaNaChamada) await entregar();
         const acao = c.roteiro[c.chamadas++] ?? 'responde';
         if (acao === 'responde') return real.enviar(p);
-        if (acao === 'perde-volta') await real.enviar(p);
+        if (acao === 'perde-volta' || acao.startsWith('processa')) await real.enviar(p);
         if (acao === 'atrasa') naRede.push(() => real.enviar(p));
-        if (!/^\d/.test(acao)) throw new ErroTransporte('falha_rede', `sem resposta (${acao})`);
+        const cStat = /\d+$/.exec(acao)?.[0];
+        if (cStat === undefined) throw new ErroTransporte('falha_rede', `sem resposta (${acao})`);
         // A resposta do serviço paralisado, com o código pedido.
         sim.definirParalisacao('108', 'MT');
         const r = await real.enviar(p);
         sim.definirParalisacao(undefined, 'MT');
-        const texto = r.texto().replace('<cStat>108<', `<cStat>${acao}<`);
+        const texto = r.texto().replace('<cStat>108<', `<cStat>${cStat}<`);
         return { ...r, corpo: new TextEncoder().encode(texto), texto: () => texto };
       };
       return { ...real, enviar };
@@ -91,7 +98,7 @@ async function cenario(store?: (s: TransmissaoStore) => TransmissaoStore): Promi
   const entregar = async (): Promise<void> => {
     for (const chega of naRede.splice(0)) await chega();
   };
-  const c: Cenario = { sim, store: memoria, emissor, guardados, roteiro: [], chamadas: 0, entregar };
+  const c: Cenario = { relogio, sim, store: memoria, emissor, guardados, roteiro: [], chamadas: 0, entregar };
   return c;
 }
 
@@ -180,14 +187,99 @@ describe('falha em cada chamada', () => {
   }
 });
 
-test('a recusa que vale para os dois envios libera o número, mesmo depois de um envio sem resposta', async () => {
-  // 114: a SVC desativada também recusa o que ainda estiver a caminho. 676: o CFOP é o mesmo nos dois. A consulta confirma.
-  for (const cStat of ['114', '676'] as const) {
+describe('envio sem veredito: o 217 e a recusa que não julga o CT-e não liberam o XML', () => {
+  // A recusa do conteúdo vale para os dois envios, que levam os mesmos bytes.
+  const JULGA = ['519', '676'];
+  // O que não diz nada do envio anterior: queda, exceção, duplicidade, serviço, SVC desligada, consumo, cadastro e base.
+  const NAO_JULGA = ['perde-ida', '999', '204', '205', '218', '539', '108', '109', '114', '678', '203', '230', '661'];
+  // Escritos aqui também, para a matriz falhar se um deles sair da tabela.
+  const TABELADOS = ['570', '228', '291', '563', '930', '520', '569', '652', '659', '231', '719'];
+  // A do próprio CT-e já autorizado, a que depende do momento e a que depende de outro documento, inteiras.
+  const MUDOU = [...tabela.talvezDoProprio, ...tabela.mudaComOMomento, ...tabela.mudaComOutroDocumento];
+  const SEGUNDOS = [...JULGA, ...NAO_JULGA, ...TABELADOS, ...MUDOU] as Acao[];
+
+  /** Emite com o primeiro desfecho, e o segundo é o do reenvio, na mesma chamada ou na retomada. */
+  async function dois(primeiro: Acao, segundo: Acao, entrada: DadosCte): Promise<string> {
     const c = await cenario();
-    c.roteiro = ['perde-ida', 'responde', cStat];
-    expect(resumo(await c.emissor.emitir(REF, cte()))).toBe(`recusado ${cStat}`);
-    expect(await c.store.ler(TIPO, REF)).toBeUndefined();
+    c.roteiro = [primeiro, 'responde', segundo];
+    let d: DesfechoCte | undefined = await c.emissor.emitir(REF, entrada);
+    const { id } = d;
+    if (c.chamadas < 3 && (await c.store.ler(TIPO, REF)) !== undefined) {
+      c.roteiro = ['responde', segundo];
+      c.chamadas = 0;
+      d = await c.emissor.retomar(REF);
+    }
+    expect(d?.id).toBe(id);
+    const gravado = await c.store.ler(TIPO, REF);
+    if (gravado?.id !== id) return `sai (${resumo(d)})`;
+    // O desfecho e o store dizem a mesma coisa: `recusado` manda emitir de novo com o mesmo número.
+    return d?.tipo === 'recusado' ? `fica, e o desfecho é ${resumo(d)}` : 'fica';
   }
+
+  for (const [nome, entrada, primeiros] of [
+    ['normal', cte(), ['perde-ida', '999', '204']],
+    ['off-line', OFFLINE, ['perde-ida', '999', '204', '114', '108']],
+  ] as const) {
+    for (const primeiro of primeiros) {
+      test(`${nome}: ${primeiro}, e depois cada desfecho`, async () => {
+        const obtido: Record<string, string> = {};
+        for (const segundo of SEGUNDOS) obtido[segundo] = await dois(primeiro, segundo, entrada);
+        const esperado = SEGUNDOS.map((s) => [s, JULGA.includes(s) ? `sai (recusado ${s})` : 'fica']);
+        expect(obtido).toEqual(Object.fromEntries(esperado));
+      }, 60_000);
+    }
+  }
+
+  test('normal: 114, 108 e 570 na primeira resposta liberam, porque nenhum envio ficou sem resposta', async () => {
+    for (const cStat of ['114', '108', '570'] as const) {
+      const c = await cenario();
+      c.roteiro = [cStat];
+      const d = await c.emissor.emitir(REF, cte());
+      expect(resumo(d)).toBe(`recusado ${cStat}`);
+      expect(await c.store.ler(TIPO, REF)).toBeUndefined();
+      // O que vier depois é de outro XML.
+      expect((await c.emissor.emitir(REF, cte())).id).not.toBe(d.id);
+    }
+  });
+
+  test('a SEFAZ autorizou, respondeu 999, 204 ou 218, e a consulta ainda não o mostrava: a retomada guarda o CT-e', async () => {
+    for (const cStat of ['999', '204', '218'] as const) {
+      const c = await cenario();
+      c.roteiro = [`processa ${cStat}`, '217', '114', '217'];
+      const d = await c.emissor.emitir(REF, cte());
+      expect(d.tipo).toBe('pendente');
+      expect(await defeito(c, d, false)).toBeUndefined();
+      c.roteiro = [];
+      expect(resumo(await c.emissor.retomar(REF))).toBe('autorizado 100');
+      expect(c.guardados).toEqual([d.id]);
+    }
+  });
+
+  test('a pendência diz que a chave não consta, e a retomada em lote avisa uma vez que o número está preso', async () => {
+    const c = await cenario();
+    c.roteiro = ['perde-ida', 'responde', '114', 'responde'];
+    const d = await c.emissor.emitir(REF, cte());
+    expect(d).toMatchObject({ tipo: 'pendente', cStat: '114', naoConsta: true });
+    const avisos: string[] = [];
+    for (let i = 1; i <= 5; i++) {
+      c.relogio.avancar(61 * 60_000);
+      c.chamadas = 0;
+      c.roteiro = ['responde', '114', 'responde'];
+      await retomarPendentes({
+        store: c.store,
+        relogio: c.relogio,
+        usarEmissor: (_r, fn) => fn(c.emissor),
+        aoAlertar: (r, ultimo, tentativas, aviso) => {
+          expect(ultimo).toMatchObject({ tipo: 'pendente', cStat: '114', naoConsta: true });
+          avisos.push(`${tentativas} ${r.id === d.id} ${aviso?.motivo}`);
+          expect(aviso?.mensagem).toContain('os bytes ficam');
+        },
+      });
+    }
+    // O motivo próprio (`reenvio-recusado`) vem da tabela do `@sinete/emissor`, que ganha o CT-e na publicação.
+    expect(avisos).toEqual(['3 true sem-desfecho']);
+    expect((await c.store.ler(TIPO, REF))?.id).toBe(d.id);
+  });
 });
 
 test('a recusa que veio depois de o primeiro envio ser autorizado não descarta o CT-e', async () => {

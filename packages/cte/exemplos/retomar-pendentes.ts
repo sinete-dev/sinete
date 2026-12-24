@@ -1,5 +1,3 @@
-import { contextoDeTempo, relogioFixo } from '@sinete/core';
-import type { MontarCteOpcoes } from '@sinete/cte';
 import { criarEmissorCte } from '@sinete/cte/emissor';
 import { retomarPendentes } from '@sinete/emissor';
 import { criarMemoriaStore } from '@sinete/emissor/memoria';
@@ -17,13 +15,13 @@ const emissor = await criarEmissorCte({
   aoDecidir: (registro, desfecho) => console.log('guardar', registro.ref, desfecho.tipo),
 });
 
-async function emitirSemResposta(nCT: number, fase: 'antes' | 'depois', montagem: Partial<MontarCteOpcoes> = {}) {
+async function emitirSemResposta(nCT: number, fase: 'antes' | 'depois', entrada = dados) {
   sim.injetarFalha({ tipo: 'derrubar', fase }, { servico: 'CTeRecepcaoSincV4' });
   sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'CTeConsultaV4' });
-  console.log(nCT, (await emissor.emitir(`viagem-${nCT}`, { cte: { ...dados, nCT }, montagem })).tipo);
+  console.log(nCT, (await emissor.emitir(`viagem-${nCT}`, { ...entrada, nCT })).tipo);
 }
 
-const paraConferir = new Map<string, { chave: string; cStat: string }>(); // em produção, uma tabela do seu banco
+const paraCorrigir = new Map<string, { chave: string; cStat: string }>(); // em produção, uma tabela do seu banco
 
 /** O que o agendador chama a cada 10 minutos. */
 async function job() {
@@ -38,7 +36,7 @@ async function job() {
   });
   console.log('job:', JSON.stringify(r.desfechos));
   // Os bytes destes já saíram do store, e nenhum outro gancho avisa. Grave todas antes de qualquer chamada à rede.
-  for (const { ref, id, cStat } of r.recusadas) paraConferir.set(ref, { chave: id, cStat });
+  for (const { ref, id, cStat } of r.recusadas) paraCorrigir.set(ref, { chave: id, cStat });
 }
 
 await emitirSemResposta(71, 'depois'); // a SEFAZ autorizou
@@ -53,9 +51,10 @@ sim.definirParalisacao(undefined, 'MT');
 relogio.avancar(3_600_000); // depois do alerta, uma tentativa por hora
 await job();
 
-// Este sai quase no fim das 168 horas, e a SEFAZ recusa o reenvio do job.
-const tempo = contextoDeTempo({ emissao: relogioFixo(new Date(relogio.agora().getTime() - 167.9 * 3_600_000)) });
-await emitirSemResposta(74, 'antes', { tempo });
+// O emitente deste não é o dono do certificado: a SEFAZ recusa o conteúdo quando o job reenvia.
+const { IE, xNome, CRT, endereco } = dados.emitente;
+const outraEmpresa = { CNPJ: '11444777000161', IE, xNome, CRT, endereco };
+await emitirSemResposta(74, 'antes', { ...dados, emitente: outraEmpresa });
 await job();
-for (const [ref, { cStat }] of paraConferir) console.log('para conferir:', ref, cStat);
+for (const [ref, { cStat }] of paraCorrigir) console.log('para corrigir:', ref, cStat);
 await emissor.fechar();
