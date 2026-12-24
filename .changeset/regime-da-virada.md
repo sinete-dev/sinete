@@ -1,6 +1,6 @@
 ---
 '@sinete/core': minor
-'@sinete/ibs-cbs-dados': minor
+'@sinete/ibs-cbs-dados': patch
 '@sinete/ibs-cbs': minor
 '@sinete/nfe': minor
 '@sinete/emissor': patch
