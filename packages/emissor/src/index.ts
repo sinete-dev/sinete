@@ -27,6 +27,7 @@ export type {
   DesfechoDivergente,
   DesfechoEvento,
   DesfechoJaGuardado,
+  DesfechoNaoEnviado,
   DesfechoPendente,
   DesfechoRecusado,
   DestinoDosBytes,

@@ -6,7 +6,8 @@
  * Depois de gravar ou de começar a enviar, o abort cancela a requisição em curso e conta como envio sem resposta: o
  * emissor não consulta nem reenvia mais nada, os bytes ficam gravados, a trava é solta, e o desfecho é `pendente` com
  * `motivo: 'sem-resposta'` e o erro `cancelado` em `causa`. `retomar` (ou a retomada automática) continua com os
- * mesmos bytes.
+ * mesmos bytes. A exceção é o `semEnvio: 'liberar'`: o abort antes de qualquer byte sair apaga os bytes e devolve
+ * `nao-enviado`.
  */
 
 import { ehErroSinete } from '@sinete/core';
@@ -17,6 +18,20 @@ import { semResposta } from './desfecho.ts';
 export interface EnvioOpcoes {
   /** Cancela a chamada (veja o contrato no README: antes de gravar, lança; depois, `pendente`). */
   readonly signal?: AbortSignal;
+}
+
+/** O que o emissor passa ao perfil em cada envio. */
+export interface EnvioDoPerfil extends EnvioOpcoes {
+  /**
+   * O erro prova que nada deste pedido saiu (`envioNaoSaiu` do `@sinete/transport`, com o transporte do emissor)? O
+   * perfil que não a consulta trata todo erro como envio que pode ter chegado.
+   */
+  readonly naoSaiu?: (erro: unknown) => boolean;
+  /**
+   * O emissor está com `semEnvio: 'liberar'`: a falha que lançaria (servidor não confiável, por exemplo) sai como
+   * `pendente` com `naoSaiu`, se nada saiu, para o emissor apagar os bytes.
+   */
+  readonly liberar?: boolean;
 }
 
 /** O erro do abort, como o transporte o lança: `ErroTransporte` com `code: 'cancelado'`. */

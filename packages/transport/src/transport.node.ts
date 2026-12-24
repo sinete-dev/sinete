@@ -8,16 +8,19 @@
  *   `NODE_TLS_REJECT_UNAUTHORIZED=0` no processo não desligue a conferência do servidor.
  * - Identidade em PEM na memória (nunca o PFX: o OpenSSL 3 recusa o legado). Renegociação iniciada pelo servidor
  *   fica permitida (é como o IIS da SEFAZ pede o certificado).
+ * - O pedido só é entregue à runtime depois do handshake e da conferência do certificado, e o transporte anota antes de
+ *   entregar: é o que permite provar que um envio não saiu (`envioNaoSaiu`).
  * - Falha barulhenta: depois do handshake, o certificado local do socket tem de ser o da identidade.
  */
 
 import https from 'node:https';
 import tls from 'node:tls';
 import { dersDoPem, pemConfiancaTls } from '@sinete/cert';
-import { ErroDeConfiguracao, ErroDeTempoEsgotado, ErroNaoSuportado } from '@sinete/core';
+import { ErroDeConfiguracao, ErroDeTempoEsgotado, ErroNaoSuportado, ehErroSinete } from '@sinete/core';
 import { classificarFalhaDeTransporte, erroHttp403 } from './classify.ts';
 import { assertSupported, audited, detectarRuntime, makeResponse, prepareRequest, sendViaHelper } from './common.ts';
 import { ErroTransporte } from './errors.ts';
+import { declararProva, provarQueNaoSaiu } from './prova.ts';
 import type {
   CapacidadesDoTransporte,
   PedidoTransporte,
@@ -172,6 +175,8 @@ export function criarTransporteNode(opcoes: TransporteNodeOpcoes): Transporte {
         retomada: undefined,
       };
       let settled = false;
+      /** O pedido foi entregue à runtime: daqui em diante, ele pode ter chegado. */
+      let entregue = false;
       const classify = (e: unknown): unknown =>
         e instanceof RecusaAntesDeConectar ? e.lancado : classificarFalhaDeTransporte(e, { host: prepared.host });
       // Prazo total da requisição. O `timeout` do https.request é só de inatividade do socket: um servidor que pinga
@@ -181,6 +186,7 @@ export function criarTransporteNode(opcoes: TransporteNodeOpcoes): Transporte {
         clearTimeout(deadline);
         if (settled) return;
         settled = true;
+        if (!entregue && ehErroSinete(e)) provarQueNaoSaiu(e, transporte);
         reject(e);
       };
       let req: ReturnType<typeof https.request>;
@@ -218,6 +224,12 @@ export function criarTransporteNode(opcoes: TransporteNodeOpcoes): Transporte {
         fail(classify(e));
         return;
       }
+      // A anotação vem antes da entrega: o engano possível é dizer que saiu sem ter saído.
+      const entregar = (): void => {
+        if (entregue || req.destroyed) return;
+        entregue = true;
+        req.end(prepared.body);
+      };
       // Lido logo depois do handshake: com `connection: close` o socket já foi destruído quando a resposta termina.
       const verify = (s: tls.TLSSocket): void => {
         tlsInfo = {
@@ -234,7 +246,9 @@ export function criarTransporteNode(opcoes: TransporteNodeOpcoes): Transporte {
               { detalhes: { host: prepared.host } },
             ),
           );
+          return;
         }
+        entregar();
       };
       req.on('socket', (socket) => {
         const s = socket as tls.TLSSocket;
@@ -257,11 +271,10 @@ export function criarTransporteNode(opcoes: TransporteNodeOpcoes): Transporte {
       signal?.addEventListener('abort', onAbort, { once: true });
       req.on('close', () => signal?.removeEventListener('abort', onAbort));
       req.on('error', (e) => fail(classify(e)));
-      req.end(prepared.body);
     });
   }
 
-  return {
+  const transporte: Transporte = {
     capacidades: capabilities,
     async enviar(request: PedidoTransporte): Promise<RespostaTransporte> {
       if (closed) throw new ErroDeConfiguracao('transporte já fechado');
@@ -281,4 +294,6 @@ export function criarTransporteNode(opcoes: TransporteNodeOpcoes): Transporte {
       agent?.destroy();
     },
   };
+  if (id.tipo === 'pem') declararProva(transporte);
+  return transporte;
 }

@@ -12,7 +12,7 @@ Na NF-e (Nota Fiscal Eletrônica) com processamento assíncrono, o código 103 i
 
 Trate os quatro desfechos de `ResultadoSefaz` com `tratarResultado`, do `@sinete/core`, ou um `switch` no `tipo`: `autorizado`, `recusado`, `denegado` e `pendente`. Evite `exigirAutorizado` quando um resultado diferente de autorização faz parte do fluxo esperado.
 
-Pelo `@sinete/emissor`, os métodos `emitir` e `retomar` já devolvem o desfecho normalizado pelo campo `tipo`: `autorizado`, `denegado`, `recusado`, `pendente`, `divergente` ou `ja-guardado`. O último indica que o integrador já guardou o documento, conforme o gancho `jaGuardado`. Esses desfechos não provocam exceções por si só. Para um documento pendente, preserve a gravação dos bytes assinados e use `retomar` para continuar depois.
+Pelo `@sinete/emissor`, os métodos `emitir` e `retomar` já devolvem o desfecho normalizado pelo campo `tipo`: `autorizado`, `denegado`, `recusado`, `pendente`, `divergente`, `ja-guardado` ou, com `semEnvio: 'liberar'`, `nao-enviado`. `ja-guardado` indica que o integrador já guardou o documento, conforme o gancho `jaGuardado`. `nao-enviado` indica que nada saiu: o XML foi apagado, e você emite de novo. Esses desfechos não provocam exceções por si só. Para um documento pendente, preserve a gravação dos bytes assinados e use `retomar` para continuar depois.
 
 ## Armadilha
 

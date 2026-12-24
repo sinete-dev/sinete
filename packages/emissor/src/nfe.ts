@@ -69,7 +69,7 @@ import { criarEmissor } from './emissor.ts';
 import type { ClasseDaRecusa, ConsultaDoEvento } from './evento.ts';
 import { eventoRegistrado, pedirEvento, statusDoRetorno } from './evento.ts';
 import { ouvirPrimeiroEnvio } from './impressao.ts';
-import type { EnvioOpcoes } from './sinal.ts';
+import type { EnvioDoPerfil, EnvioOpcoes } from './sinal.ts';
 import { abortado, causaDaPendencia, conferirSinal, falhaSemResposta } from './sinal.ts';
 import { fimDaSvcPeloMotivo } from './svc.ts';
 
@@ -80,6 +80,16 @@ export type BrutoNfe = ResultadoAutorizacao | ResultadoConsulta;
 export type DesfechoNfe = Desfecho<ProtocoloNfe, BrutoNfe>;
 /** O mesmo, antes de o emissor responder o `podeImprimir`. */
 type DoPerfil = DesfechoDoPerfil<ProtocoloNfe, BrutoNfe>;
+
+/** Algum pedido de autorização destes bytes pode ter saído? */
+interface Trilha {
+  saiu: boolean;
+  /** O erro do último pedido que não saiu. */
+  erro?: unknown;
+}
+
+/** `tpEmis` em que nada se imprime antes da autorização: normal, SVC-AN e SVC-RS (MOC 7.0, Visão Geral, 2.2.6). */
+const SEM_PAPEL: ReadonlySet<string> = new Set(['1', '6', '7']);
 
 /** Desfecho do `cancelar` da NF-e: o evento, ou a consulta que o recuperou. */
 export type DesfechoCancelamentoNfe = DesfechoEvento<EventoRegistrado, ResultadoEvento | ResultadoConsulta>;
@@ -203,12 +213,25 @@ export function perfilNfe(
   });
 
   /** Autoriza; 103 espera o recibo; sem resposta, 204, 205, 218, 539, 635 ou 999, resolve pela consulta. */
-  async function autorizar(cli: ClienteNfe, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DoPerfil> {
+  async function autorizar(
+    cli: ClienteNfe,
+    xml: string,
+    reenvia: boolean,
+    trilha: Trilha,
+    env?: EnvioDoPerfil,
+  ): Promise<DoPerfil> {
     const id = chaveDe(xml);
     let r: ResultadoAutorizacao;
     let nRec: string | undefined;
     try {
-      r = await cli.autorizar(xml, env);
+      try {
+        r = await cli.autorizar(xml, env);
+        trilha.saiu = true;
+      } catch (e) {
+        if (env?.naoSaiu?.(e) === true) trilha.erro = e;
+        else trilha.saiu = true;
+        throw e;
+      }
       // Mesmo com indSinc 1, a SEFAZ pode responder 103 e processar o lote depois: espera o recibo antes de decidir.
       if (r.tipo === 'pendente' && r.referencia !== undefined) {
         nRec = r.referencia;
@@ -235,7 +258,7 @@ export function perfilNfe(
     } catch (e) {
       const falha = falhaSemResposta(e, env?.signal);
       if (falha === undefined) throw e;
-      const d = await resolver(cli, xml, undefined, falha, reenvia, env);
+      const d = await resolver(cli, xml, undefined, falha, reenvia, trilha, env);
       // O lote foi recebido, e a consulta do recibo caiu: a nota pode estar na fila.
       return nRec !== undefined && d.tipo === 'pendente' && d.nRec === undefined ? { ...d, nRec } : d;
     }
@@ -254,8 +277,10 @@ export function perfilNfe(
         };
       case 'recusado':
         // 999: a exceção pode ter vindo depois da autorização. Se a chave não consta, fica pendente, sem reenvio.
-        if (CODIGOS.semVeredito.has(r.cStat)) return resolver(cli, xml, r, undefined, false, env);
-        return CODIGOS.duplicidade.has(r.cStat) ? resolver(cli, xml, r, undefined, reenvia, env) : recusado(id, r, r);
+        if (CODIGOS.semVeredito.has(r.cStat)) return resolver(cli, xml, r, undefined, false, trilha, env);
+        return CODIGOS.duplicidade.has(r.cStat)
+          ? resolver(cli, xml, r, undefined, reenvia, trilha, env)
+          : recusado(id, r, r);
       case 'denegado':
         // Resposta ao envio destes bytes: o cliente já recusou um digVal diferente, então só falta ou confere.
         return denegado(id, xml, r, r.valor.nfeProc === undefined ? 'sem-digval' : 'confere');
@@ -263,7 +288,7 @@ export function perfilNfe(
         const p = r.valor;
         // Autorização sem digVal: nada prova que é destes bytes; a consulta decide.
         if (p.nfeProc === undefined) {
-          const d = await resolver(cli, xml, undefined, undefined, false, env);
+          const d = await resolver(cli, xml, undefined, undefined, false, trilha, env);
           return d.tipo === 'pendente' ? { ...d, anterior: { cStat: r.cStat, xMotivo: r.xMotivo } } : d;
         }
         return {
@@ -286,7 +311,8 @@ export function perfilNfe(
     anterior: Recusado | undefined,
     erroEnvio: unknown,
     reenvia: boolean,
-    env?: EnvioOpcoes,
+    trilha: Trilha,
+    env?: EnvioDoPerfil,
   ): Promise<DoPerfil> {
     const id = chaveDe(xml);
     // A recusa que levou à consulta vai junto da pendência: é o que o emitente precisa ver.
@@ -382,7 +408,12 @@ export function perfilNfe(
             causa: causaDaPendencia(env.signal),
           };
         }
-        if (reenvia) return manterReenviado('nfe', await autorizar(cli, res.nfeAssinada, false, env));
+        if (reenvia) {
+          // Sem envio anterior, o reenvio é o primeiro, e a recusa dele é o veredito destes bytes.
+          const haviaEnvio = trilha.saiu;
+          const d = await autorizar(cli, res.nfeAssinada, false, trilha, env);
+          return haviaEnvio ? manterReenviado('nfe', d) : d;
+        }
         if (anterior !== undefined) return recusado(id, anterior, anterior);
         if (erroEnvio !== undefined) {
           return { documento: 'nfe', tipo: 'pendente', id, motivo: 'sem-resposta', causa: erroEnvio };
@@ -568,11 +599,31 @@ export function perfilNfe(
       cli: ClienteNfe,
       xml: string,
       modo: 'primeiro' | 'retomada',
-      env?: EnvioOpcoes,
+      env?: EnvioDoPerfil,
     ): Promise<DoPerfil> => {
       const decidir = (d: DoPerfil): DoPerfil => manterIndefinido(CODIGOS.indefinido, manterImpresso('nfe', d));
-      if (modo === 'retomada') return decidir(await resolver(cli, xml, undefined, undefined, true, env));
-      return ouvirPrimeiroEnvio(cli, REGRA_DE_IMPRESSAO.nfe, async (c) => decidir(await autorizar(c, xml, true, env)));
+      if (modo === 'retomada')
+        return decidir(await resolver(cli, xml, undefined, undefined, true, { saiu: true }, env));
+      const trilha: Trilha = { saiu: false };
+      // Na contingência em papel, a nota pode já estar impressa com esta chave: o número não se libera.
+      const id = chaveDe(xml);
+      const semPapel = SEM_PAPEL.has(id.charAt(34));
+      let d: DoPerfil;
+      try {
+        d = await ouvirPrimeiroEnvio(cli, REGRA_DE_IMPRESSAO.nfe, async (c) =>
+          decidir(await autorizar(c, xml, true, trilha, env)),
+        );
+      } catch (e) {
+        // Quem lançou pode ser a consulta. O que decide é o envio: tentado, e provado que não saiu.
+        const causa = trilha.erro;
+        if (env?.liberar !== true || !semPapel || trilha.saiu || causa === undefined) throw e;
+        return { documento: 'nfe', tipo: 'pendente', id, motivo: 'sem-resposta', causa, naoSaiu: { causa } };
+      }
+      if (d.tipo !== 'pendente' || trilha.saiu || !semPapel) return d;
+      // A consulta recusada (108, 656) nada diz da nota. A que responde sem decidir pode estar falando de uma que existe.
+      if (d.motivo !== 'sem-resposta' && !(d.motivo === 'consulta-indefinida' && d.bruto?.tipo === 'recusado'))
+        return d;
+      return { ...d, naoSaiu: { causa: d.causa ?? trilha.erro } };
     },
   };
 }

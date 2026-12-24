@@ -15,7 +15,7 @@ import type { IdentidadeIcp } from '@sinete/cert';
 import type { Ambiente, Assinador, Logger, Relogio } from '@sinete/core';
 import { ErroDeConfiguracao, ehErroSinete, loggerSilencioso, relogioDoSistema, tpAmbDoAmbiente } from '@sinete/core';
 import type { CriarTransporteOpcoes, Transporte } from '@sinete/transport';
-import { criarTransporte, hostsDoAmbiente, politicaDeHostsPermitidos } from '@sinete/transport';
+import { criarTransporte, envioNaoSaiu, hostsDoAmbiente, politicaDeHostsPermitidos } from '@sinete/transport';
 import type { CertificadoAberto } from './certificado.ts';
 import { abrirCertificado } from './certificado.ts';
 import type { ContingenciaDoPerfil, ContingenciaOpcoes, MudancaContingencia } from './contingencia.ts';
@@ -23,10 +23,10 @@ import { criarContingencia } from './contingencia.ts';
 import { rejeicaoComBytes } from './cstat.ts';
 import { anotarBytes, anotarRecusa } from './descarte.ts';
 import type { Desfecho, DesfechoDecidido, DesfechoDoPerfil, SituacaoPosterior, TipoDocumento } from './desfecho.ts';
-import { destinoDosBytes } from './desfecho.ts';
+import { destinoDosBytes, semResposta } from './desfecho.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
 import { herdarMarca, JANELA_RECUSA_PENDENTE_MS, lerRecusa, resumo, sequenciaDeRecusas } from './recusa-pendente.ts';
-import type { EnvioOpcoes } from './sinal.ts';
+import type { EnvioDoPerfil, EnvioOpcoes } from './sinal.ts';
 import { conferirSinal } from './sinal.ts';
 import type { RegistroTransmissao, TransmissaoStore, Trava } from './store.ts';
 
@@ -93,7 +93,7 @@ export interface PerfilDocumento<Entrada, Cliente, P = unknown, B = unknown> {
    * O `podeImprimir` do `pendente` só vale com `modo` `primeiro` (`ouvirPrimeiroEnvio`): na retomada, o emissor
    * responde `false`.
    */
-  enviar(cliente: Cliente, xml: string, modo: ModoEnvio, opcoes?: EnvioOpcoes): Promise<DesfechoDoPerfil<P, B>>;
+  enviar(cliente: Cliente, xml: string, modo: ModoEnvio, opcoes?: EnvioDoPerfil): Promise<DesfechoDoPerfil<P, B>>;
 }
 
 /**
@@ -153,6 +153,17 @@ export interface TravaOpcoes {
 }
 
 export interface EmissorOpcoes<P = unknown, B = unknown> extends GuardaOpcoes<P, B> {
+  /**
+   * O que fazer com a nota quando há prova de que nada dela saiu (sem DNS, conexão recusada, queda antes do fim do
+   * handshake, servidor não confiável).
+   * - `manter` (padrão): `pendente`, com os bytes no store, e a retomada a envia. O servidor não confiável lança.
+   * - `liberar`: `nao-enviado`, com os bytes apagados e o número livre, para emitir de novo com a hora certa. Ninguém
+   *   envia a nota sozinho.
+   *
+   * Só na NF-e e na NFC-e, só no `emitir` que gravou os bytes, com o transporte de Node e Bun e certificado A1, e nunca
+   * na emissão que pode já estar impressa (off-line, formulário de segurança, EPEC). Fora disso, vale `manter`.
+   */
+  readonly semEnvio?: 'manter' | 'liberar';
   /** PFX do certificado A1 (e-CNPJ ou e-CPF), com `senha`. Os bytes não ficam guardados depois de abertos. */
   readonly pfx?: Uint8Array;
   readonly senha?: string;
@@ -319,6 +330,9 @@ function conferirOpcoes(opcoes: EmissorOpcoes<never, never>): { prazoMs: number;
       'store é obrigatório: os bytes assinados são gravados antes do envio (TransmissaoStore)',
     );
   }
+  if (opcoes.semEnvio !== undefined && opcoes.semEnvio !== 'manter' && opcoes.semEnvio !== 'liberar') {
+    throw new ErroDeConfiguracao(`semEnvio inválido: ${String(opcoes.semEnvio)}; use 'manter' ou 'liberar'`);
+  }
   if (opcoes.aoDecidir !== undefined && typeof opcoes.aoDecidir !== 'function') {
     throw new ErroDeConfiguracao('aoDecidir precisa ser uma função');
   }
@@ -336,6 +350,12 @@ function conferirOpcoes(opcoes: EmissorOpcoes<never, never>): { prazoMs: number;
     throw new ErroDeConfiguracao(`renovação da trava inválida: ${renovarACadaMs} (precisa ficar entre 0 e o prazo)`);
   }
   return { prazoMs, renovarACadaMs };
+}
+
+/** O `pendente` do perfil como sai ao chamador: `podeImprimir` sempre presente, e sem o `naoSaiu`, que é interno. */
+function pendente<P, B>(d: Extract<DesfechoDoPerfil<P, B>, { tipo: 'pendente' }>, modo: ModoEnvio): Desfecho<P, B> {
+  const { naoSaiu: _interno, ...resto } = d;
+  return { ...resto, podeImprimir: modo === 'primeiro' && d.podeImprimir === true };
 }
 
 /** O autorizado com `situacaoAtual`, como divergente (opção `situacaoPosterior: 'divergente'`). */
@@ -450,7 +470,7 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
           // Só a trava ainda nossa prova que a falta dos bytes é deste descarte: sem ela, outro processo pode ter
           // assumido, autorizado e concluído.
           if (!ehErroSinete(e, 'trava_perdida')) {
-            anotarRecusa(e, d);
+            if (d.tipo === 'recusado') anotarRecusa(e, d);
             try {
               if (await store.renovar(trava, prazoMs))
                 anotarBytes(d, (await store.ler(perfil.tipo, registro.ref)) === undefined);
@@ -649,21 +669,23 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         // Os ganchos acima esperam o banco e o integrador: abortado neles, o envio não começa.
         conferirSinal(signal, onde);
       }
-      const doPerfil = await perfil.enviar(
-        cliente(),
-        registro.xml,
-        modo,
-        signal === undefined ? undefined : { signal },
-      );
-      let d: Desfecho<P, B> =
-        doPerfil.tipo === 'pendente'
-          ? { ...doPerfil, podeImprimir: modo === 'primeiro' && doPerfil.podeImprimir === true }
-          : doPerfil;
-      // O abort do chamador não é falha do autorizador: não conta para a contingência automática.
-      if (!(signal?.aborted === true && d.tipo === 'pendente' && d.motivo === 'sem-resposta')) {
+      const doPerfil = await perfil.enviar(cliente(), registro.xml, modo, {
+        naoSaiu: (e: unknown): boolean => transport !== undefined && envioNaoSaiu(e, transport),
+        liberar: opcoes.semEnvio === 'liberar',
+        ...(signal === undefined ? {} : { signal }),
+      });
+      let d: Desfecho<P, B> = doPerfil.tipo === 'pendente' ? pendente(doPerfil, modo) : doPerfil;
+      // O abort do chamador e o servidor não confiável não são falha do autorizador: não contam para a contingência
+      // automática.
+      const alheia =
+        signal?.aborted === true || (d.tipo === 'pendente' && d.causa !== undefined && !semResposta(d.causa));
+      if (!(alheia && d.tipo === 'pendente' && d.motivo === 'sem-resposta')) {
         await contingencia?.depoisDoEnvio(registro.xml, d as Desfecho, ctx, signal);
       }
       if (opcoes.situacaoPosterior === 'divergente') d = comoDivergente(d);
+      // Os bytes nasceram nesta chamada, a trava ficou com ela, e o `descartar` confere que ainda está.
+      if (opcoes.semEnvio === 'liberar' && modo === 'primeiro' && doPerfil.tipo === 'pendente' && doPerfil.naoSaiu)
+        d = { documento: perfil.tipo, tipo: 'nao-enviado', id: doPerfil.id, causa: doPerfil.naoSaiu.causa };
       return await aplicarEResponder(trava, registro, d, guarda.aoDecidir);
     } finally {
       parar();

@@ -64,6 +64,7 @@ export {
   ErroTransporte,
   ErroTransporteNaoSuportado,
   envelopeSoap12,
+  envioNaoSaiu,
   erroHttp403,
   hostsDoAmbiente,
   identidadePem,
@@ -87,6 +88,7 @@ export {
   todasAsPoliticas,
   todosOsEndpoints,
   urlsConsultaNfce,
+  vincularRepasse,
 } from './index.ts';
 export type { TransporteNodeOpcoes } from './transport.node.ts';
 export { conferirCertificadoLocal, criarTransporteNode } from './transport.node.ts';
