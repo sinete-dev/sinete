@@ -670,8 +670,9 @@ export interface ClienteNfe {
   /** Cancela um evento da reforma tributária (110001, NT 2026.011), na SVRS. Quem cancela é o autor do evento. */
   cancelarEvento(p: CancelamentoDeEventoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
   /**
-   * Inutiliza uma faixa de números no autorizador normal da UF. AC, BA e SP desligaram o serviço em 11/11/2026: a partir
-   * daí, lança `ErroServicoNaoOferecido` sem enviar (NT 2023.002 v1.02, itens 2.5 e 5.1).
+   * Inutiliza uma faixa de números no autorizador normal da UF. AC e BA desligaram o serviço em 11/11/2026: a partir
+   * daí, lança `ErroServicoNaoOferecido` sem enviar (NT 2023.002 v1.02, itens 2.5 e 5.1). Em SP o pedido sai: a SEFAZ-SP
+   * mantém o serviço até março de 2027.
    */
   inutilizar(p: InutilizacaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoInutilizacao>;
   consultarCadastro(p: CadastroPedido, opcoes?: EnvioOpcoes): Promise<ResultadoSefaz<Cadastro, never>>;
