@@ -95,7 +95,7 @@ import {
   urlsNfce,
 } from './nfce.ts';
 import { conferirOrigemIbsCbs, devolveOperacao, podeSeguirOrigem } from './origem.ts';
-import { camposForaDoPl, escolherPl, tipoDoImposto } from './pl.ts';
+import { aceitaCampo, camposForaDoPl, escolherPl, tipoDoImposto } from './pl.ts';
 import { referencias } from './referencias.ts';
 import {
   cfopDeDevolucao,
@@ -108,6 +108,7 @@ import {
   notaDeDebitoBloqueada,
   vencimentos,
 } from './rejeicoes.ts';
+import { conferirRegime } from './simples.ts';
 import { conferirTextosDaEntrada, textoXmlValido } from './textos.ts';
 import { buildIcmsUfDest, buildIi, buildIpi, buildIssqn, buildPisCofins, buildPisCofinsSt } from './tributos.ts';
 import type { Familia } from './values.ts';
@@ -267,6 +268,19 @@ export interface AvisoNfe {
    * de IBS e CBS são as do fato gerador e do regime de quem emite, e podem não ser as da operação original. Com grupo
    * pronto, as alíquotas são as informadas, mas a soma dos tributos no `vItem` e no `vNFTot` segue a data e o regime de
    * quem emite: o aviso vem também no complemento e nas outras notas que aceitam `origemIbsCbs`.
+   *
+   * `regime_ibs_cbs_divergente`: os grupos de IBS e CBS, ou a combinação de `CRT` e `tpRegimeIBSCBS`, não são os do regime
+   * do emitente (NT 2026.005, itens 2.1 e 2.3). Com fato gerador a partir de 01/03/2027, a montagem recusa a nota.
+   *
+   * `simples_origem_divergente`: devolução ou retorno de uma venda do próprio emitente, de 01/03/2027 em diante, com grupos
+   * que não são os do regime dele. A nota repete os grupos da venda (NT 2026.005, item 2.4), e com a classificação comum
+   * ela creditaria ao comprador um tributo que a venda não cobrou.
+   *
+   * `simples_sem_grupo`: a partir de 01/03/2027, item sem tributação e sem o `gTribSN` que a tabela do regime pede. Nenhuma
+   * regra da SEFAZ confere essa falta.
+   *
+   * `simples_sem_atividade`: a partir de 01/03/2027, item do optante do Simples Nacional, ou de quem tem a opção pendente,
+   * sem `cAtivSN` (NT 2026.005, item 2.2).
    */
   readonly code:
     | 'icms_sem_ibs_cbs'
@@ -275,7 +289,11 @@ export interface AvisoNfe {
     | 'icms_com_ibs_deduzido'
     | 'credito_presumido_a_conferir'
     | 'cobranca_difere_do_total'
-    | 'devolucao_sem_origem';
+    | 'devolucao_sem_origem'
+    | 'regime_ibs_cbs_divergente'
+    | 'simples_origem_divergente'
+    | 'simples_sem_grupo'
+    | 'simples_sem_atividade';
   readonly mensagem: string;
   /** Números dos itens (`nItem`). Vazio quando o aviso é da nota inteira. */
   readonly itens: readonly number[];
@@ -1361,6 +1379,17 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   const gruposIbsCbs = itens
     .map((m) => (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS)
     .filter((g): g is TTribNFe => g !== undefined);
+  // Sem o gTribSN no PL, o item 2.3 da NT 2026.005 ainda não vale.
+  const avisosDoRegime = aceitaCampo(tipoIbsCbs, 'gTribSN')
+    ? conferirRegime(
+        entrada,
+        {
+          grupos: itens.map((m) => (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS),
+          diaDoFato,
+        },
+        issues,
+      )
+    : [];
   // Grupo pronto, calculadora de fora ou alíquota informada: com as do outro regime, o total sairia sem o tributo destacado.
   // A nota que pode repetir as alíquotas da origem e não a informa só é acusada com a CBS de 2027 num regime que não soma.
   const semSaberDaOrigem = origem === undefined && podeSeguirOrigem(entrada);
@@ -1381,8 +1410,8 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
           }, ou faça a calculadora seguir nota.regimeDaVirada`,
         );
     });
-    if (!issues.empty) return { ok: false, ocorrencias: issues.classificadas };
   }
+  if (!issues.empty) return { ok: false, ocorrencias: issues.classificadas };
   let vNFTot = Decimal.ZERO;
   // Itens com IBS e CBS em que o sinete calculou a base do ICMS próprio: só neles a opção tem efeito.
   const comBaseCalculada: ItemMontado[] = [];
@@ -1412,7 +1441,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     }
   }
   const nItemDe = (m: ItemMontado): number => Number(m.det.nItem);
-  const avisos: AvisoNfe[] = [];
+  const avisos: AvisoNfe[] = [...avisosDoRegime];
   if (opcoes.ibsCbsNaBaseDoIcms === undefined && comBaseCalculada.length > 0)
     avisos.push({
       code: 'icms_sem_ibs_cbs',

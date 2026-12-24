@@ -1,0 +1,205 @@
+/**
+ * Grupos de IBS e CBS contra o regime do emitente (NT 2026.005 v1.01, itens 2.1 a 2.4). As NTs da NF-e não têm rejeição
+ * para o grupo errado, só para a soma do total: sem esta conferência, a nota sairia com o tributo errado cobrado do
+ * comprador. A tabela por regime é a do `@sinete/ibs-cbs`.
+ */
+import type { GruposDoRegime } from '@sinete/ibs-cbs/validar';
+import { gruposDoRegime, itemTributado, SIMPLES_OBRIGATORIO_DESDE } from '@sinete/ibs-cbs/validar';
+import type { TTribNFe } from '@sinete/schemas/nfe/PL_010i';
+import { Decimal } from '../decimal.ts';
+import type { CodigoOcorrenciaNfe, Issues } from '../issues.ts';
+import type { DadosNfe, DfeReferenciado } from '../model.ts';
+import type { AvisoNfe } from './build.ts';
+import { emitenteDaChave, lerSigilosa, raiz, serieAvulsa } from './chaves.ts';
+import { devolveOperacao } from './origem.ts';
+
+const FONTE = 'NT 2026.005, item 2.3';
+
+interface Problema {
+  readonly caminho: string;
+  readonly code: CodigoOcorrenciaNfe;
+  readonly mensagem: string;
+  /** Ausente quando o problema é do emitente. */
+  readonly nItem?: number;
+}
+
+const cbsNaoZero = (g: NonNullable<TTribNFe['gIBSCBS']>): boolean =>
+  [g.gCBS.pCBS, g.gCBS.vCBS].some((v) => !Decimal.of(v).isZero());
+
+/** Pela CST, e não só pelo grupo: o grupo pronto pode vir sem o `gIBSCBSMono`. */
+const monofasica = (g: TTribNFe): boolean => g.CST === '620' || g.gIBSCBSMono !== undefined;
+
+/** O que o grupo do item tem a mais ou a menos para o regime. */
+function problemasDoItem(
+  g: TTribNFe,
+  regime: GruposDoRegime,
+  { ib, pronto, tributado }: { readonly ib: string; readonly pronto: boolean; readonly tributado: boolean },
+): Omit<Problema, 'nItem'>[] {
+  // No item classificado, quem monta os grupos é a calculadora: a causa é a classificação, e não um campo do grupo.
+  const em = (campo: string): string => (pronto ? `${ib}.grupo.${campo}` : `${ib}.classificacao`);
+  const falta = (campo: string, mensagem: string): Omit<Problema, 'nItem'> => ({
+    caminho: em(campo),
+    code: 'campo_obrigatorio',
+    mensagem: `${mensagem} (${FONTE})`,
+  });
+  const sobra = (campo: string, mensagem: string): Omit<Problema, 'nItem'> => ({
+    caminho: em(campo),
+    code: 'combinacao_invalida',
+    mensagem: `${mensagem} (${FONTE})`,
+  });
+  if (!regime.IBSCBS)
+    return [
+      { caminho: ib, code: 'combinacao_invalida', mensagem: `o MEI (CRT 4) não informa o grupo IBSCBS (${FONTE})` },
+    ];
+  if (monofasica(g)) return g.gTribSN === undefined ? [] : [sobra('gTribSN', 'a CST 620 não leva o gTribSN')];
+  if (regime.gTribSN.length === 0)
+    return g.gTribSN === undefined ? [] : [sobra('gTribSN', 'o regime do emitente não leva o gTribSN')];
+
+  const problemas: Omit<Problema, 'nItem'>[] = [];
+  if (g.gTribSN === undefined) {
+    // No item sem tributação, a falta é só aviso (`semGrupo`).
+    if (g.gIBSCBS === undefined && !tributado) return [];
+    const efeito =
+      g.gIBSCBS === undefined
+        ? 'sem a tributação'
+        : `com a tributação regular${regime.gIBSCBS && !regime.cbsZerada ? ' só' : ', cobrada do comprador'}`;
+    problemas.push(
+      falta(
+        'gTribSN',
+        `o regime do emitente exige o gTribSN com ${regime.gTribSN.join(' e ')}, a parcela paga pelo Simples Nacional; sem ele, o item sai ${efeito}. Informe o grupo já calculado em ibsCbs.grupo`,
+      ),
+    );
+    if (!pronto) return problemas;
+  } else {
+    for (const nome of ['gIBSSN', 'gCBSSN'] as const) {
+      const exige = regime.gTribSN.includes(nome);
+      const veio = g.gTribSN[nome] !== undefined;
+      if (exige && !veio) problemas.push(falta(`gTribSN.${nome}`, `o regime do emitente exige o ${nome}`));
+      if (!exige && veio) problemas.push(sobra(`gTribSN.${nome}`, `o regime do emitente não leva o ${nome}`));
+    }
+  }
+  if (g.gIBSCBS === undefined) {
+    if (regime.gIBSCBS && tributado)
+      problemas.push(
+        falta(
+          'gIBSCBS',
+          `o regime do emitente leva o gIBSCBS junto com o gTribSN${regime.cbsZerada ? ', com a CBS de alíquota zero' : ''}: sem ele, o total da nota sai menor`,
+        ),
+      );
+  } else {
+    if (!regime.gIBSCBS)
+      problemas.push(sobra('gIBSCBS', 'o Simples Nacional sem o regime regular (CRT 1) não leva o gIBSCBS'));
+    else if (regime.cbsZerada && cbsNaoZero(g.gIBSCBS))
+      problemas.push(sobra('gIBSCBS.gCBS', 'no CRT 2 sem o regime regular, a CBS do gIBSCBS tem alíquota zero'));
+  }
+  return problemas;
+}
+
+/** A CST sem tributação não leva grupo de valor nenhum: a tabela 2.3 pede o gTribSN mesmo nela. */
+const semGrupo = (g: TTribNFe, regime: GruposDoRegime): boolean =>
+  regime.gTribSN.length > 0 &&
+  !monofasica(g) &&
+  [g.gTribSN, g.gIBSCBS, g.gTransfCred, g.gAjusteCompet, g.gCredPresIBSZFM].every((x) => x === undefined);
+
+/** O item referencia, nele ou no cabeçalho, uma nota do próprio emitente: a devolução desfaz a venda dele. */
+function desfazVendaPropria(entrada: DadosNfe, n: number): boolean {
+  const proprio = raiz(entrada.emitente.CNPJ ?? entrada.emitente.CPF ?? '');
+  const doItem = [entrada.itens[n]?.DFeReferenciado ?? []].flat() as DfeReferenciado[];
+  const emitentes = [
+    ...doItem.map((r) => emitenteDaChave(r.chaveAcesso)),
+    ...(entrada.referenciadas ?? []).map((r) => {
+      if ('refNFe' in r) return emitenteDaChave(r.refNFe);
+      const sigilosa = 'refNFeSig' in r ? lerSigilosa(r.refNFeSig) : undefined;
+      return sigilosa && !serieAvulsa(sigilosa.serie) ? raiz(sigilosa.chave.slice(6, 20)) : undefined;
+    }),
+  ];
+  return emitentes.includes(proprio);
+}
+
+/** Um aviso por mensagem, com todos os itens dela. */
+function avisosPorMensagem(problemas: readonly Problema[], code: AvisoNfe['code'], final: string): AvisoNfe[] {
+  const itens = new Map<string, number[]>();
+  for (const { mensagem, nItem } of problemas)
+    itens.set(mensagem, [...(itens.get(mensagem) ?? []), ...(nItem === undefined ? [] : [nItem])]);
+  return [...itens].map(([mensagem, nItens]) => ({ code, mensagem: `${mensagem}. ${final}`, itens: nItens }));
+}
+
+export interface ContextoDoRegime {
+  /** O grupo `IBSCBS` de cada item, na ordem da nota. */
+  readonly grupos: readonly (TTribNFe | undefined)[];
+  /** Dia do fato gerador, `AAAA-MM-DD`, o mesmo que decide se IBS e CBS somam no total. */
+  readonly diaDoFato: string;
+}
+
+/**
+ * Confere a combinação de `CRT` e `tpRegimeIBSCBS` e os grupos de cada item. A partir de 01/03/2027, o que não cabe no
+ * regime vira ocorrência; antes, aviso. Na devolução e no retorno por recusa, os grupos repetem os da nota referenciada
+ * (item 2.4) e não são recusados pelo regime de quem emite. Se ela é do próprio emitente, a diferença vira aviso. Se é de
+ * outro, o regime não está na nota, e quem o confere é quem integra.
+ */
+export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: ContextoDoRegime, issues: Issues): AvisoNfe[] {
+  const { CRT, tpRegimeIBSCBS } = entrada.emitente;
+  const regime = gruposDoRegime(CRT, tpRegimeIBSCBS);
+  const obrigatorio = diaDoFato >= SIMPLES_OBRIGATORIO_DESDE;
+  const problemas: Problema[] = [];
+  const daOrigem: Problema[] = [];
+  const itensSemGrupo: number[] = [];
+  if (regime === undefined) {
+    const aceito =
+      CRT === '4'
+        ? 'o MEI não informa tpRegimeIBSCBS'
+        : `com CRT ${CRT}, tpRegimeIBSCBS é ${CRT === '3' ? '2, 3 ou 4' : '1'}, ou não vai`;
+    problemas.push({
+      caminho: 'emitente.tpRegimeIBSCBS',
+      code: 'combinacao_invalida',
+      mensagem: `${aceito} (NT 2026.005, item 2.1)`,
+    });
+  } else {
+    const devolve = devolveOperacao(entrada);
+    grupos.forEach((g, n) => {
+      if (g === undefined || (devolve && !desfazVendaPropria(entrada, n))) return;
+      const pronto = entrada.itens[n]?.impostos.ibsCbs?.grupo !== undefined;
+      const tributado = itemTributado(g.CST, entrada.tpNFDebito);
+      for (const p of problemasDoItem(g, regime, { ib: `itens[${n}].impostos.ibsCbs`, pronto, tributado }))
+        (devolve ? daOrigem : problemas).push({ ...p, nItem: n + 1 });
+      if (!devolve && !tributado && semGrupo(g, regime)) itensSemGrupo.push(n + 1);
+    });
+  }
+  if (obrigatorio) {
+    for (const p of problemas) issues.add(p.caminho, p.code, p.mensagem);
+    const semAtividade = regime?.cAtivSN
+      ? entrada.itens.flatMap((it, n) => (it.produto.cAtivSN === undefined ? [n + 1] : []))
+      : [];
+    return [
+      ...avisosPorMensagem(
+        daOrigem,
+        'simples_origem_divergente',
+        'A nota desfaz uma venda do próprio emitente e tem de repetir os grupos dela (item 2.4): confira se a venda saiu no regime informado aqui',
+      ),
+      ...(itensSemGrupo.length === 0
+        ? []
+        : [
+            {
+              code: 'simples_sem_grupo' as const,
+              mensagem: `item sem tributação e sem o gTribSN: a tabela da ${FONTE}, pede o grupo sem abrir exceção, e nenhuma regra da SEFAZ o confere; confirme com a contabilidade`,
+              itens: itensSemGrupo,
+            },
+          ]),
+      ...(semAtividade.length === 0
+        ? []
+        : [
+            {
+              code: 'simples_sem_atividade' as const,
+              mensagem:
+                'item sem a atividade do Simples Nacional: informe produto.cAtivSN (NT 2026.005, item 2.2); 90 é a das operações não tributáveis',
+              itens: semAtividade,
+            },
+          ]),
+    ];
+  }
+  return avisosPorMensagem(
+    problemas,
+    'regime_ibs_cbs_divergente',
+    'Com fato gerador a partir de 01/03/2027, a montagem recusa a nota',
+  );
+}

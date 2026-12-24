@@ -34,7 +34,9 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `enteDe`: Ente equivalente para a redistribuição. `enteDe(tp: TpEnteGov): Ente`
 - `exigirAliquota`: Valor da alíquota, ou `ErroAliquotaDesconhecida` quando ela ainda não existe. `exigirAliquota(aliquota: Aliquota, data: DataIso): string`
 - `formasDaMonofasia`: Forma de cada tributo monofásico numa nota emitida no dia (NT 2025.002, UB85a-10): em 2026 os dois são ad valorem; em 2027 e 2028 a CBS é ad rem; de 2029 em diante, os dois. De 01/01 a 28/02/2027 vale o `regimeDaVirada` (padrão `'2026'`): com a CBS de 2026, ela segue ad valorem. `formasDaMonofasia(emissao: DataIso, regimeDaVirada?: RegimeDaVirada): FormasDaMonofasia`
+- `gruposDoRegime`: Os grupos do regime, pelo `CRT` e pelo `tpRegimeIBSCBS` do emitente. `undefined` quando a NT não prevê a combinação. Não vale para a CST 620 nem para a devolução e o retorno por recusa, que repetem o item da nota referenciada. `gruposDoRegime(CRT: string, tpRegimeIBSCBS?: string): GruposDoRegime | undefined`
 - `idDaPergunta`: Id estável da pergunta de classificação de um item. `idDaPergunta(n: number): string`
+- `itemTributado`: O item tem tributação a informar: a CST exige o `gIBSCBS`, e a nota não é de perda em estoque (`tpNFDebito` 07). No regime sem o `gIBSCBS`, é o item que não pode ficar sem o `gTribSN`. `itemTributado(CST: string, tpNFDebito?: string): boolean`
 - `misturaObrigatoria`: Percentual obrigatório de etanol anidro do produto no dia, pela tabela da IT 2025.004 (`pBioObrig`). `undefined` para o produto que não está na tabela, que só tem gasolinas, e para dia anterior a ela. `misturaObrigatoria(cProdANP: string, dia: DataIso): string | undefined`
 - `paraClassificado`: Monta a entrada do `@sinete/ibs-cbs/calcular`. Falha se algum item ficou sem decisão. `paraClassificado(det: Determinacao, op: EntradaDaOperacao, item: (n: number, candidato: Candidato) => EntradaDoItem): OperacaoClassificada`
 - `paraPercentual`: Fração (`0.009`) para percentual (`0.9`), sem arredondar (`movePointRight(2)`). `paraPercentual(fracao: Decimal): Decimal`
@@ -103,6 +105,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `GMono`: Totais da monofasia (`gMono`, W57). Membros: `vIBSMono`, `vCBSMono`, `vIBSMonoReten`, `vCBSMonoReten`, `vIBSMonoRet`, `vCBSMonoRet`.
 - `GRed`: Membros: `pRedAliq`, `pAliqEfet`.
 - `GRedBC`: Membros: `vRedBCIBS`, `vRedBCCBS`.
+- `GruposDoRegime`: O que o item da NF-e ou da NFC-e leva no regime do emitente. Fontes em `data/simples.json`. Membros: `IBSCBS`, `cAtivSN`, `gIBSCBS`, `cbsZerada`, `gTribSN`.
 - `GTribCompraGov`: Membros: `pAliqIBSUF`, `vTribIBSUF`, `pAliqIBSMun`, `vTribIBSMun`, `pAliqCBS`, `vTribCBS`.
 - `GTribRegular`: Membros: `CSTReg`, `cClassTribReg`, `pAliqEfetRegIBSUF`, `vTribRegIBSUF`, `pAliqEfetRegIBSMun`, `vTribRegIBSMun`, `pAliqEfetRegCBS`, `vTribRegCBS`.
 - `IBSCBS`: Grupo `IBSCBS` do item. Os grupos de escolha exclusiva (UB14k) seguem os indicadores da CST. Membros: `CST`, `cClassTrib`, `gIBSCBS`, `gIBSCBSMono`, `gTransfCred`, `gAjusteCompet`, `gEstornoCred`, `gCredPresOper`, `gCredPresIBSZFM`.
@@ -173,6 +176,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `REGRAS`: `REGRAS: readonly Regra[]`
 - `REGRAS_LEGAIS`: `REGRAS_LEGAIS: readonly RegraLegal[]`
 - `RESOLVEDORES_PADRAO`: `RESOLVEDORES_PADRAO: readonly Resolvedor[]`
+- `SIMPLES_OBRIGATORIO_DESDE`: Primeiro dia da emissão obrigatória com IBS e CBS para o optante do Simples Nacional fora do regime regular. `SIMPLES_OBRIGATORIO_DESDE: string`
 - `TABELA_ALIQUOTAS`: A tabela embarcada nesta versão do pacote. `TABELA_ALIQUOTAS: TabelaDeAliquotas`
 - `TABELAS_NT`: Tabelas da NT embarcadas neste pacote. `TABELAS_NT: TabelasNt`
 - `TRIBUTOS_DAS_ALIQUOTAS`: `TRIBUTOS_DAS_ALIQUOTAS: readonly TributoDaAliquota[]`
@@ -324,6 +328,8 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 
 - `ativa`: A regra está implantada para o documento na data de emissão e no ambiente, e a NT ainda não a removeu. `ativa(regra: DescricaoDaRegra, documento: DocumentoDasRegras, ambiente: Ambiente, emissao: string): boolean`
 - `documentoDoRoc`: Documento para `validar` a partir do `Roc` do motor, com os campos de identificação que o `Roc` não tem. `documentoDoRoc(roc: Roc, identificacao: Omit<DocumentoDasRegras, 'itens' | 'IBSCBSTot' | 'gCompraGov'> & { readonly itens?: readonly Omit<DocumentoDasRegras['itens'][number], 'IBSCBS'>[]; }): DocumentoDasRegras`
+- `gruposDoRegime`: Os grupos do regime, pelo `CRT` e pelo `tpRegimeIBSCBS` do emitente. `undefined` quando a NT não prevê a combinação. Não vale para a CST 620 nem para a devolução e o retorno por recusa, que repetem o item da nota referenciada. `gruposDoRegime(CRT: string, tpRegimeIBSCBS?: string): GruposDoRegime | undefined`
+- `itemTributado`: O item tem tributação a informar: a CST exige o `gIBSCBS`, e a nota não é de perda em estoque (`tpNFDebito` 07). No regime sem o `gIBSCBS`, é o item que não pode ficar sem o `gTribSN`. `itemTributado(CST: string, tpNFDebito?: string): boolean`
 - `misturaObrigatoria`: Percentual obrigatório de etanol anidro do produto no dia, pela tabela da IT 2025.004 (`pBioObrig`). `undefined` para o produto que não está na tabela, que só tem gasolinas, e para dia anterior a ela. `misturaObrigatoria(cProdANP: string, dia: DataIso): string | undefined`
 - `validar`: `validar(documento: DocumentoDasRegras, opcoes: ValidarOpcoes): RelatorioDeValidacao`
 
@@ -333,6 +339,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 - `ContextoDaRegra`: Contexto de uma validação. Membros: `documento`, `conteudo`, `emissao`, `ambiente`, `ignorarAtivacao`, `aliquotas`, `regimeDaVirada`, `dataDoFato`.
 - `DescricaoDaRegra`: Membros: `id`, `cStat`, `titulo`, `modelos`, `ativacao`, `fonte`, `nota`.
 - `DocumentoDasRegras`: Membros: `modelo`, `crt`, `finNFe`, `tpRegimeIBSCBS`, `ISUFEmit`, `tpNFDebito`, `tpNFCredito`, `emissaoReferenciada`, `munEmitente`, `munDestinatario`, `gCompraGov`, `itens`, `IBSCBSTot`.
+- `GruposDoRegime`: O que o item da NF-e ou da NFC-e leva no regime do emitente. Fontes em `data/simples.json`. Membros: `IBSCBS`, `cAtivSN`, `gIBSCBS`, `cbsZerada`, `gTribSN`.
 - `ItemDasRegras`: Membros: `nItem`, `IBSCBS`, `ncm`, `vProd`, `combustivelMonofasico`, `qTrib`, `combustivel`, `bemMovelUsado`, `bemDeCapital`.
 - `NaoImplementada`: Regra da NT que este pacote não confere, com o motivo. Membros: `id`, `motivo`.
 - `Regra` (estende `DescricaoDaRegra`): Membros: `conferir()`.
@@ -352,6 +359,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 
 - `NAO_IMPLEMENTADAS`: Regras da NT que este pacote ainda não confere, com o motivo. `NAO_IMPLEMENTADAS: readonly NaoImplementada[]`
 - `REGRAS`: `REGRAS: readonly Regra[]`
+- `SIMPLES_OBRIGATORIO_DESDE`: Primeiro dia da emissão obrigatória com IBS e CBS para o optante do Simples Nacional fora do regime regular. `SIMPLES_OBRIGATORIO_DESDE: string`
 - `TABELAS_NT`: Tabelas da NT embarcadas neste pacote. `TABELAS_NT: TabelasNt`
 
 ## `@sinete/ibs-cbs/determinar`

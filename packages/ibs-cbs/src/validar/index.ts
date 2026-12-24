@@ -8,6 +8,8 @@
 
 export type { ContextoDaRegra, Regra, Relatar } from './rules.ts';
 export { misturaObrigatoria, NAO_IMPLEMENTADAS, REGRAS, TABELAS_NT } from './rules.ts';
+export type { GruposDoRegime } from './simples.ts';
+export { gruposDoRegime, itemTributado, SIMPLES_OBRIGATORIO_DESDE } from './simples.ts';
 export type {
   Ambiente,
   Ativacao,
