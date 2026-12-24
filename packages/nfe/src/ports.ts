@@ -99,7 +99,8 @@ export interface PedidoIbsCbsNota {
   readonly tpNFCredito?: string;
   /**
    * Emissão da NF-e ou NFC-e referenciada mais antiga, no cabeçalho ou nos itens. A chave só traz o ano e o mês, então o dia
-   * é sempre 1. Decide se a devolução e o complemento seguem as regras de antes de 2027.
+   * é sempre 1. Decide se a devolução e o complemento seguem as regras de antes de 2027 e, na compra da União, se
+   * a CBS da nota de origem saiu somada (emissão a partir de 01/03/2027).
    */
   readonly emissaoReferenciada?: string;
   readonly indFinal: '0' | '1';

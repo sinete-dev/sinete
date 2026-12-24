@@ -43,12 +43,17 @@ function calcular(tpEnteGov: TpEnteGov, it: ItemClassificado, data = '2027-06-01
   return calcularEm(op, { dataset, aliquotas, data });
 }
 
-function conferir(roc: ReturnType<typeof calcular>, data = '2027-06-01'): RelatorioDeValidacao {
+function conferir(
+  roc: ReturnType<typeof calcular>,
+  data = '2027-06-01',
+  ignorarAtivacao = false,
+): RelatorioDeValidacao {
   return validar(documentoDoRoc(roc, { modelo: 55, crt: 3, finNFe: 1 }), {
     dataset,
     aliquotas,
     tempo: contextoDeTempo({ emissao: relogioFixo(`${data}T12:00:00-03:00`) }),
     ambiente: 'producao',
+    ignorarAtivacao,
   });
 }
 
@@ -85,13 +90,36 @@ describe('redistribuição na alíquota nominal', () => {
   ];
   for (const [nome, it] of itens) {
     test.each([1, 2, 3, 4, 5, 6] as const)(`${nome}: a nota passa pelas regras da NT, tpEnteGov %p`, (tp) => {
-      for (const data of ['2027-03-01', '2027-06-01', '2028-12-31']) {
+      for (const data of ['2027-01-15', '2027-02-28', '2027-03-01', '2027-06-01', '2028-12-31']) {
         const report = conferir(calcular(tp, it, data), data);
         expect(report.avaliadas).toContain('UB56-20');
         expect(report.violacoes).toEqual([]);
+        expect(conferir(calcular(tp, it, data), data, true).violacoes).toEqual([]);
       }
     });
   }
+
+  test('em janeiro e fevereiro de 2027, só a compra da União fica sem a soma', () => {
+    const nominais = (tp: 1 | 2 | 3 | 4) => {
+      const g = calcular(tp, item('000001', '1000.00'), '2027-01-15').itens[0]?.IBSCBS.gIBSCBS;
+      return [g?.gCBS.pCBS, g?.gIBSUF.pIBSUF, g?.gIBSMun.pIBSMun];
+    };
+    expect(nominais(1)).toEqual(['10.40', '0.05', '0.05']);
+    expect(nominais(2)).toEqual(['10.40', '0.10', '0.00']);
+    expect(nominais(3)).toEqual(['10.40', '0.10', '0.00']);
+    expect(nominais(4)).toEqual(['10.40', '0.00', '0.10']);
+  });
+
+  test('a UB56-20 recusa a soma na compra da União emitida até 28/02/2027, e a falta dela depois', () => {
+    const somada = calcular(1, item('000001', '1000.00'), '2027-03-01');
+    const separada = calcular(1, item('000001', '1000.00'), '2027-02-28');
+    const regras = (roc: ReturnType<typeof calcular>, data: string) =>
+      conferir(roc, data).violacoes.map((v) => v.regra);
+    expect(regras(separada, '2027-02-28')).toEqual([]);
+    expect(regras(somada, '2027-02-28')).toEqual(['UB56-20']);
+    expect(regras(somada, '2027-03-01')).toEqual([]);
+    expect(regras(separada, '2027-03-01')).toEqual(['UB56-20']);
+  });
 
   test('tributação regular: nominal zero e a redistribuição no gTribRegular', () => {
     const g = calcular(1, item('550001', '1000.00', { regular: { cst: '000', cClassTrib: '000001' } })).itens[0]?.IBSCBS
@@ -118,8 +146,10 @@ describe('redistribuição na alíquota nominal', () => {
     };
     expect(em(55, '2026-12-31')).toEqual(['10.40', '0.05', '0.50']);
     expect(em(57, '2026-12-31')).toEqual(['10.40', '0.05', '0.50']);
-    // A redistribuição acompanha a CBS de 2027 desde 01/01, no padrão.
-    expect(em(55, '2027-01-01')).toEqual(em(55, '2027-03-01'));
+    // NT 2025.002 v1.62: na compra da União, a soma só vai na nominal a partir de 01/03/2027.
+    expect(em(55, '2027-01-01')).toEqual(['10.40', '0.05', '0.50']);
+    expect(em(55, '2027-02-28')).toEqual(em(55, '2027-01-01'));
+    expect(em(55, '2027-03-01')).toEqual(['10.50', '0.00', '0.00']);
     expect(em(55, '2029-01-01')).toEqual(['10.40', '0.05', '0.00']);
   });
 });

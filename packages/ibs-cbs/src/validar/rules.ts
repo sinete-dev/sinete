@@ -12,7 +12,7 @@ import { dataDoRegime, PERIODO_DA_VIRADA, regimeNaData } from '@sinete/core';
 import type { ConteudoTributario, RegistroClassTrib, RegistroCst, RegistroTratamento } from '@sinete/ibs-cbs-dados';
 import type { ProvedorDeAliquotas } from '../aliquotas/index.ts';
 import monofasiaData from '../calcular/data/monofasia.json' with { type: 'json' };
-import { REDISTRIBUICAO_NA_NOMINAL } from '../calcular/govpurchase.ts';
+import { enteNaNominal, REDISTRIBUICAO_NA_NOMINAL } from '../calcular/govpurchase.ts';
 import type { DataIso, GCBS, GIBSCBSMono, GIBSMun, GIBSUF, GRed, IBSCBS } from '../calcular/index.ts';
 import { DECLARACAO_DE_PAGAMENTO, Decimal, enteDe } from '../calcular/index.ts';
 import { formaNoDia, valorMonofasico } from '../calcular/monofasia.ts';
@@ -499,6 +499,9 @@ function rateRuleCompraGov(id: string, cStat: string, e: EnteSpec, contratante: 
   return rule(id, cStat, `alíquota do ${e.label} na compra governamental de 2027 e 2028`, BOTH, (ctx, report) => {
     const ente = enteDaNominal(ctx);
     if (ente === undefined || rateRuleExempt161(ctx)) return;
+    // Antes de 01/03/2027 a UB56-20 pede a CBS da União sem a soma (v1.62). Pedir aqui o IBS zerado não deixaria alíquota
+    // que passe nas três, e nenhuma nota desse período alcança a ativação destas duas.
+    if (ente === 'uniao' && !enteNaNominal(1, ctx.emissao)) return;
     const row = rateByYear(anoDoRegime(ctx, 'IBS'));
     const vigente = ente === contratante ? dec(row?.pIBSUF).add(dec(row?.pIBSMun)) : ZERO;
     withIbscbs(ctx, (it, ib, r) => {
@@ -990,8 +993,10 @@ export const REGRAS: readonly Regra[] = [
       if (sublimiteSemRegimeRegular(ctx)) return;
       const rate = ctx.aliquotas.referencia(dataDaAliquota(ctx, 'CBS'), '2027').CBS;
       if (rate.valor === null) return;
-      // Exceção 6 (v1.61): na compra da União, a CBS leva também as alíquotas do IBS dos dois entes.
-      const ano = enteDaNominal(ctx) === 'uniao' ? rateByYear(anoDoRegime(ctx, 'IBS')) : undefined;
+      // Exceção 6 (v1.62): na compra da União emitida a partir de 01/03/2027, a CBS leva também as alíquotas do IBS dos
+      // dois entes.
+      const somada = enteDaNominal(ctx) === 'uniao' && enteNaNominal(1, ctx.emissao);
+      const ano = somada ? rateByYear(anoDoRegime(ctx, 'IBS')) : undefined;
       const vigente = dec(rate.valor).add(dec(ano?.pIBSUF)).add(dec(ano?.pIBSMun));
       withIbscbs(ctx, (it, ib, r) => {
         const g = ib.gIBSCBS?.gCBS;

@@ -32,6 +32,7 @@ import { calcular, ErroClassificacao, ErroRegimeNaoSuportado } from '@sinete/ibs
 import type { Regra } from '@sinete/ibs-cbs/validar';
 import { documentoDoRoc, validar } from '@sinete/ibs-cbs/validar';
 import type { DatasetIbsCbs } from '@sinete/ibs-cbs-dados';
+import { podeSeguirOrigem } from './build/origem.ts';
 import { Decimal } from './decimal.ts';
 import type { ApuracaoIbsCbs } from './model.ts';
 import type {
@@ -391,6 +392,15 @@ function calcularCom(
     itens: classificados,
   };
   const time = contextoDeTempo({ emissao: relogioFixo(nota.emissao), fatoGerador: relogioFixo(nota.fatoGerador) });
+  // A nota que segue a de origem repete as alíquotas dela. Na compra da União elas dependem do mês da emissão da origem,
+  // que vem da chave referenciada. Sem a chave, vale o dia do fato gerador.
+  const origem = nota.emissaoReferenciada;
+  const tempoDoCalculo = podeSeguirOrigem(nota)
+    ? contextoDeTempo({
+        emissao: origem === undefined ? time.fatoGerador : relogioFixo(`${origem}T12:00:00-03:00`),
+        fatoGerador: time.fatoGerador,
+      })
+    : time;
   // O regime é da nota, não da calculadora: o total, o pagamento e as regras seguem o mesmo valor.
   const virada = nota.regimeDaVirada === undefined ? {} : { regimeDaVirada: nota.regimeDaVirada };
   const deslocamentoMin = nota.deslocamentoMin ?? options.deslocamentoMin;
@@ -399,7 +409,7 @@ function calcularCom(
     calcular(o, {
       dataset,
       aliquotas: rates,
-      tempo: time,
+      tempo: tempoDoCalculo,
       ...virada,
       ...fuso,
     });
