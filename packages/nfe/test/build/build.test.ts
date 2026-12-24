@@ -999,6 +999,7 @@ describe('montarNfe: transporte, cobrança, pagamento e informações adicionais
     expect(await doPagamento(com('  '))).toEqual(esperado);
     // A NF-e do DANFE Simplificado Tipo 2 é modelo 55.
     expect(await doPagamento(com(undefined, '6'))).toEqual(esperado);
+    expect(rotuloDoCaminho('pagamento.detPag[1].xPag')).toBe('Pagamento, Descrição do meio de pagamento');
     expect(ok(await com('PERMUTA')).infNFe.pag?.detPag[1]).toMatchObject({ tPag: '99', xPag: 'PERMUTA' });
   });
 
