@@ -80,19 +80,20 @@ O `bun run version` consome todos os changesets pendentes de uma vez. Antes de c
 5. Testes: os de alíquota desconhecida já usam 2029 e não mudam. Acrescente em `packages/ibs-cbs/test/aliquotas/rates.test.ts` um teste com a CBS oficial do ano (valor, `situacao: 'oficial'`, `legal` citando o ato) e, se a linha se dividiu, com o ano seguinte ainda `desconhecida`.
 6. Texto que cita a CBS do ano como desconhecida: `packages/ibs-cbs/README.md` (seção "Estados"), `docs/guia/erros/ibscbs_aliquota_desconhecida.md` (seção "Causa"), `docs/adr/0007-rtc-dados-e-oraculo.md` (seção "Alíquotas", como revisão datada) e `docs/guia/como-fazer/ibs-cbs.md`. Confira com `grep -rn "2027" packages/ibs-cbs/README.md docs/guia docs/adr/0007-rtc-dados-e-oraculo.md`.
 7. Vigia: `bun tools/fontes-oficiais/src/vigiar.ts --gravar` registra a resolução no `estado.json`, e a issue fecha sozinha depois do merge. Se outras fontes tiverem pendências na issue, acrescente à mão só os itens do Senado (README do vigia).
-8. Changeset `patch` do `@sinete/ibs-cbs`, do `@sinete/ibs-cbs-dados` e do `@sinete/nfe`, com a fonte (o guarda-chuva `sinete` sobe em patch sozinho):
+8. Changeset `patch` do `@sinete/ibs-cbs`, do `@sinete/ibs-cbs-dados`, do `@sinete/nfe` e do `@sinete/emissor` (leva no tarball as páginas do guia mudadas no passo 6), com a fonte (o guarda-chuva `sinete` sobe em patch sozinho):
 
    ```md
    ---
    '@sinete/ibs-cbs': patch
    '@sinete/ibs-cbs-dados': patch
    '@sinete/nfe': patch
+   '@sinete/emissor': patch
    ---
 
    CBS de <ano(s)>: <x>% (alíquota de referência de <y>% fixada pela <ato>, menos 0,1 ponto percentual, LC 214/2025, art. 347). Nota com fato gerador nesse período deixa de ser recusada com `ibscbs_aliquota_desconhecida`.
    ```
 
 9. `bun run check`, PR, review, merge.
-10. Versão: `bun run version` num PR à parte (confira no diff que o `@sinete/ibs-cbs` foi para 0.2.x e acerte à mão o `@sinete/ibs-cbs-dados`, que o changesets só sobe no patch, para `AAAA.M.0`), merge, `bun run release:tag` e `bun run release:push` (nunca `git push --tags`: com mais de três tags o GitHub não dispara a publicação, ver `docs/release.md`).
+10. Versão: `bun run version` num PR à parte (confira no diff que o `@sinete/ibs-cbs` foi para 0.2.x e acerte à mão o `@sinete/ibs-cbs-dados`, que o changesets só sobe no patch, para `AAAA.M.0`), merge, `bun run release --dry-run` (para se algum pacote mudou sem versão nova), `bun run release:tag` e `bun run release:push` (nunca `git push --tags`: com mais de três tags o GitHub não dispara a publicação, ver `docs/release.md`).
 11. Depois de publicado: `npm view @sinete/ibs-cbs version` e, num diretório vazio, `npm install @sinete/nfe@0.3.0 && npm ls @sinete/ibs-cbs` tem de mostrar a patch nova.
 12. Quem integra: atualizar o `@sinete/ibs-cbs` no lockfile (ou na versão fixada) e emitir uma nota de teste com fato gerador no ano, sem alíquota informada. Quem estava emitindo com a alíquota informada (`comAliquotasInformadas`) tira a sobreposição: a montagem deixa de marcar `aliquotasInformadas` na nota.
