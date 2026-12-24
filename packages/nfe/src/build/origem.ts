@@ -24,6 +24,16 @@ export function podeSeguirOrigem(e: DadosNfe): boolean {
   return pertence(e, reforma.origem.podeSeguir);
 }
 
+/** O aviso `devolucao_sem_origem`, com o texto da finalidade da nota. `dia` é o fato gerador usado no cálculo. */
+export function avisoSemOrigem(e: DadosNfe, dia: string): string {
+  const calculo = `as alíquotas calculadas e a soma de IBS e CBS no total seguem o fato gerador de ${dia}`;
+  if (devolveOperacao(e))
+    return `nota sem a data e o regime da operação de origem: ${calculo}, e têm de ser as da operação original; informe origemIbsCbs`;
+  const nota =
+    e.finNFe === '2' ? 'complemento' : e.tpNFCredito === '04' ? 'redução de valores' : 'nota de multa e juros';
+  return `${nota} sem a data e o regime da nota de origem: ${calculo}, e podem não ser as dela; se a origem saiu com outras alíquotas ou com outra soma no total, informe origemIbsCbs`;
+}
+
 function meioDia(dia: string): Instante | undefined {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return undefined;
   try {

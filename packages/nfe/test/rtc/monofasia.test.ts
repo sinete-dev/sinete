@@ -121,6 +121,26 @@ describe('monofasia na classificação', () => {
     );
   });
 
+  test('complemento sem a origem: avisa com alíquota calculada, não no combustível já recolhido', async () => {
+    const complemento = async (cClassTrib: string, mono: MonofasiaIbsCbs): Promise<unknown> =>
+      (
+        await montar({
+          ...nota(cClassTrib, mono),
+          finNFe: '2',
+          referenciadas: [{ refNFe: '35260911222333000181550010000001231000000013' }],
+        })
+      ).avisos
+        ?.map((a) => a.code)
+        .filter((c) => c === 'devolucao_sem_origem') ?? [];
+    expect(await complemento('620001', PADRAO)).toEqual(['devolucao_sem_origem']);
+    const retido: MonofasiaIbsCbs = {
+      gIBSMonoAdValorem: { gMonoRet: { vIBSMonoRet: '6' } },
+      gCBSMonoAdRem: { gMonoRet: { vCBSMonoRet: '700' } },
+    };
+    expect(await complemento('620006', retido)).toEqual([]);
+    expect(await complemento('620007', {})).toEqual([]);
+  });
+
   test('mistura de etanol: o pBio do item contra a tabela oficial, pelo dia do fato gerador', async () => {
     const mistura = (cClassTrib: string, pBio: string, pBioObrig: string, comb: object = { pBio }): DadosNfe => {
       const d = nota(cClassTrib, {

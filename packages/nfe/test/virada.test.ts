@@ -469,9 +469,41 @@ describe('devolução e retorno seguem a nota de origem (origemIbsCbs)', () => {
       for (const quando of ['2027-01-20T10:00:00', '2027-03-15T10:00:00'])
         expect(await codigos(devolver(tipo), quando)).toEqual(avisa);
     expect(await codigos(devolver(DEVOLUCAO, { fatoGerador: '2026-12-10' }), '2027-03-15T10:00:00')).toBeUndefined();
-    expect(await codigos(devolver({ finNFe: '2' }), '2027-01-20T10:00:00')).toBeUndefined();
     expect(await codigos(comIbsCbs('55'), '2027-01-20T10:00:00')).toBeUndefined();
     expect(await codigos(devolver(DEVOLUCAO), '2026-12-20T10:00:00')).toBeUndefined();
+  });
+
+  test('sem a origem, complemento, multa e juros e redução calculados avisam, cada um com o seu texto', async () => {
+    const de = (extra: object, origem?: DadosNfe['origemIbsCbs']): DadosNfe =>
+      devolver({ ...extra, pagamento: SEM_PAGAMENTO }, origem);
+    for (const [extra, texto] of [
+      [{ finNFe: '2' }, /^complemento sem .*2027-03-15, e podem não ser as dela; .*origemIbsCbs$/],
+      [{ finNFe: '5', tpNFCredito: '01' }, /^nota de multa e juros sem /],
+      [{ finNFe: '5', tpNFCredito: '04' }, /^redução de valores sem /],
+      [{ finNFe: '6', tpNFDebito: '04' }, /^nota de multa e juros sem /],
+    ] as const) {
+      const opcoes = { ibsCbsNaBaseDoIcms: false };
+      const r = await montar(de(extra), '2027-03-15T10:00:00', undefined, opcoes);
+      expect(r.avisos?.map((a) => [a.code, a.itens])).toEqual([['devolucao_sem_origem', [1]]]);
+      expect(r.avisos?.[0]?.mensagem).toMatch(texto);
+      // O erro que o aviso evita: a venda de janeiro saiu com 0,9% fora do total, e esta nota sai com 10,4% somados.
+      expect(resumo(r).p).toEqual(DE_2027.p);
+      const origem = { fatoGerador: '2027-01-10', regime: '2026' } as const;
+      const com = await montar(de(extra, origem), '2027-03-15T10:00:00', undefined, opcoes);
+      expect(com.avisos).toBeUndefined();
+      expect(resumo(com).p).toEqual(DE_2026.p);
+      expect((await montar(de(extra), '2026-12-20T10:00:00', undefined, opcoes)).avisos).toBeUndefined();
+    }
+  });
+
+  test('item não tributado não avisa: não há alíquota da origem a repetir', async () => {
+    for (const tipo of [DEVOLUCAO, { finNFe: '2' }]) {
+      const d = devolver(tipo);
+      const ibsCbs = { classificacao: { CST: '410', cClassTrib: '410001', vBC: '1000.00' } };
+      const itens = d.itens.map((i) => ({ ...i, impostos: { ...i.impostos, ibsCbs } }));
+      const r = await montar({ ...d, itens } as DadosNfe, '2027-03-15T10:00:00', undefined);
+      expect(r.avisos).toBeUndefined();
+    }
   });
 
   test('origem incompleta, inválida ou em nota que não a usa: ocorrência no campo', async () => {

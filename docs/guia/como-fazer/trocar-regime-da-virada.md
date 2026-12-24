@@ -1,0 +1,94 @@
+# Trocar o regime da virada
+
+Em janeiro e fevereiro de 2027, a SEFAZ pode recusar a nota pela alíquota da CBS ou do IBS, ou aceitar a de um regime e, dias depois, passar a aceitar a de outro. A troca é uma opção da montagem, `regimeDaVirada`, e **não precisa de versão nova do pacote**. O que cada regime faz está em [Janeiro e fevereiro de 2027](ibs-cbs.md#janeiro-e-fevereiro-de-2027).
+
+A rejeição diz qual alíquota a SEFAZ aceita, não qual tributo é devido. O `'2027'` cobra do cliente CBS e IBS que a decisão do STF na ADI 8.053 adiou para 01/03/2027. Decida com a contabilidade antes de ligá-lo.
+
+## O que a rejeição quer dizer
+
+| Regime em uso | Rejeição | O que a SEFAZ está exigindo | Mude para |
+|---|---|---|---|
+| `'2026'` (padrão) | 1026 ou 1036 | o IBS de 2027: 0,05% da UF e 0,05% do município | `'misto'` |
+| `'misto'` | 1037 | a CBS de 2027: 10,4% | `'2027'` |
+| `'misto'` ou `'2027'` | 1026 ou 1036 | o IBS de 2026: 0,1% da UF e 0% do município | `'2026'` |
+| `'2027'` | 1037 | a CBS de 2026: 0,9% | `'misto'` |
+
+- **1026** é a alíquota do IBS da UF (UB18-10), **1036** a do município (UB37-10) e **1037** a da CBS (UB56-20), na NT 2025.002 v1.61.
+- **A SEFAZ pode devolver só a primeira.** No `'2026'`, a 1026 não diz nada sobre a CBS. Pelo texto publicado da NT, o `'misto'` também é recusado, com 1037.
+- **1037 no `'2026'`, sem 1026 nem 1036,** não tem regime que resolva: a SEFAZ quer o IBS de 2026 com a CBS de 2027. O mesmo vale se o regime novo for recusado e o anterior também. Pare, confira os avisos da SEFAZ e o `cClassTrib` da nota, e não fique alternando.
+- **Compra governamental.** Mude também o `gCompraGov.pRedutor`: 0 no `'2026'` e no `'misto'`, 39,7 no `'2027'`. O valor do outro regime é recusado na montagem com `ibscbs_redutor_divergente`.
+- **Antes de enviar,** `virada.recusasPelaNt`, no resultado de `montarNfe`, lista as rejeições que o texto da NT prevê para a nota, e o emissor as escreve no log. A lista não conhece mudança que a SEFAZ faça sem nota técnica.
+
+## Onde mudar
+
+O regime é do emissor, em `montagem`. Leia-o da sua configuração, para trocar sem publicar o sistema de novo:
+
+```ts
+import { criarEmissorNfe } from 'sinete/emissor/nfe';
+import type { MontarNfeOpcoes } from 'sinete/nfe';
+
+// '2026', 'misto' ou '2027'
+const regimeDaVirada = (process.env.REGIME_DA_VIRADA ?? '2026') as NonNullable<MontarNfeOpcoes['regimeDaVirada']>;
+
+const nfe = await criarEmissorNfe({
+  pfx,
+  senha,
+  ambiente: 'producao',
+  store,
+  aoDecidir,
+  montagem: { regimeDaVirada },
+});
+```
+
+- **O emissor guarda a opção quando é criado.** Depois de mudar a configuração, reinicie os processos, ou feche e recrie os emissores, inclusive os do [conjunto por emitente](varios-emitentes.md).
+- **Quem monta fora do emissor muda também lá:** `montarNfe`, `calcular`, `validar`, a prévia do valor a cobrar e a calculadora própria.
+- **Valor inválido lança erro** na emissão. Sem a opção, vale o `'2026'`.
+
+Experimente numa nota antes de mudar todas. A opção da nota passa por cima da do emissor:
+
+```ts
+const d = await nfe.emitir('pedido-1', { nfe: dados, montagem: { regimeDaVirada: 'misto' } });
+```
+
+A produção pode exigir uma coisa e a homologação outra. O que vale para as suas vendas é a resposta da produção.
+
+## As notas que já tinham saído
+
+| Situação | O que fazer |
+|---|---|
+| `recusado` | o número está livre. Emita de novo com a mesma `ref` e o mesmo número, já no regime novo |
+| `pendente` com 1026, 1036 ou 1037 | houve um envio sem resposta antes, e o número fica preso. O XML gravado não muda: `emitir` ignora o regime novo e avisa em `entradaIgnorada`. Siga [o pendente que espera uma ação](retomada.md#o-pendente-que-espera-uma-ação) |
+| NFC-e off-line já impressa | a transmissão recusada fica `pendente`, pelo mesmo motivo. **Se a SEFAZ passou a recusar o regime, troque-o antes de vender off-line** |
+| `autorizado` | não muda. Veja abaixo se o regime estava errado |
+
+## O pagamento muda junto
+
+No `'2027'`, IBS e CBS somam no total. Na alíquota geral, o cliente paga 10,5% a mais, e o caixa precisa cobrar o `vNFTot`. Na NFC-e, o sinete confere isso na montagem, antes do envio:
+
+| O que acontece | Ocorrência no sinete | Rejeição que ela evita |
+|---|---|---|
+| pagamento abaixo do total novo | `pagamento_invalido` | 865 (YA03-10) |
+| `vTroco` calculado pelo preço sem os tributos | `valor_divergente` | 869 (YA09-10) |
+| pagamento acima do total e sem `vTroco` | nenhuma: o sinete preenche o troco | 866 (YA03-20) |
+
+- **865, 866 ou 869 vindas da SEFAZ não pedem troca de regime.** Elas comparam campos da própria nota. Se aparecerem, o XML foi montado fora do sinete ou com `regras: false`.
+- **Na NF-e modelo 55,** a 865 ainda é implementação futura na NT. Acerte o `vPag` mesmo assim, ou use `pagamentoIgualTotal: true` quando o pagamento for um só.
+- **No caminho de volta,** do `'2027'` para o `'2026'`, o total cai. Ajuste o preço cobrado no mesmo momento.
+
+## Nota autorizada com CBS de 10,4% e regime errado
+
+A nota saiu no `'2027'`, o cliente pagou IBS e CBS por fora, e a contabilidade conclui que o certo era o `'2026'` ou o `'misto'`. A autorização não diz que a alíquota é devida.
+
+1. **Mude o regime primeiro,** para não emitir mais notas assim.
+2. **Separe as notas.** São as de janeiro e fevereiro de 2027 com `pCBS` de 10,40. O `virada.regime` guardado com a nota diz o mesmo.
+3. **Dentro do prazo de cancelamento, e sem circulação da mercadoria,** cancele, emita outra nota com outro número no regime certo e devolva a diferença ao cliente. O prazo geral é de 24 horas, e a UF pode ter outro. Fora dele, a SEFAZ responde 501. Veja [Cancelar](cancelamento.md).
+4. **Fora do prazo, leve à contabilidade.** Não achamos orientação oficial sobre a nota emitida com a CBS de 2027 antes da cobrança (conferido em 24/12/2026). A carta de correção não serve, porque não pode mudar valor de imposto. A NT prevê a nota de crédito 04 (redução de valores ou quantidades), que o sinete monta, mas nenhuma fonte que lemos diz que ela é o caminho aqui.
+5. **Se a mercadoria voltar,** a devolução leva as alíquotas da nota de origem, e não as do regime novo: `origemIbsCbs: { fatoGerador: '2027-01-10', regime: '2027' }`. Assim, o valor devolvido é o cobrado.
+
+No caso inverso, a nota autorizada com CBS de 0,9% quando o certo era 10,4%, valem os mesmos passos. Fora do prazo, o complemento do imposto também é decisão da contabilidade.
+
+## Veja também
+
+- [Informar o IBS e a CBS](ibs-cbs.md).
+- [Retomar documentos pendentes](retomada.md).
+- [Emitir NFC-e](nfce.md).

@@ -418,7 +418,7 @@ A LC 214/2025 cobra a CBS e muda o IBS em 01/01/2027. Na ADI 8.053 (decisão de 
 | `'2027'` | 10,4% | 0,05% e 0,05% | sim | nada |
 | `'misto'` | 0,9% | 0,05% e 0,05% | não | 1037 (UB56-20) |
 
-O padrão segue a decisão do STF. Situação conferida em 23/12/2026.
+O padrão segue a decisão do STF. Situação conferida em 23/12/2026. Se a SEFAZ recusar a nota com 1026, 1036 ou 1037, veja [como trocar o regime](trocar-regime-da-virada.md).
 
 ```ts
 import { criarEmissorNfe } from 'sinete/emissor/nfe';
@@ -466,7 +466,7 @@ const nota: DadosNfe = {
 - **Quando o regime é obrigatório.** Só com `fatoGerador` de 01/01 a 28/02/2027, porque o mesmo dia admite os três. Fora desse período, basta a data.
 - **O total segue a origem.** Se IBS e CBS somaram no total da nota original, somam no da devolução, para que o valor devolvido seja o cobrado. É interpretação do sinete: o artigo só fala da alíquota, e a regra da NT que confere a soma (VB01-10) ainda não tem data.
 - **Onde vale.** Devolução (`finNFe` 4), complementar (`finNFe` 2), notas de crédito 01, 03, 04 e 06 e notas de débito 04 e 09. São as que a NT 2025.002 v1.61 deixa fora da conferência de alíquota (exceção 2 da UB18-10, da UB37-10 e da UB56-20), então ela não as recusa por repetir a origem.
-- **Sem a origem.** A devolução e o retorno (crédito 03 e 06, débito 09) emitidos a partir de 01/01/2027 são calculados pela data e pelo regime de quem emite, e a nota traz o aviso `devolucao_sem_origem`. Com grupo pronto, as alíquotas são as que você informou, mas os tributos somam ou não no total pela data e pelo regime de quem emite. Uma compra de janeiro sem IBS e CBS no total, devolvida em março, sairia com os dois somados. Por isso o aviso vem também nesse caso, e em todas as notas da lista acima.
+- **Sem a origem.** Qualquer nota da lista acima emitida a partir de 01/01/2027 é calculada pela data e pelo regime de quem emite, e traz o aviso `devolucao_sem_origem`. O complemento, em março, de uma venda de janeiro com CBS de 0,9% sairia com 10,4%, somados no total, e a SEFAZ não recusa. Com grupo pronto, as alíquotas são as que você informou, mas os tributos somam ou não no total pela data e pelo regime de quem emite, e o aviso vem do mesmo jeito.
 - **Uma origem por nota.** Itens de notas com regimes diferentes vão em devoluções separadas.
 
 ## IBS e CBS na base do ICMS
