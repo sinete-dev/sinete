@@ -152,6 +152,14 @@ const ICMS_NA_IMPORTACAO_SEM_IE_DESDE: Readonly<Record<Ambiente, string>> = {
   producao: '2027-01-18',
 };
 
+const ICMS_VEDADO_SEM_IE =
+  'NF-e sem IE do emitente (contribuinte exclusivo do IBS/CBS) não leva ICMS no item (N01-10, rejeição 161)';
+
+/** Exceções 1, 2 e 4 da N01-10: devolução e nota de crédito de retorno por recusa ou não localização. */
+const icmsLiberadoSemIe = (input: DadosNfe): boolean => (input.finNFe ?? '1') === '4' || input.tpNFCredito === '03';
+
+const ehImportacao = (it: DadosNfe['itens'][number]): boolean => it.produto.CFOP.trim().startsWith('3');
+
 /**
  * Contribuinte exclusivo do IBS/CBS: a nota sem `emitente.IE` (NT 2026.007 v1.12). Sai daqui o que a NT decide só com o
  * documento:
@@ -162,7 +170,7 @@ const ICMS_NA_IMPORTACAO_SEM_IE_DESDE: Readonly<Record<Ambiente, string>> = {
  * - NF-e sem IE com a IE do substituto tributário, 158 (C18-50);
  * - item com ICMS ou ICMS interestadual (`icmsUfDest`) na NF-e sem IE, 161 (N01-10), menos na devolução (finNFe 4) e na
  *   nota de crédito de retorno por recusa ou não localização (tpNFCredito 03), exceções 1, 2 e 4; na importação (CFOP
- *   iniciado por 3), o ICMS passa desde 11/01/2027 em homologação e 18/01/2027 em produção (exceção 3), e o interestadual continua
+ *   iniciado por 3), o ICMS passa desde 11/01/2027 em homologação e 18/01/2027 em produção (exceção 3, `icmsNaImportacaoSemIe`), e o interestadual continua
  *   vedado;
  * - item sem `impostos.ibsCbs` (nem o grupo pronto nem a classificação para a calculadora) na NF-e sem IE, 162
  *   (UB12-11). O item classificado cujo cálculo falhou já tem a ocorrência da calculadora, de montagem.
@@ -172,21 +180,16 @@ const ICMS_NA_IMPORTACAO_SEM_IE_DESDE: Readonly<Record<Ambiente, string>> = {
  */
 export function exclusivoIbsCbs(
   input: DadosNfe,
-  contexto: {
-    readonly nfce: boolean;
-    readonly ambiente: Ambiente;
-    readonly dhEmi: string;
-    readonly instantes: readonly Instante[];
-  },
+  contexto: { readonly nfce: boolean; readonly dhEmi: string; readonly instantes: readonly Instante[] },
   issues: Issues,
 ): void {
   const e = input.emitente;
   if (e.IE !== undefined) return;
-  const datas = [
-    contexto.dhEmi.slice(0, 10),
-    ...contexto.instantes.flatMap((i) => [dataNoFuso(i, OFFSET_BRASILIA), dataNoFuso(i, 0)]),
-  ];
   if (contexto.nfce) {
+    const datas = [
+      contexto.dhEmi.slice(0, 10),
+      ...contexto.instantes.flatMap((i) => [dataNoFuso(i, OFFSET_BRASILIA), dataNoFuso(i, 0)]),
+    ];
     if (datas.every((d) => d < NFCE_SEM_IE_ATE)) {
       issues.add(
         'emitente.IE',
@@ -210,21 +213,15 @@ export function exclusivoIbsCbs(
       'NF-e sem IE do emitente (contribuinte exclusivo do IBS/CBS) não leva a IE do substituto tributário (C18-50, rejeição 158)',
     );
   }
-  const icmsLiberado = (input.finNFe ?? '1') === '4' || input.tpNFCredito === '03';
-  const importacaoLiberada = datas.some((d) => d >= ICMS_NA_IMPORTACAO_SEM_IE_DESDE[contexto.ambiente]);
   input.itens.forEach((it, n) => {
-    if (!icmsLiberado) {
-      const importacao = importacaoLiberada && it.produto.CFOP.trim().startsWith('3');
+    if (!icmsLiberadoSemIe(input)) {
+      // A importação tem data própria: `icmsNaImportacaoSemIe`.
       for (const [campo, grupo] of [
-        ['icms', importacao ? undefined : it.impostos.icms],
+        ['icms', ehImportacao(it) ? undefined : it.impostos.icms],
         ['icmsUfDest', it.impostos.icmsUfDest],
       ] as const) {
         if (grupo === undefined) continue;
-        issues.add(
-          `itens[${n}].impostos.${campo}`,
-          'grupo_vedado',
-          'NF-e sem IE do emitente (contribuinte exclusivo do IBS/CBS) não leva ICMS no item (N01-10, rejeição 161)',
-        );
+        issues.add(`itens[${n}].impostos.${campo}`, 'grupo_vedado', ICMS_VEDADO_SEM_IE);
       }
     }
     if (it.impostos.ibsCbs === undefined) {
@@ -234,6 +231,20 @@ export function exclusivoIbsCbs(
         'NF-e sem IE do emitente (contribuinte exclusivo do IBS/CBS) exige o grupo IBS/CBS em todo item (UB12-11, rejeição 162)',
       );
     }
+  });
+}
+
+/** Item de importação com ICMS na NF-e sem IE, antes da data da exceção 3 da N01-10 (NT 2026.007 v1.12): rejeição 161. */
+export function icmsNaImportacaoSemIe(
+  input: DadosNfe,
+  contexto: { readonly nfce: boolean; readonly ambiente: Ambiente; readonly dias: readonly string[] },
+  issues: Issues,
+): void {
+  if (contexto.nfce || input.emitente.IE !== undefined || icmsLiberadoSemIe(input)) return;
+  if (contexto.dias.some((d) => d >= ICMS_NA_IMPORTACAO_SEM_IE_DESDE[contexto.ambiente])) return;
+  input.itens.forEach((it, n) => {
+    if (ehImportacao(it) && it.impostos.icms !== undefined)
+      issues.add(`itens[${n}].impostos.icms`, 'grupo_vedado', ICMS_VEDADO_SEM_IE);
   });
 }
 
