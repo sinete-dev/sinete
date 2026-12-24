@@ -17,7 +17,7 @@ A política de estabilidade está no [ADR 0016](adr/0016-politica-de-estabilidad
 - Subpath experimental pode quebrar em `minor`, e o changeset diz a quebra; sair de experimental também é `minor`.
 - PL novo é `minor`; tirar um PL nunca é `minor`.
 - Dado com fonte (rejeição, endpoint, AC, vigência) segue a fonte: `patch` ou `minor` pela seção 3 do ADR, com a fonte no texto.
-- No `@sinete/ibs-cbs-dados`, a versão é o mês dos dados (`AAAA.M.patch`). O changesets não sabe disso: um `minor` em dezembro gera o mês 13, e um teste recusa. Acerte à mão para o mês dos dados (`versaoDosDados` do manifesto, conferido por teste) em todos os `package.json` e `CHANGELOG.md` que citam a versão e rode `bun install`: com os dados ainda em dezembro, `2026.12.<patch seguinte>`, e com os de janeiro, `2027.1.0`. Quebra de formato sobe `VERSAO_DO_FORMATO_DOS_DADOS`.
+- No `@sinete/ibs-cbs-dados`, a versão é o mês dos dados (`AAAA.M.patch`). O changesets não sabe disso, então o changeset dele é sempre `patch`: enquanto o mês dos dados não muda, a versão sai certa sozinha (`2026.12.<patch seguinte>`). Um `minor` em dezembro geraria o mês 13, e um teste recusa. Quando os dados mudam de mês (`versaoDosDados` do manifesto, conferido por teste), acerte à mão, para `2027.1.0` nos de janeiro, em todos os `package.json` e `CHANGELOG.md` que citam a versão e rode `bun install`. Quebra de formato sobe `VERSAO_DO_FORMATO_DOS_DADOS`.
 
 ## Publicar
 
