@@ -1401,7 +1401,14 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     (m) => m.v.vProd,
     (m) => m.indTot && m.issqn,
   );
-  const vNF = itens.reduce((acc, m) => acc.plus(composicao(m, m.indTot && !m.issqn)), Decimal.ZERO).plus(vServ);
+  // Internação da Zona Franca: com nDPI em qualquer item, o vII total é zero (NT 2025.002 v1.61, W11-10, rejeição 601), e
+  // o vNF soma esse total (W16-10, 610). O II continua no item e no vItem, que a VB01-10 soma sem exceção.
+  const comDpi = entrada.itens.some((it) => it.produto.nDPI !== undefined);
+  const vIITot = comDpi ? Decimal.ZERO : soma((m) => m.v.vII);
+  const vNF = itens
+    .reduce((acc, m) => acc.plus(composicao(m, m.indTot && !m.issqn)).minus(m.v.vII), Decimal.ZERO)
+    .plus(vIITot)
+    .plus(vServ);
   const S = (x: Decimal): string => ctx.s(x, D1302);
   const mono = itens.some((m) => m.icms.mono);
   const ufDest = itens.some((m) => m.temUfDest);
@@ -1427,7 +1434,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     vFrete: S(soma((m) => m.v.vFrete)),
     vSeg: S(soma((m) => m.v.vSeg)),
     vDesc: S(soma((m) => m.v.vDesc)),
-    vII: S(soma((m) => m.v.vII)),
+    vII: S(vIITot),
     vIPI: S(soma((m) => m.v.vIPI)),
     vIPIDevol: S(soma((m) => m.v.vIPIDevol)),
     vPIS: S(soma((m) => m.v.vPIS, icmsItens)),
