@@ -149,8 +149,8 @@ O job só pega o que foi gravado há até 3 dias. Se a falta de acesso puder dur
 
 A carga já saiu com o DACTE dele, então não troque o número. **Só refaça o CT-e quando as duas condições valem:**
 
-- a recusa é do próprio documento, como um dado errado, e não do serviço, de duplicidade (204 e 539) nem do 999;
-- nenhum envio desse XML ficou sem resposta.
+- a recusa é do próprio documento, como um dado errado, e não do serviço;
+- nenhum envio desse XML, nem os anteriores, ficou sem resposta ou voltou com 204, 539, 570 ou 999.
 
 O `recusado` do emissor não prova a segunda: numa chamada só, ele pode ter perdido a resposta do primeiro envio, consultado e recebido a recusa no reenvio. O store também não guarda esse histórico. Para saber, [anote cada envio antes de ele sair](sem-resposta.md#se-a-dúvida-não-acaba). Envio anotado sem resposta, ou sem anotação, é dúvida: siga [o off-line preso](#o-off-line-preso).
 
