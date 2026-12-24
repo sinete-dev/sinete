@@ -111,5 +111,15 @@ describe('CFOP e CST na autorização', () => {
     test.each(['2', '3', '4'])('finNFe %s: a regra só vale para a nota normal', async (finNFe) => {
       expect((await envia('820101034', '156.80', finNFe)).cStat).toBe('100');
     });
+
+    test('a regra é do modelo 55: a NFC-e não passa por ela', () => {
+      const regra = REGRAS_PADRAO.autorizacao.find((r) => r.id === 'N41-10');
+      const itens = [{ cProdANP: '820101034', retencaoMono: { qBC: '140.00', adRem: '1.12', valor: '156.80' } }];
+      const conferir = (mod: '55' | '65') =>
+        regra?.conferir({ nfe: { mod, ide: { finNFe: '1' }, itens } } as unknown as Parameters<
+          typeof regra.conferir
+        >[0])?.cStat;
+      expect([conferir('55'), conferir('65')]).toEqual(['964', undefined]);
+    });
   });
 });
