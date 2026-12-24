@@ -276,3 +276,85 @@ describe('pagamento antecipado no item (VD01 e VD03)', () => {
     expect(await recusas({ ...nfce, ...com(chave()) })).toContain('itens[0].gPagAntecipado 1146');
   });
 });
+
+describe('terceiro lote, 26/04/2027 (BC01, I17c, VC01-70 e VC04)', () => {
+  const ABRIL = '2027-04-26T10:00:00-03:00';
+  const VESPERA = '2027-04-25T23:59:00-03:00';
+  const perda = { finNFe: '6', tpNFDebito: '07' } as const;
+  const { icms } = base.impostos;
+  const estorno = {
+    classificacao: {
+      ...ibsCbs.classificacao,
+      gEstornoCred: { vIBSEstCred: '1.00', vCBSEstCred: '9.00', dPerda: '2027-04-20' },
+    },
+  } as const;
+  const nota07 = (indicadores: readonly ('1' | '2' | '3' | undefined)[], impostos: Item['impostos'], at = ABRIL) =>
+    recusas(
+      {
+        ...perda,
+        itens: [
+          {
+            ...base,
+            impostos,
+            DFeReferenciado: indicadores.map((indRefPerda, i) => ({
+              chaveAcesso: chave({ nNF: 7 + i }),
+              nItem: 1,
+              ...(indRefPerda === undefined ? {} : { indRefPerda }),
+            })),
+          },
+        ],
+      },
+      at,
+    );
+  const REF = 'itens[0].DFeReferenciado';
+
+  test('pagamento antecipado no cabeçalho deixa de ser aceito (1290), e no item segue', async () => {
+    const cabecalho = { gPagAntecipado: [chave()] };
+    expect(await recusas(cabecalho, VESPERA)).toEqual([]);
+    expect(await recusas(cabecalho, ABRIL)).toEqual(['gPagAntecipado 1290']);
+    expect(await recusas(cabecalho, '2027-03-28T23:59:00-03:00', 'homologacao')).toEqual([]);
+    expect(await recusas(cabecalho, '2027-03-29T00:00:00-03:00', 'homologacao')).toEqual(['gPagAntecipado 1290']);
+    expect(await recusas({ itens: [comum({ gPagAntecipado: [chave()] })] }, ABRIL)).toEqual([]);
+  });
+
+  test('bem móvel usado não vai na NFC-e (1306)', async () => {
+    const itens = [comum({ produto: { ...base.produto, indBemMovelUsado: '1' } })];
+    const recusa = 'itens[0].produto.indBemMovelUsado 1306';
+    expect(await recusas({ ...nfce, itens }, ABRIL)).toContain(recusa);
+    expect(await recusas({ ...nfce, itens }, VESPERA)).not.toContain(recusa);
+    expect(await recusas({ itens }, ABRIL)).not.toContain(recusa);
+  });
+
+  test('a perda certa passa, com cada valor do indicador', async () => {
+    if (icms === undefined) throw new Error('o item de teste tem ICMS');
+    expect(await nota07(['1'], { ibsCbs: estorno })).toEqual([]);
+    expect(await nota07(['2'], { icms })).toEqual([]);
+    expect(await nota07(['3'], { icms, ibsCbs: estorno })).toEqual([]);
+    expect(await nota07(['1', '2'], { icms, ibsCbs: estorno })).toEqual([]);
+  });
+
+  test('documento da perda sem o indicador (1332), uma ocorrência só', async () => {
+    if (icms === undefined) throw new Error('o item de teste tem ICMS');
+    expect(await nota07([undefined], { icms, ibsCbs: estorno })).toEqual([`${REF} 1332`]);
+    expect(await nota07(['3', undefined], { icms, ibsCbs: estorno })).toEqual([`${REF} 1332`]);
+    expect(await nota07([undefined], { icms })).toEqual([`${REF} 1332`]);
+    expect(await nota07([undefined], { icms, ibsCbs: estorno }, VESPERA)).toEqual([]);
+    // Fora da nota de débito 07 o indicador nem é aceito.
+    const devolucao = {
+      finNFe: '4',
+      itens: [comum({ produto: devolvido, DFeReferenciado: { chaveAcesso: chave() } })],
+    };
+    expect(await recusas(devolucao as Partial<DadosNfe>, ABRIL)).toEqual([]);
+  });
+
+  test('tributo do item sem documento que o estorne (1327, 1336 e 1337)', async () => {
+    if (icms === undefined) throw new Error('o item de teste tem ICMS');
+    expect(await nota07([], { ibsCbs: estorno })).toEqual([`${REF} 1327`]);
+    expect(await nota07(['2'], { icms, ibsCbs: estorno })).toEqual([`${REF} 1327`]);
+    expect(await nota07(['2'], { icms, ibsCbs })).toEqual([`${REF} 1336`]);
+    expect(await nota07(['1'], { icms, ibsCbs: estorno })).toEqual([`${REF} 1337`]);
+    const soIcms = { classificacao: { CST: '410', cClassTrib: '410029' } } as const;
+    expect(await nota07(['2'], { icms, ibsCbs: soIcms })).toEqual([]);
+    expect(await nota07(['2'], { icms, ibsCbs: estorno }, VESPERA)).toEqual([]);
+  });
+});

@@ -130,6 +130,71 @@ function indicadorDaPerda(it: Item, n: number, perda: boolean, issues: Issues): 
 }
 
 /**
+ * Terceiro lote, de 26/04/2027 em produção: pagamento antecipado no cabeçalho, 1290 (BC01-10), e bem móvel usado na
+ * NFC-e, 1306 (I17c-10). Na nota de débito 07, documento sem `indRefPerda`, 1332 (VC04-20), e tributo do item que nenhum
+ * documento estorna, 1327 (VC01-70), 1336 (VC04-50) e 1337 (VC04-60).
+ */
+function loteDeAbril(input: DadosNfe, nfce: boolean, perda: boolean, issues: Issues): void {
+  const comIbsCbs = input.itens.some((it) => it.impostos.ibsCbs !== undefined);
+  if (comIbsCbs && input.gPagAntecipado !== undefined)
+    issues.add(
+      'gPagAntecipado',
+      'grupo_vedado',
+      'a nota de pagamento antecipado vai no item, e não mais no cabeçalho (BC01-10, rejeição 1290)',
+    );
+  if (nfce) {
+    if (!comIbsCbs) return;
+    for (const [n, it] of input.itens.entries())
+      if (it.produto.indBemMovelUsado !== undefined)
+        issues.add(
+          `itens[${n}].produto.indBemMovelUsado`,
+          'grupo_vedado',
+          'a NFC-e não leva o indicador de bem móvel usado (I17c-10, rejeição 1306)',
+        );
+    return;
+  }
+  if (perda) for (const [n, it] of input.itens.entries()) estornoDaPerda(it, n, issues);
+}
+
+/** O tributo do item da nota de débito 07 tem um documento que o estorne. */
+function estornoDaPerda(it: Item, n: number, issues: Issues): void {
+  const caminho = `itens[${n}].DFeReferenciado`;
+  const refs = [it.DFeReferenciado ?? []].flat() as DfeReferenciado[];
+  // Sem o indicador não dá para saber o que o documento estorna: basta a recusa dele.
+  if (refs.some((r) => r.indRefPerda === undefined)) {
+    issues.add(
+      caminho,
+      'campo_obrigatorio',
+      'na nota de débito 07 todo documento do item informa indRefPerda (VC04-20, rejeição 1332)',
+    );
+    return;
+  }
+  const { ibsCbs, icms } = it.impostos;
+  if (ibsCbs !== undefined && !refs.some((r) => r.indRefPerda !== '2')) {
+    const classe = ibsCbs.classificacao?.cClassTrib ?? ibsCbs.grupo?.cClassTrib;
+    const estorno = ibsCbs.classificacao?.gEstornoCred ?? ibsCbs.grupo?.gEstornoCred;
+    if (estorno !== undefined)
+      issues.add(
+        caminho,
+        'campo_obrigatorio',
+        'o item estorna crédito de IBS e CBS e pede um documento com indRefPerda 1 ou 3 (VC01-70, rejeição 1327)',
+      );
+    else if (classe !== '410029')
+      issues.add(
+        caminho,
+        'combinacao_invalida',
+        'o item tem IBS e CBS e pede um documento com indRefPerda 1 ou 3 (VC04-50, rejeição 1336)',
+      );
+  }
+  if (icms !== undefined && !refs.some((r) => r.indRefPerda !== '1'))
+    issues.add(
+      caminho,
+      'combinacao_invalida',
+      'o item tem ICMS e pede um documento com indRefPerda 2 ou 3 (VC04-60, rejeição 1337)',
+    );
+}
+
+/**
  * Segundo documento igual ao primeiro tipo ou inválido, 1291 a 1294 e 1299 a 1302 (C24, C25, E22 e E23). Contranota de
  * produtor, 1295 a 1298 (C26 e C27). DPI na NFC-e, com DV errado ou sem o Imposto de Importação, 1303 a 1305 (I07).
  * `DFeReferenciado` repetido fora da nota de débito 07, 1326 (VC01-60), e de emitentes diferentes na devolução, 1193
@@ -137,13 +202,16 @@ function indicadorDaPerda(it: Item, n: number, perda: boolean, issues: Issues): 
  * antecipado na NFC-e, no cabeçalho e no item, repetido ou de outro modelo, 1146, 1338, 1339 e 1341 (VD).
  *
  * Só na nota com IBS e CBS, a que a NT aplica as regras dela. O que depende da nota referenciada (VC02-70, o `tpNF` da
- * C27-10) fica para a SEFAZ, e a falta do `indRefPerda` (VC04-20, 1332) só vale no lote seguinte, em 26/04/2027.
+ * C27-10) fica para a SEFAZ.
  */
 export function gruposNovos(input: DadosNfe, contexto: ContextoDosGruposNovos, issues: Issues): void {
   const { nfce, finNFe, ambiente, dias } = contexto;
-  const inicio = reforma.gruposNovosConferidos[ambiente === 'producao' ? 'producao' : 'homologacao'];
-  if (!dias.every((dia) => dia >= inicio)) return;
+  const inicio = (lote: { readonly producao: string; readonly homologacao: string }): string =>
+    lote[ambiente === 'producao' ? 'producao' : 'homologacao'];
+  const vale = (data: string): boolean => dias.every((dia) => dia >= data);
+  if (!vale(inicio(reforma.gruposNovosConferidos))) return;
   const perda = finNFe === '6' && input.tpNFDebito === '07';
+  if (vale(inicio(reforma.loteDeAbrilConferido))) loteDeAbril(input, nfce, perda, issues);
   if (!input.itens.some((it) => it.impostos.ibsCbs !== undefined)) {
     // A falta do grupo na nota de débito por perda é uma das regras (VC04-30). As outras não se aplicam a ela.
     if (perda) for (const [n, it] of input.itens.entries()) indicadorDaPerda(it, n, perda, issues);

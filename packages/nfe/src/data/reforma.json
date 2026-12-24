@@ -24,5 +24,10 @@
     "homologacao": "2027-02-22",
     "producao": "2027-03-22",
     "fonte": "NT 2025.002 v1.61, histórico da v1.60, segundo lote: RV C24 a C27, E22, E23, I07, VC01-60, VC02-60, VC04, VD01, VD03, I08-140 e I08-141"
+  },
+  "loteDeAbrilConferido": {
+    "homologacao": "2027-03-29",
+    "producao": "2027-04-26",
+    "fonte": "NT 2025.002 v1.61, histórico da v1.60, terceiro lote: RV BC01-10, I17c-10, VC01-70, VC04-20, VC04-50 e VC04-60"
   }
 }
