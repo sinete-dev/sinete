@@ -194,7 +194,12 @@ Um envio ficou sem resposta, a consulta responde 217 e o reenvio é recusado. **
 3. Consulte a chave em mais de um momento. Se ela aparece autorizada, passe a cópia a `resolverEnvioSemResposta` e guarde o `cteProc`.
 4. Se ela não aparece, fale com o suporte da SEFAZ e com o contador. São eles que dizem o que fazer com o número.
 
-Para saber se há dúvida, anote cada envio **antes** de ele sair e feche a anotação só quando a resposta chegar. Anotar só as quedas não basta: o processo que morre no meio do envio não registra erro nenhum. O emissor reenvia sozinho dentro de uma chamada, então a anotação precisa ficar no `transporte`, e não em volta do `emitir`. Anotação aberta, ou falta dela, é dúvida.
+Para saber se há dúvida, anote cada envio à recepção **antes** de ele sair. O emissor reenvia sozinho dentro de uma chamada, então a anotação precisa ficar no `transporte`, e não em volta do `emitir`.
+
+- **Feche a anotação** só quando o corpo da resposta é o retorno da recepção, legível e com `cStat`.
+- **Deixe aberta** em todo o resto: queda, erro HTTP (o `transporte` devolve um 502 do proxy como resposta normal), falha SOAP, corpo ilegível ou cortado, e o processo que morreu no meio do envio.
+
+Anotação aberta, ou falta dela, é dúvida, mesmo que um envio posterior tenha sido respondido.
 
 ## Armadilhas
 
