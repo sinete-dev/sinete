@@ -1,16 +1,20 @@
 /** Monofasia de combustíveis (CST 620): contas da NT 2025.002, grupos pelo cClassTrib, e cada regra acusa o desvio dela. */
 import { describe, expect, test } from 'bun:test';
-import { contextoDeTempo, relogioFixo } from '@sinete/core';
+import type { RegimeDaVirada } from '@sinete/core';
+import { contextoDeTempo, REGIMES_DA_VIRADA, relogioFixo } from '@sinete/core';
 import { carregarDataset } from '@sinete/ibs-cbs-dados';
 import { DATASET_EMBARCADO } from '@sinete/ibs-cbs-dados/embarcado';
 import { aliquotasOficiais } from '../../src/aliquotas/index.ts';
 import type { CombustivelMonofasico, GIBSCBSMono, ItemClassificado, Monofasia, Roc } from '../../src/calcular/index.ts';
 import { aliquotaDaCbsMonofasica, calcularEm, ErroClassificacao, formasDaMonofasia } from '../../src/calcular/index.ts';
-import type { DocumentoDasRegras } from '../../src/validar/index.ts';
+import type { DocumentoDasRegras, RelatorioDeValidacao } from '../../src/validar/index.ts';
 import { documentoDoRoc, REGRAS, validar } from '../../src/validar/index.ts';
 
 const dataset = carregarDataset(DATASET_EMBARCADO);
 const EM = '2027-05-03';
+
+/** Ano da CBS no regime misto. */
+const DO_MISTO = String(REGIMES_DA_VIRADA.misto.CBS);
 
 const IBS_PADRAO = { gMonoPadrao: { vBCMono: '6000.00', pAliqMonoUF: '0.05', pAliqMonoMun: '0.05' } };
 const CBS_PADRAO = { gMonoPadrao: { adRemCBS: '0.6531' } };
@@ -42,6 +46,10 @@ function motivo(cClassTrib: string, m: Monofasia | undefined, extra: Partial<Ite
 
 function doc(r: Roc, extra: Partial<DocumentoDasRegras> = {}): DocumentoDasRegras {
   return documentoDoRoc(r, { modelo: 55, crt: 3, finNFe: 1, itens: [{ nItem: 1, ncm: '27101259' }], ...extra });
+}
+function relatorio(d: DocumentoDasRegras, em: string, regimeDaVirada: RegimeDaVirada): RelatorioDeValidacao {
+  const tempo = contextoDeTempo({ emissao: relogioFixo(`${em}T12:00:00-03:00`) });
+  return validar(d, { dataset, tempo, ambiente: 'producao', regimeDaVirada });
 }
 function regras(d: DocumentoDasRegras, em = EM, ambiente: 'producao' | 'homologacao' = 'producao'): string[] {
   const tempo = contextoDeTempo({ emissao: relogioFixo(`${em}T12:00:00-03:00`) });
@@ -172,7 +180,9 @@ describe('cálculo', () => {
 describe('regras da NT', () => {
   test('forma de cada tributo pelo ano da emissão', () => {
     expect(formasDaMonofasia('2026-12-31')).toEqual({ IBS: 'ad_valorem', CBS: 'ad_valorem' });
-    expect(formasDaMonofasia('2027-01-01')).toEqual({ IBS: 'ad_valorem', CBS: 'ad_rem' });
+    expect(formasDaMonofasia('2027-01-01')).toEqual({ IBS: 'ad_valorem', CBS: 'ad_valorem' });
+    expect(formasDaMonofasia('2027-01-01', '2027')).toEqual({ IBS: 'ad_valorem', CBS: 'ad_rem' });
+    expect(formasDaMonofasia('2027-03-01')).toEqual({ IBS: 'ad_valorem', CBS: 'ad_rem' });
     expect(formasDaMonofasia('2028-12-31')).toEqual({ IBS: 'ad_valorem', CBS: 'ad_rem' });
     expect(formasDaMonofasia('2029-01-01')).toEqual({ IBS: 'ad_rem', CBS: 'ad_rem' });
 
@@ -202,6 +212,27 @@ describe('regras da NT', () => {
       expect(regras(doc(adValorem, { finNFe: 4, ...(emissaoReferenciada ? { emissaoReferenciada } : {}) }))).toEqual([
         ...esperado,
       ]);
+  });
+
+  test('de 01/01 a 28/02/2027 a forma da CBS segue o regime, e a recusa da NT sai à parte', () => {
+    const ids = (v: readonly { readonly regra: string }[]): string[] => v.map((x) => x.regra);
+    const de2027 = doc(calcular('620001', PADRAO));
+    const de2026 = doc(
+      calcular('620001', {
+        gIBSMonoAdValorem: IBS_PADRAO,
+        gCBSMonoAdValorem: { gMonoPadrao: { vBCMono: '6000.00', pAliqMonoCBS: '0.90' } },
+      }),
+    );
+    for (const [regime, certa, errada] of [
+      ['2026', de2026, de2027],
+      ['2027', de2027, de2026],
+      ['misto', DO_MISTO === '2026' ? de2026 : de2027, DO_MISTO === '2026' ? de2027 : de2026],
+    ] as const) {
+      const r = relatorio(certa, '2027-01-15', regime);
+      expect(ids(r.violacoes)).toEqual([]);
+      expect(ids(r.recusasPelaNt)).toEqual(certa === de2026 ? ['UB95a-20', 'UB100-10'] : []);
+      expect(ids(relatorio(errada, '2027-01-15', regime).violacoes)).toHaveLength(2);
+    }
   });
 
   test('grupo que falta ou sobra no grupo pronto, e gIBSCBSMono fora da CST 620', () => {

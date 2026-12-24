@@ -3,7 +3,8 @@
  * `comAliquotasInformadas` sobrepõe alíquotas informadas pelo usuário, que saem com estado `informada` e o motivo.
  * `exigirAliquota` é a fronteira: devolve o valor ou lança `ErroAliquotaDesconhecida`, nunca um default.
  */
-import { ErroDeConfiguracao } from '@sinete/core';
+import type { RegimeDaVirada } from '@sinete/core';
+import { dataDoRegime, ErroDeConfiguracao } from '@sinete/core';
 import table from './data/rates.json' with { type: 'json' };
 import { ErroAliquotaDesconhecida, ErroDadosDeAliquotas } from './errors.ts';
 import type {
@@ -98,7 +99,14 @@ function fromReference(r: RegistroAliquotaDeReferencia): Aliquota {
   };
 }
 
-/** Provedor da tabela oficial (a embarcada, por padrão). */
+/** Data de consulta do tributo no regime escolhido para janeiro e fevereiro de 2027. */
+const noRegime = (tributo: TributoDaAliquota, d: DataIso, regime: RegimeDaVirada | undefined): DataIso =>
+  dataDoRegime(d, tributo === 'CBS' ? 'CBS' : 'IBS', regime);
+
+/**
+ * Provedor da tabela oficial (a embarcada, por padrão). A tabela traz as datas da lei. De 01/01 a 28/02/2027, as
+ * alíquotas são as do `regimeDaVirada`.
+ */
 export function aliquotasOficiais(t: TabelaDeAliquotas = TABELA_ALIQUOTAS): ProvedorDeAliquotas {
   validateTable(t);
   const reference = (tributo: TributoDaAliquota, d: DataIso): Aliquota => {
@@ -131,13 +139,13 @@ export function aliquotasOficiais(t: TabelaDeAliquotas = TABELA_ALIQUOTAS): Prov
   });
   return {
     id: `oficial ${t.versaoDosDados}`,
-    nominal: (date: DataIso, place?: Local): AliquotasNominais => {
+    nominal: (date: DataIso, place?: Local, regime?: RegimeDaVirada): AliquotasNominais => {
       const d = checkDate(date);
-      return all((tr) => standard(tr, d, place));
+      return all((tr) => standard(tr, noRegime(tr, d, regime), place));
     },
-    referencia: (date: DataIso): AliquotasNominais => {
+    referencia: (date: DataIso, regime?: RegimeDaVirada): AliquotasNominais => {
       const d = checkDate(date);
-      return all((tr) => reference(tr, d));
+      return all((tr) => reference(tr, noRegime(tr, d, regime)));
     },
   };
 }
@@ -200,9 +208,10 @@ export function comAliquotasInformadas(
   };
   return {
     id: `${base.id} + ${informadas.length} informada(s)`,
-    nominal: (date: DataIso, place?: Local): AliquotasNominais =>
-      apply(base.nominal(date, place), checkDate(date), 'nominal', place),
-    referencia: (date: DataIso): AliquotasNominais => apply(base.referencia(date), checkDate(date), 'referencia'),
+    nominal: (date: DataIso, place?: Local, regime?: RegimeDaVirada): AliquotasNominais =>
+      apply(base.nominal(date, place, regime), checkDate(date), 'nominal', place),
+    referencia: (date: DataIso, regime?: RegimeDaVirada): AliquotasNominais =>
+      apply(base.referencia(date, regime), checkDate(date), 'referencia'),
   };
 }
 

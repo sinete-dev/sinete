@@ -1,0 +1,27 @@
+---
+'@sinete/core': minor
+'@sinete/ibs-cbs-dados': minor
+'@sinete/ibs-cbs': minor
+'@sinete/nfe': minor
+'@sinete/emissor': patch
+'@sinete/da': patch
+'@sinete/rejeicoes': patch
+'sinete': minor
+---
+
+Regime da CBS e do IBS de 01/01 a 28/02/2027, escolhido em `regimeDaVirada` no `montarNfe` (no emissor, em `montagem`). O padrão mudou.
+
+| Valor | CBS | IBS da UF e do Município | Somam no `vNFTot` |
+| --- | --- | --- | --- |
+| `'2026'` (padrão) | 0,9% | 0,1% e 0% | não |
+| `'2027'` | 10,4% | 0,05% e 0,05% | sim |
+| `'misto'` | 0,9% | 0,05% e 0,05% | não |
+
+- **O padrão segue o STF.** Na ADI 8.053 (decisão de 21/12/2026, sujeita ao referendo do Plenário), o regime de 31/12/2026 continua até 28/02/2027. Antes, o pacote aplicava as alíquotas de 2027 desde 01/01.
+- **A NT 2025.002 v1.61 ainda pede as alíquotas de 2027 em janeiro.** Pelo texto dela, a SEFAZ recusa a nota comum do regime `'2026'` com 1026, 1036 e 1037, e a do `'misto'` com 1037. `NfeMontada.virada` traz o regime usado e essas rejeições, `validar` as devolve em `recusasPelaNt`, e o emissor avisa no log. Conferido em 23/12/2026.
+- **Um valor só para a nota inteira:** cálculo, `vItem`, `vNFTot`, pagamento, troco, compra governamental, crédito presumido e regras da NT. Fora do período, nenhum valor muda nada.
+- Na nota normal do período, um grupo com alíquotas de outro regime gera a ocorrência `ibscbs_regime_divergente`, venha ele pronto (`ibsCbs.grupo`), de uma calculadora própria ou de alíquota informada. Uma calculadora própria precisa seguir `nota.regimeDaVirada`.
+- A forma da CBS monofásica (CST 620) segue o regime: por percentual nos que mantêm a CBS de 2026, com UB95a-20 e UB100-10 em `recusasPelaNt`, e por unidade no `'2027'`. `formasDaMonofasia` recebe o regime.
+- As dicas das rejeições 1026, 1036 e 1037 citam o regime.
+- `calcular`, `calcularEm`, `validar`, `dataset.em` e os provedores de alíquota recebem o mesmo valor. Quem os chama direto precisa repetir o regime em todos.
+- DANFSe: a linha de PIS e COFINS sai também em janeiro e fevereiro de 2027.

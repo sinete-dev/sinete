@@ -5,12 +5,14 @@
  * `Signature` por splice (ADR 0003) e nada mais toca nela.
  */
 
-import type { Ambiente, Assinador, ContextoDeTempo, Ocorrencia, Uf } from '@sinete/core';
+import type { Ambiente, Assinador, ContextoDeTempo, Ocorrencia, RegimeDaVirada, Uf } from '@sinete/core';
 import {
   ErroDeConfiguracao,
   ErroDeValidacao,
   ehUf,
+  exigirRegimeDaVirada,
   formatarVerProc,
+  regimeNaData,
   relogioFixo,
   tpAmbDoAmbiente,
   ufPorSigla,
@@ -52,7 +54,13 @@ import type {
   Referenciada,
   ResponsavelTecnico,
 } from '../model.ts';
-import type { AliquotaIbsCbsInformada, CalculadoraIbsCbs, PedidoIbsCbsItem, PedidoIbsCbsNota } from '../ports.ts';
+import type {
+  AliquotaIbsCbsInformada,
+  CalculadoraIbsCbs,
+  PedidoIbsCbsItem,
+  PedidoIbsCbsNota,
+  RecusaPelaNt,
+} from '../ports.ts';
 import { calculadoraIbsCbs } from '../rtc.ts';
 import type { Instante } from '../time.ts';
 import { deslocamentoDaUf, formatarDh } from '../time.ts';
@@ -66,6 +74,7 @@ import { tipoDaNota } from './finalidade.ts';
 import { gruposDaFinalidade } from './grupos.ts';
 import { gruposNovos } from './grupos-novos.ts';
 import {
+  aliquotasDeOutroRegime,
   decimaisInvalidos,
   grupoInvalido,
   ibsCbsNoTotal,
@@ -141,6 +150,13 @@ export interface MontarNfeOpcoes {
    * Nacional, ICMS monofásico nem o Imposto Seletivo.
    */
   readonly ibsCbsNaBaseDoIcms?: boolean;
+  /**
+   * Regime da CBS e do IBS de 01/01 a 28/02/2027: `'2026'` (CBS 0,9% e IBS 0,1%, fora do total), `'2027'` (CBS 10,4% e
+   * IBS 0,05% e 0,05%, no total) ou `'misto'` (CBS 0,9% e IBS 0,05% e 0,05%, fora do total). O valor vale para cálculo,
+   * total, pagamento, compra governamental e regras da NT. Fora do período não muda nada. Padrão: `'2026'`, a decisão do
+   * STF na ADI 8.053, conferida em 23/12/2026.
+   */
+  readonly regimeDaVirada?: RegimeDaVirada;
   /** Fuso do emitente em minutos; padrão pela UF (`data/fusos.json`). */
   readonly deslocamentoMin?: number;
   /** Versão do aplicativo emissor (`verProc`); padrão `sinete <versão do @sinete/nfe>` (`formatarVerProc`). */
@@ -206,6 +222,16 @@ export interface NfeMontada {
    * produção, a alíquota informada é responsabilidade de quem a informou.
    */
   readonly aliquotasInformadas?: readonly AliquotaIbsCbsInformada[];
+  /**
+   * Só na nota com IBS e CBS de 01/01 a 28/02/2027: o regime usado e as rejeições que o texto publicado da NT 2025.002
+   * prevê para ela. A montagem não recusa por isso. Guarde junto com a nota e alerte quem opera.
+   */
+  readonly virada?: {
+    readonly regime: RegimeDaVirada;
+    readonly recusasPelaNt: readonly RecusaPelaNt[];
+    /** Números dos itens que `recusasPelaNt` não cobre: grupo pronto ou calculadora que não confere as regras. */
+    readonly itensNaoConferidos: readonly number[];
+  };
   /** Pontos que não impedem a emissão e pedem uma decisão de quem emite. Ausente quando não há nenhum. */
   readonly avisos?: readonly AvisoNfe[];
 }
@@ -841,9 +867,13 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   const agora = opcoes.tempo.emissao.agora();
   // Um instante de fato gerador por montagem: o mesmo vai para a calculadora e para a regra de composição do vItem.
   const fatoGerador = opcoes.tempo.fatoGerador.agora();
-  // O ponto único de quando IBS e CBS são cobrados na nota: decide o vItem, o vNFTot e a base do ICMS.
+  const regimeDaVirada = exigirRegimeDaVirada(opcoes.regimeDaVirada);
+  // O ponto único de quando IBS e CBS são cobrados na nota: decide o vItem, o vNFTot e a base do ICMS. O regime da
+  // virada decide a CBS e o IBS. O vIS, quando informado, segue a data da NT.
   // O dia é o do fuso do dhEmi, o mesmo que a calculadora recebe: o total e a alíquota não podem ler dias diferentes.
-  const somaTributosNoItem = formatarDh(fatoGerador, offset).slice(0, 10) >= reforma.vItemSomaTributosDesde;
+  const diaDoFato = formatarDh(fatoGerador, offset).slice(0, 10);
+  const somaIsNoItem = diaDoFato >= reforma.vItemSomaTributosDesde;
+  const somaTributosNoItem = regimeNaData(diaDoFato, regimeDaVirada)?.somaNoTotal ?? somaIsNoItem;
   const ibsCbsNoIcms = somaTributosNoItem && opcoes.ibsCbsNaBaseDoIcms === true;
   const dhEmi = formatarDh(agora, offset);
   const aamm = dhEmi.slice(2, 4) + dhEmi.slice(5, 7);
@@ -1079,6 +1109,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     .map((it, n) => ({ it, n }))
     .filter(({ it }) => it.impostos.ibsCbs?.classificacao !== undefined);
   let aliquotasInformadas: readonly AliquotaIbsCbsInformada[] = [];
+  let recusasPelaNt: readonly RecusaPelaNt[] | undefined;
   // Com item classificado, a B25.1-30 é da calculadora, com as regras das opções dela. Sem nenhum, ela não roda.
   if (classificados.length === 0 && !nfce) {
     notaDeDebitoBloqueada(entrada, finNFeIn, { ambiente: opcoes.ambiente, emissao: dhEmi.slice(0, 10) }, issues);
@@ -1175,6 +1206,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     const notaDoPedido: PedidoIbsCbsNota = {
       fatoGerador,
       emissao: agora,
+      regimeDaVirada,
       deslocamentoMin: offset,
       ambiente: opcoes.ambiente,
       mod,
@@ -1235,6 +1267,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     }
     issues.addAll(resp.ocorrencias ?? [], 'montagem');
     aliquotasInformadas = resp.aliquotasInformadas ?? [];
+    recusasPelaNt = resp.recusasPelaNt;
     // A calculadora que recusou já disse por quê: o grupo que faltar é consequência da ocorrência dela, e uma segunda
     // ocorrência por item repetiria a causa. `ibscbs_calculo` fica para a calculadora que omite um item sem explicar.
     const explicou = (resp.ocorrencias?.length ?? 0) > 0;
@@ -1317,6 +1350,22 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   const gruposIbsCbs = itens
     .map((m) => (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS)
     .filter((g): g is TTribNFe => g !== undefined);
+  // Grupo pronto, calculadora de fora ou alíquota informada: com as do outro regime, o total sairia sem o tributo destacado.
+  if (finNFeIn === '1') {
+    itens.forEach((m, n) => {
+      const g = (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS;
+      const pronto = entrada.itens[n]?.impostos.ibsCbs?.grupo !== undefined;
+      const diverge =
+        g === undefined ? [] : aliquotasDeOutroRegime(g, diaDoFato, regimeDaVirada, entrada.gCompraGov !== undefined);
+      if (diverge.length > 0)
+        issues.add(
+          `itens[${n}].impostos.ibsCbs${pronto ? '.grupo' : ''}`,
+          'ibscbs_regime_divergente',
+          `grupo com ${diverge.join(', ')} numa nota de ${diaDoFato} no regime '${regimeDaVirada}'; escolha em regimeDaVirada o regime com que o grupo foi calculado, ou faça a calculadora seguir nota.regimeDaVirada`,
+        );
+    });
+    if (!issues.empty) return { ok: false, ocorrencias: issues.classificadas };
+  }
   let vNFTot = Decimal.ZERO;
   // Itens com IBS e CBS em que o sinete calculou a base do ICMS próprio: só neles a opção tem efeito.
   const comBaseCalculada: ItemMontado[] = [];
@@ -1328,7 +1377,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     for (const m of itens) {
       let vItem = composicao(m, m.indTot);
       const g = (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS;
-      if (somaTributosNoItem) {
+      if (somaIsNoItem) {
         // VB01-10: o vIS soma no item por si, com ou sem grupo IBSCBS no mesmo item.
         const is = (m.det.imposto as { IS?: { vIS?: string } }).IS?.vIS;
         if (is !== undefined) vItem = vItem.plus(Decimal.of(is));
@@ -1849,6 +1898,17 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       infNFe: inf,
       xml,
       ...(aliquotasInformadas.length === 0 ? {} : { aliquotasInformadas }),
+      ...(temReforma && [dhEmi.slice(0, 10), diaDoFato].some((d) => regimeNaData(d, regimeDaVirada) !== undefined)
+        ? {
+            virada: {
+              regime: regimeDaVirada,
+              recusasPelaNt: recusasPelaNt ?? [],
+              itensNaoConferidos: entrada.itens.flatMap(({ impostos: { ibsCbs } }, n) =>
+                ibsCbs !== undefined && (ibsCbs.grupo !== undefined || recusasPelaNt === undefined) ? [n + 1] : [],
+              ),
+            },
+          }
+        : {}),
       ...(avisos.length === 0 ? {} : { avisos }),
     },
   };

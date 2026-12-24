@@ -82,6 +82,24 @@ describe('monofasia na classificação', () => {
     ]);
   });
 
+  test('janeiro de 2027: a CBS vai por percentual no regime de 2026 e por unidade no de 2027', async () => {
+    const percentual = nota('620001', {
+      gIBSMonoAdValorem: PADRAO.gIBSMonoAdValorem as never,
+      gCBSMonoAdValorem: { gMonoPadrao: { vBCMono: '6000', pAliqMonoCBS: '0.90' } },
+    });
+    const em = '2027-01-15T12:00:00-03:00';
+    const emRegime = async (n: DadosNfe, regimeDaVirada: '2026' | '2027') => {
+      const r = await montarNfe(n, { ...opcoesRtc(relogioFixo(em)), ambiente: 'producao', regimeDaVirada });
+      return r.ok
+        ? { total: r.valor.infNFe.total.vNFTot, nt: r.valor.virada?.recusasPelaNt.map((v) => v.regra) }
+        : r.ocorrencias.map((o) => /UB\w+-\d+/.exec(o.mensagem)?.[0] ?? o.code);
+    };
+    expect(await emRegime(percentual, '2026')).toEqual({ total: '6000.00', nt: ['UB95a-20', 'UB100-10'] });
+    expect(await emRegime(nota('620001', PADRAO), '2027')).toEqual({ total: '6659.10', nt: [] });
+    expect(await emRegime(percentual, '2027')).toEqual(['UB95a-20', 'UB100-10']);
+    expect(await emRegime(nota('620001', PADRAO), '2026')).toEqual(['UB95a-10', 'UB100-20']);
+  });
+
   test('diferença de mistura e cClassTrib sem grupo monofásico passam no schema', async () => {
     const m = await montar(
       nota('620004', {
