@@ -20,10 +20,13 @@ const CAMPOS_DE_DEPENDENCIA = ['dependencies', 'peerDependencies', 'optionalDepe
 
 /**
  * O `package.json` sem a diferença que não é colisão: a faixa de um pacote irmão acompanha a versão dele a cada release,
- * e o changesets não sobe quem depende enquanto a faixa publicada ainda aceita a versão atual.
+ * e o changesets não sobe quem depende enquanto a faixa publicada ainda aceita a versão atual. As `devDependencies` não
+ * chegam a quem instala.
  */
 function manifestoComparavel(texto: Uint8Array, versoes: ReadonlyMap<string, string>): string {
-  const m = JSON.parse(new TextDecoder().decode(texto)) as Manifest;
+  const { devDependencies: _, ...m } = JSON.parse(new TextDecoder().decode(texto)) as Manifest & {
+    devDependencies?: unknown;
+  };
   for (const campo of CAMPOS_DE_DEPENDENCIA)
     for (const [dep, faixa] of Object.entries(m[campo] ?? {})) {
       const atual = versoes.get(dep);

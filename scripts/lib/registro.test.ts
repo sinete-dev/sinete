@@ -82,6 +82,12 @@ describe('situacaoNoRegistro', () => {
     expect(await velho).toEqual({ tipo: 'diferente', arquivos: ['package.json'] });
   });
 
+  test('devDependencies não contam: não chegam a quem instala', async () => {
+    const manifesto = { dependencies: { '@sinete/core': '^0.3.0' }, devDependencies: { typescript: '^6.0.0' } };
+    const local = await pacote({ 'dist/index.js': 'a' }, manifesto);
+    expect(await situacao('@sinete/publicado', '1.0.0', local)).toEqual({ tipo: 'igual' });
+  });
+
   test('conteúdo mudado, arquivo a mais e arquivo a menos: diferente, com os nomes', async () => {
     const local = await pacote({ 'dist/index.js': 'b', 'dist/novo.js': '' }, { license: 'Apache-2.0' });
     expect(await situacao('@sinete/publicado', '1.0.0', local)).toEqual({
