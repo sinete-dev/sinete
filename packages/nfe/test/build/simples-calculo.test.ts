@@ -168,6 +168,32 @@ describe('receita bruta e valores informados', () => {
     expect(campo(xmlDe(await montar({ CRT: '1' }, { gTribSN: dele }, { opcoes: { ibsCbs } })), 'vIBSSN')).toBe('7.50');
   });
 
+  test('a opção não é consultada no item que já traz os dois valores', async () => {
+    const ibsCbs = calculadoraIbsCbs({ receitaBruta: (it) => it.vProd.toFixed(2) });
+    // O fornecedor usou outra base: a devolução repete o XML dele.
+    const doXml: Simples = {
+      gIBSSN: { pIBSSN: '1.50', vIBSSN: '14.25' },
+      gCBSSN: { pCBSSN: '0.123', vCBSSN: '1.17' },
+    };
+    const xml = xmlDe(await montar({ CRT: '3' }, { gTribSN: doXml }, { dados: deFora, opcoes: { ibsCbs } }));
+    expect(campos(xml, 'vIBSSN', 'vCBSSN')).toEqual(['14.25', '1.17']);
+    // Com um valor só, a opção calcula o que falta.
+    const { vCBSSN: _, ...gCBSSN } = doXml.gCBSSN;
+    const falta = { gIBSSN: { pIBSSN: '1.50', vIBSSN: '15.00' }, gCBSSN };
+    expect(campo(xmlDe(await montar({ CRT: '1' }, { gTribSN: falta }, { opcoes: { ibsCbs } })), 'vCBSSN')).toBe('1.23');
+  });
+
+  test('receita bruta que depende do ICMS segue o ICMS que sai na nota', async () => {
+    const ibsCbs = calculadoraIbsCbs({ receitaBruta: (it) => it.vProd.minus(it.vICMS).toFixed(2) });
+    // Alíquota alta, para os centavos do ICMS da segunda volta aparecerem no valor.
+    const gTribSN: Simples = { gCBSSN: { pCBSSN: '80.00' } };
+    const x = { opcoes: { ibsCbs, ibsCbsNaBaseDoIcms: true } };
+    const xml = xmlDe(await montar({ CRT: '2' }, { vBC: '820.00', gTribSN }, x));
+    const vICMS = Number(campo(xml, 'vICMS'));
+    expect(vICMS).toBeGreaterThan(180);
+    expect(campo(xml, 'vCBSSN')).toBe(((1000 - vICMS) * 0.8).toFixed(2));
+  });
+
   test('sem receita bruta, os dois valores vêm informados, ou é ocorrência', async () => {
     const valores: Simples = {
       gIBSSN: { pIBSSN: '1.50', vIBSSN: '15.00' },
@@ -350,6 +376,16 @@ describe('devolução repete a nota de origem', () => {
     // A nota de outro emitente é repetida como veio.
     const outra = await montar({ CRT: '3' }, { gTribSN: AMBOS }, { dados: { ...deFora, ...compra('1') } });
     expect(campos(xmlDe(outra), ...SN)).toEqual(['1.50', '15.00', '0.123', '1.23']);
+  });
+
+  test('devolução da própria venda à União no CRT 2: recusada como a venda', async () => {
+    const r = await montar(
+      { CRT: '2' },
+      { vBC: '820.00', gTribSN: SO_CBS },
+      { dados: { ...devolucao, ...compra('1') } },
+    );
+    expect(recusas(r)).toEqual([`${CL}.gTribSN combinacao_invalida`]);
+    expect(r.ok ? '' : r.ocorrencias[0]?.mensagem).toContain('ibsCbs.grupo');
   });
 
   test('na própria venda em outro regime, o aviso diz que faltou o vBC', async () => {

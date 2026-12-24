@@ -1282,7 +1282,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
     let itensDoPedido = pedidos(ctx);
     let resp = await calculadora.calcular({ nota: notaDoPedido, itens: itensDoPedido });
     // Com IBS e CBS na base do ICMS, a base deles (que exclui o ICMS) e o ICMS dependem um do outro: recalcula até o
-    // ICMS do pedido ser o do item. O `vBC` de IBS e CBS informado não muda com o ICMS, e uma volta basta.
+    // ICMS do pedido ser o do item. O `vBC` e a receita bruta informados não mudam com o ICMS, e uma volta basta.
     const estados = new Set<string>();
     for (let volta = 1; ibsCbsNoIcms && volta < VOLTAS_DA_BASE; volta++) {
       for (const { n } of classificados) {
@@ -1295,7 +1295,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       const mudou = novos.some((novo, k) => {
         const antes = itensDoPedido[k] as PedidoIbsCbsItem;
         return (
-          novo.vBC === undefined &&
+          (novo.vBC === undefined || (novo.gTribSN !== undefined && novo.gTribSN.receitaBruta === undefined)) &&
           (['vICMS', 'vICMSST', 'vFCP', 'vFCPST'] as const).some((campo) => !novo[campo].eq(antes[campo]))
         );
       });
