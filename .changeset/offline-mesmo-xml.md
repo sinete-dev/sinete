@@ -10,13 +10,16 @@ O documento impresso antes da autorização (NFC-e e MDF-e off-line, NF-e em for
 
 Nesses casos o desfecho passa de `recusado` para `pendente`, com `motivo: 'consulta-indefinida'` e o `cStat`. Alguns esperam uma ação, e o guia da retomada diz qual e como avisar quem resolve. A recusa que pede correção continua `recusado`. Esta mudança não alcança a emissão normal nem a SVC, que mudam em outra nota desta versão, a do 999.
 
-**Quem emite NFC-e ou MDF-e off-line precisa mudar o código que imprime.** O guia da 0.9.1 imprimia em todo `pendente`. O mesmo código compila nesta versão e passa a entregar o DANFC-e, ou a liberar a viagem, do documento que a SEFAZ acabou de recusar com um dos códigos acima. Imprima só quando a SEFAZ não respondeu ou não processou:
+**Quem emite NFC-e ou MDF-e off-line precisa mudar o código que imprime.** O guia da 0.9.1 imprimia em todo `pendente`. O mesmo código compila nesta versão e passa a entregar o DANFC-e, ou a liberar a viagem, do documento que a SEFAZ acabou de recusar com um dos códigos acima. Imprima só no primeiro `emitir` daquela `ref`, quando a SEFAZ não respondeu ou não processou:
 
 ```ts
-const semServico = (d: Desfecho): boolean =>
-  // 656 é o consumo indevido da NFC-e, e 678, o do MDF-e
-  d.tipo === 'pendente' && (d.cStat === undefined || ['108', '109', '656', '678', '999'].includes(d.cStat));
+// Consumo indevido: 656 na NFC-e, 678 no MDF-e
+const codigos = ['108', '109', '999', modelo === 'MDF-e' ? '678' : '656'];
+const recusa = d.tipo === 'pendente' ? (d.anterior?.cStat ?? d.cStat) : undefined;
+const semServico = d.tipo === 'pendente' && !d.entradaIgnorada && (recusa === undefined || codigos.includes(recusa));
 ```
+
+Com `entradaIgnorada`, já houve um envio antes, e a recusa dele pode não aparecer no desfecho: sem rede, o `cStat` vem vazio. Se você precisa imprimir numa segunda tentativa, guarde o `cStat` de cada desfecho e confira o último.
 
 Nos outros códigos, resolva a causa e chame `retomar` antes de entregar a nota ou liberar a viagem.
 

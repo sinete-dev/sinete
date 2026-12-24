@@ -75,7 +75,10 @@ const d = await nfce.emitir('cupom-2', {
   },
 });
 // Sem resposta ou com o serviço parado. Outro cStat (781, por exemplo) é uma recusa a resolver, e a nota não sai.
-const semServico = d.tipo === 'pendente' && (d.cStat === undefined || ['108', '109', '656', '999'].includes(d.cStat));
+// Com `entradaIgnorada`, já houve um envio antes, e a recusa dele pode não aparecer aqui: não imprima por este desfecho.
+const recusa = d.tipo === 'pendente' ? (d.anterior?.cStat ?? d.cStat) : undefined;
+const semServico =
+  d.tipo === 'pendente' && !d.entradaIgnorada && (recusa === undefined || ['108', '109', '656', '999'].includes(recusa));
 if (semServico) {
   // A SEFAZ não autorizou agora: o DANFC-e sai dos bytes gravados, com "EMITIDA EM CONTINGÊNCIA".
   const gravado = await store.ler('nfe', 'cupom-2');

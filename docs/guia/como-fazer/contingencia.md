@@ -186,7 +186,10 @@ const offline = await criarEmissorMdfe({
 });
 const d = await offline.emitir('viagem-8', mdfe);
 // Sem resposta ou com o serviço parado. Outro cStat é uma recusa a resolver antes de a viagem sair.
-const semServico = d.tipo === 'pendente' && (d.cStat === undefined || ['108', '109', '678', '999'].includes(d.cStat));
+// Com `entradaIgnorada`, já houve um envio antes, e a recusa dele pode não aparecer aqui: não imprima por este desfecho.
+const recusa = d.tipo === 'pendente' ? (d.anterior?.cStat ?? d.cStat) : undefined;
+const semServico =
+  d.tipo === 'pendente' && !d.entradaIgnorada && (recusa === undefined || ['108', '109', '678', '999'].includes(recusa));
 if (semServico) {
   // A autorização não foi confirmada: os bytes ficaram gravados e a viagem sai com o DAMDFE deles.
   const gravado = await store.ler('mdfe', 'viagem-8');
