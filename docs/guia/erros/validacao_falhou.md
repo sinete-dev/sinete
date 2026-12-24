@@ -12,7 +12,7 @@ O erro também é lançado pelos clientes quando um pedido de evento não passa 
 
 Percorra `e.ocorrencias`. Cada ocorrência tem `caminho`, `code` e `mensagem`. Os montadores também preenchem `origem`: `entrada` quando a conferência aponta um valor da entrada que pode ser corrigido naquele caminho, ou `montagem` quando a conferência é sobre o que o sinete produziu, como o XML contra o XSD, a chave ou um grupo calculado. Uma ocorrência de `montagem` ainda pode ter sido causada por um valor da entrada, mas não identifica diretamente o campo a corrigir. Em validadores avulsos, `origem` pode estar ausente, indicando que a ocorrência não foi classificada.
 
-Mostre as ocorrências de `entrada` no campo correspondente, com `rotuloDoCaminho(path)` do `sinete/nfe` ou do `sinete/mdfe` para obter o nome em português. Mande para o log as de `montagem`, as sem classificação e as dos campos que o seu sistema preenche. Veja [como tratar as ocorrências](../como-fazer/ocorrencias-de-validacao.md).
+Mostre as ocorrências de `entrada` no campo correspondente, com `rotuloDoCaminho(caminho)` do `sinete/nfe` ou do `sinete/mdfe` para obter o nome em português. Mande para o log as de `montagem`, as sem classificação e as dos campos que o seu sistema preenche. Veja [como tratar as ocorrências](../como-fazer/ocorrencias-de-validacao.md).
 
 ## Armadilha
 

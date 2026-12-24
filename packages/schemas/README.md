@@ -2,7 +2,7 @@
 
 Código gerado dos XSD oficiais dos DF-e, por documento e pacote de liberação (PL): tipos TS, descritores de ordem e restrições, serializer canônico, decoder tolerante, validador estrito e a tabela de vigências que escolhe o PL por data e ambiente. Roda em Node (`^20.19.0 || >=22.12.0`), Bun, Deno e no browser, sem dependências além de `@sinete/core` e `@sinete/core/xml`.
 
-Status: pré-alfa, API instável até a 1.0.
+Status: 0.x, com mudanças de API possíveis até a 1.0.
 
 ```ts
 import { relogioFixo } from '@sinete/core';

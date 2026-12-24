@@ -25,7 +25,7 @@ Este projeto usa o sinete (DF-e brasileiros em TypeScript: NF-e, NFC-e, MDF-e, N
 
 - `sinete/emissor/nfe`: `criarEmissorNfe` devolve `.emitir()`, `.assinar()`, `.retomar()`, `.consultar()`, `.cancelar()`, `.cartaCorrecao()`, `.pdf()`, `.pdfCancelado()`, `.cliente`, `.fechar()`
 - `sinete/emissor/mdfe`: `criarEmissorMdfe` devolve `.emitir()`, `.retomar()`, `.consultar()`, `.cancelar()`, `.encerrar()`, `.pdf()`, `.pdfCancelado()`
-- `sinete/emissor/nfse`: `criarEmissorNfse` devolve `.emitir()`, `.substituir()`, `.retomar()`, `.consultar()`, `.cancelar()`, `.pdf()`, `.pdfCancelado()`, `.pdfPorChave()`. DANFSe v2 local: `.pdf()` recebe o XML da NFS-e (o `proc` autorizado); `.pdfCancelado()` recebe também o XML do evento registrado. `pdfPorChave` consulta a NFS-e e seus eventos (até 5 consultas); chave desconhecida devolve `undefined`
+- `sinete/emissor/nfse`: `criarEmissorNfse` devolve `.emitir()`, `.substituir()`, `.retomar()`, `.consultar()`, `.cancelar()`, `.pdf()`, `.pdfCancelado()`, `.pdfPorChave()`. DANFSe v2.1 local: `.pdf()` recebe o XML da NFS-e (o `proc` autorizado); `.pdfCancelado()` recebe também o XML do evento registrado. `pdfPorChave` consulta a NFS-e e seus eventos (até 5 consultas); chave desconhecida devolve `undefined`
 - `sinete/emissor`: `retomarPendentes`, `criarPoolDeEmissores`, `abrirCertificado`, `destinoDosBytes`, `TransmissaoStore`, `RegistroTransmissao`, `Desfecho`, `ErroTravaPerdida`, `ErroTransmissaoEmAndamento`
 - `sinete/emissor/memoria`: `criarMemoriaStore`, `criarBancoMemoria` (só teste)
 - `sinete/emissor/contrato`: `casosDoContrato`

@@ -30,7 +30,7 @@ if (d.tipo === 'recusado') {
 }
 ```
 
-Códigos que podem vir em `pendente` nesta versão, somando as outras mudanças dela:
+Códigos que podem vir em `pendente` nesta versão, somando as outras mudanças dela. **Não copie a tabela para um `if`:** no reenvio, segura todo código que não esteja na lista do conteúdo, inclusive os desconhecidos. A NFS-e segue a mesma regra no reenvio, com os códigos dela.
 
 | Situação | NF-e e NFC-e | MDF-e |
 | --- | --- | --- |
