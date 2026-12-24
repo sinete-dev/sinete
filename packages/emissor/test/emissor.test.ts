@@ -157,6 +157,17 @@ describe('criarEmissor: ciclo dos bytes', () => {
     expect(await m.store.ler('nfe', 'r')).toBeUndefined();
   });
 
+  test('podeImprimir: o perfil só autoriza na chamada que gravou, e sem resposta dele é falso', async () => {
+    const m = montar();
+    const imprime: Desfecho = { ...pendente, podeImprimir: true };
+    const { podeImprimir: _semCampo, ...semCampo } = pendente;
+    const e = await criarEmissor(perfil([imprime, imprime, imprime, semCampo as Desfecho]), m.opcoes);
+    expect(await e.emitir('a', { n: 1 })).toMatchObject({ tipo: 'pendente', podeImprimir: true });
+    expect(await e.emitir('a', { n: 1 })).toMatchObject({ podeImprimir: false, entradaIgnorada: true });
+    expect(await e.retomar('a')).toMatchObject({ tipo: 'pendente', podeImprimir: false });
+    expect(await e.emitir('b', { n: 2 })).toMatchObject({ tipo: 'pendente', podeImprimir: false });
+  });
+
   test('recusado descarta; recusado indefinido (204) e divergente mantêm', async () => {
     const m = montar();
     const divergente: Desfecho = { documento: 'nfe', tipo: 'divergente', id: 'chave-1', xMotivo: 'outra' };
