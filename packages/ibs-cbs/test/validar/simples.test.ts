@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { gruposDoRegime, SIMPLES_OBRIGATORIO_DESDE } from '../../src/validar/index.ts';
+import { datasetEmbarcado } from '@sinete/ibs-cbs-dados/embarcado';
+import { gruposDoRegime, itemTributado, SIMPLES_OBRIGATORIO_DESDE } from '../../src/validar/index.ts';
 
 /** NT 2026.005 v1.01, item 2.3 (página 6), linha a linha; o MEI, na página 7. */
 const TABELA: readonly [string, string | undefined, string][] = [
@@ -21,6 +22,14 @@ test('grupos por CRT e tpRegimeIBSCBS, como na tabela 2.3', () => {
     const grupos = [...(r.gIBSCBS ? ['gIBSUF', 'gIBSMun', r.cbsZerada ? 'gCBS=0' : 'gCBS'] : []), ...r.gTribSN];
     expect(`${crt}/${tp} ${grupos.join(' ')}`).toBe(`${crt}/${tp} ${esperado}`);
   }
+});
+
+test('as CST tributadas são as que a tabela do governo manda levar o gIBSCBS', () => {
+  const doIbsCbs = datasetEmbarcado().tabelas.cst.filter((x) => 'gIBSCBS' in x.grupos);
+  const exigem = new Set(doIbsCbs.filter((x) => x.grupos.gIBSCBS === 'obrigatorio').map((x) => x.codigo));
+  for (const cst of new Set(doIbsCbs.map((x) => x.codigo)))
+    expect([cst, itemTributado(cst)]).toEqual([cst, exigem.has(cst)]);
+  expect([itemTributado('000', '07'), itemTributado('000', '06')]).toEqual([false, true]);
 });
 
 test('as combinações que a NT não prevê não têm linha', () => {

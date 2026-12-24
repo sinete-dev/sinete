@@ -29,6 +29,15 @@ export function uniaoSomaIbsNaCbsDoSimples(dia: string): boolean {
 }
 
 /**
+ * O item tem tributação a informar: a CST exige o `gIBSCBS`, e a nota não é de perda em estoque (`tpNFDebito` 07). No
+ * regime sem o `gIBSCBS`, é o item que não pode ficar sem o `gTribSN`.
+ */
+export function itemTributado(CST: string, tpNFDebito?: string): boolean {
+  const { CST: tributadas, dispensaTpNFDebito } = dados.tributadas;
+  return tributadas.includes(CST) && !(tpNFDebito !== undefined && dispensaTpNFDebito.includes(tpNFDebito));
+}
+
+/**
  * Os grupos do regime, pelo `CRT` e pelo `tpRegimeIBSCBS` do emitente. `undefined` quando a NT não prevê a combinação.
  * Não vale para a CST 620 nem para a devolução e o retorno por recusa, que repetem o item da nota referenciada.
  */

@@ -162,6 +162,7 @@ export type {
   ContextoDaRegra,
   DescricaoDaRegra,
   DocumentoDasRegras,
+  GruposDoRegime,
   ItemDasRegras,
   Modelo,
   NaoImplementada,
@@ -175,9 +176,13 @@ export type {
 export {
   ativa,
   documentoDoRoc,
+  gruposDoRegime,
+  itemTributado,
   misturaObrigatoria,
   NAO_IMPLEMENTADAS,
   REGRAS,
+  SIMPLES_OBRIGATORIO_DESDE,
   TABELAS_NT,
+  uniaoSomaIbsNaCbsDoSimples,
   validar,
 } from './validar/index.ts';
