@@ -211,6 +211,7 @@ O segundo lote da NT 2025.002 v1.60 passa a conferir os grupos que o PL_010i tro
 - **DPI (I07, 1303 a 1305):** fora da NFC-e, com o dígito certo e com o Imposto de Importação.
 - **`DFeReferenciado` (VC01-60, VC02-60 e VC04, 1326, 1193 e 1331 e 1333 a 1335):** mais de um no item só na nota de débito 07, notas devolvidas do mesmo emitente, e `indRefPerda` com o tributo que ele estorna. A falta do `indRefPerda` (VC04-20, 1332) fica de fora, porque só vale em 26/04/2027.
 - **Pagamento antecipado no item (VD01 e VD03, 1146, 1338, 1339 e 1341).**
+- **CFOP da devolução e do retorno (I08-140 e I08-141, 327 e 1179), em `rejeicoes.ts`:** as duas já existiam, e o lote as estendeu à nota de débito 09. São conferidas inteiras só a partir da data dele, para a devolução de hoje não mudar. A 1179 vale também sem IBS e CBS, porque o MEI não informa o grupo.
 
 A data exige todas as leituras de fuso: a nota emitida na virada só é recusada quando seria recusada em qualquer uma.
 

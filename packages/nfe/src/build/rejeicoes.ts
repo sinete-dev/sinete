@@ -274,6 +274,56 @@ export function cfopDeDevolucao(input: DadosNfe, issues: Issues): void {
   });
 }
 
+/** Nota de crédito de retorno por recusa, total (03) ou parcial (06), que só aceita CFOP de devolução (I08-140). */
+const CREDITO_DE_RETORNO: ReadonlySet<string> = new Set(['03', '06']);
+
+/** CFOP que a I08-140 aceita sem ser de devolução (exceção 1, com a redação da NT 2026.009). */
+const CFOP_OUTRAS_ENTRADAS: ReadonlySet<string> = new Set(['1949', '2949']);
+
+/** Devolução simbólica de gás natural (exceção 2 da I08-140, Ajuste SINIEF 22/21). */
+const CFOP_GAS_NATURAL: ReadonlySet<string> = new Set(['5949', '6949']);
+const NCM_GAS_NATURAL = '27112100';
+
+/** Os únicos CFOP da devolução e do retorno emitidos por MEI, menos no comércio exterior (I08-141). */
+const CFOP_DEVOLUCAO_MEI: ReadonlySet<string> = new Set(['1202', '1553', '2202', '2553', '5202', '6202']);
+
+/**
+ * CFOP que não é de devolução na devolução, na nota de crédito 03 e 06 e na de débito 09: rejeição 327 (I08-140). No MEI,
+ * CFOP fora dos seis aceitos: 1179 (I08-141). NT 2025.002 v1.61, p. 45, só no modelo 55 e pela data do segundo lote, em que
+ * as duas ganharam a nota de débito 09. A 327 já existia, e antes da data a nota sai como sempre saiu. CFOP fora da tabela
+ * versionada não é recusado. A 1179 vale também sem IBS e CBS: o MEI não informa o grupo (NT 2026.005), e a NT só dispensa da
+ * nota sem ele as validações específicas desses tributos.
+ */
+export function cfopDaDevolucao(
+  input: DadosNfe,
+  contexto: { readonly idDest: string; readonly ambiente: Ambiente; readonly dias: readonly string[] },
+  issues: Issues,
+): void {
+  const inicio = reforma.gruposNovosConferidos[contexto.ambiente === 'producao' ? 'producao' : 'homologacao'];
+  if (!contexto.dias.every((dia) => dia >= inicio)) return;
+  const fin = input.finNFe ?? '1';
+  const devolve =
+    fin === '4' ||
+    (fin === '5' && CREDITO_DE_RETORNO.has(input.tpNFCredito ?? '')) ||
+    (fin === '6' && input.tpNFDebito === DEBITO_COM_DEVOLUCAO);
+  if (!devolve) return;
+  const mei = input.emitente.CRT === '4' && contexto.idDest !== '3';
+  input.itens.forEach((it, n) => {
+    const cfop = it.produto.CFOP.replace(/\D/g, '');
+    const indicadores = indicadoresCfop(cfop);
+    if (indicadores === undefined) return;
+    const recusar = (mensagem: string): void =>
+      issues.add(`itens[${n}].produto.CFOP`, 'combinacao_invalida', `CFOP ${it.produto.CFOP} ${mensagem}`);
+    const gas = CFOP_GAS_NATURAL.has(cfop) && it.produto.NCM.replace(/\D/g, '') === NCM_GAS_NATURAL;
+    if (!indicadores.indDevol && !CFOP_OUTRAS_ENTRADAS.has(cfop) && !gas)
+      recusar('não é de devolução, e a nota é de devolução ou de retorno (I08-140, rejeição 327)');
+    else if (mei && !CFOP_DEVOLUCAO_MEI.has(cfop))
+      recusar(
+        `não vale na devolução do MEI, que só usa ${[...CFOP_DEVOLUCAO_MEI].join(', ')} (I08-141, rejeição 1179)`,
+      );
+  });
+}
+
 /** CST aceitos com destinatário não contribuinte (RV N12-70; o 61 entrou pela NT 2023.001). */
 const CST_NAO_CONTRIBUINTE: ReadonlySet<string> = new Set(['00', '20', '40', '41', '60', '61']);
 
