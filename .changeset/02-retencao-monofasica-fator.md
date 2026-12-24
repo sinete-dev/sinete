@@ -7,5 +7,5 @@
 
 - **Quem é afetado:** quem emitiu NF-e com CST 15 num desses códigos sem informar o `vICMSMonoReten`, em qualquer versão desde a 0.1.0.
 - **Na nota normal (`finNFe` 1),** a regra é obrigatória em produção desde 30/10/2023 (14/07/2025 nos códigos 820101xxx), e a SEFAZ recusa com 964.
-- **Na complementar, na de ajuste e na devolução (`finNFe` 2, 3 e 4),** a regra não se aplica, e pelo texto da NT nenhuma outra acusa o valor. **Reveja as notas já autorizadas nesses casos:** a retenção e o total podem estar errados. Como corrigir cada uma depende do caso e da legislação do estado. Consulte a sua contabilidade.
+- **Nas notas complementar, de ajuste, de devolução, de crédito e de débito (`finNFe` 2 a 6),** a regra não se aplica, e pelo texto da NT nenhuma outra acusa o valor. **Reveja as notas já autorizadas nesses cinco casos:** a retenção e o total podem estar errados. Como corrigir cada uma depende do caso e da legislação do estado. Consulte a sua contabilidade.
 - **Sem atualizar,** informe o `vICMSMonoReten` já com o fator. O valor informado prevalece sobre a conta.
