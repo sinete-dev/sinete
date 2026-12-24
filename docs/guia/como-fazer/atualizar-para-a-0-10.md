@@ -4,7 +4,9 @@ O que conferir no seu código ao passar do `sinete` 0.9.1 para o 0.10. A lista c
 
 **Suba a faixa e os pacotes juntos.** Quem fixou `^0.9.1` não recebe a 0.10. Se você também importa `@sinete/*` direto, atualize todos na mesma instalação: com duas cópias do `@sinete/nfe`, a compilação falha.
 
-**Atualize todos os processos que usam o mesmo store,** inclusive os de retomada. Um processo na 0.9.1 pode pegar a nota que o novo deixou `pendente`, tratar a resposta como `recusado` e apagar o XML.
+**Atualize todos os processos que usam o mesmo store antes de voltar a emitir,** inclusive os de retomada. Um processo na 0.9.1 pode pegar a nota que o novo deixou `pendente`, tratar a resposta como `recusado` e apagar o XML, sem alerta. As tabelas são as mesmas, então nada impede as duas versões de rodarem juntas.
+
+**Não volte para a 0.9.1 com notas pendentes no store.** Se precisar voltar, pare antes a emissão e a retomada e guarde uma cópia dos XML pendentes.
 
 ## Antes de 01/01/2027
 
