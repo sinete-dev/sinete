@@ -239,6 +239,11 @@ describe('IBS e CBS por prestação', () => {
     expect(await achados({ ...simples, prestacoes: [doSimples, segunda] })).toEqual([]);
   });
 
+  test('o ibsCbs em impostos, como no CT-e normal, é recusado: não some do documento', async () => {
+    const impostos = { icms: { CST: '40' }, ibsCbs: ib('1000.00') } as DadosCteSimplificado['impostos'];
+    expect(await achados({ impostos })).toEqual(['impostos.ibsCbs combinacao_invalida']);
+  });
+
   test('o erro aponta a prestação', async () => {
     expect(await achados(daPrimeira({ ibsCbs: { CST: '999', cClassTrib: '000001' } }))).toEqual([
       'prestacoes[0].ibsCbs 002/311',
@@ -373,6 +378,10 @@ describe('regras da NT 2024.002', () => {
     const doCpf = chaveDoc(1, '57', { emitente: CPF_2, serie: 920 });
     expect(await achados({ ...com({ chave: doCpf }), tomador: pessoa })).toEqual([]);
     expect(await achados({ ...com({ chave: anterior(1) }), tomador: pessoa })).toEqual([`${onde}[0].chave G026/944`]);
+  });
+
+  test('o CFOP que falta é campo obrigatório', async () => {
+    expect(await achados({ CFOP: undefined })).toEqual(['CFOP campo_obrigatorio']);
   });
 
   test('a UF inválida sai uma vez, no campo dela', async () => {
