@@ -1,0 +1,128 @@
+/**
+ * O evento registrado cuja resposta não confirma, com a consulta feita na hora ainda sem ele: o desfecho é `pendente`,
+ * nunca `recusado`, e o mesmo pedido, depois, recupera o evento sem registrar outro (issue #253).
+ */
+import { beforeAll, describe, expect, test } from 'bun:test';
+import type { DesfechoEvento } from '../src/desfecho.ts';
+import type { Doc, Falha, Processo } from './helpers/matriz.ts';
+import { certsDaMatriz, mundo } from './helpers/matriz.ts';
+
+let certs: Awaited<ReturnType<typeof certsDaMatriz>>;
+beforeAll(async () => {
+  certs = await certsDaMatriz();
+}, 60_000);
+
+interface Caso {
+  readonly nome: string;
+  readonly doc: Doc;
+  /** Consultas que o método faz antes do pedido. */
+  readonly antes: number;
+  /** O pedido repetido, com o evento já registrado. */
+  readonly repetido: string;
+  readonly evento: string;
+  readonly pedir: (p: Processo, chave: string, nProt: string) => Promise<DesfechoEvento>;
+}
+
+const cancelar = (p: Processo, chave: string, nProt: string): Promise<DesfechoEvento> => p.cancelar(chave, nProt);
+const cancelarSemProtocolo = (p: Processo, chave: string): Promise<DesfechoEvento> => p.cancelar(chave);
+const corrigir = (p: Processo, chave: string): Promise<DesfechoEvento> =>
+  p.corrigir?.(chave, 1) ?? Promise.reject(new Error('sem CC-e'));
+const encerrar = (p: Processo, chave: string, nProt: string): Promise<DesfechoEvento> =>
+  p.encerrar?.(chave, nProt) ?? Promise.reject(new Error('sem encerramento'));
+
+const CASOS: readonly Caso[] = [
+  { nome: 'cancelamento da NF-e', doc: 'nfe', antes: 0, repetido: '573', evento: '110111-1', pedir: cancelar },
+  {
+    nome: 'cancelamento da NF-e sem o nProt',
+    doc: 'nfe',
+    antes: 1,
+    repetido: '573',
+    evento: '110111-1',
+    pedir: cancelarSemProtocolo,
+  },
+  { nome: 'CC-e da NF-e', doc: 'nfe', antes: 0, repetido: '573', evento: '110110-1', pedir: corrigir },
+  {
+    nome: 'cancelamento da NFC-e',
+    doc: 'nfce-offline',
+    antes: 0,
+    repetido: '573',
+    evento: '110111-1',
+    pedir: cancelar,
+  },
+  { nome: 'cancelamento do MDF-e', doc: 'mdfe', antes: 0, repetido: '631', evento: '110111-1', pedir: cancelar },
+  { nome: 'encerramento do MDF-e', doc: 'mdfe', antes: 0, repetido: '631', evento: '110112-1', pedir: encerrar },
+];
+
+describe.each([...CASOS])('$nome', ({ doc, antes, repetido, evento, pedir }) => {
+  test('999 depois de registrar: pendente, e o mesmo pedido recupera o evento, sem registrar outro', async () => {
+    const m = mundo(doc, certs);
+    const p = await m.processo();
+    const d = await p.emitir();
+    if (d.tipo !== 'autorizado') throw new Error(`esperava autorizado, veio ${d.tipo}`);
+    const nProt = (d.protocolo as { nProt?: string }).nProt ?? '';
+    m.clock.avancar(60_000);
+    const consultas: Falha[] = Array<Falha>(antes).fill('evento-atrasado');
+
+    m.falhas = [...consultas, '999-depois', 'evento-atrasado'];
+    const primeiro = await pedir(p, d.id, nProt);
+    expect(m.eventos(d.id)).toEqual([evento]);
+    expect(primeiro).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat: '999' });
+
+    // De novo, com a consulta ainda atrasada: a SEFAZ recusa a duplicidade, e o evento continua um só.
+    m.falhas = [...consultas, 'ok', 'evento-atrasado'];
+    expect(await pedir(p, d.id, nProt)).toMatchObject({ tipo: 'pendente', cStat: repetido });
+
+    // A consulta em dia mostra o evento.
+    m.falhas = [];
+    expect(await pedir(p, d.id, nProt)).toMatchObject({ tipo: 'registrado', recuperado: true });
+    expect(m.eventos(d.id)).toEqual([evento]);
+  });
+
+  test('999 sem registrar: pendente, e o mesmo pedido registra o evento', async () => {
+    const m = mundo(doc, certs);
+    const p = await m.processo();
+    const d = await p.emitir();
+    const nProt = d.tipo === 'autorizado' ? ((d.protocolo as { nProt?: string }).nProt ?? '') : '';
+    m.clock.avancar(60_000);
+    m.falhas = [...Array<Falha>(antes).fill('ok'), '999', 'ok'];
+    expect(await pedir(p, d.id, nProt)).toMatchObject({ tipo: 'pendente', cStat: '999' });
+    expect(m.eventos(d.id)).toEqual([]);
+    expect(await pedir(p, d.id, nProt)).toMatchObject({ tipo: 'registrado', recuperado: false });
+    expect(m.eventos(d.id)).toEqual([evento]);
+  });
+
+  test('recusa de verdade continua recusada', async () => {
+    const m = mundo(doc, certs);
+    const p = await m.processo();
+    const d = await p.emitir();
+    const nProt = d.tipo === 'autorizado' ? ((d.protocolo as { nProt?: string }).nProt ?? '') : '';
+    m.clock.avancar(60_000);
+    m.falhas = [...Array<Falha>(antes).fill('ok'), 'recusa 501'];
+    expect(await pedir(p, d.id, nProt)).toMatchObject({ tipo: 'recusado', cStat: '501' });
+  });
+});
+
+// A SEFAZ não aceita CC-e no modelo 65: não há evento que se perca.
+test('CC-e da NFC-e: recusada, sem evento registrado', async () => {
+  const m = mundo('nfce-offline', certs);
+  const p = await m.processo();
+  const { id } = await p.emitir();
+  m.clock.avancar(60_000);
+  expect((await corrigir(p, id)).tipo).toBe('recusado');
+  expect(m.eventos(id)).toEqual([]);
+});
+
+// A NFS-e não tem código de exceção como o 999. O evento se perde pela E0840, no segundo pedido.
+test('cancelamento da NFS-e: sem resposta e depois E0840, com a consulta atrasada: pendente até a consulta mostrar', async () => {
+  const m = mundo('nfse', certs);
+  const p = await m.processo();
+  const chave = m.chave(await p.emitir());
+  m.clock.avancar(60_000);
+  m.falhas = ['sem-resposta', 'evento-atrasado'];
+  expect(await p.cancelar(chave)).toMatchObject({ tipo: 'pendente', motivo: 'sem-resposta' });
+  m.falhas = ['ok', 'evento-atrasado'];
+  expect(await p.cancelar(chave)).toMatchObject({ tipo: 'pendente', cStat: 'E0840' });
+  m.falhas = [];
+  expect(await p.cancelar(chave)).toMatchObject({ tipo: 'registrado', recuperado: true });
+  expect(m.eventos(chave)).toEqual(['101101-1']);
+});

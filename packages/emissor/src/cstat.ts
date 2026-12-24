@@ -76,6 +76,8 @@ const IMPRESSOS = {
 
 /** Recusa de um cancelamento da NFS-e que diz que o próprio evento pedido já existe (E0802). */
 export const eventoNfseExiste: ReadonlySet<string> = new Set(tabela.nfse.eventoExiste);
+/** Eventos que impedem o cancelamento da NFS-e, e explicam a E0840 quando ela não é do próprio cancelamento. */
+export const impedemCancelamentoNfse: readonly string[] = tabela.nfse.impedemCancelamento;
 
 /** Recusas que o mesmo XML vence depois, por documento (`docs/adr/0010-caminhos-que-apagam.md`, grupo S). */
 const PODE_PASSAR: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {

@@ -39,7 +39,13 @@ import {
   resolverEnvioSemResposta,
 } from '@sinete/nfse';
 import { conteudoDps } from './conteudo.ts';
-import { codigosDe, eventoNfseExiste, eventoRegistradoNfse, manterReenviado } from './cstat.ts';
+import {
+  codigosDe,
+  eventoNfseExiste,
+  eventoRegistradoNfse,
+  impedemCancelamentoNfse,
+  manterReenviado,
+} from './cstat.ts';
 import type { PdfNfseOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
 
@@ -367,7 +373,8 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
    * Depois de um pedido sem resposta ou recusado com um código de `eventoJaRegistrado` (E0840): o
    * `recuperarEventoRegistrado` do `@sinete/nfse`, com o e101101 na sequência 1, diz se a Sefin registrou o cancelamento. Nunca conclui pelo código sozinho: a E0840 diz que
    * algum evento já está vinculado à NFS-e (Anexo II, aba RN EVENTOSxEVENTOS), que pode ser o cancelamento por
-   * substituição ou outro que impede o cancelamento. Sem o e101101 na consulta, a E0840 continua `recusado`.
+   * substituição ou outro que impede o cancelamento. Sem o e101101 na consulta, a E0840 só é `recusado` se
+   * um dos outros aparece.
    */
   async function recuperar(
     chave: string,
@@ -397,6 +404,20 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
       return { tipo: 'pendente', motivo: 'sem-resposta', causa: causaDaPendencia(env?.signal, falha.erro) };
     // A E0802 é do próprio evento pedido: ele existe, e a consulta ainda não o mostra.
     if (eventoNfseExiste.has(falha.cStat))
+      return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto };
+    // A E0840 diz que algum evento já está na nota. Se a consulta mostra outro que impede o cancelamento, é ele. Se não
+    // mostra nenhum, ela pode estar atrasada, e o evento pode ser o próprio cancelamento.
+    let outros: readonly RecuperacaoEvento[];
+    try {
+      outros = await Promise.all(
+        impedemCancelamentoNfse.map((tp) => recuperarEventoRegistrado(base.cliente, chave, tp, 1, env)),
+      );
+    } catch (e) {
+      const f = falhaSemResposta(e, env?.signal);
+      if (f === undefined) throw e;
+      return { tipo: 'pendente', motivo: 'sem-resposta', causa: causaDaPendencia(env?.signal, f), bruto };
+    }
+    if (!outros.some((o) => o.registrado))
       return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto };
     return eventoRecusado<EventoRegistrado, ResultadoNfse<EventoRegistrado>>(falha, falha);
   }

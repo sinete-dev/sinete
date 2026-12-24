@@ -445,6 +445,10 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
       return { tipo: 'pendente', motivo: 'sem-resposta', causa: causaDaPendencia(env?.signal, falha.erro), bruto: c };
     if (consultaSemResposta('mdfe', c))
       return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
+    // O pedido diz que o evento pode existir (631 ou 999), e a consulta mostra o MDF-e autorizado sem ele: ela pode
+    // estar atrasada. O mesmo pedido, depois, recupera o evento ou o registra.
+    if (!rec.registrado && c.tipo === 'autorizado' && c.valor.situacao === 'autorizado')
+      return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto: c };
     return eventoRecusado(falha, c);
   }
 
