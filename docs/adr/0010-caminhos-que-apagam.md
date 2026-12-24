@@ -8,8 +8,8 @@ Só `aplicar`, em `emissor.ts`, chama o store para apagar. O cancelamento e os o
 
 | Onde | Quando | Por que é seguro |
 | --- | --- | --- |
-| `packages/emissor/src/emissor.ts:439` | `autorizado` e `denegado`, depois do `aoDecidir`, e `ja-guardado` | a trava é renovada antes. O `aoDecidir` que falha lança, e o XML fica. **Depende de quem integra:** o `aoDecidir` só pode terminar com o documento guardado, e o `jaGuardado` só pode dizer sim quando o encontrou no banco |
-| `packages/emissor/src/emissor.ts:442` | `recusado`, pelos códigos das tabelas abaixo | quem perdeu a trava recebe `ErroTravaPerdida`, e o XML fica |
+| `packages/emissor/src/emissor.ts:440` | `autorizado` e `denegado`, depois do `aoDecidir`, e `ja-guardado` | a trava é renovada antes. O `aoDecidir` que falha lança, e o XML fica. **Depende de quem integra:** o `aoDecidir` só pode terminar com o documento guardado, e o `jaGuardado` só pode dizer sim quando o encontrou no banco |
+| `packages/emissor/src/emissor.ts:444` | `recusado`, pelos códigos das tabelas abaixo | quem perdeu a trava recebe `ErroTravaPerdida`, e o XML fica |
 
 O desfecho `autorizado` só existe com o `digVal` do protocolo conferido contra estes bytes. O `denegado` leva o XML em `xml`, e o número não volta a ser usado.
 
@@ -135,7 +135,7 @@ O `caminhos.test.ts` confere que cada teste citado existe.
 | 999 repetido em cliques, fora do job: a execução seguinte avisa | `packages/emissor/test/nfe.test.ts` | `o 999 se repetiu em cliques, fora do job: a execução seguinte avisa, mesmo com o alerta comum já gasto` |
 | 114 na SVC desligada depois de um 999: nunca apaga | `packages/emissor/test/contingencia.test.ts` | `999 na SVC, e a SVC é desligada: o 114 não libera o número, nem depois de uma hora, nem na segunda vez` |
 | 114 na SVC desligada depois de um envio sem resposta: nunca apaga, e avisa | `packages/emissor/test/contingencia.test.ts` | `nota presa na SVC sem resposta: a sonda imediata volta à UF, e o 114 na retomada não libera o número, nem depois de uma hora` |
-| Recusa do lote na retomada em lote: apaga, e é a da nota | `packages/emissor/test/retomada.test.ts` | `recusa que descarta os bytes conta como resolvida` |
+| Recusa do lote na retomada em lote: apaga, e conta em `recusadas` | `packages/emissor/test/retomada.test.ts` | `recusa que descarta os bytes conta à parte e vem na lista, com a chave, o código e o motivo` |
 | Idade máxima da retomada em lote: não apaga | `packages/emissor/test/retomada.test.ts` | `só as gravadas há até 3 dias` |
 | NFS-e: E0014 da DPS que já gerou nota | `packages/emissor/test/nfse.test.ts` | `E0014 da DPS que já gerou NFS-e: a consulta conclui; outra DPS no número é divergente` |
 | NFS-e: envio processado sem resposta | `packages/emissor/test/nfse.test.ts` | `processou e não respondeu` |

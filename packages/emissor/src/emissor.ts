@@ -13,7 +13,7 @@
 
 import type { IdentidadeIcp } from '@sinete/cert';
 import type { Ambiente, Assinador, Logger, Relogio } from '@sinete/core';
-import { ErroDeConfiguracao, loggerSilencioso, relogioDoSistema, tpAmbDoAmbiente } from '@sinete/core';
+import { ErroDeConfiguracao, ehErroSinete, loggerSilencioso, relogioDoSistema, tpAmbDoAmbiente } from '@sinete/core';
 import type { CriarTransporteOpcoes, Transporte } from '@sinete/transport';
 import { criarTransporte, hostsDoAmbiente, politicaDeHostsPermitidos } from '@sinete/transport';
 import type { CertificadoAberto } from './certificado.ts';
@@ -21,6 +21,7 @@ import { abrirCertificado } from './certificado.ts';
 import type { ContingenciaDoPerfil, ContingenciaOpcoes, MudancaContingencia } from './contingencia.ts';
 import { criarContingencia } from './contingencia.ts';
 import { rejeicaoComBytes } from './cstat.ts';
+import { anotarBytes, anotarRecusa } from './descarte.ts';
 import type { Desfecho, DesfechoDecidido, SituacaoPosterior, TipoDocumento } from './desfecho.ts';
 import { destinoDosBytes } from './desfecho.ts';
 import { ErroRecusaRepetida, ErroTransmissaoEmAndamento, ErroTravaPerdida } from './erros.ts';
@@ -439,7 +440,24 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         await store.concluir(trava);
         return;
       case 'descartar':
-        await store.descartar(trava);
+        try {
+          await store.descartar(trava);
+        } catch (e) {
+          // O banco pode ter apagado sem confirmar. O erro sobe, e leva a recusa para a retomada em lote não a perder.
+          // Só a trava ainda nossa prova que a falta dos bytes é deste descarte: sem ela, outro processo pode ter
+          // assumido, autorizado e concluído.
+          if (!ehErroSinete(e, 'trava_perdida')) {
+            anotarRecusa(e, d);
+            try {
+              if (await store.renovar(trava, prazoMs))
+                anotarBytes(d, (await store.ler(perfil.tipo, registro.ref)) === undefined);
+            } catch {
+              // Sem resposta do banco, a retomada trata a recusa como incerta.
+            }
+          }
+          throw e;
+        }
+        anotarBytes(d, true);
         if (
           recusas !== undefined &&
           barreira !== undefined &&
@@ -461,6 +479,7 @@ export async function criarEmissor<Entrada, Cliente, P, B>(
         }
         return;
       case 'manter':
+        anotarBytes(d, false);
         // Os bytes ficam, mas quem perdeu a trava não responde pela transmissão: quem assumiu a retoma e decide. Se a
         // conferência falha no banco, nada foi gravado e o desfecho vale.
         if (
