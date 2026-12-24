@@ -108,7 +108,7 @@ import {
   notaDeDebitoBloqueada,
   vencimentos,
 } from './rejeicoes.ts';
-import { conferirRegime } from './simples.ts';
+import { conferirRegime, simplesDoPedido } from './simples.ts';
 import { conferirTextosDaEntrada, textoXmlValido } from './textos.ts';
 import { buildIcmsUfDest, buildIi, buildIpi, buildIssqn, buildPisCofins, buildPisCofinsSt } from './tributos.ts';
 import type { Familia } from './values.ts';
@@ -1181,6 +1181,7 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
             : {}),
           ...apuradosDoPedido(ctx, c, pc),
           ...(c.gIBSCBSMono ? { gIBSCBSMono: monofasiaDoPedido(ctx, c.gIBSCBSMono, `${pc}.gIBSCBSMono`) } : {}),
+          ...simplesDoPedido(ctx, entrada, { c, path: pc, diaDoFato }),
           ...(comb ? { comb: { cProdANP: comb.cProdANP, ...(comb.pBio ? { pBio: comb.pBio } : {}) } } : {}),
           ...(it.produto.indBemMovelUsado ? { indBemMovelUsado: it.produto.indBemMovelUsado } : {}),
           ...(vBC ? { vBC } : {}),

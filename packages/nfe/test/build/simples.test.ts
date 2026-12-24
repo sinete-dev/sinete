@@ -124,20 +124,20 @@ describe('o que a tabela não aceita: aviso até 28/02/2027, recusa a partir de 
       'R1 e R2: CRT 1 com a tributação regular',
       { CRT: '1' },
       classificacao,
-      [`${ITEM}.classificacao campo_obrigatorio`],
+      [`${ITEM}.classificacao.gTribSN campo_obrigatorio`],
     ],
-    ['CRT 2 com a CBS cheia', { CRT: '2' }, classificacao, [`${ITEM}.classificacao campo_obrigatorio`]],
+    ['CRT 2 com a CBS cheia', { CRT: '2' }, classificacao, [`${ITEM}.classificacao.gTribSN campo_obrigatorio`]],
     [
       'CRT 3 com 2 sem gTribSN',
       { CRT: '3', tpRegimeIBSCBS: '2' },
       classificacao,
-      [`${ITEM}.classificacao campo_obrigatorio`],
+      [`${ITEM}.classificacao.gTribSN campo_obrigatorio`],
     ],
     [
       'CRT 3 com 3 sem gTribSN',
       { CRT: '3', tpRegimeIBSCBS: '3' },
       classificacao,
-      [`${ITEM}.classificacao campo_obrigatorio`],
+      [`${ITEM}.classificacao.gTribSN campo_obrigatorio`],
     ],
     [
       'R3: CRT 1 com o gIBSCBS pronto',
@@ -229,7 +229,7 @@ describe('o que a tabela não aceita: aviso até 28/02/2027, recusa a partir de 
       ...emFevereiro,
       tempo: { emissao: emFevereiro.tempo.emissao, fatoGerador: tempo.fatoGerador },
     });
-    expect(recusas(r)).toEqual([`${ITEM}.classificacao campo_obrigatorio`]);
+    expect(recusas(r)).toEqual([`${ITEM}.classificacao.gTribSN campo_obrigatorio`]);
   });
 
   test('antes do PL_010i não há aviso: o gTribSN ainda não existe', async () => {
@@ -245,7 +245,7 @@ describe('o que a tabela não aceita: aviso até 28/02/2027, recusa a partir de 
       { ...n, pagamento: { detPag: [{ tPag: '01', vPag: '1086.10' }] } } as DadosNfe,
       opcoes({ ambiente: 'producao' }, MARCO),
     );
-    expect(recusas(r)).toContain(`${ITEM}.classificacao campo_obrigatorio`);
+    expect(recusas(r)).toContain(`${ITEM}.classificacao.gTribSN campo_obrigatorio`);
   });
 });
 

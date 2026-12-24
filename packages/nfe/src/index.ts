@@ -116,6 +116,7 @@ export type {
   TMonofasia,
   Transportador,
   Transporte,
+  TributacaoDoSimples,
   TTribNFe,
   Volume,
 } from './model.ts';

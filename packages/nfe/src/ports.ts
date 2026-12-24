@@ -7,7 +7,13 @@
 import type { Ambiente, Ocorrencia, RegimeDaVirada, Uf } from '@sinete/core';
 import type { TTribNFe } from '@sinete/schemas/nfe/PL_010i';
 import type { Decimal } from './decimal.ts';
-import type { ApuracaoIbsCbs, CreditoPresumidoIbsCbs, CreditoPresumidoZfmIbs, MonofasiaIbsCbs } from './model.ts';
+import type {
+  ApuracaoIbsCbs,
+  CreditoPresumidoIbsCbs,
+  CreditoPresumidoZfmIbs,
+  MonofasiaIbsCbs,
+  TributacaoDoSimples,
+} from './model.ts';
 import type { Instante } from './time.ts';
 
 /** Um item classificado, com os valores que a calculadora pode precisar para a base do IBS/CBS. */
@@ -45,6 +51,16 @@ export interface PedidoIbsCbsItem {
   readonly gCredPresIBSZFM?: CreditoPresumidoZfmIbs<Decimal>;
   /** Monofasia de combustíveis (UB84). Uma calculadora própria precisa devolver o `gIBSCBSMono`. */
   readonly gIBSCBSMono?: MonofasiaIbsCbs<Decimal>;
+  /**
+   * Parcela paga pelo Simples Nacional (UB115a), com as alíquotas que vão no XML. Uma calculadora própria precisa devolver o
+   * `gTribSN` com os valores.
+   */
+  readonly gTribSN?: TributacaoDoSimples<Decimal>;
+  /**
+   * Com `gTribSN`, o que o regime do emitente faz com o `gIBSCBS`: não informa (`sem_grupo`) ou zera a CBS dele
+   * (`cbs_zerada`). Uma calculadora própria precisa seguir. Ausente, o `gIBSCBS` sai cheio.
+   */
+  readonly tributacaoRegular?: 'sem_grupo' | 'cbs_zerada';
   /** Do grupo `comb` do produto: código da ANP e percentual de biocombustível, para as regras de mistura da NT. */
   readonly comb?: { readonly cProdANP: string; readonly pBio?: string };
   /** `indBemMovelUsado` do produto; ausente, o item não é bem usado. */

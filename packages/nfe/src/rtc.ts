@@ -26,6 +26,7 @@ import type {
   Monofasia,
   OperacaoClassificada,
   Roc,
+  SimplesNacional,
   TpEnteGov,
 } from '@sinete/ibs-cbs/calcular';
 import { calcular, ErroClassificacao, ErroRegimeNaoSuportado } from '@sinete/ibs-cbs/calcular';
@@ -33,7 +34,7 @@ import type { Regra } from '@sinete/ibs-cbs/validar';
 import { documentoDoRoc, validar } from '@sinete/ibs-cbs/validar';
 import type { DatasetIbsCbs } from '@sinete/ibs-cbs-dados';
 import { Decimal } from './decimal.ts';
-import type { ApuracaoIbsCbs } from './model.ts';
+import type { ApuracaoIbsCbs, TributacaoDoSimples } from './model.ts';
 import type {
   AliquotaIbsCbsInformada,
   CalculadoraIbsCbs,
@@ -61,6 +62,11 @@ export interface CalculadoraIbsCbsOpcoes {
    * `ibscbs_base_ausente` em vez de uma base presumida.
    */
   readonly base?: (item: PedidoIbsCbsItem, nota: PedidoIbsCbsNota) => string;
+  /**
+   * Receita bruta do item com `gTribSN` que não a trouxe, em texto com até 2 casas. É a base do IBS e da CBS pagos pelo Simples
+   * Nacional, e não é o `vBC`. A NT 2026.005 não diz como apurá-la: confirme com a contabilidade.
+   */
+  readonly receitaBruta?: (item: PedidoIbsCbsItem, nota: PedidoIbsCbsNota) => string;
   /**
    * Regras da NT 2025.002 conferidas sobre os grupos produzidos (`@sinete/ibs-cbs/validar`). Padrão: as implantadas na data
    * de emissão e no ambiente. `false` desliga; `{ rules }` troca a lista.
@@ -157,6 +163,61 @@ const apuracao = (g: ApuracaoIbsCbs<Decimal>): { competApur: string; vIBS: strin
   vIBS: g.vIBS.toFixed(2),
   vCBS: g.vCBS.toFixed(2),
 });
+
+/** Os valores do `gTribSN`: receita bruta x alíquota, com 2 casas por item. O que falta ou não fecha vira ocorrência. */
+function simplesDoMotor(
+  it: PedidoIbsCbsItem,
+  g: TributacaoDoSimples<Decimal>,
+  nota: PedidoIbsCbsNota,
+  options: CalculadoraIbsCbsOpcoes,
+  issues: Ocorrencia[],
+): SimplesNacional {
+  const path = `${caminho(it.nItem)}.classificacao.gTribSN`;
+  const daOpcao = g.receitaBruta === undefined ? options.receitaBruta?.(it, nota) : undefined;
+  const valida = daOpcao === undefined || BASE.test(daOpcao);
+  if (!valida)
+    issues.push({
+      caminho: `${path}.receitaBruta`,
+      code: 'decimal_invalido',
+      mensagem: daOpcao,
+      origem: 'montagem',
+    });
+  const receita = g.receitaBruta ?? (daOpcao === undefined || !valida ? undefined : Decimal.of(daOpcao));
+  let falta = false;
+  const valor = (campo: string, aliquota: Decimal, informado: Decimal | undefined): string => {
+    if (receita === undefined) {
+      if (informado === undefined) falta = true;
+      return (informado ?? Decimal.ZERO).toFixed(2);
+    }
+    const calculado = receita.percent(aliquota).round(2, 'HALF_EVEN');
+    // Na nota complementar e na de ajuste, o valor completa outra nota e não segue a conta do item.
+    if (informado !== undefined && !informado.eq(calculado) && nota.finNFe !== '2' && nota.finNFe !== '3')
+      issues.push({
+        caminho: `${path}.${campo}`,
+        code: 'valor_divergente',
+        mensagem: `valor informado difere da receita bruta x alíquota efetiva (${calculado.toFixed(2)})`,
+        origem: 'entrada',
+      });
+    return (informado ?? calculado).toFixed(2);
+  };
+  const { gIBSSN, gCBSSN } = g;
+  const simples: SimplesNacional = {
+    ...(gIBSSN === undefined
+      ? {}
+      : { gIBSSN: { pIBSSN: gIBSSN.pIBSSN.toString(), vIBSSN: valor('gIBSSN.vIBSSN', gIBSSN.pIBSSN, gIBSSN.vIBSSN) } }),
+    gCBSSN: { pCBSSN: gCBSSN.pCBSSN.toString(), vCBSSN: valor('gCBSSN.vCBSSN', gCBSSN.pCBSSN, gCBSSN.vCBSSN) },
+    ...(it.tributacaoRegular === undefined ? {} : { tributacaoRegular: it.tributacaoRegular }),
+  };
+  if (falta && valida)
+    issues.push({
+      caminho: `${path}.receitaBruta`,
+      code: 'campo_obrigatorio',
+      mensagem:
+        'informe a receita bruta do item, ou CalculadoraIbsCbsOpcoes.receitaBruta, ou os valores do gTribSN já calculados: a NT 2026.005 não diz qual é a base, e o sinete não presume uma',
+      origem: 'entrada',
+    });
+  return simples;
+}
 
 /** Converte o grupo do motor para o do leiaute: os códigos numéricos do motor viram texto. */
 function grupoDoLeiaute(g: IBSCBS, indDoacao: '1' | undefined): GrupoIbsCbs {
@@ -289,9 +350,12 @@ function calcularCom(
       });
       continue;
     }
+    const simplesNacional = it.gTribSN && simplesDoMotor(it, it.gTribSN, nota, options, issues);
     // Sem gIBSCBS não há base: a da monofasia vai no próprio grupo, e os outros três já vêm apurados.
-    const semBase = it.gIBSCBSMono ?? it.gTransfCred ?? it.gAjusteCompet ?? it.gCredPresIBSZFM;
-    const base = semBase !== undefined ? '0.00' : it.vBC !== undefined ? it.vBC.toFixed(2) : options.base?.(it, nota);
+    const semBase =
+      it.tributacaoRegular === 'sem_grupo' ||
+      (it.gIBSCBSMono ?? it.gTransfCred ?? it.gAjusteCompet ?? it.gCredPresIBSZFM) !== undefined;
+    const base = semBase ? '0.00' : it.vBC !== undefined ? it.vBC.toFixed(2) : options.base?.(it, nota);
     if (base === undefined) {
       issues.push({
         caminho: `${caminho(it.nItem)}.classificacao.vBC`,
@@ -349,6 +413,7 @@ function calcularCom(
               ...(it.gALCZFMCBS.nProcSuframa === undefined ? {} : { nProcSuframa: it.gALCZFMCBS.nProcSuframa }),
             },
           }),
+      ...(simplesNacional === undefined ? {} : { simplesNacional }),
       ...(it.gIBSCBSMono === undefined ? {} : { monofasia: textos(it.gIBSCBSMono) as Monofasia }),
       ...(it.gTransfCred === undefined ? {} : { transferenciaDeCredito: apuracao(it.gTransfCred) }),
       ...(it.gAjusteCompet === undefined ? {} : { ajusteDeCompetencia: apuracao(it.gAjusteCompet) }),

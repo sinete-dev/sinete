@@ -70,6 +70,11 @@ const V160_LOTE3: Ativacao = { homologacao: '2027-03-29', producao: '2027-04-26'
 /** "Imediato" no cronograma: a data de publicação da v1.61. */
 const V161: Ativacao = { homologacao: '2026-12-09', producao: '2026-12-09' };
 
+/** Totais do `gTribSN`, da NT 2026.005 v1.01 (página 10). A data de homologação é o limite do cronograma ("até 26/10/2026"). */
+const DO_SIMPLES: readonly string[] = ['W59h-10', 'W59h-20', 'W59i-10', 'W59j-10'];
+const SRC_SIMPLES = 'NT 2026.005 v1.01';
+const SIMPLES: Ativacao = { homologacao: '2026-10-26', producao: '2026-12-14' };
+
 /** Regras que a NT removeu: a implantação original e o último dia em que valeram. */
 const REMOVIDAS: Readonly<Record<string, Ativacao>> = {
   'UB62a-10': { ...V140, fim: { homologacao: '2026-12-08', producao: '2026-12-08' } },
@@ -111,6 +116,7 @@ const ACTIVATION: Readonly<Record<string, Ativacao>> = {
     ['B25.1-30', 'UB16a-10', 'UB66e-10', 'UB95a-20', 'UB100-10', 'UB122a-05'].map((id) => [id, V160]),
   ),
   'UB122-12': V161,
+  ...Object.fromEntries(DO_SIMPLES.map((id) => [id, SIMPLES])),
   ...Object.fromEntries(
     ['UB16a-20', 'UB16a-30', 'UB16b-10', 'UB16c-10', 'UB56a-10', 'UB56a-20', 'UB118a-20', 'UB118a-30', 'UB118a-40']
       .concat(['UB91c-10', 'UB91e-10', 'UB92c-10', 'UB101c-10', 'UB102c-10', 'UB122a-10'])
@@ -256,7 +262,7 @@ function rule(
     titulo: title,
     modelos,
     ativacao: activationOf(id),
-    fonte: `${SRC}, ${id}`,
+    fonte: `${DO_SIMPLES.includes(id) ? SRC_SIMPLES : SRC}, ${id}`,
     ...(note === undefined ? {} : { nota: note }),
     conferir: check,
   };
@@ -1466,6 +1472,16 @@ export const REGRAS: readonly Regra[] = [
     if (!ctx.documento.IBSCBSTot && ctx.documento.itens.some((i) => i.IBSCBS))
       report(undefined, 'IBSCBSTot não informado');
   }),
+  rule('W59h-10', '1275', 'total do gTribSN obrigatório com itens com gTribSN', BOTH, (ctx, report) => {
+    const { IBSCBSTot, itens } = ctx.documento;
+    if (IBSCBSTot && IBSCBSTot.gTribSN === undefined && itens.some((i) => i.IBSCBS?.gTribSN))
+      report(undefined, 'IBSCBSTot.gTribSN não informado');
+  }),
+  rule('W59h-20', '1276', 'total do gTribSN só com itens com gTribSN', BOTH, (ctx, report) => {
+    const { IBSCBSTot, itens } = ctx.documento;
+    if (IBSCBSTot?.gTribSN && !itens.some((i) => i.IBSCBS?.gTribSN))
+      report(undefined, 'IBSCBSTot.gTribSN sem item com gTribSN');
+  }),
   ...totalRules(),
 ];
 
@@ -1613,11 +1629,27 @@ function totalRules(): Regra[] {
       (t: Tot): string | undefined => t.gEstornoCred?.vCBSEstCred,
       (ib: IBSCBS): string | undefined => ib.gEstornoCred?.vCBSEstCred,
     ],
+    [
+      'W59i-10',
+      '1277',
+      'IBS do Simples Nacional',
+      (t: Tot): string | undefined => t.gTribSN?.vIBSSN,
+      (ib: IBSCBS): string | undefined => ib.gTribSN?.gIBSSN?.vIBSSN,
+    ],
+    [
+      'W59j-10',
+      '1284',
+      'CBS do Simples Nacional',
+      (t: Tot): string | undefined => t.gTribSN?.vCBSSN,
+      (ib: IBSCBS): string | undefined => ib.gTribSN?.gCBSSN.vCBSSN,
+    ],
   ];
   return specs.map(([id, cStat, label, total, item]) =>
     rule(id, cStat, `total de ${label} = soma dos itens`, BOTH, (ctx, report) => {
       const tot = ctx.documento.IBSCBSTot;
       if (!tot) return;
+      // Sem o grupo no total, a falta é da W59h-10.
+      if (DO_SIMPLES.includes(id) && tot.gTribSN === undefined) return;
       const expected = sumOf(ctx.documento.itens.map((i) => (i.IBSCBS ? item(i.IBSCBS) : undefined)));
       const declared = total(tot);
       if (declared === undefined && expected.isZero()) return;

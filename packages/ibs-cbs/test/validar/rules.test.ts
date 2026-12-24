@@ -89,7 +89,7 @@ describe('catálogo de regras', () => {
         rej?.regras.some((x) => x.id === r.id),
         `${r.id} não está na regra do cStat ${r.cStat}`,
       ).toBe(true);
-      expect(r.fonte).toBe(`NT 2025.002 v1.61, ${r.id}`);
+      expect(r.fonte).toBe(`${/^W59[hij]/.test(r.id) ? 'NT 2026.005 v1.01' : 'NT 2025.002 v1.61'}, ${r.id}`);
       for (const a of r.ativacao) expect(a.homologacao <= a.producao).toBe(true);
       for (const m of r.modelos) expect(rej?.modelos).toContain(String(m) as '55');
     }

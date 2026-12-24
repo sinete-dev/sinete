@@ -263,7 +263,8 @@ function calcTributo(
   const n = item.n;
   const { treatment, classTrib } = calc;
   const expr = treatment.expressao;
-  const zerada = t === 'CBS' && item.transicaoArt408 === true;
+  const zerada =
+    t === 'CBS' && (item.transicaoArt408 === true || item.simplesNacional?.tributacaoRegular === 'cbs_zerada');
   const rate = applyRate(ctx, classTrib, t, item.aliquotasInformadas, n, zerada);
   const aliqInput = rate.divided ? dePercentual(rate.pct) : rate.pct;
   const log = (field: string, formula: string, inputs: Record<string, Decimal | undefined>, result: Decimal): void => {
@@ -544,6 +545,27 @@ function checkSemDiferimento(item: ItemClassificado): void {
   }
 }
 
+/** O que só existe no `gIBSCBS` não cabe no item que não o leva, nem o que zera uma CBS que já sai zero. */
+function checkSimples(item: ItemClassificado): void {
+  const regular = item.simplesNacional?.tributacaoRegular;
+  if (regular === undefined) return;
+  const area = item.areaIncentivada !== undefined && 'CBS zero em área incentivada (gALCZFMCBS)';
+  const transicao = item.transicaoArt408 === true && 'transição do art. 408 (indTransicao408)';
+  if (regular === 'cbs_zerada') {
+    const zerou = area || transicao;
+    if (zerou) fail('entrada_invalida', `${zerou}: a CBS do item já é zero, paga pelo Simples Nacional`, item.n);
+    return;
+  }
+  const sobra =
+    area ||
+    transicao ||
+    (item.regular !== undefined && 'tributação regular (gTribRegular)') ||
+    (item.diferimento !== undefined && 'diferimento (gDif)') ||
+    (item.reducaoDaBase !== undefined && 'redução da base (gRedBC)') ||
+    (item.devolucaoDeTributo !== undefined && 'devolução de tributos (gDevTrib)');
+  if (sobra) fail('grupo_vedado', `${sobra} é do gIBSCBS, que o item do Simples Nacional não leva`, item.n);
+}
+
 interface ResultadoDoItem {
   readonly roc: RocItem;
   readonly vDif: Record<TributoDaAliquota, Decimal>;
@@ -562,8 +584,12 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
   const owner = `CST ${cst.codigo}`;
   const ownerCt = `cClassTrib ${classTrib.codigo}`;
 
+  checkSimples(item);
+  const semGrupo = item.simplesNacional?.tributacaoRegular === 'sem_grupo';
+
   // Tributação regular (gTribRegular).
-  const needsRegular = treatment.indicadores.exigeGrupoTribRegular || classTrib.grupos.gTribRegular === 'obrigatorio';
+  const needsRegular =
+    !semGrupo && (treatment.indicadores.exigeGrupoTribRegular || classTrib.grupos.gTribRegular === 'obrigatorio');
   const allowsRegular = needsRegular || classTrib.grupos.gTribRegular === 'permitido';
   if (needsRegular && item.regular === undefined) {
     fail('tributacao_regular_obrigatoria', `${ownerCt} exige o grupo de tributação regular (gTribRegular)`, n);
@@ -606,7 +632,7 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
   if (item.creditoPresumido !== undefined && item.creditoZfm !== undefined) {
     fail('grupos_exclusivos', 'gCredPresOper e gCredPresIBSZFM são exclusivos (UB119)', n);
   }
-  const hasMain = g.gIBSCBS !== 'vedado';
+  const hasMain = g.gIBSCBS !== 'vedado' && !semGrupo;
   if (!hasMain && (item.diferimento !== undefined || item.devolucaoDeTributo !== undefined)) {
     fail('grupo_vedado', `${owner} não tem gIBSCBS: diferimento e devolução não se aplicam`, n);
   }
@@ -947,6 +973,23 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
       vCBS: dinheiro(decimalInput(x.vCBS, 'gAjusteCompet.vCBS', n)),
     };
   }
+  if (item.simplesNacional !== undefined) {
+    const { gIBSSN, gCBSSN } = item.simplesNacional;
+    ibscbs.gTribSN = {
+      ...(gIBSSN === undefined
+        ? {}
+        : {
+            gIBSSN: {
+              pIBSSN: percentual(percentInput(gIBSSN.pIBSSN, 'pIBSSN', n)),
+              vIBSSN: dinheiro(decimalInput(gIBSSN.vIBSSN, 'vIBSSN', n)),
+            },
+          }),
+      gCBSSN: {
+        pCBSSN: percentual(percentInput(gCBSSN.pCBSSN, 'pCBSSN', n)),
+        vCBSSN: dinheiro(decimalInput(gCBSSN.vCBSSN, 'vCBSSN', n)),
+      },
+    };
+  }
   if (item.estornoDeCredito !== undefined) {
     const x = item.estornoDeCredito;
     checkPerda(ctx, x.dPerda, n);
@@ -992,6 +1035,7 @@ function orderIbscbs(x: IBSCBS): IBSCBS {
     'gIBSCBSMono',
     'gTransfCred',
     'gAjusteCompet',
+    'gTribSN',
     'gEstornoCred',
     'gCredPresOper',
     'gCredPresIBSZFM',
@@ -1007,6 +1051,7 @@ function totals(results: readonly ResultadoDoItem[]): IBSCBSTot {
   const s = (f: (r: ResultadoDoItem) => Decimal): string => dinheiro(sum(results.map(f)));
   const mono = totalMonofasico(results.map((r) => r.roc.IBSCBS.gIBSCBSMono));
   const reversal = results.map((r) => r.roc.IBSCBS.gEstornoCred).filter((x) => x !== undefined);
+  const simples = results.map((r) => r.roc.IBSCBS.gTribSN).filter((x) => x !== undefined);
   return {
     vBCIBSCBS: dinheiro(sum(main.map((m) => d(m.vBC)))),
     gIBS: {
@@ -1037,6 +1082,14 @@ function totals(results: readonly ResultadoDoItem[]): IBSCBSTot {
           gEstornoCred: {
             vIBSEstCred: dinheiro(sum(reversal.map((x) => d(x.vIBSEstCred)))),
             vCBSEstCred: dinheiro(sum(reversal.map((x) => d(x.vCBSEstCred)))),
+          },
+        }
+      : {}),
+    ...(simples.length > 0
+      ? {
+          gTribSN: {
+            vIBSSN: dinheiro(sum(simples.map((x) => d(x.gIBSSN?.vIBSSN)))),
+            vCBSSN: dinheiro(sum(simples.map((x) => d(x.gCBSSN.vCBSSN)))),
           },
         }
       : {}),

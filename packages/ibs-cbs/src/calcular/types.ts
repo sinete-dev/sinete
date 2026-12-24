@@ -191,8 +191,26 @@ export interface ItemClassificado {
    * o provedor de alíquotas.
    */
   readonly monofasia?: Monofasia;
+  /** Parcela de IBS e CBS paga pelo Simples Nacional (`gTribSN`, UB115a), já apurada. Fica fora do `vIBS` e do `vCBS`. */
+  readonly simplesNacional?: SimplesNacional;
   /** Imposto Seletivo: não suportado; informar lança `ErroRegimeNaoSuportado`. */
   readonly impostoSeletivo?: unknown;
+}
+
+/** `gTribSN` do item: alíquotas efetivas do Simples Nacional e os valores (NT 2026.005). */
+export interface GTribSN {
+  readonly gIBSSN?: { readonly pIBSSN: Dec; readonly vIBSSN: Dec };
+  readonly gCBSSN: { readonly pCBSSN: Dec; readonly vCBSSN: Dec };
+}
+
+/**
+ * O que acontece com o `gIBSCBS` do item pago pelo Simples Nacional: `sem_grupo` (`CRT` 1 fora do regime regular), que
+ * dispensa a `base`, ou `cbs_zerada` (`CRT` 2 fora do regime regular). Ausente, ele sai cheio, como no `CRT` 3 com a opção pendente.
+ */
+export type TributacaoRegularNoSimples = 'sem_grupo' | 'cbs_zerada';
+
+export interface SimplesNacional extends GTribSN {
+  readonly tributacaoRegular?: TributacaoRegularNoSimples;
 }
 
 export interface OperacaoClassificada {
@@ -366,6 +384,7 @@ export interface IBSCBS {
   readonly gIBSCBSMono?: GIBSCBSMono;
   readonly gTransfCred?: { readonly competApur?: string; readonly vIBS: Dec; readonly vCBS: Dec };
   readonly gAjusteCompet?: { readonly competApur: string; readonly vIBS: Dec; readonly vCBS: Dec };
+  readonly gTribSN?: GTribSN;
   readonly gEstornoCred?: { readonly vIBSEstCred: Dec; readonly vCBSEstCred: Dec; readonly dPerda?: DataIso };
   readonly gCredPresOper?: GCredPresOper;
   readonly gCredPresIBSZFM?: GCredPresIBSZFM;
@@ -417,6 +436,8 @@ export interface IBSCBSTot {
   /** Presente quando algum item tem `gIBSCBSMono`. */
   readonly gMono?: GMono;
   readonly gEstornoCred?: { readonly vIBSEstCred: Dec; readonly vCBSEstCred: Dec };
+  /** Presente quando algum item tem `gTribSN`. */
+  readonly gTribSN?: { readonly vIBSSN: Dec; readonly vCBSSN: Dec };
 }
 
 /** Uma conta do cálculo, com as entradas em precisão interna (8 casas), para auditoria. */
