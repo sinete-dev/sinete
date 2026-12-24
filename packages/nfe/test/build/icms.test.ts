@@ -13,8 +13,9 @@ async function comIcms(icms: Icms, crt: '1' | '3' = '3'): Promise<NfeMontada> {
   return r.valor;
 }
 
-async function issuesDe(icms: Icms): Promise<readonly Ocorrencia[]> {
-  const r = await montarNfe(nota({ itens: [item({}, icms)] }), opcoes());
+async function issuesDe(icms: Icms, crt: '1' | '3' = '3'): Promise<readonly Ocorrencia[]> {
+  const base = nota({ itens: [item({}, icms)] });
+  const r = await montarNfe({ ...base, emitente: { ...base.emitente, CRT: crt } }, opcoes());
   if (r.ok) throw new Error('esperava ocorrências');
   return r.ocorrencias;
 }
@@ -437,12 +438,62 @@ describe('Simples Nacional', () => {
     }
   });
 
-  test('201, 202 e 203 com ST sem ICMS próprio a abater', async () => {
-    const st = { modBCST: '4' as const, pMVAST: '40', pICMSST: '18' };
-    const a = await comIcms({ CSOSN: '201', orig: '0', st, pCredSN: '1' }, '1');
+  // Resolução CGSN 140/2018, art. 28, § 3º: base × (1 + MVA) × alíquota interna - dedução. 21,00 × 18% = 3,78.
+  const stMva = { modBCST: '4' as const, pMVAST: '40', pICMSST: '18' };
+
+  test('201, 202 e 203 abatem a dedução informada, e zero é uma dedução', async () => {
+    const a = await comIcms({ CSOSN: '201', orig: '0', st: { ...stMva, vICMSDeducaoST: '0' }, pCredSN: '1' }, '1');
     expect(icmsDe(a).ICMSSN201).toMatchObject({ vBCST: '21.00', vICMSST: '3.78', vCredICMSSN: '0.15' });
-    const b = await comIcms({ CSOSN: '203', orig: '0', st: { ...st, vICMSDeducaoST: '1.80' } }, '1');
+    const b = await comIcms({ CSOSN: '203', orig: '0', st: { ...stMva, vICMSDeducaoST: '1.80' } }, '1');
     expect(icmsDe(b).ICMSSN202).toMatchObject({ CSOSN: '203', vICMSST: '1.98' });
+  });
+
+  test('ST calculada sem a dedução da operação própria é recusada (CGSN 140, art. 28)', async () => {
+    const entradas: Icms[] = [
+      { CSOSN: '201', orig: '0', st: stMva, pCredSN: '1' },
+      { CSOSN: '202', orig: '0', st: stMva },
+      { CSOSN: '203', orig: '0', st: stMva },
+      { CSOSN: '900', orig: '0', st: stMva },
+      { CSOSN: '900', orig: '0', pICMS: '0', st: stMva },
+    ];
+    for (const icms of entradas) {
+      expect(await issuesDe(icms, '1')).toEqual([
+        expect.objectContaining({
+          caminho: 'itens[0].impostos.icms.st.vICMSDeducaoST',
+          code: 'campo_obrigatorio',
+        }),
+      ]);
+    }
+  });
+
+  test('vICMSST informado sem a dedução vale como veio, até o teto da retenção sem abatimento', async () => {
+    const n = await comIcms({ CSOSN: '202', orig: '0', st: { ...stMva, vICMSST: '1.08' } }, '1');
+    expect(icmsDe(n).ICMSSN202).toMatchObject({ vBCST: '21.00', vICMSST: '1.08' });
+    expect(totais(n)).toMatchObject({ vST: '1.08', vNF: '16.08' });
+    expect(await issuesDe({ CSOSN: '202', orig: '0', st: { ...stMva, vICMSST: '3.80' } }, '1')).toEqual([
+      expect.objectContaining({ caminho: 'itens[0].impostos.icms.st.vICMSST', code: 'valor_divergente' }),
+    ]);
+  });
+
+  test('vICMSST inválido sem a dedução dá uma ocorrência só', async () => {
+    for (const vICMSST of ['1,08', '1.085']) {
+      expect(await issuesDe({ CSOSN: '202', orig: '0', st: { ...stMva, vICMSST } }, '1')).toEqual([
+        expect.objectContaining({ caminho: 'itens[0].impostos.icms.st.vICMSST', code: 'decimal_invalido' }),
+      ]);
+    }
+  });
+
+  test('com a dedução informada, o vICMSST continua conferido', async () => {
+    const st = { ...stMva, vICMSDeducaoST: '2.70' };
+    expect(icmsDe(await comIcms({ CSOSN: '202', orig: '0', st }, '1')).ICMSSN202?.vICMSST).toBe('1.08');
+    expect(await issuesDe({ CSOSN: '202', orig: '0', st: { ...st, vICMSST: '3.78' } }, '1')).toEqual([
+      expect.objectContaining({ caminho: 'itens[0].impostos.icms.st.vICMSST', code: 'valor_divergente' }),
+    ]);
+  });
+
+  test('retenção zerada não pede dedução', async () => {
+    const st = { modBCST: '0' as const, vBCST: '0', pICMSST: '0' };
+    expect(icmsDe(await comIcms({ CSOSN: '202', orig: '0', st }, '1')).ICMSSN202?.vICMSST).toBe('0.00');
   });
 
   test('500 e 900', async () => {

@@ -78,6 +78,47 @@ Se os seus testes montam um desfecho `pendente` à mão, acrescente `podeImprimi
 
 O padrão continua o 1.01. Para ligar o 1.02, atualize primeiro o pacote em todos os processos que usam o mesmo store, inclusive os de retomada. Só depois, em outro deploy, passe `versaoLeiaute: '1.02'`. Um processo antigo poderia descartar uma nota que a Sefin aceitou.
 
+## ICMS-ST do Simples Nacional
+
+Vale para os CSOSN 201, 202, 203 e para o 900 com substituição tributária e sem ICMS próprio. Até a 0.9.1, quando faltava `st.vICMSDeducaoST`, a retenção calculada saía sem abater o ICMS da operação própria, maior do que o devido. Agora a montagem recusa com `campo_obrigatorio` até você informar a dedução ou a retenção.
+
+```diff
+ // 15,00 com MVA de 40% e alíquota de 18%: 21,00 × 18% = 3,78.
+ icms: {
+   CSOSN: '202',
+   orig: '0',
+-  st: { modBCST: '4', pMVAST: '40', pICMSST: '18' }, // vICMSST 3.78
++  // 15,00 × 18%, a alíquota da operação própria
++  st: { modBCST: '4', pMVAST: '40', pICMSST: '18', vICMSDeducaoST: '2.70' }, // vICMSST 1.08
+ }
+```
+
+- **A dedução** é a alíquota interna ou interestadual sobre o valor da operação própria (Resolução CGSN 140/2018, art. 28, §§ 2º e 3º). O sinete não tem como saber qual alíquota vale para o produto. Sem nada a abater, informe `'0'`.
+- **Se você já calcula a retenção,** informe `st.vICMSST`. Ela vai como veio, e só é recusada quando passa da retenção sem abatimento.
+- **Na 0.9.1,** informe `st.vICMSDeducaoST`. O campo já existe e dá o mesmo resultado.
+
+## Quando informar o `vBC`
+
+**Nestes dois casos, sem o `vBC` informado, o valor sai errado.** A 0.10 não muda isso, a montagem não avisa, e não achamos regra da SEFAZ que confira a base. Vale também para a 0.9.1.
+
+| Caso | O que informar | Sem informar |
+| --- | --- | --- |
+| Venda a consumidor final com IPI | `icms.vBC` com o IPI do item (LC 87/1996, art. 13, § 2º) | a base e o `vICMS` saem menores |
+| Importação com II | `ipi.vBC` com o II e os encargos cambiais (Decreto 7.212/2010, art. 190, I, "a") | o `vIPI` e o `vNF` saem menores |
+| Importação | `icms.vBC` com II, IPI, IOF, PIS e Cofins da importação, os outros tributos e despesas aduaneiras e o próprio ICMS (LC 87/1996, art. 13, V e § 1º) | a base e o `vICMS` saem menores |
+
+Num item de 15,00 com IPI de 1,50, vendido a consumidor final:
+
+```diff
+-icms: { CST: '00', orig: '0', pICMS: '18' } // vBC 15.00, vICMS 2.70
++icms: { CST: '00', orig: '0', pICMS: '18', vBC: '16.50' } // vICMS 2.97
+```
+
+- **Com `pRedBC`,** o `vBC` informado chega já reduzido: o sinete não o reduz de novo.
+- **Quando IBS e CBS entram na base do ICMS,** some os dois no `vBC` que você informa. Com o `vBC` informado, `ibsCbsNaBaseDoIcms: true` não os acrescenta, e o aviso `icms_sem_ibs_cbs` não vem.
+- **Item com Imposto Seletivo** também precisa do `vBC` informado. Veja [Informar o IBS e a CBS](ibs-cbs.md).
+- **Na venda a contribuinte que vai revender ou industrializar,** o IPI fica fora da base, e o `vBC` pode ficar de fora da entrada.
+
 ## Veja também
 
 - [Informar o IBS e a CBS](ibs-cbs.md).

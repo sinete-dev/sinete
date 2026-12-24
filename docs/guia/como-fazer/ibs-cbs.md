@@ -578,7 +578,7 @@ const nfe = await criarEmissorNfe({
 | `false` | valor da operação | não |
 | não informada | valor da operação | `icms_sem_ibs_cbs` |
 
-O valor da operação é `vProd` mais frete, seguro e outras despesas, menos o desconto.
+O valor da operação é `vProd` mais frete, seguro e outras despesas, menos o desconto. Ele não serve de base na venda a consumidor final com IPI nem na importação: nesses casos, sem o `vBC` informado, o valor sai errado. Veja [Quando informar o `vBC`](atualizar-para-a-0-10.md#quando-informar-o-vbc).
 
 - **Quando vale.** Só na nota em que IBS e CBS somam no `vItem` e no `vNFTot`: a partir de 01/03/2027, ou de 01/01/2027 no regime `'2027'`. Antes disso, a opção não muda nada e não há aviso.
 - **O aviso não recusa a nota.** Ele vem em `avisos` na nota montada, com os números dos itens, e o emissor o registra no log. Não aparece no item sem ICMS próprio, nem no item com `vBC` informado, em que a base já é escolha sua.
