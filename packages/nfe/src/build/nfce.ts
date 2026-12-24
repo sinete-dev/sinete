@@ -196,7 +196,7 @@ export interface IdeNfce {
  * A NT 2026.002 v1.11 (homologação em 01/07/2026, produção em 03/08/2026) estende parte delas à NF-e com DANFE
  * Simplificado Tipo 2 (`mod` 55, `tpImp` 6): as que a NT escreve "Se NFC-e ou NF-e com DANFE Simplificado Tipo 2". As
  * que ela não cita (data de previsão de entrega, tpImp 4 e 5, cMunFGIBS, compra governamental, o destinatário fora da
- * E01-20, ISSQN, transportador, pagamento e exportação) seguem só da NFC-e (`soNfce`). A G01-10 (local de entrega,
+ * E01-20, ISSQN, pagamento e exportação) seguem só da NFC-e (`soNfce`). A G01-10 (local de entrega,
  * 670) fica de fora: a NT a marca como implementação futura.
  */
 export function conferirNfce(input: DadosNfe, ide: IdeNfce, issues: Issues): void {
