@@ -87,6 +87,12 @@ describe.each([...CASOS])('$nome', ({ doc, antes, repetido, evento, pedir }) => 
     const consultas: Falha[] = Array<Falha>(antes).fill('ok');
     m.falhas = [...consultas, '999-depois', 'recusa 217'];
     expect(await pedir(p, d.id, nProt)).toMatchObject({ tipo: 'pendente', cStat: '999' });
+    // De novo, com o documento ainda fora da consulta, inclusive na que vem antes do pedido.
+    m.falhas = antes === 0 ? ['ok', 'recusa 217'] : ['recusa 217'];
+    expect((await pedir(p, d.id, nProt)).tipo).toBe('pendente');
+    // Outra recusa da consulta depois do pedido também não diz nada do evento.
+    m.falhas = [...consultas, 'ok', 'recusa 526'];
+    expect((await pedir(p, d.id, nProt)).tipo).toBe(antes === 0 ? 'pendente' : 'registrado');
     m.falhas = [];
     expect(await pedir(p, d.id, nProt)).toMatchObject({ tipo: 'registrado', recuperado: true });
     expect(m.eventos(d.id)).toEqual([evento]);

@@ -669,18 +669,19 @@ export async function criarEmissorNfe(opcoes: EmissorNfeOpcoes): Promise<Emissor
         bruto: rec.consulta,
       };
     const c = rec.consulta;
-    // Cancelada sem o evento legível, ou consulta recusada pelo serviço: não decidiu.
+    // Cancelada sem o evento legível: não decidiu.
     const semEvento =
       !rec.registrado &&
       busca.situacao !== undefined &&
       c.tipo === 'autorizado' &&
       c.valor.situacao === busca.situacao &&
       !porSubstituicao(c);
-    if (semEvento || consultaSemResposta('nfe', c))
+    if (semEvento)
       return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
-    // O pedido diz que o evento pode existir (573, 580 ou 999), e a consulta mostra a nota autorizada sem ele, ou ainda
-    // nem a nota: ela pode estar atrasada. O mesmo pedido, depois, recupera o evento ou o registra.
-    if (!rec.registrado && ((c.tipo === 'autorizado' && c.valor.situacao === 'autorizada') || naoConsta('nfe', c)))
+    // O pedido diz que o evento pode existir (573, 580 ou 999). A consulta que mostra a nota autorizada sem ele pode
+    // estar atrasada, e a recusada, com qualquer código, não diz nada do evento. O mesmo pedido, depois, recupera o
+    // evento ou o registra.
+    if (!rec.registrado && (c.tipo === 'recusado' || (c.tipo === 'autorizado' && c.valor.situacao === 'autorizada')))
       return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto: c };
     return eventoRecusado(falha, c);
   }
@@ -706,9 +707,11 @@ export async function criarEmissorNfe(opcoes: EmissorNfeOpcoes): Promise<Emissor
       const achado =
         c.tipo === 'autorizado' && c.valor.situacao === 'autorizada' ? c.valor.protocolo?.nProt : undefined;
       if (achado === undefined) {
-        // Não consta, rejeitada ou denegada: não há o que cancelar. Cancelada sem o evento legível, autorizada sem
-        // protocolo ou consulta recusada pelo serviço, ela não decidiu: um pedido anterior pode ter cancelado.
-        if ((c.tipo === 'recusado' && !consultaSemResposta('nfe', c)) || c.tipo === 'denegado' || porSubstituicao(c))
+        // Chave recusada ou nota denegada: não há o que cancelar. Se a nota não consta, ou está cancelada sem o evento
+        // legível ou autorizada sem protocolo, ou se o serviço recusou a consulta, ela não decidiu: pode estar atrasada,
+        // e um pedido anterior pode ter cancelado. Com o `nProt`, o pedido sai, e quem decide é a SEFAZ.
+        const indefinida = consultaSemResposta('nfe', c) || naoConsta('nfe', c);
+        if ((c.tipo === 'recusado' && !indefinida) || c.tipo === 'denegado' || porSubstituicao(c))
           return eventoRecusado(c, c);
         return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
       }

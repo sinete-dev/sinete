@@ -450,11 +450,10 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
     }
     if ('erro' in falha)
       return { tipo: 'pendente', motivo: 'sem-resposta', causa: causaDaPendencia(env?.signal, falha.erro), bruto: c };
-    if (consultaSemResposta('mdfe', c))
-      return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
-    // O pedido diz que o evento pode existir (631 ou 999), e a consulta mostra o MDF-e autorizado sem ele, ou
-    // ainda nem o MDF-e: ela pode estar atrasada. O mesmo pedido, depois, recupera o evento ou o registra.
-    if (!rec.registrado && ((c.tipo === 'autorizado' && c.valor.situacao === 'autorizado') || naoConsta('mdfe', c)))
+    // O pedido diz que o evento pode existir (631 ou 999). A consulta que mostra o MDF-e autorizado sem ele pode
+    // estar atrasada, e a recusada, com qualquer código, não diz nada do evento. O mesmo pedido, depois, recupera o
+    // evento ou o registra.
+    if (!rec.registrado && (c.tipo === 'recusado' || (c.tipo === 'autorizado' && c.valor.situacao === 'autorizado')))
       return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto: c };
     return eventoRecusado(falha, c);
   }
@@ -479,10 +478,12 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
       const achado =
         c.tipo === 'autorizado' && c.valor.situacao === 'autorizado' ? c.valor.protocolo?.nProt : undefined;
       if (achado === undefined) {
-        // Não consta ou rejeitado: não há o que cancelar. Encerrado não se cancela (o cancelamento recusa, pelo cStat da
-        // SEFAZ); cancelado sem o evento legível, sem protocolo, ou com a consulta recusada pelo
-        // serviço, ela não decidiu: um pedido anterior pode ter cancelado.
-        if (c.tipo === 'recusado' && !consultaSemResposta('mdfe', c)) return eventoRecusado(c, c);
+        // Chave recusada: não há o que cancelar. Encerrado não se cancela (o cancelamento recusa, pelo cStat da
+        // SEFAZ); cancelado sem o evento legível, sem protocolo, com a consulta recusada pelo
+        // serviço, ou se o MDF-e não consta, ela não decidiu: pode estar atrasada, e um pedido anterior pode ter
+        // cancelado. Com o `nProt`, o pedido sai, e quem decide é a SEFAZ.
+        if (c.tipo === 'recusado' && !consultaSemResposta('mdfe', c) && !naoConsta('mdfe', c))
+          return eventoRecusado(c, c);
         return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: c.cStat, xMotivo: c.xMotivo, bruto: c };
       }
       nProt = achado;

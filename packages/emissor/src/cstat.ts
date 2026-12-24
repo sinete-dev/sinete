@@ -127,7 +127,10 @@ export function consultaSemResposta(
   return c.tipo === 'recusado' && IMPRESSOS[tipo].podePassar.has(c.cStat);
 }
 
-/** A consulta não acha a chave. Logo depois de a SEFAZ autorizar, pode ser só atraso dela. */
+/**
+ * A consulta não acha o documento, ou só acha o EPEC dele. Ela pode estar atrasada, então não decide um evento, nem na
+ * consulta que `cancelar` faz antes do pedido, sem o `nProt`.
+ */
 export function naoConsta(tipo: 'nfe' | 'mdfe', c: { readonly tipo: string; readonly cStat: string }): boolean {
   return c.tipo === 'recusado' && tabela[tipo].naoConsta.includes(c.cStat);
 }
