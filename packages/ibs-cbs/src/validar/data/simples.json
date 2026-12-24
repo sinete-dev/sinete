@@ -11,6 +11,11 @@
     "3/4": { "IBSCBS": true, "cAtivSN": true, "gIBSCBS": true, "cbsZerada": false, "gTribSN": [] },
     "4": { "IBSCBS": false, "cAtivSN": false, "gIBSCBS": false, "cbsZerada": false, "gTribSN": [] }
   },
+  "tributadas": {
+    "CST": ["000", "010", "011", "200", "220", "221", "222", "510", "515", "550", "830"],
+    "dispensaTpNFDebito": ["07"],
+    "fonte": "CST com o indicador do gIBSCBS obrigatório na tabela do governo (UB13-30 da NT 2025.002 v1.61, rejeição 1022), menos a perda em estoque (tpNFDebito 07), exceção da mesma regra"
+  },
   "obrigatorioDesde": "2027-03-01",
   "atualizadoEm": "2026-12-24",
   "fontes": [

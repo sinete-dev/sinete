@@ -4,7 +4,7 @@
  * comprador. A tabela por regime é a do `@sinete/ibs-cbs`.
  */
 import type { GruposDoRegime } from '@sinete/ibs-cbs/validar';
-import { gruposDoRegime, SIMPLES_OBRIGATORIO_DESDE } from '@sinete/ibs-cbs/validar';
+import { gruposDoRegime, itemTributado, SIMPLES_OBRIGATORIO_DESDE } from '@sinete/ibs-cbs/validar';
 import type { TTribNFe } from '@sinete/schemas/nfe/PL_010i';
 import { Decimal } from '../decimal.ts';
 import type { CodigoOcorrenciaNfe, Issues } from '../issues.ts';
@@ -26,7 +26,11 @@ const cbsNaoZero = (g: NonNullable<TTribNFe['gIBSCBS']>): boolean =>
   [g.gCBS.pCBS, g.gCBS.vCBS].some((v) => !Decimal.of(v).isZero());
 
 /** O que o grupo do item tem a mais ou a menos para o regime. */
-function problemasDoItem(g: TTribNFe, regime: GruposDoRegime, ib: string, pronto: boolean): Omit<Problema, 'nItem'>[] {
+function problemasDoItem(
+  g: TTribNFe,
+  regime: GruposDoRegime,
+  { ib, pronto, tributado }: { readonly ib: string; readonly pronto: boolean; readonly tributado: boolean },
+): Omit<Problema, 'nItem'>[] {
   // No item classificado, quem monta os grupos é a calculadora: a causa é a classificação, e não um campo do grupo.
   const em = (campo: string): string => (pronto ? `${ib}.grupo.${campo}` : `${ib}.classificacao`);
   const falta = (campo: string, mensagem: string): Omit<Problema, 'nItem'> => ({
@@ -50,12 +54,16 @@ function problemasDoItem(g: TTribNFe, regime: GruposDoRegime, ib: string, pronto
 
   const problemas: Omit<Problema, 'nItem'>[] = [];
   if (g.gTribSN === undefined) {
-    // Sem o gIBSCBS, a CST não tem tributação, e a falta é só aviso (`semGrupo`).
-    if (g.gIBSCBS === undefined) return [];
+    // No item sem tributação, a falta é só aviso (`semGrupo`).
+    if (g.gIBSCBS === undefined && !tributado) return [];
+    const efeito =
+      g.gIBSCBS === undefined
+        ? 'sem a tributação'
+        : `com a tributação regular${regime.gIBSCBS && !regime.cbsZerada ? ' só' : ', cobrada do comprador'}`;
     problemas.push(
       falta(
         'gTribSN',
-        `o regime do emitente exige o gTribSN com ${regime.gTribSN.join(' e ')}, a parcela paga pelo Simples Nacional; sem ele, o item sai com a tributação regular${regime.gIBSCBS && !regime.cbsZerada ? ' só' : ', cobrada do comprador'}. Informe o grupo já calculado em ibsCbs.grupo`,
+        `o regime do emitente exige o gTribSN com ${regime.gTribSN.join(' e ')}, a parcela paga pelo Simples Nacional; sem ele, o item sai ${efeito}. Informe o grupo já calculado em ibsCbs.grupo`,
       ),
     );
     if (!pronto) return problemas;
@@ -67,7 +75,15 @@ function problemasDoItem(g: TTribNFe, regime: GruposDoRegime, ib: string, pronto
       if (!exige && veio) problemas.push(sobra(`gTribSN.${nome}`, `o regime do emitente não leva o ${nome}`));
     }
   }
-  if (g.gIBSCBS !== undefined) {
+  if (g.gIBSCBS === undefined) {
+    if (regime.gIBSCBS && tributado)
+      problemas.push(
+        falta(
+          'gIBSCBS',
+          `o regime do emitente leva o gIBSCBS junto com o gTribSN${regime.cbsZerada ? ', com a CBS de alíquota zero' : ''}: sem ele, o total da nota sai menor`,
+        ),
+      );
+  } else {
     if (!regime.gIBSCBS)
       problemas.push(sobra('gIBSCBS', 'o Simples Nacional sem o regime regular (CRT 1) não leva o gIBSCBS'));
     else if (regime.cbsZerada && cbsNaoZero(g.gIBSCBS))
@@ -115,9 +131,10 @@ export function conferirRegime(entrada: DadosNfe, { grupos, diaDoFato }: Context
     grupos.forEach((g, n) => {
       if (g === undefined) return;
       const pronto = entrada.itens[n]?.impostos.ibsCbs?.grupo !== undefined;
-      for (const p of problemasDoItem(g, regime, `itens[${n}].impostos.ibsCbs`, pronto))
+      const tributado = itemTributado(g.CST, entrada.tpNFDebito);
+      for (const p of problemasDoItem(g, regime, { ib: `itens[${n}].impostos.ibsCbs`, pronto, tributado }))
         problemas.push({ ...p, nItem: n + 1 });
-      if (semGrupo(g, regime)) itensSemGrupo.push(n + 1);
+      if (!tributado && semGrupo(g, regime)) itensSemGrupo.push(n + 1);
     });
   }
   if (obrigatorio) {

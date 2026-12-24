@@ -169,6 +169,14 @@ describe('o que a tabela não aceita: aviso até 28/02/2027, recusa a partir de 
       grupo({ gIBSCBS: CBS_ZERO, gTribSN: { ...IBS_SN, ...CBS_SN } }),
       [`${ITEM}.grupo.gTribSN.gIBSSN combinacao_invalida`],
     ],
+    ['CRT 2 só com o gTribSN', { CRT: '2' }, grupo({ gTribSN: CBS_SN }), [`${ITEM}.grupo.gIBSCBS campo_obrigatorio`]],
+    [
+      'CRT 3 com 2 só com o gTribSN',
+      { CRT: '3', tpRegimeIBSCBS: '2' },
+      grupo({ gTribSN: { ...IBS_SN, ...CBS_SN } }),
+      [`${ITEM}.grupo.gIBSCBS campo_obrigatorio`],
+    ],
+    ['CRT 1 sem grupo nenhum na CST 000', { CRT: '1' }, grupo({}), [`${ITEM}.grupo.gTribSN campo_obrigatorio`]],
     [
       'CRT 1 com o regime regular e gTribSN',
       { CRT: '1', tpRegimeIBSCBS: '1' },
