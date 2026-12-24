@@ -229,8 +229,11 @@ describe('manifestação do destinatário no AN', () => {
       await eventoStat(h, await evento({ chave: naoExiste, tpEvento: '210200', det: det.confirmacao() }), 'an'),
     ).toBe('494');
     expect(
-      await eventoStat(h, await evento({ chave, tpEvento: '210200', nSeq: 2, det: det.confirmacao() }), 'an'),
+      await eventoStat(h, await evento({ chave, tpEvento: '210200', nSeq: 3, det: det.confirmacao() }), 'an'),
     ).toBe('594');
+    expect(await eventoStat(h, await evento({ chave, tpEvento: '210210', nSeq: 2, det: det.ciencia() }), 'an')).toBe(
+      '594',
+    );
     expect(await eventoStat(h, await evento({ chave, tpEvento: '210220', det: det.desconhecimento() }), 'an')).toBe(
       '135',
     );
@@ -269,6 +272,40 @@ describe('manifestação do destinatário no AN', () => {
     ).toBe('651');
     expect(nProt).toMatch(/^135/);
     expect(EMITENTE).not.toBe(DESTINATARIO);
+  });
+
+  test('até dois registros de cada conclusiva, e vale o mais recente (NT 2020.001 v1.60, item 3.E e H02)', async () => {
+    const h = await harness();
+    const passos = async (nNF: number, seq: readonly (readonly ['210200' | '210220', number])[]) => {
+      const { chave, nProt } = await autorizada(h, nNF);
+      const cStats: (string | undefined)[] = [];
+      for (const [tpEvento, nSeq] of seq) {
+        const corpo = tpEvento === '210200' ? det.confirmacao() : det.desconhecimento();
+        cStats.push(await eventoStat(h, await evento({ chave, tpEvento, nSeq, det: corpo }), 'an'));
+      }
+      cStats.push(await eventoStat(h, await evento({ chave, tpEvento: '110111', det: det.cancelamento(nProt) })));
+      return cStats;
+    };
+    // Confirmar, desconhecer e confirmar de novo: vale a confirmação, e o emitente não cancela.
+    const volta = [
+      ['210200', 1],
+      ['210220', 1],
+      ['210200', 2],
+    ] as const;
+    expect(await passos(1, volta)).toEqual(['135', '135', '135', '221']);
+    // O desconhecimento 1 depois da confirmação 2: vale a ordem do registro, não o número da sequência.
+    const ordem = [
+      ['210200', 1],
+      ['210200', 2],
+      ['210220', 1],
+    ] as const;
+    expect(await passos(2, ordem)).toEqual(['135', '135', '135', '135']);
+    const repetida = [
+      ['210200', 1],
+      ['210200', 2],
+      ['210200', 2],
+    ] as const;
+    expect(await passos(3, repetida)).toEqual(['135', '135', '573', '221']);
   });
 
   test('o registro do evento guardado valida no procEventoNFe oficial', async () => {
