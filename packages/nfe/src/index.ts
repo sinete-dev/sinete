@@ -141,6 +141,7 @@ export type {
   CartaCorrecaoPedido,
   ClienteNfe,
   ClienteNfeOpcoes,
+  ConsultaChaveOpcoes,
   ConsultaNfe,
   ConsultaReciboOpcoes,
   CreditoAtividadePedido,

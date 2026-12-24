@@ -39,7 +39,14 @@ import {
   resolverEnvioSemResposta,
 } from '@sinete/nfse';
 import { conteudoDps } from './conteudo.ts';
-import { codigosDe, eventoNfseExiste, eventoRegistradoNfse, manterReenviado } from './cstat.ts';
+import {
+  codigosDe,
+  eventoNfseExiste,
+  eventoRegistradoNfse,
+  impedemCancelamentoNfse,
+  manterReenviado,
+  recusaDoServico,
+} from './cstat.ts';
 import type { PdfNfseOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
 
@@ -370,7 +377,8 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
    * Depois de um pedido sem resposta ou recusado com um código de `eventoJaRegistrado` (E0840): o
    * `recuperarEventoRegistrado` do `@sinete/nfse`, com o e101101 na sequência 1, diz se a Sefin registrou o cancelamento. Nunca conclui pelo código sozinho: a E0840 diz que
    * algum evento já está vinculado à NFS-e (Anexo II, aba RN EVENTOSxEVENTOS), que pode ser o cancelamento por
-   * substituição ou outro que impede o cancelamento. Sem o e101101 na consulta, a E0840 continua `recusado`.
+   * substituição ou outro que impede o cancelamento. Sem o e101101 na consulta, a E0840 só é `recusado` se
+   * um dos outros aparece.
    */
   async function recuperar(
     chave: string,
@@ -401,7 +409,24 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
     // A E0802 é do próprio evento pedido: ele existe, e a consulta ainda não o mostra.
     if (eventoNfseExiste.has(falha.cStat))
       return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto };
-    return eventoRecusado<EventoRegistrado, ResultadoNfse<EventoRegistrado>>(falha, falha);
+    // Recusa que não fala de evento registrado: a consulta também não achou o cancelamento, e ela vale.
+    if (!CODIGOS.eventoJaRegistrado.has(falha.cStat))
+      return eventoRecusado<EventoRegistrado, ResultadoNfse<EventoRegistrado>>(falha, falha);
+    // A E0840 diz que algum evento já está na nota. Se a consulta mostra outro que impede o cancelamento, é ele. Se não
+    // mostra nenhum, ela pode estar atrasada, e o evento pode ser o próprio cancelamento.
+    const outros = await Promise.allSettled(
+      impedemCancelamentoNfse.map((tp) => recuperarEventoRegistrado(base.cliente, chave, tp, 1, env)),
+    );
+    // Um evento achado decide, mesmo que a consulta de outro tenha falhado.
+    if (outros.some((o) => o.status === 'fulfilled' && o.value.registrado))
+      return eventoRecusado<EventoRegistrado, ResultadoNfse<EventoRegistrado>>(falha, falha);
+    for (const o of outros) {
+      if (o.status === 'fulfilled') continue;
+      const f = falhaSemResposta(o.reason, env?.signal);
+      if (f === undefined) throw o.reason;
+      return { tipo: 'pendente', motivo: 'sem-resposta', causa: causaDaPendencia(env?.signal, f), bruto };
+    }
+    return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: falha.cStat, xMotivo: falha.xMotivo, bruto };
   }
 
   async function cancelar(p: CancelamentoNfseEmissor, env?: OperacaoNfseOpcoes): Promise<DesfechoCancelamentoNfse> {
@@ -420,9 +445,13 @@ export async function criarEmissorNfse(opcoes: EmissorNfseOpcoes): Promise<Emiss
     if (o.tipo === 'autorizado') return eventoRegistrado(o.valor, o.valor.xml, o, false, o);
     // A E0802 vem antes: ela é do próprio evento pedido, e a E0840 pode ser de outro.
     const ja = daLista(o, eventoNfseExiste) ?? daLista(o, CODIGOS.eventoJaRegistrado);
-    return ja === undefined
-      ? eventoRecusado<EventoRegistrado, ResultadoNfse<EventoRegistrado>>(o, o)
-      : recuperar(p.chave, ja, env);
+    if (ja !== undefined) return recuperar(p.chave, ja, env);
+    // O serviço recusou sem olhar o evento: não diz nada de um pedido anterior.
+    const doServico = [o.cStat, ...o.erros.map((e) => e.codigo)].some((codigo) => recusaDoServico('nfse', codigo));
+    if (doServico)
+      return { tipo: 'pendente', motivo: 'consulta-indefinida', cStat: o.cStat, xMotivo: o.xMotivo, bruto: o };
+    // O emissor não sabe se já houve um pedido antes deste: a consulta responde.
+    return recuperar(p.chave, o, env);
   }
 
   return {

@@ -76,6 +76,8 @@ const IMPRESSOS = {
 
 /** Recusa de um cancelamento da NFS-e que diz que o próprio evento pedido já existe (E0802). */
 export const eventoNfseExiste: ReadonlySet<string> = new Set(tabela.nfse.eventoExiste);
+/** Eventos que impedem o cancelamento da NFS-e, e explicam a E0840 quando ela não é do próprio cancelamento. */
+export const impedemCancelamentoNfse: readonly string[] = tabela.nfse.impedemCancelamento;
 
 /** Recusas que o mesmo XML vence depois, por documento (`docs/adr/0010-caminhos-que-apagam.md`, grupo S). */
 const PODE_PASSAR: Readonly<Record<TipoDocumento, ReadonlySet<string>>> = {
@@ -123,6 +125,22 @@ export function consultaSemResposta(
   c: { readonly tipo: string; readonly cStat: string },
 ): boolean {
   return c.tipo === 'recusado' && IMPRESSOS[tipo].podePassar.has(c.cStat);
+}
+
+/**
+ * A recusa do pedido de evento é do serviço ou da transmissão (paralisado, consumo indevido, certificado de quem
+ * transmite): ela não diz nada de um pedido anterior, que pode ter registrado o evento.
+ */
+export function recusaDoServico(tipo: TipoDocumento, cStat: string): boolean {
+  return PODE_PASSAR[tipo].has(cStat);
+}
+
+/**
+ * A consulta não acha o documento, ou só acha o EPEC dele. Ela pode estar atrasada, então não decide um evento, nem na
+ * consulta que `cancelar` faz antes do pedido, sem o `nProt`.
+ */
+export function naoConsta(tipo: 'nfe' | 'mdfe', c: { readonly tipo: string; readonly cStat: string }): boolean {
+  return c.tipo === 'recusado' && tabela[tipo].naoConsta.includes(c.cStat);
 }
 
 /**

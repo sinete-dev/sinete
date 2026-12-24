@@ -172,6 +172,15 @@ export interface EnvioOpcoes {
   readonly signal?: AbortSignal;
 }
 
+/** Opções da consulta de uma chave. */
+export interface ConsultaChaveOpcoes extends EnvioOpcoes {
+  /**
+   * Pergunta ao autorizador da UF, e não à SVC que autorizou a nota (`tpEmis` 6 ou 7). É ele que tem a carta de
+   * correção, que a SVC não recebe (NT 2013.007). Nas outras notas, nada muda.
+   */
+  readonly naUf?: boolean;
+}
+
 /** Opções da consulta de um recibo. */
 export interface ConsultaReciboOpcoes extends EnvioOpcoes {
   /**
@@ -597,7 +606,7 @@ export interface ClienteNfe {
   consultarRecibo(nRec: string, nfeAssinada?: string, opcoes?: ConsultaReciboOpcoes): Promise<ResultadoAutorizacao>;
   /** Consulta o recibo até sair de pendente ou esgotar a política. */
   aguardarRecibo(nRec: string, nfeAssinada?: string, politica?: PoliticaRecibo): Promise<ResultadoAutorizacao>;
-  consultar(chave: string, nfeAssinada?: string, opcoes?: EnvioOpcoes): Promise<ResultadoConsulta>;
+  consultar(chave: string, nfeAssinada?: string, opcoes?: ConsultaChaveOpcoes): Promise<ResultadoConsulta>;
   cancelar(p: CancelamentoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
   /** Cancelamento por substituição (110112): só NFC-e (modelo 65). */
   cancelarPorSubstituicao(p: CancelamentoSubstituicaoPedido, opcoes?: EnvioOpcoes): Promise<ResultadoEvento>;
@@ -1031,12 +1040,16 @@ export function criarClienteNfe(opcoesDoCliente: ClienteNfeOpcoes): ClienteNfe {
     return rejeitado(status);
   }
 
-  async function consultar(chave: string, nfeAssinada?: string, opcoes?: EnvioOpcoes): Promise<ResultadoConsulta> {
+  async function consultar(
+    chave: string,
+    nfeAssinada?: string,
+    opcoes?: ConsultaChaveOpcoes,
+  ): Promise<ResultadoConsulta> {
     const c = chaveValida(chave, 'chNFe');
     const a = nfeAssinada === undefined ? undefined : documentoAssinado(nfeAssinada, 'NFe', 'infNFe');
     if (a && a.id !== `NFe${c.chave}`) throw new ErroDeConfiguracao('a NF-e assinada não é a da chave consultada');
     const msg = serializarRaiz(consSitNFeElement, { versao: '4.00', tpAmb, xServ: 'CONSULTAR', chNFe: c.chave });
-    const ep = endpointDaChave('NfeConsultaProtocolo', c, false, semIeOuOpcao(a));
+    const ep = endpointDaChave('NfeConsultaProtocolo', c, opcoes?.naUf === true, semIeOuOpcao(a));
     const r = await call(ep, 'NfeConsultaProtocolo', msg, 'retConsSitNFe', opcoes?.signal);
     const v = decodificar(TRetConsSitNFe, r.ret, r.doc.texto).valor;
     const status = { cStat: v.cStat, xMotivo: v.xMotivo };

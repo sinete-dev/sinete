@@ -61,6 +61,8 @@ export type Falha =
   | '999-depois'
   /** A SEFAZ responde a consulta sem os eventos: só a situação diz que o documento foi cancelado. */
   | 'sem-evento'
+  /** A SEFAZ responde a consulta como antes do evento: ela ainda não o mostra. */
+  | 'evento-atrasado'
   /** A SEFAZ recusa com este código, sem processar. */
   | `recusa ${string}`;
 
@@ -117,6 +119,8 @@ export interface Mundo {
   chave(d: Desfecho): string;
   /** A SEFAZ tem o cancelamento da chave. */
   cancelada(chave: string): boolean;
+  /** Tipo e sequência de cada evento registrado na chave. */
+  eventos(chave: string): string[];
   /** Emissor de um processo novo. */
   processo(): Promise<Processo>;
 }
@@ -126,7 +130,11 @@ export interface Processo {
   retomar(): Promise<Desfecho | undefined>;
   /** Uma execução da retomada automática. */
   retomarPendentes(): Promise<ResumoRetomada>;
-  cancelar(chave: string): Promise<DesfechoEvento>;
+  cancelar(chave: string, nProt?: string): Promise<DesfechoEvento>;
+  /** CC-e da NF-e. */
+  corrigir?(chave: string, nSeqEvento: number): Promise<DesfechoEvento>;
+  /** Encerramento do MDF-e. */
+  encerrar?(chave: string, nProt: string): Promise<DesfechoEvento>;
 }
 
 export const REF = 'doc';
@@ -191,6 +199,7 @@ interface Sefaz {
   autorizados(): string[];
   chave(id: string): string;
   cancelada(chave: string): boolean;
+  eventos(chave: string): string[];
   parar(sim: boolean): void;
 }
 
@@ -202,6 +211,7 @@ function sefazDe(doc: Doc, clock: RelogioManual, certs: Certs): Sefaz {
       autorizados: () => sim.inspecao.nfses().map((x) => x.idDps),
       chave: (id) => sim.inspecao.nfses().find((x) => x.idDps === id)?.chave ?? id,
       cancelada: (chave) => sim.inspecao.nfse(chave)?.situacao === 'cancelada',
+      eventos: (chave) => sim.inspecao.eventos(chave).map((e) => `${e.tpEvento}-${e.nSeqEvento}`),
       parar: () => {},
     };
   }
@@ -224,6 +234,10 @@ function sefazDe(doc: Doc, clock: RelogioManual, certs: Certs): Sefaz {
     cancelada: (chave) =>
       (tipo === 'nfe' ? sim.inspecao.eventos(chave) : sim.inspecao.eventosMdfe(chave)).some(
         (e) => e.tpEvento === '110111',
+      ),
+    eventos: (chave) =>
+      (tipo === 'nfe' ? sim.inspecao.eventos(chave) : sim.inspecao.eventosMdfe(chave)).map(
+        (e) => `${e.tpEvento}-${Number(e.nSeqEvento)}`,
       ),
     parar: (parada) => {
       sim.definirParalisacao(parada ? '108' : undefined);
@@ -289,6 +303,12 @@ export function mundo(doc: Doc, certs: Certs): Mundo {
           const r = await sefaz.transporte.enviar(pedido);
           return troca(r, r.texto().replaceAll(/<(procEvento(?:NFe|MDFe))[ >].*<\/\1>/gs, ''));
         }
+        case 'evento-atrasado': {
+          const r = await sefaz.transporte.enviar(pedido);
+          if (doc === 'nfse') return { ...troca(PAGINA, '{}'), status: 404 };
+          const semEvento = r.texto().replaceAll(/<(procEvento(?:NFe|MDFe))[ >].*<\/\1>/gs, '');
+          return troca(r, semEvento.replace(/<cStat>(?:101|132)</, '<cStat>100<'));
+        }
         case '999-depois':
           await sefaz.transporte.enviar(pedido);
           return await recusar(pedido, '999');
@@ -338,6 +358,7 @@ export function mundo(doc: Doc, certs: Certs): Mundo {
     naSefaz: sefaz.autorizados,
     chave: (d) => (d.tipo === 'autorizado' ? sefaz.chave(d.id) : d.id),
     cancelada: sefaz.cancelada,
+    eventos: sefaz.eventos,
     async processo(): Promise<Processo> {
       const store = comQueda(criarMemoriaStore({ relogio: clock, banco }));
       const emLote = (e: EmissorRetomavel) => (): Promise<ResumoRetomada> =>
@@ -380,7 +401,9 @@ export function mundo(doc: Doc, certs: Certs): Mundo {
           emitir: () => e.emitir(REF, entrada),
           retomar: () => e.retomar(REF),
           retomarPendentes: emLote(e),
-          cancelar: (chave) => e.cancelar({ chave, xJust: CANCELAMENTO }),
+          cancelar: (chave, nProt) =>
+            e.cancelar({ chave, xJust: CANCELAMENTO, ...(nProt === undefined ? {} : { nProt }) }),
+          encerrar: (chave, nProt) => e.encerrar({ chave, nProt, uf: 'SP', cMun: '3550308' }),
         };
       }
       const auto = doc.endsWith('-auto');
@@ -436,7 +459,10 @@ export function mundo(doc: Doc, certs: Certs): Mundo {
         emitir: () => e.emitir(REF, nota(1)),
         retomar: () => e.retomar(REF),
         retomarPendentes: emLote(e),
-        cancelar: (chave) => e.cancelar({ chave, xJust: CANCELAMENTO }),
+        cancelar: (chave, nProt) =>
+          e.cancelar({ chave, xJust: CANCELAMENTO, ...(nProt === undefined ? {} : { nProt }) }),
+        corrigir: (chave, nSeqEvento) =>
+          e.cartaCorrecao({ chave, nSeqEvento, xCorrecao: 'CORRECAO DE TESTE SINTETICO' }),
       };
     },
   };

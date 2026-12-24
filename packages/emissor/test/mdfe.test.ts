@@ -431,6 +431,15 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     expect(denovo.tipo === 'registrado' && [denovo.recuperado, denovo.procEvento]).toEqual([true, r.procEvento]);
   });
 
+  test('cancelar um MDF-e encerrado, sem nProt: o pedido sai, e a SEFAZ recusa', async () => {
+    const c = await cenario();
+    const d = autorizado(await c.emissor.emitir('mdfe-15', cargaPropria({ nMDF: 15 })));
+    c.clock.avancar(60_000);
+    expect((await c.emissor.encerrar(encerramento(d))).tipo).toBe('registrado');
+    const r = await c.emissor.cancelar({ chave: d.id, xJust: 'CANCELAMENTO DE TESTE SINTETICO' });
+    expect([r.tipo, r.cStat]).toEqual(['recusado', '609']);
+  });
+
   test('encerramento recusado por evento já registrado em outro município: recusado, com o 631', async () => {
     const c = await cenario();
     const d = autorizado(await c.emissor.emitir('mdfe-14', cargaPropria({ nMDF: 14 })));
@@ -454,11 +463,18 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     expect(r.tipo === 'pendente' && r.causa).toBeInstanceOf(Error);
   });
 
-  test('cancelamento: chave que não consta é recusada; sem resposta nenhuma fica pendente', async () => {
+  test('cancelamento: chave que não consta fica pendente, e com o nProt é recusada; sem resposta nenhuma fica pendente', async () => {
     const c = await cenario({ timeoutMs: 400 });
     const inedito = await c.emissor.assinar(cargaPropria({ nMDF: 11 }));
     const nada = await c.emissor.cancelar({ chave: inedito.id, xJust: 'CANCELAMENTO DE TESTE SINTETICO' });
-    expect([nada.tipo, nada.tipo === 'recusado' && nada.cStat]).toEqual(['recusado', '217']);
+    expect(nada).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat: '217' });
+    // Com o protocolo, o pedido sai, e quem recusa é a SEFAZ.
+    const comProtocolo = await c.emissor.cancelar({
+      chave: inedito.id,
+      nProt: '935260000000001',
+      xJust: 'CANCELAMENTO DE TESTE SINTETICO',
+    });
+    expect(comProtocolo.tipo).toBe('recusado');
     const d = autorizado(await c.emissor.emitir('mdfe-12', cargaPropria({ nMDF: 12 })));
     c.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, { servico: 'MDFeRecepcaoEvento' });
     const r = await c.emissor.cancelar({ chave: d.id, nProt: d.protocolo.nProt, xJust: 'CANCELAMENTO DE TESTE' });
