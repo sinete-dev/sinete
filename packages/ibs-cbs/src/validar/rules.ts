@@ -124,7 +124,7 @@ function emVigor(ctx: ContextoDaRegra, mudanca: Ativacao): boolean {
 
 /**
  * UB12-10: desde quando o grupo IBSCBS é obrigatório, por CRT. A data é a da obrigação legal (Ato Conjunto RFB/CGIBS
- * nº 4/2026, art. 1º, com o § 1º do Ato nº 27/2026), e não a da rejeição: em produção, a NT 2025.002 traz a regra como
+ * nº 4/2026, art. 1º, com o § 1º na redação dos Atos nº 7 e nº 27/2026), e não a da rejeição: em produção, a NT 2025.002 traz a regra como
  * "implementação futura" desde a v1.51, que riscou as datas de 03/08/2026 (CRT 3) e 04/01/2027 (Simples Nacional). O
  * Simples começa em 2027, e quem não declara o regime regular, em 01/03/2027 (`SIMPLES_SEM_REGIME_REGULAR`). O MEI
  * (CRT 4) fica de fora: não deve informar o grupo (NT 2026.005 v1.01, item 2.3).
@@ -134,7 +134,10 @@ const UB12_ACTIVATION: readonly Ativacao[] = [
   { homologacao: '2027-01-01', producao: '2027-01-01', crt: [1, 2] },
 ];
 
-/** Optante do Simples Nacional fora do regime regular do IBS e da CBS: Ato Conjunto RFB/CGIBS nº 27/2026, § 1º. */
+/**
+ * Optante do Simples Nacional fora do regime regular do IBS e da CBS. A data é do Ato Conjunto RFB/CGIBS nº 7/2026 (§ 1º,
+ * II), e o Ato nº 27/2026 a restringiu a quem não optou pelo regime regular.
+ */
 const SIMPLES_SEM_REGIME_REGULAR: Ativacao = { homologacao: '2027-03-01', producao: '2027-03-01' };
 
 function activationOf(id: string): readonly Ativacao[] {
@@ -818,7 +821,7 @@ export const REGRAS: readonly Regra[] = [
       for (const it of d.itens)
         if (!it.IBSCBS && !it.combustivelMonofasico) report(it.nItem, 'grupo IBSCBS não informado');
     },
-    'A data é a da obrigação de informar o grupo (Ato Conjunto RFB/CGIBS nº 4/2026, alterado pelo nº 27/2026): 03/08/2026 no regime normal e, no Simples Nacional, 01/03/2027 para quem não optou pelo regime regular e 01/01/2027 para quem optou (tpRegimeIBSCBS 1). A rejeição 1115 em produção é "implementação futura" na NT, sem data: a SEFAZ pode ligá-la depois.',
+    'A data é a da obrigação de informar o grupo (Ato Conjunto RFB/CGIBS nº 4/2026, alterado pelos nº 7 e nº 27/2026): 03/08/2026 no regime normal e, no Simples Nacional, 01/03/2027 para quem não optou pelo regime regular e 01/01/2027 para quem optou (tpRegimeIBSCBS 1). A rejeição 1115 em produção é "implementação futura" na NT, sem data: a SEFAZ pode ligá-la depois.',
   ),
   rule('UB13-10', '1020', 'CST do IBS/CBS existente', BOTH, (ctx, report) =>
     withIbscbs(ctx, (it, ib, r) => {
