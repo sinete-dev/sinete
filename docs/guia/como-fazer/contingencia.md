@@ -200,7 +200,7 @@ O emissor tenta enviar na hora:
 
 - **`autorizado`:** o MDF-e segue como qualquer outro, com o DAMDFE do `proc`.
 - **`pendente` com `podeImprimir: true`:** a SEFAZ não respondeu, ou respondeu sem julgar o manifesto: serviço paralisado (108 e 109), consumo indevido (678) ou erro não catalogado (999). Imprima e libere a viagem. Os bytes ficam no `store`, e a [retomada](retomada.md) os transmite depois.
-- **`pendente` com `podeImprimir: false`:** não imprima nem libere a viagem. A SEFAZ recusou um segundo envio, ou o MDF-e já tinha sido gravado antes desta chamada. O `cStat`, quando vem, diz o que falta. Resolva e chame `retomar`.
+- **`pendente` com `podeImprimir: false`:** não imprima nem libere a viagem. A SEFAZ recusou um segundo envio, respondeu algo que não deu para ler, ou o MDF-e já tinha sido gravado antes desta chamada. O `cStat`, quando vem, diz o que falta. Resolva e chame `retomar`.
 - **`recusado`:** não libere a viagem. O XML saiu do store e o número está livre. Resolva a causa e emita de novo com a mesma `ref`. É o caso do MDF-e anterior ainda aberto (611, 462, 662 e 686), que você encerra antes, e da NF-e ou do CT-e que a SEFAZ ainda não tem (675 e 671).
 
 **Com a viagem na estrada, a recusa vem no `retomar`.** Essas mesmas causas saem como `pendente`, com o `cStat`: resolva e chame `retomar` de novo, porque o mesmo XML ainda passa. Só a recusa do conteúdo do manifesto volta como `recusado`. Qualquer outra (um cadastro, uma tabela) deixa o desfecho em `pendente` e prende o número, como em [o pendente que espera uma ação](retomada.md#o-pendente-que-espera-uma-ação).

@@ -87,7 +87,7 @@ Ao informar a contingência manualmente, como no exemplo, o emissor tenta enviar
 
 - **`autorizado`:** imprima o DANFC-e do `proc`, como na emissão normal.
 - **`pendente` com `podeImprimir: true`:** a SEFAZ não respondeu, ou respondeu sem julgar a nota: serviço paralisado (108 e 109), consumo indevido (656) ou erro não catalogado (999). Imprima e entregue. Os bytes ficam gravados para a [retomada](retomada.md).
-- **`pendente` com `podeImprimir: false`:** não imprima. A SEFAZ recusou um segundo envio, ou a nota já tinha sido gravada antes desta chamada. O `cStat`, quando vem, diz o que falta. Resolva e chame `retomar`.
+- **`pendente` com `podeImprimir: false`:** não imprima. A SEFAZ recusou um segundo envio, respondeu algo que não deu para ler, ou a nota já tinha sido gravada antes desta chamada. O `cStat`, quando vem, diz o que falta. Resolva e chame `retomar`.
 - **`recusado`:** não imprima. O XML saiu do store e o número está livre. Resolva a causa e emita de novo com a mesma `ref`. O relógio adiantado (703) e o emitente não habilitado (781) se resolvem fora da nota.
 
 **Se o papel já saiu e a recusa veio no `retomar`,** o desfecho diz se dá para corrigir. Com `recusado`, corrija e emita de novo com o mesmo número, sem mudar o valor do imposto, o emitente, o destinatário nem a data de emissão, e entregue o novo DANFC-e (Ajuste SINIEF 19/16, cláusula décima primeira, § 1º, III). Só a recusa do conteúdo da nota volta assim. As outras (NCM, cadastro, conta de imposto) continuam `pendente`: o número fica preso, e o `emitir` reenvia o XML antigo sem ler a correção. Veja [o pendente que espera uma ação](retomada.md#o-pendente-que-espera-uma-ação).
