@@ -108,7 +108,12 @@ describe('catálogo de regras', () => {
     expect(ativa(ub12, doc, 'producao', '2026-08-03')).toBe(true);
     expect(ativa(ub12, doc, 'homologacao', '2026-07-01')).toBe(true);
     expect(ativa(ub12, { ...doc, crt: 1 }, 'producao', '2026-12-31')).toBe(false);
-    expect(ativa(ub12, { ...doc, crt: 1 }, 'producao', '2027-01-04')).toBe(true);
+    const optante = { ...doc, crt: 1, tpRegimeIBSCBS: '1' } as const;
+    expect(ativa(ub12, optante, 'producao', '2026-12-31')).toBe(false);
+    expect(ativa(ub12, optante, 'producao', '2027-01-01')).toBe(true);
+    // Sem a opção pelo regime regular, a regra ainda não está em vigor, e o relatório não a lista como avaliada.
+    expect(ativa(ub12, { ...doc, crt: 1 }, 'producao', '2027-02-28')).toBe(false);
+    expect(ativa(ub12, { ...doc, crt: 1 }, 'producao', '2027-03-01')).toBe(true);
     expect(ativa(ub12, { ...doc, crt: 4 }, 'producao', '2027-01-04')).toBe(false);
     expect(ativa(ub62, doc, 'producao', '2026-08-02')).toBe(false);
     expect(ativa(ub18, doc, 'producao', '2026-10-04')).toBe(false);
@@ -253,6 +258,25 @@ describe('violações', () => {
     expect(run({ ...missing, crt: 4 })).not.toContain('UB12-10');
     expect(run({ ...missing, crt: 1 })).toContain('UB12-10');
   });
+
+  test.each([1, 2] as const)(
+    'UB12-10 no Simples (CRT %d): 01/03/2027 sem o regime regular, 01/01/2027 com ele',
+    (crt) => {
+      const semGrupo: DocumentoDasRegras = { ...doc, crt, itens: [{ nItem: 1 }] };
+      for (const ambiente of ['homologacao', 'producao'] as const) {
+        const em = (d: DocumentoDasRegras, dia: string) =>
+          validar(d, { dataset, tempo: time(dia), ambiente }).violacoes.some((v) => v.regra === 'UB12-10');
+        expect(['2026-12-31', '2027-01-04', '2027-02-28', '2027-03-01'].map((dia) => em(semGrupo, dia))).toEqual([
+          false,
+          false,
+          false,
+          true,
+        ]);
+        const optante = { ...semGrupo, tpRegimeIBSCBS: '1' };
+        expect(['2026-12-31', '2027-01-01'].map((dia) => em(optante, dia))).toEqual([false, true]);
+      }
+    },
+  );
 
   test('misturaObrigatoria: índices e vigências da IT 2025.004 v1.20', () => {
     const comum = ['2015-03-15', '2015-03-16', '2025-07-31', '2025-08-01', '2026-07-31', '2026-08-01', '2027-03-22'];
