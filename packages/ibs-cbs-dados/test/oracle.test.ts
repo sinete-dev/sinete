@@ -5,8 +5,8 @@
 import { describe, expect, test } from 'bun:test';
 import conflitos from '../../../tools/ibs-cbs-dados/conflicts.json' with { type: 'json' };
 import soNoIt from '../../../tools/ibs-cbs-dados/so-no-it.json' with { type: 'json' };
+import { comoACalculadora } from '../../../tools/ibs-cbs-dados/src/como-a-calculadora.ts';
 import type { SoNoIt } from '../../../tools/ibs-cbs-dados/src/ligacoes.ts';
-import { comoACalculadora } from '../../../tools/ibs-cbs-dados/src/ligacoes.ts';
 import type { LedgerEntry } from '../../../tools/ibs-cbs-dados/src/merge.ts';
 import { carregarDataset } from '../src/dataset.ts';
 import { DATASET_EMBARCADO } from '../src/embarcado.ts';
