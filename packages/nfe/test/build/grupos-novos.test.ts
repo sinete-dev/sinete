@@ -33,6 +33,7 @@ const chave = (extra: Partial<Parameters<typeof montarChaveAcesso>[0]> = {}): st
 
 const ibsCbs = { classificacao: { CST: '000', cClassTrib: '000001' } } as const;
 const base = item();
+const devolvido = { ...base.produto, CFOP: '5202' };
 const comum = (extra: Partial<Item> = {}, impostos: Partial<Item['impostos']> = {}): Item => ({
   ...base,
   impostos: { ...base.impostos, ibsCbs, ...impostos },
@@ -154,7 +155,7 @@ describe('DFeReferenciado (VC01-60, VC02-60 e VC04)', () => {
 
   test('mais de um no item só na nota de débito 07', async () => {
     const DFeReferenciado = [{ chaveAcesso: chave() }, { chaveAcesso: outro }];
-    expect(await recusas({ finNFe: '4', itens: [comum({ DFeReferenciado })] })).toEqual([
+    expect(await recusas({ finNFe: '4', itens: [comum({ produto: devolvido, DFeReferenciado })] })).toEqual([
       'itens[0].DFeReferenciado 1326',
     ]);
     expect(await recusas({ ...perda, itens: [comum({ DFeReferenciado })] })).toEqual([]);
@@ -162,7 +163,7 @@ describe('DFeReferenciado (VC01-60, VC02-60 e VC04)', () => {
 
   test('a nota sem IBS e CBS não passa por estas regras', async () => {
     const DFeReferenciado = [{ chaveAcesso: chave() }, { chaveAcesso: chave({ emitente: TERCEIRO }) }];
-    expect(await recusas({ finNFe: '4', itens: [{ ...base, DFeReferenciado }] })).toEqual([]);
+    expect(await recusas({ finNFe: '4', itens: [{ ...base, produto: devolvido, DFeReferenciado }] })).toEqual([]);
   });
 
   test('a nota de débito por perda só de ICMS passa pela regra do indRefPerda, e não pelas outras', async () => {
@@ -177,7 +178,7 @@ describe('DFeReferenciado (VC01-60, VC02-60 e VC04)', () => {
   });
 
   test('as notas devolvidas são do mesmo emitente', async () => {
-    const de = (chaveAcesso: string) => comum({ DFeReferenciado: { chaveAcesso } });
+    const de = (chaveAcesso: string) => comum({ produto: devolvido, DFeReferenciado: { chaveAcesso } });
     expect(await recusas({ finNFe: '4', itens: [de(chave()), de(outro)] })).toEqual([]);
     expect(await recusas({ finNFe: '4', itens: [de(chave()), de(chave({ emitente: TERCEIRO }))] })).toEqual([
       'itens[1].DFeReferenciado 1193',
@@ -188,7 +189,14 @@ describe('DFeReferenciado (VC01-60, VC02-60 e VC04)', () => {
     const com = (indRefPerda: '1' | '2' | '3', impostos: Item['impostos'], extra: Partial<DadosNfe> = perda) =>
       recusas({
         ...extra,
-        itens: [{ ...base, impostos, DFeReferenciado: { chaveAcesso: chave(), nItem: 1, indRefPerda } }],
+        itens: [
+          {
+            ...base,
+            produto: extra.finNFe === '4' ? devolvido : base.produto,
+            impostos,
+            DFeReferenciado: { chaveAcesso: chave(), nItem: 1, indRefPerda },
+          },
+        ],
       });
     const { icms } = base.impostos;
     if (icms === undefined) throw new Error('o item de teste tem ICMS');

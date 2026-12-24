@@ -88,6 +88,7 @@ import {
 import { camposForaDoPl, escolherPl, tipoDoImposto } from './pl.ts';
 import { referencias } from './referencias.ts';
 import {
+  cfopDaDevolucao,
   cfopDeDevolucao,
   cstComIsento,
   cstComNaoContribuinte,
@@ -1293,7 +1294,10 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
   gruposDaFinalidade(entrada, daEmissao, issues);
   gruposNovos(entrada, daEmissao, issues);
   icmsNaImportacaoSemIe(entrada, daEmissao, issues);
-  if (!nfce) tipoDaNota(entrada, finNFeIn, agora, issues);
+  if (!nfce) {
+    tipoDaNota(entrada, finNFeIn, agora, issues);
+    cfopDaDevolucao(entrada, { ...daEmissao, idDest }, issues);
+  }
   const saida = (entrada.dhSaiEnt === undefined ? dhEmi : formatarDh(entrada.dhSaiEnt, offset)).slice(0, 10);
   regrasDaOperacao(entrada, { nfce, finNFe: finNFeIn, saida }, issues);
   referencias(entrada, { finNFe: finNFeIn, semReferencia: nfce || tipo2, cUF }, issues);
