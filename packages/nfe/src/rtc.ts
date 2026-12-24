@@ -63,7 +63,7 @@ export interface CalculadoraIbsCbsOpcoes {
    */
   readonly base?: (item: PedidoIbsCbsItem, nota: PedidoIbsCbsNota) => string;
   /**
-   * Receita bruta do item com `gTribSN` que não a trouxe, em texto com até 2 casas. É a base do IBS e da CBS pagos pelo Simples
+   * Receita bruta do item com `gTribSN` que não a trouxe, nem os valores já calculados, em texto com até 2 casas. É a base do IBS e da CBS pagos pelo Simples
    * Nacional, e não é o `vBC`. A NT 2026.005 não diz como apurá-la: confirme com a contabilidade.
    */
   readonly receitaBruta?: (item: PedidoIbsCbsItem, nota: PedidoIbsCbsNota) => string;
@@ -173,7 +173,9 @@ function simplesDoMotor(
   issues: Ocorrencia[],
 ): SimplesNacional {
   const path = `${caminho(it.nItem)}.classificacao.gTribSN`;
-  const daOpcao = g.receitaBruta === undefined ? options.receitaBruta?.(it, nota) : undefined;
+  // Os dois valores informados dispensam a receita bruta: a devolução repete os do XML de quem vendeu.
+  const completo = g.gCBSSN.vCBSSN !== undefined && (g.gIBSSN === undefined || g.gIBSSN.vIBSSN !== undefined);
+  const daOpcao = g.receitaBruta === undefined && !completo ? options.receitaBruta?.(it, nota) : undefined;
   const valida = daOpcao === undefined || BASE.test(daOpcao);
   if (!valida)
     issues.push({

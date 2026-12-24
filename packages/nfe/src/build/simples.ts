@@ -88,13 +88,19 @@ export function simplesDoPedido(
       vIBSSN = Decimal.ZERO;
     }
   };
+  const recusaUniao = (): void =>
+    recusa(
+      p,
+      'na compra da União, a NT 2026.005 pede no pCBSSN a soma das alíquotas efetivas de IBS e CBS, e neste regime o IBS não é pago pelo Simples Nacional: não há regra publicada para o caso. Com a orientação da contabilidade, informe o grupo em ibsCbs.grupo',
+    );
   if (devolveOperacao(entrada)) {
     // Repete a nota de origem (item 2.4). Na venda própria com os subgrupos do regime do emitente, a origem é a dele. No
     // resto, o regime de quem emitiu a origem não está nesta nota: quem o mostra são os grupos.
     const propria = desfazVendaPropria(entrada, n);
     // Quem emite repete a classificação da venda: a soma da União, que a venda fez, vale aqui também.
     if (propria && vendaUniao) passarParaCbs();
-    if (propria && regime !== undefined && cabeNoRegime(c, regime)) tributacaoRegular = doRegime(regime);
+    if (propria && vendaUniao && gIBSSN === undefined) recusaUniao();
+    else if (propria && regime !== undefined && cabeNoRegime(c, regime)) tributacaoRegular = doRegime(regime);
     else if (c.vBC === undefined) {
       tributacaoRegular = 'sem_grupo';
       if (gIBSSN === undefined && itemTributado(c.CST, entrada.tpNFDebito))
@@ -115,11 +121,7 @@ export function simplesDoPedido(
         `${path}.vBC`,
         `o Simples Nacional sem o regime regular (CRT 1) não leva o gIBSCBS, e o vBC é a base dele; a base do gTribSN é a receitaBruta (${FONTE})`,
       );
-    if (vendaUniao && !regime.gTribSN.includes('gIBSSN'))
-      recusa(
-        p,
-        'na compra da União, a NT 2026.005 pede no pCBSSN a soma das alíquotas efetivas de IBS e CBS, e neste regime o IBS não é pago pelo Simples Nacional: não há regra publicada para o caso. Com a orientação da contabilidade, informe o grupo em ibsCbs.grupo',
-      );
+    if (vendaUniao && !regime.gTribSN.includes('gIBSSN')) recusaUniao();
     else if (vendaUniao) passarParaCbs();
   }
   return {

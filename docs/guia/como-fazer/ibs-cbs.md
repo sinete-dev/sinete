@@ -60,11 +60,82 @@ A obrigação e a rejeição são coisas diferentes:
 
 **O CRT não diz qual é o seu caso.** Ele é 1 ou 2 nos dois. Quem optou pelo regime regular informa `emitente.tpRegimeIBSCBS: '1'` (NT 2026.005). Confira a opção com o contador.
 
-**O grupo informado é conferido contra o regime.** O optante fora do regime regular não leva a tributação comum: o `CRT` 1 leva só o `gTribSN`, e o `CRT` 2 leva o `gTribSN` da CBS e a tributação regular com a CBS zerada (NT 2026.005, item 2.3). Informe as alíquotas efetivas em `classificacao.gTribSN`, ou o grupo já calculado em `ibsCbs.grupo`. Com fato gerador a partir de 01/03/2027, o `montarNfe` recusa o grupo que não é do regime, a combinação de `CRT` e `tpRegimeIBSCBS` que não existe e o MEI com o grupo. Antes disso, a nota sai com o aviso `regime_ibs_cbs_divergente`. A devolução e o retorno por recusa repetem os grupos da nota de origem e não são recusados. Se a origem é uma venda sua e os grupos não são os do seu regime, a nota sai com o aviso `simples_origem_divergente`. Se só o seu regime de hoje diz se o `gIBSCBS` sai e com qual CBS, ela sai com o aviso `devolucao_a_conferir`: confira se a venda saiu nesse regime. Se a origem é de outro emitente, o sinete não sabe o regime dele: leia no XML do fornecedor quais grupos a nota tem e informe os mesmos, em `classificacao.gTribSN` ou em `ibsCbs.grupo`. Se ela tem o `gTribSN` e o `gIBSCBS`, informe também o `vBC` no item. O item calculado só com a tributação regular, ou só com o `gTribSN`, sai com o aviso `devolucao_a_conferir`. A nota de importação (`tpNF` 0 com CFOP 3xxx) leva a tributação regular também no optante. O MEI continua sem informar o grupo. Nas outras entradas, a NT não diz como o optante preenche, e a nota sai com o aviso `simples_entrada_a_conferir`.
+**O grupo informado é conferido contra o regime.** O optante fora do regime regular não leva a tributação comum: o `CRT` 1 leva só o `gTribSN`, e o `CRT` 2 leva o `gTribSN` da CBS e a tributação regular com a CBS zerada (NT 2026.005, item 2.3). Informe as alíquotas efetivas em `classificacao.gTribSN`, ou o grupo já calculado em `ibsCbs.grupo`. Os exemplos estão em [O que informar em cada regime](#o-que-informar-em-cada-regime). Com fato gerador a partir de 01/03/2027, o `montarNfe` recusa o grupo que não é do regime, a combinação de `CRT` e `tpRegimeIBSCBS` que não existe e o MEI com o grupo. Antes disso, a nota sai com o aviso `regime_ibs_cbs_divergente`. A devolução e o retorno por recusa repetem os grupos da nota de origem e não são recusados. Se a origem é uma venda sua e os grupos não são os do seu regime, a nota sai com o aviso `simples_origem_divergente`. Se só o seu regime de hoje diz se o `gIBSCBS` sai e com qual CBS, ela sai com o aviso `devolucao_a_conferir`: confira se a venda saiu nesse regime. Se a origem é de outro emitente, o sinete não sabe o regime dele: leia no XML do fornecedor quais grupos a nota tem e informe os mesmos, em `classificacao.gTribSN` ou em `ibsCbs.grupo`. Se ela tem o `gTribSN` e o `gIBSCBS`, informe também o `vBC` no item. O item calculado só com a tributação regular, ou só com o `gTribSN`, sai com o aviso `devolucao_a_conferir`. A nota de importação (`tpNF` 0 com CFOP 3xxx) leva a tributação regular também no optante. O MEI continua sem informar o grupo. Nas outras entradas, a NT não diz como o optante preenche, e a nota sai com o aviso `simples_entrada_a_conferir`.
 
 **A montagem não avisa quando falta o grupo.** O `montarNfe` e o emissor calculam o grupo dos itens que trazem `ibsCbs`, e deixam passar o item sem ele (a exceção é o emitente sem IE, regra UB12-11). Quem acusa a falta (UB12-10) é o `validar` do `@sinete/ibs-cbs`, chamado por você com o documento: desde 01/01/2027 com `tpRegimeIBSCBS: '1'`, e desde 01/03/2027 sem esse campo. Se você é optante e esquece o campo, nem ele acusa antes de março.
 
 Antes da data, informar o grupo continua permitido. Quem informa passa pelas regras de alíquota (1026, 1036 e 1037), que olham o ano da emissão: na nota emitida em 2027, a alíquota de 2026 pode ser recusada desde 01/01/2027.
+
+### O que informar em cada regime
+
+A tabela é a do item 2.3 da NT 2026.005 v1.01, com o que o sinete faz em cada caso. Nos regimes em que o optante recolhe pelo Simples Nacional, o `gTribSN` leva essa parcela, que não soma no total da nota.
+
+| Emitente | `tpRegimeIBSCBS` | O que informar na classificação | O que sai no item |
+| --- | --- | --- | --- |
+| `CRT` 1, sem o regime regular | não informe | `gTribSN` com IBS e CBS, sem `vBC` | só o `gTribSN` |
+| `CRT` 2, sem o regime regular | não informe | `gTribSN` só com a CBS, e `vBC` | `gTribSN`, e o `gIBSCBS` com a CBS zerada |
+| `CRT` 1 ou 2, com o regime regular | `1` | `vBC` | só o `gIBSCBS` |
+| `CRT` 3, opção pendente para o `CRT` 1 sem o regime regular | `2` | `gTribSN` com IBS e CBS, e `vBC` | `gTribSN` e o `gIBSCBS` cheio |
+| `CRT` 3, opção pendente para o `CRT` 2 sem o regime regular | `3` | `gTribSN` só com a CBS, e `vBC` | `gTribSN` e o `gIBSCBS` cheio |
+| `CRT` 3, opção pendente com o regime regular | `4` | `vBC` | só o `gIBSCBS` |
+| `CRT` 3, sem opção pendente | não informe | `vBC` | só o `gIBSCBS` |
+| `CRT` 4 (MEI) | não informe | nada | sem o grupo `IBSCBS` |
+
+A opção pendente é a de quem pediu o Simples Nacional, teve o pedido negado e discute a negativa (NT 2026.005, item 2.1). O `CRT` 1 e o 2, e o `CRT` 3 com opção pendente, informam também a atividade em `produto.cAtivSN`.
+
+As alíquotas dos exemplos são inventadas. A efetiva depende da receita dos últimos 12 meses, do anexo e da atividade: peça à contabilidade.
+
+**`CRT` 1, sem o regime regular.** O `vBC` é recusado, porque é a base do `gIBSCBS`, que não sai:
+
+```ts
+import type { ClassificacaoIbsCbs } from 'sinete/nfe';
+
+const crt1: ClassificacaoIbsCbs = {
+  CST: '000',
+  cClassTrib: '000001',
+  gTribSN: {
+    receitaBruta: '1000.00',
+    gIBSSN: { pIBSSN: '1.50' }, // vIBSSN: 15.00
+    gCBSSN: { pCBSSN: '0.80' }, // vCBSSN: 8.00
+  },
+};
+```
+
+**`CRT` 2, sem o regime regular.** O IBS vai pela tributação regular e a CBS, pelo Simples Nacional:
+
+```ts continua
+const crt2: ClassificacaoIbsCbs = {
+  CST: '000',
+  cClassTrib: '000001',
+  vBC: '1000.00',
+  gTribSN: { receitaBruta: '1000.00', gCBSSN: { pCBSSN: '0.80' } },
+};
+```
+
+**`CRT` 3, com opção pendente.** O item leva as duas formas, e o total soma só a tributação regular. Com `tpRegimeIBSCBS: '3'`, tire o `gIBSSN`:
+
+```ts continua
+const pendente: ClassificacaoIbsCbs = {
+  CST: '000',
+  cClassTrib: '000001',
+  vBC: '1000.00',
+  gTribSN: {
+    receitaBruta: '1000.00',
+    gIBSSN: { pIBSSN: '1.50' },
+    gCBSSN: { pCBSSN: '0.80' },
+  },
+};
+```
+
+**Com o regime regular, ou no regime normal.** Informe a classificação comum, sem `gTribSN`:
+
+```ts continua
+const regular: ClassificacaoIbsCbs = { CST: '000', cClassTrib: '000001', vBC: '1000.00' };
+```
+
+- **Receita bruta.** É a base do `gTribSN`, e não é o `vBC`. A NT não diz como apurá-la, e o sinete não presume uma. Informe em cada item, ou uma vez só em `calculadoraIbsCbs({ receitaBruta })`. Se os valores já estão calculados, informe `vIBSSN` e `vCBSSN` no lugar dela: com os dois, a opção da calculadora não é consultada.
+- **Venda para a União em 2027 e 2028** (`tpEnteGov` 1). Informe as duas alíquotas como nos exemplos: o sinete zera o `pIBSSN` e soma as duas no `pCBSSN` (NT 2026.005, UB115c e UB115f). No regime só com a CBS no `gTribSN` não há regra publicada para a soma, e a montagem recusa a classificação: informe o grupo em `ibsCbs.grupo`, com a orientação da contabilidade. A devolução da própria venda segue a mesma regra.
+- **CST 620.** Não leva o `gTribSN`.
 
 ## Diferimento
 
