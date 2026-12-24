@@ -164,13 +164,12 @@ describe('inutilizar', () => {
     expect(t.requests[0]?.url).toBe(nfeEndpoint({ ambiente: 'homologacao', servico: 'NfeInutilizacao', uf: 'MT' }).url);
   });
 
-  test('AC, BA e SP sem inutilização desde 11/11/2026, no horário da UF, na NF-e e na NFC-e (NT 2023.002 v1.02)', async () => {
+  test('AC e BA sem inutilização desde 11/11/2026, no horário da UF, na NF-e e na NFC-e (NT 2023.002 v1.02); SP segue', async () => {
     const base = { ano: 2026, serie: 1, nNFIni: 10, nNFFin: 12, xJust: 'Quebra de sequência na emissão' };
-    // Meia-noite de 11/11 no Acre (-05:00) e em São Paulo e na Bahia (-03:00).
+    // Meia-noite de 11/11 no Acre (-05:00) e na Bahia (-03:00).
     for (const [uf, virada] of [
       ['AC', '2026-11-11T05:00:00Z'],
       ['BA', '2026-11-11T03:00:00Z'],
-      ['SP', '2026-11-11T03:00:00Z'],
     ] as const) {
       const relogio = relogioManual(virada);
       relogio.avancar(-1000);
@@ -191,13 +190,29 @@ describe('inutilizar', () => {
       }
       expect(t.requests).toHaveLength(1);
     }
-    const t = fakeTransport(soap(retInut('102'), 'NFeInutilizacao4'));
+    // SP está na NT, mas a SEFAZ-SP mantém o serviço até março de 2027: o pedido sai, e quem responde é ela.
+    for (const uf of ['SP', 'MT'] as const) {
+      const t = fakeTransport(
+        soap(retInut('102'), 'NFeInutilizacao4'),
+        soap(retInut('102').replace('<mod>55</mod>', '<mod>65</mod>'), 'NFeInutilizacao4'),
+      );
+      const { c } = await client(t, { autor: { CNPJ: CNPJ_EMIT }, uf, relogio: relogioFixo('2027-01-10T12:00:00Z') });
+      for (const mod of ['55', '65'] as const) {
+        expect((await c.inutilizar({ ...base, mod })).tipo).toBe('autorizado');
+      }
+      expect(t.requests).toHaveLength(2);
+    }
+  });
+
+  test('SP depois de março de 2027: o 998 da SEFAZ é recusa, e não erro', async () => {
+    const t = fakeTransport(soap(retInut('998'), 'NFeInutilizacao4'));
     const { c } = await client(t, {
       autor: { CNPJ: CNPJ_EMIT },
-      uf: 'MT',
-      relogio: relogioFixo('2027-01-10T12:00:00Z'),
+      uf: 'SP',
+      relogio: relogioFixo('2027-04-10T12:00:00Z'),
     });
-    expect((await c.inutilizar(base)).tipo).toBe('autorizado');
+    const pedido = { ano: 2027, serie: 1, nNFIni: 10, nNFFin: 12, xJust: 'Quebra de sequência na emissão' };
+    expect(await c.inutilizar(pedido)).toMatchObject({ tipo: 'recusado', cStat: '998' });
   });
 
   test('emitente CPF e série 910 a 969 são ErroDeValidacao sem enviar (NT 2018.001, itens 6.1 e 6.2)', async () => {
