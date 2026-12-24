@@ -139,6 +139,8 @@ export interface Processo {
   corrigir?(chave: string, nSeqEvento: number): Promise<DesfechoEvento>;
   /** Encerramento do MDF-e. */
   encerrar?(chave: string, nProt: string): Promise<DesfechoEvento>;
+  /** Inclusão de condutor do MDF-e. */
+  incluirCondutor?(chave: string, nSeqEvento: number): Promise<DesfechoEvento>;
 }
 
 export const REF = 'doc';
@@ -412,6 +414,12 @@ export function mundo(doc: Doc, certs: Certs): Mundo {
           cancelar: (chave, nProt) =>
             e.cancelar({ chave, xJust: CANCELAMENTO, ...(nProt === undefined ? {} : { nProt }) }),
           encerrar: (chave, nProt) => e.encerrar({ chave, nProt, uf: 'SP', cMun: '3550308' }),
+          incluirCondutor: (chave, nSeqEvento) =>
+            e.incluirCondutor({
+              chave,
+              nSeqEvento,
+              condutor: { xNome: 'CONDUTOR DOIS SINTETICO', CPF: mdfe.CPF_EMIT },
+            }),
         };
       }
       const auto = doc.endsWith('-auto');

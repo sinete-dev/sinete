@@ -24,7 +24,7 @@ import type { DesfechoMdfe, EmissorMdfe, EmissorMdfeOpcoes } from '../src/mdfe.t
 import { criarEmissorMdfe } from '../src/mdfe.ts';
 import type { BancoMemoria } from '../src/memoria.ts';
 import { criarBancoMemoria, criarMemoriaStore } from '../src/memoria.ts';
-import { CPF_EMIT, cargaPropria, EMISSAO } from './helpers/mdfe.ts';
+import { CPF_CONDUTOR, CPF_EMIT, cargaPropria, EMISSAO } from './helpers/mdfe.ts';
 import { trocarPorRecusa } from './helpers/resposta.ts';
 
 const SENHA = 'senha-sintetica';
@@ -452,6 +452,68 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     expect(outro.tipo === 'recusado' && outro.bruto.tipo === 'autorizado' && 'situacao' in outro.bruto.valor).toBe(
       true,
     );
+  });
+
+  test('inclusão de condutor sem resposta: o evento vem da consulta, pelo sequencial e pelo condutor', async () => {
+    const c = await cenario({ timeoutMs: 400 });
+    const d = autorizado(await c.emissor.emitir('mdfe-16', cargaPropria({ nMDF: 16 })));
+    c.clock.avancar(60_000);
+    const dois = { chave: d.id, nSeqEvento: 1, condutor: { xNome: 'CONDUTOR DOIS & FILHO', CPF: '111.444.777-35' } };
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'depois' }, { servico: 'MDFeRecepcaoEvento' });
+    const r = await c.emissor.incluirCondutor(dois);
+    if (r.tipo !== 'registrado') throw new Error(`esperava registrado, veio ${r.tipo}`);
+    expect([r.recuperado, r.cStat, r.evento.tpEvento, r.evento.nSeqEvento]).toEqual([true, '135', '110114', '1']);
+    // A repetição volta 631, e a consulta mostra o mesmo condutor.
+    expect(await c.emissor.incluirCondutor(dois)).toMatchObject({ tipo: 'registrado', recuperado: true });
+    // O sequencial 1 já é de outro condutor: o 631 é a resposta.
+    const tres = { ...dois, condutor: { xNome: 'CONDUTOR TRES', CPF: CPF_CONDUTOR } };
+    expect(await c.emissor.incluirCondutor(tres)).toMatchObject({ tipo: 'recusado', cStat: '631' });
+    const outroNome = { ...dois, condutor: { ...dois.condutor, xNome: 'NOME CORRIGIDO' } };
+    expect(await c.emissor.incluirCondutor(outroNome)).toMatchObject({ tipo: 'recusado', cStat: '631' });
+    expect(await c.emissor.incluirCondutor({ ...tres, nSeqEvento: 2 })).toMatchObject({
+      tipo: 'registrado',
+      recuperado: false,
+    });
+    // Com dois eventos do mesmo tipo, a busca é pelo sequencial, e não pelo maior.
+    expect(await c.emissor.incluirCondutor(dois)).toMatchObject({ tipo: 'registrado', procEvento: r.procEvento });
+  });
+
+  test('inclusão de condutor: encerrado é recusado, e sem resposta nem evento na consulta fica pendente', async () => {
+    const c = await cenario({ timeoutMs: 400 });
+    const d = autorizado(await c.emissor.emitir('mdfe-17', cargaPropria({ nMDF: 17 })));
+    c.clock.avancar(60_000);
+    const pedido = { chave: d.id, nSeqEvento: 1, condutor: { xNome: 'CONDUTOR DOIS', CPF: CPF_EMIT } };
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'antes' }, { servico: 'MDFeRecepcaoEvento' });
+    expect(await c.emissor.incluirCondutor(pedido)).toMatchObject({ tipo: 'pendente', motivo: 'sem-resposta' });
+    expect((await c.emissor.encerrar(encerramento(d))).tipo).toBe('registrado');
+    expect(await c.emissor.incluirCondutor(pedido)).toMatchObject({ tipo: 'recusado', cStat: '609' });
+  });
+
+  test.each([
+    ['sem evento nenhum na consulta', /<procEventoMDFe[ >].*<\/procEventoMDFe>/gs],
+    // O retorno traz um procEventoMDFe dentro de outro, e a troca tira o par inteiro.
+    [
+      'com o encerramento e sem a inclusão',
+      /<procEventoMDFe[^>]*><procEventoMDFe(?:(?!<\/procEventoMDFe>).)*<tpEvento>110114<.*?<\/procEventoMDFe><\/procEventoMDFe>/gs,
+    ],
+  ])('inclusão de condutor registrada antes do encerramento, %s: 631 fica pendente', async (_, escondido) => {
+    let esconder = true;
+    const c = await cenario({ timeoutMs: 400 }, undefined, (caminho, r) => {
+      if (!esconder || !/Consulta/i.test(caminho)) return r;
+      const texto = r.texto().replaceAll(escondido, '');
+      return { ...r, corpo: new TextEncoder().encode(texto), texto: () => texto };
+    });
+    const d = autorizado(await c.emissor.emitir('mdfe-18', cargaPropria({ nMDF: 18 })));
+    c.clock.avancar(60_000);
+    const pedido = { chave: d.id, nSeqEvento: 1, condutor: { xNome: 'CONDUTOR DOIS', CPF: CPF_EMIT } };
+    c.sim.injetarFalha({ tipo: 'travar', fase: 'depois' }, { servico: 'MDFeRecepcaoEvento' });
+    expect((await c.emissor.incluirCondutor(pedido)).tipo).toBe('pendente');
+    expect((await c.emissor.encerrar(encerramento(d))).tipo).toBe('registrado');
+    // A SEFAZ já tem o evento (631), e a consulta diz só "encerrado": nada prova de quem é o sequencial.
+    expect(await c.emissor.consultar(d.id)).toMatchObject({ tipo: 'autorizado', valor: { situacao: 'encerrado' } });
+    expect(await c.emissor.incluirCondutor(pedido)).toMatchObject({ tipo: 'pendente', cStat: '631' });
+    esconder = false;
+    expect(await c.emissor.incluirCondutor(pedido)).toMatchObject({ tipo: 'registrado', recuperado: true });
   });
 
   test('encerramento sem resposta e sem o evento na consulta: pendente, com o erro do pedido', async () => {

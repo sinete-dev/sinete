@@ -19,6 +19,7 @@ import type {
   DadosMdfe,
   EncerramentoPedido,
   EventoRegistrado,
+  InclusaoCondutorPedido,
   MontarMdfeOpcoes,
   ProtocoloMdfe,
   RecuperacaoEvento,
@@ -69,6 +70,9 @@ export type DesfechoCancelamentoMdfe = DesfechoEvento<EventoRegistrado, Resultad
 /** Desfecho do `encerrar` do MDF-e: o evento, ou a consulta que o recuperou. */
 export type DesfechoEncerramentoMdfe = DesfechoEvento<EventoRegistrado, ResultadoEvento | ResultadoConsulta>;
 
+/** Desfecho do `incluirCondutor` do MDF-e: o evento, ou a consulta que o recuperou. */
+export type DesfechoInclusaoCondutorMdfe = DesfechoEvento<EventoRegistrado, ResultadoEvento | ResultadoConsulta>;
+
 /** Opções da montagem além do ambiente (relógio da emissão, contingência off-line, responsável técnico). */
 export type MontagemMdfe = Omit<Partial<MontarMdfeOpcoes>, 'ambiente'>;
 
@@ -94,10 +98,14 @@ const CODIGOS = codigosDe('mdfe');
 const CANCELAMENTO = '110111';
 /** Encerramento (MOC MDF-e 3.00b, evento 110112). */
 const ENCERRAMENTO = '110112';
+/** Inclusão de condutor (MOC MDF-e 3.00b, evento 110114). */
+const INCLUSAO_CONDUTOR = '110114';
 
 /** O evento que a recuperação procura na consulta da chave. */
 interface BuscaDoEvento {
   readonly tpEvento: string;
+  /** Sequencial do evento, quando a chave pode ter vários do mesmo tipo. Sem ele, vale o de maior sequencial. */
+  readonly nSeqEvento?: number;
   /** O evento registrado é o deste pedido (mesmo conteúdo)? Sem ela, basta o tipo. */
   readonly confere?: (evento: EventoRegistrado) => boolean;
   /** Situação que a consulta mostra quando o evento foi registrado, mesmo sem o evento legível. */
@@ -108,6 +116,20 @@ interface BuscaDoEvento {
 function cMunDoEncerramento(procEventoMDFe: string): string | undefined {
   for (const el of descendentes(lerXml(procEventoMDFe).raiz)) if (el.local === 'cMun') return textoDe(el);
   return undefined;
+}
+
+/** O condutor dentro do `procEventoMDFe` da inclusão. */
+function condutorDaInclusao(procEventoMDFe: string): { readonly xNome?: string; readonly CPF?: string } {
+  for (const el of descendentes(lerXml(procEventoMDFe).raiz)) {
+    if (el.local !== 'condutor') continue;
+    const campo = (nome: string): string | undefined => {
+      for (const f of descendentes(el)) if (f.local === nome) return textoDe(f);
+      return undefined;
+    };
+    const [xNome, CPF] = [campo('xNome'), campo('CPF')];
+    return { ...(xNome === undefined ? {} : { xNome }), ...(CPF === undefined ? {} : { CPF }) };
+  }
+  return {};
 }
 
 const chaveDe = (xml: string): string => documentoAssinado(xml, 'MDFe', 'infMDFe').id.slice(4);
@@ -386,6 +408,13 @@ export interface EmissorMdfe extends Emissor<EntradaMdfe, ClienteMdfe, Protocolo
    * desfecho é `pendente` até a repetição.
    */
   encerrar(pedido: EncerramentoPedido, opcoes?: EnvioOpcoes): Promise<DesfechoEncerramentoMdfe>;
+  /**
+   * Inclusão de condutor (110114) com a mesma recuperação do `encerrar`: sem resposta, ou com duplicidade de evento
+   * (631) ou erro não catalogado (999), confirma pela consulta se a SEFAZ registrou este `nSeqEvento` com este condutor
+   * (`recuperado: true`). O sequencial já usado com outro condutor é `recusado`: repita com o próximo.
+   * Com o 631, sem este `nSeqEvento` na consulta, é `pendente`, mesmo com o MDF-e encerrado ou cancelado.
+   */
+  incluirCondutor(pedido: InclusaoCondutorPedido, opcoes?: EnvioOpcoes): Promise<DesfechoInclusaoCondutorMdfe>;
   /** PDF do DAMDFE a partir do `mdfeProc` (`opcoes` são as do `damdfe` do `@sinete/da/mdfe`). */
   pdf(mdfeProc: string, opcoes?: PdfMdfeOpcoes): Promise<Uint8Array>;
   /**
@@ -417,13 +446,20 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
     busca: BuscaDoEvento,
     env: EnvioOpcoes | undefined,
   ): Promise<ConsultaDoEvento<EventoRegistrado, Bruto>> {
-    const rec = await recuperarEventoRegistrado(base.cliente, chave, busca.tpEvento, env);
+    const rec = await recuperarEventoRegistrado(base.cliente, chave, busca.tpEvento, {
+      ...env,
+      ...(busca.nSeqEvento === undefined ? {} : { nSeqEvento: busca.nSeqEvento }),
+    });
     const c = rec.consulta;
     if (rec.registrado)
       return { leitura: (busca.confere?.(rec.evento) ?? true) ? 'este' : 'outro', evento: rec.evento, bruto: c };
     if (c.tipo !== 'autorizado') return { leitura: 'nada', bruto: c };
     const nProt = c.valor.protocolo?.nProt;
     if (c.valor.situacao === 'autorizado') return { leitura: 'livre', nProt, bruto: c };
+    // A inclusão de condutor pode ser anterior ao encerramento. Sem evento nenhum legível, a consulta não diz se ela existe.
+    // Com outros eventos e sem ela, o 609 é a recusa, e o 631, que diz que o sequencial existe, espera a consulta mostrá-lo.
+    if (busca.situacao === undefined)
+      return { leitura: c.valor.eventos.length === 0 ? 'nada' : 'livre', nProt, bruto: c };
     return { leitura: c.valor.situacao === busca.situacao ? 'feito' : 'impedido', nProt, bruto: c };
   }
 
@@ -463,6 +499,27 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
     });
   };
 
+  const incluirCondutor = (p: InclusaoCondutorPedido, env?: EnvioOpcoes): Promise<DesfechoInclusaoCondutorMdfe> => {
+    const busca: BuscaDoEvento = {
+      tpEvento: INCLUSAO_CONDUTOR,
+      nSeqEvento: p.nSeqEvento,
+      confere: (e: EventoRegistrado): boolean => {
+        const c = condutorDaInclusao(e.procEventoMDFe);
+        return c.CPF === p.condutor.CPF.replace(/\D/g, '') && c.xNome === p.condutor.xNome;
+      },
+    };
+    return pedirEvento<EventoRegistrado, Bruto, ResultadoEvento>({
+      operacao: 'incluirCondutor',
+      sinal: env?.signal,
+      consultar: () => consultarEvento(p.chave, busca, env),
+      nProt: null,
+      enviar: () => base.cliente.incluirCondutor(p, env),
+      eventoDe,
+      classe: (cStat: string): ClasseDaRecusa => classeDaRecusa('mdfe', cStat, eventoMdfeExiste(INCLUSAO_CONDUTOR)),
+      registrado,
+    });
+  };
+
   return {
     tipo: base.tipo,
     titular: base.titular,
@@ -477,6 +534,7 @@ export async function criarEmissorMdfe(opcoes: EmissorMdfeOpcoes): Promise<Emiss
       base.cliente.consultar(chave, mdfeAssinado, env),
     cancelar,
     encerrar,
+    incluirCondutor,
     async pdf(mdfeProc: string, o?: PdfMdfeOpcoes): Promise<Uint8Array> {
       const m = await da();
       return (m.gerarPdf as (doc: unknown) => Uint8Array)(m.damdfe(mdfeProc, o));

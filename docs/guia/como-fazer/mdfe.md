@@ -78,6 +78,21 @@ else agendarNovaTentativa(chave, r.motivo);
 
 Para saber o que ainda está aberto, `emissor.cliente.consultarNaoEncerrados()` consulta os MDF-e do titular do certificado. Quando `tipo` é `'autorizado'`, `valor` contém a lista de chaves e protocolos: `cStat: '111'` indica documentos encontrados e `cStat: '112'` indica uma lista vazia.
 
+## Incluir um condutor na viagem
+
+```ts
+import { criarEmissorMdfe } from 'sinete/emissor/mdfe';
+
+const emissor = await criarEmissorMdfe({ pfx, senha, ambiente: 'homologacao', store, aoDecidir });
+const r = await emissor.incluirCondutor({ chave, nSeqEvento: 1, condutor: { xNome: nome, CPF: cpf } });
+if (r.tipo === 'registrado') await guardarEvento(chave, r.procEvento);
+else if (r.tipo === 'recusado') console.log(r.cStat, r.xMotivo, r.dica);
+else agendarNovaTentativa(chave, r.motivo);
+```
+
+- `nSeqEvento` começa em 1 e cresce a cada condutor incluído no mesmo MDF-e. Guarde o número usado: a repetição de um pedido `pendente` vai com o mesmo número e o mesmo condutor.
+- **Resposta perdida.** A recuperação é a do encerramento. O evento volta como `registrado` com `recuperado: true` quando a consulta mostra este `nSeqEvento` com este nome e CPF. Se o número já foi usado com outro condutor, o desfecho é `recusado` com o 631: repita com o próximo. Se a consulta não mostra esse número, o 631 sai `pendente`, mesmo com o MDF-e encerrado: nada prova de quem ele é.
+
 ## Contingência off-line
 
 Com a SEFAZ fora do ar, o MDF-e pode ser emitido em contingência off-line, para transmissão posterior: veja [contingência](contingencia.md).
