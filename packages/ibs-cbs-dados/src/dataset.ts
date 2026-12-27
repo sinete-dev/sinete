@@ -115,7 +115,7 @@ export interface DatasetIbsCbs {
    * de toda determinação e de todo cálculo, para reprocessar um documento com os dados da época.
    */
   readonly versaoDoConteudo: string;
-  /** Visão na data de fato gerador (`AAAA-MM-DD`) e, de 01/01 a 28/02/2027, no regime escolhido (padrão: `'2026'`). */
+  /** Visão na data de fato gerador (`AAAA-MM-DD`) e, de 01/01 a 28/02/2027, no regime escolhido (padrão: `'2027-sem-soma'`). */
   em(data: DataIso, regimeDaVirada?: RegimeDaVirada): ConteudoTributario;
 }
 

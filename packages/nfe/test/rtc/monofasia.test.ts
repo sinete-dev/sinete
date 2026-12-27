@@ -91,11 +91,16 @@ describe('monofasia na classificação', () => {
     const emRegime = async (n: DadosNfe, regimeDaVirada: '2026' | '2027') => {
       const r = await montarNfe(n, { ...opcoesRtc(relogioFixo(em)), ambiente: 'producao', regimeDaVirada });
       return r.ok
-        ? { total: r.valor.infNFe.total.vNFTot, nt: r.valor.virada?.recusasPelaNt.map((v) => v.regra) }
+        ? {
+            total: r.valor.infNFe.total.vNFTot,
+            nt: r.valor.virada?.recusasPelaNt.map((v) => v.regra),
+            avisos: r.valor.avisos?.filter((a) => a.code === 'regime_fora_do_comunicado').map((a) => a.itens) ?? [],
+          }
         : r.ocorrencias.map((o) => /UB\w+-\d+/.exec(o.mensagem)?.[0] ?? o.code);
     };
-    expect(await emRegime(percentual, '2026')).toEqual({ total: '6000.00', nt: ['UB95a-20', 'UB100-10'] });
-    expect(await emRegime(nota('620001', PADRAO), '2027')).toEqual({ total: '6659.10', nt: [] });
+    const recusasNt = ['UB95a-20', 'UB100-10'];
+    expect(await emRegime(percentual, '2026')).toEqual({ total: '6000.00', nt: recusasNt, avisos: [[1]] });
+    expect(await emRegime(nota('620001', PADRAO), '2027')).toEqual({ total: '6659.10', nt: [], avisos: [] });
     expect(await emRegime(percentual, '2027')).toEqual(['UB95a-20', 'UB100-10']);
     expect(await emRegime(nota('620001', PADRAO), '2026')).toEqual(['UB95a-10', 'UB100-20']);
   });

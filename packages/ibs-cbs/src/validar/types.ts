@@ -114,7 +114,7 @@ export interface RelatorioDeValidacao {
   /**
    * O que a SEFAZ recusaria pelo texto publicado da NT, que pede as alíquotas de 2027, numa nota de 01/01 a 28/02/2027
    * calculada nos regimes `'2026'` e `'misto'`. A UB56-20 (1037) depende da alíquota que a SEFAZ tratar como vigente.
-   * Vazio fora do período e no regime `'2027'`.
+   * Vazio fora do período e nos regimes `'2027-sem-soma'` e `'2027'`.
    */
   readonly recusasPelaNt: readonly Violacao[];
   /** Regras avaliadas (ativas na data, no ambiente, no modelo, no CRT e no regime do emitente). */

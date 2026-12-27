@@ -175,7 +175,9 @@ describe('visão por data de fato gerador', () => {
   test('crédito presumido, atores, NFS-e, anexos, DF-e e compras governamentais', () => {
     expect(c.credPres(1)).toMatchObject({ cbs: false, ibs: false });
     // A tabela dá 01/01/2027. Em janeiro e fevereiro, cada tributo segue o regime da virada.
-    expect(ds.em('2027-02-28').credPres(1)).toMatchObject({ cbs: false, ibs: false });
+    expect(ds.em('2027-02-28').credPres(1)).toMatchObject({ cbs: true, ibs: true });
+    expect(ds.em('2027-01-01').redutorCompraGov()).toBe('39.7');
+    expect(ds.em('2027-02-28', '2026').credPres(1)).toMatchObject({ cbs: false, ibs: false });
     expect(ds.em('2027-02-28', '2027').credPres(1)).toMatchObject({ cbs: true, ibs: true });
     expect(ds.em('2027-02-28', 'misto').credPres(1)).toMatchObject({ cbs: false, ibs: true });
     expect((['2026', '2027', 'misto'] as const).map((r) => ds.em('2027-01-01', r).redutorCompraGov())).toEqual([
@@ -200,8 +202,11 @@ describe('visão por data de fato gerador', () => {
     expect(c.tipoDfe(1)).toBeUndefined();
     // Redutor de 2027 da Resolução do Senado 61/2026; sem redutor fixado, o ano fica fora da tabela (nunca 0).
     expect(
-      ['2026-01-01', '2027-02-28', '2027-03-01', '2027-12-31', '2028-01-01'].map((d) => ds.em(d).redutorCompraGov()),
-    ).toEqual(['0', '0', '39.7', '39.7', undefined]);
+      ['2026-12-31', '2027-01-01', '2027-02-28', '2027-03-01', '2027-12-31', '2028-01-01'].map((d) =>
+        ds.em(d).redutorCompraGov(),
+      ),
+    ).toEqual(['0', '39.7', '39.7', '39.7', '39.7', undefined]);
+    expect(ds.em('2027-02-28', '2026').redutorCompraGov()).toBe('0');
     expect(c.percentualTransferenciaCbs()).toBe('0');
     expect(ds.em('2033-06-01').percentualTransferenciaCbs()).toBe('100');
   });

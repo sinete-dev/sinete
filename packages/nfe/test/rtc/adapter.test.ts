@@ -121,7 +121,8 @@ describe('calculadoraIbsCbs', () => {
       expect(r.aliquotasInformadas).toBeUndefined();
       return r.ocorrencias?.map((o) => o.code) ?? r.itens[0]?.IBSCBS.gIBSCBS?.gCBS.pCBS;
     };
-    expect(await em('2027-02-28')).toBe('0.90');
+    expect(await em('2026-12-31')).toBe('0.90');
+    expect(await em('2027-01-01')).toBe('10.40');
     expect(await em('2027-03-01')).toBe('10.40');
     expect(await em('2027-12-31')).toBe('10.40');
     expect(await em('2028-01-01')).toEqual(['ibscbs_aliquota_desconhecida']);

@@ -240,7 +240,7 @@ function repartir(it: ItemView, total: bigint): NotaComercial['itens'][number] {
   };
 }
 
-/** O item só com o IS por fora: IBS e CBS destacados, sem somar no total (regimes de 2026 e misto da virada). */
+/** O item só com o IS por fora: IBS e CBS destacados, sem somar no total (os regimes da virada fora o `'2027'`). */
 const soComIs = ({ ibscbs: _, ...it }: ItemView): ItemView => ({
   ...it,
   mono: [],

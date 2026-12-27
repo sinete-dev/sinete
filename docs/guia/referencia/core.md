@@ -97,7 +97,7 @@ Erros tipados, desfechos discriminados da SEFAZ, relógio injetável, logger est
 - `NivelDeLog`: Logger estruturado e injetável. `type NivelDeLog = 'debug' | 'info' | 'warn' | 'error'`
 - `OrigemOcorrencia`: De onde vem uma ocorrência (ADR 0011): - `entrada`: conferência feita sobre a entrada do domínio (`DadosNfe`, `DadosMdfe`, `DadosDps`), antes de montar o documento. `type OrigemOcorrencia = 'entrada' | 'montagem'`
 - `Regiao`: `type Regiao = 'N' | 'NE' | 'SE' | 'S' | 'CO'`
-- `RegimeDaVirada`: - `'2026'`: CBS 0,9%, IBS 0,1% da UF e 0% do Município, fora do total. É a decisão do STF. - `'2027'`: CBS 10,4%, IBS 0,05% e 0,05%, somando no total. É a LC 214/2025 e a NT 2025.002 v1.61. - `'misto'`: CBS 0,9% com IBS 0,05% e 0,05%, fora do total. `type RegimeDaVirada = '2026' | '2027' | 'misto'`
+- `RegimeDaVirada`: - `'2027-sem-soma'` (padrão): CBS 10,4%, IBS 0,05% e 0,05%, fora do total. `type RegimeDaVirada = '2026' | '2027' | '2027-sem-soma' | 'misto'`
 - `Resultado`: Resultado genérico para operações locais que podem falhar sem exceção (parse tolerante, validação). `type Resultado<T, E = Error> = { readonly ok: true; readonly valor: T; } | { readonly ok: false; readonly erro: E; }`
 - `ResultadoSefaz`: Desfecho de uma chamada à SEFAZ. `D` é o tipo do valor na denegação, por padrão o mesmo da autorização. `type ResultadoSefaz<T, D = T> = Autorizado<T> | Recusado | Denegado<D> | Pendente`
 - `TipoAssinador`: Contrato de quem assina. O core nunca vê a chave: entrega bytes e recebe bytes (ADR 0003). `type TipoAssinador = 'dados' | 'digest'`

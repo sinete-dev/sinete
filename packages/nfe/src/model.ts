@@ -1176,7 +1176,7 @@ export interface Contingencia {
 /**
  * Nota que originou a devolução, o retorno ou o complemento, no que ela decide do IBS e da CBS. A devolução usa
  * as alíquotas da operação original (LC 214/2025, art. 17). De 01/01 a 28/02/2027 a data não basta, porque o mesmo dia
- * admite três regimes.
+ * admite quatro regimes.
  */
 export interface OrigemIbsCbs {
   /** Dia do fato gerador da operação original (`AAAA-MM-DD`): o da emissão dela, se ela não informou outro. */

@@ -180,7 +180,8 @@ describe('cálculo', () => {
 describe('regras da NT', () => {
   test('forma de cada tributo pelo ano da emissão', () => {
     expect(formasDaMonofasia('2026-12-31')).toEqual({ IBS: 'ad_valorem', CBS: 'ad_valorem' });
-    expect(formasDaMonofasia('2027-01-01')).toEqual({ IBS: 'ad_valorem', CBS: 'ad_valorem' });
+    expect(formasDaMonofasia('2027-01-01')).toEqual({ IBS: 'ad_valorem', CBS: 'ad_rem' });
+    expect(formasDaMonofasia('2027-01-01', '2026')).toEqual({ IBS: 'ad_valorem', CBS: 'ad_valorem' });
     expect(formasDaMonofasia('2027-01-01', '2027')).toEqual({ IBS: 'ad_valorem', CBS: 'ad_rem' });
     expect(formasDaMonofasia('2027-03-01')).toEqual({ IBS: 'ad_valorem', CBS: 'ad_rem' });
     expect(formasDaMonofasia('2028-12-31')).toEqual({ IBS: 'ad_valorem', CBS: 'ad_rem' });

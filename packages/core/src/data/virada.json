@@ -1,16 +1,18 @@
 {
   "descricao": "Regime da CBS e do IBS nos documentos de 01/01 a 28/02/2027. Em cada regime, CBS e IBS dizem de que ano é o tributo (2026: o de 31/12/2026; 2027: o da lei na própria data) e somaNoTotal, se os dois entram no vItem e no vNFTot. O IBS vale para a UF e o Município. O que depende da CBS (redutor e redistribuição da compra governamental, crédito presumido da CBS) segue o ano dela. Fora do período, nada muda. Trocar o padrão é trocar só o campo padrao.",
   "periodo": { "inicio": "2027-01-01", "fim": "2027-02-28" },
-  "padrao": "2026",
+  "padrao": "2027-sem-soma",
   "regimes": {
     "2026": { "CBS": 2026, "IBS": 2026, "somaNoTotal": false },
     "2027": { "CBS": 2027, "IBS": 2027, "somaNoTotal": true },
+    "2027-sem-soma": { "CBS": 2027, "IBS": 2027, "somaNoTotal": false },
     "misto": { "CBS": 2026, "IBS": 2027, "somaNoTotal": false }
   },
   "fontes": {
-    "padrao": "STF, ADI 8.053, decisão de 21/12/2026 (ad referendum do Plenário): de 01/01 a 28/02/2027 continua o regime de 31/12/2026, e a cobrança começa em 01/03/2027.",
+    "2026": "STF, ADI 8.053, decisão de 21/12/2026 (ad referendum do Plenário), que manteve o regime de 31/12/2026 até 28/02/2027. O comunicado conjunto de 23/12/2026 pede as alíquotas de 2027 no destaque.",
     "2027": "LC 214/2025, arts. 344 e 347, e NT 2025.002 v1.61, UB18-10, UB37-10 e UB56-20.",
+    "2027-sem-soma": "Alíquotas: comunicado conjunto do CGIBS e da Receita Federal, 23/12/2026 (https://www.gov.br/fazenda/pt-br/canais_atendimento/imprensa/notas-conjuntas/comite-gestor-do-IBS-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria): desde 01/01/2027, destaque com CBS de 10,4% e IBS de 0,1%, com os redutores, como teste e sem incidência até 28/02/2027. O somaNoTotal falso é leitura do sinete: o comunicado não fala do total, e a única regra que exige a soma (NT 2026.008 v1.02, VB01-10 e VB01-20, rejeição 1105) não tem data de produção.",
     "misto": "NT 2025.002 v1.61: a UB18-10 e a UB37-10 trazem 0,05% por escrito para 2027, e a UB56-20 só pede a CBS vigente. O somaNoTotal falso é inferência: a cobrança ainda não começou, e nenhuma regra em produção no período confere o total."
   },
-  "atualizadoEm": "2026-12-23"
+  "atualizadoEm": "2026-12-24"
 }

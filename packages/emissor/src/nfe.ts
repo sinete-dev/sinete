@@ -11,7 +11,7 @@
  */
 
 import type { Denegado, Recusado, Uf } from '@sinete/core';
-import { contextoDeTempo, ErroDeConfiguracao, ErroDeValidacao, ufPorCUf } from '@sinete/core';
+import { contextoDeTempo, ErroDeConfiguracao, ErroDeValidacao, REGIMES_DA_VIRADA, ufPorCUf } from '@sinete/core';
 import { descendentes, lerXml, textoDe } from '@sinete/core/xml';
 import type {
   AutorDocumento,
@@ -539,7 +539,8 @@ export function perfilNfe(
       const { virada } = r.valor;
       if (
         virada !== undefined &&
-        (virada.recusasPelaNt.length > 0 || (virada.regime !== '2027' && virada.itensNaoConferidos.length > 0))
+        (virada.recusasPelaNt.length > 0 ||
+          (REGIMES_DA_VIRADA[virada.regime].CBS === 2026 && virada.itensNaoConferidos.length > 0))
       ) {
         ctx.logger?.warn('emissor: NF-e montada num regime que a NT 2025.002 publicada ainda pode recusar', {
           chave: r.valor.chave,

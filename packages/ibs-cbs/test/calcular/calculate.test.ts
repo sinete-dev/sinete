@@ -291,7 +291,8 @@ describe('compras governamentais', () => {
     const e = classificationError(() => at(o, '2028-01-01'));
     expect(e.motivo).toBe('dados_incompletos');
     expect(e.message).toMatch(/redutor.*2028-01-01/);
-    expect(at(o, '2027-02-28').oper?.gCompraGov.pRedutor).toBe('0.00');
+    expect(at(o, '2026-12-31').oper?.gCompraGov.pRedutor).toBe('0.00');
+    expect(at(o, '2027-01-01').oper?.gCompraGov.pRedutor).toBe('39.70');
   });
 
   test('compra governamental com tributação regular: principal zerado, regular com o valor efetivo', () => {
@@ -314,8 +315,9 @@ describe('alíquotas desconhecidas e simulação', () => {
       return roc.itens[0]?.IBSCBS.gIBSCBS?.gCBS;
     };
     // 200036: redução de 60%, que alcança também o 0,1 ponto do art. 347 (§ 1º, I): 10,4 x 0,4 = 4,16.
-    expect(cbs('2027-02-28')).toEqual({ pCBS: '0.90', gRed: { pRedAliq: '60.00', pAliqEfet: '0.36' }, vCBS: '3.60' });
+    expect(cbs('2026-12-31')).toEqual({ pCBS: '0.90', gRed: { pRedAliq: '60.00', pAliqEfet: '0.36' }, vCBS: '3.60' });
     const de2027 = { pCBS: '10.40', gRed: { pRedAliq: '60.00', pAliqEfet: '4.16' }, vCBS: '41.60' };
+    expect(cbs('2027-01-01')).toEqual(de2027);
     expect(cbs('2027-03-01')).toEqual(de2027);
     expect(cbs('2027-12-31')).toEqual(de2027);
     expect(() => cbs('2028-01-01')).toThrow(ErroAliquotaDesconhecida);
@@ -657,21 +659,21 @@ describe('relógio de fato gerador', () => {
     const o = op([{ n: 1, cst: '000', cClassTrib: '000001', base: '100.00' }]);
     // 01/01/2027 01:30 UTC ainda é 31/12/2026 em Brasília: vale a alíquota de 2026.
     const time = contextoDeTempo({
-      emissao: relogioFixo('2027-03-05T10:00:00Z'),
-      fatoGerador: relogioFixo('2027-03-01T01:30:00Z'),
+      emissao: relogioFixo('2027-01-05T10:00:00Z'),
+      fatoGerador: relogioFixo('2027-01-01T01:30:00Z'),
     });
     // A CBS de 2027 vai informada, para o teste não depender de ela já estar publicada; o IBS UF (0,1% em 2026 e
     // 0,05% em 2027, ambos da lei) mostra o ano usado.
     const aliquotas = comAliquotasInformadas(rates, [
-      { tributo: 'CBS', valor: '8.8', motivo: 'teste do fuso', vigencia: { inicio: '2027-03-01', fim: null } },
+      { tributo: 'CBS', valor: '8.8', motivo: 'teste do fuso', vigencia: { inicio: '2027-01-01', fim: null } },
     ]);
     const roc = calcular(o, { dataset, aliquotas, tempo: time });
-    expect(roc.dataDeReferencia).toBe('2027-02-28');
+    expect(roc.dataDeReferencia).toBe('2026-12-31');
     expect(roc.itens[0]?.IBSCBS.gIBSCBS?.gCBS.vCBS).toBe('0.90');
     expect(roc.itens[0]?.IBSCBS.gIBSCBS?.gIBSUF.pIBSUF).toBe('0.10');
     // Em UTC já é 2027.
     const utc = calcular(o, { dataset, aliquotas, tempo: time, deslocamentoMin: 0 });
-    expect(utc.dataDeReferencia).toBe('2027-03-01');
+    expect(utc.dataDeReferencia).toBe('2027-01-01');
     expect(utc.itens[0]?.IBSCBS.gIBSCBS?.gIBSUF.pIBSUF).toBe('0.05');
   });
 

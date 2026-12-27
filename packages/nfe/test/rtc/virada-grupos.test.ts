@@ -1,9 +1,10 @@
 /**
- * Diferimento e crédito presumido nos três regimes de 01/01 a 28/02/2027, na venda e na devolução que segue a origem.
+ * Diferimento e crédito presumido nos quatro regimes de 01/01 a 28/02/2027, na venda e na devolução que segue a origem.
  *
  * Os valores esperados saem das regras da NT 2025.002 v1.61, com a base de 1.000,00, e não do que o pacote devolve:
  * - alíquotas: UB18-10, UB37-10 e UB56-20 (de 2026: IBS da UF 0,1%, do município 0%, CBS 0,9%; de 2027: 0,05%, 0,05% e
- *   10,4%). O `'misto'` combina as duas colunas e não soma: é a leitura do pacote (`RegimeDaVirada`), sem norma própria;
+ *   10,4%). O `'misto'` combina as duas colunas e não soma: é a leitura do pacote (`RegimeDaVirada`), sem norma própria.
+ *   O `'2027-sem-soma'` tem as de 2027, do comunicado de 23/12/2026, e não somar também é leitura do pacote;
  * - diferimento: UB23-10, UB42-10 e UB61-10 (`vDif` = base x alíquota x percentual) e UB35-10, UB54-10 e UB67-10 (o
  *   tributo é o que sobra);
  * - soma no total: VB01-10 e W60-10 (em 2025 e 2026 não somam);
@@ -21,7 +22,7 @@ import { montarNfe } from '../../src/index.ts';
 import { LOCAIS, notaRtc, opcoesRtc } from './helpers.ts';
 
 const CHAVE_REF = '35261211222333000181550010000001231123456780';
-const REGIMES = ['2026', 'misto', '2027'] as const;
+const REGIMES = ['2026', 'misto', '2027', '2027-sem-soma'] as const;
 const NA_VIRADA = ['2027-01-15', '2027-02-28'] as const;
 const DEPOIS = '2027-03-02';
 
@@ -96,6 +97,15 @@ const DIFERIDO = {
   '2026': { pUF: '0.10', difUF: '1.00', pMun: '0.00', vMun: '0.00', pCBS: '0.90', CBS: '4.50', total: '1000.00' },
   misto: { pUF: '0.05', difUF: '0.50', pMun: '0.05', vMun: '0.50', pCBS: '0.90', CBS: '4.50', total: '1000.00' },
   '2027': { pUF: '0.05', difUF: '0.50', pMun: '0.05', vMun: '0.50', pCBS: '10.40', CBS: '52.00', total: '1052.50' },
+  '2027-sem-soma': {
+    pUF: '0.05',
+    difUF: '0.50',
+    pMun: '0.05',
+    vMun: '0.50',
+    pCBS: '10.40',
+    CBS: '52.00',
+    total: '1000.00',
+  },
 } as const;
 
 function conferirDiferido(r: ResultadoMontagemNfe, regime: RegimeDaVirada): void {
@@ -124,7 +134,7 @@ describe('diferimento na virada', () => {
     });
   }
 
-  test('venda em março: os três regimes dão o resultado de 2027', async () => {
+  test('venda em março: os quatro regimes dão o resultado de 2027', async () => {
     for (const regime of REGIMES) {
       const r = await montar(nota(DIFERIDA), DEPOIS, regime);
       conferirDiferido(r, '2027');
@@ -135,19 +145,20 @@ describe('diferimento na virada', () => {
 
 describe('crédito presumido na virada', () => {
   /** 600,00 x 0,1% e x 10,4%. Só o do IBS sai do tributo (1,00 - 0,60). */
-  const conferirCredito = (r: ResultadoMontagemNfe): void => {
+  const conferirCredito = (r: ResultadoMontagemNfe, soma = true): void => {
     const { grupo, vNFTot, avisos } = lida(r);
     expect(grupo).toMatchObject({
       gIBSCBS: { vIBS: '0.40', gCBS: { pCBS: '10.40', vCBS: '104.00' } },
       gCredPresOper: { gIBSCredPres: { vCredPres: '0.60' }, gCBSCredPres: { vCredPres: '62.40' } },
     });
-    expect(vNFTot).toBe('1104.40');
-    expect(avisos).toContain('icms_com_ibs_deduzido');
+    expect(vNFTot).toBe(soma ? '1104.40' : '1000.00');
+    expect(avisos.includes('icms_com_ibs_deduzido')).toBe(soma);
   };
 
-  test("venda em janeiro e fevereiro: só o regime '2027' tem o crédito em vigor", async () => {
+  test('venda em janeiro e fevereiro: só os regimes com a CBS de 2027 têm o crédito em vigor', async () => {
     for (const dia of NA_VIRADA) {
       conferirCredito(await montar(nota(REVENDA), dia, '2027'));
+      conferirCredito(await montar(nota(REVENDA), dia, '2027-sem-soma'), false);
       for (const regime of ['2026', 'misto'] as const) {
         const r = await montar(nota(REVENDA), dia, regime);
         expect(r.ok ? [] : r.ocorrencias.map((o) => o.mensagem)).toEqual([
@@ -157,7 +168,7 @@ describe('crédito presumido na virada', () => {
     }
   });
 
-  test('venda em março: os três regimes dão o resultado de 2027', async () => {
+  test('venda em março: os quatro regimes dão o resultado de 2027', async () => {
     for (const regime of REGIMES) conferirCredito(await montar(nota(REVENDA), DEPOIS, regime));
   });
 

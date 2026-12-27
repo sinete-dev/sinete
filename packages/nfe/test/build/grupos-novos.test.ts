@@ -45,7 +45,8 @@ async function recusas(
   ambiente: 'producao' | 'homologacao' = 'producao',
 ): Promise<string[]> {
   const entrada = nota({ destinatario: DEST_CONTRIBUINTE, itens: [comum()], ...extra });
-  const r = await montarNfe(entrada, opcoes({ ambiente, ibsCbs: calculadoraFixa }, at));
+  // A calculadora fixa devolve as alíquotas de 2026.
+  const r = await montarNfe(entrada, opcoes({ ambiente, ibsCbs: calculadoraFixa, regimeDaVirada: '2026' }, at));
   return r.ok ? [] : r.ocorrencias.map((o) => `${o.caminho} ${/rejeição (\d+)\)/.exec(o.mensagem)?.[1] ?? o.code}`);
 }
 const emitente = (extra: object): DadosNfe['emitente'] => ({ ...nota().emitente, ...extra }) as DadosNfe['emitente'];
@@ -154,7 +155,7 @@ describe('DPI (I07)', () => {
     const totais = async (itens: Item[]) => {
       const r = await montarNfe(
         nota({ destinatario: DEST_CONTRIBUINTE, itens }),
-        opcoes({ ambiente: 'producao', ibsCbs: calculadoraFixa }, '2027-01-05T10:00:00-03:00'),
+        opcoes({ ambiente: 'producao', ibsCbs: calculadoraFixa, regimeDaVirada: '2026' }, '2027-01-05T10:00:00-03:00'),
       );
       if (!r.ok) throw new Error(JSON.stringify(r.ocorrencias));
       const [, total = ''] = r.valor.xml.split('<total>');

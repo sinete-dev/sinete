@@ -912,7 +912,7 @@ describe('NT 2025.002 v1.60 e v1.61', () => {
 });
 
 describe('regime de 01/01 a 28/02/2027', () => {
-  const REGIMES = ['2026', '2027', 'misto'] as const;
+  const REGIMES = ['2026', '2027', '2027-sem-soma', 'misto'] as const;
   const DIA = '2027-01-15';
   const nota = (regimeDaVirada: (typeof REGIMES)[number], gov?: 1): DocumentoDasRegras =>
     documentoDoRoc(
@@ -946,9 +946,14 @@ describe('regime de 01/01 a 28/02/2027', () => {
   test.each(['producao', 'homologacao'] as const)(
     'em %s, não acusa o regime escolhido e lista o que a NT recusa',
     (a) => {
-      const pelaNt = { '2026': ['UB18-10', 'UB37-10', 'UB56-20'], '2027': [], misto: ['UB56-20'] };
+      const pelaNt = {
+        '2026': ['UB18-10', 'UB37-10', 'UB56-20'],
+        '2027': [],
+        '2027-sem-soma': [],
+        misto: ['UB56-20'],
+      };
       for (const r of REGIMES) expect(relatorio(nota(r), r, a)).toEqual({ violacoes: [], pelaNt: pelaNt[r] });
-      expect(relatorio(nota('2026'), undefined, a)).toEqual({ violacoes: [], pelaNt: pelaNt['2026'] });
+      expect(relatorio(nota('2027'), undefined, a)).toEqual({ violacoes: [], pelaNt: [] });
     },
   );
 
