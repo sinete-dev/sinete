@@ -112,7 +112,7 @@ const crt2: IbsCbs = {
 - **O sinete não confere as contas do `gTribSN`.** As alíquotas efetivas e os valores são seus.
 - **Três casos seguem outra regra.** O combustível da monofasia (CST 620) não leva `gTribSN`. A devolução e o retorno por recusa repetem os grupos da nota de origem (item 2.4 da NT). Na venda à União, o `pIBSSN` é zero e o `pCBSSN` leva a soma das duas alíquotas efetivas.
 
-Antes da data, informar o grupo continua permitido. Quem informa passa pelas regras de alíquota (1026, 1036 e 1037), que olham o ano da emissão: na nota emitida em 2027, a alíquota de 2026 pode ser recusada desde 01/01/2027.
+Antes da data, informar o grupo continua permitido. Quem informa passa pelas regras de alíquota (1026, 1036 e 1037), que olham a data da emissão: até 28/02/2027 a NT aceita as alíquotas de 2026 e as de 2027. Na nota emitida a partir de 01/03/2027, a de 2026 pode ser recusada.
 
 ## Diferimento
 
