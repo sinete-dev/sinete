@@ -84,7 +84,7 @@ import {
 } from './ibscbs.ts';
 import type { IcmsTotais } from './icms.ts';
 import { buildIcms, zeroIcmsTotais } from './icms.ts';
-import { monofasiaDoPedido } from './monofasia.ts';
+import { calculaMonofasia, monofasiaDoPedido } from './monofasia.ts';
 import type { NfceSupl, PagMontado, QrCodeNfceOpcoes } from './nfce.ts';
 import {
   assinarParametros,
@@ -94,7 +94,7 @@ import {
   parametrosQrCode,
   urlsNfce,
 } from './nfce.ts';
-import { conferirOrigemIbsCbs, devolveOperacao, podeSeguirOrigem } from './origem.ts';
+import { avisoSemOrigem, conferirOrigemIbsCbs, podeSeguirOrigem } from './origem.ts';
 import { camposForaDoPl, escolherPl, tipoDoImposto } from './pl.ts';
 import { referencias } from './referencias.ts';
 import {
@@ -263,10 +263,10 @@ export interface AvisoNfe {
    * (entrada, cobrança parcial, retenção): nenhuma regra da SEFAZ liga os dois. Confira se a cobrança deixou os tributos
    * de fora.
    *
-   * `devolucao_sem_origem`: devolução ou retorno emitido a partir de 01/01/2027 sem `DadosNfe.origemIbsCbs`. As alíquotas
-   * de IBS e CBS são as do fato gerador e do regime de quem emite, e podem não ser as da operação original. Com grupo
-   * pronto, as alíquotas são as informadas, mas a soma dos tributos no `vItem` e no `vNFTot` segue a data e o regime de
-   * quem emite: o aviso vem também no complemento e nas outras notas que aceitam `origemIbsCbs`.
+   * `devolucao_sem_origem`: nota que pode repetir as alíquotas de outra (devolução, retorno, complemento, multa e juros,
+   * redução de valores), emitida a partir de 01/01/2027 sem `DadosNfe.origemIbsCbs`. As alíquotas calculadas e a soma de
+   * IBS e CBS no `vItem` e no `vNFTot` são as do fato gerador e do regime de quem emite, e podem não ser as da nota de
+   * origem. Com grupo pronto, as alíquotas são as informadas, e o aviso é só da soma.
    */
   readonly code:
     | 'icms_sem_ibs_cbs'
@@ -1421,19 +1421,23 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
       itens: comBaseCalculada.map(nItemDe),
     });
   // Sem a origem, o item calculado sai com a alíquota da data. O de grupo pronto traz a de quem integra, mas o total soma
-  // ou não os tributos pela data: também no complemento e nas outras notas que podem repetir a origem.
+  // ou não os tributos pela data.
   const semOrigem =
-    origem !== undefined || dhEmi.slice(0, 10) < reforma.vItemSomaTributosDesde
+    origem !== undefined || !podeSeguirOrigem(entrada) || dhEmi.slice(0, 10) < reforma.vItemSomaTributosDesde
       ? []
       : itens.filter((m, n) => {
           const ibsCbs = entrada.itens[n]?.impostos.ibsCbs;
-          if (ibsCbs?.grupo === undefined) return ibsCbs !== undefined && devolveOperacao(entrada);
-          return podeSeguirOrigem(entrada) && ibsCbsNoTotal(ibsCbs.grupo, m.faturamentoDireto)?.isZero() === false;
+          if (ibsCbs?.grupo === undefined) {
+            // Item imune, não tributado ou monofásico já recolhido (620006 e 620007): não há alíquota da origem a repetir.
+            const g = (m.det.imposto as { IBSCBS?: TTribNFe }).IBSCBS;
+            return g?.gIBSCBS !== undefined || calculaMonofasia(g?.gIBSCBSMono);
+          }
+          return ibsCbsNoTotal(ibsCbs.grupo, m.faturamentoDireto)?.isZero() === false;
         });
   if (semOrigem.length > 0)
     avisos.push({
       code: 'devolucao_sem_origem',
-      mensagem: `nota sem a data e o regime da operação de origem: as alíquotas calculadas e a soma de IBS e CBS no total seguem o fato gerador de ${diaDoFato}, e têm de ser as da operação original; informe origemIbsCbs`,
+      mensagem: avisoSemOrigem(entrada, diaDoFato),
       itens: semOrigem.map(nItemDe),
     });
   if (comDiferido.length > 0)

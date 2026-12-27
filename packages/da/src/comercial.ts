@@ -261,7 +261,9 @@ export function valoresComerciais(nota: NotaView): NotaComercial {
     vDesc: t.vDesc ?? '',
   };
   const vServ = nota.issqn?.vServ ?? '';
-  const diferenca = informado ? centavos(vNFTot) - centavos(t.vNF) : 0n;
+  // Internação da Zona Franca (nDPI): o II do item soma no vNFTot e fica fora do vII e do vNF (NT 2025.002, W11-10).
+  const iiForaDoVnf = nota.itens.reduce((a, it) => a + centavos(it.vII), 0n) - centavos(t.vII);
+  const diferenca = informado ? centavos(vNFTot) - centavos(t.vNF) - (iiForaDoVnf > 0n ? iiForaDoVnf : 0n) : 0n;
   const fecha = (its: readonly ItemView[]): boolean =>
     diferenca > 0n && its.reduce((a, it) => a + centavos(it.vTribPorFora), 0n) === diferenca;
   const soIs = nota.itens.map(soComIs);

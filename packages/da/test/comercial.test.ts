@@ -80,6 +80,32 @@ function xmlDe(
 const de = (xml: string) => valoresComerciais(readNota(xml));
 
 describe('valores comerciais', () => {
+  test('internação da Zona Franca (nDPI): o II fora do total da nota não impede de derivar os valores', () => {
+    const comII = (vIITotal: string, vNF: string, vNFTot: string, tributo = { vIBS: '1.00', vCBS: '104.00' }) =>
+      de(
+        xmlDe(
+          [{ vProd: '1000.00', vUnCom: '1000.00', ...tributo }],
+          { vProd: '1000.00', vII: vIITotal, vNF },
+          vNFTot,
+        ).replace(
+          '<IBSCBS>',
+          '<II><vBC>1000.00</vBC><vDespAdu>0.00</vDespAdu><vII>30.00</vII><vIOF>0.00</vIOF></II><IBSCBS>',
+        ),
+      );
+    // vII total zero (W11-10): o vNFTot leva o II do item, e o vNF não.
+    expect(comII('0.00', '1000.00', '1135.00')).toMatchObject({
+      itens: [{ vProd: '1105.00', vUnCom: '1105.00' }],
+      tot: { vProd: '1105.00' },
+      total: '1135.00',
+      tributosNoTotal: 'todos',
+    });
+    // Importação comum: o II está nos dois totais, e nada muda.
+    expect(comII('30.00', '1030.00', '1135.00').tot.vProd).toBe('1105.00');
+    // Sem tributo no total, a diferença é só o II, e os valores saem como no XML.
+    const semSoma = comII('0.00', '1000.00', '1030.00');
+    expect([semSoma.tot.vProd, semSoma.tributosNoTotal]).toEqual(['1000.00', undefined]);
+  });
+
   test('tributo sobre o valor cheio de um item quase gratuito vai todo no produto, e o desconto fica como no XML', () => {
     const v = de(
       xmlDe(
