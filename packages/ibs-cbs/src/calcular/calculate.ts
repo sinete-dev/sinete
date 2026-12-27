@@ -38,8 +38,8 @@ import { dePercentual, dinheiro, paraPercentual, percentual } from './format.ts'
 import type { ValoresCompraGov } from './govpurchase.ts';
 import {
   enteDe,
+  enteNaNominal,
   REDISTRIBUICAO_A_PARTIR_DE,
-  REDISTRIBUICAO_NA_NOMINAL,
   redistribuiNaNominal,
   redistribuir,
 } from './govpurchase.ts';
@@ -103,6 +103,8 @@ interface Ctx {
   readonly regime: RegimeDaVirada | undefined;
   /** Data da CBS no regime da virada: decide a redistribuição da compra governamental. */
   readonly dataCbs: DataIso;
+  /** Dia da emissão: decide a soma na CBS da compra da União (NT 2025.002 v1.62, UB56-20, exceção 6). */
+  readonly emissao: DataIso;
   readonly op: OperacaoClassificada;
   readonly rates: ProvedorDeAliquotas;
   readonly gov: GovContext | undefined;
@@ -780,8 +782,7 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
       // alíquota, para o total do item continuar igual ao de gTribCompraGov (UB82a-20).
       const naNominal = redistribuiNaNominal(ctx.op.modelo, ctx.dataCbs);
       const redistributes =
-        ctx.dataCbs >= REDISTRIBUICAO_A_PARTIR_DE &&
-        (!naNominal || REDISTRIBUICAO_NA_NOMINAL.entes.includes(ctx.gov.tp));
+        ctx.dataCbs >= REDISTRIBUICAO_A_PARTIR_DE && (!naNominal || enteNaNominal(ctx.gov.tp, ctx.emissao));
       const raw = redistributes ? redistribuir(values, ctx.gov.tp, ctx.dataCbs, ctx.gov.transfer) : values;
       const ratio = {} as Record<TributoDaAliquota, Decimal | undefined>;
       const eff = {} as Record<TributoDaAliquota, ValoresCompraGov[TributoDaAliquota]>;
@@ -1070,11 +1071,12 @@ function checkOperation(op: OperacaoClassificada): void {
 
 /** Calcula IBS e CBS da operação. Lança `ErroClassificacao`, `ErroRegimeNaoSuportado` ou `ErroAliquotaDesconhecida`. */
 export function calcular(op: OperacaoClassificada, opcoes: CalcularOpcoes): Roc {
-  const date = dataCivil(opcoes.tempo.fatoGerador.agora(), opcoes.deslocamentoMin ?? DESLOCAMENTO_BRASILIA_MIN);
+  const deslocamento = opcoes.deslocamentoMin ?? DESLOCAMENTO_BRASILIA_MIN;
   return calcularEm(op, {
     dataset: opcoes.dataset,
     aliquotas: opcoes.aliquotas,
-    data: date,
+    data: dataCivil(opcoes.tempo.fatoGerador.agora(), deslocamento),
+    emissao: dataCivil(opcoes.tempo.emissao.agora(), deslocamento),
     ...(opcoes.regimeDaVirada === undefined ? {} : { regimeDaVirada: opcoes.regimeDaVirada }),
   });
 }
@@ -1089,6 +1091,11 @@ export function calcularEm(
     readonly dataset: DatasetIbsCbs;
     readonly aliquotas: ProvedorDeAliquotas;
     readonly data: DataIso;
+    /**
+     * Dia da emissão, quando não é o do fato gerador. Só a compra da União olha para ele: a CBS leva a soma das alíquotas
+     * na emissão a partir de 01/03/2027. Na devolução, use o dia da nota de origem.
+     */
+    readonly emissao?: DataIso;
     readonly regimeDaVirada?: RegimeDaVirada;
   },
 ): Roc {
@@ -1112,7 +1119,8 @@ export function calcularEm(
   }
   const regime = opcoes.regimeDaVirada;
   const dataCbs = dataDoRegime(date, 'CBS', regime);
-  const ctx: Ctx = { content, date, regime, dataCbs, op, rates: opcoes.aliquotas, gov, trace: [] };
+  const emissao = opcoes.emissao ?? date;
+  const ctx: Ctx = { content, date, regime, dataCbs, emissao, op, rates: opcoes.aliquotas, gov, trace: [] };
   const results = [...op.itens].sort((a, b) => a.n - b.n).map((it) => calcItem(ctx, it));
   const items = results.map((r) => r.roc);
   return {

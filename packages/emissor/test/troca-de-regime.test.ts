@@ -40,7 +40,7 @@ interface Exigencia {
   /** Se IBS e CBS têm de somar no total (VB01-10), ou de ficar fora dele. Ausente: ninguém confere, como hoje. */
   readonly soma?: boolean;
 }
-/** O texto publicado da NT 2025.002 v1.61. */
+/** O texto da NT 2025.002 v1.61, que a v1.62 mantém para a emissão a partir de 01/03/2027. */
 const PELA_NT: Exigencia = { pIBSUF: '0.05', pIBSMun: '0.05', pCBS: '10.40' };
 /** A NT com só a tabela da CBS trocada: a UB56-20 pede a alíquota vigente, e as do IBS estão escritas na regra. */
 const SO_A_CBS_DE_2026: Exigencia = { ...PELA_NT, pCBS: '0.90' };

@@ -100,11 +100,17 @@ export function validar(documento: DocumentoDasRegras, opcoes: ValidarOpcoes): R
     return violations;
   };
   const violations = avaliar(regime);
-  // A NT ainda não mudou com a decisão do STF: as alíquotas do texto dela são as de 2027.
+  // A NT confere pela emissão, com as alíquotas de 2027. Até 28/02/2027 ela aceita também as de 2026 (v1.62: exceção 4 da
+  // UB18-10 e da UB37-10 e exceção 7 da UB56-20). A alíquota que não é de nenhum dos dois anos já está em `violacoes`.
+  const aceitaAsDe2026 = regimeNaData(emission, regime) !== undefined;
   const noPeriodo = [emission, factDate].some((d) => regimeNaData(d, regime) !== undefined);
   const recusasPelaNt =
     noPeriodo && regime !== '2027'
-      ? avaliar('2027').filter((v) => !violations.some((x) => x.regra === v.regra && x.item === v.item))
+      ? avaliar('2027').filter(
+          (v) =>
+            !violations.some((x) => x.regra === v.regra && x.item === v.item) &&
+            !(aceitaAsDe2026 && COM_AS_DUAS_ALIQUOTAS.has(v.regra)),
+        )
       : [];
   return {
     violacoes: violations,
@@ -115,6 +121,9 @@ export function validar(documento: DocumentoDasRegras, opcoes: ValidarOpcoes): R
     dataDoFato: factDate,
   };
 }
+
+/** Regras de alíquota que aceitam a de 2026 e a de 2027 na emissão até 28/02/2027 (NT 2025.002 v1.62). */
+const COM_AS_DUAS_ALIQUOTAS: ReadonlySet<string> = new Set(['UB18-10', 'UB37-10', 'UB56-20']);
 
 /** Documento para `validar` a partir do `Roc` do motor, com os campos de identificação que o `Roc` não tem. */
 export function documentoDoRoc(

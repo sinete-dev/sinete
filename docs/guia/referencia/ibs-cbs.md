@@ -17,7 +17,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `ativa`: A regra está implantada para o documento na data de emissão e no ambiente, e a NT ainda não a removeu. `ativa(regra: DescricaoDaRegra, documento: DocumentoDasRegras, ambiente: Ambiente, emissao: string): boolean`
 - `avaliar`: `avaliar(expressao: string, variaveis: Variaveis): Decimal`
 - `calcular`: Calcula IBS e CBS da operação. Lança `ErroClassificacao`, `ErroRegimeNaoSuportado` ou `ErroAliquotaDesconhecida`. `calcular(op: OperacaoClassificada, opcoes: CalcularOpcoes): Roc`
-- `calcularEm`: Variante com a data civil do fato gerador já resolvida (`AAAA-MM-DD`): para reprocessamento e para o oráculo, que trabalham com a data que a Calculadora recebe. `calcularEm(op: OperacaoClassificada, opcoes: { readonly dataset: DatasetIbsCbs; readonly aliquotas: ProvedorDeAliquotas; readonly data: DataIso; readonly regimeDaVirada?: RegimeDaVirada; }): Roc`
+- `calcularEm`: Variante com a data civil do fato gerador já resolvida (`AAAA-MM-DD`): para reprocessamento e para o oráculo, que trabalham com a data que a Calculadora recebe. `calcularEm(op: OperacaoClassificada, opcoes: { readonly dataset: DatasetIbsCbs; readonly aliquotas: ProvedorDeAliquotas; readonly data: DataIso; /** * Dia da emissão, quando não é o do fato gerador. Só a compra da União olha para ele: a CBS leva a soma das alíquotas * na emissão a partir de 01/03/2027. Na devolução, use o dia da nota de origem. */ readonly emissao?: DataIso; readonly regimeDaVira…`
 - `candidatoDe`: `candidatoDe(conteudo: ConteudoTributario, ct: RegistroClassTrib): Candidato`
 - `candidatoUnico`: Decide quando só sobrou um candidato. `candidatoUnico(): Resolvedor`
 - `comAliquotasInformadas`: Sobrepõe alíquotas informadas pelo usuário. A primeira sobreposição que casar (tributo, vigência, local, tipo) vence; as demais alíquotas continuam vindo de `base`. O resultado sai `informada`, com o motivo. `comAliquotasInformadas(base: ProvedorDeAliquotas, informadas: readonly AliquotaInformada[]): ProvedorDeAliquotas`
@@ -234,7 +234,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 - `aliquotaDaCbsMonofasica`: Alíquota da CBS por unidade de medida no dia do fato gerador, pela Portaria MF nº 3.074/2026 e, a partir de 01/03/2027, pelo anexo da Portaria MF nº 3.543/2026. `aliquotaDaCbsMonofasica(combustivel: CombustivelMonofasico, dia: DataIso): AliquotaDaCbsMonofasica | undefined`
 - `avaliar`: `avaliar(expressao: string, variaveis: Variaveis): Decimal`
 - `calcular`: Calcula IBS e CBS da operação. Lança `ErroClassificacao`, `ErroRegimeNaoSuportado` ou `ErroAliquotaDesconhecida`. `calcular(op: OperacaoClassificada, opcoes: CalcularOpcoes): Roc`
-- `calcularEm`: Variante com a data civil do fato gerador já resolvida (`AAAA-MM-DD`): para reprocessamento e para o oráculo, que trabalham com a data que a Calculadora recebe. `calcularEm(op: OperacaoClassificada, opcoes: { readonly dataset: DatasetIbsCbs; readonly aliquotas: ProvedorDeAliquotas; readonly data: DataIso; readonly regimeDaVirada?: RegimeDaVirada; }): Roc`
+- `calcularEm`: Variante com a data civil do fato gerador já resolvida (`AAAA-MM-DD`): para reprocessamento e para o oráculo, que trabalham com a data que a Calculadora recebe. `calcularEm(op: OperacaoClassificada, opcoes: { readonly dataset: DatasetIbsCbs; readonly aliquotas: ProvedorDeAliquotas; readonly data: DataIso; /** * Dia da emissão, quando não é o do fato gerador. Só a compra da União olha para ele: a CBS leva a soma das alíquotas * na emissão a partir de 01/03/2027. Na devolução, use o dia da nota de origem. */ readonly emissao?: DataIso; readonly regimeDaVira…`
 - `conferirExpressao`: Confere que a expressão só usa a gramática e as variáveis conhecidas; devolve as variáveis citadas. `conferirExpressao(expressao: string): readonly string[]`
 - `dec`: Atalho para `Decimal.parse`. `dec(texto: string): Decimal`
 - `dePercentual`: Percentual (`'0.9'`) para fração com 8 casas HALF_EVEN, como o `dividirPorCem` da Calculadora. `dePercentual(valor: Decimal): Decimal`
@@ -316,7 +316,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 
 ## `@sinete/ibs-cbs/validar`
 
-`@sinete/ibs-cbs/validar`: regras de validação da NT 2025.002-RTC v1.61 (grupos UB e W da NF-e e da NFC-e) que dá para conferir sem o banco de dados da SEFAZ, como funções puras com id, cStat, implantação por ambiente e fonte.
+`@sinete/ibs-cbs/validar`: regras de validação da NT 2025.002-RTC v1.62 (grupos UB e W da NF-e e da NFC-e) que dá para conferir sem o banco de dados da SEFAZ, como funções puras com id, cStat, implantação por ambiente e fonte.
 
 `validar` confere um documento (o `Roc` do `@sinete/ibs-cbs/calcular` via `documentoDoRoc`, ou os grupos lidos de um XML) e devolve as violações; é o segundo oráculo do motor, para o que a Calculadora da RFB não calcula.
 

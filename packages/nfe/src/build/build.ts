@@ -846,8 +846,11 @@ function composicao(m: ItemMontado, incluirProd: boolean): Decimal {
   return total;
 }
 
-/** Mês da NF-e ou NFC-e referenciada mais antiga (cabeçalho e itens), tirado da chave, como `AAAA-MM-01`. */
-function emissaoReferenciada(entrada: DadosNfe): string | undefined {
+/** Emissão a partir da qual a CBS da compra da União leva a soma do IBS (NT 2025.002 v1.62, UB56-20, exceção 6). */
+const SOMA_DA_UNIAO = '2027-03-01';
+
+/** Meses de emissão das NF-e e NFC-e referenciadas (cabeçalho e itens), tirados da chave, em ordem, como `AAAA-MM-01`. */
+function emissoesReferenciadas(entrada: DadosNfe): readonly string[] {
   const chaves = [
     ...(entrada.referenciadas ?? []).map((r) => ('refNFe' in r ? r.refNFe : 'refNFeSig' in r ? r.refNFeSig : '')),
     ...entrada.itens.flatMap((it) => [it.DFeReferenciado ?? []].flat().map((r: DfeReferenciado) => r.chaveAcesso)),
@@ -855,7 +858,7 @@ function emissaoReferenciada(entrada: DadosNfe): string | undefined {
   return chaves
     .map((c) => /^\d{2}(\d{2})(0[1-9]|1[0-2]).{14}(55|65)/.exec(c.replace(/\W/g, '')))
     .flatMap((m) => (m ? [`20${m[1]}-${m[2]}-01`] : []))
-    .sort()[0];
+    .sort();
 }
 
 /** Monta, calcula e valida. Nunca lança por dado do chamador: devolve as ocorrências. */
@@ -1226,7 +1229,21 @@ export async function montarNfe(entrada: DadosNfe, opcoes: MontarNfeOpcoes): Pro
             'a CBS zero em área incentivada exige o endereço do destinatário, para conferir o município dele',
           );
     const compra = entrada.gCompraGov;
-    const emissaoRef = emissaoReferenciada(entrada);
+    const emissoesRef = emissoesReferenciadas(entrada);
+    const emissaoRef = emissoesRef[0];
+    // A nota tem uma origem só. Vendas à União dos dois lados da data saíram com alíquotas diferentes, e o cálculo daria
+    // a todos os itens as da mais antiga.
+    if (
+      compra?.tpEnteGov === '1' &&
+      podeSeguirOrigem(entrada) &&
+      emissoesRef.some((m) => m < SOMA_DA_UNIAO) &&
+      emissoesRef.some((m) => m >= SOMA_DA_UNIAO)
+    )
+      issues.add(
+        'referenciadas',
+        'combinacao_invalida',
+        'as vendas à União emitidas até 28/02/2027 e as emitidas depois têm alíquotas diferentes (NT 2025.002 v1.62, UB56-20); separe em uma nota para cada período',
+      );
     const notaDoPedido: PedidoIbsCbsNota = {
       fatoGerador,
       emissao: agora,

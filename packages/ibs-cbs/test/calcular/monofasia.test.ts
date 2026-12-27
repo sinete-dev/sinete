@@ -47,9 +47,14 @@ function motivo(cClassTrib: string, m: Monofasia | undefined, extra: Partial<Ite
 function doc(r: Roc, extra: Partial<DocumentoDasRegras> = {}): DocumentoDasRegras {
   return documentoDoRoc(r, { modelo: 55, crt: 3, finNFe: 1, itens: [{ nItem: 1, ncm: '27101259' }], ...extra });
 }
-function relatorio(d: DocumentoDasRegras, em: string, regimeDaVirada: RegimeDaVirada): RelatorioDeValidacao {
+function relatorio(
+  d: DocumentoDasRegras,
+  em: string,
+  regimeDaVirada: RegimeDaVirada,
+  ambiente: 'producao' | 'homologacao',
+): RelatorioDeValidacao {
   const tempo = contextoDeTempo({ emissao: relogioFixo(`${em}T12:00:00-03:00`) });
-  return validar(d, { dataset, tempo, ambiente: 'producao', regimeDaVirada });
+  return validar(d, { dataset, tempo, ambiente, regimeDaVirada });
 }
 function regras(d: DocumentoDasRegras, em = EM, ambiente: 'producao' | 'homologacao' = 'producao'): string[] {
   const tempo = contextoDeTempo({ emissao: relogioFixo(`${em}T12:00:00-03:00`) });
@@ -229,10 +234,17 @@ describe('regras da NT', () => {
       ['2027', de2027, de2026],
       ['misto', DO_MISTO === '2026' ? de2026 : de2027, DO_MISTO === '2026' ? de2027 : de2026],
     ] as const) {
-      const r = relatorio(certa, '2027-01-15', regime);
+      const deCbs2026 = certa === de2026;
+      const r = relatorio(certa, '2027-01-15', regime, 'homologacao');
       expect(ids(r.violacoes)).toEqual([]);
-      expect(ids(r.recusasPelaNt)).toEqual(certa === de2026 ? ['UB95a-20', 'UB100-10'] : []);
-      expect(ids(relatorio(errada, '2027-01-15', regime).violacoes)).toHaveLength(2);
+      expect(ids(r.recusasPelaNt)).toEqual(deCbs2026 ? ['UB95a-20', 'UB100-10'] : []);
+      // Em produção, a UB95a-20 e a UB100-10 só começam em 01/03/2027 (v1.62).
+      for (const dia of ['2027-01-15', '2027-02-28']) {
+        const p = relatorio(certa, dia, regime, 'producao');
+        expect([ids(p.violacoes), ids(p.recusasPelaNt)]).toEqual([[], []]);
+      }
+      const onde = deCbs2026 ? 'producao' : 'homologacao';
+      expect(ids(relatorio(errada, '2027-01-15', regime, onde).violacoes)).toHaveLength(2);
     }
   });
 
