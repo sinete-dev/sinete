@@ -180,6 +180,13 @@ describe('monofasia na classificação', () => {
     });
     expect(await daForma(noItem('2612'))).toEqual([]);
     expect(await daForma(noItem('2702'))).toEqual(['UB95a-20', 'UB100-10']);
+    // Com a origem informada, a devolução repete a forma dela, e a leitura da NT sai à parte.
+    const deJaneiro = { ...devolver('2701'), origemIbsCbs: { fatoGerador: '2027-01-15', regime: '2026' } } as DadosNfe;
+    const m = await montar(deJaneiro);
+    expect(m.infNFe.total.vNFTot).toBe('6000.00');
+    expect(m.virada?.recusasPelaNt.map((v) => v.regra)).toEqual(['UB95a-20', 'UB100-10']);
+    const deDezembro = await montar({ ...devolver('2612'), origemIbsCbs: { fatoGerador: '2026-12-10' } });
+    expect(deDezembro.infNFe.total.vNFTot).toBe('6000.00');
   });
 
   test('número inválido aponta o campo; sem o grupo, a mensagem diz qual informar', async () => {

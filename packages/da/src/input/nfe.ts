@@ -86,6 +86,8 @@ export interface ItemView {
   readonly vTribPorFora: string;
   /** Parte do `vTribPorFora` cobrada por unidade de medida (ad rem), que não depende do valor nem do desconto. */
   readonly vTribPorUnidade: string;
+  /** Parte do IS cobrada por unidade de medida. */
+  readonly vIsPorUnidade: string;
   /** Serviço (ISSQN), que soma no `vServ`, e não no `vProd` do ICMSTot. */
   readonly servico: boolean;
 }
@@ -352,7 +354,9 @@ function tributoPorUnidade(is: Rec | undefined, m: Rec | undefined): string {
   return soma2(...partes);
 }
 
-function ibsCbsDoItem(imp: Rec): Pick<ItemView, 'ibscbs' | 'is' | 'mono' | 'vTribPorFora' | 'vTribPorUnidade'> {
+function ibsCbsDoItem(
+  imp: Rec,
+): Pick<ItemView, 'ibscbs' | 'is' | 'mono' | 'vTribPorFora' | 'vTribPorUnidade' | 'vIsPorUnidade'> {
   const ib = imp.IBSCBS as Rec | undefined;
   const is = imp.IS as Rec | undefined;
   const g = ib?.gIBSCBS as Rec | undefined;
@@ -364,6 +368,7 @@ function ibsCbsDoItem(imp: Rec): Pick<ItemView, 'ibscbs' | 'is' | 'mono' | 'vTri
   return {
     mono: monofasia(m),
     vTribPorUnidade: tributoPorUnidade(is, m),
+    vIsPorUnidade: tributoPorUnidade(is, undefined),
     vTribPorFora: soma2(
       str(g, 'vIBS'),
       str(cbs, 'vCBS'),

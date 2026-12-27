@@ -102,6 +102,7 @@ export type {
   ModFrete,
   MonofasiaIbsCbs,
   Origem,
+  OrigemIbsCbs,
   Pagamento,
   PercentualDoCreditoPresumido,
   PisCofins,

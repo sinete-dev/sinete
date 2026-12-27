@@ -126,6 +126,7 @@ describe('montarNfe: origem das ocorrências', () => {
 
 describe('rotuloDoCaminho da NF-e', () => {
   test('caminhos da entrada', () => {
+    expect(rotuloDoCaminho('origemIbsCbs.fatoGerador')).toBe('Nota de origem do IBS e da CBS, Dia do fato gerador');
     expect(rotuloDoCaminho('emitente.IE')).toBe('Emitente, Inscrição estadual');
     expect(rotuloDoCaminho('destinatario.endereco.CEP')).toBe('Destinatário, CEP');
     expect(rotuloDoCaminho('itens[1].produto.xProd')).toBe('Item 2, Descrição do produto');
