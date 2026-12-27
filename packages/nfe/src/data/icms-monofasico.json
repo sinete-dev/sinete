@@ -1,0 +1,22 @@
+{
+  "descricao": "ICMS monofásico sobre combustíveis: código ANP cuja retenção do CST 15 (vICMSMonoReten) é quantidade x alíquota ad rem x fator, porque o produtor do biocombustível já recolheu o resto. Nos outros códigos a conta não tem fator (N41-10). desde é a data em que a regra passou a valer em produção para o código.",
+  "atualizadoEm": "2026-12-24",
+  "retencao": {
+    "fator": "0.3333",
+    "fonte": "NT 2023.001 v1.60 (junho de 2025), RV N41-20, rejeição 964, e o exemplo do item 7 (p. 46). Convênio ICMS 199/2022, cláusula segunda, VI, c.",
+    "cProdANP": {
+      "420102004": { "desde": "2023-10-30" },
+      "420102005": { "desde": "2023-10-30" },
+      "420105001": { "desde": "2023-10-30" },
+      "820101003": { "desde": "2025-07-14" },
+      "820101011": { "desde": "2025-07-14" },
+      "820101012": { "desde": "2025-07-14" },
+      "820101013": { "desde": "2025-07-14" },
+      "820101026": { "desde": "2025-07-14" },
+      "820101027": { "desde": "2025-07-14" },
+      "820101032": { "desde": "2025-07-14" },
+      "820101033": { "desde": "2025-07-14" },
+      "820101034": { "desde": "2025-07-14" }
+    }
+  }
+}

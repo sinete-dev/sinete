@@ -90,7 +90,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `Icms00` (estende `IcmsBase, IcmsProprio`): Membros: `CST`, `pFCP`, `vFCP`.
 - `Icms02` (estende `IcmsBase`): Monofásico próprio sobre combustíveis. `vICMSMono` padrão `qBCMono × adRemICMS`. Membros: `CST`, `qBCMono`, `adRemICMS`, `vICMSMono`.
 - `Icms10` (estende `IcmsBase, IcmsProprio, IcmsFcp`): Membros: `CST`, `st`, `desoneracaoSt`.
-- `Icms15` (estende `IcmsBase`): Monofásico próprio e com retenção sobre combustíveis. Membros: `CST`, `qBCMono`, `adRemICMS`, `vICMSMono`, `qBCMonoReten`, `adRemICMSReten`, `vICMSMonoReten`, `pRedAdRem`, `motRedAdRem`.
+- `Icms15` (estende `IcmsBase`): Monofásico próprio e com retenção sobre combustíveis. `vICMSMono` padrão `qBCMono × adRemICMS`. `vICMSMonoReten` padrão `qBCMonoReten × adRemICMSReten`, vezes 0,3333 nos códigos ANP da RV N41-20 (`data/icms-monofasico.json`). Membros: `CST`, `qBCMono`, `adRemICMS`, `vICMSMono`, `qBCMonoReten`, `adRemICMSReten`, `vICMSMonoReten`, `pRedAdRem`, `motRedAdRem`.
 - `Icms20` (estende `IcmsBase, IcmsProprio, IcmsFcp`): Com redução de base de cálculo. `vBC` padrão: valor da operação × (1 - pRedBC/100). Membros: `CST`, `pRedBC`, `desoneracao`.
 - `Icms30` (estende `IcmsBase`): Isenta ou não tributada, com ST. Membros: `CST`, `st`, `desoneracao`.
 - `Icms40` (estende `IcmsBase`): 40 isenta, 41 não tributada, 50 suspensão. Membros: `CST`, `desoneracao`.

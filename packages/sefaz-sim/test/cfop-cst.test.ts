@@ -67,4 +67,59 @@ describe('CFOP e CST na autorização', () => {
     expect(tags(await h.send('NFeAutorizacao', enviNFe([contribuinte.xml])), 'cStat')[1]).not.toBe('508');
     expect(REGRAS_PADRAO.autorizacao.some((r) => r.fonte.includes('N12-70'))).toBe(true);
   });
+
+  describe('964: retenção do ICMS monofásico (CST 15) contra a conta', () => {
+    // Exemplo da NT 2023.001 v1.60 (item 7, p. 46): 140 L × 1,12 × 0,3333 = 52,26.
+    const icms15 = (vReten: string): string =>
+      '<ICMS15><orig>0</orig><CST>15</CST><qBCMono>860.00</qBCMono><adRemICMS>1.12</adRemICMS><vICMSMono>963.20</vICMSMono>' +
+      `<qBCMonoReten>140.00</qBCMonoReten><adRemICMSReten>1.12</adRemICMSReten><vICMSMonoReten>${vReten}</vICMSMonoReten></ICMS15>`;
+    const envia = async (cProdANP: string, vReten: string, finNFe = '1') => {
+      const h = await harness();
+      const nota = await nfe({
+        nNF: 1,
+        itens: [{}, { icms: icms15(vReten) }],
+        trocas: [
+          ['<finNFe>1</finNFe>', `<finNFe>${finNFe}</finNFe>`],
+          ['<indIEDest>9</indIEDest>', '<indIEDest>1</indIEDest><IE>110042490114</IE>'],
+          [
+            '<indTot>1</indTot></prod><imposto><ICMS><ICMS15>',
+            `<indTot>1</indTot><comb><cProdANP>${cProdANP}</cProdANP><descANP>DIESEL</descANP><UFCons>SP</UFCons></comb></prod><imposto><ICMS><ICMS15>`,
+          ],
+        ],
+      });
+      const r = await h.send('NFeAutorizacao', enviNFe([nota.xml]));
+      return { cStat: tags(r, 'cStat')[1], xMotivo: tags(r, 'xMotivo')[1] };
+    };
+
+    test.each([
+      ['820101034', '52.26', '100'],
+      ['820101034', '52.27', '100'],
+      ['820101034', '52.28', '964'],
+      ['820101034', '156.80', '964'],
+      ['420105001', '156.80', '964'],
+      ['820101030', '156.80', '100'],
+      ['820101030', '52.26', '964'],
+    ])('código ANP %s com %s: %s', async (cProdANP, vReten, cStat) => {
+      expect((await envia(cProdANP, vReten)).cStat).toBe(cStat);
+    });
+
+    test('a mensagem traz o item, e a regra cita a fonte', async () => {
+      expect((await envia('820101034', '156.80')).xMotivo).toContain('[nItem:2]');
+      expect(REGRAS_PADRAO.autorizacao.some((r) => r.fonte.includes('N41-20'))).toBe(true);
+    });
+
+    test.each(['2', '3', '4'])('finNFe %s: a regra só vale para a nota normal', async (finNFe) => {
+      expect((await envia('820101034', '156.80', finNFe)).cStat).toBe('100');
+    });
+
+    test('a regra é do modelo 55: a NFC-e não passa por ela', () => {
+      const regra = REGRAS_PADRAO.autorizacao.find((r) => r.id === 'N41-10');
+      const itens = [{ cProdANP: '820101034', retencaoMono: { qBC: '140.00', adRem: '1.12', valor: '156.80' } }];
+      const conferir = (mod: '55' | '65') =>
+        regra?.conferir({ nfe: { mod, ide: { finNFe: '1' }, itens } } as unknown as Parameters<
+          typeof regra.conferir
+        >[0])?.cStat;
+      expect([conferir('55'), conferir('65')]).toEqual(['964', undefined]);
+    });
+  });
 });
