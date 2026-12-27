@@ -577,7 +577,13 @@ describe('contingência automática da NFC-e: off-line', () => {
     const antes = c.caminhos.length;
     const p2 = await c.emissor.emitir('cupom-2', nfce(2));
     if (p2.tipo !== 'pendente') throw new Error(`esperava pendente, veio ${p2.tipo}`);
-    expect(p2.motivo).toBe('contingencia');
+    // Gravada sem envio: ninguém a recusou, e o DANFE sai agora. Numa chamada seguinte, só o registro não prova isso.
+    expect([p2.motivo, p2.podeImprimir]).toEqual(['contingencia', true]);
+    expect(await c.emissor.emitir('cupom-2', nfce(2))).toMatchObject({
+      motivo: 'contingencia',
+      podeImprimir: false,
+      entradaIgnorada: true,
+    });
     expect(c.caminhos.length).toBe(antes);
     const off = await c.store.ler('nfe', 'cupom-2');
     if (off === undefined) throw new Error('cupom-2 sem bytes');
@@ -606,5 +612,34 @@ describe('contingência automática da NFC-e: off-line', () => {
     expect(tpEmisDa(autorizado(await c.emissor.retomar('cupom-1')).id)).toBe('1');
     // A off-line é decisão do emitente: nada foi perguntado à SVC (a NFC-e não tem SVC).
     expect(c.caminhos.some((p) => p.startsWith('/svc/'))).toBe(false);
+  });
+
+  test('gravada sem envio e recusada na volta: a primeira transmissão já é retomada, fica pendente e não imprime', async () => {
+    let cStat: string | undefined;
+    const regras = {
+      ...REGRAS_PADRAO,
+      autorizacao: [
+        {
+          id: 'TESTE',
+          fonte: 'recusa forçada pelo teste',
+          conferir: () => (cStat === undefined ? undefined : { cStat }),
+        },
+        ...REGRAS_PADRAO.autorizacao,
+      ],
+    };
+    for (const codigo of ['781', '108']) {
+      cStat = undefined;
+      const c = await cenario({ contingencia: { ...CONTINGENCIA, limiteFalhas: 1 } }, { regras });
+      ufFora(c.sim);
+      expect((await c.emissor.emitir('cupom-1', nfce(1))).tipo).toBe('pendente');
+      const p = await c.emissor.emitir('cupom-2', nfce(2));
+      expect(p).toMatchObject({ tipo: 'pendente', motivo: 'contingencia', podeImprimir: true });
+      c.sim.limparFalhas();
+      c.clock.avancar(5 * MINUTO);
+      cStat = codigo;
+      const r = await c.emissor.retomar('cupom-2');
+      expect(r).toMatchObject({ tipo: 'pendente', cStat: codigo, id: p.id, podeImprimir: false });
+      expect((await c.store.ler('nfe', 'cupom-2'))?.id).toBe(p.id);
+    }
   });
 });

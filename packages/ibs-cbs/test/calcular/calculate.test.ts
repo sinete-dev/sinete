@@ -270,7 +270,7 @@ describe('compras governamentais', () => {
     [4, '10.40', { CBS: ['6.2712', '62.71'], IBSUF: ['0.00', '0.00'], IBSMun: ['0.0603', '0.60'] }],
   ] as const)('2027 com as alíquotas e o redutor oficiais, ente %p', (tpEnteGov, pCBS, esperado) => {
     const o = op([{ n: 1, cst: '000', cClassTrib: '000001', base: '1000.00' }], { compraGovernamental: { tpEnteGov } });
-    for (const data of ['2027-01-01', '2027-12-31']) {
+    for (const data of ['2027-03-01', '2027-12-31']) {
       const roc = at(o, data);
       expect(roc.oper?.gCompraGov.pRedutor).toBe('39.70');
       expect(roc.simulado).toBe(false);
@@ -292,6 +292,7 @@ describe('compras governamentais', () => {
     expect(e.motivo).toBe('dados_incompletos');
     expect(e.message).toMatch(/redutor.*2028-01-01/);
     expect(at(o, '2026-12-31').oper?.gCompraGov.pRedutor).toBe('0.00');
+    expect(at(o, '2027-01-01').oper?.gCompraGov.pRedutor).toBe('39.70');
   });
 
   test('compra governamental com tributação regular: principal zerado, regular com o valor efetivo', () => {
@@ -317,6 +318,7 @@ describe('alíquotas desconhecidas e simulação', () => {
     expect(cbs('2026-12-31')).toEqual({ pCBS: '0.90', gRed: { pRedAliq: '60.00', pAliqEfet: '0.36' }, vCBS: '3.60' });
     const de2027 = { pCBS: '10.40', gRed: { pRedAliq: '60.00', pAliqEfet: '4.16' }, vCBS: '41.60' };
     expect(cbs('2027-01-01')).toEqual(de2027);
+    expect(cbs('2027-03-01')).toEqual(de2027);
     expect(cbs('2027-12-31')).toEqual(de2027);
     expect(() => cbs('2028-01-01')).toThrow(ErroAliquotaDesconhecida);
   });
@@ -331,7 +333,7 @@ describe('alíquotas desconhecidas e simulação', () => {
   test('2027 com alíquota informada: calcula e marca simulado, com motivo', () => {
     const roc = at(
       op([{ n: 1, cst: '000', cClassTrib: '000001', base: '1000.00', aliquotasInformadas: simulate('8.8') }]),
-      '2027-01-01',
+      '2027-03-01',
     );
     expect(roc.simulado).toBe(true);
     expect(roc.itens[0]?.IBSCBS.gIBSCBS?.gCBS.vCBS).toBe('88.00');
@@ -588,8 +590,8 @@ describe('recusas tipadas', () => {
     expect(one({ base: '-1' }).motivo).toBe('entrada_invalida');
     expect(one({ base: '1,00' }).motivo).toBe('entrada_invalida');
     expect(one({ quantidade: 'x' }).motivo).toBe('entrada_invalida');
-    expect(one({ aliquotasInformadas: { CBS: '101', motivo: 'x' } }, '2027-01-01').motivo).toBe('entrada_invalida');
-    expect(one({ aliquotasInformadas: { CBS: '1', motivo: ' ' } }, '2027-01-01').motivo).toBe('entrada_invalida');
+    expect(one({ aliquotasInformadas: { CBS: '101', motivo: 'x' } }, '2027-03-01').motivo).toBe('entrada_invalida');
+    expect(one({ aliquotasInformadas: { CBS: '1', motivo: ' ' } }, '2027-03-01').motivo).toBe('entrada_invalida');
     expect(one({ devolucaoDeTributo: { pDevTrib: '120' } }).motivo).toBe('entrada_invalida');
     expect(
       one({ cst: '515', cClassTrib: '515001', diferimento: { CBS: '100' }, devolucaoDeTributo: { pDevTrib: '50' } })

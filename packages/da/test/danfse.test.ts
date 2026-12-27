@@ -168,8 +168,11 @@ describe('blocos suprimidos e linhas condicionais (2.3 e notas 1 a 7)', () => {
     }
     expect(tem(d, 'TOMADOR / ADQUIRENTE')).toBe(false);
     expect(tem(d, 'BC ISSQN')).toBe(false);
-    // Competência de 2027: sem a linha de PIS e COFINS (nota 6); totais do Simples Nacional.
+    // Competência com a CBS já cobrada: sem a linha de PIS e COFINS (nota 7); totais do Simples Nacional.
     expect(tem(d, 'PIS - Débito Apuração Própria')).toBe(false);
+    // Em janeiro e fevereiro de 2027 os dois tributos continuam (STF, ADI 8.053), e a linha sai.
+    const fevereiro = danfse(minima.replaceAll('2027-03-10', '2027-02-28'));
+    expect(tem(fevereiro, 'PIS - Débito Apuração Própria')).toBe(true);
     expect(tem(d, 'Alíquota no Simples Nacional: 6,00%')).toBe(true);
     // Sem o grupo IBSCBS: o bloco fica, com traço nos campos (nota 12).
     expect(tem(d, 'TRIBUTAÇÃO IBS / CBS')).toBe(true);

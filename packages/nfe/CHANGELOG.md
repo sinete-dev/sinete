@@ -1,5 +1,398 @@
 # @sinete/nfe
 
+## 0.7.1
+
+### Patch Changes
+
+- 5a17729: **NT 2025.002 v1.62 e NT 2026.011 v1.01, de 24/12/2026.** Nenhuma alíquota calculada muda.
+  
+  - **Alíquotas de 2026 até 28/02/2027.** A NT as aceita junto com as de 2027. `virada.recusasPelaNt` deixa de prever 1026, 1036 e 1037 para o `'2026'` e o `'misto'` na nota emitida até essa data, e o emissor deixa de avisar no log. Na emissão a partir de 01/03/2027, a previsão continua.
+  - **Operação de dezembro emitida em janeiro ou fevereiro.** A montagem a recusava em todos os regimes menos o `'2026'`. Agora ela sai com as alíquotas de 2026 em qualquer regime.
+  - **Combustível.** A UB95a-20 (1246) e a UB100-10 (1258) só começam em produção em 01/03/2027. A homologação já as confere.
+  - **Cancelamento de evento.** `cancelarEvento` aceita o 110300 (P23-10).
+  - **Catálogo.** As rejeições saem das versões novas das duas NT. As dicas da 1026, da 1036 e da 1037 trazem as datas da v1.62, e a 1361 fala em março de 2027.
+- 5a17729: **Venda à União em janeiro e fevereiro de 2027 (`tpEnteGov` 1): a CBS sai 10,4%, e não 10,5%.** A NT 2025.002 v1.62 (24/12/2026) só pede a soma da CBS com o IBS na alíquota da CBS para a nota emitida a partir de 01/03/2027 (UB56-20, exceção 6). Pelo texto dela, a nota que a 0.10.0 monta no regime padrão e no `'2027'` seria recusada com 1037. Agora cada tributo sai com a própria alíquota até 28/02/2027: CBS de 10,4% e IBS de 0,05% e 0,05%, com o redutor de 39,7%.
+  
+  - Quem passou a usar `'misto'` nessa venda pode voltar ao padrão, com `pRedutor` `'39.7'`.
+  - **Vale o dia da emissão, como na NT,** e não o do fato gerador. `calcular` lê o dia em `tempo.emissao`, e `calcularEm` ganhou a opção `emissao`. A devolução e as outras notas que seguem a de origem repetem as alíquotas dela, pelo mês de emissão que está na chave referenciada. Uma nota só para vendas emitidas antes e depois de 01/03/2027 é recusada com `combinacao_invalida`: separe em duas.
+  - Estado, Distrito Federal, Município, consórcio público e Comitê Gestor não mudam.
+- Updated dependencies [5a17729]
+- Updated dependencies [5a17729]
+  - @sinete/ibs-cbs@0.3.1
+  - @sinete/rejeicoes@0.5.1
+
+## 0.7.0
+
+### Minor Changes
+
+- b2b3d36: **Mudança que quebra a montagem de notas do Simples Nacional com ICMS-ST.** O cálculo da retenção passa a exigir a dedução do ICMS da operação própria. Isso vale para os CSOSN `201`, `202` e `203` e para o `900` com substituição tributária e sem ICMS próprio. Se você não informar `st.vICMSDeducaoST` nem `st.vICMSST`, a montagem recusa a nota com `campo_obrigatorio`.
+  
+  ```diff
+  -st: { modBCST: '4', pMVAST: '40', pICMSST: '18' }
+  +st: { modBCST: '4', pMVAST: '40', pICMSST: '18', vICMSDeducaoST: '2.70' }
+  ```
+  
+  - **Por quê**. Ao calcular a retenção, o sinete não abatia o ICMS da operação própria conforme exige a Resolução CGSN 140/2018, art. 28, §§ 2º e 3º. Num item de 15,00, `vICMSST` saía 3,78 em vez de 1,08 e `vNF` saía 18,78 em vez de 16,08.
+  - **Quem é afetado**. Se você é optante do Simples e deixou o sinete calcular a retenção sem informar `vICMSDeducaoST`, reveja as notas já emitidas. O problema afeta qualquer finalidade, da 0.1.0 à 0.9.1. Pelo texto das regras, a SEFAZ não confere esse valor, e a nota pode ter sido autorizada com a retenção errada.
+  - **O que informar**. Em `st.vICMSDeducaoST`, informe o valor que resulta da aplicação da alíquota interna ou interestadual sobre o valor da operação própria. Use `'0'` se não houver o que abater. O campo já funciona na 0.9.1 e permite contornar o problema antes de atualizar.
+  - **Quem já calcula a retenção**. Informe `st.vICMSST`. Sem a dedução, esse campo deixa de gerar `valor_divergente`.
+- 883424a: **A retenção do ICMS monofásico (CST `15`) saía três vezes maior.** `montarNfe` calculava `vICMSMonoReten` multiplicando a quantidade pela alíquota ad rem, sem aplicar o fator 0,3333. A regra `N41-20` da NT 2023.001 v1.60 exige esse fator em 12 códigos ANP: `420102004`, `420102005`, `420105001`, `820101003`, `820101011`, `820101012`, `820101013`, `820101026`, `820101027`, `820101032`, `820101033` e `820101034`.
+  
+  No exemplo oficial da NT, a retenção de 52,26 saía 156,80. O valor a mais entrava também no `vNF`. Com a correção, a retenção e o total dessas notas diminuem. Se você calcula o boleto ou a fatura fora do sinete, ajuste o valor cobrado.
+  
+  - **Quem é afetado**. Você emitiu NF-e com CST `15` num desses códigos sem informar `vICMSMonoReten`, em qualquer versão desde a 0.1.0.
+  - **Na nota normal (`finNFe` 1)**, a regra é obrigatória em produção desde 30/10/2023 (14/07/2025 nos códigos `820101xxx`). A SEFAZ recusa a nota com `964`.
+  - **Nas notas complementar, de ajuste, de devolução, de crédito e de débito (`finNFe` 2 a 6)**, a regra não se aplica. Pelo texto da NT, nenhuma outra regra acusa o valor incorreto. Reveja as notas já autorizadas nesses cinco casos. A retenção e o total podem estar errados. Consulte a contabilidade para saber como corrigir, pois a correção depende do caso e da legislação do estado.
+  - **Sem atualizar**, informe `vICMSMonoReten` já com o fator 0,3333 aplicado. O valor informado prevalece sobre o cálculo.
+- b2b3d36: **Informe o `vBC` na venda a consumidor final com IPI e na importação: sem ele, o valor sai errado.** O cálculo não mudou nesta versão, e a 0.9.1 tem o mesmo problema. A montagem não avisa, e não achamos regra da SEFAZ que confira a base.
+  
+  - **Venda a consumidor final com IPI:** a base do ICMS soma o IPI (LC 87/1996, art. 13, § 2º). Num item de 15,00 com IPI de 1,50, informe `icms.vBC` 16,50. Sem ele sai 15,00, e o `vICMS` fica menor.
+  - **Importação:** a base do IPI soma o II (Decreto 7.212/2010, art. 190, I, "a"), e a do ICMS soma II, IPI, IOF, PIS e Cofins da importação, os outros tributos e despesas aduaneiras e o próprio ICMS (LC 87/1996, art. 13, V). Informe `ipi.vBC` e `icms.vBC`. Sem o `ipi.vBC`, o `vIPI` e o `vNF` saem menores.
+  - **Se IBS e CBS entram na base do ICMS,** o `vBC` informado já tem de trazê-los. `ibsCbsNaBaseDoIcms: true` não os soma a ele.
+  - Na devolução com ST por MVA e IPI em `impostoDevol`, informe o `st.vBCST` da nota de origem: sem ele, o `vBCST`, o `vICMSST` e o `vNF` saem menores.
+- 066bfc9: Aviso `cobranca_difere_do_total` na nota em que IBS, CBS e IS somam no total e a fatura ou as duplicatas não somam o `vNFTot`. O valor informado não muda, e a nota não é recusada: nenhuma regra da SEFAZ liga os dois, e a diferença pode ser entrada, cobrança parcial ou retenção. O aviso vem com `itens` vazio, porque é da nota inteira.
+  
+  O aviso `icms_st_menor_com_ibs_cbs` passa a comparar o ICMS e o FCP da substituição tributária em separado, e só nos itens em que IBS e CBS entraram na base do ICMS próprio.
+- c528f04: Aviso `icms_st_menor_com_ibs_cbs` na nota com `ibsCbsNaBaseDoIcms: true` e substituição tributária calculada pelo sinete. O ICMS próprio aumenta, a base da ST não, e a retenção sai menor. A nota não é recusada, e o valor não muda. Para mudar a retenção, informe `vBCST` ou `vICMSDeducaoST` (no FCP, `vBCFCPST`). Para confirmar a calculada, repita-a em `vICMSST` (e em `vFCPST`), e o aviso não vem.
+  
+  A repetição do cálculo entre a base do ICMS e a de IBS e CBS para quando o arredondamento alterna entre dois valores.
+- 215a512: **Mudança que pede atenção: mais respostas passam de `recusado` a consulta da chave.** Decida pelo desfecho (`tipo`), nunca pelo `cStat`. Uma varredura de todos os caminhos que apagam o XML guardado achou mais cinco perdas:
+  
+  - **NF-e e NFC-e: 635 (nota já transmitida, aguardando processamento), 205 (já denegada) e 218 (já cancelada).** Eram `recusado`, com o XML apagado. Agora o emissor consulta a chave, e o desfecho é o dela. Se a consulta não mostra a nota, `pendente`, com o código.
+  - **MDF-e: 218 (já cancelado) e 609 (já encerrado).** O mesmo.
+  - **NF-e, NFC-e e MDF-e: resposta de lote processado ou de documento autorizado sem o protocolo.** `autorizar` do `@sinete/nfe` e do `@sinete/mdfe` devolvia `recusado` com 104 ou 100, e a consulta do recibo, com 100. Agora os três lançam `ErroRespostaInvalida` (`resposta_invalida`). O emissor trata como envio sem resposta.
+  - **NFS-e: E0008 (relógio adiantado) E1200 a E1209 e E0715 (certificados, inclusive LCR fora do ar) e E0046 (a nota substituída já cancelada, talvez pelo primeiro envio) no reenvio depois de um envio sem resposta.** Era `recusado`. Agora é `pendente`, porque o primeiro envio ainda pode gerar a nota.
+  - **NF-e em SVC: 114 na consulta do recibo, no reenvio depois de um envio sem resposta ou de a SEFAZ dizer que já tem a nota, e na retomada.** Era `recusado`. Agora é `pendente`, sem prazo: o envio anterior ainda pode valer. **O custo:** com a SVC desligada, o número fica preso, e `emitir` com a mesma `ref` ignora a entrada corrigida. O emissor não o libera: o caso vai para o atendimento, como diz o guia da retomada. O mesmo vale para a E0046 na NFS-e. O 114 na primeira resposta continua `recusado` e libera o número.
+  - **`aviso.motivo` da retomada ganha `reenvio-recusado`**, para esses dois casos.
+  - **NFS-e com mais de um erro na resposta.** O emissor só olhava o primeiro. Agora a E0014, a E0802, a E0840 e os códigos que seguram o reenvio valem em qualquer posição.
+  
+  No cancelamento da NFS-e, a E0802 (o id do evento já existe) agora leva à consulta, como a E0840. Se a consulta ainda não mostra o cancelamento, o desfecho é `pendente`.
+  
+  ```ts
+  // Quem chama o cliente direto, sem o emissor
+  try {
+    const r = await cliente.autorizar(xml);
+  } catch (e) {
+    // Antes, o 104 sem protocolo chegava como recusado. Agora cai aqui: consulte a chave com os mesmos bytes.
+    const res = await resolverEnvioSemResposta(cliente, xml);
+  }
+  ```
+  - **O alerta `999-repetido` sai mesmo depois do alerta comum.** O `aoAlertar` pode ser chamado duas vezes para a mesma gravação: a comum, numa queda, e a do número preso, uma vez só. A marca de que o aviso já saiu fica na memória de recusas (`registrarRecusa`), num prefixo do `xMotivo` da sequência do próprio documento. Não pede coluna, método nem `ref` nova. Num store sem esses dois métodos, a marca é do processo, e um job que sobe um processo novo a cada execução repete o aviso.
+  - **`naoConsta` no desfecho `pendente`** é novo: a consulta disse que o documento não consta, e o `cStat` é o da recusa do envio.
+  - **NFC-e cancelada por substituição (110112).** `cancelar` volta a responder `recusado`, porque o cancelamento comum não existe nem vai existir. Sem isso, a mudança dos eventos desta versão o deixaria `pendente` para sempre.
+- fd40b6e: `montarNfe` confere mais regras da NT 2025.002 antes do envio, na nota com IBS e CBS: a nota anterior da compra governamental (`refDFeAnt`, rejeições 1195 a 1215), a data de previsão de entrega (1154 a 1157), a inscrição do emitente na Suframa e a subapuração do IBS fora da área (1185 e 1166) e o `nItem` na nota de débito 03 (1039). Antes, a chave em `refDFeAnt` não era nem lida.
+- dea88cd: NF-e em formulário de segurança (FS-DA) e DANFE de contingência conforme o Ajuste SINIEF 07/05, cláusula décima primeira.
+  
+  - O DANFE com `tpEmis` 2, 4 e 5, em retrato, paisagem, Simplificado, Etiqueta e Tipo 2, imprime o motivo e o início da contingência e, enquanto a autorização está por vir, a frase obrigatória da forma de emissão. **O PDF dessas notas muda.** As outras formas de emissão saem iguais.
+  - `prazoContingencia` do `@sinete/nfe`: 168 horas da emissão para transmitir a nota com EPEC ou em formulário de segurança.
+  - Guia com o fluxo do FS-DA.
+- dcd89b8: `montarNfe` lê o dia do fato gerador no fuso do `dhEmi`, o da UF do emitente, para as alíquotas de IBS e CBS, as regras da NT e o total da nota.
+  
+  Antes, o cálculo usava o dia de Brasília. Uma nota do Amazonas emitida às 23h30 de 31/12/2026 saía com a CBS de 10,40% de 2027 e com os tributos no total. Agora sai com 0,90% e sem eles, como o documento datado de 2026. Muda só a última hora do dia, ou as duas últimas no Acre, de quem emite fora do horário de Brasília.
+  
+  A NT não diz em que fuso a SEFAZ lê a data. O sinete segue a data escrita no documento. **Quem tem calculadora própria** precisa ler o dia no fuso de `PedidoIbsCbsNota.deslocamentoMin`, que é novo: o total da nota segue esse dia. O `deslocamentoMin` da `calculadoraIbsCbs` só vale para o pedido que não traz o fuso, e deixa de mudar o cálculo da nota do `montarNfe`.
+- 07db888: `montarNfe` recusa a venda interestadual a consumidor final não contribuinte sem o DIFAL (`icmsUfDest`), rejeição 694, e a IE do emitente `ISENTO`, rejeição 554. Antes, as duas notas eram montadas e a SEFAZ as rejeitava. As exceções da regra continuam passando: Simples Nacional, remessa e retorno, CST 40 e 41, combustível derivado de petróleo, entrega na UF do emitente e as demais do ADR 0012.
+  
+  A chave de `gCompraGov.refDFeAnt` e do `gPagAntecipado` do cabeçalho aceita espaços e pontuação, como a de `referenciadas`, e vai limpa para o XML.
+- 362c743: **Mudança que pede atenção: evento que pode estar registrado sai `pendente`, e não `recusado`.** Vale para cancelamento da NF-e, da NFC-e, do MDF-e e da NFS-e, CC-e da NF-e e encerramento do MDF-e. A SEFAZ registrava o evento e respondia 999, ou o segundo pedido voltava com a duplicidade (573, 580 ou 631), e a consulta feita na hora ainda não mostrava o evento. O emissor dizia `recusado`. A nota ficava cancelada na SEFAZ e válida no seu sistema.
+  
+  | O pedido volta com | A consulta mostra | Antes | Agora |
+  | --- | --- | --- | --- |
+  | 999, 573, 580 (NF-e e NFC-e), 631 (MDF-e) | o documento autorizado sem o evento, ou ainda nem o documento (217) | `recusado` | `pendente`, com o código do pedido |
+  | Sem resposta, 999 ou outra recusa do evento | não responde por falha de TLS ou de certificado (HTTP 403) | exceção do transporte | `pendente`, com a falha em `causa` |
+  | Outra recusa do evento | o evento, registrado por um pedido anterior | `recusado` | `registrado`, com `recuperado: true` |
+  | Qualquer recusa | recusada, com qualquer código | `recusado` | `pendente` |
+  | Recusa do encerramento, fora o 999 | o MDF-e encerrado, sem o evento legível | `pendente` | `recusado`, com o 132: ele já está encerrado |
+  | 108, 656, 678 e outras recusas do serviço | (não consulta) | `recusado` | `pendente` |
+  | E0840 (NFS-e) | nem o cancelamento, nem outro evento que o impeça | `recusado` | `pendente` |
+  | E0840 (NFS-e) | outro evento que impede o cancelamento, como a substituição | `recusado` | `recusado` |
+  
+  **O que fazer:**
+  
+  - **Chame de novo com os mesmos dados.** O evento não passa pelo store: a retomada não o procura, e nenhum alerta sai. Guarde o pedido e repita até vir `registrado` ou `recusado`. A repetição recupera o evento registrado (`recuperado: true`) ou o registra, se o primeiro pedido não valeu. Não há evento em dobro, e a CC-e usa o mesmo `nSeqEvento`.
+  - **Se você trata esse `recusado` hoje:** o código 999 deixa de chegar por ali. Quem mostra erro ao usuário e libera a nota precisa tratar o `pendente` como cancelamento em andamento. Quem avança o `nSeqEvento` da CC-e depois do 999 deve parar de avançar.
+  - **Cancelar sem `nProt` uma chave que não consta (217):** saía `recusado` e agora sai `pendente`, na NF-e, na NFC-e e no MDF-e. A consulta pode estar atrasada. Com o `nProt`, o pedido sai, e continua `pendente` se a consulta também não acha a chave.
+  - **CC-e de nota autorizada na SVC.** A carta vai sempre à UF, e a consulta depois dela ia à SVC, que não a tem: a CC-e registrada voltava como recusa. `recuperarEventoRegistrado` agora pergunta à UF. No `consultar` do cliente, a opção é `naUf: true`.
+  - **Um evento recusado faz uma consulta a mais.** O emissor não sabe se já houve um pedido antes, e procura o evento antes de dizer `recusado`. Se a consulta não responde ou é recusada, o desfecho é `pendente`.
+  - **NFS-e:** antes de dizer `recusado`, o emissor confere se a Sefin acha a nota. A nota que ela não acha e a página de erro com 404 saem `pendente`. No `consultarEventos` e no `recuperarEventoRegistrado` do `@sinete/nfse`, a opção nova `ausenciaConfirmada` faz a página de erro com 404 lançar em vez de contar como "evento não registrado".
+  - **Repetir nem sempre resolve.** O guia de cancelamento diz quando parar e levar o caso ao atendimento, e o caso que o emissor não distingue: a repetição recusada por outro motivo, com a consulta ainda atrasada.
+  - **Cancelar um MDF-e encerrado, sem `nProt`:** saía `pendente` para sempre. O pedido agora sai, e a SEFAZ recusa (609).
+  - **Confira os 999 antigos.** Um cancelamento, uma CC-e ou um encerramento que saiu `recusado` com 999 nas versões anteriores pode estar registrado. Consulte a chave.
+- e2a23a2: Solicitação de apropriação de crédito presumido do IBS e da CBS por evento (211110, NT 2026.011 v1.00).
+  
+  - `solicitarCreditoPresumido` do `ClienteNfe` monta, assina e envia o evento à SVRS, para qualquer UF. Leva a chave da nota, quem solicita e, por item, o código, a base e os percentuais. Os valores são calculados.
+  - Antes de assinar, recusa NFC-e, item repetido e número fora do formato. Com `dataset`, confere cada código com a tabela `cCredPres`: se existe, se é de evento e quais tributos exige ou veda.
+  - O padrão do `cOrgao` é a UF de quem solicita, e `cOrgao` no pedido o troca. A NT não diz qual é o código, e nada foi conferido na SEFAZ.
+  - Fica de fora a declaração de pagamento ao fornecedor (`xDecPag`), que a NT traz para 05/04/2027 e o XSD publicado ainda não tem.
+  - `@sinete/schemas/nfe/evento-credito-presumido/PL_010d`, com o schema oficial.
+  - O simulador registra o evento e aplica 491, 574, 575, 1347, 1358 e 1359. Não confere a tabela `cCredPres`.
+- a18c71a: EPEC da NF-e (evento 110140, NT 2014.001 v1.41).
+  
+  - `montarEpec` monta e valida o evento a partir da NF-e já assinada com `contingencia.tpEmis: '4'`, com a chave e os dados dela. `assinarEpec` devolve a string final.
+  - Antes de assinar, recusa o que a NT recusa e dá para saber pelo documento: Paraná e Paraíba (121), série (266), emissão posterior ao evento ou há mais de um dia (577 e 228), destinatário por `idEstrangeiro` em operação interestadual (721), `tpEmis` diferente de 4 (484) e emitente sem inscrição estadual.
+  - `registrarEpec` do `ClienteNfe` envia o EPEC assinado ao Ambiente Nacional. A recusa por bloqueio do emitente (142) traz as chaves sem nota em `pendentes`, e `prazoConciliacaoEpec` calcula as 168 horas da nota.
+  - A consulta de uma chave que só tem o EPEC (124) continua `recusado` e agora traz o evento em `eventos`. `recuperarEventoRegistrado` o encontra, e `resolverEnvioSemResposta` responde `reenviar`, em vez de `indefinida`.
+  - Dicas para 124, 142, 467, 468, 691 e 692.
+  - `@sinete/schemas/nfe/evento-epec/PL_010d`, com o schema oficial do evento e o `chNFePend` do retorno.
+- a294ab4: Imobilização de item (211130) e cancelamento de evento (110001) da NT 2026.011 v1.00.
+  
+  - `informarImobilizacao` do `ClienteNfe` informa que itens comprados passaram ao ativo imobilizado, com o IBS, a CBS e a quantidade.
+  - `cancelarEvento` cancela esse evento e os outros da reforma que a NT deixa cancelar na SVRS, com o número e o protocolo do original.
+  - `aoAssinar`, nos três eventos da reforma, recebe o evento assinado antes do envio, para guardar.
+  - `solicitarCreditoPresumido` com `dataset` recusa o código que não estava em vigor para nenhum dos dois tributos.
+  - O padrão do `cOrgao` é a UF de quem assina, e `cOrgao` no pedido o troca. A NT não diz qual é o código, e nada foi conferido na SEFAZ.
+  - `@sinete/schemas/nfe/evento-imobilizacao/PL_010d` e `@sinete/schemas/nfe/evento-cancelamento-evento/PL_010d`, com os schemas oficiais.
+  - O simulador registra os dois e aplica 459, 460, 491, 573, 575, 1113 e 1178.
+- c9dac89: Previsão de entrega (112150) e aceite da nota de crédito (211128) da NT 2026.011 v1.00.
+  
+  - `atualizarPrevisaoEntrega` do `ClienteNfe` muda a data de previsão de entrega de uma nota autorizada.
+  - `responderNotaCredito` diz se o destinatário concorda com o débito que uma nota de crédito lançou na apuração dele.
+  - `@sinete/schemas/nfe/evento-previsao-entrega/PL_010d` e `@sinete/schemas/nfe/evento-aceite-nota-credito/PL_010d`, com os schemas oficiais.
+  - A documentação de `aoAssinar` diz que cada reenvio assina outro evento, e que o anterior não se descarta.
+  - O simulador registra os dois e aplica 491, 573, 574, 575, 1154, 1155 e 1353.
+- 1882d8a: Mais quatro eventos da NT 2026.011 v1.00 no `ClienteNfe`, com valores por item:
+  
+  - `informarImportacaoNaoIsenta` (112120), importação em área incentivada que não virou isenção.
+  - `informarFornecimentoNaoRealizado` (112140), fornecimento pago antes e não realizado.
+  - `solicitarCreditoCombustivel` (211140), combustível consumido por empresa da cadeia.
+  - `solicitarCreditoAtividade` (211150), crédito que depende da atividade de quem compra.
+  
+  O `@sinete/schemas` ganha os quatro schemas oficiais, e o simulador registra os eventos e aplica 491, 574, 575 e 1357.
+  
+  Quem implementa a interface `ClienteNfe` à mão, em teste por exemplo, precisa acrescentar os métodos novos desta versão: estes quatro e `registrarEpec`, `solicitarCreditoPresumido`, `informarImobilizacao`, `atualizarPrevisaoEntrega`, `responderNotaCredito`, `informarPerdaDoFornecedor`, `informarPerdaDoAdquirente`, `responderTransferenciaSucessao` e `cancelarEvento`.
+- 3786f63: `montarNfe` recusa antes do envio o item que a SEFAZ recusaria pelos grupos dele: sem ICMS e sem ISSQN (1002), com tributos devolvidos fora da devolução (354) e com ICMS previsto fora do pagamento antecipado (1280) ou sem ele, a partir de 01/03/2027 em produção (1281). Antes, o item só com IBS e CBS era montado e voltava rejeitado.
+- 55fe3cd: Opção `ibsCbsNaBaseDoIcms` na montagem da NF-e e da NFC-e: diz se o IBS e a CBS entram na base do ICMS que o sinete calcula, na nota em que os dois somam no total. A regra é de cada estado, e a escolha é de quem emite.
+  
+  **O que muda para quem integra:** o cálculo padrão continua sem IBS e CBS. A partir de quando eles somam no total, a nota montada sem a opção traz o aviso `icms_sem_ibs_cbs` em `avisos`, campo novo de `NfeMontada`, e o emissor o registra no log. Para resolver, informe `true` ou `false` na `montagem` de cada emitente. A nota não é recusada.
+  
+  Com `true`, a redução de base, o diferimento e o FCP da operação própria partem da nova base. Ficam fora o `vBC` informado, a substituição tributária, o DIFAL, a partilha, o Simples Nacional, o ICMS monofásico e o Imposto Seletivo.
+- e9ff599: Grupos novos do IBS e da CBS na NT 2025.002 v1.61, no cálculo e na conferência.
+  
+  - `@sinete/nfe`: `ibsCbs.classificacao` aceita `gRedBC` (bem de capital usado), `gALCZFMCBS` (CBS zero na Zona Franca de Manaus e nas áreas de livre comércio), `indTransicao408` (transição do art. 408) e `gEstornoCred` com `dPerda` (perda em estoque). Antes, só o grupo `IBSCBS` pronto levava esses campos.
+  - `@sinete/ibs-cbs/calcular`: `reducaoDaBase`, `areaIncentivada`, `transicaoArt408`, `estornoDeCredito.dPerda`, `creditoPresumido.declaracaoDePagamento` e `creditoPresumido.emitenteNaSuframa`. O texto da declaração está em `DECLARACAO_DE_PAGAMENTO`.
+  - `@sinete/ibs-cbs/validar`: regras UB16a a UB16c, UB56a, UB66a, UB66c, UB66e, UB118a e UB122a, cada uma a partir da data dela.
+  - Quem implementa uma calculadora própria recebe os campos novos em `PedidoIbsCbsItem`, e o município do destinatário em `PedidoIbsCbsNota.munDestinatario`, e precisa aplicá-los.
+- c2311d1: Crédito presumido do IBS e da CBS na classificação do item: `ibsCbs.classificacao.gCredPresOper` leva o código (`cCredPres`), a base e os percentuais, a condição suspensiva e a declaração de pagamento ao fornecedor. O sinete calcula os valores, deduz do IBS do item o que a tabela do governo manda deduzir e confere o grupo. Antes, só o grupo `IBSCBS` pronto levava o crédito. Sem o campo, a nota sai como antes.
+  
+  Avisos novos: `credito_presumido_a_conferir` (devolução com crédito presumido e compra de bem usado com o crédito fora da condição suspensiva) e `icms_com_ibs_deduzido` (com `ibsCbsNaBaseDoIcms: true`, a base do ICMS leva o IBS já deduzido). São casos que nenhuma regra publicada resolve, e o valor não muda.
+  
+  O `cCredPres` sozinho continua recusado com `ibscbs_nao_suportado`, e a mensagem aponta o campo novo. Quem implementa uma calculadora própria recebe `gCredPresOper` em `PedidoIbsCbsItem` e precisa aplicá-lo.
+- 2cfaae4: Diferimento do IBS e da CBS na classificação do item: `ibsCbs.classificacao.gDif` leva o percentual de cada tributo (`pDifUF`, `pDifMun` e `pDifCBS`), nas CST 510 e 515. Antes, só o grupo `IBSCBS` pronto permitia um percentual diferente do da tabela do governo. Sem o campo, a nota sai como antes.
+  
+  Aviso novo `icms_com_ibs_cbs_diferido`: com `ibsCbsNaBaseDoIcms: true`, a base do ICMS calculada leva o IBS e a CBS já sem o valor diferido, e não há fonte que diga se ele também entra. O valor não muda.
+  
+  Quem implementa uma calculadora própria recebe `gDif` em `PedidoIbsCbsItem` e precisa aplicá-lo.
+- a9170b9: `montarNfe` passa a conferir as regras que a SEFAZ liga em 22/03/2027 (22/02 em homologação) nos grupos novos do leiaute: segundo documento do emitente e do destinatário, contranota de produtor rural, número da DPI, nota de perda em estoque e pagamento antecipado no item. Antes dessas datas, nada muda.
+- 249c723: Confere a mistura de etanol na gasolina (cClassTrib 620004 e 620005) contra a tabela oficial da IT 2025.004 v1.20: UB14-30 e UB14-50 (rejeições 1043 e 1059) já, e a quantidade da diferença (UB89a-10, UB94a-10, UB99a-10 e UB104a-10, rejeições 1226, 1243, 1256 e 1271) a partir de 22/02/2027 em homologação e 22/03/2027 em produção. Na NF-e, basta o item ter o grupo `comb` com `cProdANP` e `pBio`. `misturaObrigatoria(cProdANP, dia)` devolve o percentual obrigatório. Uma calculadora própria recebe `comb` no pedido.
+- 3c981e2: Monofasia de combustíveis no IBS e na CBS (CST 620), que antes era recusada com `ibscbs_regime_nao_suportado`.
+  
+  - `@sinete/nfe`: `ibsCbs.classificacao.gIBSCBSMono` recebe bases, quantidades e alíquotas com os nomes do leiaute, e a montagem calcula os valores, os totais e a diferença de mistura de biocombustível. As alíquotas são sempre informadas, porque o sinete não as escolhe pelo produto, e saem em `aliquotasInformadas` com o `campo` novo. O `tributo` dela ganha o valor `IBS`, para a alíquota que não se divide entre UF e município. Quem implementa uma calculadora própria recebe o campo em `PedidoIbsCbsItem.gIBSCBSMono` e precisa devolver o grupo.
+  - `@sinete/ibs-cbs/calcular`: `ItemClassificado.monofasia`, o grupo `gIBSCBSMono` no item, `gMono` nos totais e `formasDaMonofasia`. O item da CST 620 sem `monofasia` agora falha com `ibscbs_classificacao_invalida`. O diferimento (620003) segue com `ibscbs_regime_nao_suportado`.
+  - `@sinete/ibs-cbs/validar`: regras UB13-39, UB85a a UB104 e W58-10 a W59d-10. Quem valida grupos prontos da CST 620 pode ver violações que antes não eram conferidas. Devolução e complemento só podem levar a CBS por percentual quando a nota de origem é anterior a 2027, e a data chega à calculadora em `PedidoIbsCbsNota.emissaoReferenciada`, tirada da chave referenciada. O `IBSCBSTot` pode vir sem `gIBS` e `gCBS`, como na nota só com itens monofásicos.
+- 015b11b: Transferência de crédito, ajuste de competência e crédito presumido da Zona Franca na classificação do item.
+  
+  `classificacao` da NF-e aceita `gTransfCred` (CST 800), `gAjusteCompet` (811) e `gCredPresIBSZFM` (810), que antes só saíam pelo grupo pronto. Os valores são os que quem emite apurou, e o item não leva `vBC`. Uma calculadora própria recebe os três no pedido e precisa devolvê-los no grupo.
+- d1e0b4f: NF-e e NFC-e no PL_010i, o pacote em produção desde 14/12/2026 (NT 2025.002 v1.60, NT 2026.005, NT 2026.006 e NT 2026.008). O montador escolhe o PL pela data, sem mudança de quem usa.
+  
+  - Item: `vUnComLiq` e `vProdLiq` (o total `vProdLiqTot` é somado pelo montador), `nDPI`, `cAtivSN`, `identProd`, `gPagAntecipado`, mais de um `DFeReferenciado` e o `indRefPerda`, e `indBemMovelUsado` 2 e 3.
+  - Emitente e destinatário: `tpRegimeIBSCBS`, `gIdentificacaoAdicional`, `gContranotaPR` e `cCIBObra`.
+  - ICMS previsto no pagamento antecipado (`grupo: 'previstoPagtoAntecip'`), pagamentos vinculados (`gPgtoVinc`), `tpNFDebito` 09 e o total `gTribSN` do Simples Nacional.
+  - Em `@sinete/ibs-cbs`, `transferenciaDeCredito` aceita `competApur`, que o PL_010i exige.
+  - **Muda o tipo de quem lê o objeto montado (`NfeMontada.infNFe`).** O XML não muda.
+    - `det[].DFeReferenciado` agora é sempre uma lista. Antes: `det[0].DFeReferenciado?.chaveAcesso`. Agora: `det[0].DFeReferenciado?.[0]?.chaveAcesso`.
+    - `det[].prod.indBemMovelUsado` era `'1'` e passa a ser `'1' | '2' | '3'`.
+  - **Muda o tipo de quem informa o grupo `IBSCBS` pronto ou devolve o grupo de uma calculadora própria:** `gTransfCred` exige `competApur`, a competência (AAAA-MM), que o leiaute em produção desde 14/12/2026 cobra. Antes: `gTransfCred: { vIBS, vCBS }`. Agora: `gTransfCred: { competApur: '2026-12', vIBS, vCBS }`.
+  - **Muda o tipo de quem percorre a união `Icms`:** ela ganha o caso `grupo: 'previstoPagtoAntecip'`, e um `switch` exaustivo deixa de compilar até tratá-lo.
+  - Campo do PL_010i informado numa data de PL anterior volta como `campo_fora_do_pl`.
+- 4260590: Perda no transporte e sucessão no `ClienteNfe` (NT 2026.011 v1.00):
+  
+  - `informarPerdaDoFornecedor` (112130) e `informarPerdaDoAdquirente` (211124), com os itens perdidos, roubados, furtados ou perecidos. **De 05/04/2027 em diante, a SEFAZ deve recusar os dois em produção (em homologação, desde 08/03/2027).** A NT 2026.011 v1.00 torna obrigatória a data da perda (`dPerda`, p. 14 e 28) e, no do fornecedor, a chave da nota de compra em cada estorno. O schema publicado ainda não tem esses campos, então o sinete não os envia. Os dois eventos vão pedir uma versão nova do sinete antes dessa data ([#269](https://github.com/sinete-dev/sinete/issues/269)).
+  - `responderTransferenciaSucessao` (212110 e 212120), a resposta de uma sucessora à transferência de crédito de outra.
+  
+  O `@sinete/schemas` ganha os quatro schemas oficiais, e o simulador registra os eventos.
+- f7da771: **A rejeição da NF-e diz se o lote já foi julgado.** `autorizar`, `consultarRecibo` e `aguardarRecibo` devolvem `loteProcessado: true` na recusa que veio no protocolo da nota. Sem o campo, a recusa é do pedido, e um lote recebido antes ainda pode estar na fila. O mesmo `cStat` (999, 215) sai nos dois casos.
+- e3be80c: `montarNfe` confere os documentos referenciados contra a finalidade da nota antes do envio: mais de uma nota no cabeçalho (255), emitente ou UF diferente (269 e 678), modelo vedado (1003 e 679), referência no cabeçalho e no item ao mesmo tempo (1010) e referência onde não cabe (708, 1027, 1042 e 1130).
+  
+  **Devolução de várias notas com IBS e CBS:** informe a nota de cada item em `DFeReferenciado`, e não uma lista em `referenciadas`. A SEFAZ aceita um documento só no cabeçalho.
+- 8e0d564: **Em janeiro e fevereiro de 2027, IBS e CBS aparecem na nota e o cliente não paga por eles.** O padrão mudou para o período de 01/01 a 28/02/2027. Você escolhe o regime em `regimeDaVirada` no `montarNfe`. No emissor, o campo fica em `montagem`.
+  
+  A nota sai com CBS de 10,4% e IBS de 0,1%, com os redutores, como pede o [comunicado conjunto do Comitê Gestor do IBS e da Receita Federal de 23/12/2026](https://www.gov.br/fazenda/pt-br/canais_atendimento/imprensa/notas-conjuntas/comite-gestor-do-IBS-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria).
+  
+  Os dois tributos ficam fora de `vItem` e `vNFTot`. A 0.9.1 já destacava essas alíquotas, mas somava os tributos ao total a partir de 01/01/2027. Uma venda de 100,00 na alíquota geral saía por 110,50. Agora a soma começa em 01/03/2027, com a cobrança (STF, ADI 8.053, decisão de 21/12/2026, sujeita ao referendo do Plenário).
+  
+  **Deixar os tributos fora do total é uma interpretação do sinete, com apoio no comunicado e sem apoio na NT.** O comunicado diz que o destaque é um teste, “sem incidência ou recolhimento” até 28/02/2027, e não trata do total. Duas notas técnicas pesam contra essa leitura. A NT 2026.008 v1.02, na página 4, diz que `vItem` leva “o valor total do item, incluindo todos os tributos”. A NT 2025.002 v1.61, no grupo `W34`, diz que IBS e CBS “devem ser adicionados ao valor total da NF”. Nenhuma regra em produção no período recusa o total sem a soma. A que confere a soma, `VB01-10`, não tem data. A conferência foi feita em 24/12/2026, sem envio de nota à SEFAZ.
+  
+  **O regime de cada nota:**
+  
+  | Valor | CBS | IBS da UF e do Município | Somam no `vNFTot` | `pRedutor` na venda a governo |
+  | --- | --- | --- | --- | --- |
+  | `'2027-sem-soma'` (padrão) | 10,4% | 0,05% e 0,05% | não | `'39.7'` |
+  | `'2027'` | 10,4% | 0,05% e 0,05% | sim | `'39.7'` |
+  | `'2026'` | 0,9% | 0,1% e 0% | não | `'0'` |
+  | `'misto'` | 0,9% | 0,05% e 0,05% | não | `'0'` |
+  
+  Se a SEFAZ recusar o regime, você pode trocá-lo por outro da tabela na configuração, sem precisar de uma versão nova. O comunicado prevê ajustes nas normas técnicas. Mude `montagem.regimeDaVirada` e recrie o emissor.
+  
+  | Regime em uso | Rejeição | Mude para |
+  | --- | --- | --- |
+  | `'2027-sem-soma'` | 1105: a SEFAZ passou a exigir a soma no item | `'2027'`, que cobra IBS e CBS do cliente: decida com a contabilidade |
+  | `'2027'` | 1105 | `'2027-sem-soma'` |
+  | `'2027-sem-soma'` ou `'2027'` | 1037 | `'misto'` |
+  | `'2027-sem-soma'`, `'2027'` ou `'misto'` | 1026 ou 1036 | `'2026'` |
+  | `'2026'` | 1026 ou 1036 | `'2027-sem-soma'` |
+  | `'misto'` | 1037 | `'2027-sem-soma'` |
+  
+  Você pode emitir de novo uma nota com desfecho `recusado` usando o mesmo número. A que ficou `pendente` depois de um envio sem resposta não muda de regime. No regime `'2027'`, o caixa passa a cobrar o `vNFTot` para evitar as recusas `865` e `869`. Na venda a governo, a montagem recusa o `pRedutor` do outro grupo com `ibscbs_redutor_divergente`. A nova página do guia `como-fazer/trocar-regime-da-virada.md` traz o passo a passo da troca e orienta você sobre o que fazer com uma nota já autorizada que cobrou os tributos.
+  
+  - **`'2026'` e `'misto'` avisam.** Eles destacam uma alíquota diferente da que o comunicado pede, e a nota traz o aviso novo `regime_fora_do_comunicado`. Pelo texto da NT 2025.002 v1.61, a SEFAZ recusa a nota comum do `'2026'` com 1026, 1036 e 1037, e a do `'misto'` com 1037. `NfeMontada.virada` traz o regime usado e essas rejeições, `validar` as devolve em `recusasPelaNt`, e o emissor avisa no log.
+  - **Um valor só para a nota inteira:** cálculo, `vItem`, `vNFTot`, pagamento, troco, compra governamental, crédito presumido e regras da NT. Fora do período, nenhum valor muda nada.
+  - Na nota normal do período, um grupo com alíquotas que não são as do regime gera a ocorrência `ibscbs_regime_divergente`, venha ele pronto (`ibsCbs.grupo`), de uma calculadora própria ou de alíquota informada. Nas notas que aceitam `origemIbsCbs` e não a informam, só a CBS de 2027 no `'2026'` ou no `'misto'` é recusada. Uma calculadora própria precisa seguir `nota.regimeDaVirada`.
+  - **Devolução e retorno seguem a nota de origem** (LC 214/2025, art. 17). Informe a data e o regime dela em `origemIbsCbs`, campo novo de `DadosNfe`: `origemIbsCbs: { fatoGerador: '2027-01-10', regime: '2027-sem-soma' }`. O `regime` é obrigatório quando a origem é de 01/01 a 28/02/2027. Ele decide as alíquotas e se elas somam no total, seja qual for o regime de quem devolve. A nota que a 0.9.1 emitiu nesse período é do `'2027'`. Sem a origem, a devolução, o retorno, o complemento e as notas de multa e juros e de redução de valores emitidos a partir de 01/01/2027 trazem o aviso `devolucao_sem_origem`, também com grupo pronto, porque o total soma ou não os tributos pela data.
+  - **A nota de janeiro para operação de dezembro** só é montada com `regimeDaVirada: '2026'`, informado nela. A 0.9.1 já a recusava.
+  - A forma da CBS monofásica (CST 620) segue o regime: por unidade no padrão e no `'2027'`, e por percentual nos que mantêm a CBS de 2026, com UB95a-20 e UB100-10 em `recusasPelaNt`. `formasDaMonofasia` recebe o regime. No grupo pronto e no de uma calculadora própria, a outra forma da CBS gera `ibscbs_regime_divergente`.
+  - As dicas das rejeições 1026, 1036, 1037 e 1105 citam o regime.
+  - `calcular`, `calcularEm`, `validar`, `dataset.em` e os provedores de alíquota recebem o mesmo valor. Quem os chama direto precisa repetir o regime em todos.
+  - DANFSe: a linha de PIS e COFINS sai também em janeiro e fevereiro de 2027, porque os dois continuam até a CBS ser cobrada.
+  - **NFS-e:** quem calcula é a Sefin, e o `regimeDaVirada` não a alcança. O guia passa a dizer que, até 28/02/2027, se cobra pelo `vLiq`, porque a regra publicada soma IBS e CBS no `vTotNF`.
+  - **Imposto Seletivo:** o destaque começa em 01/03/2027. O sinete não o acrescenta sozinho em nenhuma data.
+- 15483c4: A nota de débito 09 (retorno por recusa parcial) aceita CFOP de devolução, como manda a exceção 2 da I08-144. Antes, `montarNfe` e o simulador a recusavam com a 328. E a nota de crédito ou de débito com o tipo errado é recusada antes do envio: débito que não é de saída (1162), falta do tipo (1164 e 1009), tipo fora da finalidade dele (1163 e 1139) e crédito 02 antes de 2029 (1145).
+
+### Patch Changes
+
+- 4a3c541: Acertos no PL_010i, na NFS-e 1.02 e no simulador.
+  
+  - `@sinete/nfe`: o grupo `IBSCBS` pronto é conferido pelo PL da data de emissão, e não sempre pelo PL_010i. A transferência de crédito com data de PL anterior volta a montar sem o `competApur`. O `vUnComLiq` malformado dá uma ocorrência só. `DfeReferenciado`, `IcmsPrevistoPagtoAntecip` e `IdentificacaoAdicional` passam a ser exportados.
+  - `@sinete/nfse`: o dígito verificador do CNPJ ou CPF do `destinatario` é conferido na montagem, como o do prestador e o do tomador (`documento_invalido`).
+  - `@sinete/sefaz-sim`: a DPS 1.02 sem o grupo `trib`, que o leiaute aceita, é emitida em vez de lançar erro.
+  - `@sinete/ibs-cbs`: o README corrige o efeito do arredondamento da alíquota efetiva na compra governamental de 2027.
+- cfecf9d: A chave inválida no `gPagAntecipado` do cabeçalho, ou em `gCompraGov.refDFeAnt` na nota sem IBS e CBS, é recusada no caminho dela. Antes, a do `gPagAntecipado` com o dígito errado só era recusada pela SEFAZ. O item só com o ICMS previsto do pagamento antecipado não exige o DIFAL.
+- 2aa87af: Documentação: nomes de API corrigidos nas páginas de erro (`respostas[id]`, `identidade`, `cadeia()`, `posicao`), estado do projeto nos README, que diziam que nada tinha ido à SEFAZ, prazos de cancelamento e cancelamento da NFC-e por substituição, e as versões das normas citadas. Nenhum comportamento muda.
+  
+  **ICMS que muda em 2027 e o sinete não calcula. Confira o seu cadastro:**
+  
+  - **Correntes de gasolina e de diesel:** entram na monofasia do ICMS em 01/03/2027 (Convênios ICMS 129/26 e 130/26).
+  - **Faturamento direto de veículos:** percentuais novos da base do ICMS para as mercadorias do Anexo XXIV do Convênio ICMS 142/18 desde 01/01/2027 (Convênio ICMS 167/26).
+- bec2ea0: Na internação da Zona Franca de Manaus, com `produto.nDPI` em qualquer item, o Imposto de Importação sai do `vII` e do `vNF` totais.
+  
+  É a exceção da W11-10 na NT 2025.002 v1.61, em produção desde 09/12/2026. Antes, o sinete somava o II, e a SEFAZ da UF que aplica a regra recusaria a nota com 601. O II continua no item e, na nota com IBS e CBS, no `vItem` e no `vNFTot`, porque a regra do `vItem` (VB01-10) não tem essa exceção. Nessa nota, o pagamento é conferido contra o `vNFTot`.
+- 065f267: `semRespostaDaSefaz(status, corpo)` diz se um HTTP 502, 503 ou 504 veio só do balanceador, sem rastro da SEFAZ. Nos clientes da NF-e e do MDF-e, o `resposta_invalida` traz a resposta em `detalhes.semRespostaDaSefaz`. O emissor usa isso no `podeImprimir`.
+- 0815149: Correções achadas ao seguir cada guia do zero, num projeto vazio.
+  
+  - Os guias passam a trazer o que faltava: o cliente da SVC a partir do PFX, os campos de `gEstornoCred`, um exemplo de mistura de biocombustível, o adaptador em SQLite e o que chega em `aoAlertar`. Também corrigem nomes errados (`fechar()`, `ocorrencias`, `procEvento`).
+  - `@sinete/nfe`: o erro de UF ausente diz onde informá-la no emissor. A documentação de `responderTransferenciaSucessao` avisa que a numeração do evento é comum às sucessoras.
+  - `@sinete/sefaz-sim`: no fim da fila, a distribuição da NFS-e devolve o `TipoConsulta` do acesso usado, e não sempre `InscricaoCertificado`.
+- 63efd5d: Tabelas do IBS e da CBS no IT 2025.002 v1.71 (cClassTrib, 30/10/2026) e v1.70 (cCredPres), com a Calculadora offline da RFB V0074 (26/11/2026) no lugar da V0059.
+  
+  - Nove cClassTrib novos: 000006, 200055, 200056, 400003, 400004, 550026, 550027, 550028 e 550029.
+  - Documentos em que o código pode ser usado: 410022, 410023, 410024 e 410025 passam a valer na NF-e. 200001 sai do CT-e OS, 550021 sai da Duimp, e 410028 e 410034 deixam de valer em qualquer documento. 410003, 410037 e 410999 entram na DIR, e 200012 e 200033 saem.
+  - 410014 não permite mais `gCredPresOper`. Os `cCredPres` 01 e 03 não se apropriam mais pela nota, só por evento.
+  - NFS-e: a troca de vínculos NBS x cClassTrib x indicador de operação que a V0059 marcava para 03/11/2026 passa para 07/12/2026. Entre 03/11 e 06/12/2026 valem os vínculos de antes. Dos vínculos novos, 3.084 só mudaram de data ou não mudaram, 112 saíram e 196 entraram (a maioria troca o indicador 020201 pelo 020202 na redução de 200045 e 200046).
+  - Campos novos: `tpDoacao` no cClassTrib (se o `indDoacao` é vedado, obrigatório ou só da doação tributada), e `exigeDeclaracaoDePagamento` e `modelos` no `cCredPres`.
+  - A Calculadora V0074 é distribuída com vigências antecipadas para teste. O dataset usa as datas legais, reconstruídas das migrações que a própria RFB publica.
+- 22273c8: Tabela cClassTrib do IT 2025.002 v1.80, de 23/12/2026. A SEFAZ tem até 04/01/2027 para pô-la em produção.
+  
+  - **Nove códigos novos, que as versões anteriores recusam com `cclasstrib_inexistente`:** 200057, 200058 e 200059 (automóvel para pessoa com deficiência ou com transtorno do espectro autista), 410038 (incorporação ao ativo imobilizado), 410039 (extração de bem mineral), 550030 e 550031 (permanência temporária), 820010 (contranota da compra de produtor rural contribuinte) e 510002 (só Duimp). Os oito primeiros valem na NF-e, e nenhum na NFC-e.
+  - **Documentos em que o código pode ser usado:** 550024 e 550025 passam a valer na NF-e, e 410029 na NFCom. Depois de 04/01/2027, 200015 sai da NFC-e, 200032 sai da DIR e 515001 sai da Duimp.
+  - **Quem vende automóvel com o 200015 para pessoa com deficiência** passa a usar um dos códigos novos. O 200015 ficou só com os motoristas profissionais (LC 214/2025, art. 149, I). `porAtores` já filtra assim: depois de 04/01/2027, o ator 19 recebe os três códigos novos, e não o 200015. A devolução de uma venda anterior continua com o 200015 da nota de origem, também em `determinar`.
+  - **Limite:** a Calculadora da RFB ainda não tem os nove códigos. O cálculo deles segue o de um código semelhante, da mesma CST, e o registro cita só o IT em `fontes`.
+- 009ab9a: **Importação de quem emite sem IE pode levar ICMS.** A NT 2026.007 v1.12, publicada em 23/12/2026, abre a exceção na regra N01-10 para CFOP iniciado por 3. A montagem recusava essa nota com a 161 antes de assinar. Agora ela segue a data de cada ambiente: 11/01/2027 em homologação e 18/01/2027 em produção. Antes disso a ocorrência continua, porque a SEFAZ também recusa. O ICMS interestadual (`icmsUfDest`) segue vedado, menos na devolução e na nota de crédito de retorno.
+- ed36047: Acre e Bahia desligaram a inutilização em 11/11/2026 (NT 2023.002 v1.02). A partir dessa data, `inutilizar()` nessas UFs lança `servico_nao_oferecido` antes de enviar, em vez de receber 998 ou HTTP 404. `inutilizacaoEncerrada(uf, ambiente)`, do `@sinete/transport`, traz a data e a fonte.
+  
+  Em São Paulo o pedido continua sendo enviado, e quem responde é a SEFAZ. A obrigação de inutilizar acabou em 01/11/2026 (Ajustes SINIEF 38/2026 e 40/2026), e a SEFAZ-SP orienta seguir com o número seguinte, sem pedido. A nota técnica marca o fim do serviço para 11/11/2026, mas a [SEFAZ-SP](https://portal.fazenda.sp.gov.br/servicos/nfe) avisa que ele segue disponível até março de 2027.
+- bcbf33e: O log do envio com lote recebido (`nfe.autorizacao` com `cStat` 103) traz o `nRec`, e o da consulta do recibo (`nfe.recibo`) traz a `chNFe`. Assim dá para registrar que a nota passou por recibo também quando ela sai autorizada, denegada ou recusada.
+- ac2a3a7: Regras de validação e catálogo de rejeições na NT 2025.002 v1.61.
+  
+  **`@sinete/ibs-cbs/validar`**, que a montagem da NF-e também usa (`ibscbs_regra_nt`):
+  
+  - Regras novas: B25.1-30 (nota de débito 03 e 08 bloqueada), UB122-12 (`cCredPres` que não se apropria pela nota) e, a partir de 29/03/2027 em homologação e 26/04/2027 em produção, UB18-20, UB37-20, UB122-20, UB122-30 e UB122-40.
+  - Regras com texto novo, que vale pela data de emissão: UB13-30, UB14-70, UB18-10, UB26-10, UB37-10, UB45-10, UB56-10, UB56-20, UB62-10, UB64-10, UB106-30, UB106-31 e UB120-20. A devolução da CBS (`gDevTrib`) passa a ser recusada também na NF-e. Em homologação, a emissão de 2026 aceita as alíquotas de 2027.
+  - UB62a-10, UB63-10 e W35-10 saíram da NT e deixam de ser avaliadas na data em que saíram. `Ativacao` ganha `fim`.
+  - A UB12-10 não exige mais o grupo IBSCBS do MEI (CRT 4) a partir de 04/01/2027: a NT 2026.005 diz que o MEI não deve informar o grupo.
+  - `DocumentoDasRegras` ganha `tpRegimeIBSCBS` e `ISUFEmit`, opcionais. A exceção da Suframa na UB120-20 vale para o documento passado a `validar`: o motor ainda recusa crédito presumido em cClassTrib que o veda. `ContextoDaRegra`, que só importa a quem escreve regra própria, ganha `ambiente`.
+  
+  **`@sinete/nfe`**: a montagem passa às regras o `tpRegimeIBSCBS` e o `ISUFEmit` do emitente. Com o regime, a nota da empresa do Simples Nacional que optou pelo regime regular é conferida como a das outras. A regra do tipo de nota de débito (B25.1-30) aponta `tpNFDebito`, e não os totais.
+  
+  **`@sinete/rejeicoes`**: 155 códigos novos, das NT 2025.002 v1.61, 2026.005, 2026.006, 2026.008, 2026.011 e 2023.002 v1.02, e mensagens atualizadas. Os códigos cujas regras a NT removeu ficam no catálogo, com o campo novo `revogacao`.
+  
+  **`@sinete/emissor`**: a barreira da recusa repetida reconhece os códigos novos que dependem de data ou de chave.
+  
+  **`@sinete/ibs-cbs/determinar`**: na nota de débito de perda em estoque (07), o 410029 passa a ser candidato ao lado do 410030.
+- 3cdc59d: Acertos na NT 2025.002 v1.61.
+  
+  - `validar` com `ignorarAtivacao: true` não cobra mais o grupo `IBSCBS` do MEI (UB12-10). O MEI não informa o grupo (NT 2026.005 v1.01, item 2.3).
+  - `calcular` aceita `estornoDeCredito` com o cClassTrib 410029 na nota de débito de perda em estoque, com o campo novo `tpNFDebito: '07'` na operação (em `calcular` e em `paraClassificado`). A UB116-10 só o veda nessa nota a partir de 22/03/2027.
+  - `montarNfe` recusa a nota de débito 03 e 08 (B25.1-30, rejeição 1289) também quando os itens trazem o grupo `IBSCBS` pronto. Antes, a regra só rodava com item classificado para a calculadora.
+- 90527eb: NFC-e com IBS e CBS somados no total (a partir de 01/03/2027, ou de 01/01/2027 com `regimeDaVirada: '2027'`): pagamento, troco e `pagamentoIgualTotal` passam a usar o `vNFTot`, que soma IBS, CBS e IS (NT 2025.002 v1.61, YA03-10, YA03-20 e YA09-10). Com o `vNF`, a SEFAZ recusaria a nota com 865 ou 869. Antes disso os dois totais são iguais e nada muda. Na NF-e, só `pagamentoIgualTotal` muda.
+- 6a60a61: - `@sinete/ibs-cbs`: a data da perda em estoque (`dPerda`) anterior a 2027 deixa de ser recusada no cálculo. Quem a recusa é a regra UB118a-30, só a partir da data dela (22/02/2027 em homologação e 22/03/2027 em produção).
+  - `@sinete/rejeicoes`: `regras[].campo` aponta o dado que falta nas rejeições 864, 930, 932 e 1005.
+  - `@sinete/nfe`: a documentação da calculadora própria lista os campos novos do pedido, que ela precisa aplicar.
+- fe7c2e7: A nota de débito de perda em estoque (07) que só estorna ICMS, com o cClassTrib 410029, sai sem o grupo `gEstornoCred`.
+  
+  A NT 2025.002 v1.60 deixou de exigir o grupo em toda nota 07 (UB116-20, rejeição 1173), em produção desde 14/12/2026. O sinete ainda exigia e recusava essa nota antes de enviar. O 410030 continua exigindo o grupo, pela tabela oficial.
+  
+  Quem informa `gEstornoCred` com o 410029 precisa tirar até 21/03/2027. A partir de 22/03/2027 (22/02 em homologação) a SEFAZ recusa com 1172 (UB116-10), e o `montarNfe` recusa antes.
+- 8b03535: Documentação do preço a partir de 2027: `vUnCom` e `vProd` vão sem IBS, CBS e IS, que o montador soma no `vItem` e no `vNFTot` (NT 2026.008 v1.02): o IS desde 01/01/2027, e IBS e CBS desde 01/03/2027 no regime padrão da virada ou desde 01/01/2027 no regime `'2027'`. O guia traz um exemplo com números e avisa que o `vBC` do ICMS calculado pelo sinete não inclui IBS e CBS, embora os fiscos de São Paulo e do Paraná entendam que eles entram a partir de 2027. Quem precisa incluí-los usa a opção `ibsCbsNaBaseDoIcms`, também desta versão, na operação própria, ou informa o `vBC`, já reduzido, e o `vBCST`. A mensagem de `ibscbs_base_ausente` não fala mais em regra por publicar: a NT 2026.008 removeu a UB16-10. Nenhum cálculo muda.
+- 3ed7157: **Simples Nacional sem o regime regular: o grupo do IBS e da CBS só é cobrado a partir de 01/03/2027.** O `validar` do `@sinete/ibs-cbs` acusava a falta do grupo (UB12-10, rejeição 1115) desde 04/01/2027 para CRT 1 e 2. Essa data vinha do cronograma antigo da NT 2025.002, foi riscada na v1.51 e já estava superada: o Ato Conjunto RFB/CGIBS nº 7, de novembro, pôs a obrigação do Simples Nacional na NF-e em 01/03/2027. O Ato nº 27, de 22/12/2026, manteve a data e a restringiu a quem não optou pelo regime regular.
+  
+  - **Quem optou pelo regime regular** informa `tpRegimeIBSCBS: '1'`, e a falta do grupo é acusada desde 01/01/2027. O CRT não diz isso: sem o campo, a empresa é tratada como não optante.
+  - **A rejeição da SEFAZ é outra coisa.** Na NT v1.61, a 1115 é implementação futura em produção, sem data. O ato não muda a NT, e a SEFAZ pode ligar a rejeição quando publicar uma data.
+  - **A montagem continua sem acusar a falta.** O `montarNfe` e o emissor não chamam essa regra para o item sem `ibsCbs`. Só o `validar` chamado por você a confere.
+  - **`Ativacao` ganhou `regimeRegular`,** opcional: diz se a data vale para quem optou pelo regime regular ou para quem não optou. A UB12-10 traz as duas no `REGRAS`, e o relatório a lista em `inativas` antes da data.
+  - **As regras de alíquota são outras** (1026, 1036 e 1037). Elas olham o ano da emissão, e não a data da obrigação: quem informa o grupo em 2027 com a alíquota de 2026 pode ser recusado desde 01/01/2027.
+  - Nada muda para o regime normal (CRT 3) nem para o MEI.
+  
+  **Atenção, Simples sem o regime regular e MEI: não use `classificacao` a partir de 01/03/2027.** O sinete ainda não olha o `CRT` para escolher os grupos. Com `classificacao`, a nota do CRT 1, do 2 e do MEI sai com a tributação comum: na alíquota geral, 10,5% da base a mais no `vNFTot` (10,4% de CBS, LC 214/2025, art. 347, e Resolução do Senado nº 61/2026, e 0,1% de IBS, art. 344). Nada avisa, e a SEFAZ pode autorizar. No `regimeDaVirada: '2027'`, isso começa em 01/01/2027.
+  
+  - **O que fazer:** no CRT 1 e no 2, informe o grupo pronto em `ibsCbs.grupo`, com o `gTribSN` (NT 2026.005, item 2.3). No MEI, não informe `ibsCbs`. Os exemplos estão no guia, em `como-fazer/ibs-cbs.md`, na seção do Simples Nacional.
+  - **A versão seguinte resolve.**
+- 09e4ea9: **Suba os pacotes juntos:** quem usa o `sinete` e também importa `@sinete/nfe` ou outro `@sinete/*` direto deve atualizar todos na mesma instalação. Com o `sinete` novo e o `@sinete/nfe` antigo, o projeto fica com duas cópias do `@sinete/nfe`, e a compilação falha porque o `DadosNfe` de uma não serve na outra.
+- 290b6c0: Mensagens e comentários citam as versões atuais do Manual do DANFE NFC-e (6.1) e da NT SE/CGNFS-e 008/2026 (v1.03.01), com os mesmos itens. O exemplo do emissor no README do `@sinete/sefaz-sim` volta a compilar quando `decididas` é um `Map`.
+- Updated dependencies [4a3c541]
+- Updated dependencies [9ae4365]
+- Updated dependencies [9462cdc]
+- Updated dependencies [2aa87af]
+- Updated dependencies [e2a23a2]
+- Updated dependencies [a18c71a]
+- Updated dependencies [a294ab4]
+- Updated dependencies [c9dac89]
+- Updated dependencies [1882d8a]
+- Updated dependencies [065f267]
+- Updated dependencies [63efd5d]
+- Updated dependencies [22273c8]
+- Updated dependencies [e9ff599]
+- Updated dependencies [ed36047]
+- Updated dependencies [249c723]
+- Updated dependencies [3c981e2]
+- Updated dependencies [7d87b62]
+- Updated dependencies [d1e0b4f]
+- Updated dependencies [d6e0c4b]
+- Updated dependencies [4de919d]
+- Updated dependencies [ac2a3a7]
+- Updated dependencies [3cdc59d]
+- Updated dependencies [6a60a61]
+- Updated dependencies [4260590]
+- Updated dependencies [fe7c2e7]
+- Updated dependencies [8b03535]
+- Updated dependencies [8e0d564]
+- Updated dependencies [7e846e2]
+- Updated dependencies [d73e8b9]
+- Updated dependencies [7b830b6]
+- Updated dependencies [883424a]
+- Updated dependencies [c8de048]
+- Updated dependencies [656075e]
+- Updated dependencies [c87a9b7]
+- Updated dependencies [3ed7157]
+- Updated dependencies [35d0c9b]
+- Updated dependencies [4e9e651]
+- Updated dependencies [290b6c0]
+  - @sinete/ibs-cbs@0.3.0
+  - @sinete/validators@0.3.1
+  - @sinete/core@0.4.0
+  - @sinete/schemas@0.4.0
+  - @sinete/transport@0.5.0
+  - @sinete/ibs-cbs-dados@2026.12.1
+  - @sinete/rejeicoes@0.5.0
+
 ## 0.6.2
 
 ### Patch Changes

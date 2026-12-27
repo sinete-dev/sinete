@@ -85,9 +85,9 @@ export interface DescricaoDaRegra {
   /** Descrição curta do que a regra confere. */
   readonly titulo: string;
   readonly modelos: readonly Modelo[];
-  /** Uma ou mais janelas: a primeira que casar com o CRT vale. */
+  /** Uma ou mais janelas: a primeira que casar com o CRT e com o regime do emitente vale. */
   readonly ativacao: readonly Ativacao[];
-  /** `NT 2025.002 v1.61, UB35-10`. */
+  /** `NT 2025.002 v1.62, UB35-10`. */
   readonly fonte: string;
   /** Interpretação adotada onde o texto da NT não fecha a questão. */
   readonly nota?: string;
@@ -109,10 +109,18 @@ export interface NaoImplementada {
 }
 
 export interface RelatorioDeValidacao {
+  /** O que a nota descumpre no regime escolhido para 01/01 a 28/02/2027 (`regimeDaVirada`). */
   readonly violacoes: readonly Violacao[];
-  /** Regras avaliadas (ativas na data, no ambiente, no modelo e no CRT). */
+  /**
+   * O que a SEFAZ recusaria pelo texto publicado da NT numa nota de 01/01 a 28/02/2027 calculada nos regimes `'2026'` e
+   * `'misto'`. Na emissão até 28/02/2027, a v1.62 aceita também as alíquotas de 2026, e sobra a forma da CBS do
+   * combustível em homologação (UB95a-20 e UB100-10). Na emissão a partir de 01/03/2027, valem só as de 2027.
+   * Vazio fora do período e nos regimes `'2027-sem-soma'` e `'2027'`.
+   */
+  readonly recusasPelaNt: readonly Violacao[];
+  /** Regras avaliadas (ativas na data, no ambiente, no modelo, no CRT e no regime do emitente). */
   readonly avaliadas: readonly string[];
-  /** Regras fora da vigência de implantação na data de emissão, ou de outro modelo ou CRT. */
+  /** Regras fora da vigência de implantação na data de emissão, ou de outro modelo, CRT ou regime. */
   readonly inativas: readonly string[];
   /** Data civil de emissão usada para a implantação e para as regras que dependem do ano de emissão. */
   readonly dataDaEmissao: DataIso;

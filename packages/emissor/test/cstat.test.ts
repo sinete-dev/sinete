@@ -32,50 +32,27 @@ describe('manterImpresso', () => {
   const mantem = (tipo: 'nfe' | 'mdfe', tpEmis: string, cStat: string): boolean =>
     manterImpresso(tipo, recusado(tpEmis, cStat)).tipo === 'pendente';
 
-  test('só o tpEmis que imprime antes da autorização, e só a recusa do serviço', () => {
+  const mantidos = (tipo: 'nfe' | 'mdfe', tpEmis: string): string[] =>
+    Array.from({ length: 1400 }, (_, i) => String(i)).filter((x) => mantem(tipo, tpEmis, x));
+
+  test('só o tpEmis que se imprime sem a autorização', () => {
     const tp = ['1', '2', '3', '4', '5', '6', '7', '9'];
     expect(tp.filter((x) => mantem('nfe', x, '108'))).toEqual(['2', '4', '5', '9']);
     expect(tp.filter((x) => mantem('mdfe', x, '108'))).toEqual(['2']);
-    const mantidos = (tipo: 'nfe' | 'mdfe', tpEmis: string): string[] =>
-      Array.from({ length: 1400 }, (_, i) => String(i)).filter((x) => mantem(tipo, tpEmis, x));
+  });
+
+  test('formulário de segurança e EPEC, com o papel já na rua: a recusa que o mesmo XML pode vencer', () => {
     // Fica de fora o que a pessoa resolve corrigindo o documento: 230 (IE não cadastrada), 267 (referenciada
     // inexistente), 291 (certificado da assinatura vencido), 704 (emissão atrasada).
     const transmissao = ['280', '281', '282', '283', '284', '285', '286', '296'];
-    expect(mantidos('nfe', '9')).toEqual([
-      '108',
-      '109',
-      '114',
-      '179',
-      '203',
-      ...transmissao,
-      '410',
-      '468',
-      '558',
-      '656',
-      '703',
-      '781',
-      '999',
-    ]);
+    const lista = ['108', '109', '114', '179', '203', ...transmissao, '410', '468', '558', '656', '703', '781', '999'];
+    for (const tpEmis of ['2', '4', '5']) expect(mantidos('nfe', tpEmis)).toEqual(lista);
+  });
+
+  test('NFC-e e MDF-e off-line, que ainda não se imprimiram: só a recusa que não julga o documento', () => {
+    expect(mantidos('nfe', '9')).toEqual(['108', '109', '656', '999']);
     // No MDF-e o consumo indevido é o 678; o 656 é recusa do documento.
-    expect(mantidos('mdfe', '2')).toEqual([
-      '108',
-      '109',
-      '203',
-      '212',
-      '244',
-      ...transmissao,
-      '462',
-      '528',
-      '611',
-      '655',
-      '662',
-      '671',
-      '675',
-      '678',
-      '686',
-      '712',
-      '999',
-    ]);
+    expect(mantidos('mdfe', '2')).toEqual(['108', '109', '678', '999']);
   });
 
   test('a pendência leva o cStat, o xMotivo e o bruto, sem a dica', () => {

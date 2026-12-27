@@ -71,6 +71,8 @@ const d = await emissor.substituir('servico-9-v2', {
 
 A DPS leva a classificação do IBS (Imposto sobre Bens e Serviços) e da CBS (Contribuição sobre Bens e Serviços) no grupo `ibsCbs`. Os valores dos tributos são calculados pela Sefin e vêm na NFS-e, conforme a Nota Técnica SE/CGNFS-e 004. Veja [IBS e CBS](ibs-cbs.md).
 
+**Até 28/02/2027, cobre pelo `vLiq`, e não pelo `vTotNF`.** Em janeiro e fevereiro de 2027, IBS e CBS são destacados como teste, sem incidência nem recolhimento ([comunicado conjunto do Comitê Gestor do IBS e da Receita Federal, 23/12/2026](https://www.gov.br/fazenda/pt-br/canais_atendimento/imprensa/notas-conjuntas/comite-gestor-do-IBS-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria)). A regra publicada da Sefin, anterior ao comunicado, soma os dois no `vTotNF` desde 01/01/2027 (E1555), e o DANFSe mostra esse total em destaque, como "Valor Líquido da NFS-e + IBS/CBS". Quem cobrar por ele cobra um imposto que ainda não incide: até 1.105,00 num serviço de 1.000,00. O `vLiq` é o serviço menos descontos e retenções, sem IBS e CBS. O `regimeDaVirada` da NF-e não muda a NFS-e, porque quem calcula é a Sefin.
+
 **A DPS sem o grupo pode ser recusada.** A regra E0855 do Anexo I exige o grupo na competência (`dCompet`) a partir de 01/10/2026. Ela está na planilha do leiaute 1.02 e, no 1.01, só na da produção restrita. Quando a regra se aplica e `ibsCbs` falta, a montagem não recusa: `avisos` traz `ibs_cbs_ausente`, e o emissor o escreve no log.
 
 **A regra e a lei não têm as mesmas datas:**

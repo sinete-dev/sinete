@@ -141,12 +141,18 @@ function factsOf(nfe: ElementoXml): { facts: FatosNfe; inf: ElementoXml } {
     const icms = at(det, 'imposto/ICMS')?.filhos.find((f): f is ElementoXml => f.tipo === 'elemento');
     const cst = text(icms, 'CST');
     const anp = text(det, 'prod/comb/cProdANP');
+    const qBCReten = text(icms, 'qBCMonoReten');
     return {
       CFOP: req(det, 'prod/CFOP'),
       NCM: req(det, 'prod/NCM'),
       ...(cst === undefined ? {} : { CST: cst }),
       veicProd: at(det, 'prod/veicProd') !== undefined,
       ...(anp === undefined ? {} : { cProdANP: anp }),
+      ...(icms === undefined || qBCReten === undefined
+        ? {}
+        : {
+            retencaoMono: { qBC: qBCReten, adRem: req(icms, 'adRemICMSReten'), valor: req(icms, 'vICMSMonoReten') },
+          }),
     };
   });
   const tpNFCredito = text(ide, 'tpNFCredito');

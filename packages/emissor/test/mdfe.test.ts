@@ -209,7 +209,7 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
       });
       c.sim.definirParalisacaoMdfe(cStat);
       const d = await c.emissor.emitir('mdfe-6', cargaPropria({ nMDF: 6 }));
-      expect(d).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat });
+      expect(d).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat, podeImprimir: true });
       const gravado = await c.store.ler('mdfe', 'mdfe-6');
       if (gravado === undefined) throw new Error('os bytes foram descartados');
       expect(gravado.id).toBe(d.id);
@@ -227,12 +227,14 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     });
   }
 
-  test('off-line com o MDF-e anterior da placa aberto (611): fica pendente, e autoriza depois do encerramento', async () => {
+  test('off-line que caiu, com o MDF-e anterior da placa aberto (611): fica pendente, e autoriza depois do encerramento', async () => {
     const c = await cenario();
     const anterior = autorizado(await c.emissor.emitir('mdfe-8', cargaPropria({ nMDF: 8 })));
     const offline = { mdfe: cargaPropria({ nMDF: 9 }), montagem: { tpEmis: '2' as const } };
+    // A primeira tentativa fica sem resposta: a recusa que vem depois não diz o que houve com ela.
+    c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'MDFeRecepcaoSinc', vezes: 1 });
     const d = await c.emissor.emitir('mdfe-9', offline);
-    expect(d).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat: '611' });
+    expect(d).toMatchObject({ tipo: 'pendente', motivo: 'consulta-indefinida', cStat: '611', podeImprimir: false });
     // O que o guia da retomada ensina: o desfecho de cada tentativa aparece no usarEmissor, para avisar, e ela continua.
     const emissor: EmissorRetomavel = c.emissor;
     const avisados: string[] = [];
@@ -284,6 +286,7 @@ describe('criarEmissorMdfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
         return d;
       };
       const offline = { mdfe: cargaPropria({ nMDF: 11 }), montagem: { tpEmis: '2' as const } };
+      c.sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'MDFeRecepcaoSinc', vezes: 1 });
       conta(await c.emissor.emitir('mdfe-11', offline));
       const noDia: number[] = [];
       // O job de um integrador, a cada 15 minutos.

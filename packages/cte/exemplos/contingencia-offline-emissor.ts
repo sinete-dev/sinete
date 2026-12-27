@@ -27,7 +27,7 @@ const entrada: DadosCte = {
 sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'CTeRecepcaoSincV4' });
 sim.injetarFalha({ tipo: 'derrubar', fase: 'antes' }, { servico: 'CTeConsultaV4' });
 const d = await emissor.emitir('viagem-22', entrada);
-if (d.tipo !== 'pendente') throw new Error(`a SEFAZ respondeu: ${d.tipo}`);
+if (d.tipo !== 'pendente' || !d.podeImprimir) throw new Error(`não imprima: ${d.tipo}`);
 
 const gravado = await store.ler('cte' as never, 'viagem-22'); // o tipo TipoDocumento ainda não inclui 'cte'
 if (gravado === undefined) throw new Error('nada gravado');

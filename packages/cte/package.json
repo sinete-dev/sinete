@@ -80,7 +80,7 @@
     "@sinete/da": "workspace:^",
     "@sinete/emissor": "workspace:^",
     "@sinete/ibs-cbs": "workspace:^",
-    "@sinete/ibs-cbs-dados": "workspace:>=2026.12.0",
+    "@sinete/ibs-cbs-dados": "workspace:>=2026.12.1",
     "@sinete/mdfe": "workspace:^",
     "@sinete/rejeicoes": "workspace:^",
     "@sinete/schemas": "workspace:^",

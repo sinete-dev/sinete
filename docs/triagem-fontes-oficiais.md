@@ -6,6 +6,18 @@ Uma seção por data, a mais recente primeiro. O teste do vigia (`tools/fontes-o
 
 Classes: **A** ativa em homologação (ou NT final com tudo publicado), vira trabalho agora; **B** com data futura, vira trabalho na data; **C** publicada sem data ou sem schema, espera; **D** não pede mudança no sinete.
 
+## 24/12/2026
+
+| Publicação | Tema | Classe | Homologação | Produção | O que o sinete faz |
+|---|---|---|---|---|---|
+| NT 2025.002 v1.62 | Adiamento da reforma para 01/03/2027 | A | imediato | imediato. UB95a-20 e UB100-10 em 01/03/2027 | Aceita as alíquotas de 2026 e de 2027 na emissão até 28/02/2027 (UB18-10, UB37-10 e UB56-20). Na venda à União, a CBS só leva a soma do IBS na emissão a partir de 01/03/2027. A B25-80 deixa o débito 06 levar PIS e Cofins até 28/02/2027: só catálogo, porque a montagem não confere essa regra |
+| NT 2026.011 v1.01 | Eventos da reforma tributária | D | imediato | imediato | A P23-10 inclui o 110300 entre os eventos que o 110001 cancela. A 2P21-70 (1361) passa a olhar março de 2027: só catálogo, porque o sinete não registra o 211122 |
+| IT 2026.002 v2.00 | Tabela de alíquotas da CBS | D | não se aplica | 01/01/2027 | Confirma a CBS de 10,4% em 2027, que o sinete já usa pela Resolução nº 61/2026 do Senado |
+| IT 2026.005 v1.00 | Tabela do redutor de compras governamentais da CBS | D | não se aplica | 01/01/2027 | Confirma o redutor de 39,7% em 2027, que o sinete já usa pela mesma Resolução |
+| IT 2027.001 v1.00 | Código de ajuste da NF3e, NFCom, NFAg e NFGas | D | até 28/12/2026 | 01/01/2027 | Nada: o sinete não emite esses documentos |
+
+As outras publicações que o vigia lista nesta data (NT 2026.012, NT 2026.007 v1.12, IT 2025.002 v1.80 e os guias da NFS-e) ficam para a triagem delas, e por isso não entraram no `estado.json`.
+
 ## 22/12/2026 (issue #78)
 
 Datas como o documento as dá, no histórico ou cronograma dele. Os Atos Técnicos Conjuntos RFB/CGIBS 10, 13, 14 e 16/2026 aprovam as versões que valem hoje.

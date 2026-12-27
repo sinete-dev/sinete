@@ -1,5 +1,98 @@
 # @sinete/mdfe
 
+## 0.7.0
+
+### Minor Changes
+
+- 215a512: **Mudança que pede atenção: mais respostas passam de `recusado` a consulta da chave.** Decida pelo desfecho (`tipo`), nunca pelo `cStat`. Uma varredura de todos os caminhos que apagam o XML guardado achou mais cinco perdas:
+  
+  - **NF-e e NFC-e: 635 (nota já transmitida, aguardando processamento), 205 (já denegada) e 218 (já cancelada).** Eram `recusado`, com o XML apagado. Agora o emissor consulta a chave, e o desfecho é o dela. Se a consulta não mostra a nota, `pendente`, com o código.
+  - **MDF-e: 218 (já cancelado) e 609 (já encerrado).** O mesmo.
+  - **NF-e, NFC-e e MDF-e: resposta de lote processado ou de documento autorizado sem o protocolo.** `autorizar` do `@sinete/nfe` e do `@sinete/mdfe` devolvia `recusado` com 104 ou 100, e a consulta do recibo, com 100. Agora os três lançam `ErroRespostaInvalida` (`resposta_invalida`). O emissor trata como envio sem resposta.
+  - **NFS-e: E0008 (relógio adiantado) E1200 a E1209 e E0715 (certificados, inclusive LCR fora do ar) e E0046 (a nota substituída já cancelada, talvez pelo primeiro envio) no reenvio depois de um envio sem resposta.** Era `recusado`. Agora é `pendente`, porque o primeiro envio ainda pode gerar a nota.
+  - **NF-e em SVC: 114 na consulta do recibo, no reenvio depois de um envio sem resposta ou de a SEFAZ dizer que já tem a nota, e na retomada.** Era `recusado`. Agora é `pendente`, sem prazo: o envio anterior ainda pode valer. **O custo:** com a SVC desligada, o número fica preso, e `emitir` com a mesma `ref` ignora a entrada corrigida. O emissor não o libera: o caso vai para o atendimento, como diz o guia da retomada. O mesmo vale para a E0046 na NFS-e. O 114 na primeira resposta continua `recusado` e libera o número.
+  - **`aviso.motivo` da retomada ganha `reenvio-recusado`**, para esses dois casos.
+  - **NFS-e com mais de um erro na resposta.** O emissor só olhava o primeiro. Agora a E0014, a E0802, a E0840 e os códigos que seguram o reenvio valem em qualquer posição.
+  
+  No cancelamento da NFS-e, a E0802 (o id do evento já existe) agora leva à consulta, como a E0840. Se a consulta ainda não mostra o cancelamento, o desfecho é `pendente`.
+  
+  ```ts
+  // Quem chama o cliente direto, sem o emissor
+  try {
+    const r = await cliente.autorizar(xml);
+  } catch (e) {
+    // Antes, o 104 sem protocolo chegava como recusado. Agora cai aqui: consulte a chave com os mesmos bytes.
+    const res = await resolverEnvioSemResposta(cliente, xml);
+  }
+  ```
+  - **O alerta `999-repetido` sai mesmo depois do alerta comum.** O `aoAlertar` pode ser chamado duas vezes para a mesma gravação: a comum, numa queda, e a do número preso, uma vez só. A marca de que o aviso já saiu fica na memória de recusas (`registrarRecusa`), num prefixo do `xMotivo` da sequência do próprio documento. Não pede coluna, método nem `ref` nova. Num store sem esses dois métodos, a marca é do processo, e um job que sobe um processo novo a cada execução repete o aviso.
+  - **`naoConsta` no desfecho `pendente`** é novo: a consulta disse que o documento não consta, e o `cStat` é o da recusa do envio.
+  - **NFC-e cancelada por substituição (110112).** `cancelar` volta a responder `recusado`, porque o cancelamento comum não existe nem vai existir. Sem isso, a mudança dos eventos desta versão o deixaria `pendente` para sempre.
+- 54d4bc6: MDF-e: alteração do pagamento do serviço de transporte (evento 110118).
+  
+  - `cliente.alterarPagamentoServico({ chave, nProt, nSeqEvento, pagamento })` confere, monta, assina e registra o pagamento de um contratante, com as mesmas regras do grupo no MDF-e.
+  - O simulador ganhou o 110118 com as regras K01 a K14 do MOC (636, 222, 218, 749 e as do pagamento).
+  
+  O passo a passo está em `docs/guia/como-fazer/mdfe-confirmacao-e-pagamento.md`.
+- 256f565: MDF-e: confirmação do serviço de transporte pelo contratante (evento 110117).
+  
+  - `cliente.confirmarServicoTransporte({ chave, nProt, nSeqEvento, contratante })` monta, assina com o certificado do contratante e registra.
+  - `recuperarEventoRegistrado` aceita `nSeqEvento` e `autor`, para achar o evento certo quando o MDF-e tem vários do mesmo tipo.
+  - O simulador ganhou o 110117 com as regras K01 a K05 do MOC (636, 222, 218, 747 e 748).
+  
+  O passo a passo está em `docs/guia/como-fazer/mdfe-confirmacao-e-pagamento.md`.
+  
+  Quem implementa a interface `ClienteMdfe` à mão, em teste por exemplo, precisa acrescentar `confirmarServicoTransporte` e `alterarPagamentoServico`.
+
+### Patch Changes
+
+- 9ae4365: A chave de CT-e e de CT-e OS autorizado na SVC-SP (`tpEmis` 8) passa a ser aceita.
+  
+  - `@sinete/validators`: o `lerChaveAcesso` recusava o `tpEmis` 8 com `chave_tpemis_invalido` em qualquer modelo. Ele passa a valer nos modelos 57 e 67, e segue recusado nos outros.
+  - `@sinete/mdfe`: o MDF-e que relaciona um CT-e desses monta, em vez de parar em `chave_invalida`.
+- 2aa87af: Documentação: nomes de API corrigidos nas páginas de erro (`respostas[id]`, `identidade`, `cadeia()`, `posicao`), estado do projeto nos README, que diziam que nada tinha ido à SEFAZ, prazos de cancelamento e cancelamento da NFC-e por substituição, e as versões das normas citadas. Nenhum comportamento muda.
+  
+  **ICMS que muda em 2027 e o sinete não calcula. Confira o seu cadastro:**
+  
+  - **Correntes de gasolina e de diesel:** entram na monofasia do ICMS em 01/03/2027 (Convênios ICMS 129/26 e 130/26).
+  - **Faturamento direto de veículos:** percentuais novos da base do ICMS para as mercadorias do Anexo XXIV do Convênio ICMS 142/18 desde 01/01/2027 (Convênio ICMS 167/26).
+- 065f267: `semRespostaDaSefaz(status, corpo)` diz se um HTTP 502, 503 ou 504 veio só do balanceador, sem rastro da SEFAZ. Nos clientes da NF-e e do MDF-e, o `resposta_invalida` traz a resposta em `detalhes.semRespostaDaSefaz`. O emissor usa isso no `podeImprimir`.
+- 67f4bcc: `pagamentoOperacao` avisa no logger (`mdfe.campo_fora_do_evento`) quando recebe `indAltoDesemp`. O leiaute do evento 110116 não tem o campo, e o pacote o deixava de fora sem dizer.
+- de57e53: MDF-e: o pagamento da operação (110116) compara as parcelas com a emissão do MDF-e, como manda a K13 do MOC, e não mais com o dia do evento.
+  
+  - O cliente recusava antes do envio uma parcela já vencida que a SEFAZ aceita. `pagamentoOperacao` aceita `dataEmissao`, e sem ela confere só o mês da chave.
+  - O simulador segue a mesma regra, e responde 218 e 609 com o protocolo e a data do cancelamento ou do encerramento.
+- Updated dependencies [9ae4365]
+- Updated dependencies [2aa87af]
+- Updated dependencies [e2a23a2]
+- Updated dependencies [a18c71a]
+- Updated dependencies [a294ab4]
+- Updated dependencies [c9dac89]
+- Updated dependencies [1882d8a]
+- Updated dependencies [065f267]
+- Updated dependencies [ed36047]
+- Updated dependencies [d1e0b4f]
+- Updated dependencies [d6e0c4b]
+- Updated dependencies [4de919d]
+- Updated dependencies [ac2a3a7]
+- Updated dependencies [6a60a61]
+- Updated dependencies [4260590]
+- Updated dependencies [8e0d564]
+- Updated dependencies [7e846e2]
+- Updated dependencies [d73e8b9]
+- Updated dependencies [7b830b6]
+- Updated dependencies [883424a]
+- Updated dependencies [c8de048]
+- Updated dependencies [656075e]
+- Updated dependencies [c87a9b7]
+- Updated dependencies [4e9e651]
+- Updated dependencies [290b6c0]
+  - @sinete/validators@0.3.1
+  - @sinete/core@0.4.0
+  - @sinete/schemas@0.4.0
+  - @sinete/transport@0.5.0
+  - @sinete/rejeicoes@0.5.0
+
 ## 0.6.0
 
 ### Minor Changes

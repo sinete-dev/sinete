@@ -35,11 +35,12 @@ const nfe = await criarEmissorNfe({ pfx, senha, ambiente: 'homologacao', store, 
 ```
 
 - **Datas.** A data do fato gerador determina os dados e as alíquotas; a data de emissão determina quais regras da NT já estão implantadas no ambiente. Os dois relógios vêm do `ContextoDeTempo`; sem fato gerador explícito, vale a data da emissão.
+- **Janeiro e fevereiro de 2027.** As alíquotas dependem do regime escolhido em `regimeDaVirada`, explicado na [seção própria](#janeiro-e-fevereiro-de-2027).
 - **Local da operação.** O sinete usa `cMunFGIBS`, o código do município do fato gerador informado na nota (campo B12a), quando consegue identificar sua unidade federativa (UF). Caso contrário, usa o destino da mercadoria: primeiro o endereço de entrega, depois o endereço do destinatário, conforme o critério de local da entrega da LC 214/2025, art. 11. Sem destino ou com destino no exterior, usa o município e a UF do emitente.
 - **Alíquota não publicada.** Uma alíquota necessária ao cálculo que não está disponível no provedor nunca vira zero: a calculadora retorna a ocorrência `ibscbs_aliquota_desconhecida`, e a nota não é montada. Para simular, ou para emitir com uma alíquota já publicada que o pacote ainda não traz, informe as alíquotas (`calculadoraIbsCbs({ aliquotas })`, com `comAliquotasInformadas` do `sinete/nfe/ibs-cbs`). A montagem não recusa por isso; a nota montada traz em `aliquotasInformadas` cada alíquota que veio de fora da tabela oficial (item, tributo, valor e motivo), e o `@sinete/emissor` registra um aviso no log. No resultado do motor de cálculo avulso, `simulado` indica o uso de alíquotas informadas.
-- **Grupo pronto.** Se outro sistema já calcula, mande o grupo do leiaute em `ibsCbs.grupo` no lugar da classificação; a calculadora não roda para esse item.
-- **Bem de capital usado.** Com `indBemMovelUsado` 2 (venda) ou 3 (revenda) no produto, informe em `classificacao.gRedBC` a redução da base já apurada. O `vBC` continua sendo a base cheia. O grupo passa a ser exigido em produção a partir de 22/03/2027.
-- **Zona Franca de Manaus e áreas de livre comércio.** `classificacao.gALCZFMCBS` zera a CBS da operação entre empresas da mesma área e informa a que valeria fora dela. O emitente precisa do `ISUFEmit`.
+- **Grupo pronto.** Se outro sistema já calcula, mande o grupo do leiaute em `ibsCbs.grupo` no lugar da classificação; a calculadora não roda para esse item. Em janeiro e fevereiro de 2027, o total segue `regimeDaVirada`, e um grupo com alíquotas que não são as dele gera a ocorrência `ibscbs_regime_divergente`.
+- **Bem de capital usado.** Com `indBemMovelUsado` 2 (venda) ou 3 (revenda) no produto, informe em `classificacao.gRedBC` a redução da base já apurada: `vRedBCIBS`, `vRedBCCBS` ou os dois. O `vBC` continua sendo a base cheia. O grupo passa a ser exigido em produção a partir de 22/03/2027.
+- **Zona Franca de Manaus e áreas de livre comércio.** `classificacao.gALCZFMCBS` zera a CBS da operação entre empresas da mesma área e informa a que valeria fora dela. O emitente precisa do `ISUFEmit`. O campo é `{ tpALCZFMCBS: '1' }`. Na operação industrial com processo na Suframa, é `{ tpALCZFMCBS: '2', nProcSuframa }`.
 - **Transição do art. 408.** `classificacao.indTransicao408: '1'` zera a CBS do fornecimento ainda tributado pelo PIS e pela Cofins.
 - **Monofasia de combustíveis (CST 620).** Informe `classificacao.gIBSCBSMono` no lugar do `vBC`. Veja a seção seguinte.
 - **Perda em estoque.** Na nota de débito 07, use a CST 410 e `vBC: '0'` (que não sai no XML). Com crédito de IBS e CBS a estornar, o `cClassTrib` é 410030, com `classificacao.gEstornoCred`: os valores estornados (`vIBSEstCred` e `vCBSEstCred`) e o dia da perda (`dPerda`, `AAAA-MM-DD`). Quando a perda só estorna ICMS, o `cClassTrib` é 410029, sem `gEstornoCred`, que a SEFAZ recusa nele a partir de 22/03/2027 (rejeição 1172).
@@ -54,14 +55,64 @@ As ocorrências do IBS/CBS voltam como as outras da montagem: `ErroDeValidacao` 
 
 A obrigação e a rejeição são coisas diferentes:
 
-- **A obrigação** vem dos Atos Conjuntos RFB/CGIBS. A empresa do Simples Nacional que **não** optou pelo regime regular do IBS e da CBS passa a informar o grupo em **01/03/2027**. A data é do Ato nº 7/2026 (§ 1º, II), e o Ato nº 27, de 22/12/2026, a restringiu a quem não é optante. A que optou não tem esse prazo: informa desde 01/01/2027, quando a opção começa a valer. O MEI (CRT 4) não informa o grupo.
+- **A obrigação** vem dos Atos Conjuntos RFB/CGIBS. A empresa do Simples Nacional que **não** optou pelo regime regular do IBS e da CBS passa a informar o grupo em **01/03/2027**. A data é do Ato nº 7/2026 (§ 1º, II), e o Ato nº 27, de 22/12/2026, a restringiu a quem não é optante. A que optou não tem esse prazo: informa desde 01/01/2027, quando a opção começa a valer. O MEI (CRT 4) não informa o grupo. O comunicado conjunto de 23/12/2026 confirma: o não optante não precisa destacar IBS e CBS até 28/02/2027.
 - **A rejeição** pela falta do grupo (UB12-10, 1115) está na NT 2025.002 v1.61 como implementação futura em produção, sem data. A data antiga do Simples, 04/01/2027, foi riscada na v1.51. O Ato nº 27 não muda a NT, e a SEFAZ pode publicar uma data para a rejeição. Acompanhe a NT.
 
 **O CRT não diz qual é o seu caso.** Ele é 1 ou 2 nos dois. Quem optou pelo regime regular informa `emitente.tpRegimeIBSCBS: '1'` (NT 2026.005). Confira a opção com o contador.
 
 **A montagem não avisa quando falta o grupo.** O `montarNfe` e o emissor calculam o grupo dos itens que trazem `ibsCbs`, e deixam passar o item sem ele (a exceção é o emitente sem IE, regra UB12-11). Quem acusa a falta (UB12-10) é o `validar` do `@sinete/ibs-cbs`, chamado por você com o documento: desde 01/01/2027 com `tpRegimeIBSCBS: '1'`, e desde 01/03/2027 sem esse campo. Se você é optante e esquece o campo, nem ele acusa antes de março.
 
-Antes da data, informar o grupo continua permitido. Quem informa passa pelas regras de alíquota (1026, 1036 e 1037), que olham o ano da emissão: na nota emitida em 2027, a alíquota de 2026 pode ser recusada desde 01/01/2027.
+**Atenção nesta versão: não use `classificacao` para o emitente fora do regime regular.** O sinete ainda não olha o `CRT` para escolher os grupos. No `CRT` 1 e no 2 sem `tpRegimeIBSCBS`, e no MEI (`CRT` 4), a `classificacao` monta a tributação comum, e o comprador paga por ela. Nada avisa, e as NTs não trazem rejeição para o grupo errado, então a SEFAZ pode autorizar a nota. A versão seguinte resolve.
+
+- **Quanto.** Na alíquota geral, 10,5% da base a mais no `vNFTot`: 10,4% de CBS e 0,1% de IBS. A CBS é a referência de 10,5% para 2027 ([Resolução do Senado nº 61/2026, art. 1º](https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html)) menos 0,1 ponto ([LC 214/2025, art. 347](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm)). O IBS é 0,05% do estado e 0,05% do município (art. 344).
+- **Desde quando.** Fato gerador a partir de 01/03/2027, ou de 01/01/2027 com `regimeDaVirada: '2027'`. Em 01/03 começam duas coisas: a obrigação de informar o grupo para quem é do Simples sem o regime regular ([Ato Conjunto RFB/CGIBS nº 4/2026, art. 1º, § 1º, na redação do nº 27](https://cgibs.gov.br/upload/arquivos/202612/23212123-ato-conjunto-rfb-cgibs-27pdf-261223-212048.pdf)) e a cobrança da CBS, pela decisão do STF na ADI 8.053.
+- **O que não está confirmado.** A decisão do STF ainda depende do referendo do Plenário, e a data da cobrança pode mudar. Situação conferida em 24/12/2026.
+
+O que informar em cada item, pela [NT 2026.005 v1.01](https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=04BIflQt1aY=), item 2.3:
+
+| Emitente | `impostos.ibsCbs` |
+| --- | --- |
+| `CRT` 1 sem o regime regular | `grupo` só com o `gTribSN`, com IBS e CBS |
+| `CRT` 2 sem o regime regular | `grupo` com o `gIBSCBS`, com a CBS zerada, e o `gTribSN`, só com a CBS |
+| MEI (`CRT` 4) | não informe |
+| `CRT` 1 ou 2 com o regime regular | `classificacao`, como no regime normal, e `tpRegimeIBSCBS: '1'` no emitente |
+
+```ts
+import type { DadosNfe } from 'sinete/nfe';
+
+type IbsCbs = NonNullable<DadosNfe['itens'][number]['impostos']['ibsCbs']>;
+
+// Os percentuais do Simples são só um exemplo. Os seus vêm da contabilidade.
+// O IBS do `crt2` é o de fatos geradores a partir de 01/03/2027.
+const crt1: IbsCbs = {
+  grupo: {
+    CST: '000',
+    cClassTrib: '000001',
+    gTribSN: { gIBSSN: { pIBSSN: '0.10', vIBSSN: '0.10' }, gCBSSN: { pCBSSN: '1.00', vCBSSN: '1.00' } },
+  },
+};
+const crt2: IbsCbs = {
+  grupo: {
+    CST: '000',
+    cClassTrib: '000001',
+    gIBSCBS: {
+      vBC: '100.00',
+      gIBSUF: { pIBSUF: '0.05', vIBSUF: '0.05' },
+      gIBSMun: { pIBSMun: '0.05', vIBSMun: '0.05' },
+      vIBS: '0.10',
+      gCBS: { pCBS: '0.00', vCBS: '0.00' },
+    },
+    gTribSN: { gCBSSN: { pCBSSN: '1.00', vCBSSN: '1.00' } },
+  },
+};
+```
+
+- **`CRT` 2 em janeiro e fevereiro de 2027.** O destaque não é obrigatório até 28/02/2027. Se você informar o grupo, o IBS dele segue o regime: 0,05% da UF e 0,05% do município no padrão, no `'2027'` e no `'misto'`, 0,1% e 0% no `'2026'`. Trocado, a montagem recusa com `ibscbs_regime_divergente`.
+- **O total.** O `gTribSN` não soma: a nota do `CRT` 1 fica com o preço da mercadoria. A do `CRT` 2 soma só o IBS, a partir de 01/03/2027, ou de 01/01/2027 no `'2027'`. Confira o `vNFTot` antes de emitir a primeira.
+- **O sinete não confere as contas do `gTribSN`.** As alíquotas efetivas e os valores são seus.
+- **Três casos seguem outra regra.** O combustível da monofasia (CST 620) não leva `gTribSN`. A devolução e o retorno por recusa repetem os grupos da nota de origem (item 2.4 da NT). Na venda à União, o `pIBSSN` é zero e o `pCBSSN` leva a soma das duas alíquotas efetivas.
+
+Antes da data, informar o grupo continua permitido. Quem informa passa pelas regras de alíquota (1026, 1036 e 1037), que olham a data da emissão: até 28/02/2027 a NT aceita as alíquotas de 2026 e as de 2027. Na nota emitida a partir de 01/03/2027, a de 2026 pode ser recusada.
 
 ## Diferimento
 
@@ -126,7 +177,7 @@ Os códigos que podem ir na nota, todos a partir de fatos geradores de 01/01/202
 - **Compra de bem usado.** Na nota de entrada, `condicional: true` no tributo leva o valor a `vCredPresCondSus`, o crédito que só se usa na revenda. A CBS aceita desde 2027 e o IBS só em 2033 (UB126-10). Até lá, a tabela exige o grupo do IBS e a regra não aceita a condição suspensiva nele. As fontes não dizem que percentual usar nesse caso, então confirme com a contabilidade. A nota de entrada com crédito fora da condição suspensiva traz o aviso `credito_presumido_a_conferir`.
 - **Devolução de mercadoria.** Nenhuma regra diz se a nota de devolução repete o crédito da origem, e o estorno tem evento próprio (211114, NT 2026.011). O sinete monta a nota como você informar, com o aviso `credito_presumido_a_conferir`.
 - **Base do ICMS.** Com `ibsCbsNaBaseDoIcms: true`, entra na base o IBS já deduzido, com o aviso `icms_com_ibs_deduzido`. Se no seu estado o valor deduzido também entra, informe o `vBC` do ICMS.
-- **Compra governamental.** A dedução é sobre o IBS que fica no item. Quando o comprador é da União, a partir de 2027 não sobra IBS, e o crédito que deduz é recusado.
+- **Compra governamental.** A dedução é sobre o IBS que fica no item. Na venda à União emitida a partir de 01/03/2027 não sobra IBS, e o crédito que deduz é recusado. Até 28/02/2027, ficam 0,05% e 0,05%, com o redutor.
 - **Zona Franca, saldo devedor.** O crédito do art. 450 sobre o saldo devedor do IBS (`gCredPresIBSZFM`) é outro grupo. Veja [Grupos já apurados](#grupos-já-apurados).
 
 ## Crédito presumido por evento
@@ -354,6 +405,8 @@ const classificacao: ClassificacaoIbsCbs = {
 | 2027 e 2028 | percentual (`gIBSMonoAdValorem`) | por unidade (`gCBSMonoAdRem`) |
 | a partir de 2029 | por unidade (`gIBSMonoAdRem`) | por unidade (`gCBSMonoAdRem`) |
 
+De 01/01 a 28/02/2027, a CBS segue o `regimeDaVirada`: por unidade no padrão e no `'2027'`, por percentual no `'2026'` e no `'misto'`. As duas regras que exigem a forma por unidade (UB95a-20 e UB100-10) só começam em produção em 01/03/2027 (NT 2025.002 v1.62). A homologação já as confere, e lá a nota montada por percentual as lista em `virada.recusasPelaNt`.
+
 - **Mistura de biocombustível (620004 e 620005).** Informe `mistura` com o percentual do produto (`pBio`) e o obrigatório (`pBioObrig`). O sinete calcula a quantidade da diferença a partir do `qTrib`. Tire o `pBioObrig` da tabela oficial (IT 2025.004) com `misturaObrigatoria(cProdANP, dia)`, de `sinete/ibs-cbs`: desde 01/08/2026, 32% na gasolina comum e 25% na premium.
   - **Grupos.** Em cada tributo vão o retido (`gMonoRet`) e a diferença (`gpBioDiferenca`), no lugar do `gMonoPadrao`. Veja o exemplo abaixo.
   - **O que é conferido.** Só o item com `comb.cProdANP` e `comb.pBio`, e com produto da tabela. O lado da mistura (acima no 620004, abaixo no 620005) já é conferido no modelo 55. A quantidade da diferença só a partir de 22/02/2027 em homologação e 22/03/2027 em produção. Antes disso, um `pBioObrig` desatualizado sai na nota sem aviso.
@@ -384,7 +437,7 @@ const comMistura: ClassificacaoIbsCbs = {
 
 ## O preço do item quando IBS e CBS somam no total
 
-Em 2026, IBS e CBS são destacados e não mudam o total. Quando passam a ser cobrados, em 2027, eles somam por fora: `vUnCom` e `vProd` vão **sem IBS, CBS e IS**, e o sinete soma os três no `vItem` e no `vNFTot`. O `vNF` continua sem eles. Quem cadastra o preço de venda já com os tributos precisa retirá-los antes de montar a nota. O sinete não tem como saber qual dos dois preços recebeu.
+Em 2026, IBS e CBS são destacados e não mudam o total. Quando passam a ser cobrados, em 01/03/2027, eles somam por fora: `vUnCom` e `vProd` vão **sem IBS, CBS e IS**, e o sinete soma os três no `vItem` e no `vNFTot`. O `vNF` continua sem eles. Quem cadastra o preço de venda já com os tributos precisa retirá-los antes de montar a nota. O sinete não tem como saber qual dos dois preços recebeu.
 
 Exemplo de um item vendido por 15,00 ao consumidor, com ICMS de 18%, CBS de 10,4% e IBS de 0,1%:
 
@@ -401,9 +454,116 @@ Exemplo de um item vendido por 15,00 ao consumidor, com ICMS de 18%, CBS de 10,4
 - **Fatura e duplicatas.** O sinete não altera a `cobranca` informada. O cliente deve o `vNFTot`, então a fatura calculada pelo `vNF` deixa IBS e CBS sem cobrar. Nenhuma regra da SEFAZ liga os dois valores: o MOC só confere a fatura contra ela mesma e contra a soma das parcelas (Y05-10, Y06-10 e Y10-10). Por isso a nota sai, com o aviso `cobranca_difere_do_total`. Com entrada, cobrança parcial ou retenção, a diferença pode estar certa.
 - **DANFE.** O documento mostra os preços já com os tributos, como o cliente os vê, e o XML continua sem eles (NT 2026.010, itens 4.8 a 4.13).
 - **`vUnComLiq` e `vProdLiq`.** São outro valor: o preço sem tributo nenhum, nem o ICMS. São opcionais por enquanto.
-- **Base do ICMS.** Sem escolha sua, o sinete a calcula sem IBS e CBS e devolve um aviso. Veja [a seção seguinte](#ibs-e-cbs-na-base-do-icms).
+- **Base do ICMS.** Sem escolha sua, o sinete a calcula sem IBS e CBS e devolve um aviso. Veja [IBS e CBS na base do ICMS](#ibs-e-cbs-na-base-do-icms).
 
 A fonte é a NT 2026.008 v1.02 (novembro de 2026): na introdução, `vProd` é o valor "desconsiderados os valores de IBS, CBS e IS", e as regras VB01-10 e VB01-20 somam `vIBS`, `vCBS` e `vIS`. A primeira versão dela dizia que `vProd` conteria os tributos. Na v1.02 esse trecho aparece riscado, mas a NT 2025.002 v1.61 ainda o repete ao transcrever as duas regras. Elas ainda não têm data para começar a valer.
+
+## Janeiro e fevereiro de 2027
+
+A nota destaca as alíquotas de 2027, e o cliente ainda não paga por elas. A cobrança começaria em 01/01/2027 (LC 214/2025), e o Supremo Tribunal Federal (STF) a adiou para 01/03/2027 na ADI 8.053 (decisão de 21/12/2026, sujeita ao referendo do Plenário). Em 23/12/2026, o Comitê Gestor do IBS e a Receita Federal publicaram um [comunicado conjunto](https://www.gov.br/fazenda/pt-br/canais_atendimento/imprensa/notas-conjuntas/comite-gestor-do-IBS-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria): desde 01/01/2027, o destaque leva CBS de 10,4% e IBS de 0,1%, com os redutores, como teste e "sem incidência ou recolhimento" até 28/02/2027. O regime é escolhido num valor só:
+
+| `regimeDaVirada` | CBS | IBS da UF e do Município | Somam no `vNFTot` |
+| --- | --- | --- | --- |
+| `'2027-sem-soma'` (padrão) | 10,4% | 0,05% e 0,05% | não |
+| `'2027'` | 10,4% | 0,05% e 0,05% | sim |
+| `'2026'` | 0,9% | 0,1% e 0% | não |
+| `'misto'` | 0,9% | 0,05% e 0,05% | não |
+
+**As alíquotas dos quatro passam.** A [NT 2025.002 v1.62](https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=jSbrC2dPO8M=), de 24/12/2026, aceita as de 2026 e as de 2027 na nota emitida até 28/02/2027.
+
+**A NT manda não somar.** Pela observação 2 do cronograma da v1.62, até 28/02/2027 os valores de IBS e CBS "não devem compor o valor a pagar, nem ser cobrados ou repassados ao adquirente". É o que o padrão faz, e o `'2027'` contraria esse texto. Outras partes das normas ainda não acompanharam:
+
+- **O leiaute e a regra do total.** A NT 2026.008 v1.02 diz, na página 4, que o `vItem` leva "o valor total do item, incluindo todos os tributos", e a NT 2025.002 v1.62, no grupo W34, que IBS e CBS "devem ser adicionados ao valor total da NF". A regra que confere a soma (VB01-10, rejeição 1105) só abre exceção para 2025 e 2026, e ainda não tem data para começar.
+- **Nenhuma regra em produção em janeiro e fevereiro recusa o total sem a soma.** Se a 1105 aparecer, a SEFAZ passou a exigi-la. Só o `'2027'` soma, e ele cobra os tributos do cliente.
+
+Nada disso foi provado com uma nota enviada à SEFAZ. Situação conferida em 24/12/2026. As normas ainda podem mudar, então deixe a opção na sua configuração. Se a SEFAZ recusar a nota com 1026, 1036, 1037 ou 1105, veja [como trocar o regime](trocar-regime-da-virada.md).
+
+```ts
+import { criarEmissorNfe } from 'sinete/emissor/nfe';
+
+const nfe = await criarEmissorNfe({
+  pfx,
+  senha,
+  ambiente: 'producao',
+  store,
+  aoDecidir,
+  montagem: { regimeDaVirada: '2027' },
+});
+```
+
+- **O valor vale para a nota inteira.** Cálculo, `vItem`, `vNFTot`, pagamento, troco, compra governamental, crédito presumido e regras da NT usam o mesmo regime. Fora de 01/01 a 28/02/2027, ele não muda nada.
+- **O `'2026'` e o `'misto'` ficam como reserva.** Eles destacam uma alíquota diferente da que o comunicado pede, e a nota montada traz o aviso `regime_fora_do_comunicado`. A NT v1.62 aceita os dois até 28/02/2027. Servem se a SEFAZ recusar a CBS de 10,4%.
+- **PIS e COFINS continuam até 28/02/2027,** em qualquer regime. O destaque da CBS de 10,4% não os substitui antes da cobrança.
+- **A montagem não recusa pelo regime.** O resultado traz `virada`, com o regime usado e, em `recusasPelaNt`, as rejeições de alíquota que o texto da NT prevê. Na emissão até 28/02/2027, a lista só traz a forma da CBS do combustível em homologação. O emissor avisa no log. Os itens com grupo pronto não são conferidos e saem em `itensNaoConferidos`. Com `recusasPelaNt` vazio, a nota ainda pode ser recusada por outro motivo.
+- **Devolução.** Ela segue a nota de origem, e não o regime de quem emite. Veja [Devolução e retorno](#devolução-e-retorno-alíquotas-da-nota-de-origem).
+- **Calculadora própria.** Ela recebe o regime em `nota.regimeDaVirada` e precisa segui-lo. Grupo com alíquotas de outro regime gera a ocorrência `ibscbs_regime_divergente`.
+- **Operação de fevereiro emitida em março.** O regime vale pelo fato gerador. A NT olha a emissão, e a partir de 01/03/2027 só aceita as alíquotas de 2027: no `'2026'` e no `'misto'`, a recusa prevista sai em `recusasPelaNt`.
+- **Operação de dezembro emitida em janeiro.** O cálculo usa as alíquotas de 2026, em qualquer regime, e a NT as aceita na emissão até 28/02/2027. A partir de 01/03/2027, a montagem recusa a nota, como a NT.
+- **Combustível com tributação monofásica.** No grupo pronto, a montagem compara só a forma da CBS com o regime: `gCBSMonoAdValorem` com a CBS de 2026, `gCBSMonoAdRem` com a de 2027. A forma trocada gera `ibscbs_regime_divergente`. Os valores e o IBS monofásico não são comparados, e quem calcula precisa conferi-los.
+- **Imposto Seletivo.** O destaque dele só começa em 01/03/2027, pelo comunicado. Não informe o grupo antes. O sinete não calcula o Imposto Seletivo nem o acrescenta: ele só sai se você o informar, e o `vIS` informado soma no total desde 01/01/2027, em qualquer regime.
+- **Nota de fevereiro para operação de março.** Vale o fato gerador: IBS e CBS somam no total, porque a operação já é cobrada. A de fevereiro emitida em março fica sem a soma, no padrão.
+- **Pagamento.** No padrão, o caixa cobra o preço sem os tributos, e o pagamento e o troco são conferidos contra o mesmo `vNFTot`. No regime `'2027'`, o total da NFC-e inclui IBS e CBS desde 01/01, e o caixa precisa cobrar esse valor.
+- **Uso avulso.** `calcular`, `validar`, `dataset.em` e os provedores de alíquota recebem o regime à parte. Passe o mesmo valor em todos.
+- **Prévia.** `montarNfe` fora do emissor não conhece as opções dele. Repita `regimeDaVirada`, ou a prévia sai diferente da nota.
+
+## Venda a governo
+
+A venda à administração pública direta, a autarquia ou a fundação pública leva o grupo `gCompraGov` na nota:
+
+```ts
+import type { DadosNfe } from 'sinete/nfe';
+
+declare const venda: DadosNfe; // com o órgão em `destinatario`
+
+const nota: DadosNfe = {
+  ...venda,
+  gCompraGov: { tpEnteGov: '1', pRedutor: '39.7', tpOperGov: '1' }, // à União, em 02/03/2027
+};
+```
+
+- **`tpEnteGov`**, quem compra: 1 União, 2 Estado, 3 Distrito Federal, 4 Município, 5 consórcio público e 6 Comitê Gestor do IBS.
+- **`tpOperGov`**, a operação: 1 fornecimento com pagamento posterior, 2 recebimento do pagamento com fornecimento já feito, 3 fornecimento com pagamento já feito e 4 recebimento do pagamento com fornecimento posterior. O 2 e o 3 exigem em `refDFeAnt` a chave da nota anterior, uma só no 2.
+- **`pRedutor`**, a redução das alíquotas, é conferido pela data do fato gerador e pelo regime. No item com `classificacao`, o valor errado gera a ocorrência `ibscbs_redutor_divergente`. Com `ibsCbs.grupo` ou calculadora própria, ele vai para o XML sem conferência:
+
+| Fato gerador | `pRedutor` |
+| --- | --- |
+| até 31/12/2026 | `'0'` |
+| 01/01 a 28/02/2027, no `'2026'` e no `'misto'` | `'0'` |
+| 01/01 a 28/02/2027, no padrão e no `'2027'` | `'39.7'` |
+| 01/03 a 31/12/2027 | `'39.7'` |
+
+- **Com 39,7, o total sobe menos.** Na alíquota geral, IBS e CBS somam 6,33% da base no `vNFTot`, e não 10,5%. Em janeiro e fevereiro, no padrão, os dois são destacados com o redutor e o total não sobe.
+- **As alíquotas do XML mudam de lugar.** Na venda à União emitida a partir de 01/03/2027, a CBS sai 10,50% e o IBS, zero. Até 28/02/2027, cada tributo sai com a própria alíquota (NT 2025.002 v1.62, UB56-20). A Estado e Distrito Federal, o IBS inteiro sai na UF. A Município, no município. Com `tpEnteGov` 5 e 6, nada muda de lugar.
+- **O sinete não descobre que o comprador é público.** Sem `gCompraGov`, a nota sai como uma venda comum, sem aviso.
+- **Só na NF-e.** A NFC-e com `gCompraGov` é recusada (BB01-10, rejeição 1006).
+- **Se a SEFAZ recusar em janeiro ou fevereiro com 1037,** veja [a troca de regime na venda a governo](trocar-regime-da-virada.md#venda-a-governo).
+
+Fontes: LC 214/2025, arts. 370, 472 e 473, Resolução do Senado nº 61/2026, art. 2º, e NT 2025.002 v1.61, grupo BB, e v1.62, UB56-20.
+
+## Devolução e retorno: alíquotas da nota de origem
+
+A devolução usa as alíquotas da operação original (LC 214/2025, art. 17). Informe na nota a data e o regime da origem:
+
+```ts
+import type { DadosNfe } from 'sinete/nfe';
+
+declare const chaveDeOrigem: string;
+declare const devolucao: Omit<DadosNfe, 'origemIbsCbs' | 'referenciadas'>; // `finNFe: '4'`
+
+const nota: DadosNfe = {
+  ...devolucao,
+  referenciadas: [{ refNFe: chaveDeOrigem }],
+  origemIbsCbs: { fatoGerador: '2027-01-10', regime: '2027' },
+};
+```
+
+- **De onde vem o regime.** Se a nota de origem é sua, é o `virada.regime` guardado com ela. Se é do fornecedor, leia o XML. Com CBS de 10,4%, olhe o total: se o `vNFTot` traz IBS e CBS somados, é `'2027'`, e se não traz, é `'2027-sem-soma'`. Com CBS de 0,9%, o IBS da UF de 0,1% é `'2026'` e o de 0,05% é `'misto'`.
+- **Quando o regime é obrigatório.** Só com `fatoGerador` de 01/01 a 28/02/2027, porque o mesmo dia admite os quatro. Fora desse período, basta a data.
+- **O total segue a origem.** Se IBS e CBS somaram no total da nota original, somam no da devolução, para que o valor devolvido seja o cobrado. É interpretação do sinete: o artigo só fala da alíquota, e a regra da NT que confere a soma (VB01-10) ainda não tem data.
+- **Onde vale.** Devolução (`finNFe` 4), complementar (`finNFe` 2), notas de crédito 01, 03, 04 e 06 e notas de débito 04 e 09. São as que a NT 2025.002 v1.61 deixa fora da conferência de alíquota (exceção 2 da UB18-10, da UB37-10 e da UB56-20), então ela não as recusa por repetir a origem.
+- **Sem a origem.** Qualquer nota da lista acima emitida a partir de 01/01/2027 é calculada pela data e pelo regime de quem emite, e traz o aviso `devolucao_sem_origem`. O complemento, em março, de uma venda de janeiro sairia com IBS e CBS somados no total, embora a venda não os tenha cobrado, e a SEFAZ não recusa. A devolução, em janeiro, de uma compra de dezembro sairia com CBS de 10,4%, e a compra teve 0,9%. Com grupo pronto, as alíquotas são as que você informou, mas os tributos somam ou não no total pela data e pelo regime de quem emite, e o aviso vem do mesmo jeito.
+- **Venda à União.** A soma na CBS depende do mês de emissão da venda, que o sinete lê na chave de `referenciadas`. Sem a chave, vale o `fatoGerador`. Vendas emitidas até 28/02/2027 e depois não cabem na mesma nota, e a montagem recusa a mistura com `combinacao_invalida`.
+- **Uma origem por nota.** Itens de notas com regimes diferentes vão em devoluções separadas.
 
 ## IBS e CBS na base do ICMS
 
@@ -428,9 +588,9 @@ const nfe = await criarEmissorNfe({
 | `false` | valor da operação | não |
 | não informada | valor da operação | `icms_sem_ibs_cbs` |
 
-O valor da operação é `vProd` mais frete, seguro e outras despesas, menos o desconto.
+O valor da operação é `vProd` mais frete, seguro e outras despesas, menos o desconto. Ele não serve de base na venda a consumidor final com IPI nem na importação: nesses casos, sem o `vBC` informado, o valor sai errado. Veja [Quando informar o `vBC`](atualizar-para-a-0-10.md#quando-informar-o-vbc).
 
-- **Quando vale.** Só na nota em que IBS e CBS somam no `vItem` e no `vNFTot`. Antes disso, a opção não muda nada e não há aviso.
+- **Quando vale.** Só na nota em que IBS e CBS somam no `vItem` e no `vNFTot`: a partir de 01/03/2027, ou de 01/01/2027 no regime `'2027'`. Antes disso, a opção não muda nada e não há aviso.
 - **O aviso não recusa a nota.** Ele vem em `avisos` na nota montada, com os números dos itens, e o emissor o registra no log. Não aparece no item sem ICMS próprio, nem no item com `vBC` informado, em que a base já é escolha sua.
 - **O preço não muda.** O sinete não altera o `vProd`. Como o ICMS faz parte do preço, quem inclui IBS e CBS na base e quer manter o que recebe precisa recalcular o `vProd`. A conta que o Paraná publica: soma-se IBS e CBS ao preço sem tributos, e divide-se o resultado por 1 menos a alíquota do ICMS. O que se obtém é a base do ICMS, e o `vProd` é ela menos IBS e CBS.
 - **Base do IBS e da CBS.** Ela não inclui o ICMS. Se você usa a função `base` da calculadora, o sinete repete o cálculo até os dois valores fecharem entre si, e a função roda mais de uma vez. O arredondamento pode deixar um centavo de diferença. Se você informa o `vBC` da classificação, desconte dele o ICMS já com a nova base.

@@ -18,5 +18,8 @@ export type {
   Sonda,
   SondaSvc,
 } from './contingencia.ts';
+export type { DesfechoDoPerfil } from './desfecho.ts';
 export type { ContextoEmissor, ModoEnvio, PerfilDocumento } from './emissor.ts';
 export { criarEmissor } from './emissor.ts';
+export type { RegraDeImpressao } from './impressao.ts';
+export { ouvirPrimeiroEnvio } from './impressao.ts';

@@ -276,6 +276,7 @@ describe('número preso', () => {
           tipo: 'pendente',
           id: '1',
           motivo: 'consulta-indefinida',
+          podeImprimir: false,
           naoConsta: true,
           cStat,
           bruto: undefined,

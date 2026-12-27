@@ -16,7 +16,7 @@
     },
     "packages/cert": {
       "name": "@sinete/cert",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "dependencies": {
         "@sinete/core": "workspace:^",
         "node-forge": "^1.4.0",
@@ -27,7 +27,7 @@
     },
     "packages/cli": {
       "name": "@sinete/cli",
-      "version": "0.2.4",
+      "version": "0.2.5",
       "bin": {
         "sinete": "./dist/cli.js",
       },
@@ -42,7 +42,7 @@
     },
     "packages/core": {
       "name": "@sinete/core",
-      "version": "0.3.0",
+      "version": "0.4.0",
     },
     "packages/cte": {
       "name": "@sinete/cte",
@@ -52,7 +52,7 @@
         "@sinete/da": "workspace:^",
         "@sinete/emissor": "workspace:^",
         "@sinete/ibs-cbs": "workspace:^",
-        "@sinete/ibs-cbs-dados": "workspace:>=2026.12.0",
+        "@sinete/ibs-cbs-dados": "workspace:>=2026.12.1",
         "@sinete/mdfe": "workspace:^",
         "@sinete/rejeicoes": "workspace:^",
         "@sinete/schemas": "workspace:^",
@@ -63,7 +63,7 @@
     },
     "packages/da": {
       "name": "@sinete/da",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "dependencies": {
         "@sinete/core": "workspace:^",
         "@sinete/schemas": "workspace:^",
@@ -76,7 +76,7 @@
     },
     "packages/emissor": {
       "name": "@sinete/emissor",
-      "version": "0.3.6",
+      "version": "0.4.1",
       "dependencies": {
         "@sinete/cert": "workspace:^",
         "@sinete/core": "workspace:^",
@@ -105,10 +105,10 @@
     },
     "packages/ibs-cbs": {
       "name": "@sinete/ibs-cbs",
-      "version": "0.2.3",
+      "version": "0.3.1",
       "dependencies": {
         "@sinete/core": "workspace:^",
-        "@sinete/ibs-cbs-dados": "workspace:>=2026.12.0",
+        "@sinete/ibs-cbs-dados": "workspace:>=2026.12.1",
       },
       "devDependencies": {
         "@sinete/rejeicoes": "workspace:^",
@@ -116,14 +116,14 @@
     },
     "packages/ibs-cbs-dados": {
       "name": "@sinete/ibs-cbs-dados",
-      "version": "2026.12.0",
+      "version": "2026.12.1",
       "dependencies": {
         "@sinete/core": "workspace:^",
       },
     },
     "packages/mdfe": {
       "name": "@sinete/mdfe",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "dependencies": {
         "@sinete/core": "workspace:^",
         "@sinete/rejeicoes": "workspace:^",
@@ -137,11 +137,11 @@
     },
     "packages/nfe": {
       "name": "@sinete/nfe",
-      "version": "0.6.2",
+      "version": "0.7.1",
       "dependencies": {
         "@sinete/core": "workspace:^",
         "@sinete/ibs-cbs": "workspace:^",
-        "@sinete/ibs-cbs-dados": "workspace:>=2026.12.0",
+        "@sinete/ibs-cbs-dados": "workspace:>=2026.12.1",
         "@sinete/rejeicoes": "workspace:^",
         "@sinete/schemas": "workspace:^",
         "@sinete/transport": "workspace:^",
@@ -153,7 +153,7 @@
     },
     "packages/nfse": {
       "name": "@sinete/nfse",
-      "version": "0.4.1",
+      "version": "0.5.0",
       "dependencies": {
         "@sinete/core": "workspace:^",
         "@sinete/rejeicoes": "workspace:^",
@@ -167,21 +167,21 @@
     },
     "packages/rejeicoes": {
       "name": "@sinete/rejeicoes",
-      "version": "0.4.1",
+      "version": "0.5.1",
       "dependencies": {
         "@sinete/core": "workspace:^",
       },
     },
     "packages/schemas": {
       "name": "@sinete/schemas",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "@sinete/core": "workspace:^",
       },
     },
     "packages/sefaz-sim": {
       "name": "@sinete/sefaz-sim",
-      "version": "0.4.2",
+      "version": "0.5.0",
       "dependencies": {
         "@sinete/cert": "workspace:^",
         "@sinete/core": "workspace:^",
@@ -198,7 +198,7 @@
     },
     "packages/sinete": {
       "name": "sinete",
-      "version": "0.9.1",
+      "version": "0.10.1",
       "bin": {
         "sinete": "./dist/cli.js",
       },
@@ -221,7 +221,7 @@
     },
     "packages/transport": {
       "name": "@sinete/transport",
-      "version": "0.4.1",
+      "version": "0.5.0",
       "dependencies": {
         "@sinete/cert": "workspace:^",
         "@sinete/core": "workspace:^",
@@ -232,7 +232,7 @@
     },
     "packages/validators": {
       "name": "@sinete/validators",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "dependencies": {
         "@sinete/core": "workspace:^",
       },

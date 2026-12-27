@@ -32,6 +32,7 @@ import { calcular, ErroClassificacao, ErroRegimeNaoSuportado } from '@sinete/ibs
 import type { Regra } from '@sinete/ibs-cbs/validar';
 import { documentoDoRoc, validar } from '@sinete/ibs-cbs/validar';
 import type { DatasetIbsCbs } from '@sinete/ibs-cbs-dados';
+import { podeSeguirOrigem } from './build/origem.ts';
 import { Decimal } from './decimal.ts';
 import type { ApuracaoIbsCbs } from './model.ts';
 import type {
@@ -39,6 +40,7 @@ import type {
   CalculadoraIbsCbs,
   PedidoIbsCbsItem,
   PedidoIbsCbsNota,
+  RecusaPelaNt,
   RespostaIbsCbs,
 } from './ports.ts';
 
@@ -390,13 +392,25 @@ function calcularCom(
     itens: classificados,
   };
   const time = contextoDeTempo({ emissao: relogioFixo(nota.emissao), fatoGerador: relogioFixo(nota.fatoGerador) });
+  // A nota que segue a de origem repete as alíquotas dela. Na compra da União elas dependem do mês da emissão da origem,
+  // que vem da chave referenciada. Sem a chave, vale o dia do fato gerador.
+  const origem = nota.emissaoReferenciada;
+  const tempoDoCalculo = podeSeguirOrigem(nota)
+    ? contextoDeTempo({
+        emissao: origem === undefined ? time.fatoGerador : relogioFixo(`${origem}T12:00:00-03:00`),
+        fatoGerador: time.fatoGerador,
+      })
+    : time;
+  // O regime é da nota, não da calculadora: o total, o pagamento e as regras seguem o mesmo valor.
+  const virada = nota.regimeDaVirada === undefined ? {} : { regimeDaVirada: nota.regimeDaVirada };
   const deslocamentoMin = nota.deslocamentoMin ?? options.deslocamentoMin;
   const fuso = deslocamentoMin === undefined ? {} : { deslocamentoMin };
   const calc = (o: OperacaoClassificada): Roc =>
     calcular(o, {
       dataset,
       aliquotas: rates,
-      tempo: time,
+      tempo: tempoDoCalculo,
+      ...virada,
       ...fuso,
     });
   let roc: Roc;
@@ -424,6 +438,7 @@ function calcularCom(
     });
   }
 
+  let recusasPelaNt: readonly RecusaPelaNt[] | undefined;
   if (options.regras !== false) {
     const doc = documentoDoRoc(roc, {
       modelo: op.modelo as 55 | 65,
@@ -450,11 +465,18 @@ function calcularCom(
       dataset,
       tempo: time,
       ambiente: nota.ambiente,
+      ...virada,
       aliquotas: rates,
       ...fuso,
       ...(options.regras?.regras === undefined ? {} : { regras: options.regras.regras }),
       ...(options.regras?.ignorarAtivacao === undefined ? {} : { ignorarAtivacao: options.regras.ignorarAtivacao }),
     });
+    recusasPelaNt = report.recusasPelaNt.map((v) => ({
+      regra: v.regra,
+      cStat: v.cStat,
+      ...(v.item === undefined ? {} : { nItem: v.item }),
+      mensagem: v.message,
+    }));
     for (const v of report.violacoes) {
       // Regra da identificação (B25.1-30) aponta o campo que veio na entrada; as outras sem item são dos totais.
       const doTipoDeDebito = v.item === undefined && v.regra.startsWith('B25.1-');
@@ -480,6 +502,7 @@ function calcularCom(
       IBSCBS: grupoDoLeiaute(r.IBSCBS, porItem.get(r.nItem)?.indDoacao),
     })),
     ...(informadas.length === 0 ? {} : { aliquotasInformadas: informadas }),
+    ...(recusasPelaNt === undefined ? {} : { recusasPelaNt }),
     ...(issues.length === 0 ? {} : { ocorrencias: issues }),
   };
 }

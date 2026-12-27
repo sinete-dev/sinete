@@ -260,7 +260,7 @@ export function generator(dataset: DatasetIbsCbs, nom: Nomenclatures, seed: numb
       const r = rnd();
       const year = r < 0.65 ? 2026 : r < 0.85 ? pick([2027, 2028]) : pick([2029, 2030, 2031, 2032, 2033]);
       const date = `${year}-${String(1 + Math.floor(rnd() * 12)).padStart(2, '0')}-${String(1 + Math.floor(rnd() * 28)).padStart(2, '0')}`;
-      const content = dataset.em(date);
+      const content = dataset.em(date, '2027');
       const modelo = rnd() < 0.85 ? pick(COMMON_MODELS) : pick(models);
       const items: ItemClassificado[] = [];
       const meta: CaseItemMeta[] = [];

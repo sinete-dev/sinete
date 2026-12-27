@@ -87,6 +87,8 @@ export interface FatosNfe {
     readonly CST?: string;
     readonly veicProd: boolean;
     readonly cProdANP?: string;
+    /** Retenção do ICMS monofásico (CST 15), quando a quantidade vem informada. */
+    readonly retencaoMono?: { readonly qBC: string; readonly adRem: string; readonly valor: string };
   }[];
   /**
    * Grupo ZX (`infNFeSupl`): o QR Code e, na versão 3 off-line, se a assinatura confere com o certificado da nota
@@ -186,6 +188,32 @@ function cstVedadoComNaoContribuinte(
     if (it.NCM === '27160000') return false;
   }
   return !(cst === '90' && uf === 'CE' && (cfop === '5403' || cfop === '5405'));
+}
+
+/** Códigos ANP em que a N41-20 multiplica a retenção do CST 15 por 0,3333 (diesel A e diesel B). */
+const ANP_RETENCAO_COM_FATOR = new Set([
+  '420102004',
+  '420102005',
+  '420105001',
+  '820101003',
+  '820101011',
+  '820101012',
+  '820101013',
+  '820101026',
+  '820101027',
+  '820101032',
+  '820101033',
+  '820101034',
+]);
+
+/** RV N41-10 e N41-20: a retenção difere da conta, arredondada em 2 casas, em mais de 0,01. */
+function retencaoDivergente(it: NonNullable<FatosNfe['itens']>[number]): boolean {
+  if (it.retencaoMono === undefined) return false;
+  const { qBC, adRem, valor } = it.retencaoMono;
+  const fator = it.cProdANP !== undefined && ANP_RETENCAO_COM_FATOR.has(it.cProdANP) ? 0.3333 : 1;
+  // As folgas são do ponto flutuante.
+  const calculado = Math.round(Number(qBC) * Number(adRem) * fator * 100 + 1e-6) / 100;
+  return Math.abs(Number(valor) - calculado) > 0.01 + 1e-6;
 }
 
 /** Códigos ANP fora da exceção 5 da N12-70 (não derivados de petróleo). */
@@ -483,6 +511,15 @@ const autorizacao: RegraSim<ContextoAutorizacao>[] = [
       if (nfe.itens.some((it) => it.veicProd)) return undefined;
       const n = nfe.itens.findIndex((it) => cstVedadoComNaoContribuinte(it, ide, nfe.emitente.UF));
       return n < 0 ? undefined : reject('508', { nItem: String(n + 1) });
+    },
+  },
+  {
+    id: 'N41-10',
+    fonte: 'NT 2023.001 v1.60, RV N41-10 e N41-20 (só na nota normal; fator 0,3333 nos códigos ANP da N41-20)',
+    conferir({ nfe }: ContextoAutorizacao): RejeicaoSim | undefined {
+      if (nfe.mod !== '55' || nfe.ide?.finNFe !== '1') return undefined;
+      const n = nfe.itens?.findIndex(retencaoDivergente) ?? -1;
+      return n < 0 ? undefined : reject('964', { nItem: String(n + 1) });
     },
   },
   {

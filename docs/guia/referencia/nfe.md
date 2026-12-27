@@ -69,7 +69,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `CreditoPresumidoIbsCbs`: Crédito presumido da operação (`gCredPresOper`, UB120), aproveitado por quem emite a nota. Membros: `cCredPres`, `vBCCredPres`, `gIBSCredPres`, `gCBSCredPres`, `declaracaoDePagamento`.
 - `CreditoPresumidoPedido` (estende `EventoRtcOpcoes`): Membros: `chave`, `tpAutor`, `itens`, `ufAutor`, `nSeqEvento`, `autor`, `dataset`.
 - `CreditoPresumidoZfmIbs`: Crédito presumido do IBS na Zona Franca de Manaus, já apurado sobre o saldo devedor. Membros: `competApur`, `tpCredPresIBSZFM`, `vCredPresIBSZFM`.
-- `DadosNfe`: Entrada completa de uma NF-e. Membros: `modelo`, `serie`, `nNF`, `natOp`, `tpNF`, `finNFe`, `tpNFDebito`, `tpNFCredito`, `idDest`, `indFinal`, `indPres`, `indIntermed`, `cMunFG`, `cMunFGIBS`, `tpImp`, `dhSaiEnt`, `dPrevEntrega`, `cNF`, `contingencia`, `referenciadas`, `gCompraGov`, `gPagAntecipado`, `emitente`, `destinatario`, `retirada`, `entrega`, `autXML`, `itens`, `transporte`, `cobranca`, `pagamento`, `gPgtoVinc`, `infIntermed`, `informacoesAdicionais`, `exporta`, `compra`, `cana`, `respTec`, `agropecuario`.
+- `DadosNfe`: Entrada completa de uma NF-e. Membros: `modelo`, `serie`, `nNF`, `natOp`, `tpNF`, `finNFe`, `tpNFDebito`, `tpNFCredito`, `origemIbsCbs`, `idDest`, `indFinal`, `indPres`, `indIntermed`, `cMunFG`, `cMunFGIBS`, `tpImp`, `dhSaiEnt`, `dPrevEntrega`, `cNF`, `contingencia`, `referenciadas`, `gCompraGov`, `gPagAntecipado`, `emitente`, `destinatario`, `retirada`, `entrega`, `autXML`, `itens`, `transporte`, `cobranca`, `pagamento`, `gPgtoVinc`, `infIntermed`, `informacoesAdicionais`, `exporta`, `compra`, `cana`, `respTec`, `agropecuario`.
 - `Desoneracao` (estende `MotivoDesoneracaoIcms>`): Desoneração do ICMS: valor e motivo andam juntos (RV N27a/N28). Membros: `vICMSDeson`, `motDesICMS`, `indDeduzDeson`.
 - `DesoneracaoSt`: Desoneração do ICMS-ST (N33a/N33b): 3 uso na agropecuária; 9 outros; 12 fomento agropecuário. Membros: `vICMSSTDeson`, `motDesICMSST`.
 - `DetalhePagamento`: Membros: `indPag`, `tPag`, `xPag`, `vPag`, `dPag`, `CNPJPag`, `UFPag`, `card`.
@@ -90,7 +90,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `Icms00` (estende `IcmsBase, IcmsProprio`): Membros: `CST`, `pFCP`, `vFCP`.
 - `Icms02` (estende `IcmsBase`): Monofásico próprio sobre combustíveis. `vICMSMono` padrão `qBCMono × adRemICMS`. Membros: `CST`, `qBCMono`, `adRemICMS`, `vICMSMono`.
 - `Icms10` (estende `IcmsBase, IcmsProprio, IcmsFcp`): Membros: `CST`, `st`, `desoneracaoSt`.
-- `Icms15` (estende `IcmsBase`): Monofásico próprio e com retenção sobre combustíveis. Membros: `CST`, `qBCMono`, `adRemICMS`, `vICMSMono`, `qBCMonoReten`, `adRemICMSReten`, `vICMSMonoReten`, `pRedAdRem`, `motRedAdRem`.
+- `Icms15` (estende `IcmsBase`): Monofásico próprio e com retenção sobre combustíveis. `vICMSMono` padrão `qBCMono × adRemICMS`. `vICMSMonoReten` padrão `qBCMonoReten × adRemICMSReten`, vezes 0,3333 nos códigos ANP da RV N41-20 (`data/icms-monofasico.json`). Membros: `CST`, `qBCMono`, `adRemICMS`, `vICMSMono`, `qBCMonoReten`, `adRemICMSReten`, `vICMSMonoReten`, `pRedAdRem`, `motRedAdRem`.
 - `Icms20` (estende `IcmsBase, IcmsProprio, IcmsFcp`): Com redução de base de cálculo. `vBC` padrão: valor da operação × (1 - pRedBC/100). Membros: `CST`, `pRedBC`, `desoneracao`.
 - `Icms30` (estende `IcmsBase`): Isenta ou não tributada, com ST. Membros: `CST`, `st`, `desoneracao`.
 - `Icms40` (estende `IcmsBase`): 40 isenta, 41 não tributada, 50 suspensão. Membros: `CST`, `desoneracao`.
@@ -103,7 +103,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `IcmsFcp`: FCP da operação própria. `vBCFCP` padrão `vBC`; `vFCP` padrão `vBCFCP × pFCP / 100`. Membros: `vBCFCP`, `pFCP`, `vFCP`.
 - `IcmsPartilha` (estende `Omit<IcmsProprio, 'modBC'>`): Partilha do ICMS entre UF de origem e destino (ICMSPart), CST 10 ou 90 (ou 20). Membros: `grupo`, `orig`, `CST`, `modBC`, `pRedBC`, `st`, `pBCOp`, `UFST`, `desoneracao`.
 - `IcmsPrevistoPagtoAntecip`: ICMS previsto no pagamento antecipado (NB01, NT 2026.008): só na nota de débito 06 (pagamento antecipado) ou na compra governamental com `tpOperGov` 4. Informe o ICMS que vai incidir no fornecimento, ou zero. Não soma nos totais. A partir do PL_010i. Membros: `grupo`, `vICMSPrevisto`.
-- `IcmsProprio`: Parte própria do ICMS. `vBC` padrão: valor da operação (vProd + vFrete + vSeg + vOutro - vDesc) já reduzido por `pRedBC`, com IBS e CBS quando `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` os inclui. O `vBC` informado fica como veio. O `vBCST` da substituição tributária não segue a opção. Membros: `modBC`, `vBC`, `pICMS`, `vICMS`.
+- `IcmsProprio`: Parte própria do ICMS. Informe o `vBC` na importação e na venda a consumidor final com IPI: sem ele, o valor sai errado. Sem `vBC`, usa-se o valor da operação, já reduzido por `pRedBC`. O `vBC` informado fica como veio e já precisa trazer IBS e CBS, quando entram na base. Membros: `modBC`, `vBC`, `pICMS`, `vICMS`.
 - `IcmsRepasseSt` (estende `IcmsStRetido`): Repasse de ICMS-ST retido anteriormente para a UF de destino (ICMSST), CST 41 ou 60. Membros: `grupo`, `orig`, `CST`, `vBCSTRet`, `vICMSSTRet`, `vBCSTDest`, `vICMSSTDest`.
 - `IcmsSn101` (estende `IcmsBase`): Simples Nacional 101: com permissão de crédito. `vCredICMSSN` padrão: valor da operação × pCredSN / 100. Membros: `CSOSN`, `pCredSN`, `vCredICMSSN`.
 - `IcmsSn102`: Simples Nacional 102, 103, 300, 400. Membros: `CSOSN`, `orig`, `grupo`.
@@ -135,12 +135,13 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `ManifestacaoPedido`: Membros: `chave`, `tipo`, `xJust`, `autor`.
 - `MonofasiaIbsCbs`: Monofasia de combustíveis (`gIBSCBSMono`, CST 620; NT 2025.002, UB84): o que quem emite informa, com os nomes do leiaute. Membros: `gIBSMonoAdRem`, `gIBSMonoAdValorem`, `gCBSMonoAdRem`, `gCBSMonoAdValorem`, `mistura`.
 - `MontarEpecOpcoes`: Membros: `relogio`, `verAplic`.
-- `MontarNfeOpcoes`: Membros: `ambiente`, `tempo`, `ibsCbs`, `ibsCbsNaBaseDoIcms`, `deslocamentoMin`, `verProc`, `arredondamento`, `respTec`, `exigencias`, `aleatorio`, `pagamentoIgualTotal`, `qrCode`, `urlQrCode`, `urlChave`.
+- `MontarNfeOpcoes`: Membros: `ambiente`, `tempo`, `ibsCbs`, `ibsCbsNaBaseDoIcms`, `regimeDaVirada`, `deslocamentoMin`, `verProc`, `arredondamento`, `respTec`, `exigencias`, `aleatorio`, `pagamentoIgualTotal`, `qrCode`, `urlQrCode`, `urlChave`.
 - `NfceSupl`: O que a montagem deixa pronto para o `infNFeSupl` da NFC-e. Membros: `versao`, `urlChave`, `base`, `parametros`, `assinar`.
-- `NfeMontada`: Membros: `chave`, `id`, `cNF`, `cDV`, `mod`, `tpEmis`, `dhEmi`, `nfce`, `pl`, `infNFe`, `xml`, `aliquotasInformadas`, `avisos`.
+- `NfeMontada`: Membros: `chave`, `id`, `cNF`, `cDV`, `mod`, `tpEmis`, `dhEmi`, `nfce`, `pl`, `infNFe`, `xml`, `aliquotasInformadas`, `virada`, `avisos`.
+- `OrigemIbsCbs`: Nota que originou a devolução, o retorno ou o complemento, no que ela decide do IBS e da CBS. A devolução usa as alíquotas da operação original (LC 214/2025, art. 17). De 01/01 a 28/02/2027 a data não basta, porque o mesmo dia admite quatro regimes. Membros: `fatoGerador`, `regime`.
 - `Pagamento`: Pagamento (grupo YA). Ausente, o builder informa `tPag` 90 (sem pagamento) com valor zero. Membros: `detPag`, `vTroco`.
 - `PedidoIbsCbsItem`: Um item classificado, com os valores que a calculadora pode precisar para a base do IBS/CBS. Membros: `nItem`, `CST`, `cClassTrib`, `indDoacao`, `cCredPres`, `gCredPresOper`, `gTribRegular`, `gRedBC`, `gDif`, `indTransicao408`, `gALCZFMCBS`, `gEstornoCred`, `gTransfCred`, `gAjusteCompet`, `gCredPresIBSZFM`, `gIBSCBSMono`, `comb`, `indBemMovelUsado`, `vBC`, `NCM`, `CFOP`, `uTrib`, `qTrib`, `vProd`, `vDesc`, `vFrete`, `vSeg`, `vOutro`, `vICMS`, `vICMSST`, `vFCP`, `vFCPST`, `vIPI`, `vPIS`, `vCOFINS`, `vII`, `vISSQN`, `vICMSUFDest`, `vFCPUFDest`.
-- `PedidoIbsCbsNota`: Dados da nota que decidem a regra aplicável (local da operação, vigência, compra governamental). Membros: `fatoGerador`, `emissao`, `deslocamentoMin`, `ambiente`, `mod`, `tpNF`, `finNFe`, `tpNFDebito`, `tpNFCredito`, `emissaoReferenciada`, `indFinal`, `indPres`, `emitente`, `destino`, `munDestinatario`, `cMunFGIBS`, `compraGov`.
+- `PedidoIbsCbsNota`: Dados da nota que decidem a regra aplicável (local da operação, vigência, compra governamental). Membros: `fatoGerador`, `emissao`, `regimeDaVirada`, `deslocamentoMin`, `ambiente`, `mod`, `tpNF`, `finNFe`, `tpNFDebito`, `tpNFCredito`, `emissaoReferenciada`, `indFinal`, `indPres`, `emitente`, `destino`, `munDestinatario`, `cMunFGIBS`, `compraGov`.
 - `PercentualDoCreditoPresumido`: Percentual do crédito presumido de um tributo. O valor é calculado. Membros: `pCredPres`, `condicional`.
 - `PercentualDoCreditoSolicitado`: Percentual do crédito de um tributo. O valor é calculado: `vBCCredPres` vezes o percentual. Membros: `pCredPres`.
 - `PoliticaRecibo` (estende `ConsultaReciboOpcoes`): Política de consulta do recibo (autorização assíncrona). Membros: `maxTentativas`, `esperaMinimaMs`, `multiplicador`, `esperaMaximaMs`.
@@ -151,8 +152,9 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `RecusadoConsulta` (estende `Recusado`): Recusa da consulta. No 124 (a chave só tem o EPEC), `eventos` traz o `procEventoNFe` do EPEC. Membros: `eventos`.
 - `RecusadoEpec` (estende `Recusado`): Recusa do EPEC. No 142 (emitente bloqueado), `pendentes` traz as chaves dos EPEC sem NF-e, até 50 (`chNFePend`). Membros: `pendentes`.
 - `RecusadoInutilizacao` (estende `Recusado`): Recusa da inutilização; no 563 com protocolo, `anterior` traz o protocolo da faixa já inutilizada. Membros: `anterior`.
+- `RecusaPelaNt`: Rejeição que o texto publicado da NT prevê para uma nota montada em outro regime da virada. Membros: `regra`, `cStat`, `nItem`, `mensagem`.
 - `ResponsavelTecnico`: Responsável técnico (grupo ZD, NT 2018.005). O `hashCSRT` é calculado pelo builder a partir do CSRT (nunca vai para o XML): Base64(SHA-1(CSRT + chave de acesso)). Membros: `CNPJ`, `xContato`, `email`, `fone`, `csrt`.
-- `RespostaIbsCbs`: Resultado da calculadora: o grupo `IBSCBS` de cada item pedido, já na forma lexical do leiaute. Membros: `itens`, `aliquotasInformadas`, `ocorrencias`.
+- `RespostaIbsCbs`: Resultado da calculadora: o grupo `IBSCBS` de cada item pedido, já na forma lexical do leiaute. Membros: `itens`, `aliquotasInformadas`, `recusasPelaNt`, `ocorrencias`.
 - `RespostaSucessaoPedido` (estende `EventoRtcOpcoes`): Resposta de uma sucessora à transferência de crédito pedida por outra (eventos 212110 e 212120). Membros: `chave`, `tributo`, `aceita`, `ufAutor`, `nSeqEvento`, `autor`.
 - `StatusServico`: Status do serviço (cStat 107). Membros: `cUF`, `verAplic`, `dhRecbto`, `tMed`, `dhRetorno`, `xObs`.
 - `StatusServicoOpcoes` (estende `EnvioOpcoes`): Opções do status do serviço. Membros: `mod`.
@@ -176,7 +178,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `DocumentoPessoa`: CNPJ (numérico ou alfanumérico) ou CPF, exclusivos. Aceitam máscara; o builder normaliza. `type DocumentoPessoa = { readonly CNPJ: string; readonly CPF?: never; } | { readonly CPF: string; readonly CNPJ?: never; }`
 - `Emitente`: Emitente (grupo C). Produtor rural pessoa física emite com CPF, nas séries 920 a 969.
 - `Espera`: Espera injetável (testes passam uma que não dorme). `type Espera = (ms: number, signal?: AbortSignal) => Promise<void>`
-- `EventoCancelavel`: Eventos que o 110001 cancela na SVRS e cujo autor é uma empresa (P23-10). Ficam de fora o 211122, que é do Ambiente Nacional, o 110300, da NT 2026.006, e os do Fisco. `type EventoCancelavel = '112120' | '112124' | '112130' | '112140' | '112160' | '211124' | '211130' | '211158' | '211170' | '211190'`
+- `EventoCancelavel`: Eventos que o 110001 cancela na SVRS e cujo autor é uma empresa (NT 2026.011 v1.01, P23-10). Ficam de fora o 211122, que é do Ambiente Nacional, e os do Fisco. O sinete cancela o 110300 (NT 2026.006), mas não o emite. `type EventoCancelavel = '110300' | '112120' | '112124' | '112130' | '112140' | '112160' | '211124' | '211130' | '211158' | '211170' | '211190'`
 - `ExigenciaRespTec`: `type ExigenciaRespTec = 'obrigatorio' | 'opcional'`
 - `Familia`: Famílias de campo com modo de arredondamento próprio (`data/arredondamento.json`). `type Familia = 'produto' | 'icms' | 'ipi' | 'pisCofins' | 'issqn' | 'ibsCbs'`
 - `FinNFe`: Finalidade (B25): 1 normal; 2 complementar; 3 ajuste; 4 devolução; 5 nota de crédito; 6 nota de débito. `type FinNFe = '1' | '2' | '3' | '4' | '5' | '6'`
@@ -189,7 +191,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `IndIEDest`: Indicador da IE do destinatário (E16a): 1 contribuinte do ICMS; 2 contribuinte isento de inscrição (não informar a IE); 9 não contribuinte. `type IndIEDest = '1' | '2' | '9'`
 - `Instante`: Instante no tempo, como os relógios do `@sinete/core` o devolvem (o tipo `Date`, sem tocar no global). `type Instante = ReturnType<Relogio['agora']>`
 - `Ipi`: `type Ipi = (IpiTributado | IpiNaoTributado) & { /** Código de enquadramento legal; `999` quando não há. */ readonly cEnq: string; readonly CNPJProd?: string; readonly cSelo?: string; readonly qSelo?: string; }`
-- `IpiTributado`: IPI tributado (O07): por alíquota (`vBC` padrão valor da operação) ou por unidade (`qUnid × vUnid`).
+- `IpiTributado`: IPI tributado (O07): por alíquota (sem o `vBC`, usa o valor da operação, que sai errado na importação com II) ou por unidade (`qUnid × vUnid`).
 - `Local`: Local de retirada ou de entrega (grupos F e G), quando diferente do endereço do emitente ou destinatário. `type Local = DocumentoPessoa & Endereco & { readonly xNome?: string; readonly email?: string; readonly IE?: string; }`
 - `ManifestacaoTipo`: `type ManifestacaoTipo = 'ciencia' | 'confirmacao' | 'desconhecimento' | 'nao-realizada'`
 - `ModBC`: Modalidade da BC do ICMS (N13): 0 MVA; 1 pauta; 2 preço tabelado máximo; 3 valor da operação. `type ModBC = '0' | '1' | '2' | '3'`

@@ -33,7 +33,16 @@ Há recusas que não provam que o número está livre: a que diz que a SEFAZ já
 
 ## O papel que sai antes da autorização
 
-A NFC-e e o MDF-e off-line, a NF-e em formulário de segurança e a NF-e com EPEC são impressos antes de a SEFAZ autorizar. O papel leva a chave dos bytes gravados, e só eles autorizam essa chave. Por isso, nesses documentos (`tpEmis` 2, 4, 5 e 9 na NF-e e na NFC-e, 2 no MDF-e), a recusa que o mesmo XML pode vencer depois não descarta nada. Serviço paralisado, consumo indevido, certificado de quem transmite, hora adiantada, emitente ainda não habilitado, EPEC que a UF não recebeu e, no MDF-e, manifesto anterior aberto ou documento da carga fora da base saem como `pendente`, com o `cStat`, e a retomada manda o mesmo XML depois. A lista, com o que falta em cada código, está em [como retomar](../como-fazer/retomada.md#o-pendente-que-espera-uma-ação).
+A NFC-e e o MDF-e off-line, a NF-e em formulário de segurança e a NF-e com EPEC são impressos antes de a SEFAZ autorizar. O papel leva a chave dos bytes gravados, e só eles autorizam essa chave. Por isso, nesses documentos (`tpEmis` 2, 4, 5 e 9 na NF-e e na NFC-e, 2 no MDF-e), serviço paralisado, consumo indevido e erro não catalogado nunca descartam os bytes.
+
+As outras recusas que o mesmo XML pode vencer depois (certificado de quem transmite, hora adiantada, emitente ainda não habilitado, EPEC que a UF não recebeu e, no MDF-e, manifesto anterior aberto ou documento da carga fora da base) dependem de o papel já ter saído:
+
+- **Formulário de segurança e EPEC:** o papel sai antes da transmissão. A recusa é `pendente`, com o `cStat`, desde a primeira resposta.
+- **NFC-e e MDF-e off-line:** o emissor tenta enviar na hora, e o papel só sai depois do `emitir`. Na primeira resposta, a recusa é `recusado`: os bytes saem e o número está livre. Na retomada e em todo segundo envio, ela é `pendente`.
+
+A lista, com o que falta em cada código, está em [como retomar](../como-fazer/retomada.md#o-pendente-que-espera-uma-ação).
+
+**`podeImprimir`, no `pendente`, diz se o papel pode sair agora.** Só é `true` no documento que se imprime antes da autorização, na chamada que gravou os bytes, e quando a SEFAZ não respondeu ou respondeu sem julgar o documento. Na dúvida, é `false`. Veja o uso na [NFC-e](../como-fazer/nfce.md#contingência-off-line) e no [MDF-e](../como-fazer/contingencia.md#mdf-e-em-contingência-off-line).
 
 Na primeira resposta, a recusa que pede correção continua descartando. O Ajuste SINIEF manda gerar o arquivo de novo com o mesmo número e imprimir outro documento auxiliar (07/05, cláusula décima primeira, § 8º, na NF-e; 19/16, cláusula décima primeira, § 1º, III, na NFC-e; 21/10, cláusula décima segunda, III, no MDF-e). Manter os bytes nesse caso travaria a correção.
 

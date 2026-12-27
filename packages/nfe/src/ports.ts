@@ -4,7 +4,7 @@
  * lugar (ou testa com alíquotas fixas) injeta a sua em `MontarNfeOpcoes.ibsCbs`.
  */
 
-import type { Ambiente, Ocorrencia, Uf } from '@sinete/core';
+import type { Ambiente, Ocorrencia, RegimeDaVirada, Uf } from '@sinete/core';
 import type { TTribNFe } from '@sinete/schemas/nfe/PL_010i';
 import type { Decimal } from './decimal.ts';
 import type { ApuracaoIbsCbs, CreditoPresumidoIbsCbs, CreditoPresumidoZfmIbs, MonofasiaIbsCbs } from './model.ts';
@@ -84,6 +84,11 @@ export interface PedidoIbsCbsNota {
   readonly fatoGerador: Instante;
   /** Instante da emissão (o do `dhEmi`): decide quais regras de validação da NT já estão implantadas no ambiente. */
   readonly emissao: Instante;
+  /**
+   * Regime de 01/01 a 28/02/2027 (`MontarNfeOpcoes.regimeDaVirada`). O total da nota segue este valor: uma calculadora
+   * própria precisa usar as alíquotas dele.
+   */
+  readonly regimeDaVirada?: RegimeDaVirada;
   /** Fuso do `dhEmi`, em minutos: o dia civil do fato gerador e o da emissão são lidos nele. O `montarNfe` sempre informa. */
   readonly deslocamentoMin?: number;
   readonly ambiente: Ambiente;
@@ -94,7 +99,8 @@ export interface PedidoIbsCbsNota {
   readonly tpNFCredito?: string;
   /**
    * Emissão da NF-e ou NFC-e referenciada mais antiga, no cabeçalho ou nos itens. A chave só traz o ano e o mês, então o dia
-   * é sempre 1. Decide se a devolução e o complemento seguem as regras de antes de 2027.
+   * é sempre 1. Decide se a devolução e o complemento seguem as regras de antes de 2027 e, na compra da União, se
+   * a CBS da nota de origem saiu somada (emissão a partir de 01/03/2027).
    */
   readonly emissaoReferenciada?: string;
   readonly indFinal: '0' | '1';
@@ -132,6 +138,16 @@ export interface AliquotaIbsCbsInformada {
   readonly campo?: string;
 }
 
+/** Rejeição que o texto publicado da NT prevê para uma nota montada em outro regime da virada. */
+export interface RecusaPelaNt {
+  /** Regra da NT 2025.002 (`UB18-10`). */
+  readonly regra: string;
+  readonly cStat: string;
+  /** Número do item na nota; ausente quando a regra é da nota inteira. */
+  readonly nItem?: number;
+  readonly mensagem: string;
+}
+
 /** Resultado da calculadora: o grupo `IBSCBS` de cada item pedido, já na forma lexical do leiaute. */
 export interface RespostaIbsCbs {
   readonly itens: readonly { readonly nItem: number; readonly IBSCBS: TTribNFe }[];
@@ -140,6 +156,11 @@ export interface RespostaIbsCbs {
    * ou vazio quando todas foram oficiais; a calculadora de fora do sinete que não sabe dizer pode omitir.
    */
   readonly aliquotasInformadas?: readonly AliquotaIbsCbsInformada[];
+  /**
+   * O que a SEFAZ recusaria pelo texto publicado da NT. A montagem repassa em `NfeMontada.virada`. Ausente quando a
+   * calculadora não confere as regras.
+   */
+  readonly recusasPelaNt?: readonly RecusaPelaNt[];
   /**
    * Problemas de classificação ou de dado (`caminho` relativo ao item, como `itens[2].impostos.ibsCbs`). A ocorrência sem
    * `origem` entra como `montagem` (ADR 0011); marque `entrada` a que aponta um valor da nota.

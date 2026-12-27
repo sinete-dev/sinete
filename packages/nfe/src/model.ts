@@ -16,7 +16,7 @@
  *   monofasia do IBS/CBS) entram já no tipo gerado do schema, sem tradução: o builder só os repassa.
  */
 
-import type { Uf } from '@sinete/core';
+import type { RegimeDaVirada, Uf } from '@sinete/core';
 import type {
   TCIBS_NFe,
   TIS,
@@ -331,9 +331,12 @@ export interface DesoneracaoSt {
 }
 
 /**
- * Parte própria do ICMS. `vBC` padrão: valor da operação (vProd + vFrete + vSeg + vOutro - vDesc) já reduzido por `pRedBC`,
- * com IBS e CBS quando `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` os inclui. O `vBC` informado fica como veio. O `vBCST` da
- * substituição tributária não segue a opção.
+ * Parte própria do ICMS. Informe o `vBC` na importação e na venda a consumidor final com IPI: sem ele, o valor sai errado.
+ * Sem `vBC`, usa-se o valor da operação, já reduzido por `pRedBC`. O `vBC` informado fica como veio e já precisa trazer
+ * IBS e CBS, quando entram na base.
+ *
+ * Valor da operação: vProd + vFrete + vSeg + vOutro - vDesc, com IBS e CBS quando `MontarNfeOpcoes.ibsCbsNaBaseDoIcms` os
+ * inclui. O `vBCST` da substituição tributária não segue a opção.
  */
 export interface IcmsProprio {
   /** Padrão `'3'` (valor da operação). */
@@ -367,8 +370,11 @@ export interface IcmsSt {
   readonly pFCPST?: DecimalInput;
   readonly vFCPST?: DecimalInput;
   /**
-   * ICMS próprio a abater do ST quando o grupo não tem ICMS próprio destacado (CST 30, CSOSN 201, 202, 203, 900).
-   * Ausente, nada é abatido. Não vai para o XML.
+   * ICMS da operação própria a abater do ST quando o grupo não o destaca. Não vai para o XML.
+   *
+   * Nos CSOSN 201, 202, 203 e no 900 sem ICMS próprio, é a alíquota interna ou interestadual sobre o valor da operação
+   * própria (Resolução CGSN 140/2018, art. 28, §§ 2º e 3º). Informe-o, com `'0'` se não há o que abater, ou informe o
+   * `vICMSST`: sem os dois, a montagem recusa com `campo_obrigatorio`. No CST 30, ausente, nada é abatido.
    */
   readonly vICMSDeducaoST?: DecimalInput;
 }
@@ -414,7 +420,10 @@ export interface Icms10 extends IcmsBase, IcmsProprio, IcmsFcp {
   readonly desoneracaoSt?: DesoneracaoSt;
 }
 
-/** Monofásico próprio e com retenção sobre combustíveis. */
+/**
+ * Monofásico próprio e com retenção sobre combustíveis. `vICMSMono` padrão `qBCMono × adRemICMS`. `vICMSMonoReten`
+ * padrão `qBCMonoReten × adRemICMSReten`, vezes 0,3333 nos códigos ANP da RV N41-20 (`data/icms-monofasico.json`).
+ */
 export interface Icms15 extends IcmsBase {
   readonly CST: '15';
   readonly qBCMono?: DecimalInput;
@@ -655,7 +664,7 @@ export interface IcmsUfDest {
 // IPI, II, ISSQN, PIS, COFINS
 // ---------------------------------------------------------------------------------------------------------------
 
-/** IPI tributado (O07): por alíquota (`vBC` padrão valor da operação) ou por unidade (`qUnid × vUnid`). */
+/** IPI tributado (O07): por alíquota (sem o `vBC`, usa o valor da operação, que sai errado na importação com II) ou por unidade (`qUnid × vUnid`). */
 export type IpiTributado = {
   readonly CST: '00' | '49' | '50' | '99';
   readonly vIPI?: DecimalInput;
@@ -1164,6 +1173,18 @@ export interface Contingencia {
   readonly xJust: string;
 }
 
+/**
+ * Nota que originou a devolução, o retorno ou o complemento, no que ela decide do IBS e da CBS. A devolução usa
+ * as alíquotas da operação original (LC 214/2025, art. 17). De 01/01 a 28/02/2027 a data não basta, porque o mesmo dia
+ * admite quatro regimes.
+ */
+export interface OrigemIbsCbs {
+  /** Dia do fato gerador da operação original (`AAAA-MM-DD`): o da emissão dela, se ela não informou outro. */
+  readonly fatoGerador: string;
+  /** Regime com que a nota de origem foi emitida. Obrigatório com `fatoGerador` de 01/01 a 28/02/2027. */
+  readonly regime?: RegimeDaVirada;
+}
+
 /** Entrada completa de uma NF-e. */
 export interface DadosNfe {
   /**
@@ -1181,6 +1202,12 @@ export interface DadosNfe {
   readonly finNFe?: FinNFe;
   readonly tpNFDebito?: '01' | '02' | '03' | '04' | '05' | '06' | '07' | '08' | '09';
   readonly tpNFCredito?: '01' | '02' | '03' | '04' | '05' | '06';
+  /**
+   * Devolução, retorno, complemento, multa e juros e redução de valores: data e regime da nota de origem. Decide as alíquotas de IBS e CBS e se eles
+   * somam no total, no lugar do relógio de fato gerador e de `MontarNfeOpcoes.regimeDaVirada`. Vale para a nota inteira:
+   * itens de notas de regimes diferentes vão em devoluções separadas.
+   */
+  readonly origemIbsCbs?: OrigemIbsCbs;
   /** Padrão: 3 com destinatário estrangeiro, 2 com UF de destino diferente da do emitente, 1 nos demais casos. */
   readonly idDest?: '1' | '2' | '3';
   /** Padrão: 1 na NFC-e e quando o destinatário é não contribuinte (`indIEDest` 9), 0 nos demais. */

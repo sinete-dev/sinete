@@ -4,8 +4,8 @@
  * presumido em condição suspensiva, competência da ZFM); o de fato gerador decide as tabelas (CST, cClassTrib,
  * cCredPres, reduções) do `@sinete/ibs-cbs-dados`.
  */
-import type { ContextoDeTempo } from '@sinete/core';
-import { ErroDeConfiguracao } from '@sinete/core';
+import type { ContextoDeTempo, RegimeDaVirada } from '@sinete/core';
+import { ErroDeConfiguracao, exigirRegimeDaVirada, regimeNaData } from '@sinete/core';
 import type { DatasetIbsCbs } from '@sinete/ibs-cbs-dados';
 import { DESLOCAMENTO_BRASILIA_MIN, dataCivil } from '@sinete/ibs-cbs-dados';
 import type { ProvedorDeAliquotas } from '../aliquotas/index.ts';
@@ -30,6 +30,11 @@ export interface ValidarOpcoes {
   readonly ignorarAtivacao?: boolean;
   /** Regras avaliadas; padrão: `REGRAS`. */
   readonly regras?: readonly Regra[];
+  /**
+   * Regime de 01/01 a 28/02/2027, o mesmo do cálculo. As alíquotas da nota são conferidas por ele, e o que a NT de hoje
+   * recusaria sai à parte, em `recusasPelaNt`.
+   */
+  readonly regimeDaVirada?: RegimeDaVirada;
 }
 
 /** A regra está implantada para o documento na data de emissão e no ambiente, e a NT ainda não a removeu. */
@@ -59,44 +64,66 @@ export function validar(documento: DocumentoDasRegras, opcoes: ValidarOpcoes): R
   const offset = opcoes.deslocamentoMin ?? DESLOCAMENTO_BRASILIA_MIN;
   const emission = dataCivil(opcoes.tempo.emissao.agora(), offset);
   const factDate = dataCivil(opcoes.tempo.fatoGerador.agora(), offset);
-  const ctx: ContextoDaRegra = {
-    documento: documento,
-    conteudo: opcoes.dataset.em(factDate),
-    emissao: emission,
-    ambiente: opcoes.ambiente,
-    ignorarAtivacao: opcoes.ignorarAtivacao === true,
-    ...(opcoes.aliquotas ? { aliquotas: opcoes.aliquotas } : {}),
-  };
-  const violations: Violacao[] = [];
-  const evaluated: string[] = [];
+  const regime = exigirRegimeDaVirada(opcoes.regimeDaVirada);
+  const ativas: Regra[] = [];
   const inactive: string[] = [];
   for (const rule of opcoes.regras ?? REGRAS) {
     const active = opcoes.ignorarAtivacao
       ? rule.modelos.includes(documento.modelo) && !rule.ativacao.every((a) => a.fim !== undefined)
       : ativa(rule, documento, opcoes.ambiente, emission);
-    if (!active) {
-      inactive.push(rule.id);
-      continue;
-    }
-    evaluated.push(rule.id);
-    rule.conferir(ctx, (item, message) =>
-      violations.push({
-        regra: rule.id,
-        cStat: rule.cStat,
-        ...(item === undefined ? {} : { item }),
-        message,
-        fonte: rule.fonte,
-      }),
-    );
+    if (active) ativas.push(rule);
+    else inactive.push(rule.id);
   }
+  const avaliar = (regimeDaVirada: RegimeDaVirada): Violacao[] => {
+    const ctx: ContextoDaRegra = {
+      documento: documento,
+      conteudo: opcoes.dataset.em(factDate, regimeDaVirada),
+      emissao: emission,
+      dataDoFato: factDate,
+      ambiente: opcoes.ambiente,
+      ignorarAtivacao: opcoes.ignorarAtivacao === true,
+      regimeDaVirada,
+      ...(opcoes.aliquotas ? { aliquotas: opcoes.aliquotas } : {}),
+    };
+    const violations: Violacao[] = [];
+    for (const rule of ativas) {
+      rule.conferir(ctx, (item, message) =>
+        violations.push({
+          regra: rule.id,
+          cStat: rule.cStat,
+          ...(item === undefined ? {} : { item }),
+          message,
+          fonte: rule.fonte,
+        }),
+      );
+    }
+    return violations;
+  };
+  const violations = avaliar(regime);
+  // A NT confere pela emissão, com as alíquotas de 2027. Até 28/02/2027 ela aceita também as de 2026 (v1.62: exceção 4 da
+  // UB18-10 e da UB37-10 e exceção 7 da UB56-20). A alíquota que não é de nenhum dos dois anos já está em `violacoes`.
+  const aceitaAsDe2026 = regimeNaData(emission, regime) !== undefined;
+  const noPeriodo = [emission, factDate].some((d) => regimeNaData(d, regime) !== undefined);
+  const recusasPelaNt =
+    noPeriodo && regime !== '2027'
+      ? avaliar('2027').filter(
+          (v) =>
+            !violations.some((x) => x.regra === v.regra && x.item === v.item) &&
+            !(aceitaAsDe2026 && COM_AS_DUAS_ALIQUOTAS.has(v.regra)),
+        )
+      : [];
   return {
     violacoes: violations,
-    avaliadas: evaluated,
+    recusasPelaNt,
+    avaliadas: ativas.map((r) => r.id),
     inativas: inactive,
     dataDaEmissao: emission,
     dataDoFato: factDate,
   };
 }
+
+/** Regras de alíquota que aceitam a de 2026 e a de 2027 na emissão até 28/02/2027 (NT 2025.002 v1.62). */
+const COM_AS_DUAS_ALIQUOTAS: ReadonlySet<string> = new Set(['UB18-10', 'UB37-10', 'UB56-20']);
 
 /** Documento para `validar` a partir do `Roc` do motor, com os campos de identificação que o `Roc` não tem. */
 export function documentoDoRoc(

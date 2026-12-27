@@ -28,3 +28,13 @@ export function monofasiaDoPedido(ctx: Ctx, entrada: MonofasiaIbsCbs, path: stri
     );
   return ler(entrada, path) as MonofasiaIbsCbs<Decimal>;
 }
+
+/** O grupo tem valor calculado por alíquota. Só com o retido em etapa anterior (620006) ou sem grupo (620007), não tem. */
+export function calculaMonofasia(mono: object | undefined): boolean {
+  return Object.values(mono ?? {}).some(
+    (forma) =>
+      typeof forma === 'object' &&
+      forma !== null &&
+      ['gMonoPadrao', 'gMonoReten', 'gpBioDiferenca'].some((g) => g in (forma as object)),
+  );
+}

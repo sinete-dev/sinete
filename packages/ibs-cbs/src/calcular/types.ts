@@ -15,8 +15,8 @@ export type Dec = string;
 export type DataIso = string;
 
 /**
- * Tipo de ente governamental comprador (`tpEnteGov`): 1 União, 2 Estado, 3 Distrito Federal, 4 Município. A Calculadora
- * aceita ainda 5 (consórcio público) e 6 (Comitê Gestor do IBS), tratados como Município.
+ * Tipo de ente governamental comprador (`tpEnteGov`): 1 União, 2 Estado, 3 Distrito Federal, 4 Município, 5 consórcio
+ * público e 6 Comitê Gestor do IBS. Na NF-e de 2027 e 2028, as alíquotas são redistribuídas para o comprador só de 1 a 4.
  */
 export type TpEnteGov = 1 | 2 | 3 | 4 | 5 | 6;
 

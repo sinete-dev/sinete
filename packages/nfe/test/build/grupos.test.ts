@@ -32,7 +32,8 @@ async function recusas(
   at = DEZEMBRO,
   ambiente: 'producao' | 'homologacao' = 'producao',
 ): Promise<string[]> {
-  const r = await montarNfe(entrada, opcoes({ ambiente, ibsCbs: calculadoraFixa }, at));
+  // A calculadora fixa devolve as alíquotas de 2026.
+  const r = await montarNfe(entrada, opcoes({ ambiente, ibsCbs: calculadoraFixa, regimeDaVirada: '2026' }, at));
   return r.ok ? [] : r.ocorrencias.map((o) => `${o.caminho} ${o.code} ${/rejeição (\d+)\)/.exec(o.mensagem)?.[1]}`);
 }
 

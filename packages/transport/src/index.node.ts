@@ -83,6 +83,7 @@ export {
   perfisTls,
   politicaDeHostsPermitidos,
   SOAP12_NS,
+  semRespostaDaSefaz,
   todasAsPoliticas,
   todosOsEndpoints,
   urlsConsultaNfce,

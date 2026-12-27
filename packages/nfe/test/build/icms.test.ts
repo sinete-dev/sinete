@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Ocorrencia } from '@sinete/core';
-import type { Icms, NfeMontada } from '../../src/index.ts';
+import type { DadosNfe, Icms, NfeMontada } from '../../src/index.ts';
 import { MotivoDesoneracaoIcms, montarNfe } from '../../src/index.ts';
 import { DEST_CONTRIBUINTE, item, nota, opcoes } from '../helpers/nota.ts';
 
@@ -13,8 +13,9 @@ async function comIcms(icms: Icms, crt: '1' | '3' = '3'): Promise<NfeMontada> {
   return r.valor;
 }
 
-async function issuesDe(icms: Icms): Promise<readonly Ocorrencia[]> {
-  const r = await montarNfe(nota({ itens: [item({}, icms)] }), opcoes());
+async function issuesDe(icms: Icms, crt: '1' | '3' = '3'): Promise<readonly Ocorrencia[]> {
+  const base = nota({ itens: [item({}, icms)] });
+  const r = await montarNfe({ ...base, emitente: { ...base.emitente, CRT: crt } }, opcoes());
   if (r.ok) throw new Error('esperava ocorrências');
   return r.ocorrencias;
 }
@@ -113,6 +114,77 @@ describe('grupos do ICMS', () => {
     expect(icmsDe(n).ICMS15).toMatchObject({ vICMSMono: '10.00', vICMSMonoReten: '10.00', pRedAdRem: '10.00' });
     // o retido compõe o valor da nota (W16-10)
     expect(totais(n)).toMatchObject({ vICMSMonoReten: '10.00', qBCMonoReten: '5.00', vNF: '25.00' });
+  });
+
+  /** CST 15 do exemplo oficial (NT 2023.001 v1.60, item 7, p. 46): 1.000 L de diesel B, com 140 L de biodiesel. */
+  const CST15 = {
+    CST: '15',
+    orig: '0',
+    qBCMono: '860',
+    adRemICMS: '1.12',
+    qBCMonoReten: '140',
+    adRemICMSReten: '1.12',
+  } as const;
+  const comCombustivel = async (cProdANP: string, icms: Icms = CST15, extra: Partial<DadosNfe> = {}) => {
+    const base = item({}, icms);
+    const comb = { cProdANP, descANP: 'COMBUSTIVEL', UFCons: 'SP' as const };
+    const it = { ...base, produto: { ...base.produto, especifico: { comb } } };
+    const r = await montarNfe(nota({ itens: [it], destinatario: DEST_CONTRIBUINTE, ...extra }), opcoes());
+    if (!r.ok) throw new Error(JSON.stringify(r.ocorrencias, null, 1));
+    return r.valor;
+  };
+
+  // Produto e alíquota da tabela oficial de combustíveis da tributação monofásica (Portal da NF-e, publicada em
+  // 05/12/2025): R$ 1,12 em 2025, a do exemplo da NT (p. 46: 52,26), e R$ 1,17 desde 01/01/2026.
+  test.each([
+    ['420102004', 'diesel A S500'],
+    ['420102005', 'diesel A S500 aditivado'],
+    ['420105001', 'diesel A S10'],
+    ['820101003', 'diesel B S1800 não rodoviário'],
+    ['820101011', 'diesel B S1800 não rodoviário aditivado'],
+    ['820101012', 'diesel B S500'],
+    ['820101013', 'diesel B S500 aditivado'],
+    ['820101026', 'diesel B S1800 para energia elétrica'],
+    ['820101027', 'diesel B S500 para energia elétrica'],
+    ['820101032', 'diesel B S10 para energia elétrica'],
+    ['820101033', 'diesel B S10 aditivado'],
+    ['820101034', 'diesel B S10'],
+  ])('15 com %s (%s): a retenção leva o fator 0,3333 (N41-20, rejeição 964)', async (cProdANP) => {
+    const de2025 = await comCombustivel(cProdANP);
+    expect(icmsDe(de2025).ICMS15).toMatchObject({ vICMSMono: '963.20', vICMSMonoReten: '52.26' });
+    expect(totais(de2025)).toMatchObject({ vICMSMonoReten: '52.26', vNF: '67.26' });
+    const de2026 = await comCombustivel(cProdANP, { ...CST15, adRemICMS: '1.17', adRemICMSReten: '1.17' });
+    // 140 × 1,17 × 0,3333 = 54,59454
+    expect(icmsDe(de2026).ICMS15).toMatchObject({ vICMSMono: '1006.20', vICMSMonoReten: '54.59' });
+  });
+
+  // Os dois autorizativos entraram na tabela depois da última versão da N41-20, que não os cita: vale a N41-10.
+  test.each([
+    ['420107001', 'diesel C S10'],
+    ['820101001', 'biodiesel B100'],
+    ['820101025', 'diesel S10 B30 autorizativo'],
+    ['820101030', 'diesel S10 B20 autorizativo'],
+    ['210203001', 'GLP'],
+    ['320102001', 'gasolina C'],
+  ])('15 com %s (%s), fora da lista: a retenção é o produto inteiro (N41-10)', async (cProdANP) => {
+    expect(icmsDe(await comCombustivel(cProdANP)).ICMS15?.vICMSMonoReten).toBe('156.80');
+  });
+
+  test('15 sem o grupo do combustível: a retenção é o produto inteiro', async () => {
+    expect(icmsDe(await comIcms(CST15)).ICMS15?.vICMSMonoReten).toBe('156.80');
+  });
+
+  test('15 na complementar, no ajuste e na devolução: o fator vale igual, porque lá a SEFAZ não confere', async () => {
+    const referenciadas = [{ refNFe: '35260911222333000181550010000001221000001225' }];
+    for (const finNFe of ['2', '3', '4'] as const) {
+      const n = await comCombustivel('820101034', CST15, { finNFe, referenciadas });
+      expect(icmsDe(n).ICMS15?.vICMSMonoReten).toBe('52.26');
+    }
+  });
+
+  test('15 com o valor retido informado: ele prevalece sobre a conta', async () => {
+    const n = await comCombustivel('820101034', { ...CST15, vICMSMonoReten: '52.27' });
+    expect(icmsDe(n).ICMS15?.vICMSMonoReten).toBe('52.27');
   });
 
   test('15 com pRedAdRem exige os valores informados (a conta com redução não é derivada)', async () => {
@@ -366,12 +438,62 @@ describe('Simples Nacional', () => {
     }
   });
 
-  test('201, 202 e 203 com ST sem ICMS próprio a abater', async () => {
-    const st = { modBCST: '4' as const, pMVAST: '40', pICMSST: '18' };
-    const a = await comIcms({ CSOSN: '201', orig: '0', st, pCredSN: '1' }, '1');
+  // Resolução CGSN 140/2018, art. 28, § 3º: base × (1 + MVA) × alíquota interna - dedução. 21,00 × 18% = 3,78.
+  const stMva = { modBCST: '4' as const, pMVAST: '40', pICMSST: '18' };
+
+  test('201, 202 e 203 abatem a dedução informada, e zero é uma dedução', async () => {
+    const a = await comIcms({ CSOSN: '201', orig: '0', st: { ...stMva, vICMSDeducaoST: '0' }, pCredSN: '1' }, '1');
     expect(icmsDe(a).ICMSSN201).toMatchObject({ vBCST: '21.00', vICMSST: '3.78', vCredICMSSN: '0.15' });
-    const b = await comIcms({ CSOSN: '203', orig: '0', st: { ...st, vICMSDeducaoST: '1.80' } }, '1');
+    const b = await comIcms({ CSOSN: '203', orig: '0', st: { ...stMva, vICMSDeducaoST: '1.80' } }, '1');
     expect(icmsDe(b).ICMSSN202).toMatchObject({ CSOSN: '203', vICMSST: '1.98' });
+  });
+
+  test('ST calculada sem a dedução da operação própria é recusada (CGSN 140, art. 28)', async () => {
+    const entradas: Icms[] = [
+      { CSOSN: '201', orig: '0', st: stMva, pCredSN: '1' },
+      { CSOSN: '202', orig: '0', st: stMva },
+      { CSOSN: '203', orig: '0', st: stMva },
+      { CSOSN: '900', orig: '0', st: stMva },
+      { CSOSN: '900', orig: '0', pICMS: '0', st: stMva },
+    ];
+    for (const icms of entradas) {
+      expect(await issuesDe(icms, '1')).toEqual([
+        expect.objectContaining({
+          caminho: 'itens[0].impostos.icms.st.vICMSDeducaoST',
+          code: 'campo_obrigatorio',
+        }),
+      ]);
+    }
+  });
+
+  test('vICMSST informado sem a dedução vale como veio, até o teto da retenção sem abatimento', async () => {
+    const n = await comIcms({ CSOSN: '202', orig: '0', st: { ...stMva, vICMSST: '1.08' } }, '1');
+    expect(icmsDe(n).ICMSSN202).toMatchObject({ vBCST: '21.00', vICMSST: '1.08' });
+    expect(totais(n)).toMatchObject({ vST: '1.08', vNF: '16.08' });
+    expect(await issuesDe({ CSOSN: '202', orig: '0', st: { ...stMva, vICMSST: '3.80' } }, '1')).toEqual([
+      expect.objectContaining({ caminho: 'itens[0].impostos.icms.st.vICMSST', code: 'valor_divergente' }),
+    ]);
+  });
+
+  test('vICMSST inválido sem a dedução dá uma ocorrência só', async () => {
+    for (const vICMSST of ['1,08', '1.085']) {
+      expect(await issuesDe({ CSOSN: '202', orig: '0', st: { ...stMva, vICMSST } }, '1')).toEqual([
+        expect.objectContaining({ caminho: 'itens[0].impostos.icms.st.vICMSST', code: 'decimal_invalido' }),
+      ]);
+    }
+  });
+
+  test('com a dedução informada, o vICMSST continua conferido', async () => {
+    const st = { ...stMva, vICMSDeducaoST: '2.70' };
+    expect(icmsDe(await comIcms({ CSOSN: '202', orig: '0', st }, '1')).ICMSSN202?.vICMSST).toBe('1.08');
+    expect(await issuesDe({ CSOSN: '202', orig: '0', st: { ...st, vICMSST: '3.78' } }, '1')).toEqual([
+      expect.objectContaining({ caminho: 'itens[0].impostos.icms.st.vICMSST', code: 'valor_divergente' }),
+    ]);
+  });
+
+  test('retenção zerada não pede dedução', async () => {
+    const st = { modBCST: '0' as const, vBCST: '0', pICMSST: '0' };
+    expect(icmsDe(await comIcms({ CSOSN: '202', orig: '0', st }, '1')).ICMSSN202?.vICMSST).toBe('0.00');
   });
 
   test('500 e 900', async () => {

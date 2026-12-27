@@ -82,6 +82,35 @@ describe('monofasia na classificação', () => {
     ]);
   });
 
+  test('janeiro de 2027: a CBS vai por percentual no regime de 2026 e por unidade no de 2027', async () => {
+    const percentual = nota('620001', {
+      gIBSMonoAdValorem: PADRAO.gIBSMonoAdValorem as never,
+      gCBSMonoAdValorem: { gMonoPadrao: { vBCMono: '6000', pAliqMonoCBS: '0.90' } },
+    });
+    const em = '2027-01-15T12:00:00-03:00';
+    const emRegime = async (
+      n: DadosNfe,
+      regimeDaVirada: '2026' | '2027',
+      ambiente: 'homologacao' | 'producao' = 'homologacao',
+    ) => {
+      const r = await montarNfe(n, { ...opcoesRtc(relogioFixo(em)), ambiente, regimeDaVirada });
+      return r.ok
+        ? {
+            total: r.valor.infNFe.total.vNFTot,
+            nt: r.valor.virada?.recusasPelaNt.map((v) => v.regra),
+            avisos: r.valor.avisos?.filter((a) => a.code === 'regime_fora_do_comunicado').map((a) => a.itens) ?? [],
+          }
+        : r.ocorrencias.map((o) => /UB\w+-\d+/.exec(o.mensagem)?.[0] ?? o.code);
+    };
+    const recusasNt = ['UB95a-20', 'UB100-10'];
+    expect(await emRegime(percentual, '2026')).toEqual({ total: '6000.00', nt: recusasNt, avisos: [[1]] });
+    expect(await emRegime(nota('620001', PADRAO), '2027')).toEqual({ total: '6659.10', nt: [], avisos: [] });
+    expect(await emRegime(percentual, '2027')).toEqual(['UB95a-20', 'UB100-10']);
+    // Em produção, a UB95a-20 e a UB100-10 só começam em 01/03/2027 (v1.62). Na homologação, as outras duas não valem.
+    expect(await emRegime(percentual, '2026', 'producao')).toEqual({ total: '6000.00', nt: [], avisos: [[1]] });
+    expect(await emRegime(nota('620001', PADRAO), '2026', 'producao')).toEqual(['UB95a-10', 'UB100-20']);
+  });
+
   test('diferença de mistura e cClassTrib sem grupo monofásico passam no schema', async () => {
     const m = await montar(
       nota('620004', {
@@ -101,6 +130,26 @@ describe('monofasia na classificação', () => {
     expect(semAliquota.xml).toContain(
       '<gIBSCBSMono><vTotIBSMonoItem>0.00</vTotIBSMonoItem><vTotCBSMonoItem>0.00</vTotCBSMonoItem></gIBSCBSMono>',
     );
+  });
+
+  test('complemento sem a origem: avisa com alíquota calculada, não no combustível já recolhido', async () => {
+    const complemento = async (cClassTrib: string, mono: MonofasiaIbsCbs): Promise<unknown> =>
+      (
+        await montar({
+          ...nota(cClassTrib, mono),
+          finNFe: '2',
+          referenciadas: [{ refNFe: '35260911222333000181550010000001231000000013' }],
+        })
+      ).avisos
+        ?.map((a) => a.code)
+        .filter((c) => c === 'devolucao_sem_origem') ?? [];
+    expect(await complemento('620001', PADRAO)).toEqual(['devolucao_sem_origem']);
+    const retido: MonofasiaIbsCbs = {
+      gIBSMonoAdValorem: { gMonoRet: { vIBSMonoRet: '6' } },
+      gCBSMonoAdRem: { gMonoRet: { vCBSMonoRet: '700' } },
+    };
+    expect(await complemento('620006', retido)).toEqual([]);
+    expect(await complemento('620007', {})).toEqual([]);
   });
 
   test('mistura de etanol: o pBio do item contra a tabela oficial, pelo dia do fato gerador', async () => {
@@ -162,6 +211,13 @@ describe('monofasia na classificação', () => {
     });
     expect(await daForma(noItem('2612'))).toEqual([]);
     expect(await daForma(noItem('2702'))).toEqual(['UB95a-20', 'UB100-10']);
+    // Com a origem informada, a devolução repete a forma dela, e a leitura da NT sai à parte.
+    const deJaneiro = { ...devolver('2701'), origemIbsCbs: { fatoGerador: '2027-01-15', regime: '2026' } } as DadosNfe;
+    const m = await montar(deJaneiro);
+    expect(m.infNFe.total.vNFTot).toBe('6000.00');
+    expect(m.virada?.recusasPelaNt.map((v) => v.regra)).toEqual(['UB95a-20', 'UB100-10']);
+    const deDezembro = await montar({ ...devolver('2612'), origemIbsCbs: { fatoGerador: '2026-12-10' } });
+    expect(deDezembro.infNFe.total.vNFTot).toBe('6000.00');
   });
 
   test('número inválido aponta o campo; sem o grupo, a mensagem diz qual informar', async () => {

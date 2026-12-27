@@ -13,11 +13,11 @@
     {
       "id": "nt2025002",
       "title": "NT 2025.002-RTC: Reforma Tributária do Consumo, IBS, CBS e IS na NF-e e na NFC-e",
-      "versao": "1.61",
-      "citation": "NT 2025.002 v1.61",
-      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=YtdheW9Fohk=",
-      "file": "NT2025.002_v1.61.pdf",
-      "sha256": "33ad7fa015878a9e0f1e7a84b93828e5cca39bdc1e87a26249726fa99f7b883f"
+      "versao": "1.62",
+      "citation": "NT 2025.002 v1.62",
+      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=jSbrC2dPO8M=",
+      "file": "NT2025.002_v1.62.pdf",
+      "sha256": "31e2a73c09055732d8c7098539be674485badbe7d3d324670a52ff777b5fbc4e"
     },
     {
       "id": "nt2025001",
@@ -118,11 +118,11 @@
     {
       "id": "nt2026011",
       "title": "NT 2026.011: Eventos da Reforma Tributária do Consumo na NF-e e na NFC-e",
-      "versao": "1.00",
-      "citation": "NT 2026.011 v1.00",
-      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=lCYgbVn2A/A=",
-      "file": "NT2026.011_v1.00.pdf",
-      "sha256": "d74a49a2a8260f776ff45bc1f1e0bd2663b76a92f81d1fb8d2c448420e545196",
+      "versao": "1.01",
+      "citation": "NT 2026.011 v1.01",
+      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=8//E5DW4zYk=",
+      "file": "NT2026.011_v1.01.pdf",
+      "sha256": "c4c43c3cb3cc48a4ad556b455f223a27c9b2cd5e661e2547e593acf222c084da",
       "regras": {
         "de": "^\\s*2\\.3\\.\\s+Evento: [^.]*$"
       }
@@ -135,6 +135,15 @@
       "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=b4h3Pi+Helo=",
       "file": "NT2013.007_v1.03.pdf",
       "sha256": "e8d4e4f4b31a1e8c3d6b5ad33e94a387e22a78273009cdc8bceda70458d14d83"
+    },
+    {
+      "id": "nt2023001",
+      "title": "NT 2023.001: Tributação Monofásica sobre Combustíveis",
+      "versao": "1.60",
+      "citation": "NT 2023.001 v1.60",
+      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=FZn7+YawPY4=",
+      "file": "NT2023.001_v1.60.pdf",
+      "sha256": "2b18d99fdb4989a12044cd491c176a2199ab19bb2462406a6ac03376b7701fe5"
     }
   ]
 }

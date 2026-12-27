@@ -10,7 +10,7 @@
  */
 
 import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
-import type { Logger, RelogioManual } from '@sinete/core';
+import type { Logger, RegimeDaVirada, RelogioManual } from '@sinete/core';
 import {
   contextoDeTempo,
   ErroDeConfiguracao,
@@ -43,6 +43,7 @@ import {
 import type { CriarTransporteOpcoes, RespostaTransporte } from '@sinete/transport';
 import { criarTransporte, ErroPolitica, ErroTransporte } from '@sinete/transport';
 import { conteudoNfe } from '../src/conteudo.ts';
+import type { DesfechoDoPerfil } from '../src/desfecho.ts';
 import type { AvisoRetomada, Desfecho, RegistroTransmissao, TransmissaoStore } from '../src/index.ts';
 import {
   criarPoolDeEmissores,
@@ -223,7 +224,7 @@ async function cenario(extra: Partial<EmissorNfeOpcoes> = {}, opcoes: OpcoesCena
 const autorizacoes = (c: Cenario): number => c.caminhos.filter((p) => p.endsWith('/NFeAutorizacao4')).length;
 const noSim = (c: Cenario, nNF: number) => c.sim.inspecao.nfes().filter((x) => x.nNF === String(nNF));
 
-function autorizado(d: Desfecho | undefined): Extract<DesfechoNfe, { tipo: 'autorizado' }> {
+function autorizado(d: DesfechoDoPerfil | undefined): Extract<DesfechoNfe, { tipo: 'autorizado' }> {
   if (d?.tipo !== 'autorizado') throw new Error(`esperava autorizado, veio ${JSON.stringify(d?.tipo)}`);
   return d as Extract<DesfechoNfe, { tipo: 'autorizado' }>;
 }
@@ -310,6 +311,47 @@ describe('criarEmissorNfe contra a SEFAZ simulada, HTTPS com mTLS', () => {
     const c2 = await cenario({ logger: log2 });
     autorizado(await c2.emissor.emitir('nota-48', { ...n(48), itens: [classificado, ...resto] }));
     expect(log2.entradas.filter((e) => e.mensagem.includes('alíquota de IBS/CBS informada'))).toEqual([]);
+  });
+
+  test('regime da virada: vai na montagem, vale para a nota e o que a NT ainda recusa sai no log', async () => {
+    const [primeiro, ...resto] = n(49).itens;
+    if (primeiro === undefined) throw new Error('nota sem item');
+    const ibsCbs = { classificacao: { CST: '000', cClassTrib: '000001', vBC: '10.00' } };
+    const itens = [{ ...primeiro, impostos: { ...primeiro.impostos, ibsCbs } }, ...resto];
+    const semRegras = calculadoraIbsCbs({ regras: false });
+    const emitir = async (regimeDaVirada: RegimeDaVirada, numero: number, dia = '2027-01-15', naoConferida = false) => {
+      const log = loggerEmMemoria();
+      const montagem = { regimeDaVirada, ...(naoConferida ? { ibsCbs: semRegras } : {}) };
+      const c = await cenario({ logger: log, montagem });
+      c.clock.ajustar(`${dia}T10:00:00-03:00`);
+      const tempo = contextoDeTempo({ emissao: c.clock, fatoGerador: relogioFixo('2027-01-15T10:00:00-03:00') });
+      const d = autorizado(
+        await c.emissor.emitir(`nota-${numero}`, { nfe: { ...n(numero), itens }, montagem: { tempo } }),
+      );
+      const avisos = log.entradas.filter((e) => e.nivel === 'warn' && e.mensagem.includes('NT 2025.002 publicada'));
+      const comunicado = log.entradas.filter((e) => e.campos?.code === 'regime_fora_do_comunicado').length;
+      return { chave: d.id, campos: avisos.map((e) => e.campos), comunicado };
+    };
+    // Emitida até 28/02/2027, a NT aceita as alíquotas de 2026 e as de 2027 (v1.62).
+    expect(await emitir('2026', 56)).toMatchObject({ campos: [], comunicado: 1 });
+    const de2026 = await emitir('2026', 49, '2027-03-01');
+    expect(de2026.campos).toEqual([
+      {
+        chave: de2026.chave,
+        regimeDaVirada: '2026',
+        rejeicoes: ['1026 (UB18-10)', '1036 (UB37-10)', '1037 (UB56-20)'],
+        itensNaoConferidos: [],
+      },
+    ]);
+    expect((await emitir('misto', 50, '2027-03-01')).campos).toMatchObject([{ rejeicoes: ['1037 (UB56-20)'] }]);
+    expect(de2026.comunicado).toBe(1);
+    // Calculadora que não confere as regras: o emissor avisa pela data da emissão.
+    expect((await emitir('2026', 57, '2027-02-28', true)).campos).toEqual([]);
+    expect((await emitir('2026', 58, '2027-03-01', true)).campos).toMatchObject([
+      { rejeicoes: [], itensNaoConferidos: [1] },
+    ]);
+    expect(await emitir('2027', 51)).toMatchObject({ campos: [], comunicado: 0 });
+    expect(await emitir('2027-sem-soma', 55)).toMatchObject({ campos: [], comunicado: 0 });
   });
 
   test('IBS e CBS na base do ICMS: sem escolha, o aviso sai no log; com a escolha do emitente ou da nota, não', async () => {
