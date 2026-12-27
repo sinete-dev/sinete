@@ -43,17 +43,19 @@ import {
   manterImpresso,
   manterIndefinido,
   manterReenviado,
+  REGRA_DE_IMPRESSAO,
 } from './cstat.ts';
 import type { PdfMdfeOpcoes } from './da.ts';
 import { carregadorDa } from './da.ts';
 
 export type { PdfMdfeOpcoes, ProtocoloDoEvento } from './da.ts';
 
-import type { Desfecho, DesfechoEvento } from './desfecho.ts';
+import type { Desfecho, DesfechoDoPerfil, DesfechoEvento } from './desfecho.ts';
 import type { ContextoEmissor, Emissor, EmissorOpcoes, PerfilDocumento } from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
 import type { ClasseDaRecusa, ConsultaDoEvento } from './evento.ts';
 import { eventoRegistrado, pedirEvento, statusDoRetorno } from './evento.ts';
+import { ouvirPrimeiroEnvio } from './impressao.ts';
 import type { EnvioOpcoes } from './sinal.ts';
 import { abortado, causaDaPendencia, conferirSinal, falhaSemResposta } from './sinal.ts';
 
@@ -62,6 +64,8 @@ export type BrutoMdfe = ResultadoAutorizacao | ResultadoConsulta;
 
 /** Desfecho de `emitir` e `retomar` do MDF-e. Nunca `denegado`. */
 export type DesfechoMdfe = Desfecho<ProtocoloMdfe, BrutoMdfe>;
+/** O mesmo, antes de o emissor responder o `podeImprimir`. */
+type DoPerfil = DesfechoDoPerfil<ProtocoloMdfe, BrutoMdfe>;
 
 /** Desfecho do `cancelar` do MDF-e: o evento, ou a consulta que o recuperou. */
 export type DesfechoCancelamentoMdfe = DesfechoEvento<EventoRegistrado, ResultadoEvento | ResultadoConsulta>;
@@ -127,7 +131,7 @@ function autorDe(ctx: ContextoEmissor): AutorDocumento | undefined {
 export function perfilMdfe(
   opcoes: PerfilMdfeOpcoes = {},
 ): PerfilDocumento<EntradaMdfe, ClienteMdfe, ProtocoloMdfe, BrutoMdfe> {
-  const recusado = (id: string, r: Recusado, bruto: BrutoMdfe): DesfechoMdfe => ({
+  const recusado = (id: string, r: Recusado, bruto: BrutoMdfe): DoPerfil => ({
     documento: 'mdfe',
     tipo: 'recusado',
     id,
@@ -138,7 +142,7 @@ export function perfilMdfe(
   });
 
   /** Autoriza; sem resposta, 204, 218, 539, 609 ou 999, resolve pela consulta. */
-  async function autorizar(cli: ClienteMdfe, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoMdfe> {
+  async function autorizar(cli: ClienteMdfe, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DoPerfil> {
     const id = chaveDe(xml);
     let r: ResultadoAutorizacao;
     try {
@@ -192,7 +196,7 @@ export function perfilMdfe(
     erroEnvio: unknown,
     reenvia: boolean,
     env?: EnvioOpcoes,
-  ): Promise<DesfechoMdfe> {
+  ): Promise<DoPerfil> {
     const id = chaveDe(xml);
     // A recusa que levou à consulta vai junto da pendência: é o que o emitente precisa ver.
     const ant = anterior === undefined ? {} : { anterior: { cStat: anterior.cStat, xMotivo: anterior.xMotivo } };
@@ -334,16 +338,11 @@ export function perfilMdfe(
       xml: string,
       modo: 'primeiro' | 'retomada',
       env?: EnvioOpcoes,
-    ): Promise<DesfechoMdfe> =>
-      manterIndefinido(
-        CODIGOS.indefinido,
-        manterImpresso(
-          'mdfe',
-          await (modo === 'primeiro'
-            ? autorizar(cli, xml, true, env)
-            : resolver(cli, xml, undefined, undefined, true, env)),
-        ),
-      ),
+    ): Promise<DoPerfil> => {
+      const decidir = (d: DoPerfil): DoPerfil => manterIndefinido(CODIGOS.indefinido, manterImpresso('mdfe', d));
+      if (modo === 'retomada') return decidir(await resolver(cli, xml, undefined, undefined, true, env));
+      return ouvirPrimeiroEnvio(cli, REGRA_DE_IMPRESSAO.mdfe, async (c) => decidir(await autorizar(c, xml, true, env)));
+    },
   };
 }
 

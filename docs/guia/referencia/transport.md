@@ -37,6 +37,7 @@ Gerado dos `.d.ts` publicados por `scripts/docs-gerados.ts`; não edite à mão.
 - `perfilTlsDoHost`: Perfil TLS medido do host, ou `undefined` para host fora dos dados. `perfilTlsDoHost(host: string): PerfilTls | undefined`
 - `perfisTls`: Todos os perfis conhecidos. `perfisTls(): readonly PerfilTls[]`
 - `politicaDeHostsPermitidos`: Allowlist fechada de hosts, portas e, opcionalmente, do `tpAmb` do corpo. `politicaDeHostsPermitidos(opcoes: PoliticaDeHostsPermitidosOpcoes): PoliticaDeHosts`
+- `semRespostaDaSefaz`: A resposta veio só de quem está na frente da SEFAZ (o balanceador, o proxy), e vale como falta de resposta: HTTP 502, 503 ou 504, com o corpo vazio, texto simples ou página HTML, sem rastro do web service. `semRespostaDaSefaz(status: number, corpo: string): boolean`
 - `todasAsPoliticas`: Todas as políticas precisam aceitar, na ordem. `todasAsPoliticas(...politicas: readonly PoliticaDeHosts[]): PoliticaDeHosts`
 - `todosOsEndpoints`: Todos os endpoints de um ambiente, para montar allowlists e sondar hosts. `todosOsEndpoints(ambiente: Ambiente): EndpointResolvido[]`
 - `urlsConsultaNfce`: URLs do QR Code e da consulta por chave da NFC-e da UF, quando a tabela oficial de web services do autorizador as publica (hoje, MG). `undefined` nas demais: a UF publica essas URLs fora das tabelas de web services. `urlsConsultaNfce(uf: Uf, ambiente: Ambiente): UrlsConsultaNfce | undefined`

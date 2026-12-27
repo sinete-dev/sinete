@@ -47,7 +47,13 @@ async function gravada(ref: string, tipo: TipoDocumento = 'nfe'): Promise<void> 
 }
 
 const divergente: Desfecho = { documento: 'nfe', tipo: 'divergente', id: 'x', cStat: '539', xMotivo: 'outra nota' };
-const pendente: Desfecho = { documento: 'nfe', tipo: 'pendente', id: 'x', motivo: 'consulta-indefinida' };
+const pendente: Desfecho = {
+  documento: 'nfe',
+  tipo: 'pendente',
+  id: 'x',
+  motivo: 'consulta-indefinida',
+  podeImprimir: false,
+};
 
 function opcoes(extra: Partial<RetomadaOpcoes> = {}): RetomadaOpcoes {
   return {
@@ -394,7 +400,7 @@ describe('retomarPendentes', () => {
               chamadas.push(ref);
               recebidos.push(o?.signal);
               ctrl.abort();
-              return { documento: 'nfe', tipo: 'pendente', id: 'x', motivo: 'sem-resposta' };
+              return { documento: 'nfe', tipo: 'pendente', id: 'x', motivo: 'sem-resposta', podeImprimir: false };
             },
           }),
       }),

@@ -218,7 +218,7 @@ describe('envio sem veredito: o 217 e a recusa que não julga o CT-e não libera
 
   for (const [nome, entrada, primeiros] of [
     ['normal', cte(), ['perde-ida', '999', '204']],
-    ['off-line', OFFLINE, ['perde-ida', '999', '204', '114', '108']],
+    ['off-line', OFFLINE, ['perde-ida', '999', '204', '108']],
   ] as const) {
     for (const primeiro of primeiros) {
       test(`${nome}: ${primeiro}, e depois cada desfecho`, async () => {

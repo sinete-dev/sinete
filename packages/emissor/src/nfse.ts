@@ -52,7 +52,7 @@ import { carregadorDa } from './da.ts';
 
 export type { PdfNfseOpcoes } from './da.ts';
 
-import type { Desfecho, DesfechoEvento } from './desfecho.ts';
+import type { Desfecho, DesfechoDoPerfil, DesfechoEvento } from './desfecho.ts';
 import type { ContextoEmissor, Emissor, EmissorOpcoes, EmitirOpcoes, PerfilDocumento } from './emissor.ts';
 import { criarEmissor } from './emissor.ts';
 import { decidirEvento, eventoRecusado, eventoRegistrado } from './evento.ts';
@@ -64,6 +64,8 @@ export type BrutoNfse = ResultadoNfse<NfseGerada> | NfseConsultada;
 
 /** Desfecho de `emitir` e `retomar` da NFS-e. `id` é o Id da DPS; a chave da NFS-e está em `protocolo.chaveAcesso`. */
 export type DesfechoNfse = Desfecho<NfseGerada, BrutoNfse>;
+/** O mesmo, antes de o emissor responder o `podeImprimir`, sempre falso na NFS-e. */
+type DoPerfil = DesfechoDoPerfil<NfseGerada, BrutoNfse>;
 
 /** Desfecho do `cancelar` da NFS-e. */
 export type DesfechoCancelamentoNfse = DesfechoEvento<EventoRegistrado, ResultadoNfse<EventoRegistrado> | undefined>;
@@ -146,7 +148,7 @@ function daLista(r: RejeicaoNfse, codigos: ReadonlySet<string>): RejeicaoNfse | 
 export function perfilNfse(
   opcoes: PerfilNfseOpcoes = {},
 ): PerfilDocumento<DadosDps, ClienteNfse, NfseGerada, BrutoNfse> {
-  const recusado = (id: string, r: RejeicaoNfse): DesfechoNfse => ({
+  const recusado = (id: string, r: RejeicaoNfse): DoPerfil => ({
     documento: 'nfse',
     tipo: 'recusado',
     id,
@@ -155,7 +157,7 @@ export function perfilNfse(
     ...(r.dica === undefined ? {} : { dica: r.dica }),
     bruto: r,
   });
-  const gerada = (id: string, r: Autorizado<NfseGerada>): DesfechoNfse => ({
+  const gerada = (id: string, r: Autorizado<NfseGerada>): DoPerfil => ({
     documento: 'nfse',
     tipo: 'autorizado',
     id,
@@ -167,7 +169,7 @@ export function perfilNfse(
   });
 
   /** Envia; sem resposta ou E0014, resolve pela consulta da DPS. `reenvia` limita o reenvio a um. */
-  async function autorizar(cli: ClienteNfse, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DesfechoNfse> {
+  async function autorizar(cli: ClienteNfse, xml: string, reenvia: boolean, env?: EnvioOpcoes): Promise<DoPerfil> {
     let r: ResultadoNfse<NfseGerada>;
     try {
       r = await cli.autorizar(xml, env);
@@ -188,7 +190,7 @@ export function perfilNfse(
     erroEnvio: unknown,
     reenvia: boolean,
     env?: EnvioOpcoes,
-  ): Promise<DesfechoNfse> {
+  ): Promise<DoPerfil> {
     const id = idDe(xml);
     // A recusa que levou à consulta (E0014) vai junto da pendência.
     const ant = anterior === undefined ? {} : { anterior: { cStat: anterior.cStat, xMotivo: anterior.xMotivo } };
@@ -290,7 +292,7 @@ export function perfilNfse(
       }
       return { id: r.valor.id, xml: await assinarDps(r.valor, ctx.assinador) };
     },
-    enviar: (cli: ClienteNfse, xml: string, modo: 'primeiro' | 'retomada', env?: EnvioOpcoes): Promise<DesfechoNfse> =>
+    enviar: (cli: ClienteNfse, xml: string, modo: 'primeiro' | 'retomada', env?: EnvioOpcoes): Promise<DoPerfil> =>
       modo === 'primeiro' ? autorizar(cli, xml, true, env) : resolver(cli, xml, undefined, undefined, true, env),
   };
 }

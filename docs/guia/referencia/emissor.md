@@ -12,7 +12,7 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 
 - `abrirCertificado`: Abre o PFX (fora da validade, `ErroCertificado`) e devolve o certificado aberto. Os bytes não ficam guardados. `abrirCertificado(certificado: CertificadoA1, opcoes?: AbrirCertificadoOpcoes): Promise<CertificadoAberto>`
 - `criarPoolDeEmissores`: Cria o pool. `E` é qualquer emissor do pacote (ou qualquer coisa com `fechar`); `C`, o certificado que `criar` recebe (padrão: `CertificadoA1`). `criarPoolDeEmissores<E extends { fechar(): Promise<void>; }, C = CertificadoA1>(opcoes: PoolOpcoes<E, C>): PoolDeEmissores<E, C>`
-- `destinoDosBytes`: Política dos bytes (ADR 0010, decisão 3): decidido (autorizado ou denegado) grava o documento e conclui; já guardado conclui; pendente e divergente mantêm; recusado descarta, menos quando o `cStat` está entre os indefinidos do documento (`indefinido`, da tabela de cada perfil), que mantêm. `destinoDosBytes(d: Desfecho, indefinido: (cStat: string) => boolean): DestinoDosBytes`
+- `destinoDosBytes`: Política dos bytes (ADR 0010, decisão 3): decidido (autorizado ou denegado) grava o documento e conclui; já guardado conclui; pendente e divergente mantêm; recusado descarta, menos quando o `cStat` está entre os indefinidos do documento (`indefinido`, da tabela de cada perfil), que mantêm. `destinoDosBytes(d: DesfechoDoPerfil, indefinido: (cStat: string) => boolean): DestinoDosBytes`
 - `ehTransitorio`: A recusa com esse `cStat` é do serviço, não do documento: paralisado (108 e 109), SVC não ativada (114) ou erro não catalogado (999), conforme o documento. `ehTransitorio(tipo: TipoDocumento, cStat: string): boolean`
 - `resumoParcial`: O resumo do que a execução fez antes de lançar `erro` (o `aoAlertar` que falhou, o banco fora do ar), com as `recusadas` que ela já tinha achado. `undefined` se o erro não veio de `retomarPendentes`, ou se não é um objeto. `resumoParcial(erro: unknown): ResumoRetomada | undefined`
 - `retomarPendentes`: Roda uma execução da retomada automática e devolve o resumo. `retomarPendentes(opcoes: RetomadaOpcoes): Promise<ResumoRetomada>`
@@ -36,7 +36,7 @@ A raiz tem o que é comum aos documentos e não importa nenhum pacote de documen
 - `DesfechoDenegado` (estende `DesfechoBase`): Uso denegado (só NF-e): o número fica consumido e o documento existe na SEFAZ. Membros: `tipo`, `cStat`, `xMotivo`, `conteudo`, `proc`, `protocolo`, `xml`, `bruto`.
 - `DesfechoDivergente` (estende `DesfechoBase`): A SEFAZ tem outro documento no número destes bytes: a mesma chave com outro conteúdo (o `digVal` não confere) ou outra chave (539, E0014). Membros: `tipo`, `chaveRegistrada`, `conteudo`, `cStat`, `xMotivo`, `situacaoAtual`, `proc`, `bruto`.
 - `DesfechoJaGuardado` (estende `DesfechoBase`): O integrador já guardou o documento destes bytes (o gancho `jaGuardado` respondeu sim): a transmissão caiu entre guardar e apagar a gravação. A gravação foi apagada sem ir à SEFAZ. Membros: `tipo`.
-- `DesfechoPendente` (estende `DesfechoBase`): Ninguém sabe ainda o que a SEFAZ fez com estes bytes. Eles ficam gravados; `retomar` continua depois. Membros: `tipo`, `motivo`, `cStat`, `xMotivo`, `nRec`, `causa`, `anterior`, `naoConsta`, `bruto`.
+- `DesfechoPendente` (estende `DesfechoBase`): Ninguém sabe ainda o que a SEFAZ fez com estes bytes. Eles ficam gravados; `retomar` continua depois. Membros: `tipo`, `motivo`, `podeImprimir`, `cStat`, `xMotivo`, `nRec`, `causa`, `anterior`, `naoConsta`, `bruto`.
 - `DesfechoRecusado` (estende `DesfechoBase`): A SEFAZ recusou estes bytes, e o emissor os descarta do store. A recusa que não decide o documento, como a duplicidade que a consulta não resolveu, sai `pendente`, com os bytes guardados. Membros: `tipo`, `cStat`, `xMotivo`, `dica`, `bruto`.
 - `DocumentoAssinado`: Documento montado e assinado. `id` é a chave de acesso, ou o Id da DPS na NFS-e. Membros: `id`, `xml`.
 - `Emissor`: Membros: `tipo`, `titular`, `emitir()`, `assinar()`, `retomar()`, `cliente`, `fechar()`.
@@ -240,6 +240,7 @@ Como a raiz, este subpath não importa nenhum pacote de documento.
 ### Funções
 
 - `criarEmissor`: Abre o PFX (ou usa o certificado aberto) e devolve o emissor. Nada vai à rede até a primeira operação que precisa dela; o certificado fora da validade é recusado aqui (`ErroCertificado`). `criarEmissor<Entrada, Cliente, P, B>(perfil: PerfilDocumento<Entrada, Cliente, P, B>, opcoes: EmissorOpcoes<P, B>): Promise<Emissor<Entrada, Cliente, P, B>>`
+- `ouvirPrimeiroEnvio`: Roda o primeiro envio dos bytes com um cliente ouvido e põe o `podeImprimir` no `pendente`. `ouvirPrimeiroEnvio<C extends object, P, B>(cliente: C, regra: RegraDeImpressao, enviar: (cliente: C) => Promise<DesfechoDoPerfil<P, B>>): Promise<DesfechoDoPerfil<P, B>>`
 
 ### Interfaces
 
@@ -248,9 +249,11 @@ Como a raiz, este subpath não importa nenhum pacote de documento.
 - `ContingenciaDoPerfil`: O que o perfil de um documento com contingência automática oferece ao emissor. Hoje, só o da NF-e (55 e 65). `C` é o contexto do emissor; o módulo não depende dele. Experimental, como o perfil (`@sinete/emissor/perfil`). Membros: `escopo()`, `dosBytes()`, `aplicar()`, `offline()`, `sondar()`, `sondarSvc()`, `falha()`, `svcDesativada()`.
 - `ContingenciaDosBytes`: O que os bytes assinados dizem da contingência (pela chave de acesso). Membros: `escopo`, `emContingencia`, `offline`.
 - `PerfilDocumento`: O que muda de um documento para outro. `enviar` nunca monta: recebe os bytes gravados, espera o recibo quando houver, resolve a duplicidade e o envio sem resposta pela consulta, e devolve o desfecho normalizado. Só lança o que não é da SEFAZ nem da rede (configuração, política do transporte, bug). Membros: `tipo`, `indefinido()`, `transitorio()`, `conteudoParaRecusa()`, `recusaPorCampoVolatil()`, `contingencia`, `criarCliente()`, `assinar()`, `enviar()`.
+- `RegraDeImpressao`: Membros: `tpEmis`, `naoJulga`.
 - `Sonda`: Resultado da consulta de status do autorizador normal: 107 é em operação; 108, 109 ou sem resposta, fora. Membros: `emOperacao`, `detalhe`.
 
 ### Tipos
 
+- `DesfechoDoPerfil`: O desfecho que um perfil devolve (`PerfilDocumento.enviar`). No `pendente`, o `podeImprimir` é opcional, e sem ele o emissor responde `false`.
 - `ModoEnvio`: `primeiro`: os bytes acabaram de ser gravados e nunca saíram. `retomada`: podem ter chegado à SEFAZ. `type ModoEnvio = 'primeiro' | 'retomada'`
 - `SondaSvc`: Situação da SVC da UF pela consulta de status nela (NT 2013.007 v1.03, item 04.7, regras K05.1 a K05.3): `ativa` (107), `desativando` (113, com o instante em que deixa de atender a UF, `undefined` se o `xMotivo` não o diz), `desativada` (114) ou `indisponivel` (sem resposta ou outro código).

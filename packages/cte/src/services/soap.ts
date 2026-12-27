@@ -10,7 +10,13 @@ import type { DocumentoXml, ElementoXml } from '@sinete/core/xml';
 import { descendentes, lerXml, primeiroFilho } from '@sinete/core/xml';
 import { comprimirGzipBase64 } from '@sinete/mdfe';
 import type { EndpointResolvido, Transporte } from '@sinete/transport';
-import { contentTypeSoap12, envelopeSoap12, lerMotivoDaSefaz, lerSoapFault } from '@sinete/transport';
+import {
+  contentTypeSoap12,
+  envelopeSoap12,
+  lerMotivoDaSefaz,
+  lerSoapFault,
+  semRespostaDaSefaz,
+} from '@sinete/transport';
 import { CTE_NS } from '../build/build.ts';
 import servicos from '../data/servicos.json' with { type: 'json' };
 
@@ -71,7 +77,12 @@ export async function chamar(c: ChamadaSoap): Promise<RespostaSoap> {
     const motivo = m === undefined ? '' : `: cStat ${m.cStat} ${m.xMotivo ?? ''}`.trimEnd();
     return new ErroRespostaInvalida(`${problema} (HTTP ${res.status})${motivo}`, {
       ...(cause === undefined ? {} : { cause }),
-      detalhes: { status: res.status, servico: c.servico, ...m },
+      detalhes: {
+        status: res.status,
+        servico: c.servico,
+        semRespostaDaSefaz: semRespostaDaSefaz(res.status, texto),
+        ...m,
+      },
     });
   };
   let doc: DocumentoXml;

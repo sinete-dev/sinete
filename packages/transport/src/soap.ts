@@ -123,6 +123,28 @@ export function lerMotivoDaSefaz(corpo: string): MotivoDaSefaz | undefined {
   return undefined;
 }
 
+/** Gateway sem resposta, serviço indisponível e tempo esgotado no gateway (RFC 9110, 15.6.3 a 15.6.5). */
+const SERVICO_FORA: ReadonlySet<number> = new Set([502, 503, 504]);
+
+/** Rastro de uma resposta do web service, mesmo cortada no meio ou escapada dentro de outra página. */
+const RASTRO_DA_SEFAZ = /cstat|xmotivo|envelope|soap|portalfiscal|\0/i;
+
+/** Página HTML, com a declaração XML do XHTML ou comentários antes. */
+const PAGINA_HTML = /^(?:<\?xml[^<>]*\?>\s*)?(?:<!--(?:[^-]|-(?!->))*-->\s*)*<(?:!doctype\s+html|html)(?=[\s>])/i;
+
+/**
+ * A resposta veio só de quem está na frente da SEFAZ (o balanceador, o proxy), e vale como falta de resposta: HTTP 502,
+ * 503 ou 504, com o corpo vazio, texto simples ou página HTML, sem rastro do web service. O padrão é `false`: outro
+ * status, um `cStat` ou um envelope SOAP, inteiros ou cortados no meio, e qualquer marcação que não seja HTML.
+ *
+ * Como no tempo esgotado, a SEFAZ pode ter processado o pedido, e a resposta ter se perdido no caminho.
+ */
+export function semRespostaDaSefaz(status: number, corpo: string): boolean {
+  if (!SERVICO_FORA.has(status) || RASTRO_DA_SEFAZ.test(corpo)) return false;
+  const texto = corpo.replace(/^\uFEFF/, '').trim();
+  return !texto.includes('<') || PAGINA_HTML.test(texto);
+}
+
 /** Fault SOAP 1.2 (ou 1.1) da resposta, se houver. */
 export function lerSoapFault(envelope: string): SoapFault | undefined {
   if (!/<(?:[\w.-]+:)?Fault[\s>]/.test(envelope)) return undefined;
