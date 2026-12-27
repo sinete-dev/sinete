@@ -121,15 +121,15 @@ describe('calculadoraIbsCbs', () => {
       expect(r.aliquotasInformadas).toBeUndefined();
       return r.ocorrencias?.map((o) => o.code) ?? r.itens[0]?.IBSCBS.gIBSCBS?.gCBS.pCBS;
     };
-    expect(await em('2026-12-31')).toBe('0.90');
-    expect(await em('2027-01-01')).toBe('10.40');
+    expect(await em('2027-02-28')).toBe('0.90');
+    expect(await em('2027-03-01')).toBe('10.40');
     expect(await em('2027-12-31')).toBe('10.40');
     expect(await em('2028-01-01')).toEqual(['ibscbs_aliquota_desconhecida']);
     // A nota da compra governamental de 2027 informa o redutor de 39,7% (Resolução do Senado 61/2026).
     const gov = (pRedutor: string) => ({ tpEnteGov: '1', pRedutor: Decimal.of(pRedutor), tpOperGov: '1' });
     // União: a nominal da CBS leva a soma do IBS (NT 2025.002 v1.61).
-    expect(await em('2027-01-04', gov('39.70'))).toBe('10.50');
-    expect(await em('2027-01-04', gov('0'))).toEqual(['ibscbs_redutor_divergente']);
+    expect(await em('2027-03-04', gov('39.70'))).toBe('10.50');
+    expect(await em('2027-03-04', gov('0'))).toEqual(['ibscbs_redutor_divergente']);
   });
 
   test('base: vBC do item, senão a função das opções; sem as duas, ocorrência em vez de base presumida', async () => {
@@ -438,6 +438,7 @@ describe('calculadoraIbsCbs', () => {
       const r = await montarNfe(notaRtc(local, [{ CST: '000', cClassTrib: '000001', base: '1000.00' }]), {
         ...opcoesRtc(relogioFixo(quando)),
         ambiente: 'producao',
+        regimeDaVirada: '2027',
         ...opcoes,
       });
       if (!r.ok) throw new Error(JSON.stringify(r.ocorrencias));
@@ -467,6 +468,7 @@ describe('calculadoraIbsCbs', () => {
     const r = await montarNfe(notaRtc(LOCAIS.AM, [{ CST: '000', cClassTrib: '000001', base: '1000.00' }]), {
       ...opcoesRtc(quando, brasilia),
       ambiente: 'producao',
+      regimeDaVirada: '2027',
     });
     expect(r.ok && [/<pCBS>([^<]*)/.exec(r.valor.xml)?.[1], /<vNFTot>([^<]*)/.exec(r.valor.xml)?.[1]]).toEqual([
       '0.90',
@@ -476,7 +478,7 @@ describe('calculadoraIbsCbs', () => {
     const em = quando.agora();
     const direto = async (deslocamentoMin?: number) => {
       const calc = calculadoraIbsCbs({ dataset, ...(deslocamentoMin === undefined ? {} : { deslocamentoMin }) });
-      const pedido = nota({ fatoGerador: em, emissao: em, ambiente: 'producao' });
+      const pedido = nota({ fatoGerador: em, emissao: em, ambiente: 'producao', regimeDaVirada: '2027' });
       return (await calc.calcular({ nota: pedido, itens: [item()] })).itens[0]?.IBSCBS.gIBSCBS?.gCBS.pCBS;
     };
     expect([await direto(), await direto(-180), await direto(-240)]).toEqual(['10.40', '10.40', '0.90']);

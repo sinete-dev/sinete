@@ -716,7 +716,7 @@ describe('montarNfe: IBS e CBS pela calculadora', () => {
   test('a partir de 2027 (fato gerador) o vItem soma IBS e CBS (NT 2025.002, VB01-10)', async () => {
     const time = contextoDeTempo({
       emissao: relogioFixo(EMISSAO),
-      fatoGerador: relogioFixo('2027-01-04T10:00:00-03:00'),
+      fatoGerador: relogioFixo('2027-03-04T10:00:00-03:00'),
     });
     const n = ok(await montarNfe(nota({ itens: [classificado()] }), opcoes({ ibsCbs: calculadoraFixa, tempo: time })));
     expect(det(n).vItem).toBe('15.16');
@@ -879,7 +879,7 @@ describe('montarNfe: pagamentoIgualTotal', () => {
     };
     const tempo = contextoDeTempo({
       emissao: relogioFixo(EMISSAO),
-      fatoGerador: relogioFixo('2027-01-04T10:00:00-03:00'),
+      fatoGerador: relogioFixo('2027-03-04T10:00:00-03:00'),
     });
     const n = ok(
       await montarNfe(
@@ -1175,7 +1175,7 @@ test('grupo IBSCBS incompleto vira ocorrência de schema no item, antes dos tota
 test('a partir de 2027 o vIS soma no item mesmo sem IBSCBS; o fato gerador é lido uma vez', async () => {
   const time = contextoDeTempo({
     emissao: relogioFixo(EMISSAO),
-    fatoGerador: relogioFixo('2027-01-04T10:00:00-03:00'),
+    fatoGerador: relogioFixo('2027-03-04T10:00:00-03:00'),
   });
   const b = item();
   const comIbs: Item = {
@@ -1188,10 +1188,10 @@ test('a partir de 2027 o vIS soma no item mesmo sem IBSCBS; o fato gerador é li
   expect(det(n, 1).vItem).toBe('16.50');
   expect(n.infNFe.total.vNFTot).toBe('31.66');
 
-  const relogio = relogioManual('2026-12-31T23:59:59-03:00');
+  const relogio = relogioManual('2027-02-28T23:59:59-03:00');
   const avanca: CalculadoraIbsCbs = {
     calcular(req) {
-      relogio.ajustar('2027-01-01T00:00:01-03:00');
+      relogio.ajustar('2027-03-01T00:00:01-03:00');
       return calculadoraFixa.calcular(req);
     },
   };
@@ -1216,7 +1216,7 @@ test('nota de débito 03 e 08 bloqueada (B25.1-30) também sem item classificado
 test('nota só com IS: vItem e vNFTot sem IBSCBSTot', async () => {
   const time = contextoDeTempo({
     emissao: relogioFixo(EMISSAO),
-    fatoGerador: relogioFixo('2027-01-04T10:00:00-03:00'),
+    fatoGerador: relogioFixo('2027-03-04T10:00:00-03:00'),
   });
   const b = item();
   const is = { CSTIS: '000', cClassTribIS: '000001', vBCIS: '15.00', pIS: '10.0000', vIS: '1.50' };

@@ -39,6 +39,7 @@ import type {
   CalculadoraIbsCbs,
   PedidoIbsCbsItem,
   PedidoIbsCbsNota,
+  RecusaPelaNt,
   RespostaIbsCbs,
 } from './ports.ts';
 
@@ -390,6 +391,8 @@ function calcularCom(
     itens: classificados,
   };
   const time = contextoDeTempo({ emissao: relogioFixo(nota.emissao), fatoGerador: relogioFixo(nota.fatoGerador) });
+  // O regime é da nota, não da calculadora: o total, o pagamento e as regras seguem o mesmo valor.
+  const virada = nota.regimeDaVirada === undefined ? {} : { regimeDaVirada: nota.regimeDaVirada };
   const deslocamentoMin = nota.deslocamentoMin ?? options.deslocamentoMin;
   const fuso = deslocamentoMin === undefined ? {} : { deslocamentoMin };
   const calc = (o: OperacaoClassificada): Roc =>
@@ -397,6 +400,7 @@ function calcularCom(
       dataset,
       aliquotas: rates,
       tempo: time,
+      ...virada,
       ...fuso,
     });
   let roc: Roc;
@@ -424,6 +428,7 @@ function calcularCom(
     });
   }
 
+  let recusasPelaNt: readonly RecusaPelaNt[] | undefined;
   if (options.regras !== false) {
     const doc = documentoDoRoc(roc, {
       modelo: op.modelo as 55 | 65,
@@ -450,11 +455,18 @@ function calcularCom(
       dataset,
       tempo: time,
       ambiente: nota.ambiente,
+      ...virada,
       aliquotas: rates,
       ...fuso,
       ...(options.regras?.regras === undefined ? {} : { regras: options.regras.regras }),
       ...(options.regras?.ignorarAtivacao === undefined ? {} : { ignorarAtivacao: options.regras.ignorarAtivacao }),
     });
+    recusasPelaNt = report.recusasPelaNt.map((v) => ({
+      regra: v.regra,
+      cStat: v.cStat,
+      ...(v.item === undefined ? {} : { nItem: v.item }),
+      mensagem: v.message,
+    }));
     for (const v of report.violacoes) {
       // Regra da identificação (B25.1-30) aponta o campo que veio na entrada; as outras sem item são dos totais.
       const doTipoDeDebito = v.item === undefined && v.regra.startsWith('B25.1-');
@@ -480,6 +492,7 @@ function calcularCom(
       IBSCBS: grupoDoLeiaute(r.IBSCBS, porItem.get(r.nItem)?.indDoacao),
     })),
     ...(informadas.length === 0 ? {} : { aliquotasInformadas: informadas }),
+    ...(recusasPelaNt === undefined ? {} : { recusasPelaNt }),
     ...(issues.length === 0 ? {} : { ocorrencias: issues }),
   };
 }

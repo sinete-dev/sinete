@@ -120,7 +120,7 @@ export function checkData(
 ): DataMismatch[] {
   const out: DataMismatch[] = [];
   for (const p of data.pairs) {
-    const c = dataset.em(p.date);
+    const c = dataset.em(p.date, '2027');
     const ct = c.classTrib(p.cClassTrib);
     if (!ct) {
       out.push({
@@ -148,7 +148,7 @@ export function checkData(
     }
   }
   for (const l of data.lists) {
-    const c = dataset.em(l.date);
+    const c = dataset.em(l.date, '2027');
     const ct = c
       .classTribs()
       .map((x) => x.codigo)

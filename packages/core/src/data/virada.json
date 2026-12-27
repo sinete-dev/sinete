@@ -1,0 +1,16 @@
+{
+  "descricao": "Regime da CBS e do IBS nos documentos de 01/01 a 28/02/2027. Em cada regime, CBS e IBS dizem de que ano é o tributo (2026: o de 31/12/2026; 2027: o da lei na própria data) e somaNoTotal, se os dois entram no vItem e no vNFTot. O IBS vale para a UF e o Município. O que depende da CBS (redutor e redistribuição da compra governamental, crédito presumido da CBS) segue o ano dela. Fora do período, nada muda. Trocar o padrão é trocar só o campo padrao.",
+  "periodo": { "inicio": "2027-01-01", "fim": "2027-02-28" },
+  "padrao": "2026",
+  "regimes": {
+    "2026": { "CBS": 2026, "IBS": 2026, "somaNoTotal": false },
+    "2027": { "CBS": 2027, "IBS": 2027, "somaNoTotal": true },
+    "misto": { "CBS": 2026, "IBS": 2027, "somaNoTotal": false }
+  },
+  "fontes": {
+    "padrao": "STF, ADI 8.053, decisão de 21/12/2026 (ad referendum do Plenário): de 01/01 a 28/02/2027 continua o regime de 31/12/2026, e a cobrança começa em 01/03/2027.",
+    "2027": "LC 214/2025, arts. 344 e 347, e NT 2025.002 v1.61, UB18-10, UB37-10 e UB56-20.",
+    "misto": "NT 2025.002 v1.61: a UB18-10 e a UB37-10 trazem 0,05% por escrito para 2027, e a UB56-20 só pede a CBS vigente. O somaNoTotal falso é inferência: a cobrança ainda não começou, e nenhuma regra em produção no período confere o total."
+  },
+  "atualizadoEm": "2026-12-23"
+}

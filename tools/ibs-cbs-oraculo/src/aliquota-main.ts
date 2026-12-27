@@ -189,7 +189,7 @@ function comInformada(c: OracleCase, r: Side<Roc>): OracleCase {
       .filter((i) => i.aliquotas.some((a) => a.origem === 'provedor-nominal' || a.origem === 'provedor-referencia'))
       .map((i) => i.nItem),
   );
-  const nominais = depois.nominal(c.date, c.op.local);
+  const nominais = depois.nominal(c.date, c.op.local, '2027');
   return {
     ...c,
     op: {

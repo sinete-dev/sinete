@@ -18,8 +18,8 @@ const dataset = carregarDataset({
   tabelas: {
     ...DATASET_EMBARCADO.tabelas,
     redutorCompraGov: [
-      { chave: '2026-01-01', pRedutor: '0', vigencia: { inicio: '2026-01-01', fim: '2026-12-31' } },
-      { chave: '2027-01-01', pRedutor: '39.7', vigencia: { inicio: '2027-01-01', fim: null } },
+      { chave: '2026-01-01', pRedutor: '0', vigencia: { inicio: '2026-01-01', fim: '2027-02-28' } },
+      { chave: '2027-03-01', pRedutor: '39.7', vigencia: { inicio: '2027-03-01', fim: null } },
     ],
   },
 });
@@ -85,7 +85,7 @@ describe('redistribuição na alíquota nominal', () => {
   ];
   for (const [nome, it] of itens) {
     test.each([1, 2, 3, 4, 5, 6] as const)(`${nome}: a nota passa pelas regras da NT, tpEnteGov %p`, (tp) => {
-      for (const data of ['2027-01-01', '2027-06-01', '2028-12-31']) {
+      for (const data of ['2027-03-01', '2027-06-01', '2028-12-31']) {
         const report = conferir(calcular(tp, it, data), data);
         expect(report.avaliadas).toContain('UB56-20');
         expect(report.violacoes).toEqual([]);
@@ -116,8 +116,8 @@ describe('redistribuição na alíquota nominal', () => {
       const g = calcularEm(op(modelo), { dataset, aliquotas, data }).itens[0]?.IBSCBS.gIBSCBS;
       return [g?.gCBS.pCBS, g?.gIBSUF.pIBSUF, g?.gIBSUF.vIBSUF];
     };
-    expect(em(55, '2026-12-31')).toEqual(['10.40', '0.05', '0.50']);
-    expect(em(57, '2026-12-31')).toEqual(['10.40', '0.05', '0.50']);
+    expect(em(55, '2027-02-28')).toEqual(['10.40', '0.05', '0.50']);
+    expect(em(57, '2027-02-28')).toEqual(['10.40', '0.05', '0.50']);
     expect(em(55, '2029-01-01')).toEqual(['10.40', '0.05', '0.00']);
   });
 });

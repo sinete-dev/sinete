@@ -1,5 +1,7 @@
 /** Tipos do `@sinete/ibs-cbs/aliquotas`. Datas são civis (`AAAA-MM-DD`) no tempo do fato gerador; decimais vêm como texto. */
 
+import type { RegimeDaVirada } from '@sinete/core';
+
 export type DataIso = string;
 export type Dec = string;
 
@@ -91,13 +93,17 @@ export interface TabelaDeAliquotas {
   readonly padrao: readonly RegistroAliquotaPadrao[];
 }
 
-/** Fonte de alíquotas por data. `nominal` é a alíquota "padrão" do cClassTrib; `referencia`, a nacional uniforme. */
+/**
+ * Fonte de alíquotas por data. `nominal` é a alíquota "padrão" do cClassTrib; `referencia`, a nacional uniforme. O
+ * `regimeDaVirada` decide as de 01/01 a 28/02/2027. Um provedor próprio precisa respeitá-lo: o total da nota segue o
+ * regime, e não as alíquotas que o provedor devolver.
+ */
 export interface ProvedorDeAliquotas {
   readonly id: string;
   /** Alíquota padrão do local: a do ente quando houver lei própria, senão a de referência. */
-  nominal(data: DataIso, local?: Local): AliquotasNominais;
+  nominal(data: DataIso, local?: Local, regimeDaVirada?: RegimeDaVirada): AliquotasNominais;
   /** Alíquota de referência nacional (cClassTrib com tipo "Uniforme nacional (referência)"). */
-  referencia(data: DataIso): AliquotasNominais;
+  referencia(data: DataIso, regimeDaVirada?: RegimeDaVirada): AliquotasNominais;
 }
 
 /** Alíquota informada pelo usuário, com motivo obrigatório. */

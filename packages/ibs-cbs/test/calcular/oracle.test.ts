@@ -68,7 +68,7 @@ describe('fixtures do oráculo', () => {
     test(`${c.id} (${c.date}, modelo ${c.op.modelo})`, () => {
       let got: Record<string, string> | { error: string };
       try {
-        got = flat(calcularEm(c.op, { dataset, aliquotas: rates, data: c.date }));
+        got = flat(calcularEm(c.op, { dataset, aliquotas: rates, data: c.date, regimeDaVirada: '2027' }));
       } catch (e) {
         got = { error: String((e as { code?: string }).code) };
       }

@@ -392,7 +392,7 @@ describe('NFC-e: regras do modelo 65', () => {
           tempo: contextoDeTempo({ emissao: relogioFixo(EMISSAO), fatoGerador: relogioFixo(fatoGerador) }),
         }),
       );
-    const de2027 = '2027-01-04T10:00:00-03:00';
+    const de2027 = '2027-03-04T10:00:00-03:00';
     const troco = ok(await montar(de2027, undefined));
     expect(troco.infNFe.total.vNFTot).toBe('15.16');
     expect(troco.infNFe.pag).toEqual({ detPag: [{ tPag: '01', vPag: '20.00' }], vTroco: '4.84' });

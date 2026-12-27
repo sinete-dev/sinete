@@ -213,11 +213,11 @@ describe('motor x regras da NT nos casos gravados', () => {
         base: '12345.65',
       })),
     };
-    const roc = calcularEm(op, { dataset: oficial, aliquotas: rates, data: '2027-01-04' });
+    const roc = calcularEm(op, { dataset: oficial, aliquotas: rates, data: '2027-03-04' });
     expect(roc.simulado).toBe(false);
     const report = validar(documentoDoRoc(roc, { modelo: 55, crt: 3, finNFe: 1 }), {
       dataset: oficial,
-      tempo: contextoDeTempo({ emissao: relogioFixo('2027-01-04T12:00:00-03:00') }),
+      tempo: contextoDeTempo({ emissao: relogioFixo('2027-03-04T12:00:00-03:00') }),
       ambiente: 'producao',
       ignorarAtivacao: true,
       aliquotas: rates,

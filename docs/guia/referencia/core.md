@@ -18,6 +18,7 @@ Erros tipados, desfechos discriminados da SEFAZ, relógio injetável, logger est
 - `criarPendente`: `criarPendente(resposta: StatusSefaz, opcoes?: { referencia?: string; aguardarMs?: number; }): Pendente`
 - `criarRecusado`: `criarRecusado(resposta: StatusSefaz, dica?: DicaRejeicao): Recusado`
 - `criarRotuloDoCaminho`: Cria a função de rótulo de um documento: `Grupo, Campo` quando os dois são conhecidos (`Item 2, Descrição do produto`), só um deles quando falta o outro, e o `padrao` da tabela quando nenhum casa. `criarRotuloDoCaminho(tabela: TabelaDeRotulos): (caminho: string) => string`
+- `dataDoRegime`: Data com que se consulta uma tabela do tributo: a própria data, ou 31/12/2026 quando ela cai no período e o regime mantém o tributo em 2026. `dataDoRegime(data: string, tributo: 'CBS' | 'IBS', regime?: RegimeDaVirada): string`
 - `denegado`: `denegado<T, D>(o: ResultadoSefaz<T, D>): o is Denegado<D>`
 - `ehAmbiente`: `ehAmbiente(valor: unknown): valor is Ambiente`
 - `ehCStat`: Confere o formato lexical do `cStat`: 3 ou 4 dígitos, como o `TStat` do XSD, ou `E` e 4 dígitos, o código de erro da NFS-e Nacional (Anexo I e Anexo II do leiaute, coluna "CÓD. ERRO"). `ehCStat(valor: unknown): valor is string`
@@ -25,6 +26,7 @@ Erros tipados, desfechos discriminados da SEFAZ, relógio injetável, logger est
 - `ehErroSinete`: Confere se `valor` é um `ErroSinete`, inclusive vindo de outra cópia do pacote. Com `code`, confere também o código. `ehErroSinete(valor: unknown, code?: string): valor is ErroSinete`
 - `ehUf`: `ehUf(valor: unknown): valor is Uf`
 - `exigirAutorizado`: Devolve o valor autorizado ou lança `ErroSefaz` com o código do desfecho e o `cStat` oficial. `exigirAutorizado<T, D>(o: ResultadoSefaz<T, D>): T`
+- `exigirRegimeDaVirada`: O regime informado, ou o padrão. Outro valor lança `ErroDeConfiguracao`. `exigirRegimeDaVirada(regime: RegimeDaVirada | undefined): RegimeDaVirada`
 - `falha`: `falha<E>(erro: E): { readonly ok: false; readonly erro: E; }`
 - `formatarDataHoraComFuso`: Formata no padrão `TDateTimeUTC` dos leiautes (`AAAA-MM-DDThh:mm:ss±hh:mm`), no deslocamento pedido em minutos (`-180` para Brasília). O deslocamento vem do chamador, porque ele depende do local do emitente e não da máquina. `formatarDataHoraComFuso(data: Date, deslocamentoMin: number): string`
 - `formatarVerProc`: Identificação do aplicativo emissor com a versão do pacote. `verProc` (NF-e, MDF-e) e `verAplic` (NFS-e) são o mesmo formato no leiaute: texto livre de 1 a 20 caracteres, sem espaço nas pontas (`TString`/`TSVerAplic`). `formatarVerProc(nome: string, versao: string): string`
@@ -34,6 +36,7 @@ Erros tipados, desfechos discriminados da SEFAZ, relógio injetável, logger est
 - `paginaDoErro`: Página de um código de erro na documentação embarcada, relativa à pasta `docs/` do pacote `sinete` ou do `@sinete/emissor` (`node_modules/sinete/docs/erros/<code>.md`). O `bun run check` confere que todo código lançado pelos pacotes tem a página. `paginaDoErro(code: string): string`
 - `pendente`: `pendente<T, D>(o: ResultadoSefaz<T, D>): o is Pendente`
 - `recusado`: `recusado<T, D>(o: ResultadoSefaz<T, D>): o is Recusado`
+- `regimeNaData`: Definição do regime na data civil (`AAAA-MM-DD`), ou `undefined` fora do período, quando o regime não muda nada. `regimeNaData(data: string, regime?: RegimeDaVirada): DefinicaoDoRegimeDaVirada | undefined`
 - `relogioFixo`: Relógio parado num instante. Para testes e para reprocessar um documento com o horário original. `relogioFixo(instante: InstanteInformado): Relogio`
 - `relogioManual`: `relogioManual(inicio: InstanteInformado): RelogioManual`
 - `tpAmbDoAmbiente`: `tpAmbDoAmbiente(ambiente: Ambiente): TpAmb`
@@ -59,6 +62,7 @@ Erros tipados, desfechos discriminados da SEFAZ, relógio injetável, logger est
 - `Autorizado` (estende `StatusSefaz`): Documento ou evento autorizado; `valor` traz o protocolo e o que mais o pacote do documento devolver. Membros: `tipo`, `valor`.
 - `ContextoDaAssinatura`: O que acompanha o pedido de assinatura de um documento, para quem assina fora do processo conferir o que assina (o helper `sinete-signer`, por exemplo, confere o autor de um evento no elemento). Quem assina localmente ignora. Membros: `id`, `referenciado`.
 - `ContextoDeTempo`: Os dois relógios de uma operação fiscal. Membros: `emissao`, `fatoGerador`.
+- `DefinicaoDoRegimeDaVirada`: Membros: `CBS`, `IBS`, `somaNoTotal`.
 - `Denegado` (estende `StatusSefaz`): Uso denegado (irregularidade do emitente ou do destinatário). Diferente da rejeição, a denegação é registrada na SEFAZ e o número fica consumido; `valor` traz o protocolo de denegação. Membros: `tipo`, `valor`.
 - `DescricaoTabelaUfs`: Metadados da tabela: versão (data da revisão), formato e fontes. Membros: `versaoDoFormato`, `versao`, `fontes`.
 - `DicaRejeicao`: Diagnóstico de uma rejeição, preenchido pelo `@sinete/rejeicoes` quando o `cStat` está no catálogo. Membros: `causaProvavel`, `comoCorrigir`, `fonte`, `orientacao`.
@@ -93,6 +97,7 @@ Erros tipados, desfechos discriminados da SEFAZ, relógio injetável, logger est
 - `NivelDeLog`: Logger estruturado e injetável. `type NivelDeLog = 'debug' | 'info' | 'warn' | 'error'`
 - `OrigemOcorrencia`: De onde vem uma ocorrência (ADR 0011): - `entrada`: conferência feita sobre a entrada do domínio (`DadosNfe`, `DadosMdfe`, `DadosDps`), antes de montar o documento. `type OrigemOcorrencia = 'entrada' | 'montagem'`
 - `Regiao`: `type Regiao = 'N' | 'NE' | 'SE' | 'S' | 'CO'`
+- `RegimeDaVirada`: - `'2026'`: CBS 0,9%, IBS 0,1% da UF e 0% do Município, fora do total. É a decisão do STF. - `'2027'`: CBS 10,4%, IBS 0,05% e 0,05%, somando no total. É a LC 214/2025 e a NT 2025.002 v1.61. - `'misto'`: CBS 0,9% com IBS 0,05% e 0,05%, fora do total. `type RegimeDaVirada = '2026' | '2027' | 'misto'`
 - `Resultado`: Resultado genérico para operações locais que podem falhar sem exceção (parse tolerante, validação). `type Resultado<T, E = Error> = { readonly ok: true; readonly valor: T; } | { readonly ok: false; readonly erro: E; }`
 - `ResultadoSefaz`: Desfecho de uma chamada à SEFAZ. `D` é o tipo do valor na denegação, por padrão o mesmo da autorização. `type ResultadoSefaz<T, D = T> = Autorizado<T> | Recusado | Denegado<D> | Pendente`
 - `TipoAssinador`: Contrato de quem assina. O core nunca vê a chave: entrega bytes e recebe bytes (ADR 0003). `type TipoAssinador = 'dados' | 'digest'`
@@ -104,6 +109,9 @@ Erros tipados, desfechos discriminados da SEFAZ, relógio injetável, logger est
 
 - `AMBIENTES`: `AMBIENTES: readonly Ambiente[]`
 - `loggerSilencioso`: Logger que descarta tudo. É o padrão quando o chamador não injeta um. `loggerSilencioso: Logger`
+- `PERIODO_DA_VIRADA`: Primeiro e último dia (`AAAA-MM-DD`) em que o regime escolhido vale. `PERIODO_DA_VIRADA: { readonly inicio: string; readonly fim: string; }`
+- `REGIME_DA_VIRADA_PADRAO`: Regime usado quando nenhum é informado. `REGIME_DA_VIRADA_PADRAO: RegimeDaVirada`
+- `REGIMES_DA_VIRADA`: `REGIMES_DA_VIRADA: Readonly<Record<RegimeDaVirada, DefinicaoDoRegimeDaVirada>>`
 - `relogioDoSistema`: Relógio do sistema. Use só na borda da aplicação; bibliotecas recebem o `Relogio` de fora. `relogioDoSistema: Relogio`
 - `TABELA_UFS`: `TABELA_UFS: DescricaoTabelaUfs`
 - `UFS`: As 27 UFs, na ordem do código IBGE. `UFS: readonly UnidadeFederativa[]`

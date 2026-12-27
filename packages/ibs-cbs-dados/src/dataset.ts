@@ -5,6 +5,8 @@
  * runtime de outra origem (arquivo, URL), o que permite atualizar dados sem atualizar código enquanto o
  * `versaoDoFormato` for compatível. `conferirDataset` confere os hashes do manifesto antes de confiar num bundle externo.
  */
+import type { RegimeDaVirada } from '@sinete/core';
+import { dataDoRegime, exigirRegimeDaVirada } from '@sinete/core';
 import type { ResultadoAplicabilidade } from './applicability.ts';
 import { aplicabilidade } from './applicability.ts';
 import { tabelaCanonica } from './canonical.ts';
@@ -113,8 +115,8 @@ export interface DatasetIbsCbs {
    * de toda determinação e de todo cálculo, para reprocessar um documento com os dados da época.
    */
   readonly versaoDoConteudo: string;
-  /** Visão na data de fato gerador (`AAAA-MM-DD`). */
-  em(data: DataIso): ConteudoTributario;
+  /** Visão na data de fato gerador (`AAAA-MM-DD`) e, de 01/01 a 28/02/2027, no regime escolhido (padrão: `'2026'`). */
+  em(data: DataIso, regimeDaVirada?: RegimeDaVirada): ConteudoTributario;
 }
 
 function group<T>(xs: readonly T[], key: (x: T) => string): Map<string, T[]> {
@@ -173,18 +175,20 @@ export function carregarDataset(bundle: BundleDoDataset): DatasetIbsCbs {
   const nfseByNbs = group(tables.nfseNbs, (n) => n.nbs);
   const actorLinks = group(tables.atorClassTrib, (a) => `${a.chaveClassTrib}:${a.papel}`);
   const annexByItem = group(tables.anexos, (a) => (a.item ? `${a.anexo}/${a.item}` : a.anexo));
-  const views = new Map<DataIso, ConteudoTributario>();
+  const views = new Map<string, ConteudoTributario>();
 
   const dataset: DatasetIbsCbs = {
     manifesto: manifest,
     tabelas: tables,
     versaoDoConteudo: versaoDoConteudo(manifest),
-    em(date: DataIso): ConteudoTributario {
+    em(date: DataIso, regimeDaVirada?: RegimeDaVirada): ConteudoTributario {
       const d = exigirDataIso(date, 'data do fato gerador');
-      let view = views.get(d);
+      const regime = exigirRegimeDaVirada(regimeDaVirada);
+      const chave = `${d} ${regime}`;
+      let view = views.get(chave);
       if (!view) {
-        view = makeView(d);
-        views.set(d, view);
+        view = makeView(d, regime);
+        views.set(chave, view);
       }
       return view;
     },
@@ -197,7 +201,10 @@ export function carregarDataset(bundle: BundleDoDataset): DatasetIbsCbs {
     return xs?.find((x) => vigente(x.vigencia, d));
   }
 
-  function makeView(d: DataIso): ConteudoTributario {
+  function makeView(d: DataIso, regime: RegimeDaVirada): ConteudoTributario {
+    // Alíquota fixa, crédito presumido e redutor seguem o regime da virada. Os códigos seguem a vigência da tabela oficial.
+    const dataCbs = dataDoRegime(d, 'CBS', regime);
+    const dataIbs = dataDoRegime(d, 'IBS', regime);
     const vinculosVigentes = (xs: readonly RegistroAplicabilidade[] | undefined): readonly RegistroAplicabilidade[] =>
       xs ?? [];
     const admits = (classKey: string, role: 'Fornecedor' | 'Adquirente', actor: number | undefined): boolean => {
@@ -230,14 +237,16 @@ export function carregarDataset(bundle: BundleDoDataset): DatasetIbsCbs {
       reducao: (c: RegistroClassTrib, tributo: Tributo): Dec | undefined =>
         c.reducoes.find((r) => r.tributo === tributo && vigente(r.vigencia, d))?.pRed,
       aliquotaFixa: (c: RegistroClassTrib, tributo: Tributo): Dec | undefined =>
-        c.aliquotasFixas.find((r) => r.tributo === tributo && vigente(r.vigencia, d))?.aliquota,
+        c.aliquotasFixas.find(
+          (r) => r.tributo === tributo && vigente(r.vigencia, tributo === 'CBS' ? dataCbs : dataIbs),
+        )?.aliquota,
       permitidoEm: (c: RegistroClassTrib, modelo: number): boolean =>
         c.dfe.some((x) => x.modelo === modelo && vigente(x.vigencia, d)),
       credPres(code: number): CredPresVigente | undefined {
         const record = credByCode.get(code);
         if (!record) return undefined;
-        const cbs = record.vigencia.cbs !== null && vigente(record.vigencia.cbs, d);
-        const ibs = record.vigencia.ibs !== null && vigente(record.vigencia.ibs, d);
+        const cbs = record.vigencia.cbs !== null && vigente(record.vigencia.cbs, dataCbs);
+        const ibs = record.vigencia.ibs !== null && vigente(record.vigencia.ibs, dataIbs);
         return { registro: record, cbs, ibs };
       },
       ncmAplicavel: (c: RegistroClassTrib, ncm: string): ResultadoAplicabilidade =>
@@ -258,7 +267,7 @@ export function carregarDataset(bundle: BundleDoDataset): DatasetIbsCbs {
       anexo: (item: string): RegistroAnexo | undefined => pick(annexByItem.get(item), d),
       tipoDfe: (modelo: number): RegistroTipoDfe | undefined =>
         tables.tiposDfe.find((t) => t.modelo === modelo && vigente(t.vigencia, d)),
-      redutorCompraGov: (): Dec | undefined => pick(tables.redutorCompraGov, d)?.pRedutor,
+      redutorCompraGov: (): Dec | undefined => pick(tables.redutorCompraGov, dataCbs)?.pRedutor,
       percentualTransferenciaCbs: (): Dec | undefined => pick(tables.transferenciaCbs, d)?.percentual,
     };
     return view;

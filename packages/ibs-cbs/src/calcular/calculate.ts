@@ -15,7 +15,8 @@
  * A data dos dados e das alíquotas é a data civil do relógio de fato gerador do `ContextoDeTempo`, no fuso do local da
  * operação (Brasília por padrão).
  */
-import type { ContextoDeTempo } from '@sinete/core';
+import type { ContextoDeTempo, RegimeDaVirada } from '@sinete/core';
+import { dataDoRegime } from '@sinete/core';
 import type {
   ConteudoTributario,
   DatasetIbsCbs,
@@ -74,6 +75,8 @@ export interface CalcularOpcoes {
   readonly tempo: ContextoDeTempo;
   /** Deslocamento do fuso do local da operação em minutos (padrão: Brasília, `-180`). */
   readonly deslocamentoMin?: number;
+  /** Regime de 01/01 a 28/02/2027. Padrão: o do `@sinete/core` (`REGIME_DA_VIRADA_PADRAO`). Use o mesmo em `validar`. */
+  readonly regimeDaVirada?: RegimeDaVirada;
 }
 
 const COMBINED = 'Alíquotas Combinadas (Ad Valorem e Ad Rem)';
@@ -97,6 +100,9 @@ interface GovContext {
 interface Ctx {
   readonly content: ConteudoTributario;
   readonly date: DataIso;
+  readonly regime: RegimeDaVirada | undefined;
+  /** Data da CBS no regime da virada: decide a redistribuição da compra governamental. */
+  readonly dataCbs: DataIso;
   readonly op: OperacaoClassificada;
   readonly rates: ProvedorDeAliquotas;
   readonly gov: GovContext | undefined;
@@ -228,7 +234,9 @@ function applyRate(
     return { pct: Decimal.parse(fixed), divided: true, informed: false, applied };
   }
   const nominal = kind === 'Padrão';
-  const rate = nominal ? ctx.rates.nominal(ctx.date, ctx.op.local)[t] : ctx.rates.referencia(ctx.date)[t];
+  const rate = nominal
+    ? ctx.rates.nominal(ctx.date, ctx.op.local, ctx.regime)[t]
+    : ctx.rates.referencia(ctx.date, ctx.regime)[t];
   const value = exigirAliquota(rate, ctx.date);
   const applied: AliquotaAplicada = {
     tributo: t,
@@ -443,7 +451,7 @@ function nominalRedistribuida(
   const nominais = redistribuir(
     por((r) => paraPercentual(r.aliq)),
     gov.tp,
-    ctx.date,
+    ctx.dataCbs,
     gov.transfer,
   );
   const redutor = Decimal.ONE.sub(dePercentual(gov.pRedutor));
@@ -770,10 +778,11 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
       // valor acompanha na mesma proporção, para `v = vBC x pAliqEfet` fechar com o emitido (UB35-10, UB67-10).
       // A soma das alíquotas não muda com a redistribuição; o resíduo do arredondamento vai para o ente com a maior
       // alíquota, para o total do item continuar igual ao de gTribCompraGov (UB82a-20).
-      const naNominal = redistribuiNaNominal(ctx.op.modelo, ctx.date);
+      const naNominal = redistribuiNaNominal(ctx.op.modelo, ctx.dataCbs);
       const redistributes =
-        ctx.date >= REDISTRIBUICAO_A_PARTIR_DE && (!naNominal || REDISTRIBUICAO_NA_NOMINAL.entes.includes(ctx.gov.tp));
-      const raw = redistributes ? redistribuir(values, ctx.gov.tp, ctx.date, ctx.gov.transfer) : values;
+        ctx.dataCbs >= REDISTRIBUICAO_A_PARTIR_DE &&
+        (!naNominal || REDISTRIBUICAO_NA_NOMINAL.entes.includes(ctx.gov.tp));
+      const raw = redistributes ? redistribuir(values, ctx.gov.tp, ctx.dataCbs, ctx.gov.transfer) : values;
       const ratio = {} as Record<TributoDaAliquota, Decimal | undefined>;
       const eff = {} as Record<TributoDaAliquota, ValoresCompraGov[TributoDaAliquota]>;
       const rounded = {} as Record<TributoDaAliquota, Decimal>;
@@ -817,7 +826,7 @@ function calcItem(ctx: Ctx, item: ItemClassificado): ResultadoDoItem {
         const difs = Object.fromEntries(
           results.map((r) => [r.t, { pAliq: Decimal.ZERO, vTrib: r.vDif ?? Decimal.ZERO }]),
         ) as unknown as ValoresCompraGov;
-        const moved = redistribuir(difs, ctx.gov.tp, ctx.date, ctx.gov.transfer);
+        const moved = redistribuir(difs, ctx.gov.tp, ctx.dataCbs, ctx.gov.transfer);
         for (const t of TRIBUTOS_DAS_ALIQUOTAS) {
           const g = entes[t].gDif;
           const k = ratio[t];
@@ -1062,7 +1071,12 @@ function checkOperation(op: OperacaoClassificada): void {
 /** Calcula IBS e CBS da operação. Lança `ErroClassificacao`, `ErroRegimeNaoSuportado` ou `ErroAliquotaDesconhecida`. */
 export function calcular(op: OperacaoClassificada, opcoes: CalcularOpcoes): Roc {
   const date = dataCivil(opcoes.tempo.fatoGerador.agora(), opcoes.deslocamentoMin ?? DESLOCAMENTO_BRASILIA_MIN);
-  return calcularEm(op, { dataset: opcoes.dataset, aliquotas: opcoes.aliquotas, data: date });
+  return calcularEm(op, {
+    dataset: opcoes.dataset,
+    aliquotas: opcoes.aliquotas,
+    data: date,
+    ...(opcoes.regimeDaVirada === undefined ? {} : { regimeDaVirada: opcoes.regimeDaVirada }),
+  });
 }
 
 /**
@@ -1071,11 +1085,16 @@ export function calcular(op: OperacaoClassificada, opcoes: CalcularOpcoes): Roc 
  */
 export function calcularEm(
   op: OperacaoClassificada,
-  opcoes: { readonly dataset: DatasetIbsCbs; readonly aliquotas: ProvedorDeAliquotas; readonly data: DataIso },
+  opcoes: {
+    readonly dataset: DatasetIbsCbs;
+    readonly aliquotas: ProvedorDeAliquotas;
+    readonly data: DataIso;
+    readonly regimeDaVirada?: RegimeDaVirada;
+  },
 ): Roc {
   exigirFormatoDosDados(opcoes.dataset);
   checkOperation(op);
-  const content = opcoes.dataset.em(opcoes.data);
+  const content = opcoes.dataset.em(opcoes.data, opcoes.regimeDaVirada);
   const date = content.dataDeReferencia;
   let gov: GovContext | undefined;
   if (op.compraGovernamental !== undefined) {
@@ -1091,7 +1110,9 @@ export function calcularEm(
       transfer: dePercentual(Decimal.parse(transfer)),
     };
   }
-  const ctx: Ctx = { content, date, op, rates: opcoes.aliquotas, gov, trace: [] };
+  const regime = opcoes.regimeDaVirada;
+  const dataCbs = dataDoRegime(date, 'CBS', regime);
+  const ctx: Ctx = { content, date, regime, dataCbs, op, rates: opcoes.aliquotas, gov, trace: [] };
   const results = [...op.itens].sort((a, b) => a.n - b.n).map((it) => calcItem(ctx, it));
   const items = results.map((r) => r.roc);
   return {
