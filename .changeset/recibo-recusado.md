@@ -22,6 +22,6 @@ else if (d.tipo === 'recusado') await liberarNumero(ref);
 
 - Agende o `retomarPendentes`, ou chame `retomar(ref)`.
 - Suba a faixa. Quem fixou `0.9.1` ou `^0.9.1` do `sinete`, ou `0.3.6` ou `^0.3.6` do `@sinete/emissor`, não recebe esta versão.
-- Enquanto estiver no `sinete` 0.9.1 ou no `@sinete/emissor` 0.3.6, antes de liberar o número de uma nota `recusado` com 106, 108, 109, 656 ou 999, consulte a chave com `emissor.consultar(d.id)`. Só o 217 (não consta) diz que ela não foi autorizada, e um lote ainda na fila pode responder 217 por alguns minutos.
+- Enquanto estiver no `sinete` 0.9.1 ou no `@sinete/emissor` 0.3.6, antes de liberar o número de uma nota `recusado` com 106, 108, 109, 656 ou 999, consulte a chave com `emissor.consultar(d.id)`. O 217 (não consta) não prova que ela não foi autorizada: um lote ainda na fila pode responder 217. Na dúvida, não libere o número e leve o caso ao atendimento da SEFAZ.
 
 Fonte: MOC 7.0 Anexo I, tabelas 4.4.1 e 4.4.2.

@@ -158,7 +158,7 @@ Os dados oficiais (CST, cClassTrib, tratamentos, anexos) ficam no `@sinete/ibs-c
 - `RoundingMode`: Decimal exato em ponto fixo sobre `BigInt`, com as regras de arredondamento da Calculadora da RFB. `type RoundingMode = 'HALF_EVEN' | 'HALF_UP' | 'DOWN'`
 - `SituacaoDaAliquota`: Estado de uma alíquota: - `oficial`: publicada em ato oficial (lei, resolução, tabela oficial), com a fonte citada; - `informada`: informada pelo usuário (ex.: simulação de 2027 antes da resolução do Senado), com o motivo; - `desconhecida`: ainda não publicada. `type SituacaoDaAliquota = 'oficial' | 'informada' | 'desconhecida'`
 - `TipoDeOperacao`: Natureza da operação, no que muda a classificação: `type TipoDeOperacao = 'venda' | 'transferencia' | 'bonificacao' | 'doacao' | 'devolucao' | 'exportacao' | 'outra'`
-- `TpEnteGov`: Tipo de ente governamental comprador (`tpEnteGov`): 1 União, 2 Estado, 3 Distrito Federal, 4 Município. A Calculadora aceita ainda 5 (consórcio público) e 6 (Comitê Gestor do IBS), tratados como Município. `type TpEnteGov = 1 | 2 | 3 | 4 | 5 | 6`
+- `TpEnteGov`: Tipo de ente governamental comprador (`tpEnteGov`): 1 União, 2 Estado, 3 Distrito Federal, 4 Município, 5 consórcio público e 6 Comitê Gestor do IBS. Na NF-e de 2027 e 2028, as alíquotas são redistribuídas para o comprador só de 1 a 4. `type TpEnteGov = 1 | 2 | 3 | 4 | 5 | 6`
 - `TributoDaAliquota`: Tributo com alíquota nominal por ente. `type TributoDaAliquota = 'CBS' | 'IBSUF' | 'IBSMun'`
 - `ValoresCompraGov`: Alíquota efetiva (em percentual) e valor devido por tributo. `type ValoresCompraGov = Readonly<Record<TributoDaAliquota, { readonly pAliq: Decimal; readonly vTrib: Decimal; }>>`
 - `Variaveis`: `type Variaveis = Readonly<Record<string, Decimal | undefined>>`
@@ -303,7 +303,7 @@ Recebe CST, cClassTrib e grupos informados por item (`OperacaoClassificada`) e d
 - `OrigemDaAliquota`: De onde veio a alíquota usada para um tributo. `type OrigemDaAliquota = 'provedor-nominal' | 'provedor-referencia' | 'dataset-fixa' | 'informada' | 'sem-aliquota'`
 - `RegimeNaoSuportado`: Regime que o motor ainda não calcula. Nunca sai um valor preenchido com zero no lugar. `type RegimeNaoSuportado = 'monofasia' | 'imposto-seletivo' | 'aliquotas-combinadas' | 'ajuste'`
 - `RoundingMode`: Decimal exato em ponto fixo sobre `BigInt`, com as regras de arredondamento da Calculadora da RFB. `type RoundingMode = 'HALF_EVEN' | 'HALF_UP' | 'DOWN'`
-- `TpEnteGov`: Tipo de ente governamental comprador (`tpEnteGov`): 1 União, 2 Estado, 3 Distrito Federal, 4 Município. A Calculadora aceita ainda 5 (consórcio público) e 6 (Comitê Gestor do IBS), tratados como Município. `type TpEnteGov = 1 | 2 | 3 | 4 | 5 | 6`
+- `TpEnteGov`: Tipo de ente governamental comprador (`tpEnteGov`): 1 União, 2 Estado, 3 Distrito Federal, 4 Município, 5 consórcio público e 6 Comitê Gestor do IBS. Na NF-e de 2027 e 2028, as alíquotas são redistribuídas para o comprador só de 1 a 4. `type TpEnteGov = 1 | 2 | 3 | 4 | 5 | 6`
 - `ValoresCompraGov`: Alíquota efetiva (em percentual) e valor devido por tributo. `type ValoresCompraGov = Readonly<Record<TributoDaAliquota, { readonly pAliq: Decimal; readonly vTrib: Decimal; }>>`
 - `Variaveis`: `type Variaveis = Readonly<Record<string, Decimal | undefined>>`
 
