@@ -22,7 +22,7 @@ export { textoXmlValido } from '@sinete/schemas';
  * Campo de texto da entrada (com `[]` onde a entrada é uma lista) e o elemento do `infNFe` que o recebe como veio. Só
  * os campos copiados sem transformação: o que a montagem calcula ou formata é conferido por ela.
  */
-const CAMPOS: readonly CampoDeTexto[] = [
+export const CAMPOS: readonly CampoDeTexto[] = [
   ['natOp', 'ide.natOp'],
   ['emitente.xNome', 'emit.xNome'],
   ['emitente.xFant', 'emit.xFant'],

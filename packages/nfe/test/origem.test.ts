@@ -5,6 +5,7 @@
  */
 import { describe, expect, test } from 'bun:test';
 import type { Ocorrencia } from '@sinete/core';
+import { CAMPOS } from '../src/build/textos.ts';
 import type { CalculadoraIbsCbs, Item, ResultadoMontagemNfe } from '../src/index.ts';
 import { montarNfe, rotuloDoCaminho } from '../src/index.ts';
 import { item, nota, opcoes } from './helpers/nota.ts';
@@ -125,6 +126,16 @@ describe('montarNfe: origem das ocorrências', () => {
 });
 
 describe('rotuloDoCaminho da NF-e', () => {
+  test('nomeia todo campo de texto conferido na entrada', () => {
+    const semRotulo = CAMPOS.map(([caminho]) => caminho.replaceAll('[]', '[0]')).filter(
+      (caminho) => rotuloDoCaminho(caminho) === rotuloDoCaminho(caminho.replace(/[^.]+$/, 'campoSemRotulo')),
+    );
+    expect(semRotulo).toEqual([]);
+    expect(rotuloDoCaminho('itens[0].produto.xPed')).toBe('Item 1, Pedido de compra');
+    expect(rotuloDoCaminho('/infNFe/det[1]/prod/xPed')).toBe('Item 1, Pedido de compra');
+    expect(rotuloDoCaminho('compra.xPed')).toBe('Compra, Pedido de compra');
+  });
+
   test('caminhos da entrada', () => {
     expect(rotuloDoCaminho('origemIbsCbs.fatoGerador')).toBe('Nota de origem do IBS e da CBS, Dia do fato gerador');
     expect(rotuloDoCaminho('emitente.IE')).toBe('Emitente, Inscrição estadual');

@@ -37,6 +37,7 @@ const GRUPOS: readonly GrupoDeCaminho[] = [
   { padrao: /^contingencia\b/, rotulo: 'Contingência' },
   { padrao: /^gCompraGov\b/, rotulo: 'Compra governamental' },
   { padrao: /^exporta\b/, rotulo: 'Exportação' },
+  { padrao: /^compra\b/, rotulo: 'Compra' },
   // Opções da montagem da NFC-e (qrCode, urlQrCode, urlChave) e o infNFeSupl montado
   { padrao: /^(?:qrCode|urlQrCode|urlChave)\b/, rotulo: 'QR Code da NFC-e' },
   { padrao: /^(?:NFe\.)?infNFeSupl\b/, rotulo: 'QR Code da NFC-e' },
@@ -60,6 +61,7 @@ const GRUPOS: readonly GrupoDeCaminho[] = [
   { padrao: /^infNFe\.agropecuario\b/, rotulo: 'Produtos agropecuários' },
   { padrao: /^infNFe\.infRespTec\b/, rotulo: 'Responsável técnico' },
   { padrao: /^infNFe\.exporta\b/, rotulo: 'Exportação' },
+  { padrao: /^infNFe\.compra\b/, rotulo: 'Compra' },
 ];
 
 /** Campos pelo nome do leiaute (os mesmos na entrada e no XML). */
@@ -78,6 +80,8 @@ const CAMPOS: Readonly<Record<string, string>> = {
   xBairro: 'Bairro',
   cMun: 'Município',
   xMun: 'Município',
+  xPais: 'País',
+  xEnder: 'Endereço',
   UF: 'UF',
   CEP: 'CEP',
   fone: 'Telefone',
@@ -107,6 +111,10 @@ const CAMPOS: Readonly<Record<string, string>> = {
   vFrete: 'Frete',
   vSeg: 'Seguro',
   vOutro: 'Outras despesas',
+  xPed: 'Pedido de compra',
+  nItemPed: 'Item do pedido de compra',
+  infAdProd: 'Informações adicionais do produto',
+  nProcSuframa: 'Processo da Suframa',
   CST: 'CST',
   CSOSN: 'CSOSN',
   cClassTrib: 'Classificação tributária (cClassTrib)',
@@ -117,7 +125,13 @@ const CAMPOS: Readonly<Record<string, string>> = {
   modFrete: 'Modalidade do frete',
   placa: 'Placa',
   RNTC: 'RNTC',
+  esp: 'Espécie dos volumes',
+  marca: 'Marca dos volumes',
+  nVol: 'Numeração dos volumes',
+  nFat: 'Número da fatura',
+  nDup: 'Número da duplicata',
   tPag: 'Meio de pagamento',
+  xPag: 'Descrição do pagamento',
   vPag: 'Valor do pagamento',
   vTroco: 'Troco',
   card: 'Cartão',
@@ -130,6 +144,9 @@ const CAMPOS: Readonly<Record<string, string>> = {
   regime: 'Regime de IBS e CBS',
   infCpl: 'Informações complementares',
   infAdFisco: 'Informações de interesse do fisco',
+  xTexto: 'Texto da observação',
+  xNEmp: 'Nota de empenho',
+  xCont: 'Contrato',
 };
 
 const rotular = criarRotuloDoCaminho({ grupos: GRUPOS, campos: CAMPOS, padrao: 'Dados da NF-e' });
