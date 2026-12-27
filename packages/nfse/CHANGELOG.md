@@ -1,5 +1,125 @@
 # @sinete/nfse
 
+## 0.5.0
+
+### Minor Changes
+
+- 362c743: **Mudança que pede atenção: evento que pode estar registrado sai `pendente`, e não `recusado`.** Vale para cancelamento da NF-e, da NFC-e, do MDF-e e da NFS-e, CC-e da NF-e e encerramento do MDF-e. A SEFAZ registrava o evento e respondia 999, ou o segundo pedido voltava com a duplicidade (573, 580 ou 631), e a consulta feita na hora ainda não mostrava o evento. O emissor dizia `recusado`. A nota ficava cancelada na SEFAZ e válida no seu sistema.
+  
+  | O pedido volta com | A consulta mostra | Antes | Agora |
+  | --- | --- | --- | --- |
+  | 999, 573, 580 (NF-e e NFC-e), 631 (MDF-e) | o documento autorizado sem o evento, ou ainda nem o documento (217) | `recusado` | `pendente`, com o código do pedido |
+  | Sem resposta, 999 ou outra recusa do evento | não responde por falha de TLS ou de certificado (HTTP 403) | exceção do transporte | `pendente`, com a falha em `causa` |
+  | Outra recusa do evento | o evento, registrado por um pedido anterior | `recusado` | `registrado`, com `recuperado: true` |
+  | Qualquer recusa | recusada, com qualquer código | `recusado` | `pendente` |
+  | Recusa do encerramento, fora o 999 | o MDF-e encerrado, sem o evento legível | `pendente` | `recusado`, com o 132: ele já está encerrado |
+  | 108, 656, 678 e outras recusas do serviço | (não consulta) | `recusado` | `pendente` |
+  | E0840 (NFS-e) | nem o cancelamento, nem outro evento que o impeça | `recusado` | `pendente` |
+  | E0840 (NFS-e) | outro evento que impede o cancelamento, como a substituição | `recusado` | `recusado` |
+  
+  **O que fazer:**
+  
+  - **Chame de novo com os mesmos dados.** O evento não passa pelo store: a retomada não o procura, e nenhum alerta sai. Guarde o pedido e repita até vir `registrado` ou `recusado`. A repetição recupera o evento registrado (`recuperado: true`) ou o registra, se o primeiro pedido não valeu. Não há evento em dobro, e a CC-e usa o mesmo `nSeqEvento`.
+  - **Se você trata esse `recusado` hoje:** o código 999 deixa de chegar por ali. Quem mostra erro ao usuário e libera a nota precisa tratar o `pendente` como cancelamento em andamento. Quem avança o `nSeqEvento` da CC-e depois do 999 deve parar de avançar.
+  - **Cancelar sem `nProt` uma chave que não consta (217):** saía `recusado` e agora sai `pendente`, na NF-e, na NFC-e e no MDF-e. A consulta pode estar atrasada. Com o `nProt`, o pedido sai, e continua `pendente` se a consulta também não acha a chave.
+  - **CC-e de nota autorizada na SVC.** A carta vai sempre à UF, e a consulta depois dela ia à SVC, que não a tem: a CC-e registrada voltava como recusa. `recuperarEventoRegistrado` agora pergunta à UF. No `consultar` do cliente, a opção é `naUf: true`.
+  - **Um evento recusado faz uma consulta a mais.** O emissor não sabe se já houve um pedido antes, e procura o evento antes de dizer `recusado`. Se a consulta não responde ou é recusada, o desfecho é `pendente`.
+  - **NFS-e:** antes de dizer `recusado`, o emissor confere se a Sefin acha a nota. A nota que ela não acha e a página de erro com 404 saem `pendente`. No `consultarEventos` e no `recuperarEventoRegistrado` do `@sinete/nfse`, a opção nova `ausenciaConfirmada` faz a página de erro com 404 lançar em vez de contar como "evento não registrado".
+  - **Repetir nem sempre resolve.** O guia de cancelamento diz quando parar e levar o caso ao atendimento, e o caso que o emissor não distingue: a repetição recusada por outro motivo, com a consulta ainda atrasada.
+  - **Cancelar um MDF-e encerrado, sem `nProt`:** saía `pendente` para sempre. O pedido agora sai, e a SEFAZ recusa (609).
+  - **Confira os 999 antigos.** Um cancelamento, uma CC-e ou um encerramento que saiu `recusado` com 999 nas versões anteriores pode estar registrado. Consulte a chave.
+- d6e0c4b: **NFS-e 1.02: o catálogo de erros é o do leiaute 1.02, e a montagem avisa da DPS sem IBS e CBS.**
+  
+  - **Catálogo por versão.** Vários códigos mudaram de sentido no 1.02, e outros são novos. `catalogo` e `dica` da rejeição seguem a versão do documento enviado. No `@sinete/rejeicoes/nfse`, `catalogoErrosNfse('1.02')` traz as consultas da versão. Alguns códigos têm um sentido na DPS e outro no evento: a rejeição de um evento traz o do evento, e `erroPorCodigo(codigo, 'evento')` faz o mesmo. Quem usa o 1.01 recebe o mesmo de antes.
+  - **Aviso `ibs_cbs_ausente`.** A Sefin tem a regra E0855, que recusa a DPS sem o grupo do IBS e da CBS na competência a partir de 01/10/2026: no 1.02, e no 1.01 só na produção restrita. O `montarDps` não recusa. Ele devolve `avisos`, e o emissor escreve o aviso no log.
+  - **Simples Nacional.** A regra não abre exceção, e o Ato Conjunto RFB/CGIBS nº 27/2026 só cobra o grupo a partir de 01/03/2027 de quem não optou pelo regime regular. O guia da NFS-e compara as datas e recomenda testar na produção restrita.
+  - A ocorrência do destinatário com `indDest` 0 no 1.02 cita a E0908, o código certo nesse leiaute.
+- 4de919d: NFS-e Nacional: leiaute 1.02 (NT SE/CGNFS-e 009), em produção desde 08/12/2026 em paralelo ao 1.01. O padrão continua o 1.01.
+  
+  - `versaoLeiaute: '1.02'` no `montarDps`, no `criarClienteNfse`, nos pedidos de evento e no `criarEmissorNfse`. Em produção, o 1.02 vai para `sefin.nfse.gov.br/v2`. O envio e a retomada seguem a versão da própria DPS. Consulta, evento e PDF por chave de uma nota da outra versão recebem `versaoLeiaute` na chamada.
+  - **Ligue o 1.02 em dois passos:** primeiro atualize o pacote em todos os processos que usam o mesmo store, inclusive os jobs de retomada, e só depois, em outro deploy, passe `versaoLeiaute: '1.02'`. Um processo na release anterior retomaria a DPS 1.02 no endereço do 1.01 e poderia tratar como recusada, e descartar, uma nota que foi emitida. Para voltar a uma release anterior, volte antes a opção para o 1.01 e espere as DPS 1.02 pendentes terminarem.
+  - Na entrada, `valores.ajusteBC`, `indDest`, `destinatario`, `ibsCbs.bensMoveis` e `ibsCbs.condominios` são do 1.02, e `valores.deducaoReducao` e `ibsCbs.reembolsos`, do 1.01. O campo da outra versão volta como `campo_proibido`. `ibsCbs.cIndOp` passa a ser opcional no tipo, e a montagem o exige no 1.01.
+  - `NfseGerada.nfse` e `NfseConsultada.nfse` passam a ser `NfseLida`, a união das duas formas. Quem lê um campo que só existe num dos leiautes recebe erro do TypeScript, e comparar a `versao` não basta para ele aceitar: teste a presença do campo (`'vCalcDR' in nfse.infNFSe.valores`) ou use um guarda de tipo. Deixam de estar no lugar do 1.01:
+    - Na NFS-e: `valores.vCalcDR` e `IBSCBS.valores.vCalcReeRepRes`.
+    - Na DPS: `valores.vDedRed`, `IBSCBS.valores.gReeRepRes`, `IBSCBS.imovel` (`cCIB`, `end` e `inscImobFisc`) e `serv.comExt` (`nDI`, `nRE` e `vServMoeda`).
+    - Na DPS, com outro lugar no 1.02: `IBSCBS.finNFSe`, `indDest` e `dest` vão para `infDPS`, e `CST` e `cClassTrib` saem de `trib.gIBSCBS` para `trib`.
+    - Passam a ser opcionais na NFS-e, em `IBSCBS`: `cLocalidadeIncid`, `xLocalidadeIncid`, `valores`, `valores.vBC`, `totCIBS.gIBS` e `totCIBS.gCBS`.
+    - Passam a ser opcionais na DPS: `valores.trib`, `toma.xNome`, `interm.xNome`, `IBSCBS.cIndOp` e `IBSCBS.valores.trib.gIBSCBS`.
+  - `lerChaveNfse` aceita letras nas 4 últimas posições do código numérico.
+  - Transporte: `versao` no `nfseEndpoint`.
+  - DANFSe: lê a NFS-e 1.02, com o total de ajustes do ISSQN e do IBS/CBS da NT 008 v1.03.01.
+  - Correção no emissor: a DPS de prestador com CNPJ alfanumérico lançava erro depois do envio, na emissão e na retomada, por causa das letras no Id.
+- f7da771: **`consultarDps` e `resolverEnvioSemResposta` aceitam `ausenciaConfirmada: true`.** Sem ela, qualquer 404 vale como "a DPS não gerou NFS-e", inclusive a página de erro de uma rota fora do ar. Isso basta para reenviar os mesmos bytes, porque a Sefin recusa a DPS que já gerou NFS-e, mas não para apagar a DPS nem para liberar o número. Com ela, o 404 só vale com o corpo vazio ou em JSON, e outro corpo lança `ErroRespostaInvalida`.
+- 2ce6e71: NFS-e recebidas pela distribuição do ADN (Manual de Contribuintes das APIs do ADN v1.1, de 03/11/2026).
+  
+  - `cliente.distribuicaoDFe({ ultNSU }, { interessado })` devolve as NFS-e e os eventos em que o interessado é emitente, tomador ou intermediário. O interessado pode ser outro CNPJ da mesma base, sem procuração, ou outra inscrição, com procuração. Fim da fila é `autorizado` com `documentos` vazio, e os erros do manual (E2243 a E2247 entre eles) são `recusado`.
+  - `sincronizarDistribuicao(cliente, { ultNSU, interessado, aoReceber })` percorre a fila com o cursor gravado por quem integra.
+  - `cliente.distribuicaoEventos(chave)` lista todos os eventos de uma NFS-e, sem o tipo e a sequência que `consultarEventos` exige.
+  - Documento que o sinete não sabe ler (tipo ou versão nova, arquivo que não abre, chave que não confere) vem com `tipo: 'outro'`, o NSU, o `motivo` e o conteúdo, sem derrubar o lote.
+  
+  Quem implementa a interface `ClienteNfse` à mão, em teste por exemplo, precisa acrescentar `distribuicaoDFe` e `distribuicaoEventos`.
+  
+  O passo a passo está em `docs/guia/como-fazer/nfse-recebidas.md`, com um exemplo que roda contra o simulador.
+  
+  Nada disso foi conferido no ambiente real. O manual não define o tamanho do lote, o limite de consumo nem a espera depois do fim da fila, e os nomes dos campos da resposta vêm de uma cópia do Swagger, porque o oficial exige certificado.
+- 87648c4: Manifestação de quem não emitiu a NFS-e: confirmação e rejeição do prestador, do tomador e do intermediário (e202201, e202205, e203202, e203206, e204203 e e204207).
+  
+  - `cliente.manifestar({ chave, autor, papel, manifestacao, cMotivo, xMotivo })` monta, assina e registra. `montarPedidoManifestacao` só monta e valida.
+  - A rejeição com o motivo 9 sem `xMotivo` é ocorrência antes do envio.
+  - `TIPOS_EVENTO` ganhou os seis códigos.
+  
+  O passo a passo está em `docs/guia/como-fazer/nfse-manifestacao.md`, com um exemplo que roda contra o simulador.
+  
+  Quem implementa a interface `ClienteNfse` à mão, em teste por exemplo, precisa acrescentar `manifestar`.
+  
+  Nada foi conferido no ambiente real. O Anexo II diz que o ADN recebe esses eventos, e o manual da API da Sefin diz que ela os aceita. O sinete usa a rota da Sefin, a única documentada para contribuinte.
+
+### Patch Changes
+
+- 4a3c541: Acertos no PL_010i, na NFS-e 1.02 e no simulador.
+  
+  - `@sinete/nfe`: o grupo `IBSCBS` pronto é conferido pelo PL da data de emissão, e não sempre pelo PL_010i. A transferência de crédito com data de PL anterior volta a montar sem o `competApur`. O `vUnComLiq` malformado dá uma ocorrência só. `DfeReferenciado`, `IcmsPrevistoPagtoAntecip` e `IdentificacaoAdicional` passam a ser exportados.
+  - `@sinete/nfse`: o dígito verificador do CNPJ ou CPF do `destinatario` é conferido na montagem, como o do prestador e o do tomador (`documento_invalido`).
+  - `@sinete/sefaz-sim`: a DPS 1.02 sem o grupo `trib`, que o leiaute aceita, é emitida em vez de lançar erro.
+  - `@sinete/ibs-cbs`: o README corrige o efeito do arredondamento da alíquota efetiva na compra governamental de 2027.
+- 2aa87af: Documentação: nomes de API corrigidos nas páginas de erro (`respostas[id]`, `identidade`, `cadeia()`, `posicao`), estado do projeto nos README, que diziam que nada tinha ido à SEFAZ, prazos de cancelamento e cancelamento da NFC-e por substituição, e as versões das normas citadas. Nenhum comportamento muda.
+  
+  **ICMS que muda em 2027 e o sinete não calcula. Confira o seu cadastro:**
+  
+  - **Correntes de gasolina e de diesel:** entram na monofasia do ICMS em 01/03/2027 (Convênios ICMS 129/26 e 130/26).
+  - **Faturamento direto de veículos:** percentuais novos da base do ICMS para as mercadorias do Anexo XXIV do Convênio ICMS 142/18 desde 01/01/2027 (Convênio ICMS 167/26).
+- 7a86550: O comentário de `distribuicaoDFe`, `distribuicaoEventos`, `sincronizarDistribuicao` e dos tipos de resposta diz que os nomes dos campos vêm de uma cópia do Swagger publicada por terceiro, que nada foi conferido no ambiente real do ADN e que a leitura pode falhar, ou devolver o documento como `outro` sem conteúdo, se o serviço responder diferente.
+- Updated dependencies [9ae4365]
+- Updated dependencies [2aa87af]
+- Updated dependencies [e2a23a2]
+- Updated dependencies [a18c71a]
+- Updated dependencies [a294ab4]
+- Updated dependencies [c9dac89]
+- Updated dependencies [1882d8a]
+- Updated dependencies [065f267]
+- Updated dependencies [ed36047]
+- Updated dependencies [d1e0b4f]
+- Updated dependencies [d6e0c4b]
+- Updated dependencies [4de919d]
+- Updated dependencies [ac2a3a7]
+- Updated dependencies [6a60a61]
+- Updated dependencies [4260590]
+- Updated dependencies [8e0d564]
+- Updated dependencies [7e846e2]
+- Updated dependencies [d73e8b9]
+- Updated dependencies [7b830b6]
+- Updated dependencies [883424a]
+- Updated dependencies [c8de048]
+- Updated dependencies [656075e]
+- Updated dependencies [c87a9b7]
+- Updated dependencies [4e9e651]
+- Updated dependencies [290b6c0]
+  - @sinete/validators@0.3.1
+  - @sinete/core@0.4.0
+  - @sinete/schemas@0.4.0
+  - @sinete/transport@0.5.0
+  - @sinete/rejeicoes@0.5.0
+
 ## 0.4.1
 
 ### Patch Changes
