@@ -76,7 +76,7 @@
     },
     "packages/emissor": {
       "name": "@sinete/emissor",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "dependencies": {
         "@sinete/cert": "workspace:^",
         "@sinete/core": "workspace:^",
@@ -105,7 +105,7 @@
     },
     "packages/ibs-cbs": {
       "name": "@sinete/ibs-cbs",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "dependencies": {
         "@sinete/core": "workspace:^",
         "@sinete/ibs-cbs-dados": "workspace:>=2026.12.1",
@@ -137,7 +137,7 @@
     },
     "packages/nfe": {
       "name": "@sinete/nfe",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "dependencies": {
         "@sinete/core": "workspace:^",
         "@sinete/ibs-cbs": "workspace:^",
@@ -167,7 +167,7 @@
     },
     "packages/rejeicoes": {
       "name": "@sinete/rejeicoes",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "dependencies": {
         "@sinete/core": "workspace:^",
       },
@@ -198,7 +198,7 @@
     },
     "packages/sinete": {
       "name": "sinete",
-      "version": "0.10.0",
+      "version": "0.10.1",
       "bin": {
         "sinete": "./dist/cli.js",
       },
