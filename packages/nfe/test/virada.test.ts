@@ -554,6 +554,41 @@ describe('as noites da virada no Amazonas (-04:00): vale o dia do dhEmi', () => 
       });
 });
 
+describe('com o relógio já no dia seguinte em Brasília, vale o dia do dhEmi no fuso da nota (-04:00)', () => {
+  const AM = { deslocamentoMin: -240, ibsCbsNaBaseDoIcms: false };
+
+  // `montar` recebe a hora de Brasília: 00:30 lá são 23:30 do dia anterior no Amazonas.
+  test.each([
+    ['2027-01-01T00:30:00', '2026-12-31T23:30:00-04:00', undefined],
+    ['2027-01-01T01:00:00', '2027-01-01T00:00:00-04:00', ['devolucao_sem_origem']],
+  ] as const)('o aviso da devolução sem a origem, às %s', async (quando, dhEmi, codigos) => {
+    const devolucao = comIbsCbs('55', {
+      finNFe: '4',
+      destinatario: DEST_CONTRIBUINTE,
+      referenciadas: [{ refNFe: CHAVE_REF }],
+      pagamento: { detPag: [{ tPag: '90', vPag: '0' }] },
+    } as Partial<DadosNfe>);
+    const r = await montar(devolucao, quando, '2026', AM);
+    expect(r.dhEmi).toBe(dhEmi);
+    expect(r.avisos?.map((a) => a.code)).toEqual(codigos as never);
+  });
+
+  test('a nota emitida na última noite do período para uma entrega em março diz o regime', async () => {
+    const tempo = (emissao: string) =>
+      contextoDeTempo({
+        emissao: relogioFixo(`${emissao}-03:00`),
+        fatoGerador: relogioFixo('2027-03-05T10:00:00-03:00'),
+      });
+    const [NOITE, MANHA] = ['2027-03-01T00:30:00', '2027-03-01T01:00:00'];
+    const noite = await montar(comIbsCbs('55'), NOITE, '2026', { ...AM, tempo: tempo(NOITE) });
+    expect(noite.dhEmi).toBe('2027-02-28T23:30:00-04:00');
+    expect(resumo(noite)).toEqual({ ...DE_2027, recusas: [] });
+    expect(noite.virada?.regime).toBe('2026');
+    const manha = await montar(comIbsCbs('55'), MANHA, '2026', { ...AM, tempo: tempo(MANHA) });
+    expect(resumo(manha)).toEqual({ ...DE_2027, recusas: undefined });
+  });
+});
+
 describe('item com Imposto de Importação, nos três regimes', () => {
   const DPI = '202612345678907';
   const comII = (nDPI?: string): DadosNfe => {
