@@ -137,7 +137,7 @@
     },
     "packages/nfe": {
       "name": "@sinete/nfe",
-      "version": "0.7.1",
+      "version": "0.7.2",
       "dependencies": {
         "@sinete/core": "workspace:^",
         "@sinete/ibs-cbs": "workspace:^",
@@ -181,7 +181,7 @@
     },
     "packages/sefaz-sim": {
       "name": "@sinete/sefaz-sim",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "dependencies": {
         "@sinete/cert": "workspace:^",
         "@sinete/core": "workspace:^",
@@ -198,7 +198,7 @@
     },
     "packages/sinete": {
       "name": "sinete",
-      "version": "0.10.1",
+      "version": "0.10.2",
       "bin": {
         "sinete": "./dist/cli.js",
       },
@@ -232,7 +232,7 @@
     },
     "packages/validators": {
       "name": "@sinete/validators",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "dependencies": {
         "@sinete/core": "workspace:^",
       },
