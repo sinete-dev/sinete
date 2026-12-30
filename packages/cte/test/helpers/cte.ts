@@ -75,7 +75,7 @@ export function chaveDoc(
     serie: extra.serie ?? 1,
     nNF: n,
     tpEmis: extra.tpEmis ?? '1',
-    cNF: String(10_000_000 + n),
+    cNF: (10_000_000 + n) % 100_000_000,
   });
 }
 

@@ -422,6 +422,45 @@ describe('chave de acesso: domínio de cada componente', () => {
     expect(lerChaveAcesso(make({ mod: '57', emitente: '12345678909', serie: 1 })).ok).toBe(true);
   });
 
+  test('Nota Fiscal Fácil: o 5º dígito do nNF decide entre CPF e CNPJ, em qualquer série (NT 2021.002)', () => {
+    const cpf = '12345678909';
+    const nff = (p: Partial<Parts>): string => make({ tpEmis: 3, ...p });
+    for (const mod of ['55', '65']) {
+      for (const serie of [26, 126, 900, 920, 980]) {
+        const f = lerChaveAcesso(nff({ mod, serie, emitente: cpf, nNF: 200120001 }));
+        expect(f.ok && [f.valor.cpf, f.valor.cnpj], `${mod}/${serie}`).toEqual([cpf, undefined]);
+        const j = lerChaveAcesso(nff({ mod, serie, nNF: 200110001 }));
+        expect(j.ok && [j.valor.cpf, j.valor.cnpj], `${mod}/${serie}`).toEqual([undefined, '11222333000181']);
+      }
+    }
+    // dia de um dígito: o número perde o zero à esquerda, a chave não
+    expect(lerChaveAcesso(nff({ serie: 26, emitente: cpf, nNF: 40720001 })).ok).toBe(true);
+    // o documento que o dígito não indica
+    expect(codeOf(lerChaveAcesso(nff({ serie: 26, nNF: 200120001 })))).toBe('chave_emitente_invalido');
+    expect(codeOf(lerChaveAcesso(nff({ serie: 920, emitente: cpf, nNF: 200110001 })))).toBe('chave_emitente_invalido');
+    // outro dígito: a chave não diz qual é, valem os dois
+    expect(lerChaveAcesso(nff({ serie: 26, emitente: cpf, nNF: 1 })).ok).toBe(true);
+    expect(lerChaveAcesso(nff({ serie: 26, nNF: 1 })).ok).toBe(true);
+    expect(codeOf(lerChaveAcesso(nff({ serie: 26, emitente: '11111111111111', nNF: 1 })))).toBe(
+      'chave_emitente_invalido',
+    );
+  });
+
+  test('Nota Fiscal Fácil: 000 + CPF que também forma CNPJ é lido como CPF', () => {
+    const cpf = Array.from({ length: 5000 }, (_, i) => String((i + 1) * 7919).padStart(9, '0'))
+      .map((b) => b + calcularDvCpf(b))
+      .find((c) => cnpjValido(`000${c}`));
+    expect(cpf).toBeDefined();
+    const r = lerChaveAcesso(make({ serie: 26, tpEmis: 3, emitente: cpf as string, nNF: 200120001 }));
+    expect(r.ok && [r.valor.cpf, r.valor.cnpj]).toEqual([cpf, undefined]);
+  });
+
+  test('tpEmis 3 antes da Nota Fiscal Fácil é o SCAN: vale a série', () => {
+    const scan = (p: Partial<Parts>): string => make({ aamm: '1305', tpEmis: 3, nNF: 200120001, ...p });
+    expect(lerChaveAcesso(scan({ serie: 900 })).ok).toBe(true);
+    expect(codeOf(lerChaveAcesso(scan({ serie: 900, emitente: '12345678909' })))).toBe('chave_emitente_invalido');
+  });
+
   test('modo emissão: série até 969 e NFC-e de pessoa física na série 920 a 969 (B07, NT 2023.002)', () => {
     expect(codeOf(lerChaveAcesso(make({ serie: 980 }), { emissao: true }))).toBe('chave_serie_invalida');
     expect(

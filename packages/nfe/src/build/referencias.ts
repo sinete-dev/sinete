@@ -7,7 +7,7 @@ import type { ChaveAcesso } from '@sinete/validators';
 import { lerChaveAcesso } from '@sinete/validators';
 import type { Issues } from '../issues.ts';
 import type { DadosNfe, DfeReferenciado } from '../model.ts';
-import { lerSigilosa, serieAvulsa, soAlfanumerico } from './chaves.ts';
+import { chaveAvulsa, lerSigilosa, soAlfanumerico } from './chaves.ts';
 
 /** Nota de crédito que referencia a nota de origem no cabeçalho, uma só (B25-40): multa e juros, retorno e redução. */
 const CREDITO_COM_UMA_ORIGEM: ReadonlySet<string> = new Set(['01', '03', '04']);
@@ -78,7 +78,7 @@ export function referencias(input: DadosNfe, contexto: ContextoDasReferencias, i
           `a nota de crédito referencia NF-e modelo 55, e a chave é do modelo ${chave.mod} (B25-100, rejeição 1003)`,
         );
       if (!mesmoEmitente) return;
-      if (!serieAvulsa(chave.serie) && chave.chave.slice(6, 20) !== emitente.padStart(14, '0'))
+      if (!chaveAvulsa(chave) && chave.chave.slice(6, 20) !== emitente.padStart(14, '0'))
         issues.add(caminho, 'combinacao_invalida', 'a nota referenciada é de outro emitente (B25-50, rejeição 269)');
       if (chave.cUF !== contexto.cUF)
         issues.add(caminho, 'combinacao_invalida', 'a nota referenciada é de outra UF (B25-60, rejeição 678)');

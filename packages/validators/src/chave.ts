@@ -47,13 +47,14 @@ export interface ChaveAcesso {
   readonly emitente: string;
   /**
    * Presente quando as 14 posições formam um CNPJ válido. Nos modelos com regra de série (NF-e e NFC-e), só quando a
-   * série não é a de emitente pessoa física (910 a 969).
+   * série não é a de emitente pessoa física (910 a 969). Na Nota Fiscal Fácil (`tpEmis` 3), quem decide é o 5º dígito
+   * do nNF (NT 2021.002).
    */
   readonly cnpj?: string;
   /**
    * Presente quando as posições são `000` seguido de um CPF válido (emitente pessoa física). Nos modelos com regra de
    * série, só nas séries de pessoa física: as 14 posições de um CPF podem formar também um CNPJ válido (cerca de 1,4%
-   * dos CPFs), e é a série que desfaz a dúvida (RV BA02-30).
+   * dos CPFs), e é a série que desfaz a dúvida (RV BA02-30), ou o 5º dígito do nNF na Nota Fiscal Fácil.
    */
   readonly cpf?: string;
   readonly mod: string;
@@ -124,6 +125,24 @@ export interface LerChaveAcessoOpcoes extends LerOpcoes {
 
 type Range = readonly (readonly number[])[];
 const inRange = (n: number, ranges: Range): boolean => ranges.some(([a = 0, b = 0]) => n >= a && n <= b);
+
+/**
+ * O documento que o emitente da chave tem de ser nos modelos 55 e 65: pela série (RV BA02-30) ou, na Nota Fiscal Fácil,
+ * pelo 5º dígito do nNF (NT 2021.002). `undefined` quando a chave não diz e valem os dois.
+ */
+function documentoDoEmitente(
+  serie: number,
+  nNF: string,
+  tpEmis: string | undefined,
+  aamm: string,
+): 'CNPJ' | 'CPF' | undefined {
+  const { nff, cnpj, cpf } = rules.serieNfe;
+  if (tpEmis === nff.tpEmis && aamm >= nff.aammInicio) {
+    const digito = nNF[4];
+    return digito === nff.cnpj ? 'CNPJ' : digito === nff.cpf ? 'CPF' : undefined;
+  }
+  return inRange(serie, cnpj) ? 'CNPJ' : inRange(serie, cpf) ? 'CPF' : undefined;
+}
 const MODELOS: ReadonlyMap<string, string> = new Map(rules.modelos.map((m) => [m.mod, m.documento]));
 const NAO_SUPORTADOS: ReadonlyMap<string, string> = new Map(
   rules.modelosNaoSuportados.map((m) => [m.mod, m.documento]),
@@ -182,21 +201,20 @@ export function lerChaveAcesso(entrada: string, opcoes: LerChaveAcessoOpcoes = {
     return fail('chave_tpemis_invalido', `Forma de emissão ${tpEmisRaw} fora do domínio do tpEmis`);
   }
   const cNF = layout === '2.00' ? chave.slice(35, 43) : chave.slice(34, 43);
-  // Emitente: CNPJ ou CPF conforme a série nos modelos 55 e 65 (RV BA02-30, 552)
+  // Emitente: CNPJ ou CPF conforme a série nos modelos 55 e 65, ou o 5º dígito do nNF na NFF (RV BA02-30, 552)
   const emitente = chave.slice(6, 20);
   const cnpj = lerCnpj(emitente);
   const cpf = emitente.startsWith('000') ? lerCpf(emitente.slice(3)) : undefined;
   const nSerie = Number(serie);
   const serieRule = rules.serieNfe.aplicaAosModelos.includes(mod);
+  const tpEmis = layout === '2.00' ? tpEmisRaw : undefined;
+  const exigido = serieRule ? documentoDoEmitente(nSerie, nNF, tpEmis, aamm) : undefined;
   if (opcoes.conferirEmitente !== false) {
-    const wantsCnpj = serieRule && inRange(nSerie, rules.serieNfe.cnpj);
-    const wantsCpf = serieRule && inRange(nSerie, rules.serieNfe.cpf);
-    const okEmit = wantsCnpj ? cnpj.ok : wantsCpf ? cpf?.ok === true : cnpj.ok || cpf?.ok === true;
+    const okEmit = exigido === 'CNPJ' ? cnpj.ok : exigido === 'CPF' ? cpf?.ok === true : cnpj.ok || cpf?.ok === true;
     if (!okEmit) {
-      const esperado = wantsCnpj ? 'CNPJ' : wantsCpf ? 'CPF' : 'CNPJ ou CPF';
       return fail(
         'chave_emitente_invalido',
-        `Emitente da chave de acesso não é ${esperado} válido para a série ${serie}`,
+        `Emitente da chave de acesso não é ${exigido ?? 'CNPJ ou CPF'} válido para a série ${serie}`,
       );
     }
     if (/[A-Z]/.test(emitente) && aamm < CNPJ_ALFANUMERICO_VIGENCIA.aamm) {
@@ -236,15 +254,15 @@ export function lerChaveAcesso(entrada: string, opcoes: LerChaveAcessoOpcoes = {
     ano,
     mes,
     emitente,
-    // Com regra de série, só a leitura que a série permite: CPF de 920 a 969, CNPJ nas demais faixas de CNPJ.
-    ...(cnpj.ok && !(serieRule && inRange(nSerie, rules.serieNfe.cpf)) ? { cnpj: cnpj.valor } : {}),
-    ...(cpf?.ok && !(serieRule && inRange(nSerie, rules.serieNfe.cnpj)) ? { cpf: cpf.valor } : {}),
+    // Só a leitura que a série (ou o 5º dígito do nNF, na NFF) permite.
+    ...(cnpj.ok && exigido !== 'CPF' ? { cnpj: cnpj.valor } : {}),
+    ...(cpf?.ok && exigido !== 'CNPJ' ? { cpf: cpf.valor } : {}),
     mod,
     documento,
     serie,
     nNF,
     leiaute: layout,
-    ...(layout === '2.00' ? { tpEmis: tpEmisRaw } : {}),
+    ...(tpEmis === undefined ? {} : { tpEmis }),
     cNF,
     cDV: chave.slice(43),
   });

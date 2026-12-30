@@ -101,6 +101,9 @@ describe('consulta protocolo', () => {
     const cStat = async (payload: string): Promise<string | undefined> =>
       tag(await h.send('NfeConsultaProtocolo', payload), 'cStat');
     expect(await cStat(consSitNFe((await nfe({ nNF: 70 })).chave))).toBe('217');
+    // Chave da Nota Fiscal Fácil com CPF numa série de CNPJ: válida (J02e, NT 2021.002), e não 617.
+    const nff = { cUF: '31', aamm: '2609', emitente: '11144477735', mod: '55', serie: 26, tpEmis: 3, cNF: 48151623 };
+    expect(await cStat(consSitNFe(montarChaveAcesso({ ...nff, nNF: 200120001 })))).toBe('217');
     const r562 = await h.send('NfeConsultaProtocolo', consSitNFe((await nfe({ cNF: '99999999' })).chave));
     expect(tag(r562, 'xMotivo')).toContain(`[chNFe:${chave}]`);
     expect(await cStat(consSitNFe((await nfe({ dhEmi: '2026-08-26T10:00:00-03:00' })).chave))).toBe('561');

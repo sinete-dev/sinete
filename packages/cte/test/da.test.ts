@@ -5,7 +5,7 @@ import type { Documento } from '../src/da/index.ts';
 import { dacte, ErroDa, gerarHtml, gerarPdf, gerarSvg } from '../src/da/index.ts';
 import { quebrar } from '../src/da/tela.ts';
 import type { Destinatario, EnderecoParticipante, Remetente } from '../src/index.ts';
-import { CNPJ_TERCEIRO, chaveDoc, cte, outraPessoa, SAO_PAULO, subcontratacao } from './helpers/cte.ts';
+import { CNPJ_TERCEIRO, CPF_2, chaveDoc, cte, outraPessoa, SAO_PAULO, subcontratacao } from './helpers/cte.ts';
 import { casosDacte, cteProc, deProducao, LONGO, OFFLINE, semProtocolo } from './helpers/dacte.ts';
 import { autorizado, certificado } from './helpers/sim.ts';
 
@@ -242,6 +242,10 @@ describe('conteúdo', () => {
     const chave = chaveDoc(3, '55', { emitente: '00011144477735', serie: 920 });
     const xml = trocar(simples, /<infDoc>.*<\/infDoc>/, `<infDoc><infNFe><chave>${chave}</chave></infNFe></infDoc>`);
     expect(textosDe(dacte(xml))).toEqual(expect.arrayContaining(['111.444.777-35', '920/3']));
+    // Na Nota Fiscal Fácil, o CPF vem em qualquer série (NT 2021.002).
+    const nff = chaveDoc(200120001, '55', { emitente: `000${CPF_2}`, serie: 26, tpEmis: '3' });
+    const comNff = trocar(simples, /<infDoc>.*<\/infDoc>/, `<infDoc><infNFe><chave>${nff}</chave></infNFe></infDoc>`);
+    expect(textosDe(dacte(comNff))).toEqual(expect.arrayContaining(['529.982.247-25', '26/200120001']));
   });
 
   test('IBS, CBS e total do CT-e nas observações', () => {
