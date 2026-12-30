@@ -1,5 +1,15 @@
 # sinete
 
+## 0.10.2
+
+### Patch Changes
+
+- 6a136f7: `rotuloDoCaminho` da NF-e nomeia todos os campos de texto conferidos na entrada. Faltavam o pedido de compra e o item dele, a informação adicional do produto, os volumes, a fatura e a duplicata, a descrição do pagamento, o endereço do transportador, o país, o processo da Suframa, o texto das observações e o grupo de compra. O erro num deles saía só com o grupo (`Item 1` em vez de `Item 1, Pedido de compra`), e quem preencheu a nota não sabia o que corrigir.
+- Updated dependencies [9adb2b4]
+- Updated dependencies [6a136f7]
+  - @sinete/validators@0.3.2
+  - @sinete/nfe@0.7.2
+
 ## 0.10.1
 
 ### Patch Changes
