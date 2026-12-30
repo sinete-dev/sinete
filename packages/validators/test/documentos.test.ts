@@ -438,6 +438,17 @@ describe('chave de acesso: domínio de cada componente', () => {
     // o documento que o dígito não indica
     expect(codeOf(lerChaveAcesso(nff({ serie: 26, nNF: 200120001 })))).toBe('chave_emitente_invalido');
     expect(codeOf(lerChaveAcesso(nff({ serie: 920, emitente: cpf, nNF: 200110001 })))).toBe('chave_emitente_invalido');
+    // a mensagem aponta o número, não a série, quando é ele que decide
+    const recusa = (p: Partial<Parts>): string => {
+      const r = lerChaveAcesso(nff(p));
+      return r.ok ? '' : r.erro.mensagem;
+    };
+    expect(recusa({ serie: 26, nNF: 200120001 })).toBe(
+      'Emitente da chave de acesso não é CPF válido para o número 200120001 da Nota Fiscal Fácil (5º dígito 2)',
+    );
+    expect(recusa({ serie: 920, emitente: cpf, nNF: 200110001 })).toContain(
+      'não é CNPJ válido para o número 200110001',
+    );
     // outro dígito: a chave não diz qual é, valem os dois
     expect(lerChaveAcesso(nff({ serie: 26, emitente: cpf, nNF: 1 })).ok).toBe(true);
     expect(lerChaveAcesso(nff({ serie: 26, nNF: 1 })).ok).toBe(true);

@@ -126,6 +126,10 @@ export interface LerChaveAcessoOpcoes extends LerOpcoes {
 type Range = readonly (readonly number[])[];
 const inRange = (n: number, ranges: Range): boolean => ranges.some(([a = 0, b = 0]) => n >= a && n <= b);
 
+/** `tpEmis` 3 é a Nota Fiscal Fácil desde o AAMM em `data/chave.json`; antes dele, o SCAN. */
+const ehNff = (tpEmis: string | undefined, aamm: string): boolean =>
+  tpEmis === rules.serieNfe.nff.tpEmis && aamm >= rules.serieNfe.nff.aammInicio;
+
 /**
  * O documento que o emitente da chave tem de ser nos modelos 55 e 65: pela série (RV BA02-30) ou, na Nota Fiscal Fácil,
  * pelo 5º dígito do nNF (NT 2021.002). `undefined` quando a chave não diz e valem os dois.
@@ -137,7 +141,7 @@ function documentoDoEmitente(
   aamm: string,
 ): 'CNPJ' | 'CPF' | undefined {
   const { nff, cnpj, cpf } = rules.serieNfe;
-  if (tpEmis === nff.tpEmis && aamm >= nff.aammInicio) {
+  if (ehNff(tpEmis, aamm)) {
     const digito = nNF[4];
     return digito === nff.cnpj ? 'CNPJ' : digito === nff.cpf ? 'CPF' : undefined;
   }
@@ -212,9 +216,13 @@ export function lerChaveAcesso(entrada: string, opcoes: LerChaveAcessoOpcoes = {
   if (opcoes.conferirEmitente !== false) {
     const okEmit = exigido === 'CNPJ' ? cnpj.ok : exigido === 'CPF' ? cpf?.ok === true : cnpj.ok || cpf?.ok === true;
     if (!okEmit) {
+      const origem =
+        exigido !== undefined && ehNff(tpEmis, aamm)
+          ? `o número ${nNF} da Nota Fiscal Fácil (5º dígito ${nNF[4]})`
+          : `a série ${serie}`;
       return fail(
         'chave_emitente_invalido',
-        `Emitente da chave de acesso não é ${exigido ?? 'CNPJ ou CPF'} válido para a série ${serie}`,
+        `Emitente da chave de acesso não é ${exigido ?? 'CNPJ ou CPF'} válido para ${origem}`,
       );
     }
     if (/[A-Z]/.test(emitente) && aamm < CNPJ_ALFANUMERICO_VIGENCIA.aamm) {
