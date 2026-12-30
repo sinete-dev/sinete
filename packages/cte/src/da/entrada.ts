@@ -5,6 +5,7 @@ import { lerXml } from '@sinete/core/xml';
 import { ErroDa } from '@sinete/da';
 import type { ElementoRaiz } from '@sinete/schemas';
 import { decodificarRaiz } from '@sinete/schemas';
+import { lerChaveAcesso } from '@sinete/validators';
 import textos from '../data/dacte.json' with { type: 'json' };
 import { D1302, Decimal, formatarDecimal } from '../decimal.ts';
 import { CTeElement, cteProcElement } from '../schemas/4.00.ts';
@@ -122,7 +123,13 @@ function daChave(chave: string, tipo?: string): DocumentoDacte {
   const mod = chave.slice(20, 22);
   // Séries 920 a 969 da NF-e e do CT-e são do emitente pessoa física: o CPF vem com três zeros na frente. Na DC-e, são as
   // de 910 em diante (MOC DC-e, evento de cancelamento, regra P12-44).
-  const cpf = mod === '99' ? serie >= '910' : ['55', '57'].includes(mod) && serie >= '920' && serie <= '969';
+  // Na Nota Fiscal Fácil quem diz é o número, e não a série (NT 2021.002): a leitura da chave resolve.
+  const lida = mod === '55' ? lerChaveAcesso(chave) : undefined;
+  const cpf = lida?.ok
+    ? lida.valor.cnpj === undefined
+    : mod === '99'
+      ? serie >= '910'
+      : ['55', '57'].includes(mod) && serie >= '920' && serie <= '969';
   return {
     tipo: tipo ?? rotulo(NOME_DO_MODELO, chave.slice(20, 22)),
     emitente: cpf ? chave.slice(9, 20) : chave.slice(6, 20),

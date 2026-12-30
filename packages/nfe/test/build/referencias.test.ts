@@ -82,8 +82,16 @@ describe('referência no cabeçalho', () => {
       'referenciadas[0].refNFeSig 269',
       'referenciadas[0].refNFeSig 678',
     ]);
+    // A Nota Fiscal Fácil usa qualquer série, e a chave traz o emitente (NT 2021.002).
+    const nff = chave({ emitente: OUTRO, serie: 890, tpEmis: 3, nNF: 200110001 });
+    expect(await recusas({ finNFe: '2', ...cabecalho(nff) })).toEqual(['referenciadas[0].refNFe 269']);
     // Na nota avulsa, o CNPJ da chave é o da SEFAZ.
     expect(await recusas({ finNFe: '2', ...cabecalho(chave({ emitente: OUTRO, serie: 890 })) })).toEqual([]);
+  });
+
+  test('devolução referencia a Nota Fiscal Fácil de produtor pessoa física', async () => {
+    const nff = chave({ emitente: CPF, serie: 26, tpEmis: 3, nNF: 200120001 });
+    expect(await recusas({ finNFe: '4', ...cabecalho(nff) })).toEqual([]);
   });
 
   test('a nota de crédito referencia o modelo 55, e o retorno aceita a NFC-e (B25-100, 1003)', async () => {

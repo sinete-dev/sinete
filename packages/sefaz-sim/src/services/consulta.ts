@@ -7,6 +7,7 @@ import type { TRetConsSitNFe } from '@sinete/schemas/nfe/consulta-protocolo/PL_0
 import { consSitNFeElement, retConsSitNFeElement } from '@sinete/schemas/nfe/consulta-protocolo/PL_010d';
 import type { TRetConsStatServ } from '@sinete/schemas/nfe/status-servico/PL_009q';
 import { consStatServElement, retConsStatServElement } from '@sinete/schemas/nfe/status-servico/PL_009q';
+import { lerChaveAcesso } from '@sinete/validators';
 import type { ContextoDoPedido, Status } from '../context.ts';
 import { dh, prelude, status, verAplic } from '../context.ts';
 import { procEventoXml } from '../docs.ts';
@@ -75,9 +76,9 @@ export function consultaProtocolo(ctx: ContextoDoPedido): string {
   if (invalida !== undefined) return ret(status(invalida.cStat));
   const nfe = ctx.rt.estado.nfes.get(chNFe);
   // J03 a J06: a mesma numeração com outra chave.
-  // Emitente CPF nas séries 910 a 969 (NT 2018.001), com 000 à esquerda na chave.
-  const serie = Number(chNFe.slice(22, 25));
-  const emitente = serie >= 910 && serie <= 969 ? chNFe.slice(9, 20) : chNFe.slice(6, 20);
+  // Emitente CPF, com 000 à esquerda na chave: séries 910 a 969 (NT 2018.001) e Nota Fiscal Fácil (NT 2021.002).
+  const partes = lerChaveAcesso(chNFe);
+  const emitente = (partes.ok ? (partes.valor.cnpj ?? partes.valor.cpf) : undefined) ?? chNFe.slice(6, 20);
   const outra = ctx.rt.estado.nfeByNumero(emitente, chNFe.slice(20, 22), chNFe.slice(22, 25), chNFe.slice(25, 34));
   // A SVRS também responde pela NF-e sem IE que ela autorizou, de qualquer UF (NT 2026.007 v1.10, C17-11), e pela
   // mesma numeração com outra chave, para as J03 a J06 acusarem o conflito.

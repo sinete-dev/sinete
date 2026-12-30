@@ -12,8 +12,12 @@ export function chaveDoXml(chave: string, caminho: string, issues: Issues): stri
   return r.ok ? r.valor.chave : chave;
 }
 
-/** Séries da nota avulsa: a chave traz o CNPJ da SEFAZ, e não o do emitente. */
-export const serieAvulsa = (serie: string): boolean => Number(serie) >= 890 && Number(serie) <= 919;
+/**
+ * Séries da nota avulsa: a chave traz o CNPJ da SEFAZ, e não o do emitente. A Nota Fiscal Fácil (`tpEmis` 3) usa
+ * qualquer série, e a chave dela traz o emitente (NT 2021.002 v1.12, item 2.2).
+ */
+export const chaveAvulsa = ({ serie, tpEmis }: Pick<PartesDaChave, 'serie' | 'tpEmis'>): boolean =>
+  tpEmis !== '3' && Number(serie) >= 890 && Number(serie) <= 919;
 
 /** Raiz do CNPJ, ou o CPF com zeros à esquerda, como na chave: as 14 posições são CNPJ quando o DV dele confere. */
 export function raiz(documento: string): string {
@@ -27,6 +31,7 @@ export interface PartesDaChave {
   readonly cUF: string;
   readonly mod: string;
   readonly serie: string;
+  readonly tpEmis?: string;
 }
 
 /**
@@ -36,11 +41,11 @@ export interface PartesDaChave {
 export function lerSigilosa(chave: string): PartesDaChave | undefined {
   const c = chave.replace(/\s/g, '').toUpperCase();
   if (!/^[0-9]{6}[0-9A-Z]{12}[0-9]{26}$/.test(c)) return undefined;
-  return { chave: c, cUF: c.slice(0, 2), mod: c.slice(20, 22), serie: c.slice(22, 25) };
+  return { chave: c, cUF: c.slice(0, 2), mod: c.slice(20, 22), serie: c.slice(22, 25), tpEmis: c.slice(34, 35) };
 }
 
 /** Emitente da chave, pela raiz. `undefined` na chave inválida e na nota avulsa. */
 export function emitenteDaChave(chave: string): string | undefined {
   const r = lerChaveAcesso(chave);
-  return r.ok && !serieAvulsa(r.valor.serie) ? raiz(r.valor.emitente) : undefined;
+  return r.ok && !chaveAvulsa(r.valor) ? raiz(r.valor.emitente) : undefined;
 }

@@ -47,7 +47,7 @@ A NT 2025.001 menciona que as letras I, O, U, Q e F podem vir a ser vedadas no C
 | nNF | 1 a 999999999 | TNF; RV BA02-40 | `chave_numero_invalido` |
 | tpEmis | 1 a 7 e 9, e também 8 (SVC-SP) no CT-e e no CT-e OS | campo B22 e campo `tpEmis` do MOC CT-e 4.00 | `chave_tpemis_invalido` |
 | leiaute | padrão 2.00 (tpEmis e cNF de 8); 1.10 (sem tpEmis, cNF de 9) só com `leiaute: '1.10'`. Sem detecção automática: no 1.10 a posição do tpEmis é parte do cNF e pode coincidir com um tpEmis válido, e chaves anteriores a 2011 já passaram do prazo legal de guarda de 5 anos | MOC Visão Geral 2.2.6.3 | |
-| emitente | modelos 55 e 65: série 0 a 909 exige CNPJ, 910 a 969 exige CPF; demais: CNPJ ou CPF | RV BA02-30 | `chave_emitente_invalido` |
+| emitente | modelos 55 e 65: série 0 a 909 exige CNPJ, 910 a 969 exige CPF; na Nota Fiscal Fácil (`tpEmis` 3), quem decide é o 5º dígito do nNF (1 é CNPJ, 2 é CPF); demais: CNPJ ou CPF | RV BA02-30; NT 2021.002 v1.12 | `chave_emitente_invalido` |
 | CNPJ alfanumérico | só com AAMM a partir de 2607 | NT 2026.004 v1.01; NT 2025.001 item 5 | `chave_cnpj_alfanumerico_fora_da_vigencia` |
 
 Com `emissao: true` entram as regras de uma emissão nova, que chaves antigas já autorizadas podem não cumprir: série até 969 e NFC-e sem emitente CPF (B07, C02a-04, `chave_serie_invalida`), tpEmis por modelo (NF-e sem 3 e 9, NFC-e só 1, 4 e 9; B22, B22-10, B22-34) e cNF fora da lista de sequências proibidas e diferente do nNF (B03-10, `chave_cnf_invalido`).
